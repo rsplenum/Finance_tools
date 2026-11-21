@@ -220,7 +220,7 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
       if ('instalments' in short) {
         seen.instalments++;
         if (!check(short.instalments)) bad(`${short.instalments} instalments miss the target`);
-        for (let n = 1; n < short.instalments; n++) if (check(n)) { bad(`${n} instalments already meet the target, answer ${short.instalments}`); break; }
+        for (let n = small.frequency === 'quarterly' ? 4 : 12; n < short.instalments; n++) if (check(n)) { bad(`${n} instalments already meet the target, answer ${short.instalments}`); break; }
       } else if ('none' in short) seen.noInstalments++;
       else bad(`shortest repayment gave ${JSON.stringify(short)}`);
     }

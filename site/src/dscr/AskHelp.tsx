@@ -1,7 +1,7 @@
 /**
  * The room under each question put to work (Rahul, 21-11-2026: "the whole page is empty, it can be used to explain or
  * help the user in entering the correct data"). Each question shows where its answer is found: a small copy of the paper
- * the borrower already has (the profit and loss account, the bank's letter, the bank statement), the line to read marked
+ * the borrower already has (the profit and loss account, the bank's letter, a loan's statement), the line to read marked
  * with the highlighter, and one sentence. Grey bars stand for amounts: the pictures carry no figures (rule 12).
  */
 import type { ComponentChildren } from 'preact';
@@ -116,14 +116,48 @@ function Span() {
   </Card>;
 }
 
-/** A bank statement with the loan debits marked: the same debit each month. */
-function Statement({ borrower }: { borrower?: string }) {
-  const rows = [H.emis.upi, H.emis.emi, H.emis.cash, H.emis.emi2, H.emis.upi];
-  const say = H.emis.say[borrower as keyof typeof H.emis.say] ?? H.emis.say.any;
-  return <Card title={H.emis.title} say={say}>
-    <Paper title={H.emis.paper} tilt={-0.8}>
-      {rows.map((r, i) => <Line key={i} label={r} mark={r === H.emis.emi || r === H.emis.emi2} n={r === H.emis.emi2 ? 1 : 0} w={[2.5, 2, 3, 1.5, 1.75][i]} />)}
+/** The interest in the accounts, split in two: the working capital's share is what is asked; the term loans' comes from their cards. */
+function Interest() {
+  return <Card title={H.interest.title} say={H.interest.say}>
+    <Paper title={H.pl.title}>
+      <Line label={H.pl.sales} w={5} />
+      <Line label={H.pl.costs} w={4.25} />
+      <Line label={H.interest.fin} w={2.5} rule />
+      <div class="pl-5">
+        <Line label={H.interest.wc} mark w={1.5} />
+        <Line label={H.interest.tl} w={1.5} />
+      </div>
     </Paper>
+  </Card>;
+}
+
+/** A loan account statement, the five lines a card asks marked in turn; who borrows says which loans count. */
+function LoanStatement({ borrower }: { borrower?: string }) {
+  const L = H.loans, say = H.emis.say[borrower as keyof typeof H.emis.say] ?? H.emis.say.any;
+  return <Card title={L.title} say={say}>
+    <Paper title={L.paper} tilt={-0.8}>
+      {([[L.balance, 3], [L.rate, 1.5], [L.taken, 2.25], [L.first, 2.25], [L.last, 2.25]] as const).map(([t, w], i) =>
+        <Line key={t} label={t} mark n={i} w={w} />)}
+    </Paper>
+  </Card>;
+}
+
+/** The new loan's months: drawn, the holiday hatched (no principal), then the instalments to the last. */
+function Repay() {
+  const R = H.repay;
+  return <Card title={R.title} say={R.say}>
+    <div aria-hidden="true" class="mx-auto grid w-full max-w-[20rem] gap-1 text-sm text-ink-muted">
+      <div class="flex items-center gap-1 text-ink">
+        <span class="size-2.5 shrink-0 rounded-full border-2 border-ink/50" />
+        <span class="h-6 w-1/4 rounded-l-[3px] opacity-45" style={{ backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px)' }} />
+        <span class="ask-mark flex h-6 flex-1 items-center justify-between rounded-r-[3px] px-1">
+          {Array.from({ length: 9 }, (_, i) => <span key={i} class="h-3 w-0.5 rounded-full bg-ink/60" />)}
+        </span>
+      </div>
+      <div class="grid grid-cols-[auto_1fr_auto_1fr_auto] gap-1">
+        <span>{R.drawn}</span><span class="text-center">{R.holiday}</span><span>{R.first}</span><span /><span>{R.last}</span>
+      </div>
+    </div>
   </Card>;
 }
 
@@ -135,7 +169,9 @@ export function AskHelp({ id, borrower }: { id: FactId; borrower?: string }) {
     case 'amount': return <Share />;
     case 'rate': return <Card title={H.where} say={H.rate}><Letter mark="rate" /></Card>;
     case 'years': return <Span />;
-    case 'emis': return <Statement borrower={borrower} />;
+    case 'interest': return <Interest />;
+    case 'emis': return <LoanStatement borrower={borrower} />;
+    case 'repayment': return <Repay />;
     case 'depreciation': return <Card title={H.where} say={H.depreciation}><Accounts marks={['depreciation']} /></Card>;
   }
 }

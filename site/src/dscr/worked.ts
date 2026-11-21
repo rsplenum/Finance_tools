@@ -8,21 +8,37 @@
  * Rahul read it (D-UX-358): a figure shows from the first fact, marked with what it leaves out.
  */
 import { inr, lakhCrore, rs } from '../../../engine/util';
-import { profitFromParts } from '../../../engine/dscr';
-import { amountOf, BORROWER_CHOICES, frontDoor, numberOf, preview, tenureText, tidyAmount, withBorrower, withFrontNeeds, withYears, yearsOf, yearsText, type Preview, type State } from './model';
+import { profitFromParts, runningNeeds } from '../../../engine/dscr';
+import { balanceAt, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, type HolidayInterest, type RunningTerms } from '../../../engine/loan';
+import { parseMonth } from '../../../engine/parse';
+import {
+  amountOf, BORROWER_CHOICES, changeLoan, frontDoor, monthShort, numberOf, preview, runningOf, tenureText, tidyAmount, withBorrower, withFrontNeeds, withYears, yearsOf, yearsText,
+  type Preview, type RunningTermsText, type State,
+} from './model';
 import { optionsOf, setupOf, termWords, writeTerms } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
 import { N } from './words';
 
-/** The facts, in the ladder's order (§7 NEW1): the walk asks the first six; the last two are stated assumptions that may stand. */
-export type FactId = 'profit' | 'amount' | 'years' | 'rate' | 'borrower' | 'growth' | 'emis' | 'depreciation';
-export const WALK: FactId[] = ['profit', 'amount', 'years', 'rate', 'borrower', 'growth'];
-export const FACTS: FactId[] = [...WALK, 'emis', 'depreciation'];
-/** A stated assumption (`engine/data/defaults.json`: otherLoans, and the front door's depreciation left out). */
-export const ASSUMED_FACTS: FactId[] = ['emis', 'depreciation'];
+/**
+ * The facts, in the order Simple mode asks them: who borrows, the business, the loans it already repays, then the new loan.
+ * Every one is asked (Rahul, 21-11-2026, raising the count from eight to ten: "we cannot take any short cuts"): the interest
+ * on working capital, each running loan by its terms and when the new loan is drawn and repaid are no longer assumed.
+ */
+export type FactId = 'borrower' | 'profit' | 'growth' | 'interest' | 'depreciation' | 'emis' | 'amount' | 'rate' | 'years' | 'repayment';
+export const WALK: FactId[] = ['borrower', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment'];
+export const FACTS: FactId[] = WALK;
+/** Facts that may be nil: None answers them, and an empty box is none. */
+export const NONE_FACTS: FactId[] = ['interest', 'depreciation', 'emis'];
+/** The stated assumption (engine/data/defaults.json id) each question answers, no longer listed as filled in once asked. */
+const ANSWERS: Partial<Record<FactId, string>> = { interest: 'interestNone', emis: 'otherLoans', repayment: 'loanStart' };
+const asked = (s: State, id: FactId): State => {
+  const a = ANSWERS[id];
+  return a && !s.asked?.includes(a) ? { ...s, asked: [...(s.asked ?? []), a] } : s;
+};
 
-/** The page's whole state: the answers, and which facts are the borrower's own. Kept on the device under a version. */
-export interface Case { s: State; mine: FactId[] }
+/** The page's whole state: the answers, which facts are the borrower's own, and the profit's parts when given in parts.
+ * Kept on the device under a version. */
+export interface Case { s: State; mine: FactId[]; parts?: string[] }
 
 /**
  * The example (§7 NEW1: fictional, round figures, passes). A partnership firm earning ₹6,00,000 a year before
@@ -49,20 +65,23 @@ export function factText(s: State, id: FactId): string {
     case 'rate': return s.loan.ratePct;
     case 'years': return yearsText(s.loan);
     case 'borrower': return s.borrower ?? '';
-    case 'emis': return s.modes.otherLoans === 'emi' ? s.running[0]?.emi ?? '' : '';
+    case 'interest': return !s.modes.interestOther || s.modes.interestOther === 'none' ? '' : s.cells.interestOther?.[0] ?? '';
     case 'depreciation': return s.modes.depreciation === 'none' ? '' : s.cells.depreciation?.[0] ?? '';
+    // The loans running and the repayment are given on cards, not in one box: their text is only compared.
+    case 'emis': return s.modes.otherLoans === 'emi' ? s.running[0]?.emi ?? '' : s.modes.otherLoans === 'terms' ? JSON.stringify(s.runningTerms ?? []) : '';
+    case 'repayment': return [s.loan.disbursed, s.loan.moratoriumMonths, s.loan.repayment ?? '', s.loan.holidayInterest ?? ''].join(' ');
   }
 }
 
 /** The largest figure a field takes: past it the figure is said back as not taken (twenty 9s, §4). */
-const MOST: Partial<Record<FactId, number>> = { profit: 1e11, amount: 1e11, emis: 1e10, depreciation: 1e11 };
+const MOST: Partial<Record<FactId, number>> = { profit: 1e11, amount: 1e11, interest: 1e11, depreciation: 1e11 };
 const RANGE: Partial<Record<FactId, [number, number]>> = { years: [0.25, 30], rate: [0.01, 40], growth: [-50, 100] };
 
 /** What is wrong with a fact as typed, in words, or undefined when it is taken. Empty is taken for EMIs and depreciation (none). */
 export function factProblem(id: FactId, t: string): string | undefined {
-  if (id === 'borrower') return undefined;
-  if (!t.trim()) return id === 'emis' || id === 'depreciation' ? undefined : N.sheet.empty;
-  const money = id === 'profit' || id === 'amount' || id === 'emis' || id === 'depreciation';
+  if (id === 'borrower' || id === 'emis' || id === 'repayment') return undefined;
+  if (!t.trim()) return NONE_FACTS.includes(id) ? undefined : N.sheet.empty;
+  const money = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation';
   const n = money ? amountOf(t) : numberOf(t);
   if (n === undefined || !Number.isFinite(n)) return money ? N.sheet.notMoney : N.sheet.notNumber;
   if (money) {
@@ -104,9 +123,13 @@ export function writeFact(s: State, id: FactId, t: string): State {
     case 'rate': return { ...s, loan: { ...s.loan, ratePct: t.replace(/%\s*$/, '').trim() } };
     case 'years': return { ...s, loan: withYears(s.loan, t) };
     case 'borrower': return withBorrower(s, t);
-    case 'emis': return t.trim()
-      ? { ...s, modes: { ...s.modes, otherLoans: 'emi' }, running: [{ emi: tidyAmount(t), last: s.running[0]?.last ?? '' }, ...s.running.slice(1)] }
-      : { ...s, modes: { ...s.modes, otherLoans: 'none' } };
+    // Working-capital interest grows with sales unless Professional mode holds it the same (engine/data/defaults.json, interest).
+    case 'interest': return asked(t.trim()
+      ? { ...s, cells: { ...s.cells, interestOther: [tidyAmount(t), ...(s.cells.interestOther ?? []).slice(1)] }, modes: { ...s.modes, interestOther: s.modes.interestOther === 'same' ? 'same' : 'sales' } }
+      : { ...s, modes: { ...s.modes, interestOther: 'none' } }, id);
+    // None from the box; the loans themselves are written from their cards (`writeLoans`), the repayment by `writeRepayment`.
+    case 'emis': return t.trim() ? s : asked({ ...s, modes: { ...s.modes, otherLoans: 'none' } }, id);
+    case 'repayment': return s;
     case 'depreciation': return t.trim()
       ? { ...s, cells: { ...s.cells, depreciation: [tidyAmount(t), ...(s.cells.depreciation ?? []).slice(1)] }, modes: { ...s.modes, depreciation: 'same' } }
       : { ...s, modes: { ...s.modes, depreciation: 'none' } };
@@ -131,25 +154,35 @@ export interface FactView {
   before?: string; after?: string;
 }
 /** The sentence's order, which is not the ladder's. */
-const SENTENCE: FactId[] = ['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'emis', 'depreciation'];
-const kindOf = (id: FactId, mine: FactId[]): Kind => (mine.includes(id) ? 'ink' : ASSUMED_FACTS.includes(id) ? 'assumed' : 'example');
+const SENTENCE: FactId[] = ['borrower', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment'];
+const kindOf = (id: FactId, mine: FactId[]): Kind => (mine.includes(id) ? 'ink' : 'example');
 
-/** The facts as one sentence (§4 part 5): "A firm earning ₹6 lakh a year, growing 5% a year, borrows ₹12 lakh at 12% over 5 years." */
+/**
+ * The facts as two sentences (§4 part 5), the business first and the loan second: "A firm making ₹6 lakh a year before
+ * interest, depreciation and tax, growing 5% a year; no working-capital interest and no depreciation; no other loans. It
+ * borrows ₹12 lakh at 12% over 5 years, by EMI from the end of June 2027." The profit is named as what it is (Rahul,
+ * 21-11-2026: the old "earning ₹9.39 crore a year" read as the firm's income, with the interest inside it).
+ */
 export function factsOf(c: Case): FactView[] {
   const { s, mine } = c, own = s.source !== 'plan';
   const n = (t: string) => amountOf(t);
   const who = BORROWER_CHOICES.find((b) => b.id === s.borrower);
   const months = numberOf(tenureText(s.loan));
-  const emi = n(factText(s, 'emis')), dep = n(factText(s, 'depreciation'));
+  const wc = n(factText(s, 'interest')), dep = n(factText(s, 'depreciation')), loans = s.modes.otherLoans === 'terms' ? (s.runningTerms ?? []).length : 0;
+  const first = yearsOf(s).firstInstalment, how = N.facts.how[(s.loan.repayment ?? 'emi') as keyof typeof N.facts.how] ?? N.facts.how.emi;
+  const hol = numberOf(s.loan.moratoriumMonths) ?? 0;
   const shown: Record<FactId, { text: string; before?: string; after?: string }> = {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
-    profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : money(n(factText(s, 'profit'))!), before: ' earning ', after: ' a year' },
+    profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : money(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
     growth: { text: `${factText(s, 'growth') || '—'}%`, before: ', growing ', after: ' a year' },
-    amount: { text: n(s.loan.amount) === undefined ? '—' : money(n(s.loan.amount)!), before: ', borrows ' },
+    interest: wc ? { text: money(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
+    depreciation: dep ? { text: money(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
+    emis: s.modes.otherLoans === 'emi' ? { text: `${money(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
+      : { text: loans ? N.facts.loans(loans) : N.facts.noLoans, before: '; ', after: '.' },
+    amount: { text: n(s.loan.amount) === undefined ? '—' : money(n(s.loan.amount)!), before: ' It borrows ' },
     rate: { text: `${s.loan.ratePct || '—'}%`, before: ' at ' },
-    years: { text: months === undefined ? '—' : termWords(months), before: ' over ', after: '.' },
-    emis: emi ? { text: `${money(emi)} a month`, before: ' ', after: N.facts.onOther } : { text: N.facts.noLoans, before: ' ' },
-    depreciation: dep ? { text: money(dep), before: '; ', after: N.facts.depreciation } : { text: N.facts.noDep, before: '; ', after: '.' },
+    years: { text: months === undefined ? '—' : termWords(months), before: ' over ' },
+    repayment: { text: first ? N.facts.from(how, hol, monthShort(first)) : how, before: ', ', after: '.' },
   };
   const ids = own ? SENTENCE.filter((id) => id !== 'growth') : SENTENCE;
   return ids.map((id) => {
@@ -244,3 +277,148 @@ export function nextOf(c: Case, r: Reading, options: number): { kind: NextKind; 
 
 /** What the paper must say while a fact is the example's: listed as still needed, so every file is marked (§3). */
 export const exampleNeeds = (c: Case) => exampleFacts(c).map((id) => N.needs(N.name[id]));
+
+// ---- The loans already running, each on a card (Rahul, 21-11-2026, points 9 and 14) ----
+
+/**
+ * A loan already running as the borrower reads it off the loan statement: the balance today, the rate, how it is repaid,
+ * the month it was taken and the months of the first and last instalment, and the holiday's interest when there was a
+ * holiday. From these the engine lays out its interest and principal year by year, so the interest on term loans is
+ * known apart from the working capital's (point 10), and each loan ends when its own last instalment falls.
+ */
+export interface LoanCard {
+  balance: string; rate: string; repayment?: 'emi' | 'monthly' | 'quarterly'; taken: string; first: string; last: string;
+  holidayInterest?: HolidayInterest;
+  /** The month the balance was read; kept while the balance is unchanged, so a case kept for a month stays true. */
+  asOf?: string;
+}
+export const NEW_CARD: LoanCard = { balance: '', rate: '', taken: '', first: '', last: '' };
+
+const ym = ({ year, month }: { year: number; month: number }) => `${year}-${String(month).padStart(2, '0')}`;
+/** 'YYYY-MM' `k` months after `m` (before it when negative). */
+export const plusMonths = (m: string, k: number) => ym(monthAfter(m, k));
+const cardPer = (r?: LoanCard['repayment']) => (r === 'quarterly' ? 3 : 1);
+/** The holiday on a card: the months from taken to the first instalment, beyond one instalment period. */
+export const cardHoliday = (c: LoanCard) => (c.taken && c.first ? Math.max(0, monthsFrom(c.taken, c.first) - cardPer(c.repayment)) : 0);
+
+/**
+ * A card as the engine's terms. The engine's first instalment falls `holiday + period − 1` months after the month drawn
+ * (engine/loan.ts, `months`), so the month drawn is set back from the first instalment by that much: the instalments then
+ * fall in the very months on the statement, the first to the last. A balance is read at the start of this month; a loan
+ * whose schedule starts after this month (taken this month) is given by its amount, which is still its balance.
+ */
+export function termsOfCard(c: LoanCard, now: string): RunningTermsText {
+  const base: RunningTermsText = {
+    figure: c.balance.trim() ? tidyAmount(c.balance) : '', ratePct: c.rate, start: '', tenure: '', holiday: '',
+    ...(c.repayment ? { repayment: c.repayment } : {}), taken: c.taken, first: c.first, last: c.last,
+  };
+  if (!c.taken || !c.first || !c.last) return { ...base, by: 'balance', asOf: c.asOf ?? now };
+  const p = cardPer(c.repayment), holiday = cardHoliday(c), start = plusMonths(c.first, -(holiday + p - 1));
+  const later = monthsFrom(now, start) > 0;
+  return {
+    ...base, ...(later ? { by: 'amount' } : { by: 'balance', asOf: c.asOf ?? now }),
+    start, tenure: String(monthsFrom(start, c.last) + 1), holiday: String(holiday),
+    ...(holiday > 0 && c.holidayInterest ? { holidayInterest: c.holidayInterest } : {}),
+  };
+}
+
+/** A loan running by its terms, as a card: the months as typed when they still give these terms, else read from them. */
+export function cardOf(t: RunningTermsText, now: string): LoanCard {
+  const kept: LoanCard = {
+    balance: t.figure, rate: t.ratePct, ...(t.repayment ? { repayment: t.repayment } : {}), taken: t.taken ?? '', first: t.first ?? '', last: t.last ?? '',
+    ...(t.holidayInterest ? { holidayInterest: t.holidayInterest } : {}), ...(t.by === 'balance' && t.asOf ? { asOf: t.asOf } : {}),
+  };
+  const back = termsOfCard(kept, now);
+  if (kept.taken && back.start === parseMonth(t.start) && back.tenure === t.tenure && back.holiday === t.holiday && back.by === t.by) return kept;
+  // Typed in Professional mode, by the month drawn, the tenure and the holiday: the months read from them.
+  const start = parseMonth(t.start), n = numberOf(t.tenure), h = numberOf(t.holiday) ?? 0, p = cardPer(t.repayment);
+  if (!start || n === undefined) return kept;
+  const card: LoanCard = { ...kept, taken: plusMonths(start, -1), first: plusMonths(start, h + p - 1), last: plusMonths(start, n - 1) };
+  if (t.by !== 'amount' || monthsFrom(now, start) > 0) return card;
+  // Given by the amount when taken, long ago: the balance now is the engine's, from its own schedule.
+  const r = runningOf(t);
+  if (runningNeeds(r).length) return card;
+  const left = balanceAt(runningLoanTerms(r as RunningTerms), monthsFrom(start, now));
+  return { ...card, balance: tidyAmount(String(Math.round(left))), asOf: now };
+}
+
+/** The cards on the page: the loans running by their terms, none when they are not given so. */
+export const cardsOf = (s: State, now: string): LoanCard[] => (s.modes.otherLoans === 'terms' ? (s.runningTerms ?? []).map((t) => cardOf(t, now)) : []);
+
+/** The loans running written from their cards; none when there are none. Either way the question is answered. */
+export function writeLoans(s: State, cards: LoanCard[], now: string): State {
+  return asked({ ...s, modes: { ...s.modes, otherLoans: cards.length ? 'terms' : 'none' }, runningTerms: cards.map((c) => termsOfCard(c, now)) }, 'emis');
+}
+
+export type CardField = keyof LoanCard | 'card';
+/** What a card still needs, field by field, in plain words: the first one is shown under its field. */
+export function cardProblems(c: LoanCard, now: string): { at: CardField; text: string }[] {
+  const W = N.loans.need, out: { at: CardField; text: string }[] = [], b = amountOf(c.balance), r = numberOf(c.rate);
+  if (!c.balance.trim()) out.push({ at: 'balance', text: W.balance });
+  else if (b === undefined) out.push({ at: 'balance', text: N.sheet.notMoney });
+  else if (b <= 0) out.push({ at: 'balance', text: W.repaid });
+  else if (b > 1e11) out.push({ at: 'balance', text: N.sheet.tooLarge });
+  if (!c.rate.trim()) out.push({ at: 'rate', text: W.rate });
+  else if (r === undefined || r < 0.01 || r > 40) out.push({ at: 'rate', text: N.sheet.range(0.01, 40) });
+  if (!c.repayment) out.push({ at: 'repayment', text: W.repayment });
+  if (!c.taken) out.push({ at: 'taken', text: W.taken });
+  if (!c.first) out.push({ at: 'first', text: W.first });
+  if (!c.last) out.push({ at: 'last', text: W.last });
+  if (out.length) return out;
+  if (monthsFrom(c.taken, now) < 0) return [{ at: 'taken', text: W.takenLater }];
+  if (monthsFrom(c.taken, c.first) < 0) return [{ at: 'first', text: W.firstBefore }];
+  if (monthsFrom(c.first, c.last) < 0) return [{ at: 'last', text: W.lastBefore }];
+  if (monthsFrom(now, c.last) < 0) return [{ at: 'last', text: W.repaidBy }];
+  if (c.repayment === 'quarterly' && monthsFrom(c.first, c.last) % 3) return [{ at: 'last', text: W.quarters }];
+  if (cardHoliday(c) > 0 && !c.holidayInterest) return [{ at: 'holidayInterest', text: W.holidayInterest }];
+  // The engine's own checks last, for anything the plain ones above let through.
+  return runningNeeds(runningOf(termsOfCard(c, now))).map((text) => ({ at: 'card' as const, text }));
+}
+
+/** A card read back by the engine, to set beside the statement: the instalment its terms give, and how many are left. */
+export interface CardRead {
+  /** The EMI, or the principal of each instalment for equal principal. */
+  instalment: number; style: 'emi' | 'equal-principal'; quarterly: boolean;
+  total: number; left: number; holiday: number;
+}
+export function cardRead(c: LoanCard, now: string): CardRead | undefined {
+  if (cardProblems(c, now).length) return undefined;
+  const t = runningLoanTerms(runningOf(termsOfCard(c, now)) as RunningTerms), rows = months(t);
+  return {
+    instalment: levelInstalment(t), style: t.style === 'emi' ? 'emi' : 'equal-principal', quarterly: t.frequency === 'quarterly',
+    total: t.instalments, left: rows.filter((m) => m.instalment && monthsFrom(now, m.month) >= 0).length, holiday: cardHoliday(c),
+  };
+}
+
+// ---- The new loan's start and repayment (point 11) ----
+
+export type Repayment = NonNullable<State['loan']['repayment']>;
+/** When the new loan is drawn and how it is repaid: the month drawn, the holiday in months, the repayment and the holiday's interest. */
+export interface RepaymentAnswer { disbursed: string; holiday: string; repayment?: Repayment; holidayInterest?: HolidayInterest }
+export const repaymentOf = (s: State): RepaymentAnswer => ({
+  disbursed: parseMonth(s.loan.disbursed) ?? '', holiday: s.loan.moratoriumMonths, ...(s.loan.repayment ? { repayment: s.loan.repayment } : {}),
+  ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
+});
+/** Written as the loan changes on the page: the whole tenure kept, the instalments moved by the holiday (`changeLoan`). */
+export function writeRepayment(s: State, a: RepaymentAnswer): State {
+  const h = numberOf(a.holiday) ?? 0;
+  const { holidayInterest: _, ...was } = s.loan;
+  return asked({ ...s, loan: changeLoan(was, { disbursed: a.disbursed, moratoriumMonths: a.holiday.trim(), ...(a.repayment ? { repayment: a.repayment } : {}), ...(h > 0 && a.holidayInterest ? { holidayInterest: a.holidayInterest } : {}) }) }, 'repayment');
+}
+/** What the answer still needs, in plain words: the field and the words. */
+export function repaymentProblems(s: State, a: RepaymentAnswer): { at: keyof RepaymentAnswer; text: string }[] {
+  const W = N.repay.need, h = numberOf(a.holiday), tenure = numberOf(tenureText(s.loan));
+  if (!a.disbursed) return [{ at: 'disbursed', text: W.disbursed }];
+  if (!a.repayment) return [{ at: 'repayment', text: W.repayment }];
+  if (h === undefined || !Number.isInteger(h) || h < 0) return [{ at: 'holiday', text: W.holiday }];
+  if (tenure !== undefined && h >= tenure) return [{ at: 'holiday', text: W.tooLong(termWords(tenure)) }];
+  if (h > 0 && !a.holidayInterest) return [{ at: 'holidayInterest', text: W.holidayInterest }];
+  if (!writeRepayment(s, a).loan.instalments) return [{ at: 'holiday', text: W.quarters }];
+  return [];
+}
+
+/** Working-capital interest more than all the interest in the profit's parts cannot be (point 10). */
+export function interestProblem(c: Case, t: string): string | undefined {
+  const all = c.parts ? amountOf(c.parts[1] ?? '') : undefined, wc = amountOf(t);
+  return all !== undefined && wc !== undefined && wc > all ? N.ask.interestMore(money(all)) : undefined;
+}

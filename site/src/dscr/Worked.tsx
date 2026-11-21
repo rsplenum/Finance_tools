@@ -20,18 +20,22 @@ import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
 import { BORROWER_CHOICES, frontDoor, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
-  ASSUMED_FACTS, applyOption, barsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
-  markOf, optionsFor, previewOf, profitParts, readingOf, WALK, withMine, writeFact, type Case, type FactId, type OptionCard,
+  applyOption, barsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
+  interestProblem, markOf, money, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, WALK, withMine, writeFact, writeLoans, writeRepayment,
+  type Case, type FactId, type OptionCard,
 } from './worked';
+import { amountOf } from './model';
 import { AskHelp } from './AskHelp';
+import { LoansAsk, RepayAsk } from './LoanAsk';
 import { Room } from './Pictures';
 import { N } from './words';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
-/** The kept case's shape is unchanged from NEW1: where it opens is worked out from it (`viewOf`). */
-const KEPT_VERSION = 1;
-/** The questions' order: who borrows, the business, then the loan, then the two that may be none. */
-const ORDER: FactId[] = ['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'emis', 'depreciation'];
+/** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
+ * EMI figure for every running loan no longer stands. Where a case opens is worked out from it (`viewOf`). */
+const KEPT_VERSION = 2;
+/** The questions' order: who borrows, the business and what it already repays, then the new loan (Rahul raised it to ten, 21-11-2026). */
+const ORDER: FactId[] = WALK;
 
 type View = { at: 'intro' } | { at: 'ask'; i: number; from: 'intro' | 'report'; single?: boolean } | { at: 'report' };
 /** Two ways in (NEW1c, Rahul, 12-11-2026): Simple ends on the answer and says what it filled in; Professional on every field. */
@@ -48,15 +52,23 @@ function viewOf(c: Case): View {
 
 /** The old page's draft (kept for the tab) brought forward: each fact it held is the borrower's; the rest stay the example's. */
 function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | undefined {
-  if (!('legacy' in old)) return undefined;
+  // Version 1: the answers stand, but one EMI figure for all running loans is asked again, loan by loan, and the three new
+  // questions are asked (they are not the borrower's yet).
+  if (!('legacy' in old)) {
+    if (old.v !== 1 || !old.c || typeof old.c !== 'object') return undefined;
+    const c = over(exampleCase(thisMonth()), old.c) as Case & { pro?: boolean };
+    let s = c.s;
+    if (c.mine.includes('emis') && s.modes.otherLoans === 'none') s = writeFact(s, 'emis', '');
+    return { ...c, s, mine: c.mine.filter((id) => !(id === 'emis' && s.modes.otherLoans === 'emi')) };
+  }
   const d = old.legacy as { s?: unknown } | null;
   if (!d || !d.s || typeof d.s !== 'object') return undefined;
   const month = thisMonth(), ex = exampleState(month);
   let s = over(frontDoor(month), d.s) as State;
   const mine: FactId[] = [];
-  for (const id of FACTS) {
+  for (const id of ['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'depreciation'] as FactId[]) {
     if (factText(s, id).trim()) mine.push(id);
-    else if (WALK.includes(id)) s = writeFact(s, id, factText(ex, id));
+    else s = writeFact(s, id, factText(ex, id));
   }
   return { s, mine };
 }
@@ -65,8 +77,13 @@ function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | u
 function questionOf(c: Case, id: FactId): AskQuestion {
   const mine = c.mine.includes(id), base = { id, question: N.ask.q[id], hint: N.ask.hint[id] };
   if (id === 'borrower') return { ...base, value: mine ? c.s.borrower ?? '' : '', choices: BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label })) };
-  const unit = id === 'profit' || id === 'amount' || id === 'emis' || id === 'depreciation' ? '₹' : id === 'years' ? 'years' : '%';
-  return { ...base, value: mine ? factText(c.s, id) : '', unit, none: ASSUMED_FACTS.includes(id) };
+  const unit = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation' ? '₹' : id === 'years' ? 'years' : '%';
+  // The working capital's share is asked of the interest given with the profit, when it was given in its parts.
+  const all = id === 'interest' && c.parts ? amountOf(c.parts[1] ?? '') : undefined;
+  return {
+    ...base, value: mine ? factText(c.s, id) : '', unit, none: NONE_FACTS.includes(id),
+    ...(all ? { hint: N.ask.interestOf(money(all)) } : {}), ...(id === 'profit' && c.parts ? { parts: c.parts } : {}),
+  };
 }
 
 export function DscrWorked() {
@@ -79,7 +96,7 @@ export function DscrWorked() {
   useWorkedKept<Kept>({
     tool: 'dscr', version: KEPT_VERSION, blank: () => exampleCase(thisMonth()), forward,
     isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(exampleState(thisMonth())),
-  }, kept, (x) => { setC({ s: x.s, mine: x.mine }); setMode(x.pro ? 'pro' : 'simple'); setView(viewOf(x)); });
+  }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setView(viewOf(x)); });
   const p = useMemo(() => previewOf(c.s), [c.s]);
   const r = readingOf(c, p);
   const options = useMemo(() => (r.state === 'short' || r.state === 'cannot' ? optionsFor(c.s, p) : []), [c.s, p, r.state]);
@@ -105,20 +122,32 @@ export function DscrWorked() {
     if (from === 'report' && !single) remember(c);
     setView({ at: 'ask', i, from, single });
   };
-  const begin = (m: Mode) => { setMode(m); ask(0, 'intro'); };
-  const answer = (i: number, t: string, parts?: string[]) => {
+  // Simple walks the questions; Professional opens on the whole form (Rahul, 21-11-2026: the two had become the same).
+  const begin = (m: Mode) => { if (m === 'pro') { toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
+  /** An answer written: the fact is the borrower's, and the next question, or the report. */
+  const answerWith = (i: number, write: (x: Case) => Case) => {
     if (view.at !== 'ask') return;
-    const id = ORDER[i];
     if (view.single) remember(c);
-    // The profit in its parts: its depreciation is the last question's answer too, already typed.
-    const dep = id === 'profit' && parts?.[2]?.trim() ? parts[2] : undefined;
-    setC((x) => (dep
-      ? { s: writeFact(writeFact(x.s, id, t), 'depreciation', dep), mine: withMine(x.mine, [id, 'depreciation']) }
-      : { s: writeFact(x.s, id, t), mine: withMine(x.mine, [id]) }));
+    setC(write);
     setUsed(undefined);
     if (view.single || i + 1 >= ORDER.length) setView({ at: 'report' });
     else setView({ ...view, i: i + 1 });
   };
+  const answer = (i: number, t: string, parts?: string[]) => {
+    const id = ORDER[i];
+    answerWith(i, (x) => {
+      // The profit in its parts: the parts are kept to open again as typed, and its depreciation answers that question too.
+      // One figure typed over them that is not their sum drops them.
+      const kept = id !== 'profit' ? x.parts : parts ?? (x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(t) ? x.parts : undefined);
+      const dep = id === 'profit' && parts?.[2]?.trim() ? parts[2] : undefined;
+      const s = writeFact(x.s, id, t);
+      return {
+        s: dep ? writeFact(s, 'depreciation', dep) : s, mine: withMine(x.mine, dep ? [id, 'depreciation'] : [id]),
+        ...(kept ? { parts: kept } : {}),
+      };
+    });
+  };
+  const now = thisMonth();
   const back = () => {
     if (view.at !== 'ask') return;
     if (view.single) setView({ at: 'report' });
@@ -158,8 +187,15 @@ export function DscrWorked() {
 
   if (view.at === 'ask') {
     const id = ORDER[view.i];
-    return <Ask q={questionOf(c, id)} at={view.i + 1} of={ORDER.length} single={view.single}
-      words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} problem={(t) => factProblem(id, t)} onBack={back}
+    const write = (f: (s: State) => State) => answerWith(view.i, (x) => ({ ...x, s: f(x.s), mine: withMine(x.mine, [id]) }));
+    const body = id === 'emis'
+      ? (label: string) => <LoansAsk cards={cardsOf(c.s, now)} now={now} label={label} onDone={(cards) => write((s) => writeLoans(s, cards, now))} />
+      : id === 'repayment'
+        ? (label: string) => <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeRepayment(s, a))} />
+        : undefined;
+    return <Ask q={questionOf(c, id)} at={view.i + 1} of={ORDER.length} single={view.single} body={body}
+      words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
+      problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
       parts={id === 'profit' ? { ...N.ask.parts, under: [N.ask.parts.minus], totalLabel: N.ask.parts.total, sum: profitParts } : undefined}
       help={<AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} />} />;
@@ -175,7 +211,7 @@ export function DscrWorked() {
         <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin('simple')}>
           <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(ORDER.length)}</span></button>
         <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
-          <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine(ORDER.length)}</span></button>
+          <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
       </div>
       <div class="mt-2 -ml-3"><button type="button" data-testid="see-example" class={QUIET} onClick={example}>{N.intro.example}</button></div>
       {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}

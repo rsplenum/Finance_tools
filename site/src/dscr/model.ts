@@ -58,6 +58,9 @@ export interface RunningText { emi: string; last: string }
 export interface RunningTermsText {
   by?: 'amount' | 'balance'; figure: string; asOf?: string; ratePct: string; start: string; tenure: string; holiday: string;
   repayment?: 'emi' | 'monthly' | 'quarterly'; holidayInterest?: HolidayInterest;
+  /** The months as the borrower read them off the loan statement in Simple mode (taken, first and last instalment), kept so
+   * the card shows them back; `start`, `tenure` and `holiday` follow from them (`termsOfCard` in worked.ts). */
+  taken?: string; first?: string; last?: string;
 }
 export const NO_RUNNING_TERMS: RunningTermsText = { figure: '', ratePct: '', start: '', tenure: '', holiday: '' };
 export const NO_LOAN: LoanText = { amount: '', ratePct: '', disbursed: '', moratoriumMonths: '', instalments: '' };
@@ -95,6 +98,8 @@ export interface State {
   assume?: boolean;
   /** Started from the front door (frontDoor): the month the loan is taken as drawn in, until changed. */
   door?: { month: string };
+  /** The assumptions (engine/data/defaults.json ids) a question in Simple mode has since answered: no longer listed as filled in. */
+  asked?: string[];
   /** What only the document needs: asked beside the download, taken once for the PDF, the Excel copy and the Word copy. */
   doc: DocFacts;
   /** Make it viable (MV5): the most the borrower can bring in, typed on the board only. */
@@ -595,7 +600,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     start: plan && s.planStart === LOAN_YEAR && y.startChoices.length > 0,
     promoters: plan && !(s.lender?.promoters ?? []).some((t) => t.trim()),
   };
-  return DEFAULTS.assumptions.filter((a) => holds[a.id]).map((a) => ({ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }));
+  return DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }));
 }
 
 // ---- The preview ----

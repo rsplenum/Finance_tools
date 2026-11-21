@@ -193,6 +193,17 @@ const leave = async (page, sel, value) => {
   if (y && !(await page.locator(sel).isVisible())) await page.getByTestId(`cma-year-${y}`).click();
   await page.fill(sel, value); await page.press(sel, 'Tab');
 };
+/** One running loan on its card (Rahul, 21-11-2026): the balance, rate, repayment and three months, 'YYYY-MM'. */
+export const fillCard = async (page, i, { balance, rate, repayment = 'emi', taken, first, last }) => {
+  const id = `loan-${i}`;
+  await page.getByTestId(`${id}-balance`).fill(balance);
+  await page.getByTestId(`${id}-rate`).fill(rate);
+  await page.getByTestId(`${id}-repayment-${repayment}`).click();
+  for (const [k, m] of [['taken', taken], ['first', first], ['last', last]]) {
+    await page.getByTestId(`${id}-${k}-m`).selectOption(m.slice(5, 7));
+    await page.getByTestId(`${id}-${k}-y`).selectOption(m.slice(0, 4));
+  }
+};
 // The DSCR's questions, one a screen (NEW1b): Start, then each answered (a choice tapped, a figure typed and Next, or
 // None); a fact not given is None. `stop` leaves the walk on that question with its figure typed and not yet taken.
 const answerAll = async (page, given, stop) => {
@@ -200,6 +211,14 @@ const answerAll = async (page, given, stop) => {
   for (let i = 0; i < 12 && await page.locator('[data-testid="ask"]').count(); i++) {
     const step = await page.getByTestId('ask').getAttribute('data-step'), v = given[step] ?? '';
     if (step === 'borrower') await page.getByTestId(`ask-choice-${v || 'firm'}`).click();
+    // The new loan's start on its card: by EMI from this month, no holiday.
+    else if (step === 'repayment') { await page.getByTestId('repay-how-emi').click(); await page.getByTestId('ask-next').click(); }
+    // The loans running, each on a card.
+    else if (step === 'emis' && v) {
+      for (const [i, c] of v.entries()) { await page.getByTestId('loans-add').click(); await fillCard(page, i, c); }
+      await page.getByTestId('ask-next').click();
+    }
+    else if (v === '' && await page.getByTestId('ask-none').count()) await page.getByTestId('ask-none').click();
     else {
       await page.getByTestId('ask-field').fill(v);
       if (step === stop) return;
@@ -276,8 +295,9 @@ export const STATES = {
     // A case that meets the target with the working open, then the paper with the borrower and the lender named.
     result: async (page) => { await facts(page, ['5 L', '10', '10 L', '12', '5']); await fold(page, 'working'); },
     download: async (page) => {
-      // The EMIs already paid and the depreciation too, so their read-backs are measured.
-      await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', emis: '5,000', depreciation: '40,000' });
+      // A loan running and the depreciation too, so the card, its timeline and the read-backs are measured.
+      await answerAll(page, { borrower: 'firm', profit: '5 L', growth: '10', amount: '10 L', rate: '12', years: '5', depreciation: '40,000',
+        emis: [{ balance: '2 L', rate: '11', taken: '2024-03', first: '2024-04', last: '2029-03' }] });
       await fold(page, 'paper');
       await leave(page, 'field=Borrower’s name', 'Asha Traders');
       await leave(page, 'field=Lender', 'A bank');

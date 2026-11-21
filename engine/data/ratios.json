@@ -28,6 +28,8 @@
   },
   "term": {
     "longestMonths": 180,
+    "shortestMonths": 12,
+    "shortestWhy": "A DSCR sets a financial year's cash against that year's repayments, so it cannot tell whether a repayment inside one year is met: the cash comes in over the year, not in the first month. The shortest repayment offered is a year of instalments (Rahul's point 13 of 21-11-2026: \"how can it pay a 2.90 cr loan in one month\")",
     "source": "The owner's figure (11-10-2026): an MSME term loan's longest, the moratorium included",
     "sure": "illustrative"
   },

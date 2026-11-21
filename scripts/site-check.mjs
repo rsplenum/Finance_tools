@@ -308,6 +308,14 @@ const fromBlank = async (page) => {
 const answer = async (page, id, value) => {
   await page.locator(`[data-testid="ask"][data-step="${id}"]`).waitFor();
   if (id === 'borrower') return page.getByTestId(`ask-choice-${value}`).click();
+  // The new loan's start: drawn this month (filled in), the repayment picked, no holiday unless given as 'emi 3 paid'.
+  if (id === 'repayment') {
+    const [how, holiday, interest] = (value || 'emi 0').split(' ');
+    await page.getByTestId(`repay-how-${how}`).click();
+    await page.getByTestId('repay-holiday').fill(holiday);
+    if (interest) await page.getByTestId(`repay-interest-${interest}`).click();
+    return page.getByTestId('ask-next').click();
+  }
   if (value === '' && await page.getByTestId('ask-none').count()) return page.getByTestId('ask-none').click();
   await page.getByTestId('ask-field').fill(value);
   await page.getByTestId('ask-next').click();
@@ -328,7 +336,8 @@ const answerAll = async (page, facts) => {
   for (let i = 0; i < 12 && await page.locator('[data-testid="ask"]').count(); i++) {
     const step = await page.getByTestId('ask').getAttribute('data-step');
     seen.push(step);
-    most = Math.max(most, await asked(page, '[data-testid="ask"]'));
+    // One field a question, but for the two asked on cards: the loans running, and the new loan's month, holiday and repayment.
+    if (step !== 'emis' && step !== 'repayment') most = Math.max(most, await asked(page, '[data-testid="ask"]'));
     await answer(page, step, facts[step] ?? '');
     await page.waitForFunction((s) => document.querySelector('[data-testid="ask"]')?.getAttribute('data-step') !== s, step);
   }
@@ -775,7 +784,7 @@ if (touched('/dscr/')) {
 // The DSCR (NEW1b, Rahul's review of 12-11-2026) on a 375 × 667 phone in November 2026, the month of
 // tests/dscr-worked.test.ts. It opens on what DSCR is and Start, with no field; See an example opens the report, marked,
 // every fold closed, the paper's files marked Example. Then the questions, one a screen with one field each (D-UX-10: at
-// most 8 questions, and at most 8 facts in the report's sentence). A textbook EMI: ₹10,00,000 at 12% for one year is
+// most 10 questions since Rahul raised it on 21-11-2026, and at most 10 facts in the report's sentence). A textbook EMI: ₹10,00,000 at 12% for one year is
 // ₹88,848.79 a month; 12 of them less the loan is ₹66,185 of interest. The loan drawn in November: 2026-27 holds
 // five of its twelve months.
 const NOV = '2026-11-02T10:00:00+05:30';
@@ -825,17 +834,25 @@ if (touched('/dscr/')) {
   await page.getByTestId('ask-next').click();
   await page.waitForSelector('[data-testid="ask-field"][aria-invalid="true"]', { timeout: 3000 }).catch(() => v('"lots" for the profit is not flagged'));
   if ((await page.getByTestId('ask').getAttribute('data-step')) !== 'profit') v('a figure not understood moved on');
+  // The profit in its parts, then one figure, then the parts again: they open as typed (Rahul, 21-11-2026, point 8).
+  await page.getByTestId('ask-split').click();
+  for (const [i, t] of ['3 L', '1.5 L', '50,000'].entries()) await page.getByTestId(`ask-part-${i}`).fill(t);
+  await page.getByTestId('ask-split').click();
+  await expectValue(page, v, '[data-testid="ask-field"]', '5,00,000', 'the parts\' sum carried into one figure');
+  await page.getByTestId('ask-split').click();
+  if (await page.getByTestId('ask-part-1').inputValue() !== '1.5 L') v('the profit\'s parts are lost going back to them');
+  await page.getByTestId('ask-split').click();
   await page.getByTestId('ask-field').fill('5 L');
   await expectText(page, v, 'ask-said', 'Reads as ₹5 lakh', 'the profit read back');
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'ask-field'))) v('the box loses the focus');
   await page.getByTestId('ask-next').click();
   const walk = await answerAll(page, { growth: '10', amount: '10 L', rate: '12', years: '1' });
   const steps = ['borrower', 'profit', ...walk.seen];
-  if (steps.join(' ') !== 'borrower profit growth amount rate years emis depreciation') v(`the questions asked: ${steps.join(', ')}`);
-  if (steps.length > 8) v(`${steps.length} questions, over Rahul's 8 (CLAUDE.md rule 17)`);
+  if (steps.join(' ') !== 'borrower profit growth interest depreciation emis amount rate years repayment') v(`the questions asked: ${steps.join(', ')}`);
+  if (steps.length > 10) v(`${steps.length} questions, over Rahul's 10 (CLAUDE.md rule 17)`);
   if (walk.most > 1) v(`a question shows ${walk.most} fields, not one`);
   const facts = await page.locator('#front-door [data-fact]').count();
-  if (facts > 8) v(`the report's sentence has ${facts} facts, over Rahul's 8 (CLAUDE.md rule 17)`);
+  if (facts > 10) v(`the report's sentence has ${facts} facts, over Rahul's 10 (CLAUDE.md rule 17)`);
   await ceiling(page, v, 0, 'the report', '[data-testid="report"]');
   if (await page.getByTestId('mark').count()) v('every question answered: the example mark still shows');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('every question answered: the next step is not the paper');
@@ -849,7 +866,8 @@ if (touched('/dscr/')) {
   // Simple mode says what it filled in, under the answer, each with its reason and a way to its field.
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
   await expectFigures(page, v, 'assumed-target', '1.50 1.25', 'the target among the assumptions');
-  await expectFigures(page, v, 'assumed-loanStart', '…', 'the loan taken as drawn this month');
+  // Asked now, not assumed: the month drawn, the loans running, working-capital interest (points 10, 11, 14).
+  for (const id of ['loanStart', 'otherLoans', 'interestNone']) if (await page.getByTestId(`assumed-${id}`).count()) v(`asked, yet still listed as filled in: ${id}`);
   await layout(page, v, 'the questions answered, 375 px');
   // D1 (D-UX-47): the lenders' lines in the working, their inputs only in Professional mode; the questions still 8.
   if (!(await page.getByTestId('lender-ask').isVisible())) v('D1: no line asking for sales beside the DSCR');
@@ -874,15 +892,16 @@ if (touched('/dscr/')) {
 // it with no tap, each as was → becomes; repaying over longer is 7 years 7 months, 91 EMIs of ₹20,145.98
 // (P·r ÷ (1 − (1 + r)^−n)). Used, it meets; Undo, beside it and on top of the report, puts the loan back.
 const CASE_S = { borrower: 'firm', profit: '4.5 L', growth: '0', amount: '12 L', rate: '12', years: '5' };
-// The professional way in (NEW1c, Rahul, 12-11-2026): the same 8 questions, then every field filled in from the answers,
-// to change, with the answer kept in sight on a phone; Simple puts the fields away again. The fields sit under
-// #more-options, so the report still asks nothing (rule 17).
+// The professional way in (Rahul, 21-11-2026: "the simple and professional mode has become same"): straight to every
+// field, the example's in them and marked, with the answer kept in sight on a phone; no question is put. Simple puts the
+// fields away again. The fields sit under #more-options, so the report still asks nothing (rule 17).
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
   await page.setViewportSize({ width: 375, height: 667 });
   await page.getByTestId('start-pro').click();
-  await answerAll(page, CASE_S);
-  if (await page.getByTestId('report').getAttribute('data-mode') !== 'pro') v('Professional: the questions do not end on every field');
+  await page.getByTestId('report').waitFor();
+  if (await page.getByTestId('ask').count()) v('Professional: a question is put before the form');
+  if (await page.getByTestId('report').getAttribute('data-mode') !== 'pro') v('Professional: it does not open on every field');
   await expectValue(page, v, '#fld-loanAmount', '12,00,000', 'Professional: the loan answered, in its field');
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'Professional: the target filled in');
   await ceiling(page, v, 0, 'the report in Professional mode', '[data-testid="report"]');
@@ -956,7 +975,7 @@ if (touched('/dscr/')) {
   await page.locator('[data-testid="ask"][data-step="growth"]').waitFor();
   let held = await keys();
   const kept = JSON.parse(held.dscr ?? 'null');
-  if (kept?.v !== 1 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
+  if (kept?.v !== 2 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
   if (held.l.some((k) => !['app-theme', 'worked:dscr'].includes(k)) || held.s.length) v(`the device holds ${[...held.l, ...held.s].join(', ')}`);
   if ((held.dscr ?? '').length > 20000 || /data:|blob:|%PDF/.test(held.dscr ?? '')) v('the kept answers hold more than what was typed');
   await page.reload({ waitUntil: 'networkidle' });

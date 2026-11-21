@@ -5,6 +5,7 @@
  * the result lists what is needed instead of figures.
  */
 import DATA from './data/dscr.json';
+import RATIOS from './data/ratios.json';
 import {
   PERIOD_MONTHS, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
   type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
@@ -635,8 +636,10 @@ export function shortestRepayment(proj: ProjectionYear[], loan: LoanInput, def: 
   if (needs.length) return { needs };
   const last = proj.map((p) => p.fy).sort().at(-1) as string;
   return solve((): TenureAnswer | NoAnswer => {
+    // Never shorter than a year of instalments: a DSCR sets a year's cash against a year's repayments (ratios.json term).
     let tried = 0, limit: Limit | undefined;
-    for (let n = 1; ; n++) {
+    const least = Math.max(1, Math.ceil(RATIOS.term.shortestMonths / PERIOD_MONTHS[(loan as LoanTerms).frequency]));
+    for (let n = least; ; n++) {
       const terms = { ...(loan as LoanTerms), instalments: n };
       const end = monthAfter(terms.disbursed, termMonths(terms) - 1);
       if (fyOf(end.year, end.month) > last) break;

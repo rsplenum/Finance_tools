@@ -82,10 +82,14 @@ export const N = {
     home: 'Example: the home page’s fictional firm. Tap any figure to make it yours.',
     part: (yours: string, left: string) => `Yours: ${yours}. Still the example’s: ${left}.`,
   },
-  name: { profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'who borrows', growth: 'the growth', emis: 'other loans', depreciation: 'depreciation' },
+  name: {
+    profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'who borrows', growth: 'the growth', emis: 'loans running',
+    depreciation: 'depreciation', interest: 'working-capital interest', repayment: 'how it is repaid',
+  },
   label: {
     profit: 'This year’s profit before interest, depreciation and tax', amount: 'Loan amount', years: 'Repay over (years)', rate: 'Interest rate (% a year)',
-    borrower: 'Who is the borrower?', growth: 'Growth in sales a year (%)', emis: 'EMIs already paid, a month', depreciation: 'Depreciation a year',
+    borrower: 'Who is the borrower?', growth: 'Growth in sales a year (%)', emis: 'Loans already running', depreciation: 'Depreciation a year',
+    interest: 'Interest on working capital a year', repayment: 'When the loan is drawn and repaid',
   },
   hint: {
     profit: 'From your last accounts or this year’s books. Type 6 L or 6,00,000.',
@@ -94,11 +98,19 @@ export const N = {
     rate: 'The rate the bank quotes, like 12.',
     borrower: 'It sets the tax on the profit.',
     growth: 'How much you expect sales to grow each year. Profit grows with them.',
-    emis: 'Each running loan’s monthly instalment, added up. Empty if none.',
+    emis: 'Each term loan already running, from its statement.',
     depreciation: 'As in your accounts. It lowers tax. Empty if none.',
+    interest: 'On cash credit or overdraft, this year. Empty if none.',
+    repayment: 'The month it is drawn, a holiday if any, and how it is repaid.',
   },
   kindSpoken: { ink: 'yours', example: 'the example’s', assumed: 'assumed' },
-  facts: { ownYears: 'its own yearly figures', noLoans: 'No other loans', onOther: ' on other loans', noDep: 'no depreciation', depreciation: ' depreciation a year.' },
+  facts: {
+    ownYears: 'its own yearly figures', before: ' a year before interest, depreciation and tax', noLoans: 'no other loans', onOther: ' on other loans',
+    loans: (n: number) => (n === 1 ? 'one loan already running' : `${n} loans already running`),
+    noDep: 'no depreciation', depreciation: ' depreciation', noWc: 'no working-capital interest', wc: ' working-capital interest',
+    how: { emi: 'by EMI', monthly: 'equal principal monthly', quarterly: 'equal principal quarterly', stepped: 'by stepped EMI' },
+    from: (how: string, holiday: number, month: string) => `${how}${holiday ? ` after a ${holiday}-month holiday` : ''}, the first instalment ${month}`,
+  },
   sheet: {
     empty: 'Type a figure to go on.', notMoney: 'Not understood. Type 6 L, 1.2 Cr or 6,00,000.', notNumber: 'Not understood. Type a number, like 12.',
     negative: 'Type a figure of 0 or more.', zeroLoan: 'Type the loan you want, more than 0.', tooLarge: 'That is more than this page takes. Check the figure.',
@@ -117,8 +129,8 @@ export const N = {
    * 12-11-2026): Simple asks the questions and states what it filled in; Professional asks the same, then opens every field filled in. */
   intro: {
     lead: (target: string) => `Banks check it with the DSCR: the cash your business earns, divided by the loan repayments due each year. Most look for ${target} or more.`,
-    simple: 'Simple', simpleLine: (n: number) => `${n} questions, then your answer. We fill in the rest.`,
-    pro: 'Professional', proLine: (n: number) => `The same ${n} questions, then every field filled in, to change.`,
+    simple: 'Simple', simpleLine: (n: number) => `${n} questions, one at a time, with where to find each answer.`,
+    pro: 'Professional', proLine: () => 'Every figure year by year on one form, the method and the lender’s tests.',
     example: 'See an example',
   },
   /** The two ways, switched on top of the report. */
@@ -128,7 +140,7 @@ export const N = {
     room: 'Room to spare',
     less: 'Or borrow less',
     most: (limit?: string) => `The most your figures carry${limit ? `, set by ${limit}` : ''}:`,
-    fewest: (n: number, per: number, tenure?: number) => `The shortest repayment that works: ${n} ${per === 4 ? 'quarterly' : 'monthly'} instalments${tenure !== undefined && (per === 4 || tenure !== n) ? `, ${tenure} months in all` : ''}.`,
+    fewest: (n: number, per: number, tenure?: number) => `The shortest repayment that works: ${n} ${per === 4 ? 'quarterly' : 'monthly'} instalment${n === 1 ? '' : 's'}${tenure !== undefined && (per === 4 || tenure !== n) ? `, ${tenure} months in all` : ''}.`,
     key: { fewest: 'Needed', spare: 'To spare in your term', yours: 'Your term', more: 'Needed beyond your term' },
     row: (i: number) => `Year ${i}`,
     useAmount: (x: string) => `Borrow ${x}`,
@@ -157,7 +169,7 @@ export const N = {
       depreciation: ['Depreciation', 'The same as this year, every year'],
       nonCash: ['Other non-cash costs and lease rent', 'None'],
       otherLoans: ['Loans you already repay', 'None'],
-      interest: ['Interest on other borrowing', 'The same as this year, on top of this loan’s'],
+      interest: ['Working-capital interest', 'This year’s, growing with sales'],
       interestNone: ['Interest on a cash credit or overdraft', 'None: the profit you gave is before all interest'],
       promoters: ['Money the owners lent the business', 'Stays in until this loan is repaid'],
       proprietorTax: ['Tax for a proprietor', 'The new tax regime’s slab rates, the business the only income'],
@@ -171,14 +183,19 @@ export const N = {
   ask: {
     q: {
       borrower: 'Who is borrowing?', profit: 'This year’s profit before interest, depreciation and tax?', growth: 'How much will sales grow each year?',
-      amount: 'How much do you want to borrow?', rate: 'At what interest rate?', years: 'Over how many years?',
-      emis: 'EMIs you already pay, a month?', depreciation: 'Depreciation a year?',
+      amount: 'How much do you want to borrow?', rate: 'At what interest rate?', years: 'Over how many years, in all?',
+      emis: 'Term loans you already repay?', depreciation: 'Depreciation a year?',
+      interest: 'Interest on working capital this year?', repayment: 'When is it drawn, and how repaid?',
     },
     hint: {
       borrower: 'It sets the tax.', profit: 'From your last accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
-      amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5.',
-      emis: 'All running loans, added up.', depreciation: 'As in your accounts. It lowers the tax.',
+      amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5, counting any holiday.',
+      emis: 'One card for each loan, from its statement.', depreciation: 'As in your accounts. It lowers the tax.',
+      interest: 'On cash credit or overdraft. Not on term loans.', repayment: 'From the bank’s letter.',
     },
+    /** The interest question names the interest given in the profit's parts, of which it is a share. */
+    interestOf: (all: string) => `Of the ${all} interest you gave: the cash credit or overdraft’s share. The rest is on term loans.`,
+    interestMore: (all: string) => `More than the ${all} interest you gave with the profit. Check the figure.`,
     next: 'Next', done: 'Done', see: 'See your answer', fields: 'See every field', back: 'Back', none: 'None', step: (i: number, n: number) => `${i} of ${n}`,
     reads: (t: string) => `Reads as ${t}`,
     /** The profit in its four parts, as the accounts give them (Rahul, 21-11-2026). */
@@ -186,6 +203,41 @@ export const N = {
       open: 'Have it in parts? Net profit, interest, depreciation, tax', close: 'Type one figure instead',
       items: ['Net profit', 'Interest paid', 'Depreciation', 'Tax'], minus: 'After tax. A loss? Type it with a minus.',
       total: 'Before interest, depreciation and tax', needPat: 'Type the net profit. A loss with a minus, like -50,000.',
+    },
+  },
+  /** Each loan already running, on its own card (Rahul, 21-11-2026, points 9 and 14). */
+  loans: {
+    card: (i: number) => `Loan ${i}`, add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'None running',
+    balance: 'Balance today', rate: 'Interest rate (% a year)', repayment: 'Repaid by',
+    taken: 'Taken in', first: 'First instalment', last: 'Last instalment', month: 'Month', year: 'Year',
+    ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly' } as Record<'emi' | 'monthly' | 'quarterly', string>,
+    holidayInterest: 'In the holiday, its interest was', paid: 'Paid each month', added: 'Added to the loan',
+    holiday: (n: number) => `${n}-month holiday`, today: 'Today', tl: ['Taken', 'First', 'Last'] as const,
+    /** The engine's read-back, to check against the statement. */
+    emi: (x: string, quarterly: boolean) => `EMI ${x} a ${quarterly ? 'quarter' : 'month'}`,
+    principal: (x: string, quarterly: boolean) => `${x} principal a ${quarterly ? 'quarter' : 'month'}, with interest on top`,
+    left: (n: number, of: number) => `${n} of ${of} instalments left`,
+    check: 'Worked out from these terms. Your statement says otherwise? Check the balance, rate and months.',
+    need: {
+      balance: 'Type the balance today, from the statement.', repaid: 'A loan with nothing left is repaid: remove it.',
+      rate: 'Type the rate, like 10.5.', repayment: 'Pick how it is repaid.',
+      taken: 'Pick the month it was taken.', first: 'Pick the month of the first instalment.', last: 'Pick the month of the last instalment.',
+      takenLater: 'Taken after this month? Give it as the new loan instead.',
+      firstBefore: 'The first instalment comes after the loan is taken.', lastBefore: 'The last instalment comes after the first.',
+      repaidBy: 'Its last instalment has passed, so it is repaid: remove it.',
+      quarters: 'From the first instalment to the last must be whole quarters.', holidayInterest: 'Pick what happened to the holiday’s interest.',
+    },
+  },
+  /** The new loan's start and repayment (point 11). */
+  repay: {
+    drawn: 'Drawn in', how: 'Repaid by', holiday: 'Holiday before the first instalment', months: 'months', less: 'One month less', more: 'One month more',
+    ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly', stepped: 'Stepped EMI' } as Record<string, string>,
+    holidayInterest: 'In the holiday, the interest is', paid: 'Paid each month', added: 'Added to the loan', tl: ['Drawn', 'First EMI', 'Last EMI'] as const,
+    need: {
+      disbursed: 'Pick the month the loan is drawn.', repayment: 'Pick how it is repaid.', holiday: 'Type the holiday in whole months, 0 if none.',
+      tooLong: (whole: string) => `The holiday must be shorter than the whole loan, ${whole}.`,
+      holidayInterest: 'Pick what happens to the holiday’s interest.',
+      quarters: 'After the holiday, the months left must make whole quarters. Change the holiday by a month or two.',
     },
   },
   /** The help under each question: where its answer is found, on the paper the borrower already has (Rahul, 21-11-2026). */
@@ -203,21 +255,32 @@ export const N = {
     },
     growth: { title: 'Look back before you look ahead', years: ['Two years ago', 'Last year', 'This year'], say: 'Your own sales tell you: how much did they grow each year lately? A bank asks about growth above that. Unsure? 0 is the careful answer.' },
     amount: { title: 'Only the loan', yours: 'Yours', loan: 'The loan', cost: 'What it all costs', say: 'The part the bank lends, not the whole cost. Banks look for a share of your own.' },
-    years: { title: 'First EMI to last', first: 'First EMI', last: 'Last EMI', say: 'Count from the first EMI to the last: 60 EMIs is 5 years. A break before the EMIs start is set in Professional mode.' },
+    years: { title: 'Drawn to last EMI', first: 'Drawn', last: 'Last EMI', say: 'The whole loan, from the month it is drawn to the last EMI, with any holiday inside: 60 EMIs and no holiday is 5 years. The holiday comes next.' },
+    interest: {
+      title: 'One interest line, two kinds', fin: 'Finance costs', wc: 'On cash credit or overdraft', tl: 'On term loans',
+      say: 'Your accounts may show one interest line. The working capital’s share stays a cost every year; the term loans’ interest comes from each loan’s own terms, in the next question.',
+    },
+    loans: {
+      title: 'Read it off each loan’s statement', paper: 'Loan account statement', balance: 'Balance outstanding', rate: 'Rate of interest',
+      taken: 'Date of disbursement', first: 'First instalment', last: 'Last instalment',
+    },
+    repay: {
+      title: 'The new loan, month by month', drawn: 'Drawn', holiday: 'Holiday', first: 'First EMI', last: 'Last EMI',
+      say: 'In a holiday no principal is repaid. Its interest is either paid each month, or added to the loan and repaid with it.',
+    },
     emis: {
-      title: 'Where to find it', paper: 'Bank statement', upi: 'UPI payment', emi: 'Loan EMI, auto-debit', cash: 'Cash deposit', emi2: 'Car loan EMI, auto-debit',
       say: {
-        any: 'The same debit every month is an EMI. Add them up for a month.',
-        proprietor: 'The same debit every month is an EMI. Add every one you pay: business, home, car, personal.',
-        firm: 'The same debit every month is an EMI. The firm’s own loans only; partners’ personal loans stay out.',
-        company: 'The same debit every month is an EMI. The company’s own loans only; directors’ personal loans stay out.',
+        any: 'One card for each term loan being repaid.',
+        proprietor: 'One card for each loan you repay: business, home, car, personal. You and the business are one purse.',
+        firm: 'One card for each of the firm’s own loans. Partners’ personal loans stay out.',
+        company: 'One card for each of the company’s own loans. Directors’ personal loans stay out.',
       },
     },
   },
   /** The report: what can be undone and started over sits on top, where it is looked for. */
   report: {
     change: 'Change answers', undo: 'Undo', over: 'Start over', overDone: 'Started over.',
-    example: 'Example: a fictional firm.', home: 'Example: the home page’s fictional firm.', yours: 'Answer the 8 questions',
+    example: 'Example: a fictional firm.', home: 'Example: the home page’s fictional firm.', yours: 'Answer the questions',
     paper: 'Get the report',
   },
   tiles: {
