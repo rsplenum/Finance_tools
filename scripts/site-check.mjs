@@ -242,14 +242,16 @@ async function expectFigures(page, v, what, want, step) {
  * facts and write-up (`#words`, in the download before NEW2), the benchmarks and the statement reader; a typed box, a pick or a tick once, a choice once whatever its options.
  * Only Rahul raises a ceiling.
  */
+// A slider asks no fact (D-UX-381, Rahul, 22-11-2026): dragging it only previews a figure, and its "Use" writes a fact
+// already asked, so `input[type="range"]` is not counted.
 const asked = (page, scope = 'main') => page.locator(scope).first().evaluate((root) => {
-  const els = [...root.querySelectorAll('input:not([type="hidden"]), select, textarea')].filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read'));
+  const els = [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')].filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read'));
   return new Set(els.map((e) => (e.type === 'radio' ? `radio:${e.name || e.closest('fieldset')?.textContent}` : e))).size;
 });
 async function ceiling(page, v, max, what, scope) {
   const n = await asked(page, scope);
   if (n <= max) return;
-  const which = await page.locator(scope ?? 'main').first().evaluate((root) => [...root.querySelectorAll('input:not([type="hidden"]), select, textarea')]
+  const which = await page.locator(scope ?? 'main').first().evaluate((root) => [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')]
     .filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read')).map((e) => e.id || e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.type).join(', '));
   v(`${what} asks ${n} fields, over Rahul's ${max} (CLAUDE.md rule 17): ${which}`);
 }
