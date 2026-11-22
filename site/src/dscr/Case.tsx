@@ -54,19 +54,21 @@ const monthN = (ym?: string) => (ym && /^\d{4}-\d{2}/.test(ym) ? Number(ym.slice
 
 export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (id: FactId) => void }) {
   const facts = factsOf(c), f = Object.fromEntries(facts.map((x) => [x.id, x])) as Partial<Record<FactId, (typeof facts)[number]>>;
-  // A tile's spoken name starts with its visible label, so a voice saying what it sees reaches it (axe label-content-name-mismatch).
+  // A tile is named by what it shows, its label and value, then whose the value is (axe label-content-name-mismatch).
   const tap = (id: FactId, inner: preact.ComponentChildren, cls = '', label?: string) => {
     const x = f[id];
     if (!x) return null;
-    const spoken = label ? `${label}: ${x.spoken.slice(x.label.length + 2)}` : x.spoken;
-    return <button type="button" data-fact={id} data-kind={x.kind} aria-label={spoken} aria-expanded={open === id}
-      class={`group rounded-lg text-left transition-colors hover:bg-ink/6 focus-visible:bg-ink/6 ${open === id ? 'bg-ink/10' : ''} ${cls}`} onClick={() => onTap(id)}>{inner}</button>;
+    return <button type="button" data-fact={id} data-kind={x.kind} aria-label={label ? undefined : x.spoken} aria-expanded={open === id}
+      class={`group rounded-lg text-left transition-colors hover:bg-ink/6 focus-visible:bg-ink/6 ${open === id ? 'bg-ink/10' : ''} ${cls}`} onClick={() => onTap(id)}>{inner}{label && <span class="sr-only">, {N.kindSpoken[x.kind]}</span>}</button>;
+  };
+  const shown = (id: FactId, none?: string) => {
+    const x = f[id]!, raw = /^no /i.test(x.text) ? none ?? N.card.none : x.text;
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
   };
   const val = (id: FactId, none?: string) => {
     const x = f[id];
     if (!x) return null;
-    const raw = /^no /i.test(x.text) ? none ?? N.card.none : x.text, t = raw.charAt(0).toUpperCase() + raw.slice(1);
-    return <span class={KIND[x.kind] ?? 'text-ink'}>{t}</span>;
+    return <span class={KIND[x.kind] ?? 'text-ink'}>{shown(id, none)}</span>;
   };
   const tile = (id: FactId, label: string) => f[id] && tap(id, <>
     <span class="block text-sm leading-tight text-ink-muted">{label}</span>
