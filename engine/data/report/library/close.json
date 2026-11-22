@@ -1,0 +1,128 @@
+{
+  "title": "The report's words: the risks, the assumptions, the close and Annex B (Chapters 10 to 12)",
+  "date": "2026-11-22",
+  "reviewBy": "2027-11-22",
+  "source": "SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.",
+  "status": "Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the costs that move with sales are the owners' estimate, with nothing said of how it was made.",
+  "pieces": [
+    {
+      "id": "lede.risks", "v": 1, "rule": "ch.risks",
+      "parts": { "text": "Each risk, what it would hit, the first sign that it is happening, and what is done about it." }
+    },
+    {
+      "id": "table.risks", "v": 3, "rule": "ch.risks",
+      "parts": { "head.risk": "Risk, and what it would hit", "head.sign": "First sign", "head.do": "What is done", "hits": "Hits:" }
+    },
+    {
+      "id": "lede.assume", "v": 1, "rule": "ch.assume",
+      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper, the owners’ own estimate, or an assumption with its reason." }
+    },
+    {
+      "id": "table.assumptions", "v": 2, "rule": "ch.assume",
+      "parts": {
+        "head.what": "What",
+        "head.value": "Value",
+        "head.backs": "What backs it",
+        "start": "When sales start",
+        "start.backs": "[one?The proprietor’s|The partners’] plan (Chapter 5)[payFromSale?; the first instalment falls in the same month|]",
+        "capacity": "How much the unit can do at full running",
+        "capacity.value": "{units} {unit} a month of {product}",
+        "capacity.backs": [
+          { "when": "quote.machinery", "text": "The line as quoted, on the {quote.machinery}" },
+          { "text": "[one?The proprietor’s|The partners’] own figure" }
+        ],
+        "use": "Share of the capacity used",
+        "use.in": "in",
+        "use.from": "from",
+        "use.backs": [
+          { "when": "assumed.utilisation", "text": "Assumed ({why.utilisation})" },
+          { "text": "[one?The proprietor’s|The partners’] own plan" }
+        ],
+        "prices": "Prices",
+        "prices.value": "{price} a {unit}, {product}",
+        "prices.backs": "[one?The proprietor’s|The partners’] price, set against what buyers pay today (Chapter 3); [pricesFlat?held flat in every year|rising by {price.growth} a year]",
+        "variable": "Materials and other costs that move with sales",
+        "variable.value": "{var} of sales",
+        "variable.backs": "[one?The proprietor’s|The partners’] own estimate; not yet on quotations",
+        "fixed": "Fixed costs in a full first year",
+        "fixed.value": "{fixed}, growing {fixed.growth} a year",
+        "fixed.backs": [
+          { "when": "assumed.simpleFixedGrowth", "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed ({why.simpleFixedGrowth})" },
+          { "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep" }
+        ],
+        "days": "Days of stock, of credit to buyers, of credit from suppliers",
+        "days.value": "{days.stock} of stock, {days.debtors} to buyers, {days.creditors} from suppliers",
+        "days.backs": [
+          { "when": "assumed.days", "text": "Assumed ({why.days})" },
+          { "text": "[one?The proprietor’s|The partners’] own figures" }
+        ],
+        "wcUsed": "The working-capital limit",
+        "wcUsed.value": "{shown.wcUsed}",
+        "wcUsed.backs": "Assumed ({why.wcUsed})",
+        "rate": "Interest rate",
+        "rate.value": "{rate} a year",
+        "rate.backs": "[one?The proprietor’s|The partners’] own figure; the sanction letter decides",
+        "drawings": "Money [one?the proprietor takes|the partners take] out",
+        "drawings.value": "{shown.drawings}",
+        "drawings.backs": "Assumed: none given. Money taken out would lower the cash for the loan",
+        "tax": "Tax",
+        "tax.value": "{shown.tax}",
+        "tax.backs": "At the rates for a {taxBy}",
+        "assets": "Building and machines",
+        "assets.value": "{building} and {machinery}",
+        "assets.backs": [
+          { "when": "quotes", "text": "On the {quote.building}; and on the {quote.machinery}" },
+          { "when": "quote.machinery", "text": "The machines on the {quote.machinery}; the building [one?the proprietor’s|the partners’] own figure" },
+          { "when": "quote.building", "text": "The building on the {quote.building}; the machines [one?the proprietor’s|the partners’] own figure" },
+          { "text": "[one?The proprietor’s|The partners’] own figures" }
+        ],
+        "cases": "How much worse the cases in Chapter 9 go",
+        "cases.value": "{case.label}: {case.says}",
+        "cases.backs": "Assumed: sizes chosen for this kind of business, to be set from a dated source"
+      }
+    },
+    {
+      "id": "close", "v": 2, "rule": "ch.close",
+      "parts": {
+        "text": [
+          { "when": "reading.comfortable", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year, and Chapter 9 shows how much room is left if things go worse." },
+          { "when": "reading.tight", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse." },
+          { "text": "[one?The proprietor asks|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much." }
+        ]
+      }
+    },
+    {
+      "id": "table.open", "v": 2, "rule": "ch.close",
+      "parts": { "title": "Still to be done", "head.what": "What", "head.who": "Who", "head.by": "By when" }
+    },
+    {
+      "id": "table.papers", "v": 2, "rule": "ch.close",
+      "parts": { "title": "Papers with this report", "head.what": "Paper", "head.date": "Dated" }
+    },
+    {
+      "id": "is-and-is-not", "v": 2, "rule": "ch.close",
+      "parts": {
+        "is.title": "What this report is",
+        "is": "[one?The proprietor’s|The partners’] own project report, made using FinSight. FinSight works out every figure from the facts [one?{who}|the partners] gave; the words are [one?{who}’s|the partners’] own or chosen for them, and confirmed by them.",
+        "not.title": "What it is not",
+        "not": "Not an opinion on the loan, a valuation, an audit or an independent study. Facts given as [one?{who}’s|the partners’] own estimate are not checked by FinSight. The lender decides."
+      }
+    },
+    {
+      "id": "declaration", "v": 2, "rule": "ch.close",
+      "parts": {
+        "title": "Declaration",
+        "text": "[one?I declare|We declare] that the facts in this report are true to the best of [one?my|our] knowledge, that the papers with it are true copies, and that [one?I|we] will tell the lender of any change before sanction.",
+        "place": "Place and date"
+      }
+    },
+    {
+      "id": "table.machines", "v": 2, "rule": "annex.b",
+      "parts": { "head.what": "Machine", "head.does": "What it does", "head.priced": "Priced on" }
+    },
+    {
+      "id": "photos", "v": 2, "rule": "annex.b",
+      "parts": { "title": "Photographs", "none": "To be added by the borrower" }
+    }
+  ]
+}

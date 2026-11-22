@@ -1,0 +1,143 @@
+{
+  "title": "The report's words: who runs it, what it does, who buys and how the unit works (Chapters 1 to 4)",
+  "date": "2026-11-22",
+  "reviewBy": "2027-11-22",
+  "source": "SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 262–289), as Rahul read it (docs/REPORT-REVIEW.md §11). The borrower's own words print as typed, through slots.",
+  "status": "Words only. A typed fact that is missing prints nothing and is listed among the report's needs.",
+  "pieces": [
+    {
+      "id": "fact.promoter", "v": 2, "rule": "ch.people",
+      "parts": { "role": "Role", "past": "In the trade", "brings": "Brings" }
+    },
+    {
+      "id": "promoters.share", "v": 2, "rule": "ch.people",
+      "parts": { "text": "[one?The proprietor brings|Together the partners bring] {promoter}, {promoter.pct} of what the project costs. The bank is asked for the rest as a term loan (Chapter 6)." }
+    },
+    {
+      "id": "table.enterprise", "v": 2, "rule": "ch.people",
+      "parts": { "title": "The business" }
+    },
+    {
+      "id": "fact.privacy", "v": 2, "rule": "ch.people",
+      "parts": { "text": "Registration numbers, PAN and GSTIN are on the papers themselves and are not printed in this report." }
+    },
+    {
+      "id": "what.products", "v": 1, "rule": "ch.what",
+      "parts": { "text": "{name} will [do?offer|make and sell] {offer}: {products}, priced by the {unit}." }
+    },
+    {
+      "id": "why.this", "v": 2, "rule": "ch.why",
+      "parts": { "head": "Why this?", "text": "{why.this}" }
+    },
+    {
+      "id": "why.here", "v": 2, "rule": "ch.why",
+      "parts": { "head": "Why here?", "text": "{why.here}" }
+    },
+    {
+      "id": "why.now", "v": 2, "rule": "ch.why",
+      "parts": { "head": "Why now?", "text": "{why.now}" }
+    },
+    {
+      "id": "lede.buyers", "v": 1, "rule": "ch.buyers",
+      "parts": { "text": "Who has said they will buy, how firmly, and how the price compares with what buyers pay today." }
+    },
+    {
+      "id": "picture.buyers-by-firmness", "v": 1, "rule": "ch.buyers",
+      "parts": {
+        "title": [
+          { "when": "written", "text": "{written.lead} put [do?their work|an order or intent] in writing; the rest are leads" },
+          { "text": "Who has said they will buy" }
+        ],
+        "note": "As [one?{who} names|the partners name] them, at {date}. A written order or a letter can be shown to the lender; samples and enquiries are leads, not sales.",
+        "head.firm": "How firm",
+        "head.who": "Buyer",
+        "head.said": "What they said",
+        "head.date": "Dated",
+        "order": "Written order",
+        "order.what": "A dated order, with a quantity",
+        "letter": "Letter of intent",
+        "letter.what": "Signed, but no quantity is binding",
+        "trial": "Tried samples",
+        "trial.what": "Has tried the [do?service|product]; no promise yet",
+        "enquiry": "Enquiry only",
+        "enquiry.what": "Has asked; nothing more",
+        "none": "None yet",
+        "firmer": "Firmer",
+        "looser": "Looser"
+      },
+      "data": { "firmness": ["order", "letter", "trial", "enquiry"], "written": ["order", "letter"] }
+    },
+    {
+      "id": "pack.buyers", "v": 2, "rule": "pack", "when": ["pack"],
+      "parts": { "text": "{pack.buyers}" }
+    },
+    {
+      "id": "picture.price-ladder", "v": 1, "rule": "ch.prices",
+      "parts": {
+        "title": "Where the price sits against what buyers pay today",
+        "note": "Price bands from [one?{who}’s|the partners’] own survey of who sells to these buyers today; not checked independently.",
+        "head.who": "Who sells to these buyers",
+        "head.band": "Price",
+        "head.note": "How it sells",
+        "ours": "Our price: {product}",
+        "ours.price": "{price} a {unit}"
+      }
+    },
+    {
+      "id": "market.reading", "v": 2, "rule": "ch.prices",
+      "parts": { "text": "{market}" }
+    },
+    {
+      "id": "market.limit", "v": 2, "rule": "ch.prices",
+      "parts": { "text": "The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above." }
+    },
+    {
+      "id": "lede.unit", "v": 1, "rule": "ch.unit",
+      "parts": { "text": "The steps the work goes through, how much the unit can do, the site, what it buys and who does the work." }
+    },
+    {
+      "id": "picture.process", "v": 1, "rule": "ch.unit",
+      "parts": {
+        "title": [
+          { "when": "slowestSaid", "text": "The [do?work|product] goes through {steps.n} steps; {slowest} is the slowest" },
+          { "text": "The steps the [do?work|product] goes through" }
+        ],
+        "note": [
+          { "when": "slowestSaid", "text": "{slowest.why}. [one?The proprietor has|The partners have] confirmed the unit will run this way." },
+          { "text": "[one?The proprietor has|The partners have] confirmed the unit will run this way." }
+        ],
+        "head.step": "Step",
+        "head.what": "What happens",
+        "slow": "Slowest step: sets the day’s output"
+      }
+    },
+    {
+      "id": "table.capacity", "v": 2, "rule": "ch.unit",
+      "parts": {
+        "title": "How much it can do",
+        "head.what": "[do?Service|Product]",
+        "head.month": "At full running, a month",
+        "note": [
+          { "when": "years3", "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the third (Chapter 7)." },
+          { "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year (Chapter 7)." }
+        ]
+      }
+    },
+    {
+      "id": "table.operating", "v": 2, "rule": "ch.unit",
+      "parts": { "title": "How it runs" }
+    },
+    {
+      "id": "pack.usual", "v": 2, "rule": "pack", "when": ["pack"],
+      "parts": { "text": "{pack.usual}" }
+    },
+    {
+      "id": "table.site", "v": 2, "rule": "ch.site",
+      "parts": { "title": "The site" }
+    },
+    {
+      "id": "table.inputs-people", "v": 2, "rule": "ch.inputs",
+      "parts": { "inputs": "What it buys, and from whom", "people": "Who does the work" }
+    }
+  ]
+}

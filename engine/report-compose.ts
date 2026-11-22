@@ -1,0 +1,783 @@
+/**
+ * The project report's compiler (LIB1): it puts together the report a borrower hands a lender from three things only,
+ * so that it reads the same every time it is made and an AI never writes it.
+ *
+ * 1. The figures: projectReport(input) and, for Chapter 9, the same report worked again for each case of things going
+ *    worse (engine/what-if.ts, `worse`). Every number on the page fills a slot from these (rule 12).
+ * 2. The borrower's story: what they typed or confirmed (who runs it, the buyers, the papers...). It prints as typed,
+ *    through slots, and is marked as theirs.
+ * 3. The words: the library in engine/data/report/library/ (dated, rule 13), and the report's form in
+ *    engine/data/report/rules/standard.json. A phrase is a string or variants whose first true one prints; [x?a|b] picks
+ *    by a condition; {slot} is filled here. The words themselves hold no digit (a figure is always a slot); a test holds it.
+ *
+ * Each block carries the rule that asked for it and the piece (id@version) that worded it, for the marked copy. A typed
+ * fact that is missing drops the sentence that needs it and is listed in `missing` (rule 14): the report never invents it.
+ */
+import STANDARD from './data/report/rules/standard.json';
+import COVER from './data/report/library/cover-summary.json';
+import BORROWER from './data/report/library/borrower.json';
+import MONEY from './data/report/library/money.json';
+import CLOSE from './data/report/library/close.json';
+import DATA from './data/report.json';
+import TAX from './data/tax.json';
+import type { Blocked, Needs } from './dscr';
+import { projectReport, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
+import { worthOf, type Worth } from './worth';
+import { worse, type WorseCase } from './what-if';
+import { monthAfter } from './loan';
+import { checkHead, levelFor, type RatioId } from './ratios';
+import { inr } from './util';
+
+/* ---------- What goes in ---------- */
+
+export type Firmness = 'order' | 'letter' | 'trial' | 'enquiry';
+/** The borrower's own story: every field as they typed or confirmed it. Digits here are theirs and print as typed. */
+export interface ReportStory {
+  name: string; address: string; oneLine: string;
+  report: { no: string; version: number; date: string };
+  /** A fictional business shown as a specimen: the cover says so. */
+  specimen?: boolean;
+  promoters: { name: string; role: string; past: string; brings: string }[];
+  enterprise: [string, string][];
+  why: { this: string; here: string; now: string };
+  buyers: { who: string; firm: Firmness; said: string; date: string }[];
+  /** Who sells to these buyers today, the price band and how it sells, as the borrower surveyed it. */
+  sellers: { who: string; band: string; note: string }[];
+  market: string;
+  /** The steps the work goes through, as the borrower confirmed them (the trade pack's, when not given). */
+  steps?: [string, string][];
+  slowest?: { step: string; why: string };
+  ops: [string, string][]; site: [string, string][]; inputs: [string, string][]; people: [string, string][];
+  timetable: [string, string][];
+  machines: [string, string, string][];
+  /** The dated papers the building and the machines are priced on, as named on them. */
+  quotes: { building?: string; machinery?: string };
+  papers: { what: string; date: string }[];
+  risks: { risk: string; hits: string; sign: string; does: string }[];
+  /** What the owners would do if things go worse, and much worse. */
+  respond: { down: string; severe: string };
+  /** Still to be done: what, who, by when. */
+  open: [string, string, string][];
+  photos: string[];
+  /** What would cause each case of things going worse, in the borrower's words, by the case's id. */
+  cases: Record<string, string>;
+  /** The stated assumptions (engine/data/report.json) the figures rest on, by id. */
+  assumed: string[];
+}
+/** A trade's cases of things going worse (engine/data/report/rules/manufacturing.json, service.json). */
+export interface TradeCase extends WorseCase { id: string; label: string; says?: string }
+export interface TradeRules { kind: 'make' | 'do'; cases: TradeCase[] }
+/** How units of this kind usually work (LIB2's trade pack): never this borrower's fact until confirmed. */
+export interface TradePack { process: [string, string][]; usual: string; buyers: string }
+/** A statement as the site lays it out from the same report (site/src/report/model.ts, viewOf). */
+export interface StatementTable { title: string; first: string; columns: string[]; rows: { label: string; values: string[]; kind?: string }[] }
+export type StatementId = 'pl' | 'bs' | 'cf' | 'dscr' | 'wc';
+export interface ComposeInput {
+  input: ReportInput; story: ReportStory;
+  statements: Partial<Record<StatementId, StatementTable>>;
+  trade: { rules: TradeRules; pack?: TradePack };
+}
+
+/* ---------- What comes out ---------- */
+
+/** A run of words: the library's (`text`), a figure the engine worked out (`fig`), or the borrower's own (`typed`). */
+export type Span = { t: 'text' | 'fig' | 'typed'; s: string } | { t: 'br' };
+export type Cell = Span[];
+export interface Row { kind?: 'head' | 'total' | 'mark'; cells: Cell[] }
+interface Marked { rule: string; piece: string }
+export type Block = Marked & (
+  | { kind: 'para'; kick?: Span[]; title?: Span[]; head?: Span[]; spans: Span[] }
+  | { kind: 'list'; title?: Span[]; items: { spans: Span[]; see?: string }[] }
+  | { kind: 'facts'; title?: Span[]; rows: [Cell, Cell][] }
+  | { kind: 'table' | 'picture'; name?: string; no?: string; title?: Span[]; note?: Span[]; head: Cell[]; rows: Row[]; axis?: [Span[], Span[]] }
+);
+export interface Chapter { no: string; id: string; title: Span[]; blocks: Block[] }
+export type Reading = 'comfortable' | 'tight' | 'short';
+export interface Composed {
+  cover: Block[]; summary: Block[]; chapters: Chapter[];
+  /** How the cover reads, by the lowest year and the average against what lenders usually look for. */
+  reading: Reading;
+  /** Each piece used, as id@version. */
+  used: string[];
+  /** Facts the report needs before it is whole: what is missing drops the sentence that needs it. */
+  missing: string[];
+}
+
+/* ---------- The library ---------- */
+
+type Variant = { when?: string | string[]; text: string };
+type Phrase = string | Variant[];
+interface Piece { id: string; v: number; rule: string; when?: string[]; parts: Record<string, Phrase>; data?: Record<string, unknown> }
+interface Library { pieces: Piece[] }
+interface RuleDef { id: string; when?: string[]; says: string }
+interface ChapterDef { no: string; id: string; title: string; when?: string[] }
+const FORM = STANDARD as unknown as { chapters: ChapterDef[]; rules: RuleDef[]; factoryWords: string };
+
+export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE] as unknown as Library[]).flatMap((l) => l.pieces);
+const PIECES = new Map<string, Piece>();
+for (const p of LIBRARY) {
+  if (PIECES.has(p.id)) throw new Error(`report-compose: the piece ${p.id} is in the library twice.`);
+  PIECES.set(p.id, p);
+}
+const RULES = new Map(FORM.rules.map((r) => [r.id, r]));
+export const FACTORY_WORDS = new RegExp(FORM.factoryWords, 'i');
+
+/** A reference the words may hold: a chapter, an annex or one of its statements. Anything else with a digit is a figure. */
+const REFS = /\b(Chapters? \d+(?: (?:and|to) \d+)?|Annex [AB]|A\.\d)\b/g;
+const SLOT = /\{([\w.]+)\}/g;
+const INLINE = /\[(!?[\w.]+)\?([^[\]|]*)(?:\|([^[\]]*))?\]/g;
+
+/** Every condition the words may name: a closed list, so a misspelt one fails the build, not the page. */
+const CONDITIONS = [
+  'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
+  'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
+  'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
+  'quote.building', 'quote.machinery', 'slowestSaid', 'years3',
+] as const;
+type Condition = (typeof CONDITIONS)[number];
+export const CONDITION_IDS: readonly string[] = CONDITIONS;
+
+/** The words, with every [x?a|b] resolved, hold no digit outside a slot or a reference to a chapter. */
+export function digitIn(text: string): boolean {
+  return /\d/.test(text.replace(SLOT, '').replace(REFS, ''));
+}
+
+/* ---------- Figures, as printed ---------- */
+
+const lk = (v: number) => `${v < -0.005 * 1e5 ? '−' : ''}${(Math.abs(v) / 1e5).toFixed(2)}`;
+const lakh = (v: number) => `₹${lk(v)} lakh`;
+const rupees = (v: number) => `${v < -0.5 ? '−' : ''}${inr(Math.round(Math.abs(v)))}`;
+const x2 = (v: number) => v.toFixed(2);
+const p1 = (v: number) => `${v.toFixed(1)}%`;
+const pct = (v: number) => `${+v.toFixed(2)}%`;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthName = (year: number, month: number) => `${MONTHS[month - 1]} ${year}`;
+const monthOf = (ym: string) => { const [y, m] = ym.split('-').map(Number); return monthName(y, m); };
+const lc1 = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const noDot = (s: string) => s.trim().replace(/[.。]+$/, '');
+
+/* ---------- The compiler ---------- */
+
+interface CaseRun { c: TradeCase; r: Report; minCash: number }
+type Slot = { t: 'text' | 'fig' | 'typed'; s: string };
+type Extra = Record<string, Slot | undefined>;
+
+class Composer {
+  used = new Set<string>();
+  needs: string[] = [];
+  conds: Record<Condition, boolean>;
+  slots: Record<string, Slot | undefined> = {};
+
+  constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements']) {
+    this.conds = this.conditions();
+    this.fillSlots();
+  }
+
+  get ys(): ReportYear[] { return this.r.years; }
+  get covered(): ReportYear[] { return this.r.years.filter((y) => y.dscr !== undefined); }
+  run(id: string) { return this.cases.find((k) => k.c.id === id); }
+
+  level(id: RatioId) { return levelFor(id, 'fresh'); }
+
+  conditions(): Record<Condition, boolean> {
+    const { x, r, story, trade } = this, ys = r.years, low = r.lowest as { dscr: number; fy: string }, avg = r.average as number;
+    const lowLevel = this.level('dscrLowest'), avgLevel = this.level('dscrAverage');
+    const bep = ys.map((y) => y.bepPct ?? Infinity);
+    const safe = (id: string) => { const k = this.run(id); return !!k && !k.r.cashShort && (k.r.lowest?.dscr ?? 0) >= 1; };
+    const short = (id: string) => !!this.run(id)?.r.cashShort;
+    const writtenIds = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
+    const steps = this.steps();
+    const reading: Reading = low.dscr < 1 ? 'short' : low.dscr >= lowLevel && avg >= avgLevel ? 'comfortable' : 'tight';
+    return {
+      one: x.taxBy === 'proprietor',
+      do: trade.rules.kind === 'do',
+      wc: r.wcLimit > 0.5,
+      beforeSales: (x.monthsToStart ?? 0) > 0,
+      idcAdded: r.finance.interestAdded > 0.005 || r.idc.way === 'added',
+      payFromSale: x.loan.moratoriumMonths === x.monthsToStart,
+      monthly: x.loan.frequency !== 'quarterly',
+      'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',
+      lowFirst: low.fy === ys[0].fy,
+      lowAbove: low.dscr >= lowLevel,
+      bepOver: bep[0] > 100,
+      bepAllClear: bep.every((b) => b < 100),
+      bepFallsEach: bep.every((b, i) => i === 0 || b < bep[i - 1] - 1e-9),
+      bepClearLater: bep[0] >= 100 && bep.length > 1 && bep.slice(1).every((b) => b < 100),
+      bepFalls: bep.length >= 3 && bep[0] <= 100 && bep[2] < bep[0],
+      profit1: ys[0].pat > 0,
+      profit2: ys[0].pat <= 0 && ys.length > 1 && ys.slice(1).every((y) => y.pat > 0),
+      patGrows: ys.every((y, i) => i === 0 || y.pat >= ys[i - 1].pat),
+      pricesFlat: (x.priceGrowthPct ?? 0) === 0,
+      written: story.buyers.some((b) => writtenIds.includes(b.firm)),
+      severeSafe: safe('severe'), downSafe: safe('down'), severeShort: short('severe'), downShort: short('down'),
+      irr: !('why' in this.worth) && this.worth.project.irrPct !== undefined,
+      machines: story.machines.length > 0,
+      lateCases: this.cases.some((k) => k.r.years.length > ys.length),
+      pack: !!trade.pack,
+      quotes: !!story.quotes.building && !!story.quotes.machinery,
+      'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
+      slowestSaid: !!story.slowest && steps.some(([s]) => s.toLowerCase() === story.slowest?.step.toLowerCase()),
+      years3: ys.length >= 3 && ys[2].utilisationPct !== undefined,
+    };
+  }
+
+  /** A condition, `!x` for its opposite; `assumed.<id>` when the figures rest on that stated assumption. */
+  is(c: string): boolean {
+    if (c.startsWith('!')) return !this.is(c.slice(1));
+    if (c.startsWith('assumed.')) return this.story.assumed.includes(c.slice(8));
+    if (!(c in this.conds)) throw new Error(`report-compose: no condition "${c}".`);
+    return this.conds[c as Condition];
+  }
+  all(when?: string | string[]) { return [when ?? []].flat().every((c) => this.is(c)); }
+
+  steps(): [string, string][] { return this.story.steps ?? this.trade.pack?.process ?? []; }
+
+  fillSlots() {
+    const { x, r, story, ys } = this, s = this.slots;
+    const fig = (v: string): Slot => ({ t: 'fig', s: v }), typed = (v: string | undefined): Slot | undefined => (v && v.trim() ? { t: 'typed', s: v.trim() } : undefined);
+    const text = (v: string): Slot => ({ t: 'text', s: v });
+    const low = r.lowest as { dscr: number; fy: string };
+    Object.assign(s, {
+      cost: fig(lakh(r.projectCost)), loan: fig(lakh(r.finance.termLoan)), promoter: fig(lakh(r.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
+      wc: r.wcLimit > 0.5 ? fig(lakh(r.wcLimit)) : undefined, rate: fig(pct(x.loan.ratePct as number)), n: fig(String(x.loan.instalments)),
+      mor: fig(String(x.monthsToStart ?? 0)), drawn: fig(monthOf(x.loan.disbursed as string)), start: fig(monthOf(r.start)),
+      first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
+      instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(r.idc.total)),
+      'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
+      'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
+      'fy.1': fig(ys[0].fy), 'use.1': ys[0].utilisationPct !== undefined ? fig(pct(ys[0].utilisationPct)) : undefined,
+      'use.3': ys[2]?.utilisationPct !== undefined ? fig(pct(ys[2].utilisationPct)) : undefined,
+      'bep.1': ys[0].bepPct !== undefined ? fig(p1(ys[0].bepPct)) : undefined, 'bep.3': ys[2]?.bepPct !== undefined ? fig(p1(ys[2].bepPct)) : undefined,
+      'irr.project': 'why' in this.worth || this.worth.project.irrPct === undefined ? undefined : fig(p1(this.worth.project.irrPct)),
+      var: x.variablePct !== undefined ? fig(pct(x.variablePct)) : undefined, fixed: x.fixedCosts !== undefined ? fig(lakh(x.fixedCosts)) : undefined,
+      'fixed.growth': fig(pct(x.fixedGrowthPct ?? 0)), 'price.growth': fig(pct(x.priceGrowthPct ?? 0)),
+      'days.stock': fig(`${x.days?.stock ?? 0} days`), 'days.debtors': fig(`${x.days?.debtors ?? 0} days`), 'days.creditors': fig(`${x.days?.creditors ?? 0} days`),
+      building: fig(lakh(x.cost.building ?? 0)), machinery: fig(lakh(x.cost.machinery ?? 0)),
+    });
+    for (const k of this.cases) {
+      const low = k.r.lowest, sh = k.r.cashShort;
+      s[`${k.c.id}.low`] = low ? fig(x2(low.dscr)) : undefined; s[`${k.c.id}.low.fy`] = low ? fig(low.fy) : undefined;
+      s[`${k.c.id}.short`] = sh ? fig(lakh(sh.need)) : undefined; s[`${k.c.id}.short.first`] = sh ? fig(sh.first) : undefined;
+    }
+    // The borrower's own words.
+    const ps = story.promoters, units = [...new Set((x.products ?? []).map((p) => p.unit).filter(Boolean))];
+    Object.assign(s, {
+      name: typed(story.name), address: typed(story.address), oneLine: typed(story.oneLine), date: typed(story.report.date),
+      'report.no': typed(story.report.no), 'report.v': fig(String(story.report.version)),
+      'promoter.name': typed(ps[0]?.name), who: typed(ps[0]?.name.split(' ')[0]),
+      past: ps.length && ps.every((p) => p.past.trim()) ? typed(ps.map((p) => lc1(noDot(p.past))).join('; ')) : undefined,
+      unit: units.length === 1 ? typed(units[0]) : undefined,
+      products: (x.products ?? []).length ? typed(this.join((x.products ?? []).map((p) => lc1(p.name ?? '')))) : undefined,
+      slowest: typed(story.slowest && lc1(story.slowest.step)), 'slowest.why': typed(story.slowest && noDot(story.slowest.why)),
+      'risk.1': typed(story.risks[0] && noDot(story.risks[0].risk)),
+      'respond.down': typed(noDot(story.respond.down)), 'respond.severe': typed(noDot(story.respond.severe)),
+      market: typed(story.market), 'why.this': typed(story.why.this), 'why.here': typed(story.why.here), 'why.now': typed(story.why.now),
+      'quote.building': typed(story.quotes.building && lc1(story.quotes.building)), 'quote.machinery': typed(story.quotes.machinery && lc1(story.quotes.machinery)),
+      'pack.buyers': this.trade.pack ? text(this.trade.pack.buyers) : undefined, 'pack.usual': this.trade.pack ? text(this.trade.pack.usual) : undefined,
+      taxBy: text(lc1((TAX.borrowers.find((b) => b.id === x.taxBy) ?? { label: '' }).label)),
+    });
+    const written = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
+    const w = story.buyers.filter((b) => written.includes(b.firm));
+    s['written.names'] = w.length ? typed(this.join(w.map((b) => lc1(b.who)))) : undefined;
+    s['written.lead'] = w.length ? text(this.word(w.length === 1 ? 'written.lead.one' : 'written.lead.many', w.length, true)) : undefined;
+    s['written.few'] = text(this.word(w.length === 0 ? 'written.few.none' : w.length === 1 ? 'written.few.one' : 'written.few.many', w.length));
+    const kind = this.trade.rules.kind, np = (x.products ?? []).length;
+    s.offer = text(this.word(`offer.${kind}.${np === 1 ? 'one' : 'many'}`, np));
+    s['steps.n'] = text(this.count(this.steps().length));
+    for (const a of DATA.assumptions as { id: string; shown: string; why: string }[]) {
+      if (!story.assumed.includes(a.id)) continue;
+      s[`shown.${a.id}`] = text(a.shown);
+      // A reason that is really an instruction to the site's user ("Type them in...") has no slot: the words must give their own.
+      const why = a.why.split(/;\s*type /)[0];
+      if (!/^type /i.test(why)) s[`why.${a.id}`] = text(lc1(why));
+    }
+  }
+
+  count(n: number) { const c = (PIECES.get('words')?.data as { count: string[] }).count; return c[n] ?? String(n); }
+  word(part: string, n: number, cap = false) {
+    const t = this.flat(this.say('words', part, { count: { t: 'text', s: this.count(n) } }) ?? []);
+    return cap ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+  /** A list in a sentence: "a and b", "a, b and c"; with "; " between when an item has a comma of its own. */
+  join(items: string[]) {
+    const and = this.flat(this.say('words', 'and') ?? []), sep = items.some((i) => i.includes(',')) ? '; ' : ', ';
+    return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(sep)}${sep === '; ' ? '; ' : ' '}${and} ${items[items.length - 1]}`;
+  }
+  flat(spans: Span[]) { return spans.map((p) => (p.t === 'br' ? ' ' : p.s)).join(''); }
+
+  /** The piece, if its own condition and its rule's hold; marked as used. */
+  piece(id: string): Piece | undefined {
+    const p = PIECES.get(id);
+    if (!p) throw new Error(`report-compose: no piece "${id}".`);
+    const rule = RULES.get(p.rule);
+    if (!rule) throw new Error(`report-compose: the piece ${id} names no rule of the report (${p.rule}).`);
+    if (!this.all(p.when) || !this.all(rule.when)) return undefined;
+    this.used.add(`${p.id}@${p.v}`);
+    return p;
+  }
+  mark(p: Piece): Marked { return { rule: p.rule, piece: `${p.id}@${p.v}` }; }
+
+  /** A part of a piece in spans: the first true variant, its [x?a|b] resolved, its slots filled. Undefined when no variant
+   *  holds, or a typed fact it needs is missing (listed in `missing`). */
+  say(id: string, part: string, extra: Extra = {}): Span[] | undefined {
+    const p = PIECES.get(id);
+    if (!p) throw new Error(`report-compose: no piece "${id}".`);
+    const phrase = p.parts[part];
+    if (phrase === undefined) throw new Error(`report-compose: the piece ${id} has no part "${part}".`);
+    const raw = typeof phrase === 'string' ? phrase : phrase.find((v) => this.all(v.when))?.text;
+    return raw === undefined ? undefined : this.spans(raw, `${id}.${part}`, extra);
+  }
+  spans(raw: string, where: string, extra: Extra = {}): Span[] | undefined {
+    const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
+    if (digitIn(t)) throw new Error(`report-compose: ${where} has a figure in its words: "${t}". A figure is always a slot.`);
+    const out: Span[] = [];
+    let at = 0, missing = false;
+    for (const m of t.matchAll(SLOT)) {
+      if (m.index > at) out.push({ t: 'text', s: t.slice(at, m.index) });
+      const name = m[1], v = name in extra ? extra[name] : this.slots[name];
+      if (v === undefined) {
+        if (!(name in extra) && !(name in this.slots)) throw new Error(`report-compose: ${where} names no slot "${name}".`);
+        this.need(`${where}: {${name}}`);
+        missing = true;
+      } else out.push(v);
+      at = m.index + m[0].length;
+    }
+    if (at < t.length) out.push({ t: 'text', s: t.slice(at) });
+    return missing ? undefined : merge(out);
+  }
+  need(n: string) { if (!this.needs.includes(n)) this.needs.push(n); }
+
+  /* ---------- Blocks ---------- */
+
+  para(id: string, part = 'text', more: { head?: string; kick?: string; title?: string } = {}): Block | undefined {
+    const p = this.piece(id); if (!p) return undefined;
+    const spans = this.say(id, part); if (!spans) return undefined;
+    const opt = (k?: string) => (k ? this.say(id, k) : undefined);
+    return { ...this.mark(p), kind: 'para', spans, ...(more.head ? { head: opt(more.head) } : {}), ...(more.kick ? { kick: opt(more.kick) } : {}), ...(more.title ? { title: opt(more.title) } : {}) };
+  }
+  facts(id: string, title: Span[] | undefined, rows: [string, string][]): Block | undefined {
+    const p = this.piece(id); if (!p) return undefined;
+    return { ...this.mark(p), kind: 'facts', ...(title ? { title } : {}), rows: rows.map(([a, b]) => [typedCell(a), typedCell(b)]) };
+  }
+
+  cover(): Block[] {
+    const p = this.piece('cover') as Piece, c = this.piece('contents') as Piece, s = (k: string) => this.say('cover', k) ?? [];
+    const out: Block[] = [{
+      ...this.mark(p), kind: 'facts', title: [{ t: 'typed', s: this.story.name }],
+      rows: [
+        [s('request.label'), s('request')],
+        [s('who.label'), typedCell(this.story.promoters.map((q) => q.name).join(', '))],
+        [s('date.label'), typedCell(this.story.report.date)],
+        [s('report.label'), s('report')],
+      ],
+    }];
+    if (this.story.specimen) out.push({ ...this.mark(p), kind: 'para', spans: s('specimen') });
+    out.push({ ...this.mark(p), kind: 'para', spans: s('foot') });
+    const chapters = this.chapterDefs();
+    out.push({
+      ...this.mark(c), kind: 'list', title: this.say('contents', 'title'),
+      items: [{ spans: this.say('contents', 'summary') ?? [] }, ...chapters.map((d) => ({ spans: [...(d.no.match(/^[A-Z]$/) ? (this.say('contents', 'annex') ?? []).concat({ t: 'text', s: ' ' }) : []), { t: 'text', s: `${d.no} ` } as Span, ...this.title(d)], see: d.no }))],
+    });
+    return out;
+  }
+
+  chapterDefs() { return FORM.chapters.filter((d) => this.all(d.when)); }
+  title(d: ChapterDef): Span[] { return this.spans(d.title, `chapter ${d.no}`) ?? []; }
+  no(id: string) { return FORM.chapters.find((d) => d.id === id)?.no ?? id; }
+
+  summary(): Block[] {
+    const { r, ys } = this, out: Block[] = [];
+    const req = this.para('summary.request', 'text', { kick: 'kick', title: 'title' });
+    if (req) out.push(req);
+    // How big the business is in its first year: each cost peels off the sales.
+    const sz = this.piece('summary.size') as Piece, y = ys[0], say = (k: string) => this.say('summary.size', k) ?? [];
+    const peels = (sz.data as { peels: (keyof ReportYear)[] }).peels.filter((k) => Math.abs(y[k] as number) > 0.5);
+    out.push({
+      ...this.mark(sz), kind: 'table', title: say('title'), note: say('note'), head: [say('head.what'), say('head.amount')],
+      rows: [
+        { kind: 'total', cells: [say('sales'), fig(lk(y.sales))] },
+        ...peels.map((k) => ({ cells: [say(k), fig(lk(-(y[k] as number)))] })),
+        { kind: 'total', cells: [say('end'), fig(lk(y.pat))] },
+      ],
+    });
+    const mo = this.piece('summary.money') as Piece, m = (k: string) => this.say('summary.money', k) ?? [];
+    out.push({
+      ...this.mark(mo), kind: 'facts',
+      rows: [[m('cost'), fig(lakh(r.projectCost))], [m('loan'), fig(lakh(r.finance.termLoan))], [m('promoter'), fig(lakh(r.finance.promoter))], ...(this.conds.wc ? [[m('wc'), fig(lakh(r.wcLimit))] as [Cell, Cell]] : [])],
+    });
+    const rp = this.piece('summary.repay') as Piece, q = (k: string) => this.say('summary.repay', k) ?? [];
+    out.push({
+      ...this.mark(rp), kind: 'picture', name: 'cover-dial', title: q('kick'), note: q('note'), head: [q('head.what'), q('head.is'), q('head.usual')],
+      rows: [
+        { cells: [q('low'), fig(x2((r.lowest as { dscr: number }).dscr)), fig(x2(this.level('dscrLowest')))] },
+        { cells: [q('avg'), fig(x2(r.average as number)), fig(x2(this.level('dscrAverage')))] },
+      ],
+    });
+    out.push(this.findings('summary.favour', ['low', 'severe', 'written', 'trade', 'bep', 'quotes']));
+    out.push(this.findings('summary.watch', ['low', 'bep', 'down', 'severe', 'written', 'risk']));
+    const td = this.piece('summary.todo') as Piece, see = this.no((td.data as { see: string }).see);
+    out.push({ ...this.mark(td), kind: 'list', title: this.say('summary.todo', 'title'), items: this.story.open.map(([what, who, by]) => ({ spans: [typed(what), { t: 'text', s: ': ' }, typed(who), { t: 'text', s: ', ' }, typed(lc1(by))], see })) });
+    out.push({ ...this.mark(td), kind: 'para', spans: this.say('summary.todo', 'close') ?? [] });
+    return out;
+  }
+  /** What is in the business's favour, or to watch: each finding whose condition holds, in order, at most `most`. */
+  findings(id: string, parts: string[]): Block {
+    const p = this.piece(id) as Piece, d = p.data as { see: Record<string, string>; most: number };
+    const items = parts.flatMap((k) => { const spans = this.say(id, k); return spans ? [{ spans, see: this.no(d.see[k]) }] : []; }).slice(0, d.most);
+    return { ...this.mark(p), kind: 'list', title: this.say(id, 'title'), items };
+  }
+
+  chapter(d: ChapterDef): Chapter {
+    const build: Record<string, () => (Block | undefined)[]> = {
+      people: () => this.people(), what: () => this.what(), buyers: () => this.buyers(), unit: () => this.unit(), timeline: () => this.timeline(),
+      cost: () => this.costs(), sales: () => this.sales(), repay: () => this.repay(), cases: () => this.casesChapter(), risks: () => this.risks(),
+      assume: () => this.assumptions(), close: () => this.close(), annexA: () => this.annexA(), annexB: () => this.annexB(),
+    };
+    const f = build[d.id];
+    if (!f) throw new Error(`report-compose: no chapter "${d.id}".`);
+    return { no: d.no, id: d.id, title: this.title(d), blocks: f().filter((b): b is Block => !!b) };
+  }
+
+  people(): (Block | undefined)[] {
+    const p = this.piece('fact.promoter') as Piece, s = (k: string) => this.say('fact.promoter', k) ?? [];
+    return [
+      ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)], rows: [[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] })),
+      this.para('promoters.share'),
+      this.facts('table.enterprise', this.say('table.enterprise', 'title'), this.story.enterprise),
+      this.para('fact.privacy'),
+    ];
+  }
+  what(): (Block | undefined)[] {
+    return [this.para('what.products'), this.para('why.this', 'text', { head: 'head' }), this.para('why.here', 'text', { head: 'head' }), this.para('why.now', 'text', { head: 'head' })];
+  }
+  buyers(): (Block | undefined)[] {
+    const id = 'picture.buyers-by-firmness', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    const order = (p.data as { firmness: Firmness[] }).firmness;
+    const rows: Row[] = order.flatMap((f) => {
+      const label: Cell = [...s(f), { t: 'br' }, ...s(`${f}.what`)];
+      const bs = this.story.buyers.filter((b) => b.firm === f);
+      return bs.length ? bs.map((b, i): Row => ({ cells: [i ? [] : label, typedCell(b.who), typedCell(b.said), typedCell(b.date)] })) : [{ cells: [label, s('none'), [], []] }];
+    });
+    const lad = 'picture.price-ladder', pl = this.piece(lad) as Piece, l = (k: string, e?: Extra) => this.say(lad, k, e) ?? [];
+    const ours: Row[] = (this.x.products ?? []).map((q) => ({
+      kind: 'mark', cells: [l('ours', { product: { t: 'typed', s: q.name ?? '' } }), l('ours.price', { price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' } }), []],
+    }));
+    return [
+      this.para('lede.buyers'),
+      { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] },
+      this.para('pack.buyers'),
+      { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] },
+      this.para('market.reading'),
+      this.para('market.limit'),
+    ];
+  }
+  unit(): (Block | undefined)[] {
+    const pid = 'picture.process', p = this.piece(pid) as Piece, s = (k: string) => this.say(pid, k) ?? [];
+    const slow = this.story.slowest?.step.toLowerCase();
+    const steps = this.steps().map(([a, b]): Row => ({ kind: a.toLowerCase() === slow ? 'mark' : undefined, cells: [typedCell(a), a.toLowerCase() === slow ? [...typedCell(b), { t: 'br' }, ...s('slow')] : typedCell(b)] }));
+    const cid = 'table.capacity', cp = this.piece(cid) as Piece, c = (k: string) => this.say(cid, k) ?? [];
+    const ip = 'table.inputs-people';
+    return [
+      this.para('lede.unit'),
+      steps.length ? { ...this.mark(p), kind: 'picture', name: 'process', title: s('title'), note: s('note'), head: [s('head.step'), s('head.what')], rows: steps } : undefined,
+      { ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head.what'), c('head.month')], rows: (this.x.products ?? []).map((q) => ({ cells: [typedCell(q.name ?? ''), [fig(inr(q.unitsMonth ?? 0))[0], { t: 'text', s: ' ' }, typed(q.unit ?? '')]] })) },
+      this.facts('table.operating', this.say('table.operating', 'title'), this.story.ops),
+      this.para('pack.usual'),
+      this.facts('table.site', this.say('table.site', 'title'), this.story.site),
+      this.facts(ip, this.say(ip, 'inputs'), this.story.inputs),
+      this.facts(ip, this.say(ip, 'people'), this.story.people),
+    ];
+  }
+  timeline(): (Block | undefined)[] {
+    const id = 'picture.timeline', p = this.piece(id), s = (k: string) => this.say(id, k) ?? [];
+    const pic: Block | undefined = p && {
+      ...this.mark(p), kind: 'picture', name: 'timeline', title: s('title'), note: s('note'), head: [s('head.when'), s('head.what')],
+      rows: [{ cells: [[this.slots.drawn as Span], s('drawn')] }, ...this.story.timetable.map(([a, b]): Row => ({ cells: [typedCell(a), typedCell(b)] })), { kind: 'mark', cells: [[this.slots.start as Span], s('sale')] }],
+    };
+    return [pic, this.para('timeline.reading')];
+  }
+  costs(): (Block | undefined)[] {
+    const { r } = this, id = 'picture.money-in-out', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    const backs = (c: string) => (c === 'building' || c === 'machinery' || c === 'idc' || c === 'margin' ? s(c) : c === 'fee' ? s('worked') : s('own'));
+    const f = r.finance, loan = f.termLoan + f.interestAdded;
+    const funds: [string, number, Cell][] = [
+      ['promoter', f.promoter, s('promoter.note')], ['loan', loan, s('loan.note')],
+      ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
+    ];
+    const sum = funds.reduce((t, [, v]) => t + v, 0);
+    if (Math.abs(sum - r.projectCost) > 1) throw new Error(`report-compose: the money that meets the cost (${sum}) is not the cost of the project (${r.projectCost}).`);
+    return [
+      {
+        ...this.mark(p), kind: 'picture', name: 'money-in-out', title: s('title'), head: [s('uses'), s('head.amount'), s('head.backs')],
+        rows: [
+          ...r.cost.map((c): Row => ({ cells: [[{ t: 'text', s: c.label }], fig(lk(c.amount)), backs(c.id)] })),
+          { kind: 'head', cells: [s('funds'), [], []] },
+          ...funds.map(([k, v, note]): Row => ({ cells: [s(k), fig(lk(v)), note] })),
+          { kind: 'total', cells: [s('total'), fig(lk(r.projectCost)), []] },
+        ],
+      },
+      this.para('cost.loan'),
+      this.para('cost.wc'),
+    ];
+  }
+  sales(): (Block | undefined)[] {
+    const { ys } = this, id = 'table.sales-profit', p = this.piece(id) as Piece, s = (k: string, e?: Extra) => this.say(id, k, e) ?? [];
+    const line = (k: keyof ReportYear, kind?: Row['kind']): Row => ({ kind, cells: [s(k), ...ys.map((y) => fig(lk(y[k] as number)))] });
+    const any = (k: keyof ReportYear) => ys.some((y) => Math.abs(y[k] as number) > 0.5);
+    const products: Row[] = (this.x.products ?? []).flatMap((q, i) => [
+      { kind: 'head', cells: [typedCell(q.name ?? ''), ...ys.map(() => [])] },
+      { cells: [s('sold', { unit: { t: 'typed', s: q.unit ?? '' } }), ...ys.map((y) => fig(inr(Math.round(y.products?.[i]?.units ?? 0))))] },
+      { cells: [s('price', { unit: { t: 'typed', s: q.unit ?? '' } }), ...ys.map((y) => fig(inr(y.products?.[i]?.price ?? 0, 2).replace(/\.00$/, '')))] },
+      { cells: [s('product.sales'), ...ys.map((y) => fig(lk(y.products?.[i]?.sales ?? 0)))] },
+    ]);
+    const b = 'picture.sales-breakeven', bp = this.piece(b) as Piece, t = (k: string) => this.say(b, k) ?? [];
+    return [
+      this.para('lede.sales'),
+      {
+        ...this.mark(p), kind: 'table', title: s('title'), note: s('note'), head: [s('head'), ...ys.map((y) => fig(y.fy))],
+        rows: [
+          { cells: [s('use'), ...ys.map((y) => fig(y.utilisationPct !== undefined ? pct(y.utilisationPct) : '—'))] },
+          ...products,
+          line('sales', 'total'), line('variable'), line('fixed'), line('pbdit', 'total'), line('tlInterest'),
+          ...(any('wcInterest') ? [line('wcInterest')] : []), ...(any('guaranteeFee') ? [line('guaranteeFee')] : []),
+          line('depreciation'), ...(any('preliminary') ? [line('preliminary')] : []), line('pbt', 'total'), line('tax'), line('pat', 'total'),
+        ],
+      },
+      {
+        ...this.mark(bp), kind: 'picture', name: 'sales-breakeven', title: t('title'), note: t('note'), head: [t('head'), ...ys.map((y) => fig(y.fy))],
+        rows: [
+          { cells: [t('sales'), ...ys.map((y) => fig(lk(y.sales)))] },
+          { cells: [t('bepSales'), ...ys.map((y) => fig(y.bepSales !== undefined ? lk(y.bepSales) : '—'))] },
+          { kind: 'mark', cells: [t('bepPct'), ...ys.map((y) => fig(y.bepPct !== undefined ? p1(y.bepPct) : '—'))] },
+        ],
+      },
+      this.para('worth.reading'),
+    ];
+  }
+  repay(): (Block | undefined)[] {
+    const { r } = this, ys = this.covered, id = 'picture.cover-by-year', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    const cid = 'table.cash-for-loan', cp = this.piece(cid) as Piece, c = (k: string) => this.say(cid, k) ?? [];
+    const other = ys.map((y) => y.available - y.pat - y.depreciation - y.preliminary - y.tlInterest);
+    const interest = ys.map((y) => y.service - y.principal);
+    const row = (k: string, vs: number[], kind?: Row['kind']): Row => ({ kind, cells: [c(k), ...vs.map((v) => fig(lk(v)))] });
+    return [
+      this.para('lede.repay'),
+      { ...this.mark(p), kind: 'picture', name: 'cover-by-year', title: s('title'), note: s('note'), head: [s('head'), ...ys.map((y) => fig(y.fy)), s('over')], rows: [{ cells: [s('dscr'), ...ys.map((y) => fig(x2(y.dscr as number))), fig(x2(r.average as number))] }] },
+      this.para('reading.dscr'),
+      {
+        ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head'), ...ys.map((y) => fig(y.fy))],
+        rows: [
+          row('pat', ys.map((y) => y.pat)), row('depreciation', ys.map((y) => y.depreciation)),
+          ...(ys.some((y) => y.preliminary > 0.5) ? [row('preliminary', ys.map((y) => y.preliminary))] : []),
+          row('tlInterest', ys.map((y) => y.tlInterest)), ...(other.some((v) => Math.abs(v) > 0.5) ? [row('other', other)] : []),
+          row('available', ys.map((y) => y.available), 'total'),
+          row('interest', interest), row('principal', ys.map((y) => y.principal)), row('service', ys.map((y) => y.service), 'total'),
+        ],
+      },
+    ];
+  }
+  casesChapter(): (Block | undefined)[] {
+    const id = 'picture.three-cases', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    const tid = 'table.cases', tp = this.piece(tid) as Piece, t = (k: string) => this.say(tid, k) ?? [];
+    const fys = [...new Set(this.cases.flatMap((k) => k.r.years.filter((y) => y.dscr !== undefined).map((y) => y.fy)))].sort();
+    const label = (k: CaseRun): Cell => [{ t: 'text', s: k.c.label }];
+    const what = (k: CaseRun): Cell => {
+      if (k.c.id === 'base') return [...label(k), { t: 'br' }, ...t('base.why')];
+      const cause = this.story.cases[k.c.id];
+      if (!cause?.trim()) this.need(`${tid}: the cause of the case "${k.c.label}"`);
+      return [...label(k), { t: 'br' }, ...(cause?.trim() ? [typed(cause.trim()), { t: 'text', s: ': ' } as Span] : []), { t: 'text', s: k.c.says ?? '' }];
+    };
+    const cash = (k: CaseRun): Cell => (k.r.cashShort ? [...fig(lk(k.r.cashShort.need)), { t: 'text', s: ` ${this.flat(t('short'))} ` }, ...fig(k.r.cashShort.first)] : fig(lk(k.minCash)));
+    const does = (k: CaseRun): Cell => (k.c.id === 'base' ? t('base.do') : this.story.respond[k.c.id as 'down' | 'severe'] !== undefined ? typedCell(noDot(this.story.respond[k.c.id as 'down' | 'severe'])) : []);
+    return [
+      this.para('lede.cases'),
+      {
+        ...this.mark(p), kind: 'picture', name: 'three-cases', title: s('title'), note: s('note'), head: [s('head'), ...fys.map((f) => fig(f))],
+        rows: this.cases.map((k) => ({ cells: [label(k), ...fys.map((f) => { const y = k.r.years.find((v) => v.fy === f); return y?.dscr !== undefined ? fig(x2(y.dscr)) : []; })] })),
+      },
+      {
+        ...this.mark(tp), kind: 'table', note: t('note'), head: [t('head.case'), t('head.low'), t('head.avg'), t('head.cash'), t('head.do')],
+        rows: this.cases.map((k) => ({ cells: [what(k), k.r.lowest ? [...fig(x2(k.r.lowest.dscr)), { t: 'br' }, ...fig(k.r.lowest.fy)] : [], fig(x2(k.r.average as number)), cash(k), does(k)] })),
+      },
+    ];
+  }
+  risks(): (Block | undefined)[] {
+    const id = 'table.risks', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    return [
+      this.para('lede.risks'),
+      { ...this.mark(p), kind: 'table', head: [s('head.risk'), s('head.sign'), s('head.do')], rows: this.story.risks.map((k) => ({ cells: [[typed(k.risk), { t: 'br' }, ...s('hits'), { t: 'text', s: ' ' }, typed(lc1(k.hits))], typedCell(k.sign), typedCell(k.does)] })) },
+    ];
+  }
+  assumptions(): (Block | undefined)[] {
+    const { x, ys } = this, id = 'table.assumptions', p = this.piece(id) as Piece, s = (k: string, e?: Extra) => this.say(id, k, e);
+    const products = x.products ?? [];
+    const each = (k: string, e: (q: NonNullable<ReportInput['products']>[number]) => Extra): Cell => products.flatMap((q, i) => [...(i ? [{ t: 'text', s: '; ' } as Span] : []), ...(s(k, e(q)) ?? [])]);
+    const use: Cell = [];
+    ys.forEach((y, i) => {
+      const u = y.utilisationPct, last = i === ys.length - 1 || ys.slice(i + 1).every((v) => v.utilisationPct === u);
+      if (u === undefined || (i > 0 && ys[i - 1].utilisationPct === u)) return;
+      if (use.length) use.push({ t: 'text', s: ', ' });
+      use.push({ t: 'fig', s: pct(u) }, { t: 'text', s: ` ${this.flat(s(last && i > 0 ? 'use.from' : 'use.in') ?? [])} ` }, { t: 'fig', s: y.fy });
+    });
+    const row = (k: string, value: Cell | undefined, backs = `${k}.backs`): Row | undefined => {
+      const b = s(backs); if (!value || !b) return undefined;
+      return { cells: [s(k) ?? [], value, b] };
+    };
+    const has = (a: string) => this.story.assumed.includes(a);
+    const rows = [
+      row('start', [this.slots.start as Span]),
+      row('capacity', each('capacity.value', (q) => ({ units: { t: 'fig', s: inr(q.unitsMonth ?? 0) }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
+      row('use', use),
+      row('prices', each('prices.value', (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
+      row('variable', s('variable.value')), row('fixed', s('fixed.value')), row('days', s('days.value')),
+      has('wcUsed') && this.conds.wc ? row('wcUsed', s('wcUsed.value')) : undefined,
+      row('rate', s('rate.value')),
+      has('drawings') ? row('drawings', s('drawings.value')) : undefined,
+      has('tax') ? row('tax', s('tax.value')) : undefined,
+      row('assets', s('assets.value')),
+      ...this.cases.filter((k) => k.c.id !== 'base').map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': { t: 'text', s: k.c.says ?? '' } }))),
+    ].filter((v): v is Row => !!v);
+    return [this.para('lede.assume'), { ...this.mark(p), kind: 'table', head: [s('head.what') ?? [], s('head.value') ?? [], s('head.backs') ?? []], rows }];
+  }
+  close(): (Block | undefined)[] {
+    const o = 'table.open', op = this.piece(o) as Piece, t = (k: string) => this.say(o, k) ?? [];
+    const pp = 'table.papers', pa = this.piece(pp) as Piece, q = (k: string) => this.say(pp, k) ?? [];
+    const dl = 'declaration', dp = this.piece(dl) as Piece, d = (k: string) => this.say(dl, k) ?? [];
+    return [
+      this.para('close'),
+      { ...this.mark(op), kind: 'table', title: t('title'), head: [t('head.what'), t('head.who'), t('head.by')], rows: this.story.open.map(([a, b, c]) => ({ cells: [typedCell(a), typedCell(b), typedCell(c)] })) },
+      { ...this.mark(pa), kind: 'table', title: q('title'), head: [q('head.what'), q('head.date')], rows: this.story.papers.map((k) => ({ cells: [typedCell(k.what), typedCell(k.date)] })) },
+      this.para('is-and-is-not', 'is', { head: 'is.title' }),
+      this.para('is-and-is-not', 'not', { head: 'not.title' }),
+      { ...this.mark(dp), kind: 'para', head: d('title'), spans: d('text') },
+      { ...this.mark(dp), kind: 'facts', rows: [[d('place'), []]] },
+    ];
+  }
+  annexA(): (Block | undefined)[] {
+    const { r, ys } = this, out: (Block | undefined)[] = [this.para('lede.annexA')];
+    const statement = (pid: string, part: string): Block | undefined => {
+      const p = this.piece(pid) as Piece, no = (p.data as Record<string, string>)[part], st = this.statements[part as StatementId];
+      if (!st) { this.need(`${pid}: the statement ${no}`); return undefined; }
+      return {
+        ...this.mark(p), kind: 'table', no, title: this.say(pid, part), head: [[{ t: 'text', s: st.first }], ...st.columns.map((c) => fig(c))],
+        rows: st.rows.map((w) => ({ kind: w.kind === 'head' || w.kind === 'total' ? w.kind : undefined, cells: [[{ t: 'text', s: w.label }], ...w.values.map((v) => fig(v))] })),
+      };
+    };
+    out.push(statement('statement.pl-bs', 'pl'), statement('statement.pl-bs', 'bs'), statement('statement.cf-dscr', 'cf'), statement('statement.cf-dscr', 'dscr'));
+    out.push(...this.ratiosWorked());
+    out.push(this.conds.wc ? statement('statement.wc-worth-repay', 'wc') : undefined);
+    const wid = 'statement.wc-worth-repay', wp = this.piece(wid) as Piece, w = (k: string) => this.say(wid, k) ?? [], nos = wp.data as Record<string, string>;
+    if (!('why' in this.worth)) {
+      const v = this.worth.project;
+      out.push({
+        ...this.mark(wp), kind: 'table', no: nos.worth, title: w('worth'), head: [w('worth.what'), w('fy'), w('worth.amount')],
+        rows: [...v.flows.map((f): Row => ({ cells: [[{ t: 'text', s: f.label }], f.fy ? fig(f.fy) : [], fig(rupees(f.amount))] })), ...(v.irrPct !== undefined ? [{ kind: 'total', cells: [w('worth.irr'), [], fig(p1(v.irrPct))] } as Row] : [])],
+      });
+    }
+    out.push({
+      ...this.mark(wp), kind: 'table', no: nos.schedule, title: w('schedule'), head: [w('fy'), w('interest'), w('principal'), w('closing')],
+      rows: r.plan.schedule.map((d) => ({ cells: [fig(d.fy), fig(rupees(d.interest)), fig(rupees(d.principal)), fig(rupees(d.closing))] })),
+    });
+    void ys;
+    return out;
+  }
+  /** A.5: each ratio as a sum on paper, every line a statement's own line in rupees. The lines must add up to the
+   *  ratio's own two sides (engine/report.ts, ratioParts), and the ratio printed is the engine's, or nothing prints. */
+  ratiosWorked(): Block[] {
+    const id = 'statement.ratios-worked', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [], ys = this.ys;
+    const d = p.data as { no: string; work: { id: RatioPart; from: string; level?: RatioId; pct?: boolean; top: (keyof ReportYear)[]; bottom: (keyof ReportYear)[] }[] };
+    const blocks: Block[] = [{ ...this.mark(p), kind: 'para', title: s('title'), spans: s('lede') }];
+    for (const w of d.work) {
+      const side = (lines: (keyof ReportYear)[], k: 'top' | 'bottom') => {
+        for (const y of ys) {
+          const sum = lines.reduce((t, l) => t + (y[l] as number), 0), want = y.ratioParts[w.id][k];
+          if (Math.abs(sum - want) > 0.01) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
+        }
+        const rows: Row[] = lines.map((l) => ({ cells: [s(l as string), ...ys.map((y) => fig(rupees(y[l] as number)))] }));
+        if (lines.length > 1) rows.push({ kind: 'total', cells: [s(`${w.id}.${k}`), ...ys.map((y) => fig(rupees(y.ratioParts[w.id][k])))] });
+        return rows;
+      };
+      const value = (y: ReportYear) => (w.id === 'dscr' ? y.dscr : (y[w.id] as number | undefined));
+      for (const y of ys) {
+        const v = value(y), { top, bottom } = y.ratioParts[w.id];
+        if (v !== undefined && Math.abs(v - (top / bottom) * (w.pct ? 100 : 1)) > 1e-6 * Math.max(1, Math.abs(v))) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: ${v} is not its top divided by its bottom.`);
+      }
+      const head = w.level ? checkHead(w.level, 'fresh') : undefined;
+      blocks.push({
+        ...this.mark(p), kind: 'table', name: w.id, no: d.no, title: s(w.id), note: [...s(`${w.id}.what`), { t: 'br' }, ...s('from'), { t: 'text', s: ' ' }, ...s(w.from), ...(head ? [{ t: 'br' } as Span, ...s(head.at === 'least' ? 'usual.least' : 'usual.most'), { t: 'text', s: ' ' } as Span, ...fig(x2(head.level))] : [])],
+        head: [[], ...ys.map((y) => fig(y.fy))],
+        rows: [
+          ...side(w.top, 'top'),
+          { kind: 'head', cells: [s('divided'), ...ys.map(() => [])] },
+          ...side(w.bottom, 'bottom'),
+          { kind: 'mark', cells: [s(w.id), ...ys.map((y) => { const v = value(y); return v === undefined ? (PIECES.get(id)?.parts[`${w.id}.none`] ? s(`${w.id}.none`) : s('not')) : fig(w.pct ? `${v.toFixed(2)}%` : x2(v)); })] },
+        ],
+      });
+    }
+    return blocks;
+  }
+  annexB(): (Block | undefined)[] {
+    const id = 'table.machines', p = this.piece(id), s = (k: string) => this.say(id, k) ?? [];
+    const ph = 'photos', pp = this.piece(ph), q = (k: string) => this.say(ph, k) ?? [];
+    return [
+      p && { ...this.mark(p), kind: 'table', head: [s('head.what'), s('head.does'), s('head.priced')], rows: this.story.machines.map(([a, b, c]) => ({ cells: [typedCell(a), typedCell(b), typedCell(c)] })) },
+      pp && { ...this.mark(pp), kind: 'list', title: q('title'), items: (this.story.photos.length ? this.story.photos : ['']).map((c) => ({ spans: [...(c ? [typed(c), { t: 'br' } as Span] : []), ...q('none')] })) },
+    ];
+  }
+}
+
+const BORROWER_PIECE = (id: string) => (BORROWER as unknown as Library).pieces.find((p) => p.id === id) as Piece;
+const typed = (s: string): Span => ({ t: 'typed', s });
+const typedCell = (s: string): Cell => (s.trim() ? [typed(s.trim())] : []);
+const fig = (s: string): Cell => [{ t: 'fig', s }];
+function merge(spans: Span[]): Span[] {
+  const out: Span[] = [];
+  for (const p of spans) {
+    const last = out[out.length - 1];
+    if (p.t === 'text' && last?.t === 'text') out[out.length - 1] = { t: 'text', s: last.s + p.s };
+    else if (p.t !== 'text' || p.s) out.push(p);
+  }
+  return out;
+}
+
+function prepare(c: ComposeInput): Composer | Needs | Blocked {
+  const r = projectReport(c.input);
+  if ('needs' in r || 'blocked' in r) return r;
+  if (!r.lowest || r.average === undefined || !r.years.length) return { needs: ['A year the loan is repaid in: the report reads the cover year by year'] };
+  if (!c.input.loan.disbursed) return { needs: ['The month the loan is first drawn'] };
+  const cases: CaseRun[] = [];
+  for (const k of c.trade.rules.cases) {
+    const kr = k.id === 'base' ? r : projectReport(worse(c.input, k));
+    if ('needs' in kr || 'blocked' in kr) return 'blocked' in kr ? kr : { needs: kr.needs.map((n) => `${k.label}: ${n}`) };
+    cases.push({ c: k, r: kr, minCash: Math.min(...kr.years.map((y) => y.cash)) });
+  }
+  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements);
+}
+
+/** The report, put together: the figures from the engine, the story as the borrower gave it, the words from the library. */
+export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
+  const m = prepare(c);
+  if (!(m instanceof Composer)) return m;
+  const cover = m.cover(), summary = m.summary(), chapters = m.chapterDefs().map((d) => m.chapter(d));
+  return { cover, summary, chapters, reading: m.conds['reading.comfortable'] ? 'comfortable' : m.conds['reading.tight'] ? 'tight' : 'short', used: [...m.used].sort(), missing: m.needs };
+}
+
+/** Which of the words' conditions hold for these facts: for the tests, and for the marked copy. */
+export function conditionsOf(c: ComposeInput): Record<string, boolean> | Needs | Blocked {
+  const m = prepare(c);
+  return m instanceof Composer ? { ...m.conds } : m;
+}
+
+/** The words of a composed report, as one string: for the checks (no factory word, no unfilled slot). */
+export function plainText(c: Composed): string {
+  const spans = (s?: Span[]) => (s ?? []).map((p) => (p.t === 'br' ? '\n' : p.s)).join('');
+  const block = (b: Block): string[] => {
+    switch (b.kind) {
+      case 'para': return [spans(b.kick), spans(b.title), spans(b.head), spans(b.spans)];
+      case 'list': return [spans(b.title), ...b.items.map((i) => spans(i.spans))];
+      case 'facts': return [spans(b.title), ...b.rows.flatMap(([a, v]) => [spans(a), spans(v)])];
+      default: return [spans(b.title), spans(b.note), ...b.head.map(spans), ...b.rows.flatMap((w) => w.cells.map(spans)), ...(b.axis ?? []).map(spans)];
+    }
+  };
+  return [...c.cover, ...c.summary, ...c.chapters.flatMap((h) => [{ rule: '', piece: '', kind: 'para', spans: h.title } as Block, ...h.blocks])].flatMap(block).filter(Boolean).join('\n');
+}

@@ -1,0 +1,223 @@
+/**
+ * The project report's compiler (engine/report-compose.ts, LIB1), on the two fictional specimens (site/src/report/
+ * specimen.ts): a two-partner snacks unit that repays with room, and a one-owner laundry whose first year is thin.
+ * The compiler adds no figure of its own: it picks the engine's, prints them, and puts the library's words round them.
+ * So these check that it picks and prints the right ones, worked a second way by hand where it matters (rule 15), that
+ * the words hold no figure and no unfilled slot, and that every condition the words name can go both ways.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import STANDARD from '../engine/data/report/rules/standard.json';
+import SERVICE from '../engine/data/report/rules/service.json';
+import { CONDITION_IDS, FACTORY_WORDS, LIBRARY, composeReport, conditionsOf, digitIn, plainText, type Block, type ComposeInput, type Composed, type Span } from '../engine/report-compose';
+import { specimen, specimenInput, SPECIMEN_STATES } from '../site/src/report/specimen';
+import { projectReport, type Report, type ReportYear } from '../engine/report';
+import { worse } from '../engine/what-if';
+import { months, type LoanTerms } from '../engine/loan';
+
+const S = specimenInput('snacks'), L = specimenInput('laundry');
+const text = (s?: Span[]) => (s ?? []).map((p) => (p.t === 'br' ? ' ' : p.s)).join('');
+const blocks = (c: Composed): Block[] => [...c.cover, ...c.summary, ...c.chapters.flatMap((h) => h.blocks)];
+const byPiece = (c: Composed, id: string) => blocks(c).filter((b) => b.piece.startsWith(`${id}@`));
+const chapter = (c: Composed, id: string) => c.chapters.find((h) => h.id === id)!;
+const report = (c: ComposeInput) => projectReport(c.input) as Report;
+const rupees = (s: string) => Number(s.replace(/,/g, '').replace('−', '-'));
+
+describe('the specimens compose, the same every time', () => {
+  it('reads the same twice over, with nothing missing', () => {
+    for (const id of ['snacks', 'laundry'] as const) {
+      const a = specimen(id), b = specimen(id);
+      expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+      expect(a.missing).toEqual([]);
+    }
+  });
+
+  it('is written by no AI: the compiler reads only the engine and its data files', () => {
+    const src = readFileSync('engine/report-compose.ts', 'utf8');
+    const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|worth$|what-if$|loan$|ratios$|util$|dscr$)/);
+    expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
+  });
+
+  it('reads the cover as lenders would: snacks with room, the laundry thin, a case that falls short as short', () => {
+    expect(specimen('snacks').reading).toBe('comfortable');
+    expect(specimen('laundry').reading).toBe('tight');
+    const short = composeReport({ ...L, input: worse(L.input, { volumePct: -20, ratePts: 1, lateMonths: 3 }) }) as Composed;
+    expect(short.reading).toBe('short');
+  });
+});
+
+describe('the words', () => {
+  it('hold no figure: every number is a slot (a chapter or annex may be named)', () => {
+    const both = (t: string) => t.replace(/\[(!?[\w.]+)\?([^[\]|]*)(?:\|([^[\]]*))?\]/g, '$2 $3');
+    for (const p of LIBRARY) for (const [part, phrase] of Object.entries(p.parts)) {
+      for (const t of typeof phrase === 'string' ? [phrase] : phrase.map((v) => v.text)) expect(digitIn(both(t)), `${p.id}.${part}: ${t}`).toBe(false);
+    }
+    expect(digitIn('Chapter 9 and A.7, Annex B')).toBe(false);
+    expect(digitIn('a loan of 26 lakh')).toBe(true);
+  });
+
+  it('leave no slot unfilled, and say no word of the workshop (exhibit, slot, the engine, architect...)', () => {
+    for (const id of ['snacks', 'laundry'] as const) {
+      const t = plainText(specimen(id));
+      expect(t).not.toMatch(/[{}[\]]|undefined|NaN|Infinity/);
+      expect(t.match(FACTORY_WORDS)).toBeNull();
+    }
+  });
+
+  it('answer each of the nine questions a lender asks, in the chapters that answer it', () => {
+    expect(STANDARD.accept).toHaveLength(9);
+    for (const id of ['snacks', 'laundry'] as const) {
+      const c = specimen(id);
+      for (const a of STANDARD.accept) for (const no of a.chapters) expect(c.chapters.find((h) => h.no === no)?.blocks.length, `${id}: ${a.q} (${no})`).toBeGreaterThan(0);
+    }
+  });
+
+  it('mark each block with the rule that asked for it and the piece that worded it', () => {
+    const rules = new Set(STANDARD.rules.map((r) => r.id)), pieces = new Set(LIBRARY.map((p) => `${p.id}@${p.v}`));
+    for (const id of ['snacks', 'laundry'] as const) {
+      const c = specimen(id);
+      for (const b of blocks(c)) { expect(rules.has(b.rule), b.rule).toBe(true); expect(pieces.has(b.piece), b.piece).toBe(true); }
+      for (const u of c.used) expect(pieces.has(u)).toBe(true);
+    }
+  });
+
+  it('a typed fact that is missing drops the sentence that needs it, and is listed; it is never made up', () => {
+    const c = composeReport({ ...L, story: { ...L.story, why: { ...L.story.why, now: ' ' }, promoters: [{ ...L.story.promoters[0], past: '' }] } }) as Composed;
+    expect(c.missing).toEqual(expect.arrayContaining(['why.now.text: {why.now}', 'summary.favour.trade: {past}']));
+    expect(byPiece(c, 'why.now')).toHaveLength(0);
+    expect(text(byPiece(c, 'summary.favour')[0].kind === 'list' ? (byPiece(c, 'summary.favour')[0] as { items: { spans: Span[] }[] }).items.flatMap((i) => i.spans) : [])).not.toMatch(/knows the trade/);
+  });
+});
+
+describe('each condition the words name goes both ways', () => {
+  const st = SPECIMEN_STATES;
+  const variants: Record<string, ComposeInput> = {
+    S, L,
+    quarterly: { ...S, input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal', frequency: 'quarterly' } } },
+    noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
+    added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
+    noWait: specimenInput('laundry', { ...st.laundry, sellFrom: '2026-11' }),
+    priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
+    holidayLonger: { ...L, input: { ...L.input, loan: { ...L.input.loan, moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 3 } } },
+    costsRise: { ...L, input: { ...L.input, fixedGrowthPct: 15 } },
+    twoYears: specimenInput('laundry', { ...st.laundry, years: '2' }),
+    noReturn: { ...L, input: worse(L.input, { volumePct: -80 }) },
+    bare: {
+      ...L, trade: { rules: { ...L.trade.rules, cases: L.trade.rules.cases.map((k) => ({ ...k, lateMonths: undefined })) } },
+      story: { ...L.story, buyers: L.story.buyers.map((b) => ({ ...b, firm: 'trial' as const })), machines: [], quotes: {}, slowest: undefined },
+    },
+  };
+  it('every condition is true for some of these facts and false for others', () => {
+    const seen: Record<string, Set<boolean>> = {};
+    for (const [k, c] of Object.entries(variants)) {
+      const m = conditionsOf(c);
+      expect('needs' in m || 'blocked' in m, `${k}: ${JSON.stringify(m).slice(0, 200)}`).toBe(false);
+      for (const id of CONDITION_IDS) (seen[id] ??= new Set()).add((m as Record<string, boolean>)[id]);
+    }
+    expect(CONDITION_IDS.filter((id) => seen[id].size !== 2)).toEqual([]);
+  });
+
+  it('the specimens read as their figures say', () => {
+    const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
+    expect([s.one, s.do, s.lowAbove, s.severeSafe, s.profit1, s.bepFalls, s.bepFallsEach]).toEqual([false, false, true, true, true, true, true]);
+    expect([l.one, l.do, l.lowAbove, l.downShort, l.severeShort, l.profit2, l.bepOver, l.bepClearLater]).toEqual([true, true, false, true, true, true, true, true]);
+  });
+
+  it('an unknown condition stops the build, not the page', () => {
+    const p = LIBRARY.find((q) => q.id === 'close')!, was = p.parts.text;
+    p.parts.text = [{ when: 'noSuchThing', text: 'x' }];
+    try { expect(() => composeReport(L)).toThrow(/no condition "noSuchThing"/); } finally { p.parts.text = was; }
+  });
+});
+
+describe('the figures, as printed: worked a second way by hand', () => {
+  const c = specimen('laundry'), r = report(L);
+
+  it('the laundry: the first year’s sales, the interest before the first sale, the owner’s share', () => {
+    // 9,000 kg at ₹38 and 4,000 kg at ₹48 a month, twelve months, at 60% of capacity.
+    const sales = (9000 * 38 + 4000 * 48) * 12 * 0.6;
+    expect(sales).toBe(3844800);
+    const size = byPiece(c, 'summary.size')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
+    expect(text(size.rows[0].cells[1])).toBe((sales / 1e5).toFixed(2));
+    // ₹26 lakh drawn in November 2026 at 10.5% a year, five months before the first sale in April 2027.
+    const idc = 2600000 * 0.105 / 12 * 5;
+    expect(idc).toBeCloseTo(113750, 6);
+    expect(plainText(c)).toContain(`The interest due on the loan meanwhile, ₹${(idc / 1e5).toFixed(2)} lakh, is paid by Farida`);
+    // The owner brings what the loan does not: the cost less ₹26 lakh.
+    expect(plainText(c)).toContain(`brings ₹${((r.projectCost - 2600000) / 1e5).toFixed(2)} lakh, ${((1 - 2600000 / r.projectCost) * 100).toFixed(1)}% of the cost`);
+  });
+
+  it('the first instalment: its amount by the EMI formula, its month from the loan’s own months', () => {
+    const i = 0.105 / 12, n = 72, emi = 2600000 * i * (1 + i) ** n / ((1 + i) ** n - 1);
+    expect(Math.round(emi)).toBe(48825);
+    const first = months(L.input.loan as LoanTerms).find((m) => m.principal > 0)!;
+    expect(first.month).toBe('2027-04');
+    expect(plainText(c)).toContain(`repaid in 72 monthly instalments from April 2027, the first of ₹48,825, at 10.5% a year`);
+  });
+
+  it('the cash for the loan: what is added back leaves nothing over, and what is owed is interest and instalments', () => {
+    for (const k of [S, L]) for (const y of report(k).years.filter((v) => v.dscr !== undefined)) {
+      expect(Math.abs(y.available - (y.pat + y.depreciation + y.preliminary + y.tlInterest))).toBeLessThan(0.01);
+      expect(Math.abs(y.service - (y.tlInterest + y.principal))).toBeLessThan(0.01);
+    }
+    const t = chapter(c, 'repay').blocks.find((b) => b.piece.startsWith('table.cash-for-loan')) as Extract<Block, { kind: 'table' | 'picture' }>;
+    // Profit, depreciation, preliminary expenses, interest added back; the cash; interest, instalments, owed: no other line.
+    expect(t.rows).toHaveLength(8);
+  });
+
+  it('A.5: each ratio’s lines add to its two sides as printed, and the ratio printed is the sum done again', () => {
+    const want: Record<string, (y: ReportYear) => number | undefined> = {
+      currentRatio: (y) => (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors),
+      debtEquity: (y) => y.termLoan / y.netWorth,
+      tolTnw: (y) => (y.unsecured + y.termLoan + y.wcLoan + y.creditors) / y.netWorth,
+      interestCover: (y) => (y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.tlInterest + y.wcInterest + y.guaranteeFee),
+      netMarginPct: (y) => (y.pat / y.sales) * 100,
+      facr: (y) => y.netBlock / y.termLoan,
+      dscr: (y) => (y.dscr === undefined ? undefined : y.available / y.service),
+    };
+    for (const k of [S, L]) {
+      const ys = report(k).years, comp = composeReport(k) as Composed, a5 = chapter(comp, 'annexA').blocks.filter((b): b is Extract<Block, { kind: 'table' | 'picture' }> => b.kind === 'table' && !!b.name);
+      expect(a5.map((b) => b.name).sort()).toEqual(Object.keys(want).sort());
+      for (const b of a5) {
+        const split = b.rows.findIndex((w) => w.kind === 'head'), sides = [b.rows.slice(0, split), b.rows.slice(split + 1, -1)];
+        ys.forEach((y, j) => {
+          for (const side of sides) {
+            const lines = side.length > 1 ? side.slice(0, -1) : side, total = side[side.length - 1];
+            const sum = lines.reduce((t, w) => t + rupees(text(w.cells[j + 1])), 0);
+            expect(Math.abs(sum - rupees(text(total.cells[j + 1]))), `${b.name} ${y.fy}`).toBeLessThanOrEqual(lines.length * 0.5 + 0.5);
+          }
+          const v = want[b.name!](y), printed = text(b.rows[b.rows.length - 1].cells[j + 1]);
+          if (v === undefined || !Number.isFinite(v)) expect(printed).not.toMatch(/\d/);
+          else expect(printed.replace('%', '')).toBe(v.toFixed(2));
+        });
+      }
+    }
+  });
+});
+
+describe('the cases of things going worse, worked again by hand', () => {
+  const [, down, severe] = SERVICE.cases as { id: string; volumePct?: number; variablePts?: number; ratePts?: number; lateMonths?: number }[];
+  it('worse() moves only what each case names', () => {
+    expect([down.volumePct, down.variablePts, severe.volumePct, severe.ratePts, severe.lateMonths]).toEqual([-10, 2, -20, 1, 3]);
+    const d = worse(L.input, down), s = worse(L.input, severe);
+    expect(d.products?.map((p) => p.unitsMonth)).toEqual([8100, 3600]);
+    expect(d.variablePct).toBe(42);
+    expect([d.loan.ratePct, d.monthsToStart]).toEqual([10.5, 5]);
+    expect(s.products?.map((p) => p.unitsMonth)).toEqual([7200, 3200]);
+    expect([s.loan.ratePct, s.wcRatePct, s.monthsToStart, s.loan.moratoriumMonths, s.variablePct]).toEqual([11.5, (L.input.wcRatePct as number) + 1, 8, 8, 40]);
+  });
+
+  it('Chapter 9 prints the report worked again from the case’s facts, set by hand', () => {
+    const byHand = {
+      ...L.input, products: L.input.products?.map((p) => ({ ...p, unitsMonth: (p.unitsMonth as number) * 0.8 })),
+      loan: { ...L.input.loan, ratePct: 11.5, moratoriumMonths: 8 }, wcRatePct: (L.input.wcRatePct as number) + 1, monthsToStart: 8,
+    };
+    const r = projectReport(byHand) as Report;
+    const t = chapter(specimen('laundry'), 'cases').blocks.find((b) => b.piece.startsWith('table.cases')) as Extract<Block, { kind: 'table' | 'picture' }>;
+    const row = t.rows[2];
+    expect(text(row.cells[1])).toBe(`${r.lowest!.dscr.toFixed(2)} ${r.lowest!.fy}`);
+    expect(text(row.cells[3])).toBe(`${(r.cashShort!.need / 1e5).toFixed(2)} short, first in ${r.cashShort!.first}`);
+    expect(r.years.length).toBe(report(L).years.length + 1);
+  });
+});

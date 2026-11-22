@@ -1,0 +1,14 @@
+{
+  "title": "A unit that does a service: its cases of things going worse",
+  "kind": "do",
+  "date": "2026-11-22",
+  "reviewBy": "2027-11-22",
+  "source": "SPEC4's laundry case (docs/design-reference/report-specimen-4/cases.cjs). The sizes are not yet from a dated source.",
+  "sure": "assumed",
+  "status": "Assumed: sizes chosen for this kind of business, to be set from a dated source. The report says so beside them (Chapter 11).",
+  "cases": [
+    { "id": "base", "label": "As planned" },
+    { "id": "down", "label": "Worse", "volumePct": -10, "variablePts": 2, "says": "work a tenth lower and running costs two points more of sales" },
+    { "id": "severe", "label": "Much worse", "volumePct": -20, "ratePts": 1, "lateMonths": 3, "says": "work a fifth lower, the rates one point higher, the first work three months late" }
+  ]
+}

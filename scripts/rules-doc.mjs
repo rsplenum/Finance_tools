@@ -1,5 +1,5 @@
 /**
- * Writes docs/RULES.md from engine/data, in plain words, so the rules the engine uses are the rules the owner reads.
+ * Writes docs/RULES.md (and docs/LIBRARY.md, docs/REPORT-LIBRARY.md) from engine/data, in plain words, so the rules the engine uses are the rules the owner reads.
  * `--check` (CI) fails when docs/RULES.md is out of date.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +13,9 @@ import cma from '../engine/data/cma.json' with { type: 'json' };
 import architect from '../engine/data/architect.json' with { type: 'json' };
 import sources from '../engine/data/sources.json' with { type: 'json' };
 import labour from '../engine/data/library/labour.json' with { type: 'json' };
+import form from '../engine/data/report/rules/standard.json' with { type: 'json' };
+import manufacturing from '../engine/data/report/rules/manufacturing.json' with { type: 'json' };
+import service from '../engine/data/report/rules/service.json' with { type: 'json' };
 import { readdirSync } from 'node:fs';
 
 const date = (iso) => iso.split('-').reverse().join('-');
@@ -259,7 +262,64 @@ lib.push('## Labour', '', '| Labour | Rate | Sources |', '|---|---|---|', ...lab
 lib.push('## Sources', '', ...numbered.map((id, i) => { const s = sources.sources[id]; return `${i + 1}. [${s.what}](${s.url}) (class ${s.class}: ${sources.classes[s.class]})${s.checked ? `. Read on ${date(s.checked)}` : s.unread ? `. Not opened: ${s.unread.replace(/\.$/, '')}` : ''}`; }), '');
 const libText = lib.join('\n');
 
-const docs = [[new URL('../docs/RULES.md', import.meta.url), text, 'docs/RULES.md'], [new URL('../docs/LIBRARY.md', import.meta.url), libText, 'docs/LIBRARY.md']];
+// docs/REPORT-LIBRARY.md (LIB1): the project report's form, the trades' cases and every piece of its wording, from
+// engine/data/report/, so the words Rahul reads here are the words the compiler (engine/report-compose.ts) prints.
+const words = (x) => String(x ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const whenText = (w) => (w ? [w].flat().map((c) => `\`${c}\``).join(' and ') : '');
+const phrase = (ph) => (typeof ph === 'string' ? words(ph) : ph.map((v) => `${v.when ? `when ${whenText(v.when)}: ` : 'else: '}${words(v.text)}`).join('<br>'));
+const CHANGE = { volumePct: (n) => `sales ${n > 0 ? '+' : ''}${n}%`, variablePts: (n) => `materials ${n > 0 ? '+' : ''}${n} points of sales`, lateMonths: (n) => `sales start ${n} months late`, ratePts: (n) => `rate ${n > 0 ? '+' : ''}${n} points` };
+const books = readdirSync(new URL('../engine/data/report/library/', import.meta.url)).filter((f) => f.endsWith('.json')).sort()
+  .map((f) => ({ f, ...JSON.parse(readFileSync(new URL(`../engine/data/report/library/${f}`, import.meta.url), 'utf8')) }));
+const rep = [
+  '# The report library',
+  '',
+  'Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.',
+  '',
+  `The project report's form, the trades' cases of things going worse, and every piece of its wording: ${books.reduce((n, b) => n + b.pieces.length, 0)} pieces in ${books.length} files. \`engine/report-compose.ts\` fills each \`{slot}\` from the engine's figures or the borrower's own facts, \`[x?a|b]\` picks a or b by the condition x (\`!x\` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for two fictional businesses is at /project-report/specimen/.`,
+  '',
+  '## The form',
+  '',
+  `${form.title}. Dated ${date(form.date)}. ${form.status} Source: ${form.source}`,
+  '',
+  '### Chapters',
+  '',
+  '| No. | Chapter | Only when |',
+  '|---|---|---|',
+  ...form.chapters.map((h) => `| ${h.no} | ${words(h.title)} | ${whenText(h.when) || 'always'} |`),
+  '',
+  '### Rules',
+  '',
+  '| Rule | Only when | What it says |',
+  '|---|---|---|',
+  ...form.rules.map((r) => `| \`${r.id}\` | ${whenText(r.when) || 'always'} | ${words(r.says)} |`),
+  '',
+  '### What a lender asks, and where the report answers',
+  '',
+  '| Question | Chapters |',
+  '|---|---|',
+  ...form.accept.map((a) => `| ${words(a.q)} | ${a.chapters.join(', ')} |`),
+  '',
+  `Words kept off the clean copy (the compiler's own terms): \`${words(form.factoryWords)}\`.`,
+  '',
+  '## Cases of things going worse',
+  '',
+];
+for (const t of [manufacturing, service]) {
+  rep.push(`### ${t.title}`, '', `Dated ${date(t.date)}, ${t.sure}. ${t.status} Source: ${t.source}`, '', '| Case | What changes | In the report\'s words |', '|---|---|---|',
+    ...t.cases.map((c) => `| ${words(c.label)} | ${Object.entries(CHANGE).filter(([k]) => c[k] != null).map(([k, f]) => f(c[k])).join('; ') || 'nothing: the plan'} | ${words(c.says ?? '')} |`), '');
+}
+rep.push('## The words', '');
+for (const b of books) {
+  rep.push(`### ${b.title}`, '', `\`${b.f}\`, dated ${date(b.date)}. ${b.status} Source: ${b.source}`, '');
+  for (const p of b.pieces) {
+    rep.push(`#### \`${p.id}\` version ${p.v}`, '', `Rule \`${p.rule}\`${p.when ? `; only when ${whenText(p.when)}` : ''}.`, '', '| Part | Words |', '|---|---|',
+      ...Object.entries(p.parts).map(([k, ph]) => `| \`${k}\` | ${phrase(ph)} |`), '');
+    if (p.data) rep.push(`Data: \`${words(JSON.stringify(p.data))}\``, '');
+  }
+}
+const repText = rep.join('\n');
+
+const docs = [[new URL('../docs/RULES.md', import.meta.url), text, 'docs/RULES.md'], [new URL('../docs/LIBRARY.md', import.meta.url), libText, 'docs/LIBRARY.md'], [new URL('../docs/REPORT-LIBRARY.md', import.meta.url), repText, 'docs/REPORT-LIBRARY.md']];
 if (process.argv.includes('--check')) {
   let stale = false;
   for (const [path, body, name] of docs) {

@@ -56,3 +56,32 @@ export function whatIfTable(x: ReportInput, lv?: Levels): { typed: WhatIfRow; ro
 
 /** Each case's lowest and average DSCR and the benchmarks it misses; undefined when the report as typed cannot be worked. */
 export const whatIf = (x: ReportInput, lv?: Levels): WhatIfRow[] | undefined => whatIfTable(x, lv)?.rows;
+
+/** A case of things going worse, as the project report's Chapter 9 works it (LIB1): the volume sold moves by `volumePct`
+ * (every product's units a month, or the capacity, or the typed sales; never the price), the costs that move with sales
+ * by `variablePts` points of sales, the rates by `ratePts` points on the term loan and the working-capital limit
+ * together, and the first sale comes `lateMonths` later, the loan's holiday moving with it, so the first instalment still
+ * falls with the first sale and the last moves later. Nothing else moves; projectReport then works the whole report again,
+ * the cost of the project (the interest before the first sale), the tax, the working capital and the cash included. */
+export interface WorseCase { volumePct?: number; variablePts?: number; ratePts?: number; lateMonths?: number }
+export function worse(x: ReportInput, c: WorseCase): ReportInput {
+  let y: ReportInput = { ...x };
+  if (c.volumePct) {
+    const f = 1 + c.volumePct / 100;
+    if (y.products) y = { ...y, products: y.products.map((p) => (p.unitsMonth === undefined ? p : { ...p, unitsMonth: p.unitsMonth * f })) };
+    else if (y.capacity !== undefined) y = { ...y, capacity: y.capacity * f };
+    if (y.sales !== undefined && (y.salesBy === 'typed' || y.salesBy === 'expansion')) y = { ...y, sales: y.sales * f };
+  }
+  if (c.variablePts) {
+    const v = costsOf(y).variablePct;
+    if (v !== undefined) y = { ...y, variablePct: v + c.variablePts };
+  }
+  if (c.ratePts) {
+    const wc = (y.wcLimit ?? 0) > 0 && y.wcRatePct !== undefined;
+    y = { ...y, loan: { ...y.loan, ratePct: (y.loan.ratePct as number) + c.ratePts }, ...(wc ? { wcRatePct: (y.wcRatePct as number) + c.ratePts } : {}) };
+  }
+  if (c.lateMonths) {
+    y = { ...y, monthsToStart: (y.monthsToStart ?? 0) + c.lateMonths, loan: { ...y.loan, moratoriumMonths: (y.loan.moratoriumMonths ?? 0) + c.lateMonths } };
+  }
+  return y;
+}
