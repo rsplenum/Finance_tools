@@ -186,7 +186,9 @@ export const N = {
     lead: (target: string) => `Banks check it with the DSCR: the cash your business earns, divided by the loan repayments due each year. Most look for ${target} or more.`,
     simple: 'Simple', simpleLine: (n: number) => `${n} questions, one at a time, with where to find each answer.`,
     pro: 'Professional', proLine: () => 'Every figure year by year on one form, the method and the lender’s tests.',
-    example: 'See an example',
+    example: 'See this example worked out',
+    /** The example's years beside the words (O1): what the picture is, in a few words. */
+    exampleKind: 'An example', exampleTitle: 'How many times a fictional firm’s cash covers its repayments, year by year',
   },
   /** The two ways, switched on top of the report. */
   mode: { label: 'Mode', simple: 'Simple', pro: 'Professional' },

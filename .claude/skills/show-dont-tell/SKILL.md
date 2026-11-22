@@ -37,7 +37,7 @@ Walk every page, both modes, every step and state, and the papers. Mark any bloc
 | A range to try | One line to drag, the result live beside it | the shortest repayment |
 | Stresses (sales, costs, rate) | Each case with its break point and a bar of the room | `engine/what-if.ts` on the report |
 | Where a figure comes from | The borrower's own paper, the line marked | `AskHelp` in `dscr/AskHelp.tsx` |
-| A first screen | A field of dashes that drift in and settle into ledger rows behind the words, once in view, in 2.4 s; at rest under reduced motion | `field` in `site/src/home/home.ts`, its canvas in `pages/index.astro` (not yet on the tools) |
+| A first screen | A ring of coloured dashes round the heading that gathers in 2 s, leans to the pointer, turns with a scroll and rests by 5 s, never over words; at rest under reduced motion; beside the words, a picture of the answer the tool gives (the DSCR's example years) | `halo` in `site/src/field.ts` (every tool, via `ToolHead.astro` or `Field` in `dscr/Worked.tsx`); home's settling rows are `field` there too |
 
 Words: a few, in the user's world ("benchmark", "balance", "debt service"); name a year only when it fails; one heading must read right alone. The papers carry the same pictures as the page.
 

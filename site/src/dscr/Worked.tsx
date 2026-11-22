@@ -233,19 +233,28 @@ export function DscrWorked() {
   const target = c.s.target;
   if (view.at === 'intro') {
     const way = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
-    return <section data-testid="intro" aria-labelledby="dscr-title" class="flex min-h-[70svh] flex-col justify-center pb-16 sm:min-h-0 sm:py-10">
-      <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
-      <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{N.intro.lead(target.average.trim() || '1.50')}</p>
-      {resume && c.mine.length > 0 && <Resume c={c} p={p} r={r} onGo={() => { setResume(false); setView(viewOf(c)); }} onFresh={() => { setResume(false); startOver(); }} />}
-      <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
-        <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin('simple')}>
-          <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(AUDITED_WALK.length)}</span></button>
-        <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
-          <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
+    // The first screen alive (O1; Rahul's first review, point 9, and his antigravity.google video): a halo gathers round the words, and the
+    // example's years grow beside them, the engine's own figures, so what DSCR means is seen before a question is asked.
+    return <section data-testid="intro" aria-labelledby="dscr-title" class="relative isolate pb-16 pt-6 sm:py-10 lg:min-h-[34rem]">
+      <Field />
+      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-center lg:gap-x-16">
+        <div class="flex min-h-[62svh] flex-col justify-center sm:min-h-0">
+          <div data-halo>
+          <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
+          <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{N.intro.lead(target.average.trim() || '1.50')}</p>
+          </div>
+          {resume && c.mine.length > 0 && <Resume c={c} p={p} r={r} onGo={() => { setResume(false); setView(viewOf(c)); }} onFresh={() => { setResume(false); startOver(); }} />}
+          <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
+            <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin('simple')}>
+              <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(AUDITED_WALK.length)}</span></button>
+            <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
+              <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
+          </div>
+          {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
+            <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
+        </div>
+        <ExampleYears now={now} onSee={example} />
       </div>
-      <div class="mt-2 -ml-3"><button type="button" data-testid="see-example" class={QUIET} onClick={example}>{N.intro.example}</button></div>
-      {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
-        <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
       <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{KEPT}</p>
     </section>;
   }
@@ -607,6 +616,39 @@ function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) 
 }
 
 /** Answers kept from a last visit (point 1): the start shows them as one card to pick up, never as the report. */
+/** The halo behind the first screen (`halo` in `site/src/field.ts`): its canvas runs to the window's edges, the ring round
+ *  the words marked `data-halo`. */
+function Field() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    let stop: (() => void) | undefined, gone = false;
+    void import('../field').then((m) => { if (!gone) stop = m.halo(el, document.documentElement.classList.contains('js')); });
+    return () => { gone = true; stop?.(); };
+  }, []);
+  return <canvas ref={canvas} data-field="tool" data-running aria-hidden="true" class="pointer-events-none absolute -top-3 bottom-0 left-[calc(50%-50vw)] -z-10 h-[calc(100%+0.75rem)] w-screen sm:-top-10 sm:h-[calc(100%+2.5rem)]" />;
+}
+
+/** The example's years on the first screen (O1, O2): the same picture as the report's, drawn from the engine's reading of
+ *  the fictional firm, so the opening shows what a DSCR is; its one action opens that example worked out. */
+function ExampleYears({ now, onSee }: { now: string; onSee: () => void }) {
+  const ex = useMemo(() => exampleCase(now), [now]), p = useMemo(() => previewOf(ex.s), [ex]);
+  const level = ex.s.target.minimum, levelN = Number(level), marks = new Map((p.marks ?? []).map((m) => [m.fy, m]));
+  const rows: YearRow[] = barsOf(p).filter((b) => !b.part).map((b) => {
+    const m = marks.get(b.fy), below = !!m && m.counted && !m.meets;
+    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below,
+      spoken: `${b.fy}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}` };
+  });
+  if (!rows.length) return null;
+  return <aside data-testid="intro-example" data-clear aria-labelledby="intro-example-title" class="mt-12 rounded-panel border border-line bg-canvas/95 p-5 sm:p-6 lg:mt-0">
+    <p class="caps text-ink-muted">{N.intro.exampleKind}</p>
+    <h2 id="intro-example-title" class="mt-1 font-heading text-lg font-semibold text-ink text-balance">{N.intro.exampleTitle}</h2>
+    <div class="mt-4"><YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={N.chart.names} rows={rows} /></div>
+    <div class="mt-3 -ml-3"><button type="button" data-testid="see-example" class={QUIET} onClick={onSee}>{N.intro.example}</button></div>
+  </aside>;
+}
+
 function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {
   const walk = walkOf(c.s), done = walk.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
   const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;
