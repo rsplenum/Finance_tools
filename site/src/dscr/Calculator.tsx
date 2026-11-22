@@ -11,7 +11,7 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
 import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
 import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
@@ -22,7 +22,7 @@ import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import TAX_FILE from '../../../engine/data/tax.json';
-import { answerRule, AnswerBar, How, Why, BUTTON, CellInput, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, Ledger, type LedgerRow, Section, SourceNote, STATE, TextField, Tick, InAppNote, Verdict, useHomeCase, useKept, useStart, StartLine, StartNotes, MoreOptions } from '../fields';
+import { answerRule, AnswerBar, How, Why, BUTTON, CellInput, Choice, Counter, Dash, docLink, FILLED, focusBox, Folded, goTo, HINT, Ledger, type LedgerRow, Section, SourceNote, STATE, TextField, Tick, InAppNote, Verdict, useHomeCase, useKept, useStart, StartLine, StartNotes, MoreOptions } from '../fields';
 import { Downloads } from '../Downloads';
 import { DSCR_HOME } from './home-case';
 import { printable } from '../doc/face';
@@ -43,7 +43,6 @@ import { SHARED } from '../words';
 import { Rounds } from './MakeItWork';
 import { roundKey, setupOf, termWords, writeTerms } from './rounds';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
-import { CardDemo, DEMO, ScheduleDemo } from './rev6demo'; // REV6 DEMO
 import type { LinkTerms } from '../../../engine/dscr-linked';
 
 export type Update = (f: (s: State) => State) => void;
@@ -828,7 +827,7 @@ export function WorkingNotes({ s, p }: { s: State; p: Preview }) {
  * after the year chart, as what happens if things go worse. Figures: the engine's (`LenderLine`); only the bars' lengths
  * are worked out here.
  */
-export function LenderLines({ v, openMore, base, level, head = 'h3' }: { v: LenderView; openMore: () => void; base?: { average: string; lowest: string; lowestYear?: string }; level?: { n: number; text: string }; head?: 'h2' | 'h3' }) {
+export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v: LenderView; openMore?: () => void; edit?: { s: State; update: Update }; base?: { average: string; lowest: string; lowestYear?: string }; level?: { n: number; text: string }; head?: 'h2' | 'h3' }) {
   const lines: { id: string; l: LenderLine | { label: string; average: string; lowest: string; lowestYear?: string; below: boolean; meets?: boolean; low: number }; own?: boolean }[] = [
     ...(base && (v.stress.length > 0 || 'line' in v.promoters) ? [{ id: 'own', own: true, l: { label: W.asExpected, average: base.average, lowest: base.lowest, lowestYear: base.lowestYear, below: Number(base.lowest) < 1, low: Number(base.lowest) } }] : []),
     ...v.stress.map((l, i) => ({ id: LENDER.stress[i]?.id ?? String(i), l })),
@@ -839,6 +838,8 @@ export function LenderLines({ v, openMore, base, level, head = 'h3' }: { v: Lend
   const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
   const short = (x: (typeof lines)[number]) => x.l.below || x.l.meets === false;
   const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
+  // Opened, the questions stay open after the sales go in, until closed.
+  const [here, setHere] = useState(false);
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
     <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
@@ -860,8 +861,11 @@ export function LenderLines({ v, openMore, base, level, head = 'h3' }: { v: Lend
       </li>)}
     </ul>}
     {lv !== undefined && lines.length > 0 && <p class="mt-2 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="h-3.5 w-[3px] rounded-full bg-marigold" />{W.worseKey(level!.text)}</p>}
-    {v.ask && <p data-testid="lender-ask" class="mt-1 max-w-xl text-base text-ink-muted">{v.ask}{' '}
-      <a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{W.addSales}</a></p>}
+    {(v.ask || (edit && here)) && <p data-testid="lender-ask" class="mt-1 max-w-xl text-base text-ink-muted">{v.ask}{v.ask && ' '}
+      {edit ? <button type="button" aria-expanded={here} aria-controls="lender-here" onClick={() => setHere((x) => !x)}
+        class="inline-flex min-h-11 items-center text-left font-medium text-link underline underline-offset-4">{here ? W.closeSales : W.addSales}</button>
+        : <a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{W.addSales}</a>}</p>}
+    {edit && here && <LenderHere s={edit.s} update={edit.update} id="lender-here" />}
     {v.notStressed && <p class="mt-2 text-sm text-ink-muted">{v.notStressed}.</p>}
     {v.needs.length > 0 && <ul class="mt-1 list-disc pl-5 text-sm text-warn">{v.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
     {c && ('needs' in c
@@ -1014,27 +1018,27 @@ const CHECKS: CheckId[] = ['sales', 'promoters', 'audited', 'cash'];
 const C = N.pro.checks;
 const filled = (xs: (string | undefined)[]) => xs.some((x) => !!x?.trim());
 
-function LenderPart({ k, s, update, y, p }: { k: CheckId; s: State; update: Update; y: Years; p?: Preview }) {
+function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; update: Update; y: Years; p?: Preview; pre?: string }) {
   const l = s.lender ?? NO_LENDER, set = (f: (x: LenderText) => LenderText) => update((x) => ({ ...x, lender: f(x.lender ?? NO_LENDER) }));
   const at = (xs: string[], i: number, t: string) => { const n = [...xs]; n[i] = t; return n; };
   const cells = (key: 'sales' | 'promoters', name: string) => <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-    {y.years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`fld-lender-${key}-${i}`} name={`${name} ${fy}`} decimal value={l[key][i] ?? ''} tidy={tidyAmount}
+    {y.years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`${pre}fld-lender-${key}-${i}`} name={`${name} ${fy}`} decimal value={l[key][i] ?? ''} tidy={tidyAmount}
       onCommit={(t) => set((x) => ({ ...x, [key]: at(x[key], i, t) }))} /></label>)}
   </div>;
   // Owners' loans: asked yes or no first, so no row of empty boxes stands there for the usual answer, none.
   const [back, setBack] = useState(filled(l.promoters));
   if (k === 'sales') return s.modes.pbdit === 'years' ? cells('sales', 'Sales')
-    : <TextField id="fld-lender-sales" label="This year’s sales" unit="₹" hint="They grow as the profit does." inputMode="decimal" value={l.sales[0] ?? ''}
+    : <TextField id={`${pre}fld-lender-sales`} label="This year’s sales" unit="₹" hint="They grow as the profit does." inputMode="decimal" value={l.sales[0] ?? ''}
       tidy={tidyAmount} said={notUnderstood(l.sales[0] ?? '', amountOf, '50,00,000 or 50 L')} onCommit={(t) => set((x) => ({ ...x, sales: [t] }))} />;
   if (k === 'promoters') return <div>
     <p data-testid="lender-promoters-why" class={HINT}>{LENDER.promoters.why}.</p>
-    <div class="mt-3"><Pills id="fld-lender-promoters-back" legend={C.promoters.ask} value={back ? 'yes' : 'no'}
+    <div class="mt-3"><Pills id={`${pre}fld-lender-promoters-back`} legend={C.promoters.ask} value={back ? 'yes' : 'no'}
       options={[['no', C.promoters.no], ['yes', C.promoters.yes]]}
       onChange={(v) => { setBack(v === 'yes'); if (v === 'no' && filled(l.promoters)) set((x) => ({ ...x, promoters: [] })); }} /></div>
     {back && <><p class={`mt-3 ${HINT}`}>{C.promoters.byYear}</p>{cells('promoters', 'Owners’ loans paid back in')}</>}
   </div>;
   if (k === 'audited') {
-    const aud = (key: keyof LenderText['audited'], label: string) => <TextField id={`fld-lender-audited-${key}`} label={label} unit="₹" inputMode="decimal" value={l.audited[key]} tidy={tidyAmount}
+    const aud = (key: keyof LenderText['audited'], label: string) => <TextField id={`${pre}fld-lender-audited-${key}`} label={label} unit="₹" inputMode="decimal" value={l.audited[key]} tidy={tidyAmount}
       onCommit={(t) => set((x) => ({ ...x, audited: { ...x.audited, [key]: t } }))} />;
     return <div>
       <p class={HINT}>{C.audited.when}</p>
@@ -1045,19 +1049,19 @@ function LenderPart({ k, s, update, y, p }: { k: CheckId; s: State; update: Upda
   }
   // Working capital from the last balance sheet (DSCR row C, point 7): three figures the borrower knows, worked by the engine.
   const byBooks = wcByOf(l) === 'books';
-  const book = (key: keyof WcBooks) => <TextField id={`fld-lender-books-${key}`} label={WC_BOOKS_LABELS[key]} unit="₹" inputMode="decimal" value={l.books?.[key] ?? ''} tidy={tidyAmount}
+  const book = (key: keyof WcBooks) => <TextField id={`${pre}fld-lender-books-${key}`} label={WC_BOOKS_LABELS[key]} unit="₹" inputMode="decimal" value={l.books?.[key] ?? ''} tidy={tidyAmount}
     said={notUnderstood(l.books?.[key] ?? '', amountOf, '6,00,000 or 6 L')} onCommit={(t) => set((x) => ({ ...x, books: { ...x.books, [key]: t } }))} />;
   return <div>
     <p data-testid="lender-cash-why" class={HINT}>{LENDER.cashWhy}.</p>
-    <div class="mt-3"><Pills id="fld-lender-wc-by" legend="Money tied up in stock and unpaid bills (working capital)" value={wcByOf(l)}
+    <div class="mt-3"><Pills id={`${pre}fld-lender-wc-by`} legend="Money tied up in stock and unpaid bills (working capital)" value={wcByOf(l)}
       options={[['books', 'From your last balance sheet'], ['pct', 'As a % of sales']]} onChange={(wcBy) => set((x) => ({ ...x, wcBy }))} /></div>
     {byBooks
       ? <div class="mt-2 grid gap-3 sm:grid-cols-3">{book('stock')}{book('debtors')}{book('creditors')}</div>
-      : <div class="mt-2 grid gap-3 sm:grid-cols-2"><TextField id="fld-lender-wc" label="Working capital needed, % of sales" unit="%" hint="Stock and debtors less creditors, as a share of sales." inputMode="decimal" value={l.wcPct}
+      : <div class="mt-2 grid gap-3 sm:grid-cols-2"><TextField id={`${pre}fld-lender-wc`} label="Working capital needed, % of sales" unit="%" hint="Stock and debtors less creditors, as a share of sales." inputMode="decimal" value={l.wcPct}
         onCommit={(t) => set((x) => ({ ...x, wcPct: t }))} said={notUnderstood(l.wcPct, numberOf, '20')} /></div>}
     {byBooks && p?.lender?.wcWorked && <p data-testid="lender-wc-worked" class="mt-2 text-sm text-ink-muted">{p.lender.wcWorked}</p>}
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
-      <TextField id="fld-lender-capex" label="Spent each year replacing worn machines" unit="₹" hint="Replacement capex: the same every year; 0 if none." inputMode="decimal" value={l.capex} tidy={tidyAmount}
+      <TextField id={`${pre}fld-lender-capex`} label="Spent each year replacing worn machines" unit="₹" hint="Replacement capex: the same every year; 0 if none." inputMode="decimal" value={l.capex} tidy={tidyAmount}
         onCommit={(t) => set((x) => ({ ...x, capex: t }))} />
     </div>
   </div>;
@@ -1069,30 +1073,50 @@ function LenderPart({ k, s, update, y, p }: { k: CheckId; s: State; update: Upda
  * card, what it tells the bank in one line and whether it is added; its boxes only once opened. None changes the DSCR.
  */
 function LenderSection({ s, update, y, p }: { s: State; update: Update; y: Years; p: Preview }) {
+  return <Section id="lender" title={C.title}>
+    <p data-testid="lender-done" class="mt-2 flex items-start gap-2 text-base font-medium text-ink"><Tick />{C.done}</p>
+    <p class={`mt-1 ${HINT}`}>{C.lead}</p>
+    <LenderChecks s={s} update={update} y={y} p={p} />
+  </Section>;
+}
+
+/** The lender's four checks, each a fold that opens to its questions: in Professional mode's step, and in place under
+ * "If things go worse" (`pre` keeps that copy's boxes their own ids; `open`: the check opened at first). */
+function LenderChecks({ s, update, y, p, pre = '', open }: { s: State; update: Update; y: Years; p: Preview; pre?: string; open?: CheckId }) {
   const l = s.lender ?? NO_LENDER;
   const added: Record<CheckId, boolean> = {
     sales: filled(l.sales), promoters: filled(l.promoters), audited: filled(Object.values(l.audited)),
     cash: filled([l.wcPct, l.capex, ...Object.values(l.books ?? {})]),
   };
   const tests = LENDER.stress.map((t) => t.label.charAt(0).toLowerCase() + t.label.slice(1)).join(', and ');
-  return <Section id="lender" title={C.title}>
-    <p data-testid="lender-done" class="mt-2 flex items-start gap-2 text-base font-medium text-ink"><Tick />{C.done}</p>
-    <p class={`mt-1 ${HINT}`}>{C.lead}</p>
-    <div class="mt-5 grid gap-2">
-      {CHECKS.map((k) => <details key={k} id={`check-${k}`} data-testid={`check-${k}`} class="check scroll-mt-4 rounded-card bg-surface">
-        <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-          <span class="min-w-0 flex-1">
-            <span class="block font-semibold text-ink">{C[k].title}</span>
-            <span class="block text-sm text-ink-muted">{k === 'sales' ? C.sales.what(tests) : C[k].what}</span>
-          </span>
-          <span data-testid={`check-${k}-state`} class={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${added[k] ? 'bg-ink text-canvas' : 'bg-ink/8 text-ink-muted'}`}>
-            {added[k] ? C.added : k === 'promoters' ? C.stays : C.none}</span>
-          <svg aria-hidden="true" viewBox="0 0 16 16" class="check-chev size-4 shrink-0 text-ink-muted"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </summary>
-        <div class="border-t border-line px-4 pt-3 pb-4"><LenderPart k={k} s={s} update={update} y={y} p={p} /></div>
-      </details>)}
-    </div>
-  </Section>;
+  // In place, the checks lie flat on the panel's own ground, one under the other, rather than cards on a card.
+  const x = pre ? '' : 'px-4';
+  return <div class={pre ? 'divide-y divide-line' : 'mt-5 grid gap-2'}>
+    {CHECKS.map((k) => <details key={k} id={`${pre}check-${k}`} data-testid={`${pre}check-${k}`} open={k === open} class={`check scroll-mt-4 ${pre ? '' : 'rounded-card bg-surface'}`}>
+      <summary class={`flex min-h-14 cursor-pointer list-none items-center gap-3 ${x} py-3 [&::-webkit-details-marker]:hidden`}>
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold text-ink">{C[k].title}</span>
+          <span class="block text-sm text-ink-muted">{k === 'sales' ? C.sales.what(tests) : C[k].what}</span>
+        </span>
+        <span data-testid={`${pre}check-${k}-state`} class={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${added[k] ? 'bg-ink text-canvas' : 'bg-ink/8 text-ink-muted'}`}>
+          {added[k] ? C.added : k === 'promoters' ? C.stays : C.none}</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" class="check-chev size-4 shrink-0 text-ink-muted"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </summary>
+      <div class={`${pre ? 'pt-1' : 'border-t border-line pt-3'} ${x} pb-4`}><LenderPart k={k} s={s} update={update} y={y} p={p} pre={pre} /></div>
+    </details>)}
+  </div>;
+}
+
+/** "If things go worse", its questions opened in place under it (Rahul's sixth review, 22-11-2026, point 6: a tap never
+ * moves the reader away from the block it is on), on the marigold edge of a change made in place. */
+function LenderHere({ s, update, id }: { s: State; update: Update; id: string }) {
+  const y = useMemo(() => yearsOf(s), [s]);
+  const p = useMemo(() => withFrontNeeds(s, preview(s), y.years[0]), [s, y]);
+  const top = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { focusBox(top.current?.querySelector<HTMLElement>('details[open] input'), { preventScroll: true }); }, []);
+  return <div ref={top} id={id} data-testid="lender-here" role="group" aria-label={C.title} class="terms-edit mt-2 max-w-2xl py-1">
+    <LenderChecks s={s} update={update} y={y} p={p} pre="worse-" open="sales" />
+  </div>;
 }
 
 /** The statement to download: first what only the document needs, asked once; then the PDF, the Excel copy and the Word copy. */
@@ -1201,22 +1225,18 @@ export function onScreen(st: StatementView): { lines: Line[]; nil: string[] } {
 
 /** The DSCR statement: years across on wider screens (as in a project report); on a phone, one sum at a time, the Total
  * first and each year a tap away. `past`: the past years' own table (DSCR row B), its test ids starting `past-`. */
-export function StatementTable({ st: whole, parts = {}, past, bench }: { st: StatementView; parts?: Record<string, string>; past?: boolean; bench?: { year: string; total: string } }) {
-  const cv = DEMO?.get('card'); // REV6 DEMO
+export function StatementTable({ st: whole, parts = {}, past }: { st: StatementView; parts?: Record<string, string>; past?: boolean }) {
   const pre = past ? 'past-' : '';
   const { lines, nil } = onScreen(whole), st = { ...whole, lines };
   const keys = [...(st.total ? ['total'] : []), ...st.years];
   const [at, setAt] = useState(keys[0]);
   const shown = keys.includes(at) ? at : keys[0];
   // The year swiped from (point 6): each bar on the card grows or shrinks from its width that year, the figures roll in
-  // the way the swipe went. Widths on one rupee scale for the years, another for all of them together.
+  // the way the swipe went.
   const moved = useRef({ now: shown, was: shown });
   if (moved.current.now !== shown) moved.current = { now: shown, was: moved.current.now };
   const was = moved.current.was, dir = keys.indexOf(shown) < keys.indexOf(was) ? 'back' : 'on';
   const nOf = (k: string) => (l: Line) => (k === 'total' ? l.total?.n : l.n?.[st.years.indexOf(k)]);
-  const amountLines = st.lines.filter((l) => l.kind !== 'ratio');
-  const top = Math.max(1, ...amountLines.flatMap((l) => (l.n ?? []).map((x) => Math.abs(x ?? 0))));
-  const topAll = Math.max(1, ...amountLines.map((l) => Math.abs(l.total?.n ?? 0)));
   // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
   return <div class="paper mt-8 rounded-card p-4 sm:p-6">
     <h3 class="font-semibold text-ink">{past ? W.pastYears : W.yearByYear}</h3>
@@ -1250,11 +1270,11 @@ export function StatementTable({ st: whole, parts = {}, past, bench }: { st: Sta
         ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
       {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
         {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
-        {cv ? <CardDemo v={cv} st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} idx={i} idx0={st.years.indexOf(was)} bench={bench?.year} /> : <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} top={top} />}
+        <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} />
       </div>)}
       {st.total && <div data-testid={`${pre}card-total`} data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
         <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
-        {cv ? <CardDemo v={cv} st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} idx={-1} idx0={st.years.indexOf(was)} bench={bench?.total} /> : <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} top={topAll} />}
+        <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} />
       </div>}
     </div>
     {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
@@ -1264,7 +1284,7 @@ export function StatementTable({ st: whole, parts = {}, past, bench }: { st: Sta
 /**
  * The years on a phone as a wheel (Rahul, 21-11-2026, point 6: "scroll with haptics for the year and the details
  * below change"): a strip of year tiles that snaps one to the middle; the tile in the middle is the year shown below,
- * with a short buzz as each one lands where the phone can. Each tile carries its DSCR, so the strip reads at a glance.
+ * with a short buzz as each one lands where the phone can (3 ms: a notch lighter than the 4 it was, Rahul's sixth review, point 5). Each tile carries its DSCR, so the strip reads at a glance.
  * A tap, or the arrow keys, brings a year to the middle too.
  */
 function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: string[]; shown: string; pick: (k: string) => void; ratio: (k: string) => string }) {
@@ -1290,7 +1310,7 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
         if (d < gap) { gap = d; best = t.dataset.key ?? best; }
       });
       if (aim.current) { if (best !== aim.current && Date.now() < until.current) return; aim.current = undefined; }
-      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(4); } catch { /* no buzz here */ } }
+      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(3); } catch { /* no buzz here */ } }
     };
     const on = () => { if (!frame) frame = requestAnimationFrame(land); };
     el.addEventListener('scroll', on, { passive: true });
@@ -1322,106 +1342,124 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
 }
 
 /**
- * One year of the sum on a phone, drawn (Rahul's fifth review, 22-11-2026, point 6: "use text with graphics and animation
- * transition here to display each year card carrying its figures"). On top, the year's cash against what is due, as the
- * year chart draws it, and its DSCR large; under it each line of the sum with a thin bar on one rupee scale, a total's bar
- * solid. As the wheel turns, each bar grows or shrinks from its width in the year left behind and each figure rolls in
- * from the side the swipe came from (global.css, "Year card"). Only the engine's figures are shown, never one between.
+ * One year of the sum on a phone, drawn as a bridge (Rahul's sixth review, 22-11-2026, point 5, card a): the profit as
+ * a column, each bite off it and each piece added back as a step down or up from where the last one ended, the cash
+ * available (A) a column from nought, and beside it the debt service (B) stacked from its parts; the DSCR large on top,
+ * and under the bridge the lines of the sum as a receipt. As the wheel turns, each column grows or shrinks from where it
+ * stood in the year left behind and each figure rolls in from the side the swipe came from (global.css, "Year card").
+ * Only the engine's figures are shown, never one between; the columns' places alone are worked out here.
  */
-function YearCard({ st, at, n, was, top }: { st: StatementView; at: (l: Line) => string; n: (l: Line) => number | undefined; was: (l: Line) => number | undefined; top: number }) {
-  const sc = (x: number) => `${Math.min(100, Math.max(0, (x / top) * 100))}%`;
-  // The bridge: a total from nought; a "Less" line its bite off the end of the line above; an "Add" its piece on; a plain
-  // line after a total starts a new sum from nought, the next plain one stacks on it. Places only, from the engine's figures.
-  const amounts = st.lines.filter((l) => l.kind !== 'ratio');
-  const place = (f: (l: Line) => number | undefined) => {
-    let run = 0, after = true;
-    return amounts.map((l) => {
-      const x = Math.abs(f(l) ?? 0);
-      if (l.kind) { run = x; after = true; return { left: 0, width: x }; }
-      if (/^Less: /.test(l.label)) { run = Math.max(0, run - x); after = false; return { left: run, width: x }; }
-      if (/^Add: /.test(l.label)) { const at0 = run; run += x; after = false; return { left: at0, width: x }; }
-      if (after) run = 0;
-      const at0 = run; run += x; after = false;
-      return { left: at0, width: x };
-    });
+function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => string; n: (l: Line) => number | undefined; was: (l: Line) => number | undefined }) {
+  const ai = st.lines.findIndex((l) => l.id === 'available'), bi = st.lines.findIndex((l) => l.id === 'service');
+  const A = st.lines[ai], B = st.lines[bi], ratio = st.lines.find((l) => l.kind === 'ratio');
+  const before = ai > 0 ? st.lines.slice(0, ai).filter((l) => !l.kind) : [], dues = bi > ai ? st.lines.slice(ai + 1, bi).filter((l) => !l.kind) : [];
+  // Like steps share a column, so a long statement still reads on a phone: every interest one bite, depreciation and
+  // the other non-cash charges one, and what is added back after the tax one column (named for its line when it is one kind).
+  const sign = (l: Line) => (/^Less: /.test(l.label) ? '− ' : /^Add: /.test(l.label) ? '+ ' : '');
+  const name = (l: Line) => {
+    const w = l.label.replace(/^(Less|Add): /, '').replace(/\s*\(.*\)$/, '');
+    return /^profit before interest/i.test(w) ? 'Profit' : /interest/i.test(w) ? 'Interest' : /^tax/i.test(w) ? 'Tax'
+      : /non-cash|depreciation/i.test(w) ? 'Non-cash' : /new asset/i.test(w) ? 'New asset' : w.charAt(0).toUpperCase() + w.slice(1);
   };
-  const now = place(n), then = place((l) => was(l) ?? n(l));
-  const ratio = st.lines.find((l) => l.kind === 'ratio'), cash = st.lines.find((l) => l.id === 'available'), due = st.lines.find((l) => l.id === 'service');
-  const c = n(cash ?? { label: '', values: [] }) ?? 0, d = n(due ?? { label: '', values: [] }) ?? 0, span = Math.max(c, d, 1);
-  const c0 = was(cash ?? { label: '', values: [] }) ?? c, d0 = was(due ?? { label: '', values: [] }) ?? d, span0 = Math.max(c0, d0, 1);
-  const pc = (x: number, of: number) => `${(Math.max(0, x) / of) * 100}%`;
-  const roll = (t: string, i: number, cls = '') => <span class="inline-flex overflow-hidden align-bottom"><span data-roll class={cls} style={{ '--i': i }}>{t}</span></span>;
+  const groups: { label: string; lines: Line[]; cut: boolean; back: boolean }[] = [];
+  let cutSeen = false;
+  for (const l of before) {
+    const label = sign(l) + name(l), cut = sign(l) === '− ', back = cutSeen && sign(l) === '+ ', last = groups[groups.length - 1];
+    cutSeen ||= cut;
+    if (last && last.label === label) last.lines.push(l);
+    else if (last && back && last.back) { last.lines.push(l); last.label = `+ ${W.cardBack}`; }
+    else groups.push({ label, lines: [l], cut, back });
+  }
+  // Each column as the rupees it runs between: a plain line from nought, a "Less" down from where the last one ended,
+  // an "Add" up from it; a loss takes a column below the line. The dues stack from nought.
+  const cols = (f: (l: Line) => number | undefined) => {
+    let run = 0;
+    const steps = groups.map((g) => {
+      const x = g.lines.reduce((a, l) => a + (f(l) ?? 0), 0), from = sign(g.lines[0]) ? run : 0;
+      run = g.cut ? from - x : from + x;
+      return { from, to: run, cut: g.cut };
+    });
+    let d = 0;
+    const parts = dues.map((l) => { const from = d; d += f(l) ?? 0; return { from, to: d }; });
+    const ends = [0, ...steps.flatMap((x) => [x.from, x.to]), A ? f(A) ?? 0 : 0, ...parts.map((x) => x.to)];
+    return { steps, a: A ? f(A) ?? 0 : 0, parts, lo: Math.min(...ends), hi: Math.max(...ends, 1) };
+  };
+  const now = cols(n), then = cols((l) => was(l) ?? n(l));
+  const H = 150;
+  const place = (from: number, to: number, c: { lo: number; hi: number }) => {
+    const y = (v: number) => ((v - c.lo) / (c.hi - c.lo)) * H;
+    return { b: `${y(Math.min(from, to))}px`, h: `${Math.abs(y(to) - y(from))}px` };
+  };
+  const bar = (key: string | number, x: { from: number; to: number }, x0: { from: number; to: number } | undefined, cls: string, i: number) => {
+    const p = place(x.from, x.to, now), p0 = x0 ? place(x0.from, x0.to, then) : p;
+    return <span key={key} data-vmorph class={`absolute inset-x-[3px] min-h-px ${cls}`} style={{ '--h': p.h, '--h0': p0.h, '--b': p.b, '--b0': p0.b, height: p.h, bottom: p.b, '--i': i }} />;
+  };
+  const col = (key: string, label: string, body: ComponentChildren, whole = false) => <div key={key} class="flex min-w-min flex-1 flex-col items-center">
+    <div class="relative w-full" style={{ height: `${H}px` }}>{body}</div>
+    <span class={`mt-1.5 w-full text-center text-[0.68rem] leading-tight break-words ${whole ? 'text-ink' : 'line-clamp-3 text-ink-muted'}`}>{label}</span>
+  </div>;
+  const roll = (t: string, i: number) => <span class="inline-flex overflow-hidden align-bottom"><span data-roll style={{ '--i': i }}>{t}</span></span>;
+  const zero = `${((0 - now.lo) / (now.hi - now.lo)) * H}px`;
+  const amounts = st.lines.filter((l) => l.kind !== 'ratio');
   return <div class="rounded-card bg-ink/4 px-3 pt-3 pb-2">
-    {ratio && <div class="flex items-end justify-between gap-4 px-1">
-      <div class="min-w-0 flex-1 pb-2" aria-hidden="true">
-        <div class="relative h-3 rounded-full bg-ink/6">
-          <span data-morph class="absolute inset-y-0 left-0 rounded-full bg-ink/30" style={{ '--w': pc(c, span), '--w0': pc(c0, span0), width: pc(c, span) }} />
-          <span data-morph class="absolute inset-y-0 left-0 min-w-[3px] rounded-full bg-ink" style={{ '--w': pc(d, span), '--w0': pc(d0, span0), width: pc(d, span), '--i': 1 }} />
-        </div>
-        <p class={`mt-1.5 flex gap-3 text-xs ${MUTED}`}><span class="inline-flex items-center gap-1"><span class="h-2 w-3 rounded-sm bg-ink/30" />{W.cardCash}</span><span class="inline-flex items-center gap-1"><span class="h-2 w-3 rounded-sm bg-ink" />{W.cardDue}</span></p>
-      </div>
-      <div class="text-right">
+    <div class="flex items-end justify-between gap-3 px-1">
+      {A && B && <p class={`text-sm leading-snug ${MUTED}`}>{W.cardCash} <span class="text-ink tabular-nums">{roll(at(A), 1)}</span><br />{W.cardDue} <span class="text-ink tabular-nums">{roll(at(B), 2)}</span></p>}
+      {ratio && <div class="ml-auto text-right">
         <span class={`block text-xs ${MUTED}`}>DSCR</span>
         <span data-line="dscr" class="figure block text-[2.5rem] leading-none text-ink">{roll(at(ratio), 0)}</span>
-      </div>
+      </div>}
+    </div>
+    {A && B && <div aria-hidden="true" class="relative mt-4 flex items-start gap-0.5 px-0.5">
+      <span class="absolute inset-x-0 h-px bg-ink/25" style={{ top: `calc(${H}px - ${zero})` }} />
+      {now.steps.map((x, i) => col(`s${i}`, groups[i].label, bar(i, x, then.steps[i],
+        `rounded-[3px] ${x.cut ? 'bg-[repeating-linear-gradient(135deg,var(--ink)_0_1.5px,transparent_1.5px_4px)] opacity-55' : i === 0 ? 'bg-ink/45' : 'bg-ink/30'}`, i)))}
+      {col('A', W.cardCashCol, bar('A', { from: 0, to: now.a }, { from: 0, to: then.a }, 'rounded-[3px] bg-ink', now.steps.length), true)}
+      {col('B', W.cardDueCol, now.parts.map((x, i) => bar(i, x, then.parts[i],
+        `${i === 0 ? 'rounded-b-[3px] bg-marigold/60' : 'bg-marigold'} ${i === now.parts.length - 1 ? 'rounded-t-[3px]' : ''}`, now.steps.length + 1 + i)), true)}
     </div>}
-    <table class="mt-2 w-full border-collapse text-sm">
-      <tbody>
-        {amounts.map((l, j) => {
-          const less = /^Less: /.test(l.label), a = now[j], b = then[j];
-          return <tr key={j} class={`${l.kind ? 'border-t border-ink/20' : ''} ${keyLine(l) ? 'bg-ink/5' : ''}`}>
-            <th scope="row" class={`py-1.5 pr-3 pl-1.5 text-left align-top font-normal ${lineClass(l.kind)}`}>
-              {l.label}
-              <span aria-hidden="true" class="relative mt-1 block h-1.5">
-                <span data-morph class={`absolute inset-y-0 min-w-[2px] rounded-full ${l.kind ? 'bg-ink' : less ? 'bg-[repeating-linear-gradient(135deg,var(--ink)_0_1.5px,transparent_1.5px_4px)] opacity-60' : 'bg-ink/45'}`}
-                  style={{ '--w': sc(a.width), '--w0': sc(b.width), '--l': sc(a.left), '--l0': sc(b.left), width: sc(a.width), left: sc(a.left), '--i': j + 2 }} />
-              </span>
-            </th>
-            <td data-line={l.id} class={`py-1.5 pr-1.5 text-right align-top whitespace-nowrap tabular-nums ${lineClass(l.kind)}`}>{roll(at(l), j + 1)}</td>
-          </tr>;
-        })}
-      </tbody>
-    </table>
+    <dl class="mt-3 text-sm">
+      {amounts.map((l, j) => <div key={j} class={`flex items-baseline justify-between gap-3 py-1 ${l.kind ? 'border-t border-ink/15 font-semibold text-ink' : MUTED}`}>
+        <dt class="min-w-0">{l.label}</dt>
+        <dd data-line={l.id} class="whitespace-nowrap text-ink tabular-nums">{roll(at(l), j + 3)}</dd>
+      </div>)}
+    </dl>
   </div>;
 }
 
 /**
- * The repayment schedule, drawn (Rahul's fifth review, 22-11-2026, point 7: "a barrage of numbers"). A bar a year on one
- * rupee scale, so the loan is seen melting away: the light part is what is still owed at the year's end, the solid part
- * after it what that year repays, and the hatched part beyond what goes in interest. Under each bar its three figures in
- * words; each year opens to its months. Figures: the engine's (`ScheduleView`); only the bars' lengths are worked out here.
+ * The repayment schedule, drawn (Rahul's sixth review, 22-11-2026, point 4, schedule A): each year's payments on their
+ * own scale, what it repays solid and its interest in marigold, so the share going in interest is seen falling; under
+ * them a hairline for the balance at the year's end against the loan, shrinking year by year. Under each bar its figures
+ * in words; each year opens to its months. Figures: the engine's (`ScheduleView`); only the bars' lengths are worked out here.
  */
 export function Schedule({ sch }: { sch: ScheduleView }) {
-  if (DEMO?.get('sch')) return <ScheduleDemo sch={sch} v={DEMO.get('sch')!} />; // REV6 DEMO
   const open = (y: ScheduleView['years'][number]) => y.months[0]?.n.opening ?? y.n.closing + y.n.principal;
-  const top = Math.max(1, ...sch.years.map((y) => Math.max(open(y), y.n.closing) + Math.max(0, y.n.interest)));
-  const pc = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
-  const hatch = 'bg-marigold/55';
-  const swatch = 'inline-block h-2.5 w-5 shrink-0 rounded-sm';
+  const loan = Math.max(1, sch.years[0] ? open(sch.years[0]) : 1);
+  const top = Math.max(1, ...sch.years.map((y) => Math.max(0, y.n.principal) + Math.max(0, y.n.interest)));
+  const pc = (n: number, of: number) => `${Math.min(100, (Math.max(0, n) / of) * 100)}%`;
+  const swatch = 'inline-block w-5 shrink-0 rounded-sm';
   return <div data-testid="schedule" class="mt-10">
     <h3 class="font-semibold text-ink">{W.schedule}</h3>
     <p data-testid="schedule-level" class={`mt-1 ${HINT}`}>{sch.level}</p>
     <p aria-hidden="true" class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-ink-muted">
-      <span class="inline-flex items-center gap-2"><span class={`${swatch} bg-ink/20`} />{W.sched.owed}</span>
-      <span class="inline-flex items-center gap-2"><span class={`${swatch} bg-ink`} />{W.sched.repaid}</span>
-      <span class="inline-flex items-center gap-2"><span class={`${swatch} ${hatch}`} />{W.sched.interest}</span>
+      <span class="inline-flex items-center gap-2"><span class={`${swatch} h-2.5 bg-ink`} />{W.sched.repaid}</span>
+      <span class="inline-flex items-center gap-2"><span class={`${swatch} h-2.5 bg-marigold`} />{W.sched.interest}</span>
+      <span class="inline-flex items-center gap-2"><span class={`${swatch} h-[3px] bg-ink/30`} />{W.sched.owed}</span>
     </p>
     <p class={`mt-1 ${HINT}`}>{W.openMonths}</p>
     <div data-settle data-grow class="mt-2 divide-y divide-line/60">
-      {sch.years.map((y, i) => {
-        const owed = y.n.closing, paid = Math.max(0, open(y) - y.n.closing);
-        return <details key={y.fy} data-testid={`schedule-${y.fy}`} class="group" style={{ '--i': i }}>
+      {sch.years.map((y, i) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class="group" style={{ '--i': i }}>
         <summary aria-label={`${y.fy}: ${W.sched.repaid.toLowerCase()} ${y.principal}, ${W.sched.interest.toLowerCase()} ${y.interest}, ${W.sched.owed.toLowerCase()} ${y.closing}`}
           class="cursor-pointer list-none py-3 text-ink [&::-webkit-details-marker]:hidden">
           <span class="flex items-baseline justify-between gap-3 text-base">
             <span class="font-medium tabular-nums"><span aria-hidden="true" class="mr-1.5 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
             <span class="text-sm text-ink-muted tabular-nums">{W.sched.left} <span data-sch="closing" class="figure text-lg text-ink">{y.closing}</span></span>
           </span>
-          <span aria-hidden="true" class="relative mt-2 block h-3">
-            <span data-bar class="absolute inset-y-0 left-0 rounded-l-full bg-ink/20" style={{ width: pc(owed) }} />
-            <span data-bar class="absolute inset-y-0 bg-ink" style={{ left: pc(owed), width: pc(paid), '--i': i + 2 }} />
-            <span data-bar class={`absolute inset-y-0 rounded-r-full ${hatch}`} style={{ left: pc(owed + paid), width: pc(y.n.interest), '--i': i + 4 }} />
+          <span aria-hidden="true" data-bar class="mt-2 flex h-4 overflow-hidden rounded-full" style={{ '--i': i + 2 }}>
+            <span class="h-full bg-ink" style={{ width: pc(y.n.principal, top) }} />
+            <span class="h-full bg-marigold" style={{ width: pc(y.n.interest, top) }} />
           </span>
+          <span aria-hidden="true" class="mt-1.5 block h-[3px] rounded-full bg-ink/8"><span data-bar class="block h-full rounded-full bg-ink/30" style={{ width: pc(y.n.closing, loan), '--i': i + 3 }} /></span>
           <span class="mt-1.5 flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums">
             <span><span data-sch="principal" class="text-ink">{y.principal}</span> {W.sched.repaidShort}</span>
             <span><span data-sch="interest" class="text-ink">{y.interest}</span> {W.sched.interestShort}</span>
@@ -1451,8 +1489,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
             </tbody>
           </table>
         </div>
-      </details>;
-      })}
+      </details>)}
     </div>
   </div>;
 }

@@ -5,12 +5,13 @@
  * screen the keyboard takes); on a wider screen it sits in the middle. One open at a time, the page behind held still;
  * Escape, a tap outside, the close button or a pull down on the grip closes it.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
 export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { title: string; onClose: () => void; children: ComponentChildren; testid?: string; fact?: string }) {
   const d = useRef<HTMLDialogElement>(null), drag = useRef<{ y: number; dy: number }>();
-  useEffect(() => {
+  // Opened before the frame is drawn, and before the question inside takes the focus (its own layout effect runs after).
+  useLayoutEffect(() => {
     const el = d.current;
     if (!el) return;
     if (!el.open) el.showModal?.();
@@ -57,6 +58,6 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
       <button type="button" data-testid={`${testid}-close`} aria-label="Close" class="-mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink-muted hover:bg-ink/10" onClick={onClose}>
         <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
     </div>
-    <div class="px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">{children}</div>
+    <div class="px-5 pt-2 pb-5 sm:px-6 sm:pb-6">{children}</div>
   </dialog>;
 }

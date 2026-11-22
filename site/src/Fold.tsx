@@ -132,7 +132,8 @@ export function EditAnswers({ pre, summary, onOpen }: { pre: string; summary?: s
   </div>;
 }
 
-/** The answers as a sheet from the foot of a phone's screen: a modal dialog, so the keys stay in it and Esc closes it. */
+/** The answers as a sheet from the foot of a phone's screen, a floating card (`.answers-sheet`, look B, D-UX-383): a modal
+ * dialog, so the keys stay in it and Esc closes it. */
 export function AnswersSheet({ pre, open, onClose, children }: { pre: string; open: boolean; onClose: () => void; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Opened before the frame is drawn, so the answers never sit in a closed dialog where Esc cannot reach them.
@@ -149,9 +150,9 @@ export function AnswersSheet({ pre, open, onClose, children }: { pre: string; op
   // Esc fires cancel at once and close a little later, by then perhaps after the sheet has gone (a widened window).
   return <dialog ref={ref} data-testid={`${pre}-sheet`} aria-labelledby={`${pre}-sheet-h`} onCancel={onClose} onClose={onClose}
     onClick={(e) => { if (e.target === ref.current) onClose(); }}
-    class="m-0 mt-auto max-h-sheet w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl bg-canvas p-0 text-ink shadow-paper backdrop:bg-ink/45">
+    class="answers-sheet mx-2 mt-auto mb-[max(0.5rem,env(safe-area-inset-bottom))] max-h-sheet w-auto max-w-none overflow-y-auto overscroll-contain p-0">
     {/* The padding is inside, so a tap on the dialog itself is a tap on the scrim. */}
-    {open && <div class="px-4 pt-4 pb-safe sm:px-8">
+    {open && <div class="px-5 pt-5 pb-5 sm:px-8">
       <div class="flex items-center justify-between gap-2">
         <h2 id={`${pre}-sheet-h`} class="text-title text-ink">Your answers</h2>
         <button type="button" data-testid={`${pre}-sheet-done`} class={FILLED} onClick={onClose}>Done</button>

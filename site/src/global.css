@@ -79,7 +79,7 @@
   src: url('/fonts/rupee-semibold.woff2') format('woff2'); unicode-range: U+20B9;
 }
 /* FinSight's voice in type (AG2, D-UX-72): Ek Type's Anek Latin (OFL, from github.com/EkType/Anek), one weight, its width
-   axis kept: wide for the large figures, condensed for caps labels of one to three words. Cut to the glyphs below. */
+   axis kept: normal for the figures (D-UX-383), condensed for caps labels of one to three words. Cut to the glyphs below. */
 @font-face {
   font-family: 'Anek'; font-style: normal; font-weight: 500; font-stretch: 75% 125%; font-display: swap;
   /* Pinned to the font's own box as Chromium reads it, so the highlighter sits on the digits on every system (AG3). */
@@ -87,21 +87,7 @@
   src: url('/fonts/anek-latin.woff2') format('woff2');
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2010-2014, U+2018-201D, U+2022, U+2026, U+2032, U+20B9, U+2191, U+2193, U+2212;
 }
-/* The figures' face (Rahul's fifth review, 22-11-2026, point 3: "more sophisticated and polished"): Production Type's
-   Newsreader (OFL, fonts/OFL-Newsreader.txt; npm @fontsource-variable/newsreader 5.3.0), its optical size and weight axes
-   kept, so a DSCR set large draws in the display cut and a figure in a table in the text cut. Cut to Latin and the
-   figures' marks. Its rupee sign is IBM Plex's, as for the text. */
-@font-face {
-  font-family: 'Newsreader'; font-style: normal; font-weight: 200 800; font-display: swap;
-  src: url('/fonts/newsreader-latin.woff2') format('woff2');
-  unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+2212;
-}
-@font-face {
-  font-family: 'Newsreader'; font-style: normal; font-weight: 200 800; font-display: swap;
-  src: url('/fonts/rupee-regular.woff2') format('woff2'); unicode-range: U+20B9;
-}
 @theme {
-  --font-figure: 'Newsreader', 'Figtree', ui-serif, Georgia, serif;
   --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Anek', 'Figtree', ui-sans-serif, system-ui, sans-serif;
   /* Home's terminal intros (HOME1b, D-UX-115): the system's own mono, no font file. */
@@ -290,7 +276,9 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 @media (min-width: 64rem) { html:has(body[data-look='new']) { scroll-padding-top: 5.5rem; } }
 
 /* A statement's marks (AG2, home's story only): figures wide and tabular, short labels in condensed caps, the rules. */
-@utility figure { font-family: var(--font-figure); font-weight: 400; font-optical-sizing: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums lining-nums; }
+/* Figures in Anek at its normal width, large and small (Rahul's sixth review, 22-11-2026, point 1: Newsreader too thin,
+   and the wide 125% looked squashed when set large; D-UX-383). */
+@utility figure { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; }
 @utility caps { font-family: var(--font-heading); font-weight: 500; font-stretch: 87.5%; font-size: 1rem; line-height: 1.375rem; letter-spacing: 0.06em; text-transform: uppercase; }
 @utility rule-single { border-bottom: 1px solid currentColor; }
 @utility rule-double { border-bottom: 3px double currentColor; }
@@ -751,38 +739,46 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .way-using { display: flex; align-items: center; gap: 0.375rem; margin-top: auto; padding-top: 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--color-ink); }
 
 /* The sheet (site/src/worked/Sheet.tsx; Rahul, 22-11-2026, point 4): one question at a time, rising from the foot of a
-   phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. */
+   phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. Rahul's sixth review
+   (point 2, look B, D-UX-383): it floats a little in from the edges as a card with round corners, the marigold edge
+   inside, a soft shadow and the page dimmed behind; on the dark page the card is a step lighter than the page. The
+   answers' sheet on a phone (`AnswersSheet`, site/src/Fold.tsx) wears the same card. */
+:is(.ask-sheet, .answers-sheet) {
+  border: 0; border-radius: 1.75rem; background: var(--canvas); color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--marigold), 0 1px 2px oklch(0 0 0 / 0.06), 0 12px 40px -4px oklch(0.16 0.05 270 / 0.32);
+}
+:is(.ask-sheet, .answers-sheet)::backdrop { background: oklch(0.12 0.02 270 / 0.34); }
+.dark body[data-look='new'] :is(.ask-sheet, .answers-sheet) { --canvas: oklch(0.265 0.05 270); }
 .ask-sheet {
-  position: fixed; inset: auto 0 var(--kb, 0px) 0; margin: 0 auto; padding: 0; border: 0; width: 100%; max-width: 34rem;
-  max-height: calc(var(--room, 100dvh) - 0.75rem); overflow-y: auto; overscroll-behavior: contain;
-  border-radius: 1.5rem 1.5rem 0 0; background: var(--canvas); color: var(--ink);
-  box-shadow: 0 -1px 0 var(--line), 0 -18px 48px -12px oklch(0.16 0.05 270 / 0.35);
+  position: fixed; inset: auto 0.5rem calc(var(--kb, 0px) + max(0.5rem, env(safe-area-inset-bottom))) 0.5rem;
+  margin: 0 auto; padding: 0; width: auto; max-width: 34rem;
+  max-height: calc(var(--room, 100dvh) - 1.5rem); overflow-y: auto; overscroll-behavior: contain;
   transition: inset 0.18s ease-out;
 }
-.ask-sheet::backdrop { background: oklch(0.16 0.05 270 / 0.42); }
 .ask-sheet-grip { display: flex; justify-content: center; padding: 0.625rem 0 0.75rem; touch-action: none; cursor: grab; }
 .ask-sheet-grip span { width: 2.5rem; height: 0.3125rem; border-radius: 9999px; background: var(--line); }
 @media (min-width: 40rem) {
-  .ask-sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.5rem; box-shadow: var(--shadow-paper); }
+  .ask-sheet { inset: 0; margin: auto; height: fit-content; }
   .ask-sheet-grip { visibility: hidden; padding-bottom: 0.25rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ask-sheet[open] { animation: ask-sheet-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
-  .ask-sheet[open]::backdrop { animation: ask-sheet-dim 0.3s ease-out; }
+  :is(.ask-sheet, .answers-sheet)[open]::backdrop { animation: ask-sheet-dim 0.3s ease-out; }
   @media (min-width: 40rem) { .ask-sheet[open] { animation-name: ask-sheet-pop; } }
 }
-@keyframes ask-sheet-rise { from { transform: translateY(100%); } }
+@keyframes ask-sheet-rise { from { transform: translateY(calc(100% + 1rem)); } }
 @keyframes ask-sheet-pop { from { transform: scale(0.96); opacity: 0; } }
 @keyframes ask-sheet-dim { from { opacity: 0; } }
 
-/* Year card (Rahul's fifth review, point 6): as the wheel turns, each bar on the card grows or shrinks from its width in
-   the year left behind, and each figure rolls into its slot from the side the swipe came from, in turn. Transforms only,
-   never a fade, so a figure is never half-faded (docs/GOTCHAS.md, UX3); none under reduced motion. */
+/* Year card (Rahul's fifth review, point 6; the bridge, sixth review, point 5): as the wheel turns, each column grows or
+   shrinks from where it stood in the year left behind, and each figure rolls into its slot from the side the swipe came
+   from, in turn. Only the engine's figures move, never a figure between two years; never a fade, so a figure is never
+   half-faded (docs/GOTCHAS.md, UX3); none under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   [data-card]:not([hidden]) [data-roll] { display: inline-block; animation: roll-on 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
   [data-card][data-dir='back']:not([hidden]) [data-roll] { animation-name: roll-back; }
-  [data-card]:not([hidden]) [data-morph] { animation: morph 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
+  [data-card]:not([hidden]) [data-vmorph] { animation: vmorph 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
 }
 @keyframes roll-on { from { transform: translateY(105%); } to { transform: none; } }
 @keyframes roll-back { from { transform: translateY(-105%); } to { transform: none; } }
-@keyframes morph { from { width: var(--w0); left: var(--l0, 0); } to { width: var(--w); left: var(--l, 0); } }
+@keyframes vmorph { from { height: var(--h0); bottom: var(--b0, 0); } to { height: var(--h); bottom: var(--b, 0); } }

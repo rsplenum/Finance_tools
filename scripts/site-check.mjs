@@ -911,8 +911,12 @@ if (touched('/dscr/')) {
   // D1 (D-UX-47): the lenders' lines in the working, their inputs only in Professional mode; the questions still 8.
   if (!(await page.getByTestId('lender-ask').isVisible())) v('D1: no line asking for sales beside the DSCR');
   const avg = await page.getByTestId('dscr-average').textContent();
-  await page.getByTestId('lender-ask').locator('a').click();
-  await leave(page, '#fld-lender-sales', '50 L');
+  // Opened in place, under the block (Rahul's sixth review, point 6: a tap never moves the reader away from it).
+  const askAt = await page.getByTestId('lender-ask').evaluate((el) => el.getBoundingClientRect().top);
+  await page.getByTestId('lender-ask').locator('button').click();
+  if (await page.locator('#more-options').count()) v('If things go worse: its questions open Professional mode, not in place');
+  if (Math.abs((await page.getByTestId('lender-ask').evaluate((el) => el.getBoundingClientRect().top)) - askAt) > 2) v('If things go worse: the tap moved the page');
+  await leave(page, '#worse-fld-lender-sales', '50 L');
   if (!/^Sales price 5% lower: average \d\.\d{2,4}, lowest /.test((await page.getByTestId('lender-price').textContent()) ?? '')) v('D1: no line for the sales price 5% lower');
   if (!(await page.getByTestId('lender-costs').count())) v('D1: no line for costs 10% higher');
   if ((await page.getByTestId('dscr-average').textContent()) !== avg) v('D1: the sales changed the borrower\'s DSCR');

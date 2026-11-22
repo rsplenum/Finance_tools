@@ -193,6 +193,22 @@ export function reach(id: string, then: (el: HTMLElement) => void): boolean {
   return true;
 }
 
+/** A mouse or a pen: a box may take the focus by itself. On a touch screen the keyboard opens only on a tap into a box,
+ * never as a panel, sheet or question appears (Rahul's sixth review, 22-11-2026, point 3; D-UX-383). */
+export const fine = () => typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+const TYPED = 'textarea, input:not([type=radio], [type=checkbox], [type=button], [type=submit], [type=reset], [type=range], [type=color], [type=file], [type=hidden])';
+/** Gives an element the focus, but never raises a phone's keyboard by itself: on a touch screen a box that takes typing is
+ * brought into view and its label takes the focus instead (a screen reader still lands on it), and the box waits for a
+ * tap. Every self-focus on a box goes through here. */
+export function focusBox(el: Element | null | undefined, opt: FocusOptions = {}) {
+  if (!(el instanceof HTMLElement)) return;
+  if (fine() || !el.matches(TYPED)) { el.focus(opt); return; }
+  if (!opt.preventScroll) el.scrollIntoView({ block: 'center' });
+  const label = (el as HTMLInputElement).labels?.[0];
+  if (label) { if (!label.hasAttribute('tabindex')) label.setAttribute('tabindex', '-1'); label.focus({ preventScroll: true }); }
+  else if (document.activeElement instanceof HTMLElement && document.activeElement.matches(TYPED)) document.activeElement.blur();
+}
+
 /** Takes the focus to a box, so a link to a missing figure lands where it is typed: a field itself, or in a group of
  * them (a fieldset, a form's grid) the first one still empty. */
 export const goTo = (id: string) => (e: Event) => {
@@ -202,8 +218,8 @@ export const goTo = (id: string) => (e: Event) => {
     // A box behind a closed disclosure (the DSCR statement's address, purpose and GSTIN, UXR7) opens it first.
     for (let d = box.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true;
     // A box hidden with its year (the CMA on a phone, UXR6) asks its page to show it, then takes the focus once drawn.
-    if (box.getClientRects().length) box.focus();
-    else { box.dispatchEvent(new Event('reveal', { bubbles: true })); requestAnimationFrame(() => requestAnimationFrame(() => box.focus())); }
+    if (box.getClientRects().length) focusBox(box);
+    else { box.dispatchEvent(new Event('reveal', { bubbles: true })); requestAnimationFrame(() => requestAnimationFrame(() => focusBox(box))); }
   })) e.preventDefault();
 };
 

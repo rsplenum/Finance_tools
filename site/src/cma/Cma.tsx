@@ -10,7 +10,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useHomeCase, useKept, reach, useStart, StartLine, StartNotes, MoreOptions, LINK_BUTTON, goTo } from '../fields';
+import { AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useHomeCase, useKept, reach, useStart, StartLine, StartNotes, MoreOptions, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { CMA_HOME } from './home-case';
@@ -98,7 +98,7 @@ export function CmaCalculator() {
     {p.view && <Forms p={p} wide={f.wide} />}
     <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={ASSUMPTIONS.map((a) => ({ ...a,
       ...(a.id === 'quasi' ? { to: 'fld-cma-quasi', go: (e: Event) => { e.preventDefault();
-        reach('more-options', (d) => { (d as HTMLDetailsElement).open = true; document.getElementById('fld-cma-quasi')?.focus(); }); } } : {}) }))} /></How>
+        reach('more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById('fld-cma-quasi')); }); } } : {}) }))} /></How>
     <Download s={s} p={p} update={update} />
     </div>
     {/* The limit and its status on every screen of the forms (review finding 4), as the DSCR's answer bar, from load. */}
@@ -150,7 +150,7 @@ function Grid({ form, title, s, update, was, year, pick }: { form: 'II' | 'III';
   // "Next year" under the balance sheet: that year's first box, the years' buttons in view above it.
   const next = cols[cols.findIndex((c) => c.id === year) + 1];
   const onNext = (y: YearId) => { pick(y); requestAnimationFrame(() => { document.querySelector('[data-testid="cma-year-pick"]')?.scrollIntoView({ block: 'start' });
-    document.getElementById(`fld-cma-${y}-${HEADS[0].id}`)?.focus({ preventScroll: true }); }); };
+    focusBox(document.getElementById(`fld-cma-${y}-${HEADS[0].id}`), { preventScroll: true }); }); };
   const hint = (h: (typeof heads)[number]) => 'hint' in h && h.hint ? <span class={`block text-xs ${MUTED}`}>{h.hint}</span> : null;
   const sums = cols.map((c) => subtotals(s, c.id)), blocked = sums.find((t) => t.blocked)?.blocked;
   const ROW = 'mt-2 flex items-center justify-between gap-3 @min-[52rem]:mt-0 @min-[52rem]:border-b @min-[52rem]:border-line @min-[52rem]:py-1';

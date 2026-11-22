@@ -6,9 +6,9 @@
  * the report. Closed below: the working; Professional mode, which lists what we assumed and holds every setting; the
  * paper. Figures: the engine only, by way of `worked.ts` and `model.ts`.
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
-import { goTo, Tick, useHomeCase } from '../fields';
+import { focusBox, goTo, Tick, useHomeCase } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { useWorkedKept, over } from '../worked/kept';
 import { YearChart, type YearRow } from '../worked/YearChart';
@@ -277,7 +277,7 @@ export function DscrWorked() {
 
   // If things go worse: the bank's own tests, right after the years (point 8, 22-11-2026), never part of the verdict.
   const lenderShown = (head: 'h2' | 'h3') => p.lender && <section aria-label={W.worse} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
-    <LenderLines v={p.lender} openMore={() => toPro('lender')} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined}
+    <LenderLines v={p.lender} edit={{ s: c.s, update }} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined}
       base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />
   </section>;
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
@@ -501,7 +501,7 @@ function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
     {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
-    {p.statement && <StatementTable st={p.statement} parts={p.partYears} bench={{ year: s.target.minimum, total: s.target.average }} />}
+    {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -531,10 +531,11 @@ function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string)
   const [open, setOpen] = useState<string>();
   const [was, setWas] = useState<Record<string, { line: AssumedLine; s: State }>>({});
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // The line's control takes the focus as it is drawn; on a touch screen its box waits for a tap (focusBox).
+  useLayoutEffect(() => {
     if (!open) return;
     const first = box.current?.querySelector<HTMLElement>('input:not([type=radio]), input:checked, select, textarea, input');
-    first?.focus({ preventScroll: true });
+    focusBox(first, { preventScroll: true });
     box.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [open]);
   const held = new Set(p.assumed.map((a) => a.id));
@@ -619,7 +620,8 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
   const q = questionOf(c, id), [t, setT] = useState(q.value || (q.choices ? '' : factText(c.s, id)));
   const [bad, setBad] = useState<string>();
   const box = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
-  useEffect(() => { (box.current ?? top.current?.querySelector<HTMLElement>('[aria-pressed],input,button'))?.focus({ preventScroll: true }); }, []);
+  // The box takes the focus as the sheet is drawn, never a frame later; on a touch screen it waits for a tap (focusBox).
+  useLayoutEffect(() => { focusBox(box.current ?? top.current?.querySelector<HTMLElement>('[aria-pressed],input,button'), { preventScroll: true }); }, []);
   const mark = (x: Case) => withMine(x.mine, [id]);
   const save = (v: string) => {
     const problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
