@@ -206,13 +206,13 @@ export const N = {
   ask: {
     q: {
       borrower: 'Who is borrowing?', fy: 'Your latest audited figures are for which year?',
-      profit: 'Profit before interest, depreciation and tax, in your latest audited year?', growth: 'How much will sales grow each year?',
+      profit: 'Profit before interest, depreciation and tax?', growth: 'How much will sales grow each year?',
       amount: 'How much do you want to borrow?', rate: 'At what interest rate?', years: 'Over how many years, in all?',
       emis: 'Term loans you already repay?', depreciation: 'Depreciation a year?',
       interest: 'Interest on working capital this year?', repayment: 'When is it drawn, and how repaid?',
       sizing: 'Size the loan on the last three audited years, with this loan’s EMI in them?',
     },
-    profitIn: (fy: string) => `From the audited accounts of FY ${fy}. Type 6 L or 6,00,000.`,
+    profitIn: (fy: string) => `In FY ${fy}, audited. Type 6 L or 6,00,000.`,
     fyChoice: (fy: string) => `FY ${fy}`, fyOpen: (fy: string, next: string) => `FY ${fy}: the audit of ${next} is still open`,
     hint: {
       borrower: 'It sets the tax.', fy: 'The year ahead and the years before count from it.', profit: 'From those audited accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
