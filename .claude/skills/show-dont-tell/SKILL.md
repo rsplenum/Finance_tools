@@ -1,0 +1,54 @@
+---
+name: show-dont-tell
+description: How to say anything on a page or paper of this repo through text and graphics together, so the reader gets it at a glance - the answer, a verdict, a list of what is missing, a choice, a sentence of figures, a table, a schedule, a year by year, an empty area, a first screen. Use it whenever building or changing any block a user reads, on the DSCR, the project report, the estimate, the CMA or their PDF, Word and Excel, and before handing a page to Rahul. Built from eleven long reviews where Rahul asked for "effective communication through a harmonious use of text and graphics" over and over.
+---
+
+# Show, don't tell
+
+Rahul's most repeated ask, across eleven reviews of both tools: *"use simple but insightful text and sophisticated high quality insightful graphics to communicate effectively"*, and *"not using graphics for the sake of using them"*. Every repeat came from fixing the block he pointed at and leaving its twins. This skill is the craft, applied to every block, not the one under focus.
+
+## 1. Find what needs it (do this sweep, not a spot fix)
+
+Walk every page, both modes, every step and state, and the papers. Mark any block that is:
+
+- a sentence holding **two or more figures or years** ("A company making 9.73 Cr … growing 5% … 2 loans running")
+- a **list of missing things** as prose ("still needed from the books …")
+- a **table or run of numbers** shown before any picture (EMIs, schedule, past years)
+- a **choice** whose effect is only described (methods, ways to repay)
+- a **verdict** said in words alone ("Works", "Carries the 18,00,000 asked")
+- a **heading or label** that needs decoding ("tightest", "lender's target", "no income falls in …")
+- **empty space** that says nothing (beside a question, above a footer, under a figure)
+- a **first screen that sits still** (DSCR first review, point 9: "antigravity.google looks alive, ours looks dead")
+- a **repeat**: the same thing said twice on one screen
+
+## 2. Pick the form (reuse what exists before drawing new)
+
+| What it says | Draw it as | Already built |
+|---|---|---|
+| The answer | One large figure, a bar of it against what was asked, who in a few words | `Answer` in `site/src/dscr/Case.tsx` |
+| Pass or fail against a benchmark | Tiles: value, benchmark, Meets / Falls short | `benchmarkTests` in `site/src/dscr/document.ts` |
+| A level over years | Bars on a scale that reads 1.47 vs 1.25 and 23 alike; draw in view; mark only failing years | `levelScale` in `worked/Levels.tsx`, `worked/YearChart.tsx` |
+| Cash against what is due | One chart with the level, page and papers alike | `worked/YearChart.tsx`, `doc/chart.ts` `cover` |
+| How a year adds up | A card a year, swiped, a bridge bar per line | `YearCard` in `dscr/Calculator.tsx` |
+| What is missing | A count and chips that open their box | `Needs` in `dscr/Worked.tsx` |
+| A case of facts | Cards, each figure tappable, opening one sheet | `dscr/Case.tsx`, `worked/Sheet.tsx` |
+| A schedule | A bar a year (left, repaid, interest); months on tap | `Schedule` in `dscr/Calculator.tsx` |
+| A choice between methods | Each option's parts drawn, this case's result under each | `Methods` in `dscr/Calculator.tsx` |
+| A range to try | One line to drag, the result live beside it | the shortest repayment |
+| Stresses (sales, costs, rate) | Each case with its break point and a bar of the room | `engine/what-if.ts` on the report |
+| Where a figure comes from | The borrower's own paper, the line marked | `AskHelp` in `dscr/AskHelp.tsx` |
+| A first screen | A field of dashes that drift in and settle into ledger rows behind the words, once in view, in 2.4 s; at rest under reduced motion | `field` in `site/src/home/home.ts`, its canvas in `pages/index.astro` (not yet on the tools) |
+
+Words: a few, in the user's world ("benchmark", "balance", "debt service"); name a year only when it fails; one heading must read right alone. The papers carry the same pictures as the page.
+
+## 3. Hold the lines
+
+- Every figure in a picture is the engine's (CLAUDE.md 12); motion moves only engine figures, never a number in between.
+- A picture earns its place by answering one question faster than words; else cut it.
+- WCAG 2.2 AA; motion only in view, ends quickly, none under reduced motion.
+
+## 4. Before handover
+
+- Re-run the sweep in step 1 on **every** tool the pattern lives in: if you fixed it in the DSCR, look in the project report, estimate and CMA, and the papers. Note in the PR where else it applied.
+- Walk at 390 px, light and dark, three cases: typical, extreme (DSCR 23, a loss year, crores and thousands, a long holiday, several loans) and half-filled.
+- Read each screen as a borrower on a phone: what does it tell me in two seconds?

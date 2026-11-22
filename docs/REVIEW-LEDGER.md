@@ -1,61 +1,166 @@
-# Review ledger: Rahul's points and where each lives
+# Review ledger: Rahul's points, how each was answered, and the skill that carries it
 
-Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done.
+Every point of every review, one line each, so none is lost and none need be said again (`take-a-review`). Write a review's points here before any work, newest review first; a point raised before is marked **again** with where. A point is done only when every place its class reaches is done: every tool, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Full wording sits in the decisions named (`docs/DECISIONS.md`) and the rows (`docs/rows/`). Skills: **show** `show-dont-tell`, **flow** `smooth-flow`, **maths** `loan-cash-model` (its carry-across table holds what is open in each engine), **review** `take-a-review`.
 
-## The DSCR, seventh review (22-11-2026, row REV7)
+## Open
 
-Rahul: "I agree with your recommendation" (22-11-2026, D-UX-384).
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| O1 | "Ugly and boring and bland … antigravity.google looks alive, ours looks dead" (D-1, point 9) | Missed, never in a row. Home's first screen has its moving field (`field` in `site/src/home/home.ts`); no tool's does | Every tool's first screen, DSCR, project report, estimate, CMA; the figures still the engine's (show) |
+| O2 | "Effective communication through a harmonious use of text and graphics", in D-1 to D-5 and all four PR reviews, each fixed only where pointed | Open as a class: no sweep over the blocks no one pointed at, nor the other three tools | Every block on every page and paper (show, its sweep) |
+| O3 | D-1 points 1 and 3, running loans by their terms with their interest added back, never carried to the project report | Open: `engine/report.ts` `existingEmis` is one flat yearly lump; planned in `docs/HANDOFF.md` | Every engine that sizes a loan (maths) |
 
-| # | Point, short | Row | Status | The class, and where it reaches |
-|---|---|---|---|---|
-| a | The audited years are the base and the years ahead are always asked; never re-ask a figure the user typed (step 4 of 12 re-asked FY 2025-26) | REV7 | Done: two walks (`site/src/dscr/worked.ts` `AUDITED_WALK`, ten questions; `PLAN_WALK`, eleven, for a new business). The audited walk asks the latest year's six lines on one card (`BooksAsk`; the two earlier years only when the loan is also tested on them), shows the base the engine derives from them (`engine/dscr.ts` `pastBase`, worked twice), then the year ahead (`AheadAsk`): this year's estimate, the later years growing at the rate it implies (`engine/project.ts` `impliedGrowth`, the stated assumption `aheadEstimate`), or the growth a year; a loss offers only the growth. The finance cost is asked in two parts; only term-loan interest is added back and counted (`tests/dscr-rev7.test.ts`, case R) | A figure the user typed is never asked again, on any walk or sheet: tapping a base figure opens the card it came from (`askedBy`) |
-| b | The sheet jumps above the screen and drops back as the Android keyboard rises | REV7 | Done: `site/src/worked/Sheet.tsx` sets `navigator.virtualKeyboard.overlaysContent` while open; `.ask-sheet` (`global.css`) sits on the larger of env(keyboard-inset-height) and the visual viewport's --kb, one eased move, iPhone too. Rahul to judge on a phone | Every sheet that rides the keyboard |
+## DSCR
 
-## The DSCR, sixth review (22-11-2026, row REV6; demos picked, built in REV6b)
+**D-7 (22-11-2026), REV7, D-UX-384**
 
-Rahul saw a demo per option at 390 px and said: "I accept your recommendations with a few modifications" (22-11-2026, D-UX-383).
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| a | Audited years the base, the years ahead always asked; FY 2025-26 re-asked | Two walks; the base worked from the books; a typed figure opens the card it came from (`askedBy`) | flow, maths |
+| b | The sheet jumps as the Android keyboard rises | One eased move on the keyboard inset (`worked/Sheet.tsx`). Rahul to judge on a phone | flow |
 
-| # | Point, short | Row | Status | The class, and where it reaches |
-|---|---|---|---|---|
-| 1 | Newsreader rejected (thin); back to the font before it, without the squashed, wide look at large sizes | REV6b | Done: F1, Anek 500 at normal width for every figure (`@utility figure`, `global.css`); Newsreader's files, face and preload gone | Every figure on every page, the year card, the wheel and the papers' screen copies |
-| 2 | Pop-ups: keep the marigold edge, add an iPhone shadow and a dimmed page | REV6b | Done: B, `.ask-sheet` and `.answers-sheet` float in from the edges, round, the marigold edge inside, a soft shadow, the page dimmed (`global.css`) | Every sheet and pop-up, light and dark (dark: the card a step lighter than the page) |
-| 3 | The keyboard opens by itself and spoils the screen | REV6b | Done: every self-focus goes through `focusBox` (`fields.tsx`): a box on a fine pointer, else its label, so no keyboard rises; in a layout effect | Every box that takes the focus by itself: `InlineFact` in `dscr/Worked.tsx`, `worked/Sheet.tsx`, `fields.tsx`, `worked/Ask.tsx` |
-| 4 | The schedule's grey "still owed" bars drown the repaid and interest parts | REV6b | Done: A, `Schedule` in `dscr/Calculator.tsx`; "Balance" in `dscr/words.ts` (`sched`) | Every label of what is left on a loan, page and papers |
-| 5 | "How it adds up": the year card, redone with swipe, haptics, text and graphics, animated | REV6b | Done: a, `YearCard` in `dscr/Calculator.tsx`; vibrate 3 ms; "Debt service". Like steps share a column (all interest one, the non-cash charges one, the add-backs one), so a long statement stays at eight columns (Rahul, 22-11-2026: "becomes cramped") | Motion moves only the engine's figures |
-| 6 | "If things go worse" takes me somewhere else | REV6b | Done: `LenderHere` opens its questions under the line, the page held still; the site check (D1) fails a tap that moves it | A tap never moves the reader away from the block it is on |
+**D-6 (22-11-2026), REV6b, D-UX-383**
 
-## The DSCR, fifth review (22-11-2026, row REV5)
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Newsreader thin; the font before, not squashed | Anek 500 for every figure | show |
+| 2 | Pop-ups: marigold edge, iPhone shadow, dimmed page | Every sheet floats in, page dimmed | show |
+| 3 | The keyboard opens by itself (again: D-3, 7) | Every self-focus through `focusBox` | flow |
+| 4 | Grey "still owed" drowns repaid and interest | "Balance", quieter | show |
+| 5 | "How it adds up": swipe, haptics, text and graphics | The bridge card a year (`YearCard`) | show |
+| 6 | "If things go worse" takes me elsewhere | Opens in place; the site check fails a tap that moves the page | flow |
 
-| # | Point, short | Row | Status | The class, and where it reaches |
-|---|---|---|---|---|
-| 1 | Opening the page fills the form and jumps to the answer | REV5 | Done: kept answers wait on the start, "Carry on" or "Start fresh" (`resume`) | Nothing moves or fills itself on opening; the user starts it |
-| 2 | "Your business can carry up to…" not intuitive, empty space, poor indent (raised before, missed) | REV5 | Done: `Answer` in `dscr/Case.tsx`, who and a few words, the figure large, a bar of the most against the amount asked | A repeated note is a missed class: the ledger row is checked before handover |
-| 3 | The average and lowest-year figures' font | REV5 | Done: Newsreader for figures (`--font-figure`, `.figure`; DESIGN.md F1) | Every large figure on every page, the year card and wheel included |
-| 4 | The case sentence of figures; edit boxes jump about, hidden by the keyboard | REV5 | Done: three cards (business, running loans, new loan with its timeline), each figure opens one sheet that rides on the keyboard (`worked/Sheet.tsx`) | One way to edit a fact everywhere: the sheet; no inline pop-overs |
-| 5 | One year chart for cash, repayments and DSCR, drawn on scroll, in the papers too | REV5 | Done: `worked/YearChart.tsx` on the page; the cover chart in PDF, Word and Excel (`doc/layout.ts` `coverChart`, `doc/chart.ts` kind `cover`) | The page and the papers draw the same picture |
-| 6 | Year swipe: softer haptics; each year card as text with graphics and motion | REV5 | Done: vibrate 4 ms; `YearCard` with a cash/due bar, a bridge bar per line, figures that roll in from the swipe's side | Motion moves only the engine's figures, never a number between |
-| 7 | The repayment schedule is a barrage of numbers | REV5 | Done: a bar a year, still owed, repaid and interest, melting down the years; months on a tap | Tables of many figures become a picture first, the table on demand |
-| 8 | The bank's other checks look orphaned | REV5 | Done: moved out of the working to just after the years as "If things go worse", a ladder of lowest DSCRs against the benchmark | Each block sits next to the question it answers |
+**D-5 (22-11-2026), REV5, D-UX-382**
 
-## The DSCR, fourth review (22-11-2026, `docs/rows/PAPER1d.md`)
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Opening fills the form and jumps | Waits for "Carry on" or "Start fresh" | flow |
+| 2 | "Can carry up to …" unclear, empty space (again) | `Answer`: a figure and a bar against the amount asked | show |
+| 3 | Average and lowest-year font | Anek (after D-6) | show |
+| 4 | The case sentence; edit boxes jump under the keyboard | Three cards; one sheet on the keyboard | flow |
+| 5 | One year chart for cash, repayments and DSCR, papers too | `worked/YearChart.tsx`, the cover chart | show |
+| 6 | Year card as text, graphics, motion; softer haptics | Bridge card | show |
+| 7 | Repayment schedule a barrage (again: D-3, 5) | Bars a year, months on a tap | show |
+| 8 | Bank's other checks orphaned | "If things go worse", after the years | flow |
 
-| # | Point, short | Row | Status | The class, and where it reaches |
-|---|---|---|---|---|
-| 1 | The gap above the footer | PAPER1e | Done: the report's trailing note and its padding gone | No dead space: every page's last block sits close to the footer |
-| 2 | Benchmarks tested on page 1 of the papers, as a picture | PAPER1f | Done: two tiles with Meets or Falls short, in the PDF, Word and Excel (D-DOC-31) | The papers mirror the page: PDF, Word, Excel |
-| 3 | No "tightest year" | PAPER1e | Done: page, tiles, chart, papers' word | Name a year only when it fails the benchmark |
-| 4 | Change in place in Professional's "What we filled in" | PAPER1e | Done | Every figure the user gave changes where it shows, both modes |
-| 5 | "Benchmark", not "the lender's target" | PAPER1e | Done on the page and in the papers (PAPER1f); an untyped level reads "Usual level" | Words of the user's world, everywhere |
-| 6 | The verbose "still needed" on the Check step | PAPER1e | Done: the reading and How it adds up are a count and chips | Any list of missing facts is a count and chips, never a sentence |
-| 7 | Ask the FY of the latest figures | PAPER1d | Done; moves on its own after 31 March (`latestChoices`) | Ask a fact the maths needs; never assume a year |
-| 8 | Size on the last three audited years with the new EMI, asked plainly and first | PAPER1d, PAPER1e | Done: asked third, after the FY that names its years; two pictures; a deck of year cards | A special method is asked as a choice with pictures, before its figures |
-| 9 | DSCR by year bars: motion only in view, readable from 1.47 to 23 | PAPER1e | Done: `levelScale`, grow at 60% in view | Charts read at the extremes; motion only in view |
-| 10 | The answer sentence: every figure changes in place | PAPER1e | Done: amount and borrower in the reading, the rest in the facts line | A figure shown is a figure you can change there |
-| 11 | The shortest repayment: dense, two-way | PAPER1e | Done: one line you drag, the lowest year's DSCR worked live | A picture you can act on, not a grid of squares |
-| 12 | Ask the holiday and its interest in Simple | PAPER1d | Done | Every fact the maths needs is asked |
-| 13 | Existing loans at their minimum | PAPER1d | Done: principal and interest split month by month by `engine/loan.ts` | Ask the minimum; the engine works the rest |
-| 14 | The papers' overhaul | PAPER1f | Done on page 1 (tests, DSCR by year on the page's scale, how much debt it can service), in all three files; the chapters were already SPEC4's (D-DOC-30). Rahul to judge | As 2 |
-| — | Don't name the tightest year, only the year that fails | PAPER1e | Done | As 3 |
-| — | Two loan amounts confuse | PAPER1e | Done: `oneLargest`, the limits picture (D-UX-379) | One answer per question, said once |
-| — | Past-year DSCR with the proposed loan in it | PAPER1d, PAPER1e | Done: each audited year at the amount asked shown | Show the test the lender runs, at the user's own amount |
-| — | The long scroll of the audited figures | PAPER1e | Done: one card a year, swiped; chips show which are full | One job a screen; no long vertical scroll |
+**D-4 (22-11-2026, 14 points), `docs/rows/PAPER1d.md`, PAPER1d to PAPER1f**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Gap above the footer | Removed | show |
+| 2 | Benchmarks tested on page 1, as a picture | Two tiles, page and papers (D-DOC-31) | show |
+| 3 | No "tightest year" (again: PR-2) | Name a year only when it fails | show |
+| 4 | Change in place in Professional too (again: D-2, 6) | Both modes | flow |
+| 5 | "Benchmark", not "lender's target" | Everywhere | show |
+| 6 | Verbose "still needed" (again: D-3, 2) | A count and chips | show |
+| 7 | Ask the FY of the latest figures | Asked; rolls on after 31 March (D-POL-21) | maths |
+| 8 | Size on three audited years with the new EMI | Asked third, as pictures | maths |
+| 9 | Bars: motion only in view; 1.47 to 23 readable (again: D-2, 5) | `levelScale` | show |
+| 10 | The answer sentence: every figure changes in place | Cards | flow |
+| 11 | Shortest repayment: dense, two-way | One line you drag | show |
+| 12 | Simple: ask the holiday and its interest (again: D-3, 11) | Asked | maths |
+| 13 | Running loans at their minimum | The engine splits them (`engine/loan.ts`) | maths |
+| 14 | The papers' overhaul | Page 1 redrawn, three files. Rahul to judge | show |
+
+**D-3 (21-11-2026, 14 points), PAPER1c round 2, D-UX-377, D-UX-378.** "Top priority on correctness … asking for data, we cannot take any short cuts."
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Bars on every tab before they are true | Wait for every fact | flow |
+| 2 | "Still needed …" verbosity | A count and chips | show |
+| 3 | Past-year boxes, "the worst visual way" | A year at a time; one card (D-7) | show |
+| 4 | "No income falls in 2026-27" | Start year as tiles | show |
+| 5 | EMIs a barrage of numbers | Columns; later bars (D-5) | show |
+| 6 | Year selector: swipe with haptics | A wheel that snaps | show |
+| 7 | Keyboard before the help | `focusBox` (D-6) | flow |
+| 8 | Parts lost when switching back (bug) | Parts kept | flow |
+| 9 | One lump EMI for several loans | One card a loan | maths |
+| 10 | Finance cost not split, WC and term | Asked in two parts | maths |
+| 11 | Simple skips the holiday | Asked | maths |
+| 12 | Simple and Professional the same | They differ in how they ask | flow |
+| 13 | "Earns 9.39 Cr, pays 2.90 Cr in a month" | Shortest repayment a year; "earns" gone | maths |
+| 14 | Every loan's start, end, type, holiday | Asked; the engine schedules | maths |
+
+**D-2 (21-11-2026), PAPER1c round 1, D-UX-376**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Profit as one figure or its parts | Both; the engine sums | flow |
+| 2 | "The whole page is empty": help enter the right figure | `AskHelp`, the borrower's own paper. DSCR only: O2 | show |
+| 3 | Method choice verbose, effect unclear | Each method drawn, this case's DSCR under each | show |
+| 4 | "Not checked", "read through summaries" | Removed (D-DATA-32) | show |
+| 5 | 1.25 wrapped under each bar; space wasted | A ↓, then `levelScale` | show |
+| 6 | "Change" flies elsewhere | Change in place; one sheet | flow |
+| 7 | "How it adds up" repetitive | One sum read down | show |
+| 8 | Bank's other checks after the end: empty boxes | Closed cards, "You can stop here" | flow |
+
+**D-1 (18-11-2026, sent again 21-11-2026), rows A, B, C, DSCR-D.** "Why we missed point no 1, our engine would have understated the DSCR."
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Running loans' interest not added back | Every term loan's interest added back (D-POL-18). Project report: O3 | maths |
+| 2 | New and running loans named apart; several new loans | Each loan its own line | maths |
+| 3 | Running loan: start, rate, tenure, holiday, paid or added | Asked; the engine schedules it. Project report: O3 | maths |
+| 4 | Three audited years with the new EMI | Past years from the books (D-POL-19) | maths |
+| 5 | WC interest grows apart from sales | Grows with the profit (D-POL-20) | maths |
+| 6 | Instalments from the whole tenure less the holiday | Tenure asked whole, holiday inside | maths |
+| 7 | Owners' loans, empty boxes; WC % of sales conjured | From the balance sheet; each says why the bank asks | flow |
+| 8 | The paper like the project report's | Chapters as credit questions (D-DOC-30). Rahul to judge | show |
+| 9 | "Ugly, bland … antigravity.google looks alive, ours dead" | **Missed: O1** | show |
+
+## Project report
+
+**PR-4, the printed report (16-11-2026), D-DOC-28**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Remove "where to find", "how to read", evidence tags | Out of the paper | show |
+| 2 | "Made using FinSight" only | Footer changed | show |
+| 3 | Plain words; substance, not length | Chapters as credit questions | show |
+| 4 | No heading open to misreading | Headings read alone | show |
+| 5 | Nothing hidden under layers | What a reader expects is on the page | flow |
+| 6 | Graphics that ease, not decorate | Each picture answers one question | show |
+| 7 | Zero to full knowledge, in order | Story order | show |
+
+**PR-3, the check page (16-11-2026), D-UX-375**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | A three-page sample beside the downloads | Cover, contents, at a glance; files as cards | show |
+| 2 | A link repeating "tap any benchmark" | Removed: each thing said once | show |
+| 3 | What if and "how far" twice on one screen | One list, each case with its break point | flow |
+| 4 | A child looking like a heading | Rows alike, one list | show |
+| 5 | Odd vertical gaps | Spacing from the scale | show |
+| 6 | "Carries the 18,00,000 asked"; a bland "works" | Plain phrase; the verdict drawn | show |
+| 7 | IRR as a load of text | A picture with a line | show |
+| 8 | "Ways to repay": which is used? | Drawn, the chosen one marked | show |
+
+**PR-2, the revamped report (15-11-2026), D-UX-370, D-UX-372, D-UX-374**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Whole report free: copied, not paid | Page 1 only; the rest on download | flow |
+| 2 | Largest loan 31.92 L above the 25 L asked, yet "earns too little" | Every reading from the same checks | maths |
+| 3 | "Use this" went back, fixed nothing | A fix applies where tapped, its effect shown | flow |
+| 4 | Sales fall folds out, never back; cost and rate missing | All three stresses, each folds | maths |
+| 5 | "Lender level" | "Every ratio meets its benchmark" | show |
+| 6 | "Tightest" when below benchmark | Name a year only when it fails | show |
+| 7 | "Check the figures" a long list | The summary is the report, edited in place | show |
+| 8 | More options after the report is ready | Order by the user's path; nothing after the end | flow |
+| 9 | "These are right", "works", "see the report" scattered | One confirm at the end | flow |
+
+**PR-1, the Check tab (14-11-2026), D-UX-368**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | A mess of text after the inputs | One flow: largest loan, verdict, causes, fixes | show |
+| 2 | Two fixes, then five more | Every fix in one place, "Make it work" | flow |
+| 3 | Holiday line not understood | Plain words, the holiday drawn | show |
+| 4 | "Does not work yet", "All questions answered" in turn | One verdict, said once | flow |
+| 5 | Sliders change ratios off screen | The result rides with the slider | flow |
+| 6 | Many "Use this" buttons | One button kind, one place | flow |
+| 7 | Downloadable though ratios are missed | The verdict before the download | flow |
+
+## What repeats
+
+Eight DSCR points came back in a later review, and the project report's "tightest", change in place, the verbose list and the one verdict came back in the DSCR a week later: fixed where pointed, not across the tool or the other tools. The skills exist so the next tool starts with them.
