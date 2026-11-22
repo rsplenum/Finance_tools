@@ -1,6 +1,13 @@
 # Review ledger: Rahul's points and where each lives
 
-Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done.
+Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done. All seven DSCR reviews are here; the first three were added on 22-11-2026 from the saved messages, after point 9 of the first was found missed.
+
+## Open across the reviews (22-11-2026, found by reading the seven reviews together)
+
+| # | Point, short | First raised | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| O1 | The DSCR page "looks ugly and boring and bland … take inspiration from antigravity.google, that page looks alive ours looks dead" | 1st review, point 9 | **Open, missed.** Never written into any row or decision; DSCR-D (D-DOC-30) redrew the bands and the bars' motion, but the opening page has no living field. Home has one (`site/src/home/`); the DSCR start does not | Every tool's first screen (DSCR, project report, estimate, CMA): alive on opening, after the home page's field, the figures still the engine's |
+| O2 | "Effective communication through a harmonious use of text and graphics", asked in 1st 8, 2nd 2, 3, 7, 3rd 2, 3, 4, 5, 6, 4th 6, 10, 11, 14, 5th 2, 5, 7 and 6th 5, each fixed only where pointed | Every review | **Open as a class.** Each block was fixed; no sweep has gone over the blocks no one has pointed at yet, nor over the other three tools | Every block on every page and paper: a sentence of figures, a list or a table is drawn first, with a few words; the site check flags what a script can see |
 
 ## The DSCR, seventh review (22-11-2026, row REV7)
 
@@ -59,3 +66,53 @@ Rahul saw a demo per option at 390 px and said: "I accept your recommendations w
 | — | Two loan amounts confuse | PAPER1e | Done: `oneLargest`, the limits picture (D-UX-379) | One answer per question, said once |
 | — | Past-year DSCR with the proposed loan in it | PAPER1d, PAPER1e | Done: each audited year at the amount asked shown | Show the test the lender runs, at the user's own amount |
 | — | The long scroll of the audited figures | PAPER1e | Done: one card a year, swiped; chips show which are full | One job a screen; no long vertical scroll |
+
+## The DSCR, third review (21-11-2026, 19:19, rows PAPER1c round 2)
+
+Rahul's fourteen points, recovered word for word from the session's saved messages on 22-11-2026. Rahul: "These are fourteen basic points i have been stressing in one way or another … I need you to place the top priority on communicating clearly and intuitively to the user … top priority on correctness of calculation and that means asking for data, we cannot take any short cuts."
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | DSCR by year shown on every tab before it is true | PAPER1c | Done: D-UX-378, the year by year waits for every fact | Nothing shows before it is true |
+| 2 | The "still needed from the books…" verbosity ("So I need to tell this everytime") | PAPER1c | Done: D-UX-378, a count and chips. **Raised again** in the 4th review, point 6 (the Check step) | Any list of missing facts is a count and chips |
+| 3 | The past years' entry boxes, "the worst visual way to ask for it" | PAPER1c | Done: D-UX-378, a year at a time; **raised again** in the 4th review (the long scroll); REV7 one card | One job a screen |
+| 4 | "No income falls in 2026-27": what does it say? | PAPER1c | Done: the start year as tiles (`dscr/words.ts`) | Words of the user's world |
+| 5 | The barrage of numbers under EMIs a month | PAPER1c | Done: D-UX-378, columns; **raised again** in the 5th review, point 7 (the schedule) | Tables of many figures become a picture first |
+| 6 | The year selector: scroll with haptics, details change below | PAPER1c | Done: D-UX-378, a wheel that snaps; refined in the 5th (6) and 6th (5) reviews | Motion moves only the engine's figures |
+| 7 | The keyboard rises before the help | PAPER1c | Done in REV6b: `focusBox` (6th review, point 3, **raised again**) | Every box that takes the focus by itself |
+| 8 | Parts typed, one figure, back to parts: the parts lost (a bug) | PAPER1c | Done: the parts open again as typed (`worked/Ask.tsx`) | Every figure given in parts |
+| 9 | One consolidated EMI; I may have several term loans | PAPER1c | Done: D-UX-377, one card a running loan | Ask each loan, never a lump |
+| 10 | Finance cost not split into working-capital and term-loan interest | PAPER1c | Done: D-UX-377, D-UX-378; REV7 asks it in two parts | Every walk and the past years |
+| 11 | Simple mode does not ask the holiday or its interest | PAPER1c | Done: D-UX-377; **raised again** in the 4th review, point 12 | Every fact the maths needs is asked |
+| 12 | Simple and Professional ask the same eight questions | PAPER1c | Done: D-UX-377, Professional opens on the whole form, Simple walks. Rahul to judge | Two modes that differ in how they ask, not what they work |
+| 13 | "Earning 9.39 crore … can pay 2.90 crore in one month": wrong and misleading | PAPER1c | Done: D-UX-377, the shortest repayment is a year (`ratios.json`), "earns" gone; later the answer card (5th, 2) | A sentence of figures says what the engine means, or is drawn |
+| 14 | Every term loan's start, end and how it is repaid, so interest and principal lie right | PAPER1c | Done: D-UX-377; the minimum in the 4th review, point 13 | Ask the minimum; the engine works the rest |
+
+## The DSCR, second review (21-11-2026, 16:50, row PAPER1c round 1, D-UX-376)
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | Profit as one figure (before interest, depreciation and tax) or in its parts | PAPER1c | Done: `profitFromParts`; REV7 asks the books' lines on one card | Every figure the books give in parts |
+| 2 | "The whole page is empty": use it to help enter the right figure, text or graphics, not run of the mill | PAPER1c | Done on the DSCR: `AskHelp` shows where the figure sits on the borrower's own paper. Not swept to the other tools | Every question's empty room, every tool |
+| 3 | "How DSCR is worked out": verbose, fails to show how the method changes the result | PAPER1c | Done: each method as its parts above and below the line, this case's DSCR under each. Rahul to judge | A choice is shown by its effect, as a picture |
+| 4 | Remove "read through summaries", "not checked" | PAPER1c | Done: D-DATA-32 | The user is given certainty where we have it |
+| 5 | DSCR by year: the red 1.25 wrapped under each year, space unused | PAPER1c | Done: a ↓; **raised again** in the 4th review, point 9 | Charts read at the extremes; no dead space |
+| 6 | "Change" flies elsewhere; change in place | PAPER1c | Done in Simple; **raised again** in the 4th (4, 10) and the 5th (4); now one sheet everywhere | One way to edit a fact everywhere |
+| 7 | A more intuitive "How it adds up", no repetition | PAPER1c | Done: one sum read down; redone in the 5th (6) and 6th (5) | Each thing said once |
+| 8 | The bank's other checks after everything is done: many empty boxes | PAPER1c | Done: four closed cards, "You can stop here"; moved in the 5th (8) | Each block sits next to the question it answers |
+
+## The DSCR, first review (18-11-2026, sent again 21-11-2026; rows A, B, C, DSCR-D)
+
+Rahul: "We really need to fix these engine deficiencies. i also need an answer to why we missed point no 1, our engine would have understated the DSCR of a borrower."
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | Running loans' interest not added back; only the new loan's | A | Done: D-POL-18; REV7 adds back only term-loan interest, every loan's | Every interest on every term loan, added back once |
+| 2 | New and running loans' interest and principal named apart; more than one new loan | A | Done: D-POL-18 | Page and papers name each loan's part |
+| 3 | Running loans: start, rate, amount, tenure, holiday, interest paid or added | A | Done: D-POL-18; Simple too (D-UX-377); the minimum (4th, 13) | Ask the minimum; the engine works the rest |
+| 4 | DSCR on the last three audited years with the new EMI, for home loans to companies | B | Done: D-POL-19; asked plainly (4th, 8); the base (REV7) | A special method is asked as a choice |
+| 5 | Working-capital interest and sales grow apart: "mind twisting results" | C | Done: D-POL-20, it grows with the profit | Linked figures move together |
+| 6 | The instalments from the whole tenure less the holiday; interest paid or added not asked | C | Done: D-POL-20; Simple (4th, 12) | Ask a fact once, derive the rest |
+| 7 | The bank's other checks: owners' loans repaid, empty boxes; working capital % of sales | C | Done: D-POL-20, from the balance sheet, each says why the bank asks | Never ask what the user must conjure |
+| 8 | The report's structure and look, after the project report; graphics that serve | DSCR-D | Done: D-DOC-30; page 1 (PAPER1f). Rahul to judge | The papers mirror the page |
+| 9 | "Ugly and boring and bland … antigravity.google looks alive, ours looks dead" | none | **Open, missed** (O1 above) | Every tool's first screen |
