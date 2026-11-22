@@ -1,0 +1,131 @@
+{
+  "title": "The report's words: the cover and the summary",
+  "date": "2026-11-22",
+  "reviewBy": "2027-11-22",
+  "source": "SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 426–490), as Rahul read it (docs/REPORT-REVIEW.md §11). Words only: every figure fills a slot from the engine, every borrower's word a slot from their facts.",
+  "status": "The words of the report's first two pages. A phrase is a string, or variants whose first true one is printed; [x?a|b] picks by a condition; {slot} is filled by report-compose.ts.",
+  "pieces": [
+    {
+      "id": "words", "v": 1, "rule": "summary",
+      "parts": {
+        "written.lead.one": "One buyer has",
+        "written.lead.many": "{count} buyers have",
+        "written.few.none": "none of the buyers has",
+        "written.few.one": "one of the buyers has",
+        "written.few.many": "{count} of the buyers have",
+        "offer.make.one": "one product",
+        "offer.make.many": "{count} products",
+        "offer.do.one": "one service",
+        "offer.do.many": "{count} services",
+        "and": "and"
+      },
+      "data": { "count": ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] }
+    },
+    {
+      "id": "cover", "v": 3, "rule": "cover",
+      "parts": {
+        "request.label": "The request",
+        "request": "[wc?A term loan of {loan} and a working-capital limit of {wc}, for a project costing {cost}|A term loan of {loan}, for a project costing {cost}]",
+        "who.label": "[one?Proprietor|Partners]",
+        "date.label": "Date",
+        "report.label": "Report",
+        "report": "No. {report.no}, version {report.v}",
+        "specimen": "Specimen · a fictional business",
+        "foot": "Prepared by [one?the proprietor|the partners]. Made using FinSight"
+      }
+    },
+    {
+      "id": "contents", "v": 3, "rule": "cover",
+      "parts": { "title": "Contents", "summary": "Summary", "annex": "Annex" }
+    },
+    {
+      "id": "summary.request", "v": 2, "rule": "summary",
+      "parts": {
+        "kick": "Summary",
+        "title": "{oneLine}, at {address}",
+        "text": "{name} asks [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}."
+      }
+    },
+    {
+      "id": "summary.size", "v": 3, "rule": "summary",
+      "parts": {
+        "title": "How big the business is in its first year",
+        "note": "Each cost peels off the year’s sales in turn; what is left is the profit kept. Figures in ₹ lakh.",
+        "head.what": "In {fy.1}",
+        "head.amount": "₹ lakh",
+        "sales": "Sales",
+        "variable": "Materials and other costs",
+        "fixed": "Fixed costs",
+        "depreciation": "Depreciation",
+        "preliminary": "Preliminary write-off",
+        "tlInterest": "Term-loan interest",
+        "wcInterest": "Working-capital interest",
+        "guaranteeFee": "Guarantee fee",
+        "tax": "Tax",
+        "end": [
+          { "when": "profit1", "text": "Profit after tax, kept" },
+          { "text": "Loss after tax: the costs use up all the sales; [one?the proprietor carries|the partners carry] it" }
+        ]
+      },
+      "data": { "peels": ["variable", "fixed", "depreciation", "preliminary", "tlInterest", "wcInterest", "guaranteeFee", "tax"] }
+    },
+    {
+      "id": "summary.money", "v": 2, "rule": "summary",
+      "parts": {
+        "cost": "What the project costs",
+        "loan": "Term loan asked",
+        "promoter": "[one?The proprietor brings|The partners bring]",
+        "wc": "Working-capital limit asked"
+      }
+    },
+    {
+      "id": "summary.repay", "v": 2, "rule": "summary",
+      "parts": {
+        "kick": "Can it repay?",
+        "low": "Lowest year, {dscr.low.fy}",
+        "avg": "Over the loan",
+        "head.what": "Debt service cover",
+        "head.is": "Times",
+        "head.usual": "Lenders usually look for",
+        "note": "Dashes in the drawing: what lenders usually look for."
+      }
+    },
+    {
+      "id": "summary.favour", "v": 2, "rule": "summary.favour",
+      "parts": {
+        "title": "In its favour",
+        "low": [{ "when": "lowAbove", "text": "In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}." }],
+        "severe": [{ "when": "severeSafe", "text": "Even if things go much worse, the business does not run out of cash in any year." }],
+        "written": [{ "when": "written", "text": "{written.lead} put it in writing: {written.names}." }],
+        "trade": "[one?The proprietor knows|The partners know] the trade: {past}.",
+        "bep": [{ "when": "bepFalls", "text": "Break-even falls from {bep.1} of sales in the first year to {bep.3} by the third." }],
+        "quotes": [{ "when": "quotes", "text": "The building and the machines are priced on dated quotations." }]
+      },
+      "data": { "see": { "low": "repay", "severe": "cases", "written": "buyers", "trade": "people", "bep": "sales", "quotes": "cost" }, "most": 5 }
+    },
+    {
+      "id": "summary.watch", "v": 2, "rule": "summary.watch",
+      "parts": {
+        "title": "To watch",
+        "low": [{ "when": "!lowAbove", "text": "In {dscr.low.fy} the business earns {dscr.low} times what it owes the bank, below the usual {level.low}." }],
+        "bep": [{ "when": "bepOver", "text": "The first year’s sales stop short of break-even, which needs {bep.1} of them: a loss [one?{who}|the partners] must carry." }],
+        "down": [{ "when": "downShort", "text": "If things go worse, cash runs short by {down.short} in {down.short.first}. {respond.down}." }],
+        "severe": [
+          { "when": "severeShort", "text": "If things go much worse, cash runs short by {severe.short} in {severe.short.first}. {respond.severe}." },
+          { "text": "If things go much worse, the cover falls to {severe.low} in {severe.low.fy}." }
+        ],
+        "written": "The first year needs {use.1} of capacity sold; {written.few} put it in writing.",
+        "risk": "{risk.1}."
+      },
+      "data": { "see": { "low": "repay", "bep": "sales", "down": "cases", "severe": "cases", "written": "buyers", "risk": "risks" }, "most": 5 }
+    },
+    {
+      "id": "summary.todo", "v": 2, "rule": "summary.todo",
+      "parts": {
+        "title": "Still to be done",
+        "close": "This summary states what the report finds. It gives no opinion on the loan: the lender decides."
+      },
+      "data": { "see": "close" }
+    }
+  ]
+}

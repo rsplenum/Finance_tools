@@ -1,6 +1,7 @@
 {
   "title": "The standard project report: its chapters in story order, and when each part applies",
   "date": "2026-11-22",
+  "reviewBy": "2027-11-22",
   "source": "SPEC4 (docs/design-reference/report-specimen-4, docs/REPORT-REVIEW.md §11, D-DOC-29), on SPEC3 (§10, D-DOC-28). Rahul read both specimens; this file writes down their order and their rules.",
   "status": "The report's form, not a rate: nothing here is a figure. Each part's words are in engine/data/report/library/.",
   "chapters": [

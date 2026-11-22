@@ -1,0 +1,50 @@
+---
+/**
+ * The report's specimen (LIB1): the text the report library writes for two fictional businesses, a snacks unit run by
+ * two partners and a laundry run by one owner, each as a clean copy and as a marked copy (the rule and the piece beside
+ * each block, figures from the engine highlighted, the borrower's own words underlined). Static: it is built once from
+ * site/src/report/specimen.ts, so Rahul reads the words the compiler writes, not a mock-up.
+ */
+import Base from '../../Base.astro';
+import { SpecimenCopy } from '../../report/SpecimenCopy';
+import { SPECIMEN_STATES, specimen, type SpecimenId } from '../../report/specimen';
+
+const READS = { comfortable: 'comfortable: above what lenders usually look for', tight: 'tight: close to what lenders usually look for', short: 'short: below what lenders usually look for' };
+const CASES = (['snacks', 'laundry'] as SpecimenId[]).map((id) => ({ id, doc: SPECIMEN_STATES[id].doc, c: specimen(id) }));
+const COPIES = CASES.flatMap(({ id, doc, c }) => [
+  { anchor: `${id}-clean`, h: `${doc.name}: the clean copy`, marked: false, doc, c },
+  { anchor: `${id}-marked`, h: `${doc.name}: the marked copy`, marked: true, doc, c },
+]);
+---
+<Base name="Project report specimen" description="The project report's words for two fictional businesses, each as a clean copy and a copy marked with the rule and the piece behind each block." look="new">
+  <div class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:max-w-5xl">
+    <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">Specimen · fictional businesses</p>
+    <h1 class="mt-2 text-hero text-balance text-ink">The project report, as the library writes it</h1>
+    <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">Two made-up businesses: a snacks unit run by two partners, and a laundry run by one owner. Every figure is worked out from what they typed; every sentence comes from the report library. The marked copy shows beside each block the rule it answers and the piece it uses.</p>
+    <nav aria-label="The copies" class="mt-8">
+      <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        {CASES.map(({ id, doc, c }) => (
+          <li>
+            <p class="font-medium text-ink">{doc.name} <span class="text-ink-muted">· {doc.activity}</span></p>
+            <p class="text-sm text-ink-muted">Reads {READS[c.reading]}{c.missing.length > 0 && `; ${c.missing.length} facts still to come`}.</p>
+            <p class="mt-1 flex gap-4"><a href={`#${id}-clean`} class="inline-flex min-h-6 items-center text-link">Clean copy</a><a href={`#${id}-marked`} class="inline-flex min-h-6 items-center text-link">Marked copy</a></p>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    {COPIES.map(({ anchor, h, marked, c }) => (
+      <section id={anchor} aria-labelledby={`${anchor}-h`} class="mt-16 scroll-mt-20 space-y-4">
+        <h2 id={`${anchor}-h`} class="text-section text-balance text-ink">{h}</h2>
+        {marked && (
+          <ul class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-muted" aria-label="What the marks mean">
+            <li><mark class="rounded-sm bg-marigold/45 px-0.5 text-ink dark:bg-marigold/25">figures</mark> worked out by the engine</li>
+            <li><span class="underline decoration-dashed underline-offset-4">their words</span> typed by the borrower</li>
+            <li><span class="font-mono text-xs">rule · piece@version</span> beside each block</li>
+          </ul>
+        )}
+        {c.missing.length > 0 && <p class="text-sm text-ink-muted">Still to come, so its sentence is left out: {c.missing.join('; ')}.</p>}
+        <SpecimenCopy c={c} marked={marked} />
+      </section>
+    ))}
+  </div>
+</Base>

@@ -1,6 +1,6 @@
 ---
 /**
- * The site map for people (MAP1), linked from every footer: every page in three groups (home, the tools, the policies), each tool with its line from
+ * The site map for people (MAP1), linked from every footer: every page in its group (home, the tools, the policies, the specimens), each tool with its line from
  * site.ts. Laid out as a policy page (one column at reading width, in the new look). The site check fails a built page
  * this page does not link; a new page joins a group here, or a new group.
  */
@@ -11,6 +11,7 @@ const groups = [
   { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data in the format lenders expect.' }] },
   { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
+  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for two fictional businesses, as a clean copy and a marked copy.' }] },
 ];
 ---
 <Base name="Site map" description={`Every page on ${SITE_NAME}: home, the tools and the policies.`} look="new">

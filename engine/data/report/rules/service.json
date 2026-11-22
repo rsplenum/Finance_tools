@@ -2,6 +2,7 @@
   "title": "A unit that does a service: its cases of things going worse",
   "kind": "do",
   "date": "2026-11-22",
+  "reviewBy": "2027-11-22",
   "source": "SPEC4's laundry case (docs/design-reference/report-specimen-4/cases.cjs). The sizes are not yet from a dated source.",
   "sure": "assumed",
   "status": "Assumed: sizes chosen for this kind of business, to be set from a dated source. The report says so beside them (Chapter 11).",
