@@ -336,7 +336,13 @@ const answer = async (page, id, value) => {
 const typeFact = async (page, id, value) => {
   await toReport(page);
   await page.locator(`[data-fact="${id}"]`).click();
-  await answer(page, id, value);
+  // A fact changes in place under the reading or the facts line (PAPER1e, point 10); a figure typed, Done closes it.
+  const box = page.locator(`[data-testid="in-place"] #fact-${id}`);
+  if (await box.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+    await box.fill(value);
+    await page.getByTestId('in-place-done').click();
+    await page.getByTestId('in-place').waitFor({ state: 'detached' });
+  } else await answer(page, id, value);
   await page.getByTestId('report').waitFor();
 };
 /** The eight questions from Start, in the order asked, each answered from `facts` (a fact not given is None). Returns the
@@ -2218,8 +2224,8 @@ if (touched('/dscr/')) {
   await page.getByTestId('mode-simple').click();
   await typeFact(page, 'amount', '1,23,45,678');
   await page.locator('[data-fact="rate"]').click();
-  await page.getByTestId('ask-field').fill('twelve');
-  await page.getByTestId('ask-next').click();
+  await page.locator('#fact-rate').fill('twelve');
+  await page.getByTestId('in-place-done').click();
   await page.waitForTimeout(100);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   await page.waitForTimeout(300);
@@ -2227,9 +2233,9 @@ if (touched('/dscr/')) {
   for (const b of batches) { const r = check(b); if (!r.ok) v(`UD1: a batch the Worker would refuse (${r.why}): ${String(JSON.stringify(b)).slice(0, 120)}`); }
   const steps = batches.flatMap((b) => b.ev ?? []).map((e) => (e.f ? `${e.e} ${e.f}` : e.e));
   for (const want of ['open', 'tap start', 'tap ask-choice-firm', 'field ask-profit', 'field ask-amount', 'tap ask-next', 'result dscr-status-ready', 'tap next',
-    'tap mode-pro', 'download pdf', 'download xlsx', 'error ask-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
+    'tap mode-pro', 'download pdf', 'download xlsx', 'error fact-rate']) if (!steps.includes(want)) v(`UD1: no "${want}" in the batches (seen: ${steps.join(', ').slice(-300)})`);
   if (!steps.some((x) => /^tap use-/.test(x))) v(`UD1: using a way that works is not a step (seen: ${steps.join(', ').slice(-300)})`);
-  if (!steps.at(-1)?.startsWith('leave error-ask-')) v(`UD1: leaving does not name the last step, an error (seen: ${steps.at(-1)})`);
+  if (!steps.at(-1)?.startsWith('leave error-')) v(`UD1: leaving does not name the last step, an error (seen: ${steps.at(-1)})`);
   // The figures as typed, in digits, and as the page shows them; the times are left out, being the page's own.
   const said = events.join('\n').replace(/"t":\d+/g, '');
   for (const x of ['4.5 L', '450000', '4,50,000', '12 L', '1200000', '12,00,000', '12.25', '12345678', '1,23,45,678', 'twelve'])

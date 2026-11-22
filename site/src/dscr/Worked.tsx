@@ -638,11 +638,11 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
         : <form class="mt-3" onSubmit={(e) => { e.preventDefault(); save(t); }}>
           <div class="flex items-center gap-2">
             {q.unit === '₹' && <span class="text-lg text-ink-muted">₹</span>}
-            <input ref={box} inputMode="decimal" aria-label={q.question} aria-invalid={!!bad} value={t}
+            <input ref={box} id={`fact-${id}`} inputMode="decimal" aria-label={q.question} aria-invalid={!!bad} value={t}
               class="min-h-11 w-full max-w-[14rem] rounded-md border border-edge bg-canvas px-3 text-lg text-ink tabular-nums"
               onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} />
             {q.unit && q.unit !== '₹' && <span class="text-base text-ink-muted">{q.unit}</span>}
-            <button type="submit" class="ml-auto inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas">{done}</button>
+            <button type="submit" data-testid="in-place-done" class="ml-auto inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas">{done}</button>
           </div>
           {(bad || reads) && <p role={bad ? 'alert' : undefined} class={`mt-2 text-base ${bad ? 'text-bad' : 'text-ink-muted'}`}>{bad ?? reads}</p>}
           {q.hint && <p class="mt-2 text-sm text-ink-muted">{q.hint}</p>}
