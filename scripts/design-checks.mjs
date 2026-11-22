@@ -298,9 +298,9 @@ export const STATES = {
   '/dscr/': {
     start: async () => {},
     example: async (page) => { await page.getByTestId('see-example').click(); },
-    ask: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('ask-field').fill('5 L'); },
+    ask: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click(); await page.getByTestId('ask-field').fill('5 L'); },
     choice: async (page) => { await page.getByTestId('start').click(); },
-    error: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('ask-field').fill('seventy'); await page.getByTestId('ask-next').click(); },
+    error: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click(); await page.getByTestId('ask-field').fill('seventy'); await page.getByTestId('ask-next').click(); },
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     plan: async (page) => facts(page, ['4.5 L', '0', '12 L', '12', '5']),
     used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
