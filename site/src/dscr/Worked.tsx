@@ -23,21 +23,21 @@ import { inr } from '../../../engine/util';
 import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
   applyOption, barsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
-  interestProblem, markOf, money, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, WALK, withMine, writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
+  AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
+  writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
   type Case, type FactId, type OptionCard,
 } from './worked';
 import { amountOf } from './model';
 import { AskHelp } from './AskHelp';
-import { LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
+import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
 import { N, W } from './words';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 /** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
- * EMI figure for every running loan no longer stands. Where a case opens is worked out from it (`viewOf`). */
-const KEPT_VERSION = 2;
-/** The questions' order: who borrows, the business and what it already repays, then the new loan (Rahul raised it to ten, 21-11-2026). */
-const ORDER: FactId[] = WALK;
+ * EMI figure for every running loan no longer stands. Version 3 (REV7, 22-11-2026): the audited accounts and the year
+ * ahead are asked; the finance cost comes in its two parts. Where a case opens is worked out from it (`viewOf`). */
+const KEPT_VERSION = 3;
 
 type View = { at: 'intro' } | { at: 'ask'; i: number; from: 'intro' | 'report'; single?: boolean } | { at: 'report' };
 /** Two ways in (NEW1c, Rahul, 12-11-2026): Simple ends on the answer and says what it filled in; Professional on every field. */
@@ -48,8 +48,9 @@ type Kept = Case & { pro?: boolean };
 /** Where a case opens: nothing answered, the start; every needed fact answered, the report; else the next question. */
 function viewOf(c: Case): View {
   if (!c.mine.length) return { at: 'intro' };
-  if (WALK.every((id) => c.mine.includes(id))) return { at: 'report' };
-  return { at: 'ask', i: Math.max(0, ORDER.findIndex((id) => !c.mine.includes(id))), from: 'intro' };
+  const walk = walkOf(c.s);
+  if (walk.every((id) => c.mine.includes(id))) return { at: 'report' };
+  return { at: 'ask', i: Math.max(0, walk.findIndex((id) => !c.mine.includes(id))), from: 'intro' };
 }
 
 /** The old page's draft (kept for the tab) brought forward: each fact it held is the borrower's; the rest stay the example's. */
@@ -57,8 +58,10 @@ function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | u
   // Version 1: the answers stand, but one EMI figure for all running loans is asked again, loan by loan, and the three new
   // questions are asked (they are not the borrower's yet).
   if (!('legacy' in old)) {
-    if (old.v !== 1 || !old.c || typeof old.c !== 'object') return undefined;
+    if ((old.v !== 1 && old.v !== 2) || !old.c || typeof old.c !== 'object') return undefined;
     const c = over(exampleCase(thisMonth()), old.c) as Case & { pro?: boolean };
+    // Version 2: the answers stand; the audited accounts and the year ahead are new questions, so not yet the borrower's.
+    if (old.v === 2) return c;
     let s = c.s;
     if (c.mine.includes('emis') && s.modes.otherLoans === 'none') s = writeFact(s, 'emis', '');
     return { ...c, s, mine: c.mine.filter((id) => !(id === 'emis' && s.modes.otherLoans === 'emi')) };
@@ -82,15 +85,16 @@ function questionOf(c: Case, id: FactId): AskQuestion {
   if (id === 'fy') {
     // The latest year whose accounts close, and the year before it while that audit is open (point 7); a year kept from before stays offered.
     const [last, before] = latestChoices(thisMonth()), kept = c.s.latestFy && ![last, before].includes(c.s.latestFy) ? [c.s.latestFy] : [];
-    return { ...base, value: mine ? c.s.latestFy ?? '' : '', choices: [
-      { value: last, label: N.ask.fyChoice(last) }, { value: before, label: N.ask.fyOpen(before, last) }, ...kept.map((v) => ({ value: v, label: N.ask.fyChoice(v) }))] };
+    return { ...base, value: mine ? factText(c.s, 'fy') : '', choices: [
+      { value: last, label: N.ask.fyChoice(last) }, { value: before, label: N.ask.fyOpen(before, last) }, ...kept.map((v) => ({ value: v, label: N.ask.fyChoice(v) })),
+      { value: NEW_BUSINESS, label: N.ask.fyNew }] };
   }
   const unit = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation' ? '₹' : id === 'years' ? 'years' : '%';
   // The working capital's share is asked of the interest given with the profit, when it was given in its parts.
   const all = id === 'interest' && c.parts ? amountOf(c.parts[1] ?? '') : undefined;
   return {
     ...base, value: mine ? factText(c.s, id) : '', unit, none: NONE_FACTS.includes(id),
-    ...(id === 'profit' && c.s.latestFy ? { hint: N.ask.profitIn(c.s.latestFy) } : {}),
+    ...(id === 'profit' && c.s.latestFy ? { hint: N.ask.profitIn(c.s.latestFy) } : id === 'profit' && c.s.newBusiness ? { hint: N.ask.profitNew } : {}),
     ...(all ? { hint: N.ask.interestOf(money(all)) } : {}), ...(id === 'profit' && c.parts ? { parts: c.parts } : {}),
   };
 }
@@ -141,13 +145,15 @@ export function DscrWorked() {
   const answerWith = (i: number, write: (x: Case) => Case) => {
     if (view.at !== 'ask') return;
     if (view.single) remember(c);
-    setC(write);
+    // The walk follows the answers (REV7): the year of audited accounts, or none, sets which questions come next.
+    const next = write(c);
+    setC(next);
     setUsed(undefined);
-    if (view.single || i + 1 >= ORDER.length) setView({ at: 'report' });
+    if (view.single || i + 1 >= walkOf(next.s).length) setView({ at: 'report' });
     else setView({ ...view, i: i + 1 });
   };
   const answer = (i: number, t: string, parts?: string[]) => {
-    const id = ORDER[i];
+    const id = walkOf(c.s)[i];
     answerWith(i, (x) => {
       // The profit in its parts: the parts are kept to open again as typed, and its depreciation answers that question too.
       // One figure typed over them that is not their sum drops them.
@@ -201,8 +207,8 @@ export function DscrWorked() {
   }, [view.at]);
 
   if (view.at === 'ask') {
-    const id = ORDER[view.i];
-    const write = (f: (s: State) => State) => answerWith(view.i, (x) => ({ ...x, s: f(x.s), mine: withMine(x.mine, [id]) }));
+    const walk = walkOf(c.s), id = walk[view.i];
+    const write = (f: (s: State) => State) => answerWith(view.i, (x) => ({ ...x, s: f(x.s), mine: withMine(x.mine, GIVES[id] ?? [id]) }));
     const body = id === 'emis'
       ? (label: string) => <LoansAsk cards={cardsOf(c.s)} now={now} label={label} onDone={(cards) => write((s) => writeLoans(s, cards))} />
       : id === 'years'
@@ -211,8 +217,12 @@ export function DscrWorked() {
           ? (label: string) => <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeRepayment(s, a))} />
           : id === 'sizing'
             ? (label: string) => <SizeAsk s={c.s} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeSizing(s, a))} />
-            : undefined;
-    return <Ask q={questionOf(c, id)} at={view.i + 1} of={ORDER.length} single={view.single} body={body}
+            : id === 'books'
+              ? (label: string) => <BooksAsk s={c.s} label={label} onDone={(a) => write((s) => writeBooks(s, a))} />
+              : id === 'ahead'
+                ? (label: string) => <AheadAsk s={c.s} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeAhead(s, a))} />
+                : undefined;
+    return <Ask q={questionOf(c, id)} at={view.i + 1} of={walk.length} single={view.single} body={body}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
@@ -229,7 +239,7 @@ export function DscrWorked() {
       {resume && c.mine.length > 0 && <Resume c={c} p={p} r={r} onGo={() => { setResume(false); setView(viewOf(c)); }} onFresh={() => { setResume(false); startOver(); }} />}
       <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
         <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin('simple')}>
-          <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(ORDER.length)}</span></button>
+          <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(AUDITED_WALK.length)}</span></button>
         <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
           <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
       </div>
@@ -264,7 +274,8 @@ export function DscrWorked() {
   });
   const barsShown = whole && years.length > 0;
   // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
-  const tap = (id: string) => setOpen((o) => (o === id ? undefined : id as FactId));
+  // On the audited walk a base figure opens the books, the growth the year ahead (REV7): they are never asked alone there.
+  const tap = (id: string) => { const q = askedBy(c.s, id as FactId); setOpen((o) => (o === q ? undefined : q)); };
   const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
   const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
   // The answer drawn (point 2): who, a few words, the one figure large and its bar; the sentence stays for a screen reader.
@@ -272,7 +283,7 @@ export function DscrWorked() {
     <p data-testid="reading-text" role="status" class="sr-only">{r.text}</p>
     <Answer hero={r.hero} open={open} onTap={tap} bar={!(p.one && p.one.limits.length > 1)} />
   </div> : <Reading text={r.text} state={r.state} pencil={pencil} />;
-  const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, ORDER.findIndex((id) => !c.mine.includes(id))), 'report') }
+  const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, walkOf(c.s).findIndex((id) => !c.mine.includes(id))), 'report') }
     : { kind: 'paper', label: N.report.paper, go: () => openFold('paper') };
 
   // If things go worse: the bank's own tests, right after the years (point 8, 22-11-2026), never part of the verdict.
@@ -597,7 +608,7 @@ function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) 
 
 /** Answers kept from a last visit (point 1): the start shows them as one card to pick up, never as the report. */
 function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {
-  const done = WALK.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
+  const walk = walkOf(c.s), done = walk.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
   const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;
   return <div data-testid="resume" class="mt-8 max-w-[44rem] rounded-card border border-line bg-surface px-5 py-4">
     <p class="caps text-ink-muted">{N.resume.title}</p>
@@ -605,7 +616,7 @@ function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType
       <div class="min-w-0">
         <p class="text-base text-ink">{[who, asked && c.mine.includes('amount') ? N.resume.loan(money(asked)) : undefined].filter(Boolean).join(' · ') || N.resume.some}</p>
         {done && r.hero ? <p class="mt-1 text-base text-ink-muted">{r.hero.lead.replace(/^can carry/, N.resume.carries)} <span class="figure text-xl text-ink"><Rupee text={r.hero.figure} /></span>{p.average ? ` · DSCR ${p.average}` : ''}</p>
-          : <p class="mt-1 text-base text-ink-muted">{N.resume.count(c.mine.filter((id) => WALK.includes(id)).length, WALK.length)}</p>}
+          : <p class="mt-1 text-base text-ink-muted">{N.resume.count(c.mine.filter((id) => walk.includes(id)).length, walk.length)}</p>}
       </div>
       <div class="flex items-center gap-1">
         <button type="button" data-testid="resume-go" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas hover:bg-ink/85" onClick={onGo}>{done ? N.resume.see : N.resume.go}</button>
@@ -622,7 +633,7 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
   const box = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
   // The box takes the focus as the sheet is drawn, never a frame later; on a touch screen it waits for a tap (focusBox).
   useLayoutEffect(() => { focusBox(box.current ?? top.current?.querySelector<HTMLElement>('[aria-pressed],input,button'), { preventScroll: true }); }, []);
-  const mark = (x: Case) => withMine(x.mine, [id]);
+  const mark = (x: Case) => withMine(x.mine, GIVES[id] ?? [id]);
   const save = (v: string) => {
     const problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
     if (problem) { setBad(problem); return; }
@@ -636,7 +647,9 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
     : id === 'years' ? <YearsAsk s={c.s} now={now} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeYears(x.s, a), mine: mark(x) }))} />
       : id === 'repayment' ? <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeRepayment(x.s, a), mine: mark(x) }))} />
         : id === 'sizing' ? <SizeAsk s={c.s} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeSizing(x.s, a), mine: mark(x) }))} />
-          : undefined;
+          : id === 'books' ? <BooksAsk s={c.s} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeBooks(x.s, a), mine: mark(x) }))} />
+            : id === 'ahead' ? <AheadAsk s={c.s} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeAhead(x.s, a), mine: mark(x) }))} />
+              : undefined;
   const reads = !q.choices && !body ? readBack(c, id, t) : undefined;
   return <Sheet title={q.question} onClose={onClose} testid="in-place" fact={id}><div ref={top}>
     {body ? <div class="mt-2">{body}</div>

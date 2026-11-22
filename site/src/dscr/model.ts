@@ -17,7 +17,7 @@ import { LENDER, auditedYear, cashCheck, promotersRepaid, stressTests, wcPctFrom
 import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
-import { emisByYear, fromMonth, series, type RunningLoan } from '../../../engine/project';
+import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
@@ -116,6 +116,26 @@ export interface State {
   latestFy?: string;
   /** The largest loan on the last audited years (PAPER1d, point 8): asked yes or no; with yes, the security and its LTV. */
   sizing?: SizingText;
+  /** No audited accounts yet (REV7): a new business, its figures this year's estimate from its plan. */
+  newBusiness?: boolean;
+  /** The years ahead (REV7), for a business with audited accounts: this year's estimate of profit before interest,
+   * depreciation and tax, the later years growing at the rate it implies over the audited year; or a growth a year
+   * (`rates.pbdit`). The audited year's own figures come from its books (`books`). */
+  ahead?: AheadText;
+  /** The base year from the books (REV7): profit before interest, depreciation and tax, depreciation and working-capital
+   * interest were worked by the engine from the latest audited year's lines (`baseFromBooks`), not typed. */
+  books?: boolean;
+}
+
+export interface AheadText { by: 'estimate' | 'growth'; estimate: string }
+/** The year after the latest audited one: the year the estimate is for. */
+export const estimateFy = (s: Pick<State, 'latestFy'>) => (s.latestFy && isFy(s.latestFy) ? fyOf(Number(s.latestFy.slice(0, 4)) + 1, 4) : undefined);
+/** The profit's growth a year: as typed, or (REV7) the rate this year's estimate implies over the audited year, worked by
+ * the engine (engine/project.ts `impliedGrowth`). */
+export function growthOf(s: State): { pct?: number; needs?: string[]; blocked?: string } {
+  if (s.ahead?.by !== 'estimate') return { pct: numberOf(s.rates.pbdit) };
+  const r = impliedGrowth(amountOf(s.cells.pbdit?.[0]), amountOf(s.ahead.estimate), PROJECTION_LABELS.pbdit);
+  return 'pct' in r ? { pct: r.pct } : 'needs' in r ? { needs: r.needs } : { blocked: r.blocked };
 }
 
 /** The past-years sizing as typed: whether it is asked for, the value offered as security and the loan-to-value (%). */
@@ -142,7 +162,8 @@ export type PastKey = Exclude<keyof PastYear, 'fy'>;
 export interface PastText { count: number; cells: Partial<Record<PastKey, string[]>> }
 export const NO_PAST: PastText = { count: 0, cells: {} };
 /** The lines asked for a past year, in the order of the accounts; lease rentals only where the method counts them. */
-export const PAST_KEYS: PastKey[] = ['pbt', 'tax', 'depreciation', 'financeCost', 'interestTL', 'principalTL', 'nonCash', 'leaseRentals'];
+// The finance cost in its two parts (REV7, Rahul raised the count for it); a finance cost kept whole from before is still read.
+export const PAST_KEYS: PastKey[] = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL', 'nonCash', 'leaseRentals'];
 /** The past years' names, oldest first: the `count` years before `first`, or up to the latest audited year when it is earlier. */
 export function pastYearsOf(count: number, first?: string, latest?: string): string[] {
   if (!first || !isFy(first)) return [];
@@ -156,8 +177,10 @@ export const pastCell = (t: PastText, key: PastKey, i: number, n: number) => t.c
 function pastInput(t: PastText, years: string[], leases: boolean): PastYear[] {
   return years.map((fy, i) => {
     const y: PastYear = { fy };
-    for (const k of PAST_KEYS) {
+    for (const k of [...PAST_KEYS, 'financeCost'] as PastKey[]) {
       const text = pastCell(t, k, i, years.length);
+      // A finance cost kept whole from before REV7 counts only while its working-capital part is not typed.
+      if (k === 'financeCost' && pastCell(t, 'interestOther', i, years.length).trim()) continue;
       if ((k !== 'leaseRentals' || leases) && text.trim()) y[k] = parseAmount(text) ?? NaN;
     }
     return y;
@@ -386,14 +409,21 @@ export function rowValues(s: State, r: RowDef, years: string[]): RowValues {
   if (mode === 'years') return { values: years.map((_, i) => read(text[i])), needs: [] }; // the engine names each missing year
   if (mode === 'sales') {
     // The profit's own rule: its growth is the sales growth (margin as this year), so its missing rate is asked once, on its row.
-    const grows = (s.modes.pbdit ?? 'grow') === 'grow', pct = numberOf(s.rates.pbdit);
-    if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${from}`] : [`${PROJECTION_LABELS.pbdit}: growth a year (%)`] };
+    const grows = (s.modes.pbdit ?? 'grow') === 'grow', g = growthOf(s), pct = g.pct;
+    if (grows && g.blocked) return { values: missing, needs: [], blocked: g.blocked };
+    if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${from}`] : g.needs ?? [`${PROJECTION_LABELS.pbdit}: growth a year (%)`] };
     const out = run({ kind: grows ? 'grow' : 'same', first: read(text[0]), pct });
     return 'needs' in out ? { values: missing, needs: out.needs } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: out, needs: [] };
   }
   const out = mode === 'emi' ? emisByYear(s.running.map(runningLoan), years, titleOf(r))
     : mode === 'from' ? fromMonth(amountOf(s.asset.yearly), parseMonth(s.asset.from), years, r.label)
-      : run({ kind: mode, first: read(text[0]), pct: numberOf(s.rates[r.key]) });
+      : (() => {
+        // The profit's growth may be the rate an estimate implies (REV7): the engine's, or what it still needs.
+        const g = r.key === 'pbdit' && mode === 'grow' ? growthOf(s) : { pct: numberOf(s.rates[r.key]) };
+        if (g.blocked) return { blocked: g.blocked };
+        if (g.pct === undefined && g.needs) return { needs: g.needs };
+        return run({ kind: mode, first: read(text[0]), pct: g.pct });
+      })();
   return 'needs' in out ? { values: missing, needs: out.needs } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: out, needs: [] };
 }
 
@@ -603,16 +633,19 @@ export interface AssumedLine { id: string; what: string; shown: string; why: str
 const WHERE: Record<string, string> = {
   method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
   depreciation: 'row-depreciation', interest: 'row-interestOther', interestNone: 'row-interestOther', otherLoans: 'row-otherLoans', nonCash: 'row-nonCash',
-  start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans',
+  start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans', aheadEstimate: 'row-pbdit',
 };
 
 /** The assumptions (engine/data/defaults.json) still as assumed; one that makes no difference to these figures is not listed. */
 export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   // Only a page that started from the assumptions has any; answers given from a blank start are the user's own. A running
   // loan's card left on EMI is the one exception: the card asks no more, so the assumption is listed however the page began.
+  // The rate an estimate implies (REV7) is a stated assumption however the page began: shown with the rate.
+  const g = s.ahead?.by === 'estimate' ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
+  const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} a year`, why: ahead.why, where: WHERE.aheadEstimate }];
   if (!s.assume) {
     const a = DEFAULTS.assumptions.find((x) => x.id === 'runningEmi');
-    return a && runningTermsOf(s).some((t) => t.repaymentAssumed) ? [{ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }] : [];
+    return [...implied, ...(a && runningTermsOf(s).some((t) => t.repaymentAssumed) ? [{ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }] : [])];
   }
   const plan = s.source === 'plan', at = (key: string) => s.modes[key] === ASSUMED_MODES[key];
   const target = assumedValue<Target>('target');
@@ -633,8 +666,10 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     promoters: plan && !(s.lender?.promoters ?? []).some((t) => t.trim()),
     runningEmi: runningTermsOf(s).some((t) => t.repaymentAssumed),
   };
-  return DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }));
+  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }))];
 }
+/** A rate as said: two places, the sign kept, no trailing zeros (8.33%, 5%, −2.5%). */
+export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x).toFixed(2))}%`;
 
 // ---- The preview ----
 
@@ -1155,7 +1190,7 @@ export function salesByYear(s: State, years: string[]): (number | undefined)[] {
   if (mode === 'years') return years.map((_, i) => amountOf(t[i]));
   const first = amountOf(t[0]);
   if (first === undefined || (mode !== 'grow' && mode !== 'same')) return years.map(() => undefined);
-  const out = series({ kind: mode, first, pct: numberOf(s.rates.pbdit) }, years.length, 'Sales', years[0] ?? '');
+  const out = series({ kind: mode, first, pct: growthOf(s).pct }, years.length, 'Sales', years[0] ?? '');
   return Array.isArray(out) ? out : years.map(() => undefined);
 }
 
@@ -1269,7 +1304,7 @@ export const withFrontNeeds = (s: State, p: Preview, first?: string): Preview =>
   if (s.source !== 'plan' || !s.door || !p.needs.length) return p;
   const needs = [...p.needs], grows = (s.modes.pbdit ?? 'grow') === 'grow';
   if (grows && !(s.cells.pbdit?.[0] ?? '').trim() && !needs.some((n) => frontAt(n, first) === 1)) needs.push(FRONT[1][1]);
-  if (grows && !(s.rates.pbdit ?? '').trim() && !needs.some((n) => frontAt(n, first) === 2)) needs.push(FRONT[2][1]);
+  if (grows && s.ahead?.by !== 'estimate' && !(s.rates.pbdit ?? '').trim() && !needs.some((n) => frontAt(n, first) === 2)) needs.push(FRONT[2][1]);
   const at = (n: string) => { const i = frontAt(n, first); return i < 0 ? FRONT.length : i; };
   return { ...p, needs: needs.map((n, i) => [n, i] as const).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([n]) => n) };
 };

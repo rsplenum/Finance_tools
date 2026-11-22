@@ -8,11 +8,11 @@
  * Rahul read it (D-UX-358): a figure shows from the first fact, marked with what it leaves out.
  */
 import { inr, lakhCrore, rs } from '../../../engine/util';
-import { profitFromParts, runningNeeds } from '../../../engine/dscr';
+import { pastBase, profitFromParts, runningNeeds, type PastYear } from '../../../engine/dscr';
 import { balanceAt, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, type HolidayInterest, type RunningTerms } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
 import {
-  amountOf, BORROWER_CHOICES, changeLoan, frontDoor, latestChoices, monthShort, NO_PAST, numberOf, pastYearsOf, preview, runningOf, tenureText, tidyAmount, withBorrower,
+  amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
   withFrontNeeds, withYears, yearsOf, yearsText,
   type Preview, type RunningTermsText, type State,
 } from './model';
@@ -27,10 +27,26 @@ import { N } from './words';
  * Twelve since PAPER1d (Rahul's points 7 and 8, 22-11-2026): the year of the latest audited figures, and whether to size
  * the loan on the last three audited years.
  */
-export type FactId = 'borrower' | 'fy' | 'profit' | 'growth' | 'interest' | 'depreciation' | 'emis' | 'amount' | 'rate' | 'years' | 'repayment' | 'sizing';
-// The sizing question comes early (point 8: "ask it first"), straight after the year of the latest figures, which names its three years.
-export const WALK: FactId[] = ['borrower', 'fy', 'sizing', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment'];
-export const FACTS: FactId[] = WALK;
+export type FactId = 'borrower' | 'fy' | 'profit' | 'growth' | 'interest' | 'depreciation' | 'emis' | 'amount' | 'rate' | 'years' | 'repayment' | 'sizing'
+  | 'books' | 'ahead';
+/**
+ * Every case (Rahul's seventh review, 22-11-2026, REV7). A business with audited accounts gives the latest audited year's
+ * six lines (`books`, the two earlier years too when the loan is sized on them) and the years ahead (`ahead`): the engine
+ * works the base figures from the books, so they are never asked again. A new business, with no accounts yet, gives this
+ * year's estimate from its plan, as before. The sizing question comes early (point 8: "ask it first"), straight after the
+ * year, as it sets how many years the books ask.
+ */
+export const AUDITED_WALK: FactId[] = ['borrower', 'fy', 'sizing', 'books', 'ahead', 'emis', 'amount', 'rate', 'years', 'repayment'];
+export const PLAN_WALK: FactId[] = ['borrower', 'fy', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment'];
+/** The walk for a case: the audited one once a year of audited accounts is given, else the plan's (a new business, the example). */
+export const walkOf = (s: Pick<State, 'latestFy' | 'newBusiness'>): FactId[] => (s.latestFy && !s.newBusiness ? AUDITED_WALK : PLAN_WALK);
+export const FACTS: FactId[] = ['borrower', 'fy', 'sizing', 'books', 'ahead', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment'];
+/** The fy question's answer for a new business: no audited accounts yet. */
+export const NEW_BUSINESS = 'new';
+/** The facts a books or years-ahead answer gives (REV7): the base figures come with the books, the growth with the years ahead. */
+export const GIVES: Partial<Record<FactId, FactId[]>> = { books: ['books', 'profit', 'interest', 'depreciation'], ahead: ['ahead', 'growth'] };
+/** The question that sets a fact in a case's walk: on the audited walk the base figures open the books, the growth the years ahead. */
+export const askedBy = (s: State, id: FactId): FactId => (walkOf(s).includes(id) ? id : (Object.keys(GIVES) as FactId[]).find((k) => GIVES[k]!.includes(id) && walkOf(s).includes(k)) ?? id);
 /** Facts that may be nil: None answers them, and an empty box is none. */
 export const NONE_FACTS: FactId[] = ['interest', 'depreciation', 'emis'];
 /** The stated assumption (engine/data/defaults.json id) each question answers, no longer listed as filled in once asked. */
@@ -69,9 +85,12 @@ export function factText(s: State, id: FactId): string {
     case 'rate': return s.loan.ratePct;
     case 'years': return yearsText(s.loan);
     case 'borrower': return s.borrower ?? '';
-    case 'fy': return s.latestFy ?? '';
+    case 'fy': return s.newBusiness ? NEW_BUSINESS : s.latestFy ?? '';
+    // Answered on their own screens: the text is only compared.
+    case 'books': return s.books ? JSON.stringify(s.past ?? {}) : '';
+    case 'ahead': return s.ahead ? JSON.stringify([s.ahead, s.rates.pbdit ?? '']) : '';
     // Answered on its own screen: the text is only compared.
-    case 'sizing': return !s.sizing ? '' : s.sizing.on ? JSON.stringify([s.sizing, s.past ?? NO_PAST]) : 'no';
+    case 'sizing': return !s.sizing ? '' : s.sizing.on ? JSON.stringify(s.sizing) : 'no';
     case 'interest': return !s.modes.interestOther || s.modes.interestOther === 'none' ? '' : s.cells.interestOther?.[0] ?? '';
     case 'depreciation': return s.modes.depreciation === 'none' ? '' : s.cells.depreciation?.[0] ?? '';
     // The loans running and the repayment are given on cards, not in one box: their text is only compared.
@@ -88,8 +107,8 @@ const RANGE: Partial<Record<FactId, [number, number]>> = { years: [0.25, 30], ra
 
 /** What is wrong with a fact as typed, in words, or undefined when it is taken. Empty is taken for EMIs and depreciation (none). */
 export function factProblem(id: FactId, t: string): string | undefined {
-  if (id === 'borrower' || id === 'emis' || id === 'repayment' || id === 'sizing') return undefined;
-  if (id === 'fy') return /^\d{4}-\d{2}$/.test(t.trim()) ? undefined : N.sheet.empty;
+  if (id === 'borrower' || id === 'emis' || id === 'repayment' || id === 'sizing' || id === 'books' || id === 'ahead') return undefined;
+  if (id === 'fy') return /^\d{4}-\d{2}$/.test(t.trim()) || t.trim() === NEW_BUSINESS ? undefined : N.sheet.empty;
   if (!t.trim()) return NONE_FACTS.includes(id) ? undefined : N.sheet.empty;
   const money = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation';
   const n = money ? amountOf(t) : numberOf(t);
@@ -133,8 +152,9 @@ export function writeFact(s: State, id: FactId, t: string): State {
     case 'rate': return { ...s, loan: { ...s.loan, ratePct: t.replace(/%\s*$/, '').trim() } };
     case 'years': return { ...s, loan: withYears(s.loan, t) };
     case 'borrower': return withBorrower(s, t);
-    case 'fy': return { ...s, latestFy: t.trim() };
-    case 'sizing': return s;
+    // A new business has no audited year: its figures are this year's, from its plan (REV7).
+    case 'fy': { if (t.trim() === NEW_BUSINESS) { const { latestFy: _, ...rest } = s; return { ...rest, newBusiness: true }; } return { ...s, latestFy: t.trim(), newBusiness: false }; }
+    case 'sizing': case 'books': case 'ahead': return s;
     // Working-capital interest grows with sales unless Professional mode holds it the same (engine/data/defaults.json, interest).
     case 'interest': return asked(t.trim()
       ? { ...s, cells: { ...s.cells, interestOther: [tidyAmount(t), ...(s.cells.interestOther ?? []).slice(1)] }, modes: { ...s.modes, interestOther: s.modes.interestOther === 'same' ? 'same' : 'sales' } }
@@ -183,11 +203,12 @@ export function factsOf(c: Case): FactView[] {
   const wc = n(factText(s, 'interest')), dep = n(factText(s, 'depreciation')), loans = s.modes.otherLoans === 'terms' ? (s.runningTerms ?? []).length : 0;
   const first = yearsOf(s).firstInstalment, how = N.facts.how[(s.loan.repayment ?? 'emi') as keyof typeof N.facts.how] ?? N.facts.how.emi;
   const hol = numberOf(s.loan.moratoriumMonths) ?? 0;
-  const shown: Record<FactId, { text: string; before?: string; after?: string }> = {
+  const g = growthOf(s).pct;
+  const shown: Partial<Record<FactId, { text: string; before?: string; after?: string }>> = {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
     profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : money(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
     fy: { text: s.latestFy ? `FY ${s.latestFy}` : '—', before: ' in ' },
-    growth: { text: `${factText(s, 'growth') || '—'}%`, before: ', growing ', after: ' a year' },
+    growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' a year' },
     interest: wc ? { text: money(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
     depreciation: dep ? { text: money(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
     emis: s.modes.otherLoans === 'emi' ? { text: `${money(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
@@ -201,13 +222,13 @@ export function factsOf(c: Case): FactView[] {
   // The year only once given, and the sizing only when asked for: the example has neither, so its sentence reads as before.
   const ids = SENTENCE.filter((id) => !(own && (id === 'growth' || id === 'fy')) && !(id === 'fy' && !c.s.latestFy) && !(id === 'sizing' && !c.s.sizing?.on));
   return ids.map((id) => {
-    const kind = own && id === 'profit' ? 'ink' : kindOf(id, mine), v = shown[id];
+    const kind = own && id === 'profit' ? 'ink' : kindOf(id, mine), v = shown[id]!;
     return { id, kind, ...v, label: N.label[id], spoken: `${N.label[id]}: ${v.text}, ${N.kindSpoken[kind]}` };
   });
 }
 
 /** What the reading still rests on (rule 14): the facts that are the example's. */
-export const exampleFacts = (c: Case) => WALK.filter((id) => id !== 'sizing' && !c.mine.includes(id) && !(c.s.source !== 'plan' && (id === 'profit' || id === 'growth' || id === 'fy')));
+export const exampleFacts = (c: Case) => walkOf(c.s).filter((id) => id !== 'sizing' && !c.mine.includes(id) && !(c.s.source !== 'plan' && (id === 'profit' || id === 'growth' || id === 'fy')));
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
@@ -215,7 +236,7 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 export function markOf(c: Case): string | undefined {
   const left = exampleFacts(c);
   if (!left.length) return undefined;
-  const yours = FACTS.filter((id) => c.mine.includes(id));
+  const yours = walkOf(c.s).filter((id) => c.mine.includes(id));
   if (!yours.length) return N.mark.example;
   return N.mark.part(list(yours.map((id) => N.name[id])), list(left.map((id) => N.name[id])));
 }
@@ -448,39 +469,79 @@ export function repaymentProblems(a: RepaymentAnswer): { at: keyof RepaymentAnsw
   return [];
 }
 
-// ---- Sizing on the last three audited years (point 8) ----
+// ---- Sizing on the last three audited years (point 8), and the books (REV7) ----
 
-/** The lines asked for each audited year in Simple mode: the five a lender reads off the accounts. */
-export const SIZING_KEYS = ['pbt', 'tax', 'depreciation', 'financeCost', 'principalTL'] as const;
+/** The lines asked for each audited year (REV7): the six a lender reads off the accounts, the finance cost in its two parts. */
+export const SIZING_KEYS = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'] as const;
 export type SizingKey = typeof SIZING_KEYS[number];
-/** The answer: whether to size, and with yes the three years' lines (index 0 the latest audited year), the security's value and the LTV. */
-export interface SizingAnswer { on?: boolean; years: Record<SizingKey, string>[]; value: string; ltvPct: string }
+/** The sizing answer: whether to size on the audited years, and with yes the security's value and the LTV. */
+export interface SizingAnswer { on?: boolean; value: string; ltvPct: string }
 const SIZE_YEARS = 3;
-const blankYear = (): Record<SizingKey, string> => ({ pbt: '', tax: '', depreciation: '', financeCost: '', principalTL: '' });
-/** The three audited years the past statement reads (`pastYearsOf`), latest first. */
-export const sizingYears = (s: State): string[] => pastYearsOf(SIZE_YEARS, yearsOf(s).years[0], s.latestFy).reverse();
+const blankYear = (): Record<SizingKey, string> => ({ pbt: '', tax: '', depreciation: '', interestTL: '', interestOther: '', principalTL: '' });
+/** The audited years the books ask, latest first: the latest alone, or the last three when the loan is sized on them. */
+export const sizingYears = (s: State): string[] => pastYearsOf(s.sizing?.on ? SIZE_YEARS : 1, yearsOf(s).years[0], s.latestFy).reverse();
 export function sizingOf(s: State, mine: boolean): SizingAnswer {
-  const t = s.sizing, past = s.past, n = past?.count ?? 0;
-  // The past years' cells are kept latest first (`pastCell`), as the answer holds them.
-  const years = Array.from({ length: SIZE_YEARS }, (_, i) => {
-    const y = blankYear();
-    if (n >= SIZE_YEARS) for (const k of SIZING_KEYS) y[k] = past?.cells[k]?.[i] ?? '';
-    return y;
-  });
-  return { ...(mine && t ? { on: t.on } : {}), years, value: t?.value ?? '', ltvPct: t?.ltvPct ?? '' };
+  const t = s.sizing;
+  return { ...(mine && t ? { on: t.on } : {}), value: t?.value ?? '', ltvPct: t?.ltvPct ?? '' };
 }
-/** Written to the state: the three past years (the latest first, as `pastCell` reads them) and the security. */
 export function writeSizing(s: State, a: SizingAnswer): State {
   if (!a.on) return { ...s, sizing: { on: false, value: a.value, ltvPct: a.ltvPct } };
-  const cells: Record<string, string[]> = { ...(s.past?.count === SIZE_YEARS ? s.past.cells : {}) };
-  for (const k of SIZING_KEYS) cells[k] = a.years.map((y) => (y[k].trim() ? tidyAmount(y[k]) : ''));
-  return { ...s, past: { count: SIZE_YEARS, cells }, sizing: { on: true, value: a.value.trim() ? tidyAmount(a.value) : '', ltvPct: a.ltvPct.replace(/%\s*$/, '').trim() } };
+  return { ...s, sizing: { on: true, value: a.value.trim() ? tidyAmount(a.value) : '', ltvPct: a.ltvPct.replace(/%\s*$/, '').trim() } };
 }
-export type SizingField = `${SizingKey}-${number}` | 'value' | 'ltvPct' | 'on';
+export type SizingField = 'value' | 'ltvPct' | 'on';
 export function sizingProblems(a: SizingAnswer): { at: SizingField; text: string }[] {
   const W = N.size.need, out: { at: SizingField; text: string }[] = [];
   if (a.on === undefined) return [{ at: 'on', text: W.on }];
   if (!a.on) return [];
+  const v = amountOf(a.value), l = numberOf(a.ltvPct);
+  if (!a.value.trim()) out.push({ at: 'value', text: W.value });
+  else if (v === undefined || v <= 0) out.push({ at: 'value', text: N.sheet.notMoney });
+  if (!a.ltvPct.trim()) out.push({ at: 'ltvPct', text: W.ltv });
+  else if (l === undefined || l <= 0 || l > 100) out.push({ at: 'ltvPct', text: N.sheet.range(1, 100) });
+  return out;
+}
+
+/** The books (REV7): each audited year's six lines, the latest first; one year, or three when the loan is sized on them. */
+export interface BooksAnswer { years: Record<SizingKey, string>[] }
+export function booksOf(s: State): BooksAnswer {
+  const n = s.sizing?.on ? SIZE_YEARS : 1, past = s.past, kept = past?.count ?? 0;
+  // The past years' cells are kept latest first (`pastCell`). A finance cost kept whole from before shows as the term loans' less the rest.
+  return { years: Array.from({ length: n }, (_, i) => {
+    const y = blankYear();
+    if (i < kept) for (const k of SIZING_KEYS) y[k] = past?.cells[k]?.[i] ?? '';
+    return y;
+  }) };
+}
+/** The latest year as the engine reads it: an empty box stays missing, one not understood stays wrong (never 0). */
+const latestOf = (a: BooksAnswer, fy: string): PastYear => {
+  const y: PastYear = { fy }, t = a.years[0];
+  for (const k of SIZING_KEYS) if (t[k].trim()) y[k] = amountOf(t[k]) ?? NaN;
+  return y;
+};
+/**
+ * The books written to the state: the past years (latest first, as `pastCell` reads them) and, from the latest, the base
+ * year's figures, worked by the engine (`pastBase`): its profit before interest, depreciation and tax, its depreciation and
+ * its working-capital interest. They are the projection's start (`auditedGap`), never asked again.
+ */
+export function writeBooks(s: State, a: BooksAnswer): State {
+  const cells: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(s.past?.cells ?? {})) if (k !== 'financeCost') cells[k] = (v ?? []).slice(0, a.years.length);
+  for (const k of SIZING_KEYS) cells[k] = a.years.map((y) => (y[k].trim() ? tidyAmount(y[k]) : ''));
+  const next: State = { ...s, past: { count: a.years.length, cells }, books: true };
+  const base = pastBase(latestOf(a, s.latestFy ?? ''));
+  if (!('pbdit' in base)) return next;
+  const say = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
+  const at = (key: string, n: number) => [say(n), ...(s.cells[key] ?? []).slice(1)];
+  return asked({
+    ...next,
+    cells: { ...s.cells, pbdit: at('pbdit', base.pbdit), depreciation: at('depreciation', base.depreciation), interestOther: at('interestOther', base.interestOther) },
+    modes: { ...s.modes, pbdit: 'grow', depreciation: base.depreciation ? 'same' : 'none',
+      interestOther: !base.interestOther ? 'none' : s.modes.interestOther === 'same' ? 'same' : 'sales' },
+  }, 'interest');
+}
+export type BooksField = `${SizingKey}-${number}`;
+export function booksProblems(a: BooksAnswer): { at: BooksField; text: string }[] {
+  const W = N.size.need, out: { at: BooksField; text: string }[] = [];
   a.years.forEach((y, i) => {
     for (const k of SIZING_KEYS) {
       const t = y[k].trim(), v = amountOf(t);
@@ -490,13 +551,48 @@ export function sizingProblems(a: SizingAnswer): { at: SizingField; text: string
       else if (Math.abs(v) > 1e11) out.push({ at: `${k}-${i}`, text: N.sheet.tooLarge });
     }
   });
-  const v = amountOf(a.value), l = numberOf(a.ltvPct);
-  if (!a.value.trim()) out.push({ at: 'value', text: W.value });
-  else if (v === undefined || v <= 0) out.push({ at: 'value', text: N.sheet.notMoney });
-  if (!a.ltvPct.trim()) out.push({ at: 'ltvPct', text: W.ltv });
-  else if (l === undefined || l <= 0 || l > 100) out.push({ at: 'ltvPct', text: N.sheet.range(1, 100) });
   return out;
 }
+/** The base year as the engine works it from the latest audited year's lines, to show under them as they are typed. */
+export function booksBase(a: BooksAnswer, fy: string): { pbdit: string; depreciation: string; interestOther: string } | undefined {
+  const b = pastBase(latestOf(a, fy));
+  return 'pbdit' in b ? { pbdit: signedMoney(b.pbdit), depreciation: money(b.depreciation), interestOther: money(b.interestOther) } : undefined;
+}
+const signedMoney = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n))}`;
+
+/** The years ahead (REV7): this year's estimate of profit before interest, depreciation and tax, or the growth a year. */
+export interface AheadAnswer { by?: 'estimate' | 'growth'; estimate: string; growth: string }
+export const aheadOf = (s: State, mine: boolean): AheadAnswer => ({
+  ...(mine && s.ahead ? { by: s.ahead.by } : {}), estimate: s.ahead?.estimate ?? '', growth: mine ? s.rates.pbdit ?? '' : '',
+});
+export function writeAhead(s: State, a: AheadAnswer): State {
+  const ahead = { by: a.by ?? 'growth', estimate: a.estimate.trim() ? tidyAmount(a.estimate) : '' };
+  return { ...s, ahead, ...(ahead.by === 'growth' ? { rates: { ...s.rates, pbdit: a.growth.trim() } } : {}), modes: { ...s.modes, pbdit: 'grow' } };
+}
+export type AheadField = keyof AheadAnswer;
+/** A loss in the audited year leaves nothing for an estimate to grow from: the growth is asked instead. */
+export const aheadLoss = (s: State) => { const b = amountOf(s.cells.pbdit?.[0]); return b !== undefined && b <= 0; };
+export function aheadProblems(s: State, a: AheadAnswer): { at: AheadField; text: string }[] {
+  const W = N.ahead.need;
+  if (!a.by) return [{ at: 'by', text: W.by }];
+  if (a.by === 'estimate') {
+    if (aheadLoss(s)) return [{ at: 'by', text: N.ahead.loss }];
+    const v = amountOf(a.estimate);
+    if (!a.estimate.trim()) return [{ at: 'estimate', text: W.estimate }];
+    if (v === undefined) return [{ at: 'estimate', text: N.sheet.notMoney }];
+    if (Math.abs(v) > MOST.profit!) return [{ at: 'estimate', text: N.sheet.tooLarge }];
+    return [];
+  }
+  const problem = factProblem('growth', a.growth);
+  return problem ? [{ at: 'growth', text: problem }] : [];
+}
+/** The growth the estimate implies, as the engine works it, for the line under the box: undefined until it can. */
+export function aheadRead(s: State, a: AheadAnswer): string | undefined {
+  if (a.by !== 'estimate' || !a.estimate.trim()) return undefined;
+  const g = growthOf({ ...s, ahead: { by: 'estimate', estimate: a.estimate } }).pct, fy = s.latestFy;
+  return g === undefined || !fy ? undefined : N.ahead.implied(pctText(g), fy);
+}
+export { estimateFy };
 
 /** Working-capital interest more than all the interest in the profit's parts cannot be (point 10). */
 export function interestProblem(c: Case, t: string): string | undefined {

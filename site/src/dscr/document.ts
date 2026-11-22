@@ -20,7 +20,7 @@ import { printable } from '../doc/face';
 import { SITE_NAME } from '../site';
 import {
   BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
-  targetOf, tenureText, tidyAmount, yearsOf,
+  targetOf, tenureText, tidyAmount, yearsOf, estimateFy, growthOf, pctText,
   type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { barsOf } from './worked';
@@ -265,17 +265,25 @@ function typed(t: string | undefined, percent?: boolean): string {
   return n === undefined ? `"${text}" (not understood)` : percent ? `${n}%` : `₹${tidyAmount(text)}`;
 }
 
+/** The growth an estimate implies (REV7), in words: the engine's rate and the estimate it came from. */
+function estimateWords(s: State): string {
+  const g = growthOf(s), fy = estimateFy(s);
+  if (g.pct === undefined) return g.blocked ? 'not shown, as its two computations disagree' : `still needed (${(g.needs ?? []).join('; ')})`;
+  return `${pctText(g.pct)}, the rate ${fy ? `the ${fy} ` : ''}estimate of ₹${tidyAmount(s.ahead?.estimate ?? '')} implies over the audited year`;
+}
+
 /** How a line was given, in words. */
 function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[]): string {
   const cells = s.cells[r.key] ?? [], first = typed(cells[0], r.percent), rateText = s.rates[r.key]?.trim() ?? '';
-  const rate = rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not understood)` : `${numberOf(rateText)}%`) : 'a rate still needed';
+  const rate = r.key === 'pbdit' && s.ahead?.by === 'estimate' ? estimateWords(s)
+    : rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not understood)` : `${numberOf(rateText)}%`) : 'a rate still needed';
   switch (mode) {
     case 'same': return `${first} every year`;
     case 'grow': return r.key === 'pbdit' ? `${first} in ${years[0]}; sales growth ${rate} a year` : `${first} in ${years[0]}, then growing ${rate} a year`;
     case 'fall': return `${first} in ${years[0]}, then falling ${rate} a year (written-down value)`;
     case 'sales': {
       // Grows with sales (DSCR row C, point 5): at the profit line's sales growth.
-      const grows = (s.modes.pbdit ?? 'grow') === 'grow', g = s.rates.pbdit?.trim() ?? '', pct = numberOf(g);
+      const grows = (s.modes.pbdit ?? 'grow') === 'grow', pct = growthOf(s).pct;
       return `${first} in ${years[0]}, then growing with sales, ${!grows ? 'taken as flat' : pct === undefined ? 'a sales growth still needed' : `${pct}% a year`}`;
     }
     case 'years': return years.map((fy, i) => `${fy}: ${typed(cells[i], r.percent)}`).join('; ');

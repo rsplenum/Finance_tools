@@ -32,7 +32,7 @@ import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from '
 import {
   ASSUMED, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
   parseFy, presetText, preview, rowValues, rowsOf, statusText, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
-  changeLoan, tenureText, withInstalments, withYears, yearsText, wcByOf,
+  changeLoan, tenureText, withInstalments, withYears, yearsText, wcByOf, growthOf, pctText,
   type DocFacts, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { Levels } from './Levels';
@@ -128,7 +128,7 @@ function railOf(s: State): AnswerGroup[] {
   const money = (t?: string) => (t?.trim() ? `₹${t}` : 'None');
   return [
     { title: 'You', rows: [['Who is the borrower', BORROWER_CHOICES.find((b) => b.id === s.borrower)?.label ?? '–']] },
-    { title: 'The business', rows: [['Profit this year, before interest, depreciation and tax', money(s.cells.pbdit?.[0])], ['Growth in sales a year', `${s.rates.pbdit ?? ''}%`],
+    { title: 'The business', rows: [['Profit this year, before interest, depreciation and tax', money(s.cells.pbdit?.[0])], ['Growth in sales a year', growthOf(s).pct === undefined ? '–' : pctText(growthOf(s).pct as number)],
       ['EMIs already paid', emi?.trim() ? `₹${emi} a month` : 'None'], ['Depreciation a year', money(dep)]] },
     { title: 'The loan', rows: [['Loan amount', money(s.loan.amount)], ['Interest rate', `${s.loan.ratePct}% a year`], ['Repay over', months === undefined ? '–' : termWords(months)]] },
   ];
@@ -580,7 +580,7 @@ function RowFields({ s, r, mode, years, update, titled }: { s: State; r: RowDef;
   </div>;
   const worked = mode === 'grow' || mode === 'fall' || mode === 'sales' ? rowValues(s, r, years).values : [];
   // Grows with sales (DSCR row C, point 5): at the profit line's sales growth, or the same every year while it is the same.
-  const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? numberOf(s.rates.pbdit) : 0;
+  const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? growthOf(s).pct : 0;
   const salesWords = salesPct === undefined ? 'at the sales growth on the profit line, still to type'
     : salesPct === 0 ? 'the same every year, as sales are taken as flat' : `at the sales growth, ${+salesPct.toFixed(2)}% a year`;
   const lastValue = worked[worked.length - 1];

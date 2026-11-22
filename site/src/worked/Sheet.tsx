@@ -4,9 +4,18 @@
  * on a phone it rises from the bottom edge and rides on top of the keyboard (the visual viewport says how much of the
  * screen the keyboard takes); on a wider screen it sits in the middle. One open at a time, the page behind held still;
  * Escape, a tap outside, the close button or a pull down on the grip closes it.
+ *
+ * Rahul's seventh review (22-11-2026, b): on Android the sheet jumped above the screen and dropped back as the keyboard
+ * rose, the browser's own slide adding to the sheet's lift. While a sheet is open the keyboard overlays the page
+ * (`navigator.virtualKeyboard.overlaysContent`, where the browser has it), so nothing slides but the sheet, placed by
+ * env(keyboard-inset-height) and eased once; where it has not (iPhone), the visual viewport still gives the lift (--kb),
+ * eased the same way.
  */
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+
+/** The VirtualKeyboard API (Chromium on Android); absent elsewhere. */
+type Keyboard = { overlaysContent: boolean };
 
 export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { title: string; onClose: () => void; children: ComponentChildren; testid?: string; fact?: string }) {
   const d = useRef<HTMLDialogElement>(null), drag = useRef<{ y: number; dy: number }>();
@@ -17,6 +26,9 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
     if (!el.open) el.showModal?.();
     const root = document.documentElement, was = root.style.overflow;
     root.style.overflow = 'hidden';
+    // The keyboard overlays the page while the sheet is open, so the browser does not slide the page under it as well.
+    const vk = (navigator as Navigator & { virtualKeyboard?: Keyboard }).virtualKeyboard, overlaid = vk?.overlaysContent;
+    if (vk) vk.overlaysContent = true;
     const vv = window.visualViewport;
     // The keyboard's height: what the visual viewport leaves of the layout viewport at the bottom.
     const fit = () => {
@@ -32,6 +44,7 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
       vv?.removeEventListener('resize', fit);
       vv?.removeEventListener('scroll', fit);
       root.style.overflow = was;
+      if (vk) vk.overlaysContent = !!overlaid;
       if (el.open) el.close();
     };
   }, []);

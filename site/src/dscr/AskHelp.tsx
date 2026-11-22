@@ -37,16 +37,16 @@ function Card({ title, children, say }: { title: string; children: ComponentChil
   </figure>;
 }
 
-/** Profit and loss, with the lines a question reads marked. */
-const Accounts = ({ marks }: { marks: string[] }) => {
-  const m = (k: string) => marks.indexOf(k);
+/** Profit and loss, with the lines a question reads marked: added up, or (`copy`) each copied as it stands. */
+const Accounts = ({ marks, copy }: { marks: string[]; copy?: boolean }) => {
+  const m = (k: string) => marks.indexOf(k), plus = marks.length > 1 && !copy ? '+' : '';
   return <Paper title={H.pl.title}>
     <Line label={H.pl.sales} w={5} />
     <Line label={H.pl.costs} w={4.25} />
-    <Line label={H.pl.interest} mark={m('interest') >= 0} n={m('interest')} sign={marks.length > 1 ? '+' : ''} w={1.75} />
-    <Line label={H.pl.depreciation} mark={m('depreciation') >= 0} n={m('depreciation')} sign={marks.length > 1 ? '+' : ''} w={1.5} />
-    <Line label={H.pl.pbt} w={2.5} rule />
-    <Line label={H.pl.tax} mark={m('tax') >= 0} n={m('tax')} sign={marks.length > 1 ? '+' : ''} w={1.25} />
+    <Line label={H.pl.interest} mark={m('interest') >= 0} n={m('interest')} sign={plus} w={1.75} />
+    <Line label={H.pl.depreciation} mark={m('depreciation') >= 0} n={m('depreciation')} sign={plus} w={1.5} />
+    <Line label={H.pl.pbt} mark={m('pbt') >= 0} n={m('pbt')} w={2.5} rule />
+    <Line label={H.pl.tax} mark={m('tax') >= 0} n={m('tax')} sign={plus} w={1.25} />
     <Line label={H.pl.pat} mark={m('pat') >= 0} n={m('pat')} w={2} rule />
   </Paper>;
 };
@@ -192,7 +192,8 @@ export function AskHelp({ id, borrower }: { id: FactId; borrower?: string }) {
   switch (id) {
     case 'borrower': return <Borrowers />;
     case 'profit': return <Card title={H.where} say={H.profit}><Accounts marks={['pat', 'tax', 'depreciation', 'interest']} /></Card>;
-    case 'growth': return <Growth />;
+    case 'books': return <Card title={H.where} say={H.books}><Accounts marks={['pbt', 'tax', 'depreciation', 'interest']} copy /></Card>;
+    case 'growth': case 'ahead': return <Growth />;
     case 'amount': return <Share />;
     case 'rate': return <Card title={H.where} say={H.rate}><Letter mark="rate" /></Card>;
     case 'fy': return <Years />;

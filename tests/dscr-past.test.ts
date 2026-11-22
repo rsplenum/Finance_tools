@@ -67,7 +67,7 @@ describe('Past years from the books (DSCR row B, case H)', () => {
     expect(needs).toEqual([
       'Tax, current and deferred for 2025-26',
       'Term-loan principal repaid for 2025-26',
-      'Of the finance cost, interest on term loans for 2025-26, no more than the finance cost',
+      'Interest on term loans for 2025-26, no more than the finance cost',
     ]);
     expect(pastNeeds([{ ...H[0], fy: '2026-27' }], COMMON, '2026-27')).toEqual(['A past year before 2026-27, the first projected year, in place of 2026-27']);
     expect(pastNeeds([{ ...H[0], financeCost: -1 }], COMMON)).toContain('Finance cost (all interest) for 2023-24, as zero or more');

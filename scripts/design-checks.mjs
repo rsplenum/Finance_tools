@@ -212,8 +212,20 @@ const answerAll = async (page, given, stop) => {
   for (let i = 0; i < 12 && await page.locator('[data-testid="ask"]').count(); i++) {
     const step = await page.getByTestId('ask').getAttribute('data-step'), v = given[step] ?? '';
     if (step === 'borrower') await page.getByTestId(`ask-choice-${v || 'firm'}`).click();
-    // The latest audited year: the first offered unless given.
-    else if (step === 'fy') await (v ? page.getByTestId(`ask-choice-${v}`) : page.locator('[data-testid^="ask-choice-"]').first()).click();
+    // The latest audited year; a new business (the plan's walk, REV7) unless given.
+    else if (step === 'fy') await page.getByTestId(`ask-choice-${v || 'new'}`).click();
+    // The audited year's six lines, '|' between them (REV7).
+    else if (step === 'books') {
+      for (const [k, t] of v.split('|').entries()) await page.getByTestId(`size-0-${['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'][k]}`).fill(t);
+      await page.getByTestId('ask-next').click();
+    }
+    // The year ahead: 'estimate 16.5 L' or 'growth 10'.
+    else if (step === 'ahead') {
+      const [by, ...rest] = (v || 'growth 0').split(' ');
+      await page.getByTestId(`ahead-${by}`).click();
+      await page.getByTestId(`ahead-${by}-in`).fill(rest.join(' '));
+      await page.getByTestId('ask-next').click();
+    }
     // The years, with the holiday inside them ('5' or '5 6 paid').
     else if (step === 'years') {
       const [years, holiday = '0', interest] = v.split(' ');
@@ -293,14 +305,23 @@ const CASE_M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0],
   termLoans: [36, 32, 28, 24, 20], tlDue12: [4, 4, 4, 4, 4], bankWc: [55, 60, 65, 70, 80], creditors: [24, 26, 28, 30, 34], otherCl: [2, 2, 2, 2, 2],
   netBlock: [55, 50, 45, 40, 35], nonCurrent: [10, 10, 10, 10, 10], stock: [32, 35, 38, 40, 48], debtors: [24, 26, 28, 30, 36], cash: [3, 3, 3, 3, 2], otherCa: [27, 30, 33, 38, 40] };
 
+/** The DSCR's audited walk to its books card, case R's lines typed (tests/dscr-rev7.test.ts). */
+const dscrBooks = async (page) => {
+  await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click();
+  await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click();
+  for (const [k, t] of ['10 L', '2.5 L', '3 L', '1.5 L', '50,000', '4 L'].entries()) await page.getByTestId(`size-0-${['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'][k]}`).fill(t);
+};
 export const STATES = {
   // The DSCR (NEW1b): it opens on what DSCR is and Start; the questions one a screen; then the report.
   '/dscr/': {
     start: async () => {},
     example: async (page) => { await page.getByTestId('see-example').click(); },
-    ask: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click(); await page.getByTestId('ask-field').fill('5 L'); },
+    ask: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.getByTestId('ask-choice-new').click(); await page.getByTestId('ask-field').fill('5 L'); },
+    // The audited walk (REV7): the latest year's lines with the base worked under them, then the year ahead.
+    books: async (page) => { await dscrBooks(page); },
+    ahead: async (page) => { await dscrBooks(page); await page.getByTestId('ask-next').click(); await page.getByTestId('ahead-estimate').click(); await page.getByTestId('ahead-estimate-in').fill('16.5 L'); },
     choice: async (page) => { await page.getByTestId('start').click(); },
-    error: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click(); await page.getByTestId('ask-field').fill('seventy'); await page.getByTestId('ask-next').click(); },
+    error: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.getByTestId('ask-choice-new').click(); await page.getByTestId('ask-field').fill('seventy'); await page.getByTestId('ask-next').click(); },
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     plan: async (page) => facts(page, ['4.5 L', '0', '12 L', '12', '5']),
     used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
