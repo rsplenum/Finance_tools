@@ -315,7 +315,7 @@ export function rowsOf(s: State): RowDef[] {
     row('nonCash', L.nonCash, OPTIONAL, { ask: true, hint: HINTS.nonCash }),
     // Working-capital interest grows with sales unless told otherwise (Rahul's point 5): offered while the profit's own
     // row says how sales move (a growth % or the same every year), not when the profit is typed for each year.
-    row('interestOther', L.interestOther, [...(withSales(s) ? ['none', 'sales'] as RowMode[] : ['none'] as RowMode[]), 'same', 'grow', 'years'], { ask: true, hint: 'Cash credit or overdraft interest.' }),
+    row('interestOther', L.interestOther, [...(withSales(s) ? ['none', 'sales'] as RowMode[] : ['none'] as RowMode[]), 'same', 'grow', 'years'], { ask: true, hint: 'Only on the limits: term-loan interest is not in it.' }),
     ...(def.leases === 'yes' ? [row('leaseRentals', L.leaseRentals, OPTIONAL, { ask: true, hint: HINTS.leaseRentals })] : []),
     row('otherLoansInterest', L.otherLoansInterest, RUNNING, { modeKey: 'otherLoans', ask: true, only: ['same', 'years'], hint: 'Loans the borrower already repays, besides this one.' }),
     row('otherLoansPrincipal', L.otherLoansPrincipal, RUNNING, { modeKey: 'otherLoans', ask: true, only: ['same', 'years'] }),

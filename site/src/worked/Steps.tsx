@@ -12,7 +12,7 @@
  * box that is there; the state follows.
  */
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { BUTTON, FILLED } from '../fields';
 
 export interface Step { id: string; name: string; body: ComponentChildren }
@@ -21,12 +21,15 @@ export interface StepWords { label: string; step: (i: number, n: number) => stri
 const NEXT = FILLED.replace('sm:min-h-0', '');
 
 /** `bar` heads the bar at the foot (the live answer, on a phone); `lead` stands above the rail; `end` takes Next's place
- * on the last step. */
-export function Steps({ steps, words, bar, lead, end }: { steps: Step[]; words: StepWords; bar?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren }) {
+ * on the last step; `onStep` hears which step is in hand, so a page can keep its answer for the last. */
+export function Steps({ steps, words, bar, lead, end, onStep }: {
+  steps: Step[]; words: StepWords; bar?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; onStep?: (i: number, n: number) => void;
+}) {
   const n = steps.length;
   const [now, setNow] = useState(0), [back, setBack] = useState(false), [seen, setSeen] = useState<string[]>([]);
   const at = Math.min(now, n - 1), root = useRef<HTMLDivElement>(null), atNow = useRef(at);
   atNow.current = at;
+  useEffect(() => { onStep?.(at, n); }, [at, n]);
 
   const flip = (i: number) => {
     if (i === atNow.current || !steps[i]) return;

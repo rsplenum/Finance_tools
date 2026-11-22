@@ -498,8 +498,11 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'dscr-status', '1', 'a figure not understood');
   const missing = await page.getByTestId('dscr-needs').locator('li').allTextContents();
   if (missing.join('|') !== 'Profit before interest, depreciation and tax for 2028-29') v(`a figure not understood: still needed ${JSON.stringify(missing)}`);
-  // The answer's outline stays, each figure a "—" until every figure is understood (UX8, D-UX-106).
-  if (/\d/.test((await page.getByTestId('dscr-average').textContent()) ?? '')) v('figures shown while a figure is not understood');
+  // No figure shows until every figure is understood (UX8, D-UX-106); in its place, how many boxes are left, each one
+  // a chip to its box (Rahul, 21-11-2026, point 2: "find a more intuitive way to communicate it"; D-UX-378).
+  const avgNow = page.getByTestId('dscr-average');
+  if (await avgNow.count() && /\d/.test((await avgNow.first().textContent()) ?? '')) v('figures shown while a figure is not understood');
+  if ((await page.getByTestId('todo-count').first().textContent())?.trim() !== '1') v('a figure not understood: the count of boxes left is not 1');
 
   // Who the borrower is sets the tax for every year in one tap.
   await page.check('#fld-borrowerType-company');
@@ -559,7 +562,7 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'dscr-status', '2', 'a first year with interest only');
   if (!(await page.isChecked('#fld-start-2026-27'))) v("the figures do not start in the loan's first year as assumed");
   await expectText(page, v, 'assumed-start', /^The first year counted ?The year the loan is paid out ?\S.*\. ?(Change: The first year counted)?$/, 'the start assumption listed, with its reason');
-  await expectFigures(page, v, page.getByTestId('start-question').locator('p').first(), '2026-27 72,000', 'the question about the first year');
+  await expectFigures(page, v, page.getByTestId('start-2026-27'), '2026-27 72,000', 'the first year\'s tile: interest only');
   await page.check('#fld-start-2027-28');
   await expectFigures(page, v, 'dscr-status', '6', 'figures starting in 2027-28');
   if (await page.getByTestId('assumed-start').count()) v('the start assumption is still listed after choosing 2027-28');
@@ -735,7 +738,9 @@ if (touched('/dscr/')) {
   await page.getByTestId('add-loan').click();
   await leave(page, '#fld-emi-2', '15,000');
   await leave(page, '#fld-emiLast-2', '2027-06');
-  await expectFigures(page, v, 'readback-existingEmis', '4,20,000 2026-27 2,85,000 2027-28 2,40,000 2028-29 2,40,000 2029-30', 'EMIs a month');
+  // The EMIs by year as a picture (Rahul, 21-11-2026, point 5): each column says its figure and year.
+  const emiYears = await page.getByTestId('readback-existingEmis').locator('li').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('; '));
+  if (emiYears.replace(/[₹\s]/g, '') !== '4,20,000in2026-27;2,85,000in2027-28;2,40,000in2028-29;2,40,000in2029-30') v(`EMIs a month: the years read ${emiYears}`);
   await expectFigures(page, v, 'emis-2027-28', '2,85,000', 'EMIs a month in the statement');
   await expectFigures(page, v, 'service-2026-27', '7,61,000', 'EMIs a month in the statement');
   await page.check('#fld-assetIncome-from');

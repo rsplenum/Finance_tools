@@ -11,7 +11,7 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
 import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
 import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
@@ -309,18 +309,32 @@ const HOW: Record<RowMode, string> = {
   emi: 'EMIs a month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By who the borrower is',
 };
 
-/** When the loan's first year has interest only: which year the figures start in (the loan's first year while that assumption holds). */
-function StartQuestion({ s, y, p, update }: { s: State; y: Years; p: Preview; update: Update }) {
+/**
+ * When the loan's first year has interest only: which year the figures start in, as a picture of the years (Rahul,
+ * 21-11-2026, point 4). A tile a year, from the year drawn to the first instalment's: hatched where only interest is paid,
+ * marked where the instalments start. A tap picks the first year of figures; a year before it is dimmed, its interest
+ * taken as paid from the project cost, not from profits.
+ */
+function StartQuestion({ y, p, update }: { s: State; y: Years; p: Preview; update: Update }) {
   if (!y.startChoices.length) return null;
-  const chosen = y.chosenStart;
-  const last = y.startChoices[y.startChoices.length - 1];
-  return <div id="start-question" data-testid="start-question" class="mt-2 scroll-mt-4">
-    <p class={HINT}>No instalment falls in {y.leading.join(' or ')}, only interest{p.leadingInterest?.length === 1
-      ? ` of ${p.leadingInterest[0].amount}` : p.leadingInterest ? ` (${p.leadingInterest.map((i) => `${i.amount} in ${i.fy}`).join(', ')})` : ''}.
-      {' '}If operations start later, start your figures there: the interest before then is taken as paid from the project cost, not from profits.</p>
-    <Choice name="fld-start" legend="Which year do your figures start in?" value={chosen} columns onChange={(fy) => update((x) => withPlanStart(x, fy))}
-      options={y.startChoices.map((fy, i) => ({ value: fy, label: fy, hint: i === 0 ? 'The year the loan is drawn' : fy === last ? 'The year of the first instalment' : undefined }))} />
-  </div>;
+  const chosen = y.chosenStart, at = y.startChoices.indexOf(chosen ?? '');
+  const hatch = { backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px)' };
+  return <fieldset id="start-question" data-testid="start-question" class="mt-6 min-w-0 scroll-mt-4">
+    <legend class="text-base font-medium text-ink">{W.start.legend}</legend>
+    <div class="mt-3 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
+      {y.startChoices.map((fy, i) => {
+        const only = y.leading.includes(fy), before = at >= 0 && i < at, amount = p.leadingInterest?.find((d) => d.fy === fy)?.amount;
+        return <label key={fy} for={`fld-start-${fy}`} data-testid={`start-${fy}`}
+          class={`grid cursor-pointer content-start gap-2 rounded-card border p-3 ${chosen === fy ? 'border-ink ring-1 ring-ink' : 'border-line'} ${before ? 'opacity-55' : ''}`}>
+          <span class="flex items-center gap-2">
+            <input type="radio" id={`fld-start-${fy}`} name="fld-start" value={fy} checked={chosen === fy} onChange={() => update((x) => withPlanStart(x, fy))} class="size-4 accent-ink" />
+            <span class="font-semibold text-ink tabular-nums">{fy}</span></span>
+          <span aria-hidden="true" class={`h-3 rounded-full ${only ? 'text-ink/45' : 'ask-mark'}`} style={only ? hatch : undefined} />
+          <span class="text-sm text-ink-muted">{before ? W.start.cost : only ? W.start.only(amount) : W.start.paid}</span>
+        </label>;
+      })}
+    </div>
+  </fieldset>;
 }
 
 function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: RowDef[]; y: Years; p: Preview }) {
@@ -339,7 +353,14 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
           ? `One or two answers a line; the page works out every year from ${years[0]} to ${last}. In rupees, like 18,00,000 or 18 L.`
           : `In rupees, like 1,50,000 or 1.5 L, for ${years[0]} to ${last}.`}</p>
         <div class="mt-4 space-y-3">
-          {groupsOf(rows).map((g) => <FigureRow key={g[0].modeKey} s={s} group={g} years={years} update={update} />)}
+          {(() => {
+            // The finance cost in its two parts, side by side (Rahul, 21-11-2026, point 10): working-capital interest
+            // asked here, term-loan interest from each loan's own terms, so neither is counted twice or left out.
+            const gs = groupsOf(rows), fin = plan ? gs.filter((g) => g[0].modeKey === 'interestOther' || g[0].modeKey === 'otherLoans') : [];
+            return gs.map((g) => !fin.includes(g) ? <FigureRow key={g[0].modeKey} s={s} group={g} years={years} update={update} />
+              : g === fin[0] && <FinanceCost key="finance">{fin.map((f) => <FigureRow key={f[0].modeKey} s={s} group={f} years={years} update={update}
+                title={f[0].modeKey === 'interestOther' ? W.finance.wc : W.finance.tl} />)}</FinanceCost>);
+          })()}
         </div>
         {plan && <div class="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" data-testid="add-year" class={BUTTON} onClick={() => setYears(years.length + 1)}>Add a year after {last}</button>
@@ -356,6 +377,28 @@ function BorrowerQuestion({ s, update }: { s: State; update: Update }) {
     options={BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label, hint: <>Tax: {b.tax}. EMIs: {b.emis.charAt(0).toLowerCase() + b.emis.slice(1)}.</> }))} />;
 }
 
+/**
+ * The finance cost as its two parts (Rahul, 21-11-2026, point 10: "bifurcation of finance cost into WC interest and
+ * term loans interest … not being asked clearly"): a sum drawn in words, working capital plus term loans, then each
+ * part's own block. Only the term-loan part is debt service; both are costs before tax.
+ */
+function FinanceCost({ children }: { children: ComponentChildren }) {
+  const F = W.finance;
+  return <div data-testid="finance-cost" class="rounded-card border border-line p-3">
+    <p class="font-medium text-ink">{F.title}</p>
+    <div role="img" aria-label={F.sum} class="mt-2 text-sm text-ink">
+      <p class="text-center text-xs text-ink-muted">{F.whole}</p>
+      <span aria-hidden="true" class="mx-[25%] mb-1 block h-2 rounded-t-md border-x border-t border-ink/30" />
+      <div aria-hidden="true" class="flex gap-1">
+        <span class="flex-1 rounded-l-full bg-ink/8 py-1.5 text-center">{F.wcShort}</span>
+        <span class="flex-1 rounded-r-full bg-ink/15 py-1.5 text-center">{F.tlShort}</span>
+      </div>
+    </div>
+    <p class={`mt-2 text-xs ${MUTED}`}>{F.why}</p>
+    <div class="mt-3 space-y-3">{children}</div>
+  </div>;
+}
+
 /** Rows answered together (loans already running: EMIs a month, or interest and instalments a year) share one block. */
 const groupsOf = (rows: RowDef[]) => rows.reduce<RowDef[][]>((gs, r) => {
   const g = gs.find((x) => x[0].modeKey === r.modeKey);
@@ -364,8 +407,8 @@ const groupsOf = (rows: RowDef[]) => rows.reduce<RowDef[][]>((gs, r) => {
 }, []);
 
 /** One block of figures: how they are given (one choice), then only the one or two fields that answer needs. */
-function FigureRow({ s, group, years, update, bare }: { s: State; group: RowDef[]; years: string[]; update: Update; bare?: boolean }) {
-  const r0 = group[0], mode = modeOf(s, r0), title = group.length > 1 ? GROUP_TITLES[r0.modeKey] ?? r0.label : r0.label;
+function FigureRow({ s, group, years, update, bare, title: named }: { s: State; group: RowDef[]; years: string[]; update: Update; bare?: boolean; title?: string }) {
+  const r0 = group[0], mode = modeOf(s, r0), title = named ?? (group.length > 1 ? GROUP_TITLES[r0.modeKey] ?? r0.label : r0.label);
   const shown = mode ? group.filter((r) => !r.only || r.only.includes(mode)) : [];
   const setMode = (m: RowMode) => update((x) => ({ ...x, modes: { ...x.modes, [r0.modeKey]: m } }));
   return <div id={bare ? undefined : `row-${r0.modeKey}`} data-testid={bare ? `edit-${r0.modeKey}` : `row-${r0.modeKey}`} class={bare ? '' : 'scroll-mt-4 rounded-card bg-surface p-3'}>
@@ -571,13 +614,33 @@ function RowFields({ s, r, mode, years, update, titled }: { s: State; r: RowDef;
     {mode === 'sales' && <div class="mt-2 grid gap-3 sm:grid-cols-2">{cell(0, `In ${years[0]}`)}
       <p data-testid={`sales-${r.key}`} class={`self-end text-xs ${MUTED}`}>Then grows {salesWords}: more sales need a bigger limit.</p></div>}
     {mode === 'years' && <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">{years.map((fy, i) => cell(i, fy))}</div>}
-    {worked[0] !== undefined && lastValue !== undefined && years.length > 1 && <p data-testid={`readback-${r.key}`} class="mt-2 text-sm text-ink-muted">
-      Worked out: {rs(worked[0])} in {years[0]} to {rs(lastValue)} in {years[years.length - 1]}{mode === 'sales' ? `, growing ${salesWords}` : ''}.
-    </p>}
-    {steps.length > 0 && steps.every((v) => v !== undefined) && <p data-testid={`readback-${r.key}`} class="mt-2 text-sm text-ink-muted">
-      Worked out: {steps.map((v, i) => `${rs(v)} in ${years[i]}`).join('; ')}.
-    </p>}
+    {worked.length > 1 && worked.every((v) => v !== undefined) && years.length > 1 && <YearSpark id={`readback-${r.key}`} years={years} values={worked as number[]} />}
+    {steps.length > 0 && steps.every((v) => v !== undefined) && <YearSpark id={`readback-${r.key}`} years={years} values={steps as number[]} steps />}
   </div>;
+}
+
+/**
+ * A row's figures by year as a small picture (Rahul, 21-11-2026, point 5: "the barrage of numbers … use graphics and
+ * text"): a column a year on one scale. A growing row names its first and last year's figure; a row that steps (EMIs
+ * that end) names the figure where it changes. Each column carries its year and figure for a screen reader and a hover.
+ * The heights only scale the engine's figures; no figure is worked out here.
+ */
+function YearSpark({ id, years, values, steps }: { id: string; years: string[]; values: number[]; steps?: boolean }) {
+  const top = Math.max(...values.map((v) => Math.abs(v)), 1), n = values.length;
+  const named = (i: number) => (steps ? i === 0 || values[i] !== values[i - 1] : i === 0 || i === n - 1);
+  return <figure data-testid={id} class="m-0 mt-3 max-w-[26rem]">
+    <ul class="flex h-14 items-end gap-1">
+      {values.map((v, i) => <li key={years[i]} aria-label={`${rs(v)} in ${years[i]}`} title={`${years[i]}: ${rs(v)}`} class="relative flex h-full flex-1 items-end">
+        <span aria-hidden="true" class={`w-full rounded-t-[2px] ${v === 0 ? 'h-px bg-line' : steps && i > 0 && v !== values[i - 1] ? 'bg-ink/55' : 'bg-ink/30'}`}
+          style={v === 0 ? undefined : { height: `${Math.max(6, (Math.abs(v) / top) * 72)}%` }} />
+        {named(i) && steps && <span aria-hidden="true" class="absolute bottom-full left-0 mb-0.5 whitespace-nowrap text-xs text-ink tabular-nums">{rs(v)}</span>}
+      </li>)}
+    </ul>
+    <figcaption class="mt-1 flex justify-between gap-3 text-xs text-ink-muted tabular-nums">
+      {steps ? <><span>{years[0]}</span><span>{years[n - 1]}</span></>
+        : <><span><span class="text-ink">{rs(values[0])}</span> in {years[0]}</span><span><span class="text-ink">{rs(values[n - 1])}</span> in {years[n - 1]}</span></>}
+    </figcaption>
+  </figure>;
 }
 
 function TargetSection({ s, update }: { s: State; update: Update }) {
@@ -613,6 +676,23 @@ const boxFor = (s: State, p: Preview, from = 0, to = FRONT.length) => {
   const first = yearsOf(s).years[0];
   const i = p.needs.map((n) => frontAt(n, first)).find((k) => k >= from && k < to);
   return i === undefined ? undefined : FRONT[i][2];
+};
+
+/** What is still needed, each in a word or two, with its box where it has one (`to`) and the engine's own words (`full`). */
+export const needLinks = (s: State, p: Preview): { text: string; full: string; to?: string }[] => {
+  const first = s.source === 'plan' ? yearsOf(s).years[0] : undefined;
+  return p.needs.map((n) => {
+    const i = first === undefined ? -1 : frontAt(n, first);
+    if (i >= 0) return { text: N.todo.front[i], full: n, to: FRONT[i][2] };
+    // A past year's line: its short name and its years, to its box in the first year that needs it.
+    const m = /^From the books: (.+?) for (\d{4}-\d{2}(?:(?:, | and )\d{4}-\d{2})*)/.exec(n);
+    const k = m && (Object.keys(PAST_LABELS) as PastKey[]).find((x) => PAST_LABELS[x].toLowerCase() === m[1].toLowerCase());
+    if (m && k && first !== undefined) {
+      const fys = m[2].split(/, | and /), at = pastYearsOf(s.past?.count ?? 0, first).indexOf(fys[0]);
+      return { text: `${N.todo.past[k]} · ${fys.join(', ')}`, full: n, to: at < 0 ? undefined : `fld-past-${k}-${at}` };
+    }
+    return { text: N.todo.short(n), full: n };
+  });
 };
 
 /** "Answer it" beside the status (OR3, the owner's O7; it replaces audit 7A's "Next:" line): the first answer still needed
@@ -795,7 +875,13 @@ export function PastTable({ p }: { p: Preview }) {
   </div>;
 }
 
-/** Up to three past years from the accounts, under More options: how many, then each line year by year, oldest first. */
+/**
+ * Up to three past years from the accounts, under More options: how many, then one year's page of the books at a time
+ * (Rahul, 21-11-2026, point 3: a grid of boxes "is the worst visual way to ask for it"). The years sit as tabs, each with
+ * a dot for every line it still needs; the open year reads like its profit and loss account, a line and a box each, with
+ * the finance cost and, under it, the part on term loans (point 10: the rest is working-capital interest). Next takes
+ * the next year. A link to a box in another year opens that year.
+ */
 function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
   const t = s.past ?? NO_PAST, years = pastYearsOf(t.count, y.years[0]), n = years.length, leases = definitionOf(s)?.leases === 'yes';
   const set = (f: (x: PastText) => PastText) => update((x) => ({ ...x, past: f(x.past ?? NO_PAST) }));
@@ -805,18 +891,43 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
     return { ...x, cells: { ...x.cells, [k]: cells } };
   });
   const keys = PAST_KEYS.filter((k) => k !== 'leaseRentals' || leases);
+  const asked = keys.filter((k) => k !== 'interestTL' && k !== 'nonCash');
+  const [open, setOpen] = useState(0), at = Math.min(open, Math.max(n - 1, 0));
+  const reveal = { onreveal: (e: Event) => { const i = Number((e.target as Element).closest('[data-past-year]')?.getAttribute('data-past-year')); if (Number.isInteger(i)) setOpen(i); } };
   return <Section id="past" title={W.pastYears}>
     <p class={`mt-1 ${HINT}`}>{W.pastLead}</p>
     <Choice name="fld-past-count" legend={W.pastCount} columns value={String(t.count)} onChange={(v) => set((x) => ({ ...x, count: Number(v) }))}
       options={['0', '1', '2', '3'].map((v) => ({ value: v, label: v === '0' ? 'None' : `${v} year${v === '1' ? '' : 's'}`, hint: v === '0' ? undefined : pastYearsOf(Number(v), y.years[0]).join(', ') }))} />
-    {n > 0 && keys.map((k) => <fieldset key={k} class="mt-5 min-w-0">
-      <legend class="font-medium text-ink">{PAST_LABELS[k]}{(k === 'interestTL' || k === 'nonCash') && <span class={`ml-1 font-normal ${MUTED}`}>(optional)</span>}</legend>
-      {W.pastHint[k] && <p class={HINT}>{W.pastHint[k]}</p>}
-      <div class="mt-2 grid grid-cols-3 gap-2">
-        {years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`fld-past-${k}-${i}`} name={`${PAST_LABELS[k]} ${fy}`} decimal
-          value={pastCell(t, k, i, n)} tidy={tidyAmount} onCommit={(v) => put(k, i, v)} /></label>)}
-      </div>
-    </fieldset>)}
+    {n > 0 && <div data-testid="past-books" class="mt-5" {...reveal}>
+      {n > 1 && <div role="group" aria-label={W.pastPick} class="flex gap-2">
+        {years.map((fy, i) => {
+          const done = asked.filter((k) => pastCell(t, k, i, n).trim()).length, on = i === at;
+          return <button key={fy} type="button" data-testid={`past-tab-${fy}`} aria-pressed={on} onClick={() => setOpen(i)}
+            aria-label={`${fy}: ${W.pastFilled(done, asked.length)}`}
+            class={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-card px-2 py-1.5 ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/10'}`}>
+            <span class={`text-sm tabular-nums ${on ? 'font-semibold' : ''}`}>{fy}</span>
+            <span aria-hidden="true" class="mt-1 flex gap-1">{asked.map((k) =>
+              <span key={k} class={`size-1.5 rounded-full ${pastCell(t, k, i, n).trim() ? (on ? 'bg-canvas' : 'bg-ink') : (on ? 'bg-canvas/35' : 'bg-ink/20')}`} />)}</span>
+          </button>;
+        })}
+      </div>}
+      {years.map((fy, i) => <div key={fy} data-testid={`past-card-${fy}`} data-past-year={i} hidden={i !== at} class="paper mt-3 rounded-card p-4 sm:p-5">
+        <p class="figure text-2xl text-ink">{fy}</p>
+        <p class={`text-xs ${MUTED}`}>{W.pastFrom}</p>
+        <div class="mt-3">{keys.map((k) => {
+          const under = k === 'interestTL';
+          return <div key={k} class={`grid grid-cols-[minmax(0,1fr)_8.5rem] items-center gap-x-3 py-2 ${under ? 'relative ml-4 pl-3' : 'border-t border-line'}`}>
+            {under && <span aria-hidden="true" class="absolute top-0 left-0 h-1/2 w-2.5 rounded-bl-md border-b border-l border-ink/30" />}
+            <span class="text-sm text-ink">{W.pastLine[k] ?? PAST_LABELS[k]}
+              {W.pastHint[k] && <span class={`block text-xs ${MUTED}`}>{W.pastHint[k]}</span>}</span>
+            <span><CellInput id={`fld-past-${k}-${i}`} name={`${PAST_LABELS[k]} ${fy}`} decimal
+              value={pastCell(t, k, i, n)} tidy={tidyAmount} onCommit={(v) => put(k, i, v)} /></span>
+          </div>;
+        })}</div>
+        {i < n - 1 && <button type="button" data-testid="past-next" onClick={() => setOpen(i + 1)}
+          class="mt-3 inline-flex min-h-11 items-center gap-1 font-medium text-link">{W.pastNext(years[i + 1])}</button>}
+      </div>)}
+    </div>}
   </Section>;
 }
 
@@ -994,7 +1105,9 @@ export function DownloadSection({ s, p: page, update, example = [], bare }: { s:
  * year, the lender's levels and the lender's tests. Written into the same state the worked page reads. Laid out as
  * guided steps, one at a time (NEW1e, Rahul, 13-11-2026), in place of one long scroll and of NEW1d's track across.
  */
-export function Professionals({ s, update, bar, lead, end }: { s: State; update: Update; bar?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren }) {
+export function Professionals({ s, update, bar, lead, end, onStep }: {
+  s: State; update: Update; bar?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; onStep?: (i: number, n: number) => void;
+}) {
   const y = useMemo(() => yearsOf(s), [s]);
   const p = useMemo(() => withFrontNeeds(s, preview(s), y.years[0]), [s, y]);
   const rows = useMemo(() => rowsOf(s), [s]);
@@ -1008,7 +1121,7 @@ export function Professionals({ s, update, bar, lead, end }: { s: State; update:
     steps.push({ id: 'target', name: stop.target, body: <TargetSection s={s} update={update} /> });
     if (plan) steps.push({ id: 'lender', name: stop.lender, body: <LenderSection s={s} update={update} y={y} p={p} /> });
   }
-  return <Steps steps={steps} words={N.pro.steps} bar={bar} lead={lead} end={end} />;
+  return <Steps steps={steps} words={N.pro.steps} bar={bar} lead={lead} end={end} onStep={onStep} />;
 }
 
 const lineClass = (kind?: string) => kind === 'total' || kind === 'ratio'
@@ -1077,10 +1190,8 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
       </table>
     </div>
     <div class="mt-3 sm:hidden">
-      {keys.length > 1 && <div role="group" aria-label={W.showSum} class="flex flex-wrap gap-1.5">
-        {keys.map((k) => <button key={k} type="button" data-testid={`${pre}year-${k}`} aria-pressed={shown === k} onClick={() => setAt(k)}
-          class={`min-h-11 rounded-full px-3.5 text-sm tabular-nums ${shown === k ? 'bg-ink font-semibold text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/10'}`}>{k === 'total' ? 'Total' : k}</button>)}
-      </div>}
+      {keys.length > 1 && <YearWheel pre={pre} keys={keys} shown={shown} pick={setAt}
+        ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
       {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} hidden={shown !== fy} class="mt-3">
         {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
         <Column st={st} at={(l) => l.values[i] ?? ''} />
@@ -1091,6 +1202,66 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
       </div>}
     </div>
     {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
+  </div>;
+}
+
+/**
+ * The years on a phone as a wheel (Rahul, 21-11-2026, point 6: "scroll with haptics for the year and the details
+ * below change"): a strip of year tiles that snaps one to the middle; the tile in the middle is the year shown below,
+ * with a short buzz as each one lands where the phone can. Each tile carries its DSCR, so the strip reads at a glance.
+ * A tap, or the arrow keys, brings a year to the middle too.
+ */
+function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: string[]; shown: string; pick: (k: string) => void; ratio: (k: string) => string }) {
+  const strip = useRef<HTMLDivElement>(null), now = useRef(shown), aim = useRef<string | undefined>(undefined), until = useRef(0);
+  now.current = shown;
+  const centre = (k: string, smooth: boolean) => {
+    const el = strip.current, tile = el?.querySelector<HTMLElement>(`[data-key="${k}"]`);
+    if (!el || !tile) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: tile.offsetLeft + tile.offsetWidth / 2 - el.clientWidth / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
+  };
+  useEffect(() => { centre(shown, false); }, []);
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    let frame = 0;
+    const land = () => {
+      frame = 0;
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = now.current, gap = Infinity;
+      el.querySelectorAll<HTMLElement>('[data-key]').forEach((t) => {
+        const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid);
+        if (d < gap) { gap = d; best = t.dataset.key ?? best; }
+      });
+      if (aim.current) { if (best !== aim.current && Date.now() < until.current) return; aim.current = undefined; }
+      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(8); } catch { /* no buzz here */ } }
+    };
+    const on = () => { if (!frame) frame = requestAnimationFrame(land); };
+    el.addEventListener('scroll', on, { passive: true });
+    return () => { el.removeEventListener('scroll', on); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+  const go = (k: string) => {
+    aim.current = k;
+    until.current = Date.now() + 900;
+    pick(k);
+    centre(k, true);
+  };
+  const step = (by: number) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) go(keys[i]); };
+  return <div class="relative">
+    <span aria-hidden="true" class="absolute top-0 left-1/2 z-10 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-ink" />
+    <div ref={strip} role="group" aria-label={W.showSum} data-testid={`${pre}year-wheel`}
+      onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }}
+      class="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-3.25rem)] pt-3 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] [&::-webkit-scrollbar]:hidden">
+      {keys.map((k) => {
+        const on = shown === k, r = ratio(k);
+        return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} aria-pressed={on} onClick={() => go(k)}
+          class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-colors ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+          <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{k === 'total' ? W.allYearsShort : k}</span>
+          <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{r || '·'}</span>
+        </button>;
+      })}
+    </div>
+    <p aria-hidden="true" class={`mt-1 text-center text-xs ${MUTED}`}>{W.swipe}</p>
   </div>;
 }
 

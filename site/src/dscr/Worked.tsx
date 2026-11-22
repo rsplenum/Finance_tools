@@ -14,7 +14,7 @@ import { Bars } from '../worked/Bars';
 import { useWorkedKept, over } from '../worked/kept';
 import { LevelBand, Levels } from '../worked/Levels';
 import { Fold, FactLine, MAIN, openFold, QUIET, Reading } from '../worked/parts';
-import { changedInPlace, DownloadSection, InPlace, LenderLines, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
+import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
@@ -167,6 +167,8 @@ export function DscrWorked() {
   // at the top of the form, once the form is drawn.
   const [goal, setGoal] = useState<string>();
   const toPro = (where = '') => { setMode('pro'); setGoal(where); };
+  // The step of the form in hand: the year-by-year waits for the last (Rahul, 21-11-2026, point 1).
+  const [proAt, setProAt] = useState({ i: 0, n: 1 });
   useEffect(() => {
     if (goal === undefined || mode !== 'pro') return;
     setGoal(undefined);
@@ -231,17 +233,23 @@ export function DscrWorked() {
     key: b.fy, label: b.fy, a: b.cash, b: b.service, aText: b.cashText, bText: b.serviceText, tight: b.tight, note: b.part ? 'part year' : undefined,
     spoken: `${b.fy}${b.tight ? `, ${N.chart.tight}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh`,
   }));
-  const yearsShown = levels.length > 0 && Number.isFinite(levelN);
+  // The year by year only once every fact is in (Rahul, 21-11-2026, point 1: "it is of course not correct until all
+  // information is obtained from the user"): in Simple, never for a mix of the borrower's answers and the example's
+  // unseen ones; in Professional, where every figure is in sight, on the form's last step.
+  // Waiting means a figure cannot be worked out yet; a missing target alone leaves the figures right and the verdict open.
+  const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil || !c.mine.length);
+  const proLast = proAt.i >= proAt.n - 1;
+  const yearsShown = whole && levels.length > 0 && Number.isFinite(levelN), barsShown = whole && bars.length > 0;
   const tap = (id: string) => ask(ORDER.indexOf(id as FactId), 'report', true);
   const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, ORDER.findIndex((id) => !c.mine.includes(id))), 'report') }
     : { kind: 'paper', label: N.report.paper, go: () => openFold('paper') };
 
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
-  const answerShown = <>
+  const answerShown = waiting ? <Needs c={c} p={p} go={toPro} /> : <>
     <Reading text={r.text} state={r.state} pencil={pencil} />
     <Tiles p={p} c={c} />
-    {levels.length > 0 && Number.isFinite(levelN) && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div>}
-    {bars.length > 0 && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
+    {proLast && yearsShown && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div>}
+    {proLast && barsShown && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
   </>;
   // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
   const room = <Room p={p} longer={options.some((o) => o.id === 'longer')}
@@ -276,9 +284,9 @@ export function DscrWorked() {
       // Professional: every field, filled in, beside the answer it moves (on a phone, the DSCR stays in view as you type).
       ? <div key="pro" class="mt-4 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
         <section id="more-options" aria-label={N.mode.pro} class="min-w-0">
-          <Professionals s={c.s} update={update}
+          <Professionals s={c.s} update={update} onStep={(i, n) => setProAt((x) => (x.i === i && x.n === n ? x : { i, n }))}
             bar={<div data-testid="pro-strip" aria-live="polite" class="flex flex-wrap items-center justify-between gap-x-3 lg:hidden">
-              <p class="text-sm font-medium text-ink tabular-nums">{N.pro.strip(p.average ?? '—', p.lowest ?? '—')}</p>
+              <p class="text-sm font-medium text-ink tabular-nums">{waiting ? N.todo.strip(p.needs.length) : N.pro.strip(p.average ?? '—', p.lowest ?? '—')}</p>
               <a href="#pro-result" class={`${QUIET} -mr-3`}>{N.pro.see}</a>
             </div>}
             lead={<>
@@ -303,17 +311,19 @@ export function DscrWorked() {
       : <div key="simple" class="mt-6 sm:mt-10">
         <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
           <div>
-            <Reading text={r.text} state={r.state} pencil={pencil} />
-            <Figures p={p} c={c} />
+            {waiting ? <Needs c={c} p={p} go={toPro} /> : <>
+              <Reading text={r.text} state={r.state} pencil={pencil} />
+              <Figures p={p} c={c} />
+            </>}
           </div>
           <section id="front-door" aria-label="Your answers" class="mt-10 flex flex-col lg:mt-1">{nextStep(true)}</section>
         </div>
-        {(yearsShown || bars.length > 0) && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
+        {(yearsShown || barsShown) && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
           <h2 id="years-title" data-settle data-whole class="text-section text-ink">{N.years.band}</h2>
           <div class="mt-8 grid gap-12 sm:mt-10 lg:grid-cols-2 lg:gap-16">
             {yearsShown && <div><h3 class="text-xl text-ink">{N.years.title}</h3>
               <div class="mt-3"><LevelBand level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div></div>}
-            {bars.length > 0 && <div data-settle data-whole style={{ '--i': 2 }}><h3 class="text-xl text-ink">{N.chart.band}</h3>
+            {barsShown && <div data-settle data-whole style={{ '--i': 2 }}><h3 class="text-xl text-ink">{N.chart.band}</h3>
               <div class="mt-3"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div></div>}
           </div>
         </section>}
@@ -428,10 +438,31 @@ function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionC
  * checks, the past years and the schedule. The targets are the tiles' and the room to move sits with the ways that
  * work, above; neither is said again here.
  */
+/** An empty box, drawn as one: a dashed outline (what is still needed). */
+const EMPTY = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-ink';
+
+/**
+ * What is still needed (Rahul, 21-11-2026, point 2: "find a more intuitive way to communicate it"): the count, large, and
+ * each one as an empty box, a tap from its own box in the form. Never a sentence listing them.
+ */
+function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) {
+  const links = needLinks(c.s, p);
+  return <div data-testid="todo" class="mt-1">
+    <p class="flex items-baseline gap-3"><span data-testid="todo-count" class="figure text-[2.75rem] leading-none text-ink">{links.length}</span>
+      <span class="text-lg text-ink-muted">{N.todo.left(links.length)}</span></p>
+    <ul aria-label={N.todo.label} class="mt-4 flex flex-wrap gap-2">
+      {links.map((l) => <li key={l.full}>{l.to
+        ? <a href={`#${l.to}`} title={l.full} onClick={(e) => { e.preventDefault(); go(l.to as string); }} class={`${EMPTY} min-h-11 text-base hover:bg-ink/6`}>
+          {l.text}<span aria-hidden="true" class="ml-1.5 text-ink-muted">→</span></a>
+        : <span title={l.full} class={`${EMPTY} min-h-11 text-base`}>{l.text}</span>}</li>)}
+    </ul>
+  </div>;
+}
+
 function Working({ p, toPro }: { p: Preview; toPro: (where?: string) => void }) {
   return <div>
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
-    {p.needs.length > 0 && <ul data-testid="dscr-needs" class="mb-3 list-disc space-y-0.5 pl-5 text-base text-ink-muted">{p.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
+    {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{p.needs.map((n) => <li key={n} class={`${EMPTY} text-sm`}>{n}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
     {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}

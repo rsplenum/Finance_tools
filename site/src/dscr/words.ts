@@ -3,6 +3,17 @@
  * question. Figures and the sentences built around them stay in model.ts; the statement's own words in document.ts.
  */
 export const W = {
+  finance: {
+    title: 'Finance cost, in two parts', sum: 'Finance cost is working-capital interest plus term-loan interest',
+    wcShort: 'Working capital', tlShort: 'Term loans', whole: 'Finance cost',
+    why: 'Both are costs before tax; only the term loans’ interest and instalments are debt service. This loan’s interest comes from its terms.',
+    wc: 'Working-capital interest (cash credit, overdraft)', tl: 'Term loans already running',
+  },
+  // The year the figures start in, as a picture of the years (Rahul, 21-11-2026, point 4: never "No instalment falls in …").
+  start: {
+    legend: 'Your figures start in', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
+    cost: 'Interest from the project cost',
+  },
   kind: 'A statement for your lender',
   title: 'DSCR statement',
   lead: 'Does your business earn enough to repay the loan? Seven questions, then a statement to sign.',
@@ -33,15 +44,23 @@ export const W = {
   addSales: 'Add this year’s sales to see them',
   pastLead: 'Optional. Up to three years before your first projected year, from the audited or provisional accounts. They get a DSCR of their own; the answer above stays on the projected years.',
   pastCount: 'How many past years?',
+  pastPick: 'The past year to fill',
+  pastFrom: 'From the audited or provisional accounts',
+  pastFilled: (done: number, of: number) => `${done} of ${of} lines filled`,
+  pastNext: (fy: string) => `Next: ${fy} →`,
+  pastLine: { interestTL: 'Of which, on term loans' } as Partial<Record<string, string>>,
   pastHint: {
-    tax: 'Current and deferred together; a tax credit with a minus sign.',
-    financeCost: 'All interest and finance charges in the profit and loss account.',
-    interestTL: 'Left empty, all the finance cost is taken as term-loan interest: added back and counted in the debt service, which gives the lower DSCR.',
-    principalTL: 'Term-loan instalments paid in the year, principal only: from the cash flow statement or the loan statements. 0 if none.',
+    tax: 'Current and deferred; a credit with a minus sign.',
+    financeCost: 'All interest and finance charges.',
+    interestTL: 'The rest is working-capital interest.',
+    principalTL: 'Instalments paid, principal only. 0 if none.',
+    nonCash: 'Optional.',
   } as Partial<Record<string, string>>,
   sum: 'In rupees. Each total adds up the lines above it; the DSCR is cash available (A) divided by debt service (B).',
   showSum: 'Show the sum for',
   allYears: 'All the years together',
+  allYearsShort: 'All years',
+  swipe: 'Swipe for the years',
   nil: (xs: string[]) => `Nil in every year, so left out: ${xs.join(', ')}. The downloaded statement lists every line.`,
   nilLines: 'Lines nil in every year are left out on screen; the downloaded statement keeps them.',
   schedule: 'Repayment schedule',
@@ -330,5 +349,14 @@ export const N = {
   },
   /** For professionals, above the form: a projection typed from the start, with the stated assumptions kept. */
   blank: { lead: 'Typing a projection from the start?', go: 'Empty the form', undo: 'Undo' },
+  // What is still needed, as a count and a chip each (Rahul, 21-11-2026, point 2: never a sentence listing them).
+  todo: {
+    left: (n: number) => (n === 1 ? 'box to fill' : 'boxes to fill'), strip: (n: number) => `${n} to fill`, label: 'Still to fill',
+    later: 'Year by year shows once every box is filled.',
+    front: ['Who borrows', 'Profit', 'Growth', 'Loan', 'Rate', 'Years'],
+    past: { pbt: 'Profit before tax', tax: 'Tax', depreciation: 'Depreciation', financeCost: 'Finance cost', interestTL: 'Term-loan interest', principalTL: 'Principal repaid', nonCash: 'Non-cash charges', leaseRentals: 'Lease rentals' } as Record<string, string>,
+    short: (t: string) => t.replace(/^(This year’s )?[Pp]rofit before interest, depreciation and tax/, 'Profit').replace(/ (for|in) (\d{4}-\d{2})$/, ' · $2')
+      .replace(/\s*\([^)]*\)/g, '').replace(/[.:]$/, ''),
+  },
   needs: (what: string) => `Your own figure for ${what} (the example’s stands in)`,
 } as const;
