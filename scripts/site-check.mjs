@@ -248,7 +248,10 @@ const asked = (page, scope = 'main') => page.locator(scope).first().evaluate((ro
 });
 async function ceiling(page, v, max, what, scope) {
   const n = await asked(page, scope);
-  if (n > max) v(`${what} asks ${n} fields, over Rahul's ${max} (CLAUDE.md rule 17)`);
+  if (n <= max) return;
+  const which = await page.locator(scope ?? 'main').first().evaluate((root) => [...root.querySelectorAll('input:not([type="hidden"]), select, textarea')]
+    .filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read')).map((e) => e.id || e.getAttribute('data-testid') || e.getAttribute('aria-label') || e.type).join(', '));
+  v(`${what} asks ${n} fields, over Rahul's ${max} (CLAUDE.md rule 17): ${which}`);
 }
 /** The same for what a field holds. */
 async function expectValue(page, v, sel, want, step) {
@@ -445,7 +448,8 @@ if (touched('/dscr/')) {
   if (needs.join('|') !== 'A target DSCR for the average, the lowest year, or both') v(`case A without a target: still needed ${JSON.stringify(needs)}`);
   await expectFigures(page, v, 'dscr-average', '1.45', 'case A');
   await expectFigures(page, v, 'dscr-lowest', '1.16', 'case A');
-  await expectFigures(page, v, 'dscr-lowest-year', '2027-28', 'case A');
+  // A year is named only when it falls below the benchmark (PAPER1e, point 3); with none set, none is named.
+  if (await page.getByTestId('dscr-lowest-year').count()) v('case A without a target: a year is named though no benchmark is set');
   // The DSCR statement, as a CA lays it out: profit before tax and tax, cash available (A), debt service (B), DSCR.
   for (const [fy, dscr, cash, service] of [['2026-27', '1.20', '4,10,250', '3,41,000'], ['2027-28', '1.16', '5,83,000', '5,02,000'],
     ['2028-29', '1.33', '6,03,500', '4,54,000'], ['2029-30', '2.82', '5,89,750', '2,09,000']]) {
@@ -476,7 +480,8 @@ if (touched('/dscr/')) {
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'short') v('case A with the examples: the reading does not say it falls short');
   // Room to move sits with the ways that work, said once: the most it carries and the year that sets it, a tap away;
   // the shortest repayment only where no way that works already offers a longer term.
-  await expectFigures(page, v, 'dscr-largest', '2027-28', 'case A with the examples');
+  // What sets the largest loan, never the year at it (PAPER1e, point 3: "don't name the tightest year").
+  await expectText(page, v, 'dscr-largest', /set by the lowest year:?$/, 'case A with the examples');
   await expectFigures(page, v, 'use-amount', '11,11,295', 'case A with the examples');
   if (await page.getByTestId('option-longer').count()) { if (await page.getByTestId('dscr-fewest').count()) v('case A: the shortest repayment is said twice, in the ways that work and under them'); }
   else await expectFigures(page, v, 'dscr-fewest', '14 2029-30', 'case A with the examples');
@@ -506,7 +511,7 @@ if (touched('/dscr/')) {
   }));
   if (filled !== '11,11,295') v(`"Use ₹11,11,295" shows "${filled}" in the loan amount until the next paint`);
   await expectFigures(page, v, 'amount-read', '11,11,295', 'after taking the largest loan');
-  await expectFigures(page, v, 'tiles', '1.56 1.50 1.25 2027-28 1.25 …', 'after taking the largest loan');
+  await expectFigures(page, v, 'tiles', '1.56 1.50 1.25 1.25 …', 'after taking the largest loan');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('after taking the largest loan: the reading does not say it carries the loan');
   if (await page.getByTestId('use-amount').count()) v('the largest loan is still offered after it was taken');
 
@@ -515,7 +520,8 @@ if (touched('/dscr/')) {
   await page.waitForSelector('#fld-pbdit-2028-29[aria-invalid="true"]', { timeout: 3000 }).catch(() => v('"lots" in a figure is not flagged'));
   await expectFigures(page, v, 'dscr-status', '1', 'a figure not understood');
   const missing = await page.getByTestId('dscr-needs').locator('li').allTextContents();
-  if (missing.join('|') !== 'Profit before interest, depreciation and tax for 2028-29') v(`a figure not understood: still needed ${JSON.stringify(missing)}`);
+  // Each as a short chip, the full words in its title (PAPER1e, point 6).
+  if (missing.join('|') !== 'Profit · 2028-29') v(`a figure not understood: still needed ${JSON.stringify(missing)}`);
   // No figure shows until every figure is understood (UX8, D-UX-106); in its place, how many boxes are left, each one
   // a chip to its box (Rahul, 21-11-2026, point 2: "find a more intuitive way to communicate it"; D-UX-378).
   const avgNow = page.getByTestId('dscr-average');
