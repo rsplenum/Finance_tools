@@ -10,10 +10,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { goTo, Tick, useHomeCase } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
-import { Bars } from '../worked/Bars';
 import { useWorkedKept, over } from '../worked/kept';
-import { LevelBand, Levels } from '../worked/Levels';
-import { Fold, FactLine, MAIN, openFold, QUIET, Reading } from '../worked/parts';
+import { YearChart, type YearRow } from '../worked/YearChart';
+import { Fold, MAIN, openFold, QUIET, Reading } from '../worked/parts';
+import { Answer, CaseCard, Rupee } from './Case';
+import { Sheet } from '../worked/Sheet';
 import type { ComponentChildren } from 'preact';
 import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
@@ -29,7 +30,7 @@ import { amountOf } from './model';
 import { AskHelp } from './AskHelp';
 import { LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
-import { N } from './words';
+import { N, W } from './words';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 /** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
@@ -97,6 +98,9 @@ function questionOf(c: Case, id: FactId): AskQuestion {
 export function DscrWorked() {
   const [c, setC] = useState<Case>(() => exampleCase(thisMonth()));
   const [view, setView] = useState<View>({ at: 'intro' });
+  // Answers kept from a last visit never open the report by themselves (Rahul, 22-11-2026, point 1: "Opening DSCR
+  // immediately fills the form and takes you to output … confusing to a new user"): the start shows, with a card to pick up.
+  const [resume, setResume] = useState(false);
   const [mode, setMode] = useState<Mode>('simple');
   const home = useHomeCase<Case>((x) => { setC(x); setView({ at: 'report' }); }, () => ({ s: DSCR_HOME, mine: [] }));
   // The mode is kept with the answers, so a professional comes back to every field.
@@ -104,7 +108,7 @@ export function DscrWorked() {
   useWorkedKept<Kept>({
     tool: 'dscr', version: KEPT_VERSION, blank: () => exampleCase(thisMonth()), forward,
     isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(exampleState(thisMonth())),
-  }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setView(viewOf(x)); });
+  }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setResume(true); });
   const p = useMemo(() => previewOf(c.s), [c.s]);
   const [open, setOpen] = useState<FactId>();
   const r = readingOf(c, p);
@@ -132,7 +136,7 @@ export function DscrWorked() {
     setView({ at: 'ask', i, from, single });
   };
   // Simple walks the questions; Professional opens on the whole form (Rahul, 21-11-2026: the two had become the same).
-  const begin = (m: Mode) => { if (m === 'pro') { toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
+  const begin = (m: Mode) => { setResume(false); if (m === 'pro') { toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
   /** An answer written: the fact is the borrower's, and the next question, or the report. */
   const answerWith = (i: number, write: (x: Case) => Case) => {
     if (view.at !== 'ask') return;
@@ -165,7 +169,7 @@ export function DscrWorked() {
   };
   const use = (o: OptionCard) => { remember(c); setUsed({ title: o.title }); setC(applyOption(c, o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(exampleCase(thisMonth())); setView({ at: 'intro' }); };
-  const example = () => { setC(exampleCase(thisMonth())); setView({ at: 'report' }); };
+  const example = () => { setResume(false); setC(exampleCase(thisMonth())); setView({ at: 'report' }); };
   // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
   const [emptied, setEmptied] = useState<Case>();
   const empty = (): Case => ({ s: frontDoor(thisMonth()), mine: [...FACTS] });
@@ -222,6 +226,7 @@ export function DscrWorked() {
     return <section data-testid="intro" aria-labelledby="dscr-title" class="flex min-h-[70svh] flex-col justify-center pb-16 sm:min-h-0 sm:py-10">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
       <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{N.intro.lead(target.average.trim() || '1.50')}</p>
+      {resume && c.mine.length > 0 && <Resume c={c} p={p} r={r} onGo={() => { setResume(false); setView(viewOf(c)); }} onFresh={() => { setResume(false); startOver(); }} />}
       <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
         <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin('simple')}>
           <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(ORDER.length)}</span></button>
@@ -244,34 +249,44 @@ export function DscrWorked() {
   }));
   // A year is named only when it falls below the benchmark (the owner, 22-11-2026: "only the year which fails to cover").
   const lowFails = p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
-  const bars = barsOf(p).map((b) => ({
-    key: b.fy, label: b.fy, a: b.cash, b: b.service, aText: b.cashText, bText: b.serviceText, tight: b.tight && lowFails, note: b.part ? 'part year' : undefined,
-    spoken: `${b.fy}${b.tight && lowFails ? `, ${N.chart.tight}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh`,
-  }));
   // The year by year only once every fact is in (Rahul, 21-11-2026, point 1: "it is of course not correct until all
   // information is obtained from the user"): in Simple, never for a mix of the borrower's answers and the example's
   // unseen ones; in Professional, where every figure is in sight, on the form's last step.
   // Waiting means a figure cannot be worked out yet; a missing target alone leaves the figures right and the verdict open.
   const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil || !c.mine.length);
   const proLast = proAt.i >= proAt.n - 1;
-  const yearsShown = whole && levels.length > 0 && Number.isFinite(levelN), barsShown = whole && bars.length > 0;
+  // One picture of the years (point 5): each year's cash and dues on one scale with its DSCR at the row's end.
+  const markOfYear = new Map((p.marks ?? []).map((m) => [m.fy, m]));
+  const years: YearRow[] = barsOf(p).map((b) => {
+    const m = markOfYear.get(b.fy), below = !!m && m.counted && !m.meets;
+    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below, note: b.part ? N.years.part : undefined,
+      spoken: `${b.fy}${b.part ? `, ${N.years.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
+  });
+  const barsShown = whole && years.length > 0;
   // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
   const tap = (id: string) => setOpen((o) => (o === id ? undefined : id as FactId));
   const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
   const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
-  const askedText = money(amountOf(c.s.loan.amount) ?? 0);
-  const said = <Said text={r.text} tokens={[[askedText, 'amount'], [/^(Your business|The example \w+)/.exec(r.text)?.[1] ?? '\u0000', 'borrower']]} open={open} onTap={tap} />;
+  // The answer drawn (point 2): who, a few words, the one figure large and its bar; the sentence stays for a screen reader.
+  const told = r.hero ? <div data-testid="reading" data-answer data-state={r.state} data-pencil={pencil ? '' : undefined}>
+    <p data-testid="reading-text" role="status" class="sr-only">{r.text}</p>
+    <Answer hero={r.hero} open={open} onTap={tap} bar={!(p.one && p.one.limits.length > 1)} />
+  </div> : <Reading text={r.text} state={r.state} pencil={pencil} />;
   const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, ORDER.findIndex((id) => !c.mine.includes(id))), 'report') }
     : { kind: 'paper', label: N.report.paper, go: () => openFold('paper') };
 
+  // If things go worse: the bank's own tests, right after the years (point 8, 22-11-2026), never part of the verdict.
+  const lenderShown = (head: 'h2' | 'h3') => p.lender && <section aria-label={W.worse} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
+    <LenderLines v={p.lender} openMore={() => toPro('lender')} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined}
+      base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />
+  </section>;
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
   const answerShown = waiting ? <Needs c={c} p={p} go={toPro} /> : <>
-    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toPro} /> : <Reading text={said} state={r.state} pencil={pencil} />}
-    {editor && (open === 'amount' || open === 'borrower') && editor}
+    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toPro} /> : told}
     <Tiles p={p} c={c} />
     <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
-    {proLast && yearsShown && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div>}
-    {proLast && barsShown && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
+    {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={years} /></div></div>}
+    {proLast && !waiting && !p.blocked && lenderShown('h3')}
   </>;
   // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
   const room = <Room p={p} longer={options.some((o) => o.id === 'longer')}
@@ -285,8 +300,7 @@ export function DscrWorked() {
     {(r.state === 'short' || r.state === 'cannot') && room}
     {used && <p role="status" data-testid="used" class="mb-4 flex flex-wrap items-center gap-x-2 text-base text-ink">{N.options.used(used.title)}
       <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{N.options.undo}</button></p>}
-    {facts && <FactLine facts={factsOf(c)} open={open} onTap={tap} label="Your answers, each one tappable" />}
-    {facts && editor && open !== 'amount' && open !== 'borrower' && editor}
+    {facts && <CaseCard c={c} open={open} onTap={tap} />}
     <div class="mt-5"><button type="button" data-testid="next" data-next={next.kind} class={MAIN} onClick={next.go}>{next.label}</button></div>
     {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
   </>;
@@ -336,26 +350,22 @@ export function DscrWorked() {
         <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
           <div>
             {waiting ? <Needs c={c} p={p} go={toPro} /> : <>
-              <Reading text={said} state={r.state} pencil={pencil} />
-              {editor && (open === 'amount' || open === 'borrower') && editor}
+              {told}
               <Figures p={p} c={c} />
               <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
             </>}
           </div>
           <section id="front-door" aria-label="Your answers" class="mt-10 flex flex-col lg:mt-1">{nextStep(true)}</section>
         </div>
-        {(yearsShown || barsShown) && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
+        {barsShown && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
           <h2 id="years-title" data-settle data-whole class="text-section text-ink">{N.years.band}</h2>
-          <div class="mt-8 grid gap-12 sm:mt-10 lg:grid-cols-2 lg:gap-16">
-            {yearsShown && <div><h3 class="text-xl text-ink">{N.years.title}</h3>
-              <div class="mt-3"><LevelBand level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div></div>}
-            {barsShown && <div data-settle data-whole style={{ '--i': 2 }}><h3 class="text-xl text-ink">{N.chart.band}</h3>
-              <div class="mt-3"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div></div>}
-          </div>
+          <div class="mt-8 max-w-3xl sm:mt-10"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={years} /></div>
         </section>}
+        {whole && lenderShown('h2')}
         <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} />
       </div>}
 
+    {editor}
     <div key="folds" class="mt-12">
       <Fold id="working" title={N.folds.working}><Working s={c.s} p={p} toPro={toPro} /></Fold>
       <Fold id="paper" title={N.folds.paper} class="border-b">
@@ -495,7 +505,6 @@ function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-    {p.lender && <LenderLines v={p.lender} openMore={() => toPro('lender')} />}
     <PastTable p={p} />
     {p.schedule && <Schedule sch={p.schedule} />}
   </div>;
@@ -585,20 +594,24 @@ function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) 
   </section>;
 }
 
-/** The answer's sentence with its figures as buttons (point 10): each opens its question in place. */
-function Said({ text, tokens, open, onTap }: { text: string; tokens: [string, FactId][]; open?: FactId; onTap: (id: FactId) => void }) {
-  let parts: ComponentChildren[] = [text];
-  for (const [w, id] of tokens) {
-    if (!w || w === '\u0000') continue;
-    parts = parts.flatMap((x) => {
-      if (typeof x !== 'string' || !x.includes(w)) return [x];
-      const at = x.indexOf(w);
-      return [x.slice(0, at), <button key={id} type="button" data-said={id} aria-expanded={open === id}
-        class={`-my-1 cursor-pointer rounded-md px-1 py-1 underline decoration-2 underline-offset-[0.18em] hover:bg-ink/6 ${open === id ? 'bg-ink/10' : ''}`}
-        onClick={() => onTap(id)}>{w}</button>, x.slice(at + w.length)];
-    });
-  }
-  return <>{parts}</>;
+/** Answers kept from a last visit (point 1): the start shows them as one card to pick up, never as the report. */
+function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {
+  const done = WALK.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
+  const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;
+  return <div data-testid="resume" class="mt-8 max-w-[44rem] rounded-card border border-line bg-surface px-5 py-4">
+    <p class="caps text-ink-muted">{N.resume.title}</p>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div class="min-w-0">
+        <p class="text-base text-ink">{[who, asked && c.mine.includes('amount') ? N.resume.loan(money(asked)) : undefined].filter(Boolean).join(' · ') || N.resume.some}</p>
+        {done && r.hero ? <p class="mt-1 text-base text-ink-muted">{r.hero.lead.replace(/^can carry/, N.resume.carries)} <span class="figure text-xl text-ink"><Rupee text={r.hero.figure} /></span>{p.average ? ` · DSCR ${p.average}` : ''}</p>
+          : <p class="mt-1 text-base text-ink-muted">{N.resume.count(c.mine.filter((id) => WALK.includes(id)).length, WALK.length)}</p>}
+      </div>
+      <div class="flex items-center gap-1">
+        <button type="button" data-testid="resume-go" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas hover:bg-ink/85" onClick={onGo}>{done ? N.resume.see : N.resume.go}</button>
+        <button type="button" data-testid="resume-fresh" class={QUIET} onClick={onFresh}>{N.resume.fresh}</button>
+      </div>
+    </div>
+  </div>;
 }
 
 /** One question, opened in place under the sentence that shows its answer (point 10, and D-UX-347: no jump to another screen). */
@@ -606,7 +619,7 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
   const q = questionOf(c, id), [t, setT] = useState(q.value || (q.choices ? '' : factText(c.s, id)));
   const [bad, setBad] = useState<string>();
   const box = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
-  useEffect(() => { (box.current ?? top.current?.querySelector<HTMLElement>('button,input'))?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
+  useEffect(() => { (box.current ?? top.current?.querySelector<HTMLElement>('[aria-pressed],input,button'))?.focus({ preventScroll: true }); }, []);
   const mark = (x: Case) => withMine(x.mine, [id]);
   const save = (v: string) => {
     const problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
@@ -623,12 +636,7 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
         : id === 'sizing' ? <SizeAsk s={c.s} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeSizing(x.s, a), mine: mark(x) }))} />
           : undefined;
   const reads = !q.choices && !body ? readBack(c, id, t) : undefined;
-  return <div ref={top} data-testid="in-place" data-fact={id} class="mt-3 mb-4 scroll-mt-24 rounded-card border border-line bg-surface p-4">
-    <div class="flex items-start justify-between gap-3">
-      <p class="text-base font-semibold text-ink">{q.question}</p>
-      <button type="button" data-testid="in-place-close" aria-label="Close" class="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-ink/6" onClick={onClose}>
-        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
-    </div>
+  return <Sheet title={q.question} onClose={onClose} testid="in-place" fact={id}><div ref={top}>
     {body ? <div class="mt-2">{body}</div>
       : q.choices ? <div role="group" aria-label={q.question} class="mt-3 flex flex-wrap gap-2">
         {q.choices.map((ch) => <button key={ch.value} type="button" aria-pressed={q.value === ch.value}
@@ -639,13 +647,13 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
           <div class="flex items-center gap-2">
             {q.unit === '₹' && <span class="text-lg text-ink-muted">₹</span>}
             <input ref={box} id={`fact-${id}`} inputMode="decimal" aria-label={q.question} aria-invalid={!!bad} value={t}
-              class="min-h-11 w-full max-w-[14rem] rounded-md border border-edge bg-canvas px-3 text-lg text-ink tabular-nums"
+              class="figure min-h-14 w-full min-w-0 flex-1 rounded-xl border border-edge bg-surface px-4 text-2xl text-ink"
               onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} />
             {q.unit && q.unit !== '₹' && <span class="text-base text-ink-muted">{q.unit}</span>}
-            <button type="submit" data-testid="in-place-done" class="ml-auto inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas">{done}</button>
+            <button type="submit" data-testid="in-place-done" class="inline-flex min-h-14 shrink-0 items-center rounded-full bg-ink px-6 font-semibold text-canvas">{done}</button>
           </div>
           {(bad || reads) && <p role={bad ? 'alert' : undefined} class={`mt-2 text-base ${bad ? 'text-bad' : 'text-ink-muted'}`}>{bad ?? reads}</p>}
           {q.hint && <p class="mt-2 text-sm text-ink-muted">{q.hint}</p>}
         </form>}
-  </div>;
+  </div></Sheet>;
 }

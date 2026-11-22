@@ -59,8 +59,11 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     const avg = ((1 - TAX) * sum((_, y) => profitIn(y))) / (1.5 * sum((x) => x.s) - TAX * sum((x) => x.i));
     const most = Math.min(...each, avg);
     expect(Math.abs(p.largest!.amount! - most)).toBeLessThan(50);
-    expect(readingOf(c, p)).toEqual({
-      state: 'carries', text: 'The example firm can carry up to about ₹14.39 lakh, more than the ₹12 lakh asked.',
+    const r = readingOf(c, p);
+    // The answer drawn (Rahul's fifth review, point 2): the one figure large, the amount asked beside it.
+    expect(r.hero).toMatchObject({ figure: '₹14.39 lakh' });
+    expect({ ...r, hero: undefined }).toEqual({
+      hero: undefined, state: 'carries', text: 'The example firm can carry up to about ₹14.39 lakh, more than the ₹12 lakh asked.',
       banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });

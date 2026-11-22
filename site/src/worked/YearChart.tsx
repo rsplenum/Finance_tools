@@ -1,0 +1,51 @@
+/**
+ * The years in one picture (Rahul's fifth review, 22-11-2026, point 5: "integrate cash available and repayments due in
+ * to year by year dscr bar chart and do away with the separate bar chart"). One row a year, on one rupee scale:
+ * - the cash for the loan as a long light bar from 0;
+ * - what is due that year drawn solid inside it from 0, so the bar shows how many times the dues fit in the cash, which
+ *   is the DSCR, set large at the row's end;
+ * - a marigold mark where the cash must reach for the benchmark (benchmark × due): cash past the mark clears it.
+ * A year short of the mark: its cash bar in the warning colour, a ↓ by its figure, and the count said once above (never
+ * colour alone). With motion allowed the cash grows in turn, the dues follow and the marks come in last (global.css, Grow).
+ * Drawn from the engine's amounts and figures as handed in; nothing worked out here but each mark's place on the scale.
+ */
+export interface YearRow {
+  key: string; label: string; cash: number; due: number; cashText: string; dueText: string;
+  ratio?: string; below?: boolean; note?: string; spoken: string;
+}
+
+export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; rows: YearRow[] }) {
+  const lv = p.level !== undefined && Number.isFinite(p.level) ? p.level : undefined;
+  const top = Math.max(1, ...p.rows.map((r) => Math.max(r.cash, lv !== undefined ? lv * r.due : 0))) * 1.02;
+  const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
+  const swatch = 'inline-block h-2.5 w-5 shrink-0 rounded-sm';
+  return <figure data-testid="years-chart" data-settle data-grow class="m-0">
+    <figcaption class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-base text-ink-muted">
+      <span class="inline-flex items-center gap-2"><span aria-hidden="true" class={`${swatch} bg-ink/30`} />{p.names.cash}</span>
+      <span class="inline-flex items-center gap-2"><span aria-hidden="true" class={`${swatch} bg-ink`} />{p.names.due}</span>
+      {lv !== undefined && p.levelText && <span class="inline-flex items-center gap-2"><span aria-hidden="true" class="h-4 w-[3px] shrink-0 rounded-full bg-marigold" />{p.names.mark(p.levelText)}</span>}
+      <span class="w-full text-sm">{p.names.unit}</span>
+      {p.belowLine && <span data-testid="levels-below" class="w-full font-medium text-bad"><span aria-hidden="true">↓ </span>{p.belowLine}</span>}
+    </figcaption>
+    <ul class="mt-5 divide-y divide-line/60">
+      {p.rows.map((r, i) => <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
+        <div aria-hidden="true" class="min-w-0">
+          <div class="flex items-baseline justify-between gap-2 text-base leading-tight">
+            <span class="text-ink tabular-nums">{r.label}{r.note && <span class="ml-2 text-sm text-ink-muted">{r.note}</span>}</span>
+            <span class="text-sm text-ink-muted tabular-nums">{r.cashText}<span class="mx-1 opacity-60">/</span><span class="text-ink">{r.dueText}</span></span>
+          </div>
+          <div class="relative mt-2 h-3.5">
+            <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${r.below ? 'bg-bad/45' : 'bg-ink/30'}`} style={{ width: at(r.cash) }} />
+            <span data-bar class={`absolute inset-y-0 left-0 min-w-[3px] rounded-full ${r.below ? 'bg-bad' : 'bg-ink'}`} style={{ width: at(r.due), '--i': i + 3 }} />
+            {lv !== undefined && r.due > 0 && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: at(lv * r.due), '--i': i + 6 }} />}
+          </div>
+        </div>
+        <span aria-hidden="true" class="min-w-[3.5rem] text-right leading-none whitespace-nowrap">
+          {r.below && <span class="mr-1 text-base font-semibold text-bad">↓</span>}
+          <span class={`figure text-[1.75rem] ${r.below ? 'text-bad' : 'text-ink'}`}>{r.ratio ?? '–'}</span>
+        </span>
+      </li>)}
+    </ul>
+  </figure>;
+}

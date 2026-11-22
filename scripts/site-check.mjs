@@ -466,7 +466,8 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'service-total', '15,06,000', 'case A, total debt service');
   await expectFigures(page, v, 'dscr-total', '1.45', 'case A, the Total column\'s DSCR');
   // The repayment schedule: the year's totals, and each month once the year is opened.
-  const year1 = await page.getByTestId('schedule-2026-27').locator('summary span.text-right').allTextContents();
+  const sch1 = page.getByTestId('schedule-2026-27').locator('summary');
+  const year1 = await Promise.all(['interest', 'principal', 'closing'].map((k) => sch1.locator(`[data-sch="${k}"]`).textContent()));
   if (year1.join('|') !== '1,41,000|2,00,000|10,00,000') v(`schedule 2026-27 shows ${JSON.stringify(year1)}, want interest 1,41,000, principal 2,00,000, balance 10,00,000`);
   await page.getByTestId('schedule-2026-27').locator('summary').click();
   const dec = await page.getByTestId('month-2026-12').locator('td').allTextContents();
@@ -698,7 +699,7 @@ if (touched('/dscr/')) {
   // answer against each, each year's DSCR with the years below the benchmark named and the average at the foot, and how
   // much debt it can service. Page 2, chapter 1: the whole working and the signature (P1g).
   const first = pages[0].split('\n'), second = (pages[1] ?? '').split('\n');
-  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', 'DSCR by year DSCR, times', '0.84',
+  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', 'Year by year: cash for the loan, what is due, and the DSCR', '0.84',
     'below the benchmark', 'Average DSCR', 'How much debt it can service Largest loan, ₹', 'Status Complete'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);
   if (!first.some((l) => l.startsWith('1.16 '))) v("the PDF's first page does not give the average DSCR, 1.16, with its level");
@@ -846,7 +847,7 @@ if (touched('/dscr/')) {
   // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts.
   await expectFigures(page, v, 'reading', '14.39lakh 12lakh …', 'the example');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'ask') v('the example: the next step is not "Answer the 8 questions"');
-  if (!(await page.getByTestId('levels').isVisible())) v('the example: no DSCR by year');
+  if (!(await page.getByTestId('years-chart').isVisible())) v('the example: no DSCR by year');
   await openFold(page, 'paper');
   for (const id of ['download-pdf', 'download-xlsx', 'download-docx', 'print']) if (await page.getByTestId(id).count() !== 1) v(`the paper: no ${id}`);
   const save = saver(page, v);
@@ -1022,14 +1023,19 @@ if (touched('/dscr/')) {
   if (kept?.v !== 2 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
   if (held.l.some((k) => !['app-theme', 'worked:dscr'].includes(k)) || held.s.length) v(`the device holds ${[...held.l, ...held.s].join(', ')}`);
   if ((held.dscr ?? '').length > 20000 || /data:|blob:|%PDF/.test(held.dscr ?? '')) v('the kept answers hold more than what was typed');
+  // Kept answers wait on the start until asked for (Rahul's fifth review, point 1: no form filling itself on opening).
+  const resume = async (where) => { if (!(await page.getByTestId('resume').isVisible().catch(() => false))) v(`${where}: the kept answers are not offered on the start`); await page.getByTestId('resume-go').click().catch(() => {}); };
   await page.reload({ waitUntil: 'networkidle' });
+  await resume('a reload mid-way');
   if ((await page.getByTestId('ask').getAttribute('data-step').catch(() => null)) !== 'growth') v('a reload does not come back to the next question');
   await answerAll(page, CASE_S);
   const reading = await page.getByTestId('reading').textContent();
   await page.reload({ waitUntil: 'networkidle' });
+  await resume('a reload');
   await expectText(page, v, 'reading', (reading ?? '').replace(/\s+/g, ' ').trim(), 'a reload');
   await page.goto(`${BASE}/dscr/?case=home`, { waitUntil: 'networkidle' });
   await page.goto(`${BASE}/dscr/`, { waitUntil: 'networkidle' });
+  await resume('a visit with home\'s case');
   await expectText(page, v, 'reading', (reading ?? '').replace(/\s+/g, ' ').trim(), 'a visit with home\'s case');
   // An odd kept shape is dropped and the start shown.
   await page.evaluate(() => localStorage.setItem('worked:dscr', '{"v":99,"c":{"s":7}}'));

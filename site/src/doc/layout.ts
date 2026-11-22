@@ -232,6 +232,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     case 'chart':
       if (b.chart.kind === 'level') levelChart(L, b.chart);
+      else if (b.chart.kind === 'cover') coverChart(L, b.chart);
       else chart(L, b.chart);
       return;
     case 'signature':
@@ -246,7 +247,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
 
 // ---- A chart: two bars a year, like the page's (Bars.tsx) ----
 
-const BAR_A = '0.1 g', BAR_B = '0.62 0.65 0.7 rg', WARN_TINT = '1 0.96 0.86 rg', WARN = '0.6 0.36 0 rg';
+const BAR_A = '0.1 g', BAR_B = '0.62 0.65 0.7 rg', COVER_CASH = '0.8 0.82 0.86 rg', WARN_CASH = '0.96 0.8 0.55 rg', WARN_TINT = '1 0.96 0.86 rg', WARN = '0.6 0.36 0 rg';
 
 /** Each year's two amounts as bars from a common start, the figure at each bar's end, the tightest year shaded and named. */
 function chart(L: Layout, c: Chart) {
@@ -324,6 +325,57 @@ function levelChart(L: Layout, c: Chart) {
     if (scale.broken(r.values[0])) L.ops.push(`q 1 g ${num(end - 12)} ${num(base - 1)} m ${num(end - 8.5)} ${num(base - 1)} l ${num(end - 5.5)} ${num(base + bar + 1)} l ${num(end - 9)} ${num(base + bar + 1)} l f Q`);
     L.right(x0 + span + 10 + fig, base + 1.5, r.texts[0], 'B', 9.5);
     if (!shared) L.text(x0 + span + 10 + fig + 12, base + 1.5, r.texts[1], 'R', 7.5, MUTED);
+    L.y -= row;
+  });
+  L.y -= 6;
+}
+
+/**
+ * The years in one picture, as the page draws them (YearChart.tsx; Rahul, 22-11-2026, point 5): a year's cash as a light
+ * bar from nought, what is due drawn dark inside it, so the bar shows how many times the dues fit in the cash; the DSCR in
+ * its own column at the right; a marigold mark where the cash must reach for the benchmark. A year below it is shaded and
+ * named. Its amounts, cash / due, sit just past the cash bar's end.
+ */
+function coverChart(L: Layout, c: Chart) {
+  const many = c.rows.length > 8, label = Math.min(150, Math.max(64, ...c.rows.map((r) => Math.max(textWidth(r.label, 'B', 8.5), many ? 0 : textWidth(noteOf(c, r), 'B', 7))))) + 10;
+  const amounts = Math.max(...c.rows.map((r) => textWidth(`${r.texts[0]} / ${r.texts[1]}`, 'R', 7.5))) + 8, fig = 40;
+  const span = WIDTH - label - amounts - fig, x0 = LEFT + label, lv = c.level !== undefined && Number.isFinite(c.level) ? c.level : undefined;
+  const top = Math.max(1, ...c.rows.map((r) => Math.max(r.values[0], lv !== undefined ? lv * r.values[1] : 0)));
+  const at = (v: number) => x0 + (Math.max(0, v) / top) * span;
+  const bar = many ? 7 : 9, row = many ? 15.5 : c.rows.some((r) => r.note || r.tight) ? 24 : 19;
+  L.y -= 10;
+  L.room(19 + 14 + Math.min(c.rows.length, 6) * row);
+  L.text(LEFT, L.y - 11, c.title, 'B', 11);
+  L.right(LEFT + WIDTH, L.y - 11, c.unit, 'R', 8, MUTED);
+  L.y -= 19;
+  // The key: the cash, the due, and the marigold mark.
+  let x = LEFT;
+  c.names.forEach((name, i) => {
+    L.ops.push(`${i ? BAR_A : COVER_CASH} ${num(x)} ${num(L.y - 7.5)} 12 5.5 re f`);
+    L.text(x + 16, L.y - 8, name, 'R', 8, MUTED);
+    x += 16 + textWidth(name, 'R', 8) + 16;
+  });
+  if (lv !== undefined && c.levelName) {
+    L.ops.push(`q ${MARIGOLD} 1.6 w ${num(x + 1)} ${num(L.y - 2)} m ${num(x + 1)} ${num(L.y - 10)} l S Q`);
+    L.text(x + 7, L.y - 8, c.levelName, 'R', 8, MUTED);
+  }
+  L.y -= 15;
+  c.rows.forEach((r) => {
+    L.room(row);
+    const t = L.y, note = noteOf(c, r), base = t - (many ? 2.5 : 3) - bar, end = at(r.values[0]);
+    if (r.tight) L.shade(LEFT - 4, t + 1, WIDTH + 8, row - 1, WARN_TINT);
+    L.text(LEFT, many ? base + 0.5 : t - 9.5, r.label, r.tight ? 'B' : 'R', 8.5);
+    if (note && many) L.text(LEFT + textWidth(r.label, 'B', 8.5) + 6, base + 0.5, note, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
+    else if (note) L.text(LEFT, t - 19, wrap(note, 'B', 7, label - 8)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
+    L.ops.push(`${r.tight ? WARN_CASH : COVER_CASH} ${num(x0)} ${num(base)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
+    L.ops.push(`${r.tight ? WARN : BAR_A} ${num(x0)} ${num(base)} ${num(Math.max(1.5, at(r.values[1]) - x0))} ${num(bar)} re f`);
+    if (lv !== undefined && r.values[1] > 0) {
+      const mx = at(lv * r.values[1]);
+      L.ops.push(`q 1 G 2.6 w ${num(mx)} ${num(base + bar + 2.5)} m ${num(mx)} ${num(base - 2.5)} l S Q`);
+      L.ops.push(`q ${MARIGOLD} 1.6 w ${num(mx)} ${num(base + bar + 2.5)} m ${num(mx)} ${num(base - 2.5)} l S Q`);
+    }
+    L.text(Math.max(end, lv !== undefined ? at(lv * r.values[1]) : end) + 5, base + 1, `${r.texts[0]} / ${r.texts[1]}`, 'R', 7.5, MUTED);
+    if (r.ratio) L.right(LEFT + WIDTH, base + 1, r.ratio, 'B', 10, r.tight ? WARN : INK);
     L.y -= row;
   });
   L.y -= 6;

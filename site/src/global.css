@@ -87,7 +87,21 @@
   src: url('/fonts/anek-latin.woff2') format('woff2');
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2010-2014, U+2018-201D, U+2022, U+2026, U+2032, U+20B9, U+2191, U+2193, U+2212;
 }
+/* The figures' face (Rahul's fifth review, 22-11-2026, point 3: "more sophisticated and polished"): Production Type's
+   Newsreader (OFL, fonts/OFL-Newsreader.txt; npm @fontsource-variable/newsreader 5.3.0), its optical size and weight axes
+   kept, so a DSCR set large draws in the display cut and a figure in a table in the text cut. Cut to Latin and the
+   figures' marks. Its rupee sign is IBM Plex's, as for the text. */
+@font-face {
+  font-family: 'Newsreader'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/fonts/newsreader-latin.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00B7, U+00D7, U+2013-2014, U+2018-201D, U+2022, U+2026, U+2212;
+}
+@font-face {
+  font-family: 'Newsreader'; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('/fonts/rupee-regular.woff2') format('woff2'); unicode-range: U+20B9;
+}
 @theme {
+  --font-figure: 'Newsreader', 'Figtree', ui-serif, Georgia, serif;
   --font-display: 'Figtree', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Anek', 'Figtree', ui-sans-serif, system-ui, sans-serif;
   /* Home's terminal intros (HOME1b, D-UX-115): the system's own mono, no font file. */
@@ -276,7 +290,7 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 @media (min-width: 64rem) { html:has(body[data-look='new']) { scroll-padding-top: 5.5rem; } }
 
 /* A statement's marks (AG2, home's story only): figures wide and tabular, short labels in condensed caps, the rules. */
-@utility figure { font-family: var(--font-heading); font-weight: 500; font-stretch: 125%; font-variant-numeric: tabular-nums lining-nums; }
+@utility figure { font-family: var(--font-figure); font-weight: 400; font-optical-sizing: auto; letter-spacing: -0.01em; font-variant-numeric: tabular-nums lining-nums; }
 @utility caps { font-family: var(--font-heading); font-weight: 500; font-stretch: 87.5%; font-size: 1rem; line-height: 1.375rem; letter-spacing: 0.06em; text-transform: uppercase; }
 @utility rule-single { border-bottom: 1px solid currentColor; }
 @utility rule-double { border-bottom: 3px double currentColor; }
@@ -310,6 +324,8 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 .js [data-settle][data-grow] { opacity: 1; transform: none; }
 .js [data-grow] [data-bar] { transform: scaleX(0); transform-origin: left; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 90ms), width 0.3s ease-out; }
 .js [data-grow].settled [data-bar] { transform: none; }
+.js [data-grow] [data-mark] { opacity: 0; scale: 1 0; transition: opacity 0.3s ease-out calc(var(--i, 0) * 90ms + 0.3s), scale 0.4s cubic-bezier(0.3, 1.45, 0.55, 1) calc(var(--i, 0) * 90ms + 0.3s); }
+.js [data-grow].settled [data-mark] { opacity: 1; scale: 1; }
 [data-header] { transition: transform 0.25s ease-out; }
 [data-header][data-away]:not(:focus-within) { transform: translateY(-100%); }
 /* The CMA's strip of years (UX9b) follows the top bar up when it hides, so no row scrolls above it; a box tabbed to, either
@@ -733,3 +749,40 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .way-badge[data-kind="now"] { background: var(--color-ink); color: var(--color-canvas); }
 .way-badge[data-kind="good"] { background: var(--color-good-tint); color: var(--color-good); }
 .way-using { display: flex; align-items: center; gap: 0.375rem; margin-top: auto; padding-top: 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--color-ink); }
+
+/* The sheet (site/src/worked/Sheet.tsx; Rahul, 22-11-2026, point 4): one question at a time, rising from the foot of a
+   phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. */
+.sheet {
+  position: fixed; inset: auto 0 var(--kb, 0px) 0; margin: 0 auto; padding: 0; border: 0; width: 100%; max-width: 34rem;
+  max-height: calc(var(--room, 100dvh) - 0.75rem); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 1.5rem 1.5rem 0 0; background: var(--canvas); color: var(--ink);
+  box-shadow: 0 -1px 0 var(--line), 0 -18px 48px -12px oklch(0.16 0.05 270 / 0.35);
+  transition: inset 0.18s ease-out;
+}
+.sheet::backdrop { background: oklch(0.16 0.05 270 / 0.42); }
+.sheet-grip { display: flex; justify-content: center; padding: 0.625rem 0 0.75rem; touch-action: none; cursor: grab; }
+.sheet-grip span { width: 2.5rem; height: 0.3125rem; border-radius: 9999px; background: var(--line); }
+@media (min-width: 40rem) {
+  .sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.5rem; box-shadow: var(--shadow-paper); }
+  .sheet-grip { visibility: hidden; padding-bottom: 0.25rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: sheet-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  .sheet[open]::backdrop { animation: sheet-dim 0.3s ease-out; }
+  @media (min-width: 40rem) { .sheet[open] { animation-name: sheet-pop; } }
+}
+@keyframes sheet-rise { from { transform: translateY(100%); } }
+@keyframes sheet-pop { from { transform: scale(0.96); opacity: 0; } }
+@keyframes sheet-dim { from { opacity: 0; } }
+
+/* Year card (Rahul's fifth review, point 6): as the wheel turns, each bar on the card grows or shrinks from its width in
+   the year left behind, and each figure rolls into its slot from the side the swipe came from, in turn. Transforms only,
+   never a fade, so a figure is never half-faded (docs/GOTCHAS.md, UX3); none under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-card]:not([hidden]) [data-roll] { display: inline-block; animation: roll-on 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
+  [data-card][data-dir='back']:not([hidden]) [data-roll] { animation-name: roll-back; }
+  [data-card]:not([hidden]) [data-morph] { animation: morph 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
+}
+@keyframes roll-on { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes roll-back { from { transform: translateY(-105%); } to { transform: none; } }
+@keyframes morph { from { width: var(--w0); left: var(--l0, 0); } to { width: var(--w); left: var(--l, 0); } }

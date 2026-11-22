@@ -786,7 +786,8 @@ function Working({ s, p, openMore, fold }: { s: State; p: Preview; openMore: () 
   }));
   const sure = p.verdict && !p.blocked && !p.needs.length ? sureLine(dscrMarks(s)) : '';
   return <section id="working" aria-label="How it is worked out" class={fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
-    {p.lender && <LenderLines v={p.lender} openMore={openMore} />}
+    {p.lender && <LenderLines v={p.lender} openMore={openMore} level={Number.isFinite(Number(s.target.minimum)) && s.target.minimum ? { n: Number(s.target.minimum), text: s.target.minimum } : undefined}
+      base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />}
     <PastTable p={p} />
     {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
     {p.beforeStart && <p data-testid="dscr-before-start" class={`mt-2 ${HINT}`}>{p.beforeStart}</p>}
@@ -819,25 +820,45 @@ export function WorkingNotes({ s, p }: { s: State; p: Preview }) {
   </div>;
 }
 
-/** DSCR as lenders test it, beside the borrower's (D-UX-47): never part of the verdict. */
-export function LenderLines({ v, openMore }: { v: LenderView; openMore: () => void }) {
-  // Each test a tile (PIC1): its name, its two figures large, and a mark for the target; the words read as one line.
-  const tile = (l: LenderLine, id: string) => <li key={id} data-testid={`lender-${id}`} class="rounded-control bg-surface p-3">
-    <p class="text-sm text-ink-muted">{l.label}</p>
-    <p class="mt-1 text-sm text-ink-muted"><span class="sr-only">: </span>average <b class={`text-lg tabular-nums ${l.below ? 'text-bad' : 'text-ink'}`}>{l.average}</b>,
-      lowest <b class={`text-lg tabular-nums ${l.below ? 'text-bad' : 'text-ink'}`}>{l.lowest}</b> in {l.lowestYear}</p>
-    {l.below && <p class="mt-1 text-sm text-bad"><span class="sr-only">: </span>The cash does not cover the debt service</p>}
-    {l.meets !== undefined && <p class={`mt-1 flex items-center gap-1.5 text-sm ${l.meets ? 'text-good' : 'text-bad'}`}><span class="sr-only">; </span><Mark ok={l.meets} small />
-      {verdictWords('benchmark', 1, l.meets ? 0 : 1)}</p>}
-  </li>;
-  const c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
-  return <div data-testid="dscr-lender" class="mt-8 text-ink">
-    <h3 class="font-semibold text-ink">{W.otherChecks}</h3>
+/**
+ * DSCR as lenders test it, beside the borrower's (D-UX-47): never part of the verdict. Drawn as a ladder (Rahul's fifth
+ * review, 22-11-2026, point 8: the checks looked "like an orphan"): the borrower's own lowest year on top, then each test,
+ * every one a bar to the same scale with the benchmark marked, its lowest DSCR large at the end. Shown on the report right
+ * after the year chart, as what happens if things go worse. Figures: the engine's (`LenderLine`); only the bars' lengths
+ * are worked out here.
+ */
+export function LenderLines({ v, openMore, base, level, head = 'h3' }: { v: LenderView; openMore: () => void; base?: { average: string; lowest: string; lowestYear?: string }; level?: { n: number; text: string }; head?: 'h2' | 'h3' }) {
+  const lines: { id: string; l: LenderLine | { label: string; average: string; lowest: string; lowestYear?: string; below: boolean; meets?: boolean; low: number }; own?: boolean }[] = [
+    ...(base && (v.stress.length > 0 || 'line' in v.promoters) ? [{ id: 'own', own: true, l: { label: W.asExpected, average: base.average, lowest: base.lowest, lowestYear: base.lowestYear, below: Number(base.lowest) < 1, low: Number(base.lowest) } }] : []),
+    ...v.stress.map((l, i) => ({ id: LENDER.stress[i]?.id ?? String(i), l })),
+    ...('line' in v.promoters ? [{ id: 'promoters', l: v.promoters.line }] : []),
+  ];
+  const lv = level && Number.isFinite(level.n) ? level.n : undefined;
+  const top = Math.max(1, lv ?? 0, ...lines.map((x) => (Number.isFinite(x.l.low) ? x.l.low : 0))) * 1.12;
+  const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
+  const short = (x: (typeof lines)[number]) => x.l.below || x.l.meets === false;
+  const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
+  return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
+    <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
+    {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
-    {(v.stress.length > 0 || 'line' in v.promoters) && <ul class="mt-2 grid max-w-xl grid-cols-2 gap-2">
-      {v.stress.map((l, i) => tile(l, LENDER.stress[i]?.id ?? String(i)))}
-      {'line' in v.promoters && tile(v.promoters.line, 'promoters')}
+    {lines.length > 0 && <ul data-settle data-grow class={`${head === 'h2' ? 'mt-6' : 'mt-3'} max-w-2xl divide-y divide-line/60`}>
+      {lines.map((x, i) => <li key={x.id} data-testid={`lender-${x.id}`} style={{ '--i': i }} class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
+        <div class="min-w-0">
+          <p class={`text-base leading-tight ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}>{x.l.label}<span class="sr-only">: </span>
+            <span class={`mt-0.5 block text-sm tabular-nums ${short(x) ? 'text-bad' : 'text-ink-muted'}`}>average {x.l.average}, lowest{x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}{x.l.below ? `; ${W.notCovered}` : ''}</span></p>
+          <div aria-hidden="true" class="relative mt-2 h-2.5 rounded-full bg-ink/6">
+            <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${short(x) ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.l.low), '--i': i }} />
+            {lv !== undefined && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: at(lv), '--i': lines.length + 2 }} />}
+          </div>
+        </div>
+        <span class="flex items-baseline gap-1.5 leading-none whitespace-nowrap">
+          {x.l.meets !== undefined && <span class={x.l.meets ? 'text-good' : 'text-bad'}><span class="sr-only">; </span><Mark ok={x.l.meets} small /><span class="sr-only">{verdictWords('benchmark', 1, x.l.meets ? 0 : 1)}</span></span>}
+          <span class={`figure text-[1.75rem] ${short(x) ? 'text-bad' : 'text-ink'}`}><span class="sr-only">lowest </span>{x.l.lowest}</span>
+        </span>
+      </li>)}
     </ul>}
+    {lv !== undefined && lines.length > 0 && <p class="mt-2 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="h-3.5 w-[3px] rounded-full bg-marigold" />{W.worseKey(level!.text)}</p>}
     {v.ask && <p data-testid="lender-ask" class="mt-1 max-w-xl text-base text-ink-muted">{v.ask}{' '}
       <a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{W.addSales}</a></p>}
     {v.notStressed && <p class="mt-2 text-sm text-ink-muted">{v.notStressed}.</p>}
@@ -1185,6 +1206,15 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
   const keys = [...(st.total ? ['total'] : []), ...st.years];
   const [at, setAt] = useState(keys[0]);
   const shown = keys.includes(at) ? at : keys[0];
+  // The year swiped from (point 6): each bar on the card grows or shrinks from its width that year, the figures roll in
+  // the way the swipe went. Widths on one rupee scale for the years, another for all of them together.
+  const moved = useRef({ now: shown, was: shown });
+  if (moved.current.now !== shown) moved.current = { now: shown, was: moved.current.now };
+  const was = moved.current.was, dir = keys.indexOf(shown) < keys.indexOf(was) ? 'back' : 'on';
+  const nOf = (k: string) => (l: Line) => (k === 'total' ? l.total?.n : l.n?.[st.years.indexOf(k)]);
+  const amountLines = st.lines.filter((l) => l.kind !== 'ratio');
+  const top = Math.max(1, ...amountLines.flatMap((l) => (l.n ?? []).map((x) => Math.abs(x ?? 0))));
+  const topAll = Math.max(1, ...amountLines.map((l) => Math.abs(l.total?.n ?? 0)));
   // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
   return <div class="paper mt-8 rounded-card p-4 sm:p-6">
     <h3 class="font-semibold text-ink">{past ? W.pastYears : W.yearByYear}</h3>
@@ -1216,13 +1246,13 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
     <div class="mt-3 sm:hidden">
       {keys.length > 1 && <YearWheel pre={pre} keys={keys} shown={shown} pick={setAt}
         ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
-      {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} hidden={shown !== fy} class="mt-3">
+      {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
         {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
-        <Column st={st} at={(l) => l.values[i] ?? ''} />
+        <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} top={top} />
       </div>)}
-      {st.total && <div data-testid={`${pre}card-total`} hidden={shown !== 'total'} class="mt-3">
+      {st.total && <div data-testid={`${pre}card-total`} data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
         <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
-        <Column st={st} at={(l) => l.total?.text ?? ''} />
+        <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} top={topAll} />
       </div>}
     </div>
     {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
@@ -1258,7 +1288,7 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
         if (d < gap) { gap = d; best = t.dataset.key ?? best; }
       });
       if (aim.current) { if (best !== aim.current && Date.now() < until.current) return; aim.current = undefined; }
-      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(8); } catch { /* no buzz here */ } }
+      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(4); } catch { /* no buzz here */ } }
     };
     const on = () => { if (!frame) frame = requestAnimationFrame(land); };
     el.addEventListener('scroll', on, { passive: true });
@@ -1290,36 +1320,109 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
 }
 
 /**
- * One column of the statement on a phone, as the wide table has it: the label left, the figure right and aligned, a rule
- * over each subtotal and the DSCR (PIC2, Rahul, 13-11-2026: "a clean table, ruled subtotals, figures aligned"). Each
- * figure keeps its `data-line`.
+ * One year of the sum on a phone, drawn (Rahul's fifth review, 22-11-2026, point 6: "use text with graphics and animation
+ * transition here to display each year card carrying its figures"). On top, the year's cash against what is due, as the
+ * year chart draws it, and its DSCR large; under it each line of the sum with a thin bar on one rupee scale, a total's bar
+ * solid. As the wheel turns, each bar grows or shrinks from its width in the year left behind and each figure rolls in
+ * from the side the swipe came from (global.css, "Year card"). Only the engine's figures are shown, never one between.
  */
-function Column({ st, at }: { st: StatementView; at: (l: Line) => string }) {
-  return <table class="w-full border-collapse text-sm">
-    <tbody>
-      {st.lines.map((l, j) => <tr key={j} class={`${l.kind === 'ratio' ? 'border-t-2 border-double border-ink/40' : l.kind ? 'border-t border-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
-          <th scope="row" class={`py-1.5 pr-3 pl-1.5 text-left align-top font-normal ${lineClass(l.kind)}`}>{l.label}</th>
-          <td data-line={l.id} class={`py-1.5 pr-1.5 text-right align-top whitespace-nowrap tabular-nums ${lineClass(l.kind)}`}>{at(l)}</td>
-        </tr>)}
-    </tbody>
-  </table>;
+function YearCard({ st, at, n, was, top }: { st: StatementView; at: (l: Line) => string; n: (l: Line) => number | undefined; was: (l: Line) => number | undefined; top: number }) {
+  const sc = (x: number) => `${Math.min(100, Math.max(0, (x / top) * 100))}%`;
+  // The bridge: a total from nought; a "Less" line its bite off the end of the line above; an "Add" its piece on; a plain
+  // line after a total starts a new sum from nought, the next plain one stacks on it. Places only, from the engine's figures.
+  const amounts = st.lines.filter((l) => l.kind !== 'ratio');
+  const place = (f: (l: Line) => number | undefined) => {
+    let run = 0, after = true;
+    return amounts.map((l) => {
+      const x = Math.abs(f(l) ?? 0);
+      if (l.kind) { run = x; after = true; return { left: 0, width: x }; }
+      if (/^Less: /.test(l.label)) { run = Math.max(0, run - x); after = false; return { left: run, width: x }; }
+      if (/^Add: /.test(l.label)) { const at0 = run; run += x; after = false; return { left: at0, width: x }; }
+      if (after) run = 0;
+      const at0 = run; run += x; after = false;
+      return { left: at0, width: x };
+    });
+  };
+  const now = place(n), then = place((l) => was(l) ?? n(l));
+  const ratio = st.lines.find((l) => l.kind === 'ratio'), cash = st.lines.find((l) => l.id === 'available'), due = st.lines.find((l) => l.id === 'service');
+  const c = n(cash ?? { label: '', values: [] }) ?? 0, d = n(due ?? { label: '', values: [] }) ?? 0, span = Math.max(c, d, 1);
+  const c0 = was(cash ?? { label: '', values: [] }) ?? c, d0 = was(due ?? { label: '', values: [] }) ?? d, span0 = Math.max(c0, d0, 1);
+  const pc = (x: number, of: number) => `${(Math.max(0, x) / of) * 100}%`;
+  const roll = (t: string, i: number, cls = '') => <span class="inline-flex overflow-hidden align-bottom"><span data-roll class={cls} style={{ '--i': i }}>{t}</span></span>;
+  return <div class="rounded-card bg-ink/4 px-3 pt-3 pb-2">
+    {ratio && <div class="flex items-end justify-between gap-4 px-1">
+      <div class="min-w-0 flex-1 pb-2" aria-hidden="true">
+        <div class="relative h-3 rounded-full bg-ink/6">
+          <span data-morph class="absolute inset-y-0 left-0 rounded-full bg-ink/30" style={{ '--w': pc(c, span), '--w0': pc(c0, span0), width: pc(c, span) }} />
+          <span data-morph class="absolute inset-y-0 left-0 min-w-[3px] rounded-full bg-ink" style={{ '--w': pc(d, span), '--w0': pc(d0, span0), width: pc(d, span), '--i': 1 }} />
+        </div>
+        <p class={`mt-1.5 flex gap-3 text-xs ${MUTED}`}><span class="inline-flex items-center gap-1"><span class="h-2 w-3 rounded-sm bg-ink/30" />{W.cardCash}</span><span class="inline-flex items-center gap-1"><span class="h-2 w-3 rounded-sm bg-ink" />{W.cardDue}</span></p>
+      </div>
+      <div class="text-right">
+        <span class={`block text-xs ${MUTED}`}>DSCR</span>
+        <span data-line="dscr" class="figure block text-[2.5rem] leading-none text-ink">{roll(at(ratio), 0)}</span>
+      </div>
+    </div>}
+    <table class="mt-2 w-full border-collapse text-sm">
+      <tbody>
+        {amounts.map((l, j) => {
+          const less = /^Less: /.test(l.label), a = now[j], b = then[j];
+          return <tr key={j} class={`${l.kind ? 'border-t border-ink/20' : ''} ${keyLine(l) ? 'bg-ink/5' : ''}`}>
+            <th scope="row" class={`py-1.5 pr-3 pl-1.5 text-left align-top font-normal ${lineClass(l.kind)}`}>
+              {l.label}
+              <span aria-hidden="true" class="relative mt-1 block h-1.5">
+                <span data-morph class={`absolute inset-y-0 min-w-[2px] rounded-full ${l.kind ? 'bg-ink' : less ? 'bg-[repeating-linear-gradient(135deg,var(--ink)_0_1.5px,transparent_1.5px_4px)] opacity-60' : 'bg-ink/45'}`}
+                  style={{ '--w': sc(a.width), '--w0': sc(b.width), '--l': sc(a.left), '--l0': sc(b.left), width: sc(a.width), left: sc(a.left), '--i': j + 2 }} />
+              </span>
+            </th>
+            <td data-line={l.id} class={`py-1.5 pr-1.5 text-right align-top whitespace-nowrap tabular-nums ${lineClass(l.kind)}`}>{roll(at(l), j + 1)}</td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+  </div>;
 }
 
-/** The repayment schedule: a line per financial year; each opens to its months. */
+/**
+ * The repayment schedule, drawn (Rahul's fifth review, 22-11-2026, point 7: "a barrage of numbers"). A bar a year on one
+ * rupee scale, so the loan is seen melting away: the light part is what is still owed at the year's end, the solid part
+ * after it what that year repays, and the hatched part beyond what goes in interest. Under each bar its three figures in
+ * words; each year opens to its months. Figures: the engine's (`ScheduleView`); only the bars' lengths are worked out here.
+ */
 export function Schedule({ sch }: { sch: ScheduleView }) {
-  const cols = 'grid grid-cols-label gap-2 sm:grid-cols-label-wide';
-  return <div data-testid="schedule" class="mt-8">
+  const open = (y: ScheduleView['years'][number]) => y.months[0]?.n.opening ?? y.n.closing + y.n.principal;
+  const top = Math.max(1, ...sch.years.map((y) => Math.max(open(y), y.n.closing) + Math.max(0, y.n.interest)));
+  const pc = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
+  const hatch = 'bg-marigold/55';
+  const swatch = 'inline-block h-2.5 w-5 shrink-0 rounded-sm';
+  return <div data-testid="schedule" class="mt-10">
     <h3 class="font-semibold text-ink">{W.schedule}</h3>
     <p data-testid="schedule-level" class={`mt-1 ${HINT}`}>{sch.level}</p>
-    <p class={HINT}>{W.openMonths}</p>
-    <div class={`${cols} mt-3 px-3 text-xs font-medium ${MUTED}`}>
-      <span>Year</span><span class="text-right">Interest</span><span class="text-right">Principal</span><span class="text-right">Balance at year end</span>
-    </div>
-    <div class="mt-1 divide-y divide-line rounded-card bg-surface">
-      {sch.years.map((y) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class="group">
-        <summary class={`${cols} cursor-pointer list-none px-3 py-2 text-sm tabular-nums text-ink [&::-webkit-details-marker]:hidden`}>
-          <span class="font-medium"><span aria-hidden="true" class="mr-1 inline-block transition-transform group-open:rotate-90">›</span>{y.fy}</span>
-          <span class="text-right">{y.interest}</span><span class="text-right">{y.principal}</span><span class="text-right">{y.closing}</span>
+    <p aria-hidden="true" class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-ink-muted">
+      <span class="inline-flex items-center gap-2"><span class={`${swatch} bg-ink/20`} />{W.sched.owed}</span>
+      <span class="inline-flex items-center gap-2"><span class={`${swatch} bg-ink`} />{W.sched.repaid}</span>
+      <span class="inline-flex items-center gap-2"><span class={`${swatch} ${hatch}`} />{W.sched.interest}</span>
+    </p>
+    <p class={`mt-1 ${HINT}`}>{W.openMonths}</p>
+    <div data-settle data-grow class="mt-2 divide-y divide-line/60">
+      {sch.years.map((y, i) => {
+        const owed = y.n.closing, paid = Math.max(0, open(y) - y.n.closing);
+        return <details key={y.fy} data-testid={`schedule-${y.fy}`} class="group" style={{ '--i': i }}>
+        <summary aria-label={`${y.fy}: ${W.sched.repaid.toLowerCase()} ${y.principal}, ${W.sched.interest.toLowerCase()} ${y.interest}, ${W.sched.owed.toLowerCase()} ${y.closing}`}
+          class="cursor-pointer list-none py-3 text-ink [&::-webkit-details-marker]:hidden">
+          <span class="flex items-baseline justify-between gap-3 text-base">
+            <span class="font-medium tabular-nums"><span aria-hidden="true" class="mr-1.5 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
+            <span class="text-sm text-ink-muted tabular-nums">{W.sched.left} <span data-sch="closing" class="figure text-lg text-ink">{y.closing}</span></span>
+          </span>
+          <span aria-hidden="true" class="relative mt-2 block h-3">
+            <span data-bar class="absolute inset-y-0 left-0 rounded-l-full bg-ink/20" style={{ width: pc(owed) }} />
+            <span data-bar class="absolute inset-y-0 bg-ink" style={{ left: pc(owed), width: pc(paid), '--i': i + 2 }} />
+            <span data-bar class={`absolute inset-y-0 rounded-r-full ${hatch}`} style={{ left: pc(owed + paid), width: pc(y.n.interest), '--i': i + 4 }} />
+          </span>
+          <span class="mt-1.5 flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums">
+            <span><span data-sch="principal" class="text-ink">{y.principal}</span> {W.sched.repaidShort}</span>
+            <span><span data-sch="interest" class="text-ink">{y.interest}</span> {W.sched.interestShort}</span>
+          </span>
         </summary>
         <div class="overflow-x-auto px-3 pb-3">
           <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
@@ -1345,7 +1448,8 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
             </tbody>
           </table>
         </div>
-      </details>)}
+      </details>;
+      })}
     </div>
   </div>;
 }

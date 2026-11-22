@@ -35,10 +35,16 @@ export interface Chart {
    * ratio and its level ("Usual level 1.25"). The PDF draws one bar a row, the level as a rule across it and the figure in
    * a column of its own; the Word and Excel charts show the two as bars, the level's lighter.
    */
-  kind?: 'level';
+  kind?: 'level' | 'cover';
+  /**
+   * 'cover' (Rahul, 22-11-2026, point 5): a year's cash (`values[0]`) and what is due (`values[1]`) on one scale, the due
+   * drawn inside the cash from nought, the row's ratio (`ratio`) at its end, and where the cash must reach for `level` (the
+   * benchmark × the due) marked in marigold, named `levelName`. The Word and Excel charts lay the due over the cash.
+   */
+  level?: number; levelName?: string;
   /** In the Word and Excel charts: the values divided by `scale` (100000 for lakh) and shown to `decimals`, as `texts` are. */
   scale?: number; decimals?: number;
-  rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string }[];
+  rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string; ratio?: string }[];
 }
 
 /**
@@ -150,7 +156,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'pairs') out.push(...b.pairs.map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'facts') out.push(...b.lines.flat().map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'figures') out.push(...b.items.map((f) => `${f.label}: ${f.value}${f.level ? ` ${f.level}` : ''}${f.note ? ` ${f.note}` : ''}`));
-    else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.map((r) => `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.join(' | ')}`));
+    else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.map((r) => `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.join(' | ')}${r.ratio ? ` | DSCR ${r.ratio}` : ''}`));
     else if (b.kind === 'tests') out.push(b.title, ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${b.targetName} ${t.target} ${t.word}`), b.said ?? '');
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
