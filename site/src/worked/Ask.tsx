@@ -62,7 +62,11 @@ export function Ask(p: {
   const [split, setSplit] = useState(false), [vals, setVals] = useState<string[]>([]);
   const top = useRef<HTMLElement>(null), box = useRef<HTMLInputElement>(null), first = useRef<HTMLButtonElement>(null);
   const partBoxes = useRef<(HTMLInputElement | null)[]>([]);
-  useLayoutEffect(() => { setText(q.value); setSaid(undefined); setSplit(!!q.parts?.length); setVals(q.parts ?? []); }, [q.id]);
+  // The parts as last typed, read by Next and the swap: each box adds to the latest, so a quick hand (or a slow phone)
+  // never loses a part typed before the page drew the one before it.
+  const latest = useRef<string[]>([]);
+  latest.current = vals;
+  useLayoutEffect(() => { setText(q.value); setSaid(undefined); setSplit(!!q.parts?.length); latest.current = q.parts ?? []; setVals(latest.current); }, [q.id]);
   // While the questions show, the rest of the page is put away, not just covered: nothing behind them scrolls, takes a
   // Tab or is read aloud. Each element beside the questions' own line of parents is hidden, and shown again after.
   useLayoutEffect(() => {
@@ -91,13 +95,13 @@ export function Ask(p: {
   };
   // The parts, added by the tool: the first wrong one takes the focus; else the total is the answer.
   const goParts = () => {
-    const r = p.parts!.sum(vals);
+    const now = latest.current, r = p.parts!.sum(now);
     if (r.problem || r.text === undefined) { setSaid(r.problem); partBoxes.current[r.at ?? 0]?.focus({ preventScroll: true }); return; }
-    p.onAnswer(r.text, vals);
+    p.onAnswer(r.text, now);
   };
   // Back to one figure, the parts' sum goes into the box; the parts stay, to open again as typed.
   const swap = (on: boolean) => {
-    const total = !on && p.parts ? p.parts.sum(vals).text : undefined;
+    const total = !on && p.parts ? p.parts.sum(latest.current).text : undefined;
     if (total !== undefined) setText(total);
     setSplit(on); setSaid(undefined);
     if (fine()) requestAnimationFrame(() => (on ? partBoxes.current[0] : box.current)?.focus({ preventScroll: true }));
@@ -135,7 +139,7 @@ export function Ask(p: {
             <span aria-hidden="true" class="text-lg text-ink-muted">₹</span>
             <input ref={(el) => { partBoxes.current[i] = el; }} id={`${id}-part-${i}`} data-testid={`ask-part-${i}`} type="text" inputMode="decimal" autoComplete="off"
               enterKeyHint={i < p.parts!.items.length - 1 ? 'next' : 'done'} value={vals[i] ?? ''} aria-describedby={p.parts!.under?.[i] ? `${id}-under-${i}` : undefined}
-              onInput={(e) => { const v = [...vals]; v[i] = (e.currentTarget as HTMLInputElement).value; setVals(v); setSaid(undefined); }}
+              onInput={(e) => { const v = [...latest.current]; v[i] = (e.currentTarget as HTMLInputElement).value; latest.current = v; setVals(v); setSaid(undefined); }}
               onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (i < p.parts!.items.length - 1) partBoxes.current[i + 1]?.focus({ preventScroll: true }); else goParts(); }}
               class="min-h-11 w-36 min-w-0 rounded-control border border-edge bg-canvas px-3 text-right text-xl font-semibold text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus sm:w-44" />
           </div>
