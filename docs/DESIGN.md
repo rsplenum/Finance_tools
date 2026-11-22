@@ -20,6 +20,13 @@ Each: the friction it removes; its evidence.
 10. **Every element says something, or goes** (the owner, 18-10-2026): no shadow, gradient, blur, icon, box or space that tells nothing; each size, gap and colour from the maths in `docs/archive/DESIGN-MATHS.md`; each section or line says what no other does (lesson 11, HOME1b; TRUST1). Evidence: Tufte's data-ink principle (1983).
 11. **No pure black behind white text in dark mode** (the canvas is a dark grey). Evidence: Material Design, "Dark theme" (a guideline).
 12. **Plain words on screen**, the owner's words; a CA's terms in the documents. Evidence: GOV.UK, "Writing for GOV.UK"; `docs/lessons/rahul.md`.
+13. **Alive, never busy** (Rahul, 23-11-2026, after antigravity.google; D-UX-387). A page feels alive through three quiet layers, never through heavy graphics or animation: the words write themselves as the reader scrolls to them (`write.ts`), a soft glow of light sits under what matters (`data-aura`), and a faint sky of specks drifts behind and stirs at the cursor or a finger (`sky.ts`). Its parts:
+    - *Life from the page's own material*: its words, its light, its air. No object is added to make it lively: no mascot, scene, spinning chart or decorative film.
+    - *Felt, not seen*: each layer alone is below notice; if a reader can point and say "an animation", it is too loud. Low contrast, tiny marks, slow drift.
+    - *It answers, it does not perform*: motion follows the reader (a scroll writes, a hand stirs) and stops when they stop, by 5 s (F9).
+    - *The content stands still*: figures, charts and controls never move to decorate; only the words' first arrival and the background live. A figure appears as the engine gave it.
+    - *Whitespace is the stage*: the layers need room; a crowded screen cannot feel alive this way.
+    - *Light to carry*: a few kilobytes of code and one canvas, no video, nothing that slows a phone.
 
 
 ## The look as built (AG2, D-UX-72)
@@ -32,7 +39,7 @@ The brief: `docs/design-reference/finsight.md`. These describe today's look so a
 - **F6 A narrow page**: sections run to `max-w-7xl`; running text `max-w-prose`. *Tested*.
 - **F7 Tight sections**: `py-16 sm:py-24` or more; the story's `py-16` and the hero's `pb-24` by the owner's word (D-UX-81). *Tested*.
 - **F8 Lone links underlined**: the bar's, the foot's, titles' and pills' carry no line; one in a sentence does. *Tested*.
-- **F9 Motion that does not end**: settle, tick and count only, loose to settled; what moves by itself stops within 5 s; the story lands whole with "Show it all"; nothing moves under reduced motion; a block lands once its top is in view; scrolled through, all shows. *Tested*.
+- **F9 Motion that does not end**: settle, tick and count only (tick and count yield to principle 13: figures stand still), loose to settled; what moves by itself stops within 5 s; the story lands whole with "Show it all"; nothing moves under reduced motion; a block lands once its top is in view; scrolled through, all shows. *Tested*.
 - **F10 Words or figures only once moved**: headings and counted figures are in the page, as the engine gave them, from the start. *Tested*.
 - **F11 A tool two taps away**: every tool in the top bar, in the first screen. *Tested*.
 - **F12 A one-line foot**: it links every tool, says what happens to the figures, the name large on a ledger rule. *Tested*.

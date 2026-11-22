@@ -47,6 +47,8 @@ Words: a few, in the user's world ("benchmark", "balance", "debt service"); name
 - A picture earns its place by answering one question faster than words; else cut it.
 - WCAG 2.2 AA; motion only in view, ends quickly, none under reduced motion.
 
+- Alive, never busy (`docs/DESIGN.md` principle 13): life comes from the words writing themselves, a soft glow and the faint speck sky, all in the shared layer. Never add an animation to a block to make it lively; a picture earns its place by what it says, and stands still once it lands.
+
 ## 4. Before handover
 
 - Re-run the sweep in step 1 on **every** tool the pattern lives in: if you fixed it in the DSCR, look in the project report, estimate and CMA, and the papers. Note in the PR where else it applied.
