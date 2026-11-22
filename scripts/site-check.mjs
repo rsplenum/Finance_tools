@@ -325,7 +325,7 @@ const answer = async (page, id, value) => {
   }
   // Sizing on the last three audited years (point 8): No unless given.
   if (id === 'sizing') {
-    await page.getByTestId(`size-on-${value === 'yes' ? 'yes' : 'no'}`).click();
+    await page.getByTestId(`size-${value === 'yes' ? 'yes' : 'no'}`).click();
     return page.getByTestId('ask-next').click();
   }
   if (value === '' && await page.getByTestId('ask-none').count()) return page.getByTestId('ask-none').click();
@@ -845,6 +845,9 @@ if (touched('/dscr/')) {
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid')?.startsWith('ask-choice-')))) v('the first question does not take the focus');
   await answer(page, 'borrower', 'firm');
   await answer(page, 'fy', '');
+  // The sizing question third (point 8), straight after the year that names its years.
+  await page.locator('[data-testid="ask"][data-step="sizing"]').waitFor();
+  await answer(page, 'sizing', 'no');
   await page.locator('[data-testid="ask"][data-step="profit"]').waitFor();
   const box = await page.evaluate(() => ({ box: document.querySelector('[data-testid="ask-field"]')?.getBoundingClientRect().bottom ?? 9999, next: document.querySelector('[data-testid="ask-next"]')?.getBoundingClientRect().bottom ?? 9999 }));
   if (box.box > 260 || box.next > 340) v(`375 × 667: the box ends ${Math.round(box.box)} px and Next ${Math.round(box.next)} px down, into where a phone's keyboard opens`);
@@ -865,8 +868,8 @@ if (touched('/dscr/')) {
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'ask-field'))) v('the box loses the focus');
   await page.getByTestId('ask-next').click();
   const walk = await answerAll(page, { growth: '10', amount: '10 L', rate: '12', years: '1' });
-  const steps = ['borrower', 'fy', 'profit', ...walk.seen];
-  if (steps.join(' ') !== 'borrower fy profit growth interest depreciation emis amount rate years repayment sizing') v(`the questions asked: ${steps.join(', ')}`);
+  const steps = ['borrower', 'fy', 'sizing', 'profit', ...walk.seen];
+  if (steps.join(' ') !== 'borrower fy sizing profit growth interest depreciation emis amount rate years repayment') v(`the questions asked: ${steps.join(', ')}`);
   if (steps.length > 12) v(`${steps.length} questions, over Rahul's 12 (CLAUDE.md rule 17; points 7 and 8, 22-11-2026)`);
   if (walk.most > 1) v(`a question shows ${walk.most} fields, not one`);
   const facts = await page.locator('#front-door [data-fact]').count();
@@ -938,12 +941,16 @@ if (touched('/dscr/')) {
   const inSight = (sel) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; });
   if (!(await inSight('[data-testid="pro-strip"]'))) v('Professional, 375 px: the DSCR is not in sight in the bar at the foot');
   await page.getByTestId('why-all').locator(':scope > summary').click();
+  // Change in place in Professional too (PAPER1e, point 4): the benchmark's Change opens its box under the line, focused
+  // and in sight, and the answer above moves as it is typed; Done closes it.
   await page.getByTestId('assumed-target').locator('summary').click();
-  await page.getByTestId('assumed-target').getByRole('link').click();
-  await page.waitForFunction(() => document.querySelector('[data-testid="steps"]')?.getAttribute('data-step-now') === 'target' && document.activeElement?.closest('[data-step-panel="target"]'), null, { timeout: 4000 })
-    .catch(async () => v(`Professional: a Change link does not open its step at its box (at ${await now()})`));
-  if (!(await inSight('*:focus'))) v('Professional: the box a Change link opens is out of sight');
-  await layout(page, v, 'Professional mode, 375 px, at the target step');
+  await page.getByTestId('change-target').click();
+  await page.waitForFunction(() => document.activeElement?.closest('[data-testid="in-place-target"]'), null, { timeout: 4000 })
+    .catch(() => v('Professional: the benchmark\'s Change does not open its box in place, focused'));
+  await page.waitForTimeout(700);
+  if (!(await inSight('*:focus'))) v('Professional: the box a Change opens is out of sight');
+  await layout(page, v, 'Professional mode, 375 px, the benchmark changed in place');
+  await page.getByTestId('done-target').click();
   await page.getByTestId('mode-simple').click();
   if (await page.locator('#more-options').count()) v('Simple mode still shows every field');
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
