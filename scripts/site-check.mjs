@@ -694,10 +694,12 @@ if (touched('/dscr/')) {
   pdf = await save('download-pdf');
   if (pdf.name !== 'DSCR statement - Asha Traders.pdf') v(`the PDF is named "${pdf.name}"`);
   pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
-  // Page 1 at a glance (D-DOC-18, DSCR-D): the borrower, the lender, the status, and "Can it repay?", each year's DSCR
-  // with the lowest year named and the average at the foot. Page 2, chapter 1: the whole working and the signature (P1g).
+  // Page 1 at a glance (D-DOC-18, DSCR-D, PAPER1f): the borrower, the lender, the status, the benchmarks tested with the
+  // answer against each, each year's DSCR with the years below the benchmark named and the average at the foot, and how
+  // much debt it can service. Page 2, chapter 1: the whole working and the signature (P1g).
   const first = pages[0].split('\n'), second = (pages[1] ?? '').split('\n');
-  for (const want of ['Asha Traders', 'Can it repay? DSCR, times', '0.84', 'lowest year', 'Average DSCR', 'Status Complete'])
+  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', 'DSCR by year DSCR, times', '0.84',
+    'below the benchmark', 'Average DSCR', 'How much debt it can service Largest loan, ₹', 'Status Complete'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);
   if (!first.some((l) => l.startsWith('1.16 '))) v("the PDF's first page does not give the average DSCR, 1.16, with its level");
   for (const want of ['1. Can the business repay the loan?', 'For Asha Traders', 'Profit before tax 1,59,000 2,48,000 3,51,000 4,56,500 12,14,500',
@@ -706,7 +708,8 @@ if (touched('/dscr/')) {
   if (!first.some((l) => l.startsWith('Lender Example Bank, Pune branch Prepared on '))) v("the PDF's first page does not name the lender");
   if (pages.length < 3 || pages.join('\n').includes('Provisional')) v(`the PDF has ${pages.length} pages, or still says provisional`);
   if (!pages.join('\n').includes('2. Where the figures come from') || !pages.join('\n').includes('3. How the loan is repaid')) v('the PDF does not hold its basis and its schedule');
-  // What stays on the page only (D-DOC-03, and the owner on 02-10-2026): the assumptions, the verdict, the largest loan,
+  // What stays on the page only (D-DOC-03, and the owner on 02-10-2026; the answer against each benchmark and the one
+  // largest loan went onto page 1 with PAPER1f): the assumptions, the page's own verdict and wording of the largest loan,
   // the fewest instalments, the lender's target, how far the method was checked, and the rules for building the figures.
   // The status went onto page 1 with D-DOC-18.
   const ONLY_ON_THE_PAGE = ['Assumed until changed', 'Misses', 'largest loan your business', 'The shortest repayment', 'target', 'checked', 'How the figures are built'];

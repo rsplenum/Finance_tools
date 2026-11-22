@@ -6,18 +6,12 @@
  * under each figure). One series: the title names it and the caption names the line. Drawn from rows the tool's view builder hands in; nothing worked out here but each
  * bar's share of the scale.
  */
-/**
- * The scale (PAPER1e, point 9: "where the DSCR varies wildly the bars should give a more nuanced display"): bars measured
- * from the line. The level sits at a fixed place, 36% across; below it the scale is straight from 0, so a shortfall reads
- * true; above it, the room over the level is stretched by a square root up to a cap of eight times the level's room, so
- * 1.47 against 1.25 stands clear of the line and 23 still fits. A bar past the cap is cut with a break mark, its figure
- * always beside it.
- */
+import { levelShare } from './level-scale';
+
+/** The page's scale, as CSS widths (level-scale.ts). */
 export function levelScale(level: number, ns: number[]) {
-  const line = 0.36, hi = Math.max(level, ...ns), cap = Math.min(Math.max(hi, level * 1.6), level * 8);
-  const share = (n: number) => (n <= level ? Math.max(0, n / level) * line
-    : line + (1 - line) * Math.sqrt(Math.min(n - level, cap - level) / (cap - level)));
-  return { at: (n: number) => `${share(n) * 100}%`, line: `${line * 100}%`, broken: (n: number) => n > cap };
+  const { share, line, broken } = levelShare(level, ns);
+  return { at: (n: number) => `${share(n) * 100}%`, line: `${line * 100}%`, broken };
 }
 const Break = () => <span aria-hidden="true" class="absolute inset-y-0 right-3 w-1.5 -skew-x-[20deg] bg-canvas" />;
 

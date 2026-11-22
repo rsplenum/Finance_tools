@@ -4,7 +4,8 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import type { Block, Chart, Cover, Doc, Part, Row, Table } from './doc';
+import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Limits, type Part, type Row, type Table, type Test } from './doc';
+import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 
 // ---- Pages ----
@@ -223,6 +224,12 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       L.y -= 4;
       table(L, b.table);
       return;
+    case 'tests':
+      tests(L, b.title, b.targetName, b.items, b.said);
+      return;
+    case 'limits':
+      limits(L, b.limits);
+      return;
     case 'chart':
       if (b.chart.kind === 'level') levelChart(L, b.chart);
       else chart(L, b.chart);
@@ -260,7 +267,7 @@ function chart(L: Layout, c: Chart) {
   L.y -= 16;
   for (const r of c.rows) {
     L.room(row);
-    const top = L.y, note = r.tight ? c.tightName : r.note;
+    const top = L.y, note = noteOf(c, r);
     if (r.tight) L.shade(LEFT - 4, top + 2, WIDTH + 8, row - 2, WARN_TINT);
     L.text(LEFT, top - 8.5, r.label, r.tight ? 'B' : 'R', 8.5);
     if (note) L.text(LEFT, top - 18, wrap(note, 'B', 7, label - 6)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
@@ -275,19 +282,22 @@ function chart(L: Layout, c: Chart) {
 }
 
 /**
- * A ratio a row against the level looked for (DSCR-D, after SPEC4's "Can it repay?"): one bar from nought, the level a
+ * A ratio a row against its benchmark (DSCR-D, after SPEC4's "Can it repay?"), on the page's scale (level-scale.ts, PAPER1f):
+ * one bar from nought, the benchmark a
  * dashed rule across it (white where the bar runs past it), the figure in a column of its own so no rule crosses it.
  * The first row's level runs as one rule through every row that shares it, named once above; a row with a level of its
  * own (the average, below the years) stands apart, under a hairline, with its own rule and its level named at its end.
  */
 function levelChart(L: Layout, c: Chart) {
   const first = c.rows[0], same = (r: Chart['rows'][number]) => r.texts[1] === first.texts[1] && r.values[1] === first.values[1];
-  const label = Math.min(130, Math.max(70, ...c.rows.map((r) => textWidth(r.label, 'B', 8.5)))) + 10, fig = 34;
+  // Many rows (a long loan) close up: each note beside its year rather than under it, so page 1 keeps its other answers.
+  const many = c.rows.length > 8, noteW = many ? Math.max(0, ...c.rows.map((r) => (noteOf(c, r) ? textWidth(noteOf(c, r), 'B', 7) + 6 : 0))) : 0;
+  const label = Math.min(many ? 190 : 150, Math.max(70, ...c.rows.map((r) => (many ? textWidth(r.label, 'B', 8.5) + noteW : Math.max(textWidth(r.label, 'B', 8.5), textWidth(noteOf(c, r), 'B', 7)))))) + 10, fig = 34;
   const own = c.rows.filter((r) => !same(r)), lvl = own.length ? Math.max(...own.map((r) => textWidth(r.texts[1], 'R', 7.5))) + 12 : 0;
-  const most = Math.max(...c.rows.flatMap((r) => r.values).filter(Number.isFinite));
-  const top = Math.max(2, Math.ceil(most + 0.25)), span = WIDTH - label - fig - lvl - 10, x0 = LEFT + label;
-  const at = (v: number) => x0 + (Math.min(Math.max(0, v), top) / top) * span;
-  const bar = 9, row = c.rows.some((r) => r.note || r.tight) ? 24 : 19;
+  // The page's scale (level-scale.ts): the first row's level at a fixed place, a square root above it, a cut past the cap.
+  const scale = levelShare(first.values[1], c.rows.map((r) => r.values[0])), span = WIDTH - label - fig - lvl - 10, x0 = LEFT + label;
+  const at = (v: number) => x0 + scale.share(Number.isFinite(v) ? v : 0) * span;
+  const bar = many ? 7 : 9, row = many ? 15.5 : c.rows.some((r) => r.note || r.tight) ? 24 : 19;
   L.y -= 10;
   L.room(19 + 13 + Math.min(c.rows.length, 6) * row);
   L.text(LEFT, L.y - 11, c.title, 'B', 11);
@@ -300,15 +310,18 @@ function levelChart(L: Layout, c: Chart) {
     const shared = same(r);
     if (!shared && i) { L.y -= 5; L.ops.push(`q 0.8 G 0.5 w ${num(LEFT)} ${num(L.y + 2)} m ${num(LEFT + WIDTH)} ${num(L.y + 2)} l S Q`); L.y -= 3; }
     L.room(row);
-    const t = L.y, note = r.tight ? c.tightName : r.note, end = at(r.values[0]), lx = at(r.values[1]), base = t - 3 - bar;
+    const t = L.y, note = noteOf(c, r), end = at(r.values[0]), lx = at(r.values[1]), base = t - (many ? 2.5 : 3) - bar;
     if (r.tight) L.shade(LEFT - 4, t + 1, WIDTH + 8, row - 1, WARN_TINT);
-    L.text(LEFT, t - 9.5, r.label, r.tight ? 'B' : 'R', 8.5);
-    if (note) L.text(LEFT, t - 19, wrap(note, 'B', 7, label - 8)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
+    L.text(LEFT, many ? base + 0.5 : t - 9.5, r.label, r.tight ? 'B' : 'R', 8.5);
+    if (note && many) L.text(LEFT + textWidth(r.label, 'B', 8.5) + 6, base + 0.5, note, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
+    else if (note) L.text(LEFT, t - 19, wrap(note, 'B', 7, label - 8)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
     // Nought, the bar, then the level: ink above and below the bar, white across it where the bar runs past.
     L.ops.push(`q 0.6 G 0.6 w ${num(x0)} ${num(t)} m ${num(x0)} ${num(t - row)} l S Q`);
     L.ops.push(`${BAR_A} ${num(x0)} ${num(base)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
     L.ops.push(`q 0.1 G 1 w [2.2 1.6] 0 d ${num(lx)} ${num(shared ? t : base + bar + 3)} m ${num(lx)} ${num(shared ? t - row : base - 3)} l S Q`);
     if (end > lx + 0.5) L.ops.push(`q 1 G 1 w [2.2 1.6] 0 d ${num(lx)} ${num(base + bar)} m ${num(lx)} ${num(base)} l S Q`);
+    // Past the cap, the bar is cut near its end: a white slant, as on the page.
+    if (scale.broken(r.values[0])) L.ops.push(`q 1 g ${num(end - 12)} ${num(base - 1)} m ${num(end - 8.5)} ${num(base - 1)} l ${num(end - 5.5)} ${num(base + bar + 1)} l ${num(end - 9)} ${num(base + bar + 1)} l f Q`);
     L.right(x0 + span + 10 + fig, base + 1.5, r.texts[0], 'B', 9.5);
     if (!shared) L.text(x0 + span + 10 + fig + 12, base + 1.5, r.texts[1], 'R', 7.5, MUTED);
     L.y -= row;
@@ -436,3 +449,88 @@ export function sectionPages(doc: Doc): [string, number][] {
   return sections.map((x) => [x.section as string, (starts.get(x) ?? 0) + 1]);
 }
 
+
+// ---- Tests against benchmarks, and limits on one scale (PAPER1f) ----
+
+const GOOD = '0.08 0.45 0.27 rg', BAD = '0.72 0.17 0.12 rg', MARIGOLD = '0.85 0.62 0.2 RG', TAG = '0.55 0.34 0 rg';
+
+/** A circle as four Bézier curves, for a mark. */
+function circle(cx: number, cy: number, r: number): string {
+  const k = 0.5523 * r, p = (x: number, y: number) => `${num(x)} ${num(y)}`;
+  return `${p(cx + r, cy)} m ${p(cx + r, cy + k)} ${p(cx + k, cy + r)} ${p(cx, cy + r)} c ${p(cx - k, cy + r)} ${p(cx - r, cy + k)} ${p(cx - r, cy)} c `
+    + `${p(cx - r, cy - k)} ${p(cx - k, cy - r)} ${p(cx, cy - r)} c ${p(cx + k, cy - r)} ${p(cx + r, cy - k)} ${p(cx + r, cy)} c`;
+}
+
+/** The page's mark (Pictures.tsx `Mark`): a filled disc with a tick, or a cross, in white; never colour alone, a word beside it. */
+function mark(L: Layout, cx: number, cy: number, r: number, ok: boolean) {
+  const at = (x: number, y: number) => `${num(cx + ((x - 10) * r) / 7.5)} ${num(cy - ((y - 10) * r) / 7.5)}`;
+  const path = ok ? `${at(6, 10.5)} m ${at(8.6, 13.1)} l ${at(14, 7.6)} l` : `${at(7, 7)} m ${at(13, 13)} l ${at(13, 7)} m ${at(7, 13)} l`;
+  L.ops.push(`q ${ok ? GOOD : BAD} ${circle(cx, cy, r)} f 1 G ${num(r * 0.24)} w 1 J 1 j ${path} S Q`);
+}
+
+/**
+ * Each test a tile side by side, as SPEC4's summary sets its figures out: what is tested, the figure large, then the
+ * answer (a mark and its word) and the benchmark. A tile that falls short is on the warning tint, under an amber edge.
+ */
+function tests(L: Layout, title: string, targetName: string, items: Test[], said?: string) {
+  const gap = 8, n = Math.max(1, items.length), w = (WIDTH - gap * (n - 1)) / n, pad = 9;
+  const subs = items.map((t) => (t.sub ? wrap(t.sub, 'R', 7.5, w - 2 * pad) : [])), subH = 9.5 * Math.max(0, ...subs.map((x) => x.length));
+  const h = pad + 10 + subH + 25 + 15 + pad - 2, saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
+  L.y -= 10;
+  L.room(19 + h + saidLines.length * LH + 6);
+  L.text(LEFT, L.y - 11, title, 'B', 11);
+  L.y -= 19;
+  items.forEach((t, i) => {
+    const x = LEFT + i * (w + gap), top = L.y;
+    if (t.ok) L.shade(x, top, w, h);
+    else L.ops.push(`1 0.96 0.86 rg 0.85 0.62 0.2 RG 0.8 w ${num(x)} ${num(top - h)} ${num(w)} ${num(h)} re B`);
+    let y = top - pad - 8;
+    L.text(x + pad, y, wrap(t.label, 'B', 8.5, w - 2 * pad)[0], 'B', 8.5, MUTED);
+    subs[i].forEach((line, k) => L.text(x + pad, y - 10 - k * 9.5, line, 'R', 7.5, MUTED));
+    y -= 10 + subH + 20;
+    L.text(x + pad, y, t.value, 'B', 20);
+    y -= 17;
+    mark(L, x + pad + 5.5, y + 3, 5.5, t.ok);
+    L.text(x + pad + 15, y, t.word, 'B', 9.5, t.ok ? GOOD : BAD);
+    const against = `${targetName} ${t.target}`, wx = x + pad + 15 + textWidth(t.word, 'B', 9.5) + 8;
+    if (wx + textWidth(against, 'R', 8.5) <= x + w - pad) L.text(wx, y, against, 'R', 8.5, MUTED);
+  });
+  L.y -= h + 6;
+  if (saidLines.length) L.lines(saidLines, LEFT, SIZE, 'R', INK);
+  L.y -= 2;
+}
+
+/**
+ * Amounts on one straight scale from nought (Pictures.tsx `Limits`): each limit a bar, the one that sets the loan in ink
+ * and named, the others grey; the amount applied for a marigold line across them all, named under them.
+ */
+function limits(L: Layout, l: Limits) {
+  const label = 150, fig = 78, span = WIDTH - label - fig - 8, x0 = LEFT + label, row = 23, bar = 8, tag = l.rows.length > 1;
+  // One limit far past the rest would squash them to slivers: it is cut near its end, its figure beside it (limitScale).
+  const { share, broken } = limitScale(l), at = (v: number) => x0 + share(v) * span;
+  L.y -= 10;
+  L.room(19 + l.rows.length * row + 22);
+  L.text(LEFT, L.y - 11, l.title, 'B', 11);
+  L.right(LEFT + WIDTH, L.y - 11, l.unit, 'R', 8, MUTED);
+  L.y -= 21;
+  const first = L.y;
+  for (const r of l.rows) {
+    const t = L.y, mid = t - 8;
+    L.text(LEFT, t - 9, wrap(r.label, r.sets ? 'B' : 'R', 9, label - 10)[0], r.sets ? 'B' : 'R', 9, r.sets ? INK : MUTED);
+    if (r.sets && tag) L.text(LEFT, t - 19, l.setsName, 'B', 7.5, TAG);
+    const end = at(r.value), b0 = mid - bar / 2;
+    L.ops.push(`0.93 g ${num(x0)} ${num(b0)} ${num(span)} ${num(bar)} re f`);
+    L.ops.push(`${r.sets ? INK : '0.66 g'} ${num(x0)} ${num(b0)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
+    if (broken(r.value)) L.ops.push(`q 1 g ${num(end - 12)} ${num(b0 - 1)} m ${num(end - 8.5)} ${num(b0 - 1)} l ${num(end - 5.5)} ${num(b0 + bar + 1)} l ${num(end - 9)} ${num(b0 + bar + 1)} l f Q`);
+    L.right(LEFT + WIDTH, mid - 3.3, r.text, r.sets ? 'B' : 'R', 9.5, r.sets ? INK : MUTED);
+    L.y -= row;
+  }
+  if (l.marker) {
+    const mx = at(l.marker.value);
+    L.ops.push(`q ${MARIGOLD} 1.6 w ${num(mx)} ${num(first + 2)} m ${num(mx)} ${num(L.y + 4)} l S Q`);
+    L.ops.push(`q ${MARIGOLD} 1.6 w ${num(LEFT + 1)} ${num(L.y - 2)} m ${num(LEFT + 1)} ${num(L.y - 10)} l S Q`);
+    L.text(LEFT + 8, L.y - 9.5, l.marker.text, 'R', 8.5, MUTED);
+    L.y -= 14;
+  }
+  L.y -= 4;
+}

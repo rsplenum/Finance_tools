@@ -1,8 +1,8 @@
 /**
  * The DSCR statement as a document to download, one document written three times (site/src/doc/): a PDF for the lender,
  * an Excel copy for the accountant and a Word copy to edit (WORKED-PAGE §5, D-DOC-18 on trial). The PDF and the Word copy:
- * page 1 at a glance (who asks and for what, the two key figures beside the lender's level, no verdict, the chart, the
- * status and the contents); 1 the whole working, signed; 2 the sensitivity analysis when the lenders' tests have figures
+ * page 1 at a glance (who asks and for what; the benchmarks tested and the answer against each, PAPER1f point 2; each
+ * year's DSCR against them; how much debt it can service, and the contents); 1 the whole working, signed; 2 the sensitivity analysis when the lenders' tests have figures
  * (D1b); Annex 1 the basis; Annex 2 the repayment schedule. The Excel copy has the same parts as its sheets, every figure
  * a number as the engine gave it, never a formula (D-DOC-21). Built from the page's state and preview only, reusing
  * the statement and schedule views of model.ts: every figure is the engine's, none computed here.
@@ -14,7 +14,7 @@ import { LENDER } from '../../../engine/lender';
 import { COMPONENTS, OPTIONS, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
 import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
-import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Part, Table } from '../doc/doc';
+import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Limits, Part, Table, Test } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { printable } from '../doc/face';
 import { SITE_NAME } from '../site';
@@ -24,6 +24,8 @@ import {
   type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { barsOf } from './worked';
+import { N } from './words';
+import { rs } from '../../../engine/util';
 
 /** What the document needs that the page does not ask: the borrower's name and the lender, in letters the PDF prints. */
 export function docNeeds(f: DocFacts): string[] {
@@ -141,11 +143,11 @@ function keyFigures(s: State, def: Definition, p: Preview): KeyFigure[] {
   ];
 }
 
-/** The levels looked for (D-DOC-18, D-DOC-20): the target typed on the page, else the usual level (engine/data/ratios.json). No verdict. */
+/** The benchmarks tested (D-DOC-18, D-DOC-20, PAPER1f): the one typed on the page, else the usual one (engine/data/ratios.json). */
 function levelsOf(s: State) {
   const t = targetOf(s), level = (typed: number | undefined, id: 'dscrAverage' | 'dscrLowest') => {
     const own = typed !== undefined && Number.isFinite(typed), n = own ? typed : levelFor(id, 'fresh');
-    return { n, own, figure: n.toFixed(2), text: `${own ? "Lender's" : 'Usual'} level ${n.toFixed(2)}` };
+    return { n, own, figure: n.toFixed(2), text: `${own ? 'Benchmark' : 'Usual level'} ${n.toFixed(2)}` };
   };
   return { average: level(t.average, 'dscrAverage'), lowest: level(t.minimum, 'dscrLowest') };
 }
@@ -159,23 +161,57 @@ function repayPicture(s: State, p: Preview): { chart: Chart; said: string } | un
   const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), l = levelsOf(s);
   if (!st || !line || p.average === undefined || p.lowest === undefined) return undefined;
   const averageN = line.total?.n ?? Number(p.average);
+  // Each counted year below its benchmark is marked, as the page marks it (`marks`); none when all is well (Rahul: no
+  // "tightest" year).
+  const below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
   const years = st.years.flatMap((fy, i) => {
     const n = line.n?.[i], text = line.values[i];
     if (n === undefined || !Number.isFinite(n) || !text) return [];
     const note = p.partYears?.[fy] ?? (!st.counted[i] ? 'not counted' : undefined);
     return [{ label: fy, values: [n, l.lowest.n] as [number, number], texts: [text, l.lowest.text] as [string, string],
-      ...(fy === p.lowestYear ? { tight: true } : {}), ...(note ? { note } : {}) }];
+      ...(below(fy) ? { tight: true } : {}), ...(note ? { note } : {}) }];
   });
   if (!years.length || !Number.isFinite(averageN)) return undefined;
   const chart: Chart = {
-    kind: 'level', title: 'Can it repay?', unit: 'DSCR, times', names: ['DSCR', 'Level looked for'], tightName: 'lowest year', decimals: 2,
+    kind: 'level', title: 'DSCR by year', unit: 'DSCR, times', names: ['DSCR', 'Benchmark'], tightName: 'below the benchmark', decimals: 2,
     rows: [...years, { label: 'Average DSCR', values: [averageN, l.average.n], texts: [p.average, l.average.text] }],
   };
-  // In words, beside the picture: the figures and the levels; the summary says the lender decides (no verdict, D-DOC-03).
-  const looks = l.average.own && l.lowest.own ? `The lender looks for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`
-    : !l.average.own && !l.lowest.own ? `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`
-      : `The levels looked for: ${lower(l.lowest.text)} in any one year, ${lower(l.average.text)} on average.`;
-  return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${looks}` };
+  return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${l.lowest.own || l.average.own ? `The benchmarks: ${l.lowest.figure} in any one year, ${l.average.figure} on average.` : `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`}` };
+}
+
+const answer = (ok: boolean) => (ok ? 'Meets' : 'Falls short');
+
+/**
+ * Page 1's first answer (PAPER1f, Rahul's point 2): the two benchmarks tested, the user's own test of how much debt the
+ * business can service, each with the figure and whether it meets it, as the engine says (`verdict.rows`).
+ */
+function benchmarkTests(def: Definition, p: Preview): Block | undefined {
+  const v = p.verdict;
+  if (!v?.rows?.length) return undefined;
+  const items: Test[] = v.rows.map((r) => ({
+    label: r.id === 'minimum' ? 'Any one year' : 'On average', sub: r.id === 'minimum' ? `lowest year, ${r.fy}` : lower(choiceLabel(def, 'average')),
+    value: r.text, n: r.value, target: r.targetText, targetN: r.target, ok: r.ok, word: answer(r.ok),
+  }));
+  return { kind: 'tests', title: 'The benchmarks tested', figureName: 'DSCR', targetName: 'Benchmark', items };
+}
+
+/**
+ * How much debt it can service (PAPER1f; the page's `Limits`, the owner 22-11-2026): the largest loan each limit allows
+ * on one scale, the one that sets it marked, the amount applied for across them; then, while the audited years are
+ * tested, each audited year's DSCR with this loan's EMI against its benchmark. Every amount is the engine's.
+ */
+function debtBlocks(p: Preview): Block[] {
+  const o = p.one, v = p.sizing, P = N.pic.limits;
+  if (!o || !o.limits.length || p.blocked) return [];
+  const limits: Limits = {
+    title: 'How much debt it can service', unit: 'Largest loan, ₹', setsName: P.sets,
+    rows: o.limits.map((l) => ({ label: P.by[l.by](v?.ltv ?? ''), value: l.amount, text: rs(l.amount), ...(l.by === o.by ? { sets: true } : {}) })),
+    ...(o.asked !== undefined ? { marker: { value: o.asked, text: P.asked(rs(o.asked)) } } : {}),
+  };
+  const out: Block[] = [{ kind: 'limits', limits }];
+  if (v?.atAsked?.length && o.asked !== undefined) out.push({ kind: 'tests', title: P.years(rs(o.asked)), figureName: 'DSCR', targetName: 'Benchmark',
+    items: v.atAsked.map((y) => ({ label: y.fy, value: y.dscr, target: v.minimum, ok: y.meets, word: answer(y.meets) })) });
+  return out;
 }
 
 const choiceLabel = (def: Definition, k: OptionKey) => (OPTIONS[k].choices as Record<string, { label: string }>)[def[k] as string].label;
@@ -432,7 +468,7 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
     rows: bars.map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
       ...(b.tight ? { tight: true } : {}), ...(b.part ? { note: b.part } : !b.counted ? { note: 'not counted' } : {}) })),
   } : undefined;
-  const key = keyFigures(s, def, p), repay = repayPicture(s, p);
+  const key = keyFigures(s, def, p), repay = repayPicture(s, p), tests = benchmarkTests(def, p);
 
   // Page 1, the summary (WORKED-PAGE §5, SPEC4): who asks and for what; what is still needed; "Can it repay?", each
   // year's DSCR and the average against their levels in one picture and in words (no verdict: the lender decides,
@@ -444,7 +480,10 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
     { kind: 'facts', lines: [facts[0], ...(asked ? [[['Loan asked', asked]] as [string, string][]] : []), ...facts.slice(1), [['Status', status]]] },
   ];
   if (needs.length) glance.push({ kind: 'box', title: `${example ? 'Example' : 'Provisional'}: ${needs.length} still needed`, items: needs });
-  if (repay) glance.push({ kind: 'chart', chart: repay.chart }, { kind: 'text', text: `${repay.said} This summary gives no opinion on the loan: the lender decides.` });
+  if (tests) glance.push(tests);
+  if (repay) glance.push({ kind: 'chart', chart: repay.chart }, ...(tests ? [] : [{ kind: 'text', text: repay.said } as Block]));
+  glance.push(...debtBlocks(p));
+  if (repay || tests) glance.push({ kind: 'text', text: tests ? 'Each test is against the benchmarks set on the page. The lender decides on the loan.' : 'This summary gives no opinion on the loan: the lender decides.', small: true });
   else {
     if (key.length) glance.push({ kind: 'figures', items: key });
     if (chart) glance.push({ kind: 'chart', chart });

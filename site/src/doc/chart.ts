@@ -58,6 +58,7 @@ export function chartXml(c: Chart): string {
 
 /** The line under the chart that names the amber year, as the page and the PDF shade it. */
 export const tightLine = (c: Chart) => {
-  const t = c.rows.find((r) => r.tight);
-  return t ? `In amber: ${t.label}, the ${c.tightName}${/year$/.test(c.tightName) ? '' : ' year'}.` : '';
+  const t = c.rows.filter((r) => r.tight).map((r) => r.label), list = t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}` : t[0];
+  if (!t.length) return '';
+  return /^below /.test(c.tightName) ? `In amber: ${list}, ${c.tightName}.` : `In amber: ${list}, the ${c.tightName}${/year$/.test(c.tightName) ? '' : ' year'}.`;
 };

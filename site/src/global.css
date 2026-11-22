@@ -394,6 +394,20 @@ html:has([data-header][data-away]:not(:focus-within)) [data-years-strip] { top: 
 .sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
 .sheet-figures > div { border-radius: 0.3em; background-color: var(--surface); padding: 0.9em 1em; }
 .sheet-figure { font-size: 1.7em; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.sheet-tests .sheet-figures > div.sheet-short { background-color: color-mix(in oklab, var(--bad) 10%, transparent); }
+.sheet-tests dt .sheet-sub { display: block; font-size: 0.85em; }
+.sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
+.sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
+.sheet-limits li { display: grid; grid-template-columns: 11em 1fr auto; align-items: center; gap: 0.8em; color: var(--ink-muted); }
+.sheet-limits li.sheet-sets { color: var(--ink); font-weight: 600; }
+.sheet-limits li em { display: block; font-style: normal; font-size: 0.8em; color: var(--ink); }
+.sheet-limits .sheet-unit { float: right; font-weight: 400; }
+.sheet-limit-bar { position: relative; height: 0.6em; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 6%, transparent); }
+.sheet-limit-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 28%, transparent); }
+.sheet-sets .sheet-limit-bar i { background-color: var(--ink); }
+.sheet-limit-bar b { position: absolute; top: -0.3em; bottom: -0.3em; width: 2px; background-color: var(--marigold); }
+.sheet-limit-bar u { position: absolute; top: -1px; bottom: -1px; right: 0.6em; width: 0.3em; transform: skewX(-20deg); background-color: var(--paper, #fff); }
+.sheet-limit-figure { font-variant-numeric: tabular-nums; }
 .sheet-box { margin-top: 1.2em; border: 1px solid var(--ink-muted); border-radius: 0.3em; padding: 0.9em 1.1em; }
 .sheet-box-title { font-weight: 600; }
 .sheet-table-box { margin-top: 1em; }

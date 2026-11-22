@@ -41,6 +41,30 @@ export interface Chart {
   rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string }[];
 }
 
+/**
+ * A test against a benchmark (PAPER1f, point 2): what is tested (`label`, `sub` under it), the figure, the benchmark
+ * (`target`), whether it meets it, as the engine says, and that answer in words ("Meets", "Falls short"); `n` and
+ * `targetN` the engine's figures for the Excel copy. The
+ * PDF draws each as a tile with a mark; the Word and Excel copies as a row of a table.
+ */
+export interface Test { label: string; sub?: string; value: string; n?: number; target: string; targetN?: number; ok: boolean; word: string }
+/**
+ * Amounts on one straight scale from nought (PAPER1f, "how much debt it can service"): one bar each, `sets` the one that
+ * sets the answer (named `setsName`), and `marker` a line across them all (the amount applied for). `values` are the
+ * engine's, `text` as the page shows them.
+ */
+export interface Limits { title: string; unit: string; setsName: string; rows: { label: string; value: number; text: string; sets?: boolean }[]; marker?: { value: number; text: string } }
+
+/**
+ * The limits' scale, for the PDF and the page's paper alike: straight from nought to a little past the largest; but when
+ * one is over three times the next (or the amount asked), it runs to 1.6 times the next and that bar is cut near its end.
+ */
+export function limitScale(l: Limits) {
+  const all = [...l.rows.map((r) => r.value), l.marker?.value ?? 0].sort((a, b) => b - a), cut = all[0] > 3 * all[1] && all[1] > 0;
+  const top = (cut ? all[1] * 1.6 : all[0] * 1.06) || 1;
+  return { share: (v: number) => Math.max(0, Math.min(v, top)) / top, broken: (v: number) => cut && v > top };
+}
+
 /** A cover page: no running header or footer on it, and the next block starts a new page. */
 export interface Cover { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string } }
 
@@ -60,6 +84,9 @@ export type Block =
   | { kind: 'box'; title: string; items: string[] }
   | { kind: 'table'; table: Table }
   | { kind: 'chart'; chart: Chart }
+  /** Tests against benchmarks, side by side, and `said`, the answer in one line under them. */
+  | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string }
+  | { kind: 'limits'; limits: Limits }
   | { kind: 'signature'; lines: string[] };
 
 /** A part is a sheet in the Excel copy, and starts a new page in the PDF and the Word copy: the three files read alike. */
@@ -87,6 +114,29 @@ export interface Doc {
   parts: Part[];
 }
 
+/** What a chart says beside a row's name: the tight year's name, then its own note ("2 of 4 instalments"). */
+export const noteOf = (c: Chart, r: Chart['rows'][number]) => [r.tight ? c.tightName : '', r.note ?? ''].filter(Boolean).join(', ');
+
+/**
+ * The Word and Excel copies show tests and limits as a table (the PDF draws them, layout.ts): every other block as it is.
+ * Each figure keeps the engine's number for the Excel copy.
+ */
+export function plainOf(b: Block): Block[] {
+  const ratio = (value: number | undefined, text: string): Cell => (value !== undefined && Number.isFinite(value) ? { text, figure: { value, kind: 'ratio', decimals: 2 } } : { text });
+  if (b.kind === 'tests') return [{ kind: 'heading', text: b.title }, { kind: 'table', table: {
+    columns: [{ label: 'Tested', wrap: 1 }, { label: b.figureName }, { label: b.targetName }, { label: 'Answer' }],
+    rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.word }] })),
+  } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])];
+  if (b.kind === 'limits') {
+    const l = b.limits, several = l.rows.length > 1;
+    return [{ kind: 'heading', text: l.title }, { kind: 'table', table: {
+      unit: l.unit, columns: [{ label: 'Limit', wrap: 1 }, { label: 'Largest loan' }, ...(several ? [{ label: '', wrap: 0.4 }] : [])],
+      rows: l.rows.map((r) => ({ cells: [{ text: r.label }, { text: r.text, figure: { value: r.value, kind: 'amount', decimals: 0 } }, ...(several ? [{ text: r.sets ? l.setsName : '' }] : [])] })),
+    } }, ...(l.marker ? [{ kind: 'text', text: l.marker.text } as Block] : [])];
+  }
+  return [b];
+}
+
 /** Every word and figure of the document as plain lines, in reading order: what the tests read. */
 export function docText(d: Doc): string {
   const out: string[] = [d.header, d.mark ?? '', d.footer, d.workbookNote ?? ''];
@@ -100,7 +150,9 @@ export function docText(d: Doc): string {
     else if (b.kind === 'pairs') out.push(...b.pairs.map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'facts') out.push(...b.lines.flat().map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'figures') out.push(...b.items.map((f) => `${f.label}: ${f.value}${f.level ? ` ${f.level}` : ''}${f.note ? ` ${f.note}` : ''}`));
-    else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.map((r) => `${r.label}${r.tight ? ` (${b.chart.tightName})` : r.note ? ` (${r.note})` : ''}: ${r.texts.join(' | ')}`));
+    else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.map((r) => `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.join(' | ')}`));
+    else if (b.kind === 'tests') out.push(b.title, ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${b.targetName} ${t.target} ${t.word}`), b.said ?? '');
+    else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
     else if (b.kind === 'table') out.push(b.table.unit ?? '', b.table.columns.map((c) => c.label + (c.sub ? ` (${c.sub})` : '')).join(' | '), ...b.table.rows.map(cells));
     else out.push(...b.lines);

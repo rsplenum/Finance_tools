@@ -27,7 +27,7 @@ Then the annexes, each from a new page: the basis (each fact entered, once, with
 
 **Never cut the working.** A layout change moves, groups and styles lines; it never drops one. The owner said: "don't compromise on the calculations. the presentation needs working not curtailing the calculation".
 
-Keep on the page and out of the document: the assumptions, the verdict, the largest loan, the lender's target, how far the site checked the method, and the rules for building the figures. Change the document, never the calculation or its data, to leave something out. Ask only for facts the page does not already have (the borrower's name, the lender), once. Cite only what was looked up; say "approximate" otherwise.
+Page 1 states the benchmarks tested, the answer against each, and the one largest loan. Keep on the page and out of the document: the assumptions, the page's own verdict sentence, how far the site checked the method, and the rules for building the figures. Change the document, never the calculation or its data, to leave something out. Ask only for facts the page does not already have (the borrower's name, the lender), once. Cite only what was looked up; say "approximate" otherwise.
 
 ## Limits to know
 
