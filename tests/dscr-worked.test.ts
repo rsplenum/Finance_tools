@@ -10,6 +10,7 @@ import {
   readingOf, termsOfCard, WALK, writeFact, writeLoans, type Case, type LoanCard,
 } from '../site/src/dscr/worked';
 import { N } from '../site/src/dscr/words';
+import { amountOf } from '../site/src/dscr/model';
 import { door } from '../site/src/dscr/home-case';
 
 const c = exampleCase('2026-11'), p = previewOf(c.s);
@@ -73,12 +74,13 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     const f = factsOf(c);
     expect(f.map((x) => `${x.before ?? ''}[${x.text}]${x.after ?? ''}`).join('')).toBe(
       '[A firm] making [₹6 lakh] a year before interest, depreciation and tax, growing [5%] a year; [no working-capital interest] and [no depreciation]; [no other loans]. It borrows [₹12 lakh] at [12%] over [5 years], [by EMI, the first instalment Nov 2026].');
-    expect(f.length).toBeLessThanOrEqual(10); // the front door's ceiling (rule 17; Rahul raised it to ten, 21-11-2026)
+    expect(WALK.length).toBeLessThanOrEqual(12); // the front door's ceiling (rule 17; Rahul raised it to twelve, 22-11-2026, points 7 and 8)
     // Every fact is asked, none assumed: working-capital interest, the loans running and the holiday too (points 10, 11, 14).
-    expect(f.filter((x) => x.kind === 'example').map((x) => x.id)).toEqual(WALK);
+    // The example has no audited year and is not sized, so its sentence leaves both out (they show once given).
+    expect(f.filter((x) => x.kind === 'example').map((x) => x.id)).toEqual(WALK.filter((id) => id !== 'fy' && id !== 'sizing'));
     expect(markOf(c)).toBe('Example: a fictional firm. Tap any figure to make it yours.');
     expect(nextOf(c, readingOf(c, p), 0)).toEqual({ kind: 'own', label: 'Use your own figures' });
-    expect(exampleNeeds(c)).toHaveLength(10);
+    expect(exampleNeeds(c)).toHaveLength(11); // the twelve but the sizing, which the reading does not rest on
   });
 });
 
@@ -88,9 +90,9 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
     expect(factText(one.s, 'profit')).toBe('5,00,000');
     const r = readingOf(one, previewOf(one.s));
     expect(r.text.startsWith('Your business can carry')).toBe(true);
-    expect(markOf(one)).toBe('Yours: the profit. Still the example’s: who borrows, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
+    expect(markOf(one)).toBe('Yours: the profit. Still the example’s: who borrows, the audited year, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
     expect(nextOf(one, r, 0)).toEqual({ kind: 'continue', label: 'Next: who borrows' });
-    expect(factsOf(one).find((x) => x.id === 'profit')!.spoken).toBe('This year’s profit before interest, depreciation and tax: ₹5 lakh, yours');
+    expect(factsOf(one).find((x) => x.id === 'profit')!.spoken).toBe('Profit before interest, depreciation and tax, latest audited year: ₹5 lakh, yours');
   });
   it('every fact the borrower’s: no mark, the paper next, nothing listed for the paper', () => {
     const all: Case = { s: c.s, mine: [...WALK] };
@@ -159,29 +161,50 @@ describe('the profit in its parts (Rahul, 21-11-2026)', () => {
   });
 });
 
-describe('a loan already running, read off its statement (Rahul, 21-11-2026, points 9 and 14)', () => {
-  // Fictional: ₹10,00,000 left today (November 2026) at 12%, by EMI, taken March 2024, first EMI April 2024, last March 2029:
-  // 60 EMIs, 29 still to pay (November 2026 to March 2029). Second route: the EMI that clears ₹10 lakh over 29 months at 1%.
-  const now = '2026-11', card: LoanCard = { balance: '10,00,000', rate: '12', repayment: 'emi', taken: '2024-03', first: '2024-04', last: '2029-03' };
+describe('a loan already running, at its minimum (Rahul, 22-11-2026, point 13)', () => {
+  // Fictional: ₹20,00,000 taken in April 2024 at 12% over 60 months, no holiday, repaid by EMI (the stated assumption).
+  // The engine lays the first EMI in the month taken (April 2024) and the last in March 2029; in November 2026, 31 are
+  // paid and 29 left. Worked by hand in closed form (not the engine's months): EMI = PMT(1%, 60, 20,00,000) = 44,488.90;
+  // the balance today rolled forward 31 months, 20,00,000 × 1.01^31 − EMI × (1.01^31 − 1) ÷ 0.01 = 11,15,149.10, and
+  // again as the present value of the 29 EMIs left at 1% = 11,15,149.10.
+  const now = '2026-11', card: LoanCard = { amount: '20,00,000', rate: '12', taken: '2024-04', tenure: '60', holiday: '0' };
   const pmt = (pv: number, r: number, n: number) => (pv * r) / (1 - (1 + r) ** -n);
-  it('the card read back: its EMI, 29 of 60 left', () => {
+  it('the card read back: its EMI, 29 of 60 left, and the balance today', () => {
     expect(cardProblems(card, now)).toEqual([]);
     const read = cardRead(card, now)!;
-    expect(read.total).toBe(60);
-    expect(read.left).toBe(29);
-    expect(Math.abs(read.instalment - pmt(10_00_000, 0.01, 29))).toBeLessThan(0.01); // ≈ ₹39,895 a month
-    expect(cardOf(termsOfCard(card, now), now)).toEqual({ ...card, asOf: now });
+    expect([read.total, read.left, read.first, read.last]).toEqual([60, 29, '2024-04', '2029-03']);
+    expect(Math.abs(read.instalment - 44488.895369803526)).toBeLessThan(0.01);
+    expect(Math.abs(read.balance - 1115149.0997293913)).toBeLessThan(0.01);
+    const t = termsOfCard(card);
+    expect(t).toMatchObject({ by: 'amount', start: '2024-04', repayment: 'emi', repaymentAssumed: true });
+    expect(cardOf(t)).toEqual(card);
+  });
+  it('a loan kept by its balance comes back as the amount taken', () => {
+    const kept = cardOf({ by: 'balance', figure: '11,15,149', asOf: now, ratePct: '12', start: '2024-04', tenure: '60', holiday: '0', repayment: 'emi' });
+    expect(Math.abs(amountOf(kept.amount)! - 20_00_000)).toBeLessThanOrEqual(2);
   });
   it('its EMIs join the year’s repayments, and it ends with its last', () => {
-    const s = writeLoans(c.s, [card], now), bars = barsOf(previewOf(s));
+    const s = writeLoans(c.s, [card]), bars = barsOf(previewOf(s));
     const fy = (y: string) => bars.find((b) => b.fy === y)!;
-    const yearOf = (n: number) => (12 * pmt(12_00_000, 0.01, 60) + n * pmt(10_00_000, 0.01, 29)) / 1e5;
-    expect(fy('2027-28').serviceText).toBe(yearOf(12).toFixed(2)); // 7.99: ₹3.20 lakh on the new loan, ₹4.79 lakh on this one
+    const yearOf = (n: number) => (12 * pmt(12_00_000, 0.01, 60) + n * pmt(20_00_000, 0.01, 60)) / 1e5;
+    expect(fy('2027-28').serviceText).toBe(yearOf(12).toFixed(2)); // ₹3.20 lakh on the new loan, ₹5.34 lakh on this one
     expect(fy('2029-30').serviceText).toBe(yearOf(0).toFixed(2)); // repaid in March 2029: the new loan's alone
   });
-  it('a card with a month missing or out of order says so, and a past last instalment is a loan repaid', () => {
-    expect(cardProblems({ ...card, first: '' }, now).map((p) => p.at)).toEqual(['first']);
-    expect(cardProblems({ ...card, last: '2026-10' }, now)[0].text).toBe(N.loans.need.repaidBy);
-    expect(cardProblems({ ...card, first: '2024-02' }, now)[0].text).toBe(N.loans.need.firstBefore);
+  it('an extreme: a 6-month holiday with its interest added (₹5,00,000 at 10% over 36 months, taken May 2025)', () => {
+    // By hand: 5,00,000 × (1 + 10/1200)^6 = 5,25,526.66 after the holiday; EMI = PMT(10/1200, 30, 5,25,526.66) = 19,870.90;
+    // first EMI November 2025, last April 2028; 18 left in November 2026, worth 3,30,866.97 at the rate.
+    const h: LoanCard = { amount: '5 L', rate: '10', taken: '2025-05', tenure: '36', holiday: '6', holidayInterest: 'added' };
+    const read = cardRead(h, now)!;
+    expect([read.total, read.left, read.first, read.last]).toEqual([30, 18, '2025-11', '2028-04']);
+    expect(Math.abs(read.instalment - 19870.903970004827)).toBeLessThan(0.01);
+    expect(Math.abs(read.balance - 330866.96799745125)).toBeLessThan(0.01);
+  });
+  it('a card missing a fact says so, and never defaults it', () => {
+    expect(cardProblems({ ...card, tenure: '' }, now).map((p) => p.at)).toEqual(['tenure']);
+    expect(cardProblems({ ...card, amount: '0' }, now)[0].text).toBe(N.loans.need.amountZero);
+    expect(cardProblems({ ...card, taken: '2020-01' }, now)[0].text).toBe(N.loans.need.repaidBy);
+    expect(cardProblems({ ...card, holiday: '60' }, now)[0].text).toBe(N.loans.need.holidayLong);
+    expect(cardProblems({ ...card, holiday: '3' }, now)[0].text).toBe(N.loans.need.holidayInterest);
+    expect(cardProblems({ ...card, taken: '2027-01' }, now)[0].text).toBe(N.loans.need.takenLater);
   });
 });

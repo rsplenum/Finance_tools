@@ -18,15 +18,16 @@ import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastT
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
-import { BORROWER_CHOICES, frontDoor, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
+import type { SizingBy } from '../../../engine/past-size';
+import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
   applyOption, barsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
-  interestProblem, markOf, money, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, WALK, withMine, writeFact, writeLoans, writeRepayment,
+  interestProblem, markOf, money, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, WALK, withMine, writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
   type Case, type FactId, type OptionCard,
 } from './worked';
 import { amountOf } from './model';
 import { AskHelp } from './AskHelp';
-import { LoansAsk, RepayAsk } from './LoanAsk';
+import { LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Room } from './Pictures';
 import { N } from './words';
 
@@ -77,11 +78,18 @@ function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | u
 function questionOf(c: Case, id: FactId): AskQuestion {
   const mine = c.mine.includes(id), base = { id, question: N.ask.q[id], hint: N.ask.hint[id] };
   if (id === 'borrower') return { ...base, value: mine ? c.s.borrower ?? '' : '', choices: BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label })) };
+  if (id === 'fy') {
+    // The latest year whose accounts close, and the year before it while that audit is open (point 7); a year kept from before stays offered.
+    const [last, before] = latestChoices(thisMonth()), kept = c.s.latestFy && ![last, before].includes(c.s.latestFy) ? [c.s.latestFy] : [];
+    return { ...base, value: mine ? c.s.latestFy ?? '' : '', choices: [
+      { value: last, label: N.ask.fyChoice(last) }, { value: before, label: N.ask.fyOpen(before, last) }, ...kept.map((v) => ({ value: v, label: N.ask.fyChoice(v) }))] };
+  }
   const unit = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation' ? '₹' : id === 'years' ? 'years' : '%';
   // The working capital's share is asked of the interest given with the profit, when it was given in its parts.
   const all = id === 'interest' && c.parts ? amountOf(c.parts[1] ?? '') : undefined;
   return {
     ...base, value: mine ? factText(c.s, id) : '', unit, none: NONE_FACTS.includes(id),
+    ...(id === 'profit' && c.s.latestFy ? { hint: N.ask.profitIn(c.s.latestFy) } : {}),
     ...(all ? { hint: N.ask.interestOf(money(all)) } : {}), ...(id === 'profit' && c.parts ? { parts: c.parts } : {}),
   };
 }
@@ -191,10 +199,14 @@ export function DscrWorked() {
     const id = ORDER[view.i];
     const write = (f: (s: State) => State) => answerWith(view.i, (x) => ({ ...x, s: f(x.s), mine: withMine(x.mine, [id]) }));
     const body = id === 'emis'
-      ? (label: string) => <LoansAsk cards={cardsOf(c.s, now)} now={now} label={label} onDone={(cards) => write((s) => writeLoans(s, cards, now))} />
-      : id === 'repayment'
-        ? (label: string) => <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeRepayment(s, a))} />
-        : undefined;
+      ? (label: string) => <LoansAsk cards={cardsOf(c.s)} now={now} label={label} onDone={(cards) => write((s) => writeLoans(s, cards))} />
+      : id === 'years'
+        ? (label: string) => <YearsAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeYears(s, a))} />
+        : id === 'repayment'
+          ? (label: string) => <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeRepayment(s, a))} />
+          : id === 'sizing'
+            ? (label: string) => <SizeAsk s={c.s} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeSizing(s, a))} />
+            : undefined;
     return <Ask q={questionOf(c, id)} at={view.i + 1} of={ORDER.length} single={view.single} body={body}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
@@ -248,6 +260,7 @@ export function DscrWorked() {
   const answerShown = waiting ? <Needs c={c} p={p} go={toPro} /> : <>
     <Reading text={r.text} state={r.state} pencil={pencil} />
     <Tiles p={p} c={c} />
+    <Sized p={p} />
     {proLast && yearsShown && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div>}
     {proLast && barsShown && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
   </>;
@@ -314,6 +327,7 @@ export function DscrWorked() {
             {waiting ? <Needs c={c} p={p} go={toPro} /> : <>
               <Reading text={r.text} state={r.state} pencil={pencil} />
               <Figures p={p} c={c} />
+              <Sized p={p} />
             </>}
           </div>
           <section id="front-door" aria-label="Your answers" class="mt-10 flex flex-col lg:mt-1">{nextStep(true)}</section>
@@ -384,6 +398,28 @@ function Tiles({ p, c }: { p: Preview; c: Case }) {
 /** Simple mode's answer (DSCR-D): the two figures a lender reads first, large, each against the level banks look for, and
  * a marigold tick drawn under one the engine says clears its level (`verdict.rows`, `ok`); the instalment and the interest
  * in a line under them. Each a "—" until every figure is understood (UX8, D-UX-106); each drops into place whole and at full strength (D-UX-295). */
+/** The largest loan on the last three audited years (point 8): the three amounts, the lowest marked. Figures: the engine's. */
+function Sized({ p }: { p: Preview }) {
+  const v = p.sizing, S = N.size;
+  if (p.blocked || !v || v.needs.length) return null;
+  if (v.blocked) return <p data-testid="sizing" class="mt-8 text-base font-medium text-bad">{v.blocked}</p>;
+  if (!v.n || !v.years) return null;
+  const rows: [SizingBy, string, string | undefined][] = [['books', S.books, v.books], ['security', S.security$, v.security], ['asked', S.asked, v.asked]];
+  return <section data-testid="sizing" aria-labelledby="sizing-h" class="mt-10 border-t border-line pt-6">
+    <h2 id="sizing-h" class="text-base text-ink-muted">{S.title}</h2>
+    <p data-testid="sizing-amount" class="figure mt-1 text-hero text-ink">{v.amount}</p>
+    <dl class="mt-4 grid gap-2">
+      {rows.filter((r) => r[2] !== undefined).map(([by, t, x]) => <div key={by} data-testid={`sizing-${by}`} class={`flex items-baseline justify-between gap-x-4 border-b border-line pb-2 ${v.by === by ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+        <dt>{t}{v.by === by && <span class="ml-2 rounded-full bg-marigold/30 px-2 py-0.5 text-sm whitespace-nowrap text-ink">{S.lowest}</span>}</dt>
+        <dd class="shrink-0 tabular-nums">{x}</dd>
+      </div>)}
+    </dl>
+    <p class="mt-3 text-base text-ink">{v.n.books > 0 ? <>{S.keeps(v.minimum, v.years.map((y) => `FY ${y.fy}`).join(', '))} {S.tight(`FY ${v.tightest}`)}</> : S.none(`FY ${v.tightest}`, v.minimum)}
+      {' '}{S.onLtv(v.ltv ?? '')}</p>
+    <p class="mt-2 text-sm text-ink-muted">{S.source}</p>
+  </section>;
+}
+
 function Figures({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');

@@ -103,7 +103,7 @@ function Share() {
 
 /** The loan's life: paid out, then an EMI each month from the first to the last; the span is what is asked. */
 function Span() {
-  return <Card title={H.years.title} say={H.years.say}>
+  return <>
     <div aria-hidden="true" class="mx-auto grid w-full max-w-[20rem] gap-1 text-sm text-ink-muted">
       <div class="flex items-center gap-1">
         <span class="size-2.5 shrink-0 rounded-full border-2 border-ink/50" />
@@ -113,7 +113,7 @@ function Span() {
       </div>
       <div class="flex justify-between pl-3.5"><span>{H.years.first}</span><span>{H.years.last}</span></div>
     </div>
-  </Card>;
+  </>;
 }
 
 /** The interest in the accounts, split in two: the working capital's share is what is asked; the term loans' comes from their cards. */
@@ -136,16 +136,17 @@ function LoanStatement({ borrower }: { borrower?: string }) {
   const L = H.loans, say = H.emis.say[borrower as keyof typeof H.emis.say] ?? H.emis.say.any;
   return <Card title={L.title} say={say}>
     <Paper title={L.paper} tilt={-0.8}>
-      {([[L.balance, 3], [L.rate, 1.5], [L.taken, 2.25], [L.first, 2.25], [L.last, 2.25]] as const).map(([t, w], i) =>
+      {([[L.amount, 3], [L.rate, 1.5], [L.taken, 2.25], [L.tenure, 1.5], [L.holiday, 1.5]] as const).map(([t, w], i) =>
         <Line key={t} label={t} mark n={i} w={w} />)}
     </Paper>
   </Card>;
 }
 
-/** The new loan's months: drawn, the holiday hatched (no principal), then the instalments to the last. */
-function Repay() {
-  const R = H.repay;
-  return <Card title={R.title} say={R.say}>
+/** The new loan's months: drawn, the holiday hatched (no principal), then the instalments to the last; under it, what
+ * becomes of the holiday's interest (point 12: asked with the years, explained in the space below). */
+function Holiday() {
+  const R = H.holiday;
+  return <Card title={R.title} say={<>{R.say}<span class="mt-2 block">{R.paid}</span><span class="mt-2 block">{R.added}</span></>}>
     <div aria-hidden="true" class="mx-auto grid w-full max-w-[20rem] gap-1 text-sm text-ink-muted">
       <div class="flex items-center gap-1 text-ink">
         <span class="size-2.5 shrink-0 rounded-full border-2 border-ink/50" />
@@ -161,6 +162,32 @@ function Repay() {
   </Card>;
 }
 
+/** The years counted from the latest audited one: those audited, then the ones ahead (point 7). */
+function Years() {
+  const F = H.fy;
+  return <Card title={F.title} say={F.say}>
+    <div aria-hidden="true" class="mx-auto grid w-full max-w-[20rem] grid-cols-4 gap-1 text-center text-xs text-ink-muted">
+      {[F.closed, F.closed, F.open, F.ahead].map((t, i) => <div key={i} class="grid gap-1">
+        <span class={`h-8 rounded-[3px] ${i < 2 ? 'ask-mark' : i === 2 ? 'border-2 border-dashed border-ink/40' : 'bg-ink/10'}`} />
+        <span>{t}</span>
+      </div>)}
+    </div>
+  </Card>;
+}
+
+/** Three amounts side by side, the lowest marked: what sizing on the audited years gives (point 8). */
+function Lowest() {
+  const Z = H.sizing;
+  return <Card title={Z.title} say={Z.say}>
+    <div aria-hidden="true" class="mx-auto flex h-28 w-full max-w-[16rem] items-end justify-around gap-3 text-xs text-ink-muted">
+      {([[Z.books, 55, true], [Z.security, 80, false], [Z.asked, 70, false]] as const).map(([t, h, low]) => <div key={t} class="grid flex-1 justify-items-center gap-1">
+        <span class={`w-full rounded-t-[3px] ${low ? 'ask-mark' : 'bg-ink/15'}`} style={{ height: `${h}px` }} />
+        <span class={low ? 'font-semibold text-ink' : ''}>{t}</span>
+      </div>)}
+    </div>
+  </Card>;
+}
+
 export function AskHelp({ id, borrower }: { id: FactId; borrower?: string }) {
   switch (id) {
     case 'borrower': return <Borrowers />;
@@ -168,10 +195,12 @@ export function AskHelp({ id, borrower }: { id: FactId; borrower?: string }) {
     case 'growth': return <Growth />;
     case 'amount': return <Share />;
     case 'rate': return <Card title={H.where} say={H.rate}><Letter mark="rate" /></Card>;
-    case 'years': return <Span />;
+    case 'fy': return <Years />;
+    case 'years': return <Holiday />;
+    case 'sizing': return <Lowest />;
     case 'interest': return <Interest />;
     case 'emis': return <LoanStatement borrower={borrower} />;
-    case 'repayment': return <Repay />;
+    case 'repayment': return <Card title={H.repay.title} say={H.repay.say}><Span /></Card>;
     case 'depreciation': return <Card title={H.where} say={H.depreciation}><Accounts marks={['depreciation']} /></Card>;
   }
 }

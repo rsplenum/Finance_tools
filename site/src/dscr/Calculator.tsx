@@ -30,7 +30,7 @@ import { isoDate } from '../download';
 import { verdictWords, workWords } from '../verdict';
 import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from './document';
 import {
-  ASSUMED, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
+  ASSUMED, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
   parseFy, presetText, preview, rowValues, rowsOf, statusText, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
   changeLoan, tenureText, withInstalments, withYears, yearsText, wcByOf,
   type DocFacts, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
@@ -688,7 +688,7 @@ export const needLinks = (s: State, p: Preview): { text: string; full: string; t
     const m = /^From the books: (.+?) for (\d{4}-\d{2}(?:(?:, | and )\d{4}-\d{2})*)/.exec(n);
     const k = m && (Object.keys(PAST_LABELS) as PastKey[]).find((x) => PAST_LABELS[x].toLowerCase() === m[1].toLowerCase());
     if (m && k && first !== undefined) {
-      const fys = m[2].split(/, | and /), at = pastYearsOf(s.past?.count ?? 0, first).indexOf(fys[0]);
+      const fys = m[2].split(/, | and /), at = pastYearsOf(s.past?.count ?? 0, first, s.latestFy).indexOf(fys[0]);
       return { text: `${N.todo.past[k]} · ${fys.join(', ')}`, full: n, to: at < 0 ? undefined : `fld-past-${k}-${at}` };
     }
     return { text: N.todo.short(n), full: n };
@@ -882,8 +882,30 @@ export function PastTable({ p }: { p: Preview }) {
  * the finance cost and, under it, the part on term loans (point 10: the rest is working-capital interest). Next takes
  * the next year. A link to a box in another year opens that year.
  */
+/** The latest audited year (point 7): the past years end at it, and the projection counts on from it. */
+function LatestFy({ s, update }: { s: State; update: Update }) {
+  const d = new Date(), month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, [last, before] = latestChoices(month);
+  const kept = s.latestFy && ![last, before].includes(s.latestFy) ? [s.latestFy] : [];
+  return <Choice name="fld-latest-fy" legend={N.label.fy} value={s.latestFy} onChange={(v) => update((x) => ({ ...x, latestFy: v }))}
+    options={[{ value: last, label: N.ask.fyChoice(last) }, { value: before, label: N.ask.fyOpen(before, last) }, ...kept.map((v) => ({ value: v, label: N.ask.fyChoice(v) }))]} />;
+}
+
+/** Size the loan on the three past years (point 8): on or off, then the security's value and the LTV. The result shows with the answer. */
+function SizingFields({ s, update }: { s: State; update: Update }) {
+  const t = s.sizing ?? NO_SIZING, set = (f: (x: SizingText) => SizingText) => update((x) => ({ ...x, sizing: f(x.sizing ?? NO_SIZING) }));
+  return <>
+    <Choice name="fld-sizing-on" legend={N.ask.q.sizing} value={t.on ? 'yes' : 'no'} onChange={(v) => set((x) => ({ ...x, on: v === 'yes' }))}
+      options={[{ value: 'yes', label: N.size.yes }, { value: 'no', label: N.size.no }]} />
+    {t.on && <div class="grid gap-x-4 sm:grid-cols-2">
+      <TextField id="fld-sizing-value" label={N.size.value} unit="₹" inputMode="decimal" value={t.value} tidy={tidyAmount}
+        said={notUnderstood(t.value, amountOf, '1,00,00,000 or 1 Cr')} onCommit={(v) => set((x) => ({ ...x, value: v }))} />
+      <TextField id="fld-sizing-ltv" label={N.size.ltv} unit="%" inputMode="decimal" value={t.ltvPct} onCommit={(v) => set((x) => ({ ...x, ltvPct: v }))} />
+    </div>}
+  </>;
+}
+
 function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
-  const t = s.past ?? NO_PAST, years = pastYearsOf(t.count, y.years[0]), n = years.length, leases = definitionOf(s)?.leases === 'yes';
+  const t = s.past ?? NO_PAST, years = pastYearsOf(t.count, y.years[0], s.latestFy), n = years.length, leases = definitionOf(s)?.leases === 'yes';
   const set = (f: (x: PastText) => PastText) => update((x) => ({ ...x, past: f(x.past ?? NO_PAST) }));
   const put = (k: PastKey, i: number, text: string) => set((x) => {
     const cells = [...(x.cells[k] ?? [])];
@@ -897,7 +919,9 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
   return <Section id="past" title={W.pastYears}>
     <p class={`mt-1 ${HINT}`}>{W.pastLead}</p>
     <Choice name="fld-past-count" legend={W.pastCount} columns value={String(t.count)} onChange={(v) => set((x) => ({ ...x, count: Number(v) }))}
-      options={['0', '1', '2', '3'].map((v) => ({ value: v, label: v === '0' ? 'None' : `${v} year${v === '1' ? '' : 's'}`, hint: v === '0' ? undefined : pastYearsOf(Number(v), y.years[0]).join(', ') }))} />
+      options={['0', '1', '2', '3'].map((v) => ({ value: v, label: v === '0' ? 'None' : `${v} year${v === '1' ? '' : 's'}`, hint: v === '0' ? undefined : pastYearsOf(Number(v), y.years[0], s.latestFy).join(', ') }))} />
+    {n > 0 && <LatestFy s={s} update={update} />}
+    {n === 3 && <SizingFields s={s} update={update} />}
     {n > 0 && <div data-testid="past-books" class="mt-5" {...reveal}>
       {n > 1 && <div role="group" aria-label={W.pastPick} class="flex gap-2">
         {years.map((fy, i) => {

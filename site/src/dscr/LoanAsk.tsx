@@ -9,9 +9,11 @@ import { monthsFrom } from '../../../engine/loan';
 import { rs } from '../../../engine/util';
 import { MAIN, QUIET } from '../worked/parts';
 import { amountOf, loanRead, monthShort, yearsOf, type State } from './model';
+import { termWords } from './rounds';
 import {
-  cardHoliday, cardProblems, cardRead, money, NEW_CARD, repaymentProblems, writeRepayment,
-  type CardField, type LoanCard, type Repayment, type RepaymentAnswer,
+  cardHoliday, cardProblems, cardRead, money, NEW_CARD, repaymentOf, repaymentProblems, SIZING_KEYS, sizingOf, sizingProblems, sizingYears,
+  writeRepayment, writeYears, yearsAnswerOf, yearsProblems,
+  type CardField, type LoanCard, type Repayment, type RepaymentAnswer, type SizingAnswer, type SizingField, type SizingKey, type YearsAnswer,
 } from './worked';
 import { N } from './words';
 
@@ -99,39 +101,74 @@ function Timeline({ start, first, last, now, names }: { start: string; first: st
 
 const read$ = (t: string) => { const n = amountOf(t); return n !== undefined && n > 0 ? money(n) : undefined; };
 
-/** One running loan's card. Its problems show once Next has been tried. */
+/** Whole months, with a step down and up: the holiday, on a card or for the new loan. */
+function Stepper({ id, label, value, bad, less, more, unit, onChange }: { id: string; label: string; value: string; bad?: string; less: string; more: string; unit: string; onChange: (v: string) => void }) {
+  const h = Number(value) || 0, step = (d: number) => onChange(String(Math.max(0, h + d)));
+  const round = 'inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-edge bg-field text-2xl text-ink hover:bg-ink/6 disabled:opacity-40';
+  return <div class="grid min-w-0 gap-1">
+    <label for={id} class="text-sm font-medium text-ink">{label}</label>
+    <div class="flex items-center gap-2">
+      <button type="button" data-testid={`${id}-less`} aria-label={less} disabled={h <= 0} onClick={() => step(-1)} class={round}>−</button>
+      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
+        onInput={(e) => onChange((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} w-20 px-3 text-center`} />
+      <button type="button" data-testid={`${id}-more`} aria-label={more} onClick={() => step(1)} class={round}>+</button>
+      <span class="text-base text-ink-muted">{unit}</span>
+    </div>
+    <Said id={`${id}-said`} bad={bad} />
+  </div>;
+}
+
+/** Whole months typed in a box: the tenure of a running loan. */
+function Months({ id, label, value, bad, onInput }: { id: string; label: string; value: string; bad?: string; onInput: (v: string) => void }) {
+  return <div class="grid min-w-0 gap-1">
+    <label for={id} class="text-sm font-medium text-ink">{label}</label>
+    <div class="relative">
+      <input id={id} data-testid={id} type="text" inputMode="numeric" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
+        onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} pr-20 pl-3`} />
+      <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-ink-muted">{L.months}</span>
+    </div>
+    <Said id={`${id}-said`} bad={bad} />
+  </div>;
+}
+
+/** One running loan's card, at its minimum (point 13): amount, rate, month taken, tenure and holiday; the engine works
+ * out the instalments and the balance today. Its problems show once Next has been tried. */
 function Card({ i, c, now, tried, set, remove }: { i: number; c: LoanCard; now: string; tried: boolean; set: (p: Partial<LoanCard>) => void; remove: () => void }) {
   const problems = tried ? cardProblems(c, now) : [], bad = (f: CardField) => problems.find((p) => p.at === f)?.text;
   const read = cardRead(c, now), hol = cardHoliday(c), y = Number(now.slice(0, 4)), id = `loan-${i}`;
-  const ordered = !!(c.taken && c.first && c.last) && monthsFrom(c.taken, c.first) >= 0 && monthsFrom(c.first, c.last) >= 0;
+  const [other, setOther] = useState(!!c.repayment);
   return <section data-card={i} data-testid={id} aria-labelledby={`${id}-h`} class="grid gap-3 rounded-card border border-line bg-surface p-4">
     <div class="-my-1 flex items-center justify-between gap-3">
       <h2 id={`${id}-h`} class="text-lg font-semibold text-ink">{L.card(i + 1)}</h2>
       <button type="button" data-testid={`${id}-remove`} class={QUIET} onClick={remove}>{L.remove}</button>
     </div>
     <div class="grid grid-cols-[1.4fr_1fr] gap-3">
-      <Figure id={`${id}-balance`} label={L.balance} unit="₹" value={c.balance} bad={bad('balance')} read={read$(c.balance)} onInput={(v) => set({ balance: v, asOf: undefined })} />
+      <Figure id={`${id}-amount`} label={L.amount} unit="₹" value={c.amount} bad={bad('amount')} read={read$(c.amount)} onInput={(v) => set({ amount: v })} />
       <Figure id={`${id}-rate`} label={L.rate} unit="%" value={c.rate} bad={bad('rate')} onInput={(v) => set({ rate: v })} />
     </div>
-    <Chips id={`${id}-repayment`} label={L.repayment} value={c.repayment} bad={bad('repayment')} onPick={(v) => set({ repayment: v })}
-      options={(['emi', 'monthly', 'quarterly'] as const).map((k) => [k, L.ways[k]])} />
-    <div class="grid gap-x-3 sm:grid-cols-3">
-      <MonthPick id={`${id}-taken`} label={L.taken} value={c.taken} from={y - 30} to={y} bad={bad('taken')} onChange={(v) => set({ taken: v })} />
-      <MonthPick id={`${id}-first`} label={L.first} value={c.first} from={y - 30} to={y + 3} bad={bad('first')} onChange={(v) => set({ first: v })} />
-      <MonthPick id={`${id}-last`} label={L.last} value={c.last} from={y} to={y + 30} bad={bad('last')} onChange={(v) => set({ last: v })} />
+    <MonthPick id={`${id}-taken`} label={L.taken} value={c.taken} from={y - 30} to={y} bad={bad('taken')} onChange={(v) => set({ taken: v })} />
+    <div class="grid gap-3 sm:grid-cols-2">
+      <Months id={`${id}-tenure`} label={L.tenure} value={c.tenure} bad={bad('tenure')} onInput={(v) => set({ tenure: v })} />
+      <Stepper id={`${id}-holiday`} label={L.holiday} value={c.holiday} bad={bad('holiday')} less={R.less} more={R.more} unit={L.months} onChange={(v) => set({ holiday: v })} />
     </div>
-    {hol > 0 && <Chips id={`${id}-holiday`} label={L.holidayInterest} value={c.holidayInterest} bad={bad('holidayInterest')}
+    {hol > 0 && <Chips id={`${id}-interest`} label={L.holidayInterest} value={c.holidayInterest} bad={bad('holidayInterest')}
       onPick={(v) => set({ holidayInterest: v })} options={[['paid', L.paid], ['added', L.added]]} />}
+    {other
+      ? <Chips id={`${id}-repayment`} label={L.repayment} value={c.repayment ?? 'emi'} bad={bad('repayment')} onPick={(v) => set({ repayment: v })}
+        options={(['emi', 'monthly', 'quarterly'] as const).map((k) => [k, L.ways[k]])} />
+      : <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{L.assumed}
+        <button type="button" data-testid={`${id}-other`} class="min-h-11 font-medium text-ink underline underline-offset-4" onClick={() => setOther(true)}>{L.other}</button></p>}
     {bad('card') && <p class="text-sm font-medium text-bad">{bad('card')}</p>}
-    {ordered && <Timeline start={c.taken} first={c.first} last={c.last} now={now} names={L.tl} />}
-    {read && <div data-testid={`${id}-read`} class="grid gap-0.5 border-t border-line pt-3">
-      <p class="text-base font-semibold text-ink">{read.style === 'emi' ? L.emi(rs(read.instalment), read.quarterly) : L.principal(rs(read.instalment), read.quarterly)}
-        <span class="font-normal text-ink-muted"> · {L.left(read.left, read.total)}{hol ? ` · ${L.holiday(hol)}` : ''}</span></p>
-      <p class="text-sm text-ink-muted">{L.check}</p>
-    </div>}
+    {read && <>
+      <Timeline start={c.taken} first={read.first} last={read.last} now={now} names={L.tl} />
+      <div data-testid={`${id}-read`} class="grid gap-0.5 border-t border-line pt-3">
+        <p class="text-base font-semibold text-ink">{read.style === 'emi' ? L.emi(rs(read.instalment), read.quarterly) : L.principal(rs(read.instalment), read.quarterly)}
+          <span class="font-normal text-ink-muted"> · {L.left(read.left, read.total)} · {L.balance(rs(read.balance))}</span></p>
+        <p class="text-sm text-ink-muted">{L.check}</p>
+      </div>
+    </>}
   </section>;
 }
-
 /** The term loans already running: none, or a card for each. */
 export function LoansAsk({ cards: given, now, label, onDone }: { cards: LoanCard[]; now: string; label: string; onDone: (cards: LoanCard[]) => void }) {
   const [cards, setCards] = useState<LoanCard[]>(given), [keys, setKeys] = useState(() => given.map((_, i) => i)), [tried, setTried] = useState(false);
@@ -162,44 +199,92 @@ export function LoansAsk({ cards: given, now, label, onDone }: { cards: LoanCard
   </div>;
 }
 
-/** The new loan: the month drawn, how it is repaid, the holiday and its interest; drawn on its line of months as the engine lays it. */
+/** Over how many years, the holiday inside them and its interest (point 12): the holiday asked here, in Simple mode too. */
+export function YearsAsk({ s, now, mine, label, onDone }: { s: State; now: string; mine: boolean; label: string; onDone: (a: YearsAnswer) => void }) {
+  const [a, setA] = useState<YearsAnswer>(() => yearsAnswerOf(s, mine)), [tried, setTried] = useState(false);
+  const problems = yearsProblems(a), bad = (f: keyof YearsAnswer) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
+  const h = Number(a.holiday) || 0, n = Number(a.years);
+  const drawn = /^\d{4}-\d{2}$/.test(s.loan.disbursed) ? s.loan.disbursed : now;
+  const laid = problems.length ? undefined : yearsOf(writeYears({ ...s, loan: { ...s.loan, disbursed: drawn } }, a));
+  const done = () => { if (problems.length) { setTried(true); return; } onDone(a); };
+  return <div data-testid="years" class="grid gap-4">
+    <div class="grid gap-3 rounded-card border border-line bg-surface p-4">
+      <div class="grid min-w-0 gap-1">
+        <label for="years-in" class="text-sm font-medium text-ink">{R.years}</label>
+        <input id="years-in" data-testid="years-in" type="text" inputMode="decimal" autoComplete="off" value={a.years} aria-invalid={!!bad('years')} aria-describedby="years-in-said"
+          onInput={(e) => setA({ ...a, years: (e.currentTarget as HTMLInputElement).value })} class={`${BOX} ${edge(bad('years'))} max-w-40 px-3`} />
+        <Said id="years-in-said" bad={bad('years')} read={n > 0 ? R.yearsRead(termWords(Math.round(n * 12))) : undefined} />
+      </div>
+      <Stepper id="repay-holiday" label={R.holiday} value={a.holiday} bad={bad('holiday')} less={R.less} more={R.more} unit={R.months} onChange={(v) => setA({ ...a, holiday: v })} />
+      {h > 0 && <Chips id="repay-interest" label={R.holidayInterest} value={a.holidayInterest} bad={bad('holidayInterest')}
+        onPick={(v) => setA({ ...a, holidayInterest: v })} options={[['paid', R.paid], ['added', R.added]]} />}
+      {laid?.firstInstalment && laid.lastInstalment && <>
+        <Timeline start={drawn} first={laid.firstInstalment} last={laid.lastInstalment} names={R.tl} />
+        <p data-testid="years-read" class="border-t border-line pt-3 text-base text-ink">{loanRead(laid)}</p>
+      </>}
+    </div>
+    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+  </div>;
+}
+
+/** The new loan: the month drawn and how it is repaid; drawn on its line of months as the engine lays it. */
 export function RepayAsk({ s, now, mine, label, onDone }: { s: State; now: string; mine: boolean; label: string; onDone: (a: RepaymentAnswer) => void }) {
   const [a, setA] = useState<RepaymentAnswer>(() => {
-    const was = { disbursed: s.loan.disbursed, holiday: s.loan.moratoriumMonths, repayment: s.loan.repayment, holidayInterest: s.loan.holidayInterest };
+    const was = repaymentOf(s);
     // Asked afresh, how it is repaid is picked, not taken from the example; the month starts at this one.
-    return { disbursed: /^\d{4}-\d{2}$/.test(was.disbursed) ? was.disbursed : now, holiday: was.holiday || '0', ...(mine && was.repayment ? { repayment: was.repayment } : {}), ...(mine && was.holidayInterest ? { holidayInterest: was.holidayInterest } : {}) };
+    return { disbursed: was.disbursed || now, ...(mine && was.repayment ? { repayment: was.repayment } : {}) };
   });
   const [tried, setTried] = useState(false);
-  const problems = repaymentProblems(s, a), bad = (f: keyof RepaymentAnswer) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
-  const h = Number(a.holiday) || 0, y = Number(now.slice(0, 4));
+  const problems = repaymentProblems(a), bad = (f: keyof RepaymentAnswer) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
+  const y = Number(now.slice(0, 4));
   const ways: [Repayment, string][] = (['emi', 'monthly', 'quarterly', ...(s.loan.repayment === 'stepped' ? ['stepped'] as const : [])] as Repayment[]).map((k) => [k, R.ways[k]]);
   const laid = problems.length ? undefined : yearsOf(writeRepayment(s, a));
-  const step = (d: number) => setA({ ...a, holiday: String(Math.max(0, h + d)) });
   const done = () => { if (problems.length) { setTried(true); return; } onDone(a); };
   return <div data-testid="repay" class="grid gap-4">
     <div class="grid gap-3 rounded-card border border-line bg-surface p-4">
       <MonthPick id="repay-drawn" label={R.drawn} value={a.disbursed} from={y - 1} to={y + 5} bad={bad('disbursed')} onChange={(v) => setA({ ...a, disbursed: v })} />
       <Chips id="repay-how" label={R.how} value={a.repayment} options={ways} bad={bad('repayment')} onPick={(v) => setA({ ...a, repayment: v })} />
-      <div class="grid gap-1">
-        <label for="repay-holiday" class="text-sm font-medium text-ink">{R.holiday}</label>
-        <div class="flex items-center gap-2">
-          <button type="button" data-testid="repay-less" aria-label={R.less} disabled={h <= 0} onClick={() => step(-1)}
-            class="inline-flex size-12 items-center justify-center rounded-full border border-edge bg-field text-2xl text-ink hover:bg-ink/6 disabled:opacity-40">−</button>
-          <input id="repay-holiday" data-testid="repay-holiday" type="text" inputMode="numeric" autoComplete="off" value={a.holiday} aria-invalid={!!bad('holiday')} aria-describedby="repay-holiday-said"
-            onInput={(e) => setA({ ...a, holiday: (e.currentTarget as HTMLInputElement).value })} class={`${BOX} ${edge(bad('holiday'))} w-20 px-3 text-center`} />
-          <button type="button" data-testid="repay-more" aria-label={R.more} onClick={() => step(1)}
-            class="inline-flex size-12 items-center justify-center rounded-full border border-edge bg-field text-2xl text-ink hover:bg-ink/6">+</button>
-          <span class="text-base text-ink-muted">{R.months}</span>
-        </div>
-        <Said id="repay-holiday-said" bad={bad('holiday')} />
-      </div>
-      {h > 0 && <Chips id="repay-interest" label={R.holidayInterest} value={a.holidayInterest} bad={bad('holidayInterest')}
-        onPick={(v) => setA({ ...a, holidayInterest: v })} options={[['paid', R.paid], ['added', R.added]]} />}
       {laid?.firstInstalment && laid.lastInstalment && <>
         <Timeline start={a.disbursed} first={laid.firstInstalment} last={laid.lastInstalment} names={R.tl} />
         <p data-testid="repay-read" class="border-t border-line pt-3 text-base text-ink">{loanRead(laid)}</p>
       </>}
     </div>
+    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+  </div>;
+}
+
+/** Size the loan on the last three audited years (point 8): Yes or No; with Yes, each year's five lines, then the security. */
+export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; label: string; onDone: (a: SizingAnswer) => void }) {
+  const [a, setA] = useState<SizingAnswer>(() => sizingOf(s, mine)), [tried, setTried] = useState(false);
+  const problems = sizingProblems(a), bad = (f: SizingField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
+  const fys = sizingYears(s), S = N.size;
+  const line = (i: number, k: SizingKey, v: string) => setA({ ...a, years: a.years.map((y, j) => (j === i ? { ...y, [k]: v } : y)) });
+  const signed = (t: string) => { const n = amountOf(t); return n !== undefined && n !== 0 ? `${n < 0 ? '−' : ''}${money(Math.abs(n))}` : undefined; };
+  const done = () => {
+    if (!problems.length) { onDone(a); return; }
+    setTried(true);
+    requestAnimationFrame(() => document.querySelector('[data-testid="size"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center' }));
+  };
+  return <div data-testid="size" class="grid gap-4">
+    <Chips id="size-on" label={N.ask.q.sizing} value={a.on === undefined ? undefined : a.on ? 'yes' : 'no'} bad={bad('on')}
+      onPick={(v) => setA({ ...a, on: v === 'yes' })} options={[['yes', S.yes], ['no', S.no]]} />
+    {a.on && <>
+      <p class="text-sm text-ink-muted">{S.lead}</p>
+      {fys.map((fy, i) => <section key={fy} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`} class="grid gap-3 rounded-card border border-line bg-surface p-4">
+        <h2 id={`size-${i}-h`} class="text-lg font-semibold text-ink">{S.year(fy, i === 0)}</h2>
+        <div class="grid gap-3 sm:grid-cols-2">
+          {SIZING_KEYS.map((k) => <Figure key={k} id={`size-${i}-${k}`} label={S.lines[k]} unit="₹" value={a.years[i][k]} bad={bad(`${k}-${i}`)}
+            read={signed(a.years[i][k])} onInput={(v) => line(i, k, v)} />)}
+        </div>
+      </section>)}
+      <section data-testid="size-security" aria-labelledby="size-security-h" class="grid gap-3 rounded-card border border-line bg-surface p-4">
+        <h2 id="size-security-h" class="text-lg font-semibold text-ink">{S.security}</h2>
+        <div class="grid grid-cols-[1.4fr_1fr] gap-3">
+          <Figure id="size-value" label={S.value} unit="₹" value={a.value} bad={bad('value')} read={read$(a.value)} onInput={(v) => setA({ ...a, value: v })} />
+          <Figure id="size-ltv" label={S.ltv} unit="%" value={a.ltvPct} bad={bad('ltvPct')} onInput={(v) => setA({ ...a, ltvPct: v })} />
+        </div>
+      </section>
+    </>}
     <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }

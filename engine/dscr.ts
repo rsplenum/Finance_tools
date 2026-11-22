@@ -181,7 +181,7 @@ function projectionNeeds(proj: ProjectionYear[], def: Definition): string[] {
   return needs;
 }
 
-function loanNeeds(l: LoanInput): string[] {
+export function loanNeeds(l: LoanInput): string[] {
   const needs: string[] = [], L = LOAN_LABELS;
   if (!isNum(l.amount)) needs.push(L.amount); else if (l.amount <= 0) needs.push(`${L.amount}, above zero`);
   if (!isNum(l.ratePct)) needs.push(L.ratePct); else if (l.ratePct < 0) needs.push(`${L.ratePct}, zero or more`);

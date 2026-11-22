@@ -100,6 +100,15 @@
       "sure": "illustrative"
     }
   ],
+  "pastSizing": {
+    "what": "Largest loan on the last audited years (D-POL-21): the DSCR each year with the new loan in it",
+    "years": 3,
+    "minimum": 1.25,
+    "rule": "Each audited year keeps its own cash available and debt service, as in the books; the new loan's instalments for its fullest twelve months are added to the debt service in full. No tax saving on the new loan's interest is counted, so the DSCR errs low. The largest loan is the lowest of three: the largest one that keeps every year at or above the minimum, the value offered as security times the loan-to-value, and the amount applied for.",
+    "source": "Banks' public documentation on their own websites, as the owner reports (22-11-2026); the bank and page are not yet recorded, so it stays to review. Each lender sets its own minimum and number of years",
+    "date": "2026-11-22",
+    "sure": "review"
+  },
   "planning": {
     "label": "When the engine builds the figures from the loan terms",
     "rules": [

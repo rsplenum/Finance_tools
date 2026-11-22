@@ -18,6 +18,7 @@ import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, typ
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, series, type RunningLoan } from '../../../engine/project';
+import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, pastSizing, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
@@ -61,6 +62,8 @@ export interface RunningTermsText {
   /** The months as the borrower read them off the loan statement in Simple mode (taken, first and last instalment), kept so
    * the card shows them back; `start`, `tenure` and `holiday` follow from them (`termsOfCard` in worked.ts). */
   taken?: string; first?: string; last?: string;
+  /** Repaid by EMI as the stated assumption (engine/data/defaults.json `runningEmi`) until the borrower picks how. */
+  repaymentAssumed?: boolean;
 }
 export const NO_RUNNING_TERMS: RunningTermsText = { figure: '', ratePct: '', start: '', tenure: '', holiday: '' };
 export const NO_LOAN: LoanText = { amount: '', ratePct: '', disbursed: '', moratoriumMonths: '', instalments: '' };
@@ -108,6 +111,27 @@ export interface State {
   lender?: LenderText;
   /** DSCR row B: past years from the books before the projected ones, under More options (absent: none). */
   past?: PastText;
+  /** The latest year with audited figures (PAPER1d, point 7): the figures typed once are that year's, the projections
+   * count from it, and the past years end at it. Absent: the figures typed are the first projected year's. */
+  latestFy?: string;
+  /** The largest loan on the last audited years (PAPER1d, point 8): asked yes or no; with yes, the security and its LTV. */
+  sizing?: SizingText;
+}
+
+/** The past-years sizing as typed: whether it is asked for, the value offered as security and the loan-to-value (%). */
+export interface SizingText { on: boolean; value: string; ltvPct: string }
+export const NO_SIZING: SizingText = { on: false, value: '', ltvPct: '' };
+
+/** The latest audited year offered (point 7): the year closed last March (this March from April on), and the one before,
+ * for when the audit is still open. */
+export function latestChoices(now: string): string[] {
+  const y = Number(now.slice(0, 4)), m = Number(now.slice(5, 7)), last = m >= 4 ? y - 1 : y - 2;
+  return [fyOf(last, 4), fyOf(last - 1, 4)];
+}
+/** Years from the latest audited year to the first projected one: the figures typed are grown over them first. */
+export function auditedGap(s: Pick<State, 'latestFy'>, first?: string): number {
+  const l = s.latestFy;
+  return l && first && isFy(l) && isFy(first) && l < first ? Number(first.slice(0, 4)) - Number(l.slice(0, 4)) : 0;
 }
 
 /**
@@ -119,10 +143,11 @@ export interface PastText { count: number; cells: Partial<Record<PastKey, string
 export const NO_PAST: PastText = { count: 0, cells: {} };
 /** The lines asked for a past year, in the order of the accounts; lease rentals only where the method counts them. */
 export const PAST_KEYS: PastKey[] = ['pbt', 'tax', 'depreciation', 'financeCost', 'interestTL', 'principalTL', 'nonCash', 'leaseRentals'];
-/** The past years' names, oldest first: the `count` years before `first`. */
-export function pastYearsOf(count: number, first?: string): string[] {
+/** The past years' names, oldest first: the `count` years before `first`, or up to the latest audited year when it is earlier. */
+export function pastYearsOf(count: number, first?: string, latest?: string): string[] {
   if (!first || !isFy(first)) return [];
-  const y0 = Number(first.slice(0, 4)), n = Math.min(Math.max(0, count), PAST_MOST);
+  const y0 = latest && isFy(latest) && latest < first ? Number(latest.slice(0, 4)) + 1 : Number(first.slice(0, 4));
+  const n = Math.min(Math.max(0, count), PAST_MOST);
   return Array.from({ length: n }, (_, i) => fyOf(y0 - n + i, 4));
 }
 /** The figure typed for a past year's line: `i` the year's place, oldest first, among `n`. */
@@ -355,17 +380,20 @@ export function rowValues(s: State, r: RowDef, years: string[]): RowValues {
   // The tax then comes from who the borrower is (`taxBy`), not from a rate.
   if (mode === 'borrower') return { values: missing, needs: borrowerOf(s.borrower) ? [] : [BORROWER_NEED] };
   const read = r.percent ? numberOf : amountOf, text = s.cells[r.key] ?? [];
+  // One figure typed is the latest audited year's (point 7): the series runs from it, and the years before the first projected one are dropped.
+  const gap = auditedGap(s, years[0]), from = gap ? `${s.latestFy} (latest audited)` : years[0] ?? '';
+  const run = (rule: Parameters<typeof series>[0]) => { const out = series(rule, n + gap, r.label, from); return Array.isArray(out) ? out.slice(gap) : out; };
   if (mode === 'years') return { values: years.map((_, i) => read(text[i])), needs: [] }; // the engine names each missing year
   if (mode === 'sales') {
     // The profit's own rule: its growth is the sales growth (margin as this year), so its missing rate is asked once, on its row.
     const grows = (s.modes.pbdit ?? 'grow') === 'grow', pct = numberOf(s.rates.pbdit);
-    if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${years[0] ?? ''}`] : [`${PROJECTION_LABELS.pbdit}: growth a year (%)`] };
-    const out = series({ kind: grows ? 'grow' : 'same', first: read(text[0]), pct }, n, r.label, years[0] ?? '');
+    if (grows && pct === undefined) return { values: missing, needs: read(text[0]) === undefined ? [`${r.label} in ${from}`] : [`${PROJECTION_LABELS.pbdit}: growth a year (%)`] };
+    const out = run({ kind: grows ? 'grow' : 'same', first: read(text[0]), pct });
     return 'needs' in out ? { values: missing, needs: out.needs } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: out, needs: [] };
   }
   const out = mode === 'emi' ? emisByYear(s.running.map(runningLoan), years, titleOf(r))
     : mode === 'from' ? fromMonth(amountOf(s.asset.yearly), parseMonth(s.asset.from), years, r.label)
-      : series({ kind: mode, first: read(text[0]), pct: numberOf(s.rates[r.key]) }, n, r.label, years[0] ?? '');
+      : run({ kind: mode, first: read(text[0]), pct: numberOf(s.rates[r.key]) });
   return 'needs' in out ? { values: missing, needs: out.needs } : 'blocked' in out ? { values: missing, needs: [], blocked: out.blocked } : { values: out, needs: [] };
 }
 
@@ -575,13 +603,17 @@ export interface AssumedLine { id: string; what: string; shown: string; why: str
 const WHERE: Record<string, string> = {
   method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
   depreciation: 'row-depreciation', interest: 'row-interestOther', interestNone: 'row-interestOther', otherLoans: 'row-otherLoans', nonCash: 'row-nonCash',
-  start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past',
+  start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans',
 };
 
 /** The assumptions (engine/data/defaults.json) still as assumed; one that makes no difference to these figures is not listed. */
 export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
-  // Only a page that started from the assumptions has any; answers given from a blank start are the user's own.
-  if (!s.assume) return [];
+  // Only a page that started from the assumptions has any; answers given from a blank start are the user's own. A running
+  // loan's card left on EMI is the one exception: the card asks no more, so the assumption is listed however the page began.
+  if (!s.assume) {
+    const a = DEFAULTS.assumptions.find((x) => x.id === 'runningEmi');
+    return a && runningTermsOf(s).some((t) => t.repaymentAssumed) ? [{ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }] : [];
+  }
   const plan = s.source === 'plan', at = (key: string) => s.modes[key] === ASSUMED_MODES[key];
   const target = assumedValue<Target>('target');
   const holds: Record<string, boolean> = {
@@ -599,6 +631,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     nonCash: plan && at('nonCash') && (definitionOf(s)?.leases !== 'yes' || at('leaseRentals')),
     start: plan && s.planStart === LOAN_YEAR && y.startChoices.length > 0,
     promoters: plan && !(s.lender?.promoters ?? []).some((t) => t.trim()),
+    runningEmi: runningTermsOf(s).some((t) => t.repaymentAssumed),
   };
   return DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }));
 }
@@ -661,6 +694,18 @@ export interface Preview {
   lender?: LenderView;
   /** DSCR row B: the past years from the books, a statement of their own before the projected one; never in the verdict. */
   past?: PastView;
+  /** The largest loan on the last audited years (PAPER1d, point 8), while it is asked for: never in the verdict. */
+  sizing?: SizingView;
+}
+
+/** The largest loan on the last audited years, in words: each year's cash, debt service and the loan it carries, the three
+ * amounts and the lowest. `n` holds the engine's figures for the Excel copy. */
+export interface SizingView {
+  needs: string[]; blocked?: string; minimum: string;
+  years?: { fy: string; cash: string; service: string; most: string; dscr: string }[];
+  books?: string; security?: string; asked?: string; amount?: string; by?: SizingBy; tightest?: string; ltv?: string;
+  n?: { books: number; security: number; asked?: number; amount: number; perRupee: number };
+  line?: string;
 }
 
 /** The past years' own statement (DSCR row B): its average and lowest year, and one line saying which years are past. */
@@ -844,12 +889,41 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
 
 const span = (xs: string[]) => (xs.length > 1 ? `${xs[0]} to ${xs[xs.length - 1]}` : xs[0] ?? '');
 
+/** The largest loan on the last audited years (point 8): the lowest of the books', the security's and the amount applied
+ * for, worked by engine/past-size.ts. Its own missing facts are listed with the page's; the past years' own come from `pastInto`. */
+function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) {
+  const t = s.sizing as SizingText, years = pastYearsOf(s.past?.count ?? 0, projected[0], s.latestFy);
+  const { amount, alongside: _, ...terms } = loanInput(s);
+  const r = pastSizing({
+    past: pastInput(s.past ?? NO_PAST, years, def.leases === 'yes'), def, terms, value: amountOf(t.value), ltvPct: numberOf(t.ltvPct),
+    ...(amount !== undefined && Number.isFinite(amount) ? { asked: amount } : {}), before: projected[0],
+  });
+  const v: SizingView = { needs: [], minimum: PAST_SIZING.minimum.toFixed(2) };
+  p.sizing = v;
+  if ('needs' in r) {
+    const own = [SIZING_LABELS.value, SIZING_LABELS.ltvPct, SIZING_AUDITED];
+    v.needs = r.needs.filter((n) => own.some((o) => n.startsWith(o)));
+    p.needs.push(...v.needs.map((n) => `Largest loan on the books: ${lower(n)}`));
+    return;
+  }
+  if ('blocked' in r) { v.blocked = r.blocked; return; }
+  const ltv = numberOf(t.ltvPct) as number;
+  Object.assign(v, {
+    years: r.years.map((y, i) => ({ fy: y.fy, cash: rs(y.available), service: rs(y.service), most: rs(y.most), dscr: r.dscrAt[i].dscr.toFixed(2) })),
+    books: rs(r.books), security: rs(r.security), ...(r.asked !== undefined ? { asked: rs(r.asked) } : {}), amount: rs(r.amount), by: r.by,
+    tightest: r.tightest, ltv: `${ltv}%`, n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
+    line: `Largest loan on the last audited years: ${rs(r.amount)}, the lowest of ${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
+      + `${v.minimum} or more with this loan's instalments in it (${r.tightest} the tightest), ${rs(r.security)} on the security at ${ltv}% of its value`
+      + `${r.asked !== undefined ? `, and ${rs(r.asked)} applied for` : ''}.`,
+  });
+}
+
 /**
  * DSCR row B: the past years' statement, from the books alone, before the projected one. It has its own average and
  * lowest year; the verdict, the largest loan and the shortest repayment read only the projected years.
  */
 function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: string[]) {
-  const years = pastYearsOf(s.past?.count ?? 0, projected[0]);
+  const years = pastYearsOf(s.past?.count ?? 0, projected[0], s.latestFy);
   if (!years.length) return;
   const r = pastStatement(pastInput(s.past as PastText, years, def.leases === 'yes'), def, projected[0]);
   const v: PastView = { years, parts: {}, notes: [] };
@@ -996,6 +1070,7 @@ export function preview(s: State): Preview {
     p.lender = lenderView(s, proj, loan, def, y, r, target);
   }
   if (y.years.length && !y.startNeeded) pastInto(p, s, def, target, y.years);
+  if (y.years.length && !y.startNeeded && s.sizing?.on) sizingInto(p, s, def, y.years);
   p.needs.push(...tNeeds);
   if (tNeeds.length || !y.years.length || p.blocked || y.startNeeded) return p;
 

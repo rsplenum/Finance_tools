@@ -308,12 +308,24 @@ const fromBlank = async (page) => {
 const answer = async (page, id, value) => {
   await page.locator(`[data-testid="ask"][data-step="${id}"]`).waitFor();
   if (id === 'borrower') return page.getByTestId(`ask-choice-${value}`).click();
-  // The new loan's start: drawn this month (filled in), the repayment picked, no holiday unless given as 'emi 3 paid'.
-  if (id === 'repayment') {
-    const [how, holiday, interest] = (value || 'emi 0').split(' ');
-    await page.getByTestId(`repay-how-${how}`).click();
+  // The latest audited year (point 7): the first offered unless given.
+  if (id === 'fy') return (value ? page.getByTestId(`ask-choice-${value}`) : page.locator('[data-testid^="ask-choice-"]').first()).click();
+  // The years with the holiday inside them (point 12): '5', or '5 6 paid' for a 6-month holiday whose interest is paid.
+  if (id === 'years') {
+    const [years, holiday = '0', interest] = value.split(' ');
+    await page.getByTestId('years-in').fill(years);
     await page.getByTestId('repay-holiday').fill(holiday);
     if (interest) await page.getByTestId(`repay-interest-${interest}`).click();
+    return page.getByTestId('ask-next').click();
+  }
+  // The new loan's start: drawn this month (filled in), the repayment picked.
+  if (id === 'repayment') {
+    await page.getByTestId(`repay-how-${value || 'emi'}`).click();
+    return page.getByTestId('ask-next').click();
+  }
+  // Sizing on the last three audited years (point 8): No unless given.
+  if (id === 'sizing') {
+    await page.getByTestId(`size-on-${value === 'yes' ? 'yes' : 'no'}`).click();
     return page.getByTestId('ask-next').click();
   }
   if (value === '' && await page.getByTestId('ask-none').count()) return page.getByTestId('ask-none').click();
@@ -333,11 +345,11 @@ const answerAll = async (page, facts) => {
   if (await page.getByTestId('start').count()) await page.getByTestId('start').click();
   const seen = [];
   let most = 0;
-  for (let i = 0; i < 12 && await page.locator('[data-testid="ask"]').count(); i++) {
+  for (let i = 0; i < 14 && await page.locator('[data-testid="ask"]').count(); i++) {
     const step = await page.getByTestId('ask').getAttribute('data-step');
     seen.push(step);
     // One field a question, but for the two asked on cards: the loans running, and the new loan's month, holiday and repayment.
-    if (step !== 'emis' && step !== 'repayment') most = Math.max(most, await asked(page, '[data-testid="ask"]'));
+    if (!['emis', 'years', 'repayment', 'sizing'].includes(step)) most = Math.max(most, await asked(page, '[data-testid="ask"]'));
     await answer(page, step, facts[step] ?? '');
     await page.waitForFunction((s) => document.querySelector('[data-testid="ask"]')?.getAttribute('data-step') !== s, step);
   }
@@ -789,7 +801,7 @@ if (touched('/dscr/')) {
 // The DSCR (NEW1b, Rahul's review of 12-11-2026) on a 375 × 667 phone in November 2026, the month of
 // tests/dscr-worked.test.ts. It opens on what DSCR is and Start, with no field; See an example opens the report, marked,
 // every fold closed, the paper's files marked Example. Then the questions, one a screen with one field each (D-UX-10: at
-// most 10 questions since Rahul raised it on 21-11-2026, and at most 10 facts in the report's sentence). A textbook EMI: ₹10,00,000 at 12% for one year is
+// most 12 questions since Rahul raised it on 22-11-2026, and at most 12 facts in the report's sentence). A textbook EMI: ₹10,00,000 at 12% for one year is
 // ₹88,848.79 a month; 12 of them less the loan is ₹66,185 of interest. The loan drawn in November: 2026-27 holds
 // five of its twelve months.
 const NOV = '2026-11-02T10:00:00+05:30';
@@ -832,6 +844,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('ask').waitFor();
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid')?.startsWith('ask-choice-')))) v('the first question does not take the focus');
   await answer(page, 'borrower', 'firm');
+  await answer(page, 'fy', '');
   await page.locator('[data-testid="ask"][data-step="profit"]').waitFor();
   const box = await page.evaluate(() => ({ box: document.querySelector('[data-testid="ask-field"]')?.getBoundingClientRect().bottom ?? 9999, next: document.querySelector('[data-testid="ask-next"]')?.getBoundingClientRect().bottom ?? 9999 }));
   if (box.box > 260 || box.next > 340) v(`375 × 667: the box ends ${Math.round(box.box)} px and Next ${Math.round(box.next)} px down, into where a phone's keyboard opens`);
@@ -852,12 +865,12 @@ if (touched('/dscr/')) {
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'ask-field'))) v('the box loses the focus');
   await page.getByTestId('ask-next').click();
   const walk = await answerAll(page, { growth: '10', amount: '10 L', rate: '12', years: '1' });
-  const steps = ['borrower', 'profit', ...walk.seen];
-  if (steps.join(' ') !== 'borrower profit growth interest depreciation emis amount rate years repayment') v(`the questions asked: ${steps.join(', ')}`);
-  if (steps.length > 10) v(`${steps.length} questions, over Rahul's 10 (CLAUDE.md rule 17)`);
+  const steps = ['borrower', 'fy', 'profit', ...walk.seen];
+  if (steps.join(' ') !== 'borrower fy profit growth interest depreciation emis amount rate years repayment sizing') v(`the questions asked: ${steps.join(', ')}`);
+  if (steps.length > 12) v(`${steps.length} questions, over Rahul's 12 (CLAUDE.md rule 17; points 7 and 8, 22-11-2026)`);
   if (walk.most > 1) v(`a question shows ${walk.most} fields, not one`);
   const facts = await page.locator('#front-door [data-fact]').count();
-  if (facts > 10) v(`the report's sentence has ${facts} facts, over Rahul's 10 (CLAUDE.md rule 17)`);
+  if (facts > 12) v(`the report's sentence has ${facts} facts, over Rahul's 12 (CLAUDE.md rule 17)`);
   await ceiling(page, v, 0, 'the report', '[data-testid="report"]');
   if (await page.getByTestId('mark').count()) v('every question answered: the example mark still shows');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('every question answered: the next step is not the paper');
@@ -976,6 +989,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('back-start').click();
   await page.getByTestId('start').click();
   await answer(page, 'borrower', 'firm');
+  await answer(page, 'fy', '');
   await answer(page, 'profit', '4.5 L');
   await page.locator('[data-testid="ask"][data-step="growth"]').waitFor();
   let held = await keys();

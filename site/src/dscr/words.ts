@@ -102,16 +102,19 @@ export const N = {
     part: (yours: string, left: string) => `Yours: ${yours}. Still the example’s: ${left}.`,
   },
   name: {
-    profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'who borrows', growth: 'the growth', emis: 'loans running',
+    fy: 'the audited year', sizing: 'sizing on the audited years', profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'who borrows', growth: 'the growth', emis: 'loans running',
     depreciation: 'depreciation', interest: 'working-capital interest', repayment: 'how it is repaid',
   },
   label: {
-    profit: 'This year’s profit before interest, depreciation and tax', amount: 'Loan amount', years: 'Repay over (years)', rate: 'Interest rate (% a year)',
+    fy: 'Latest audited year', sizing: 'Size on the last three audited years',
+    profit: 'Profit before interest, depreciation and tax, latest audited year', amount: 'Loan amount', years: 'Repay over (years)', rate: 'Interest rate (% a year)',
     borrower: 'Who is the borrower?', growth: 'Growth in sales a year (%)', emis: 'Loans already running', depreciation: 'Depreciation a year',
     interest: 'Interest on working capital a year', repayment: 'When the loan is drawn and repaid',
   },
   hint: {
-    profit: 'From your last accounts or this year’s books. Type 6 L or 6,00,000.',
+    fy: 'The year of your latest audited accounts. The years ahead count from it.',
+    sizing: 'The largest loan the last three audited years carry, with this loan’s EMI in them.',
+    profit: 'From your latest audited accounts. Type 6 L or 6,00,000.',
     amount: 'The loan you want. Type 12 L or 12,00,000.',
     years: 'How long to repay, in years: 5, or 7.5.',
     rate: 'The rate the bank quotes, like 12.',
@@ -129,6 +132,7 @@ export const N = {
     noDep: 'no depreciation', depreciation: ' depreciation', noWc: 'no working-capital interest', wc: ' working-capital interest',
     how: { emi: 'by EMI', monthly: 'equal principal monthly', quarterly: 'equal principal quarterly', stepped: 'by stepped EMI' },
     from: (how: string, holiday: number, month: string) => `${how}${holiday ? ` after a ${holiday}-month holiday` : ''}, the first instalment ${month}`,
+    sized: 'Sized on the last three audited years too', notSized: 'Not sized on the audited years',
   },
   sheet: {
     empty: 'Type a figure to go on.', notMoney: 'Not understood. Type 6 L, 1.2 Cr or 6,00,000.', notNumber: 'Not understood. Type a number, like 12.',
@@ -201,16 +205,21 @@ export const N = {
   /** One question a screen. */
   ask: {
     q: {
-      borrower: 'Who is borrowing?', profit: 'This year’s profit before interest, depreciation and tax?', growth: 'How much will sales grow each year?',
+      borrower: 'Who is borrowing?', fy: 'Your latest audited figures are for which year?',
+      profit: 'Profit before interest, depreciation and tax, in your latest audited year?', growth: 'How much will sales grow each year?',
       amount: 'How much do you want to borrow?', rate: 'At what interest rate?', years: 'Over how many years, in all?',
       emis: 'Term loans you already repay?', depreciation: 'Depreciation a year?',
       interest: 'Interest on working capital this year?', repayment: 'When is it drawn, and how repaid?',
+      sizing: 'Size the loan on the last three audited years, with this loan’s EMI in them?',
     },
+    profitIn: (fy: string) => `From the audited accounts of FY ${fy}. Type 6 L or 6,00,000.`,
+    fyChoice: (fy: string) => `FY ${fy}`, fyOpen: (fy: string, next: string) => `FY ${fy}: the audit of ${next} is still open`,
     hint: {
-      borrower: 'It sets the tax.', profit: 'From your last accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
+      borrower: 'It sets the tax.', fy: 'The year ahead and the years before count from it.', profit: 'From those audited accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
       amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5, counting any holiday.',
       emis: 'One card for each loan, from its statement.', depreciation: 'As in your accounts. It lowers the tax.',
       interest: 'On cash credit or overdraft. Not on term loans.', repayment: 'From the bank’s letter.',
+      sizing: 'The lowest of three: what the security allows, what the books carry, and what you apply for.',
     },
     /** The interest question names the interest given in the profit's parts, of which it is a share. */
     interestOf: (all: string) => `Of the ${all} interest you gave: the cash credit or overdraft’s share. The rest is on term loans.`,
@@ -224,32 +233,34 @@ export const N = {
       total: 'Before interest, depreciation and tax', needPat: 'Type the net profit. A loss with a minus, like -50,000.',
     },
   },
-  /** Each loan already running, on its own card (Rahul, 21-11-2026, points 9 and 14). */
+  /** Each loan already running, on its own card (Rahul, 21-11-2026, points 9 and 14; 22-11-2026, point 13: only the minimum). */
   loans: {
-    card: (i: number) => `Loan ${i}`, add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'None running',
-    balance: 'Balance today', rate: 'Interest rate (% a year)', repayment: 'Repaid by',
-    taken: 'Taken in', first: 'First instalment', last: 'Last instalment', month: 'Month', year: 'Year',
+    card: (i: number) => `Loan ${i}`, month: 'Month', year: 'Year', add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'None running',
+    amount: 'Loan amount when taken', rate: 'Interest rate (% a year)', taken: 'Taken in', tenure: 'Tenure', holiday: 'Holiday', months: 'months',
+    repayment: 'Repaid by', assumed: 'Repaid by EMI every month, as most are.', other: 'Repaid another way?',
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly' } as Record<'emi' | 'monthly' | 'quarterly', string>,
     holidayInterest: 'In the holiday, its interest was', paid: 'Paid each month', added: 'Added to the loan',
-    holiday: (n: number) => `${n}-month holiday`, today: 'Today', tl: ['Taken', 'First', 'Last'] as const,
+    today: 'Today', tl: ['Taken', 'First', 'Last'] as const,
     /** The engine's read-back, to check against the statement. */
+    balance: (x: string) => `Balance today ${x}`,
     emi: (x: string, quarterly: boolean) => `EMI ${x} a ${quarterly ? 'quarter' : 'month'}`,
     principal: (x: string, quarterly: boolean) => `${x} principal a ${quarterly ? 'quarter' : 'month'}, with interest on top`,
     left: (n: number, of: number) => `${n} of ${of} instalments left`,
-    check: 'Worked out from these terms. Your statement says otherwise? Check the balance, rate and months.',
+    check: 'Worked out from these terms. Your statement says otherwise? Check the amount, rate and months.',
     need: {
-      balance: 'Type the balance today, from the statement.', repaid: 'A loan with nothing left is repaid: remove it.',
-      rate: 'Type the rate, like 10.5.', repayment: 'Pick how it is repaid.',
-      taken: 'Pick the month it was taken.', first: 'Pick the month of the first instalment.', last: 'Pick the month of the last instalment.',
+      amount: 'Type the amount when the loan was taken.', amountZero: 'Type the amount taken, more than 0.',
+      rate: 'Type the rate, like 10.5.', taken: 'Pick the month it was taken.',
+      tenure: 'Type the tenure in months, like 60.', tenureWhole: 'Type the tenure in whole months, from 1 to 360.',
+      holiday: 'Type the holiday in whole months, 0 if none.', holidayLong: 'The holiday must be shorter than the tenure.',
       takenLater: 'Taken after this month? Give it as the new loan instead.',
-      firstBefore: 'The first instalment comes after the loan is taken.', lastBefore: 'The last instalment comes after the first.',
       repaidBy: 'Its last instalment has passed, so it is repaid: remove it.',
-      quarters: 'From the first instalment to the last must be whole quarters.', holidayInterest: 'Pick what happened to the holiday’s interest.',
+      quarters: 'After the holiday, the tenure must be whole quarters.', holidayInterest: 'Pick what happened to the holiday’s interest.',
     },
   },
   /** The new loan's start and repayment (point 11). */
   repay: {
     drawn: 'Drawn in', how: 'Repaid by', holiday: 'Holiday before the first instalment', months: 'months', less: 'One month less', more: 'One month more',
+    years: 'Repay over, in all (years)', yearsRead: (whole: string) => `In all ${whole}, counting the holiday`,
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly', stepped: 'Stepped EMI' } as Record<string, string>,
     holidayInterest: 'In the holiday, the interest is', paid: 'Paid each month', added: 'Added to the loan', tl: ['Drawn', 'First EMI', 'Last EMI'] as const,
     need: {
@@ -258,6 +269,20 @@ export const N = {
       holidayInterest: 'Pick what happens to the holiday’s interest.',
       quarters: 'After the holiday, the months left must make whole quarters. Change the holiday by a month or two.',
     },
+  },
+  /** Sizing on the last three audited years (Rahul, 22-11-2026, point 8). */
+  size: {
+    yes: 'Yes, size it', no: 'No', year: (fy: string, latest: boolean) => `FY ${fy}${latest ? ', latest audited' : ''}`,
+    lines: { pbt: 'Profit before tax', tax: 'Tax', depreciation: 'Depreciation', financeCost: 'Finance cost (all interest)', principalTL: 'Term-loan principal repaid' },
+    security: 'The security', value: 'Value of the property or asset offered', ltv: 'Loan as a % of its value (LTV)',
+    lead: 'From each year’s audited accounts. A loss or a tax credit? Type it with a minus.',
+    need: { on: 'Pick Yes or No.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
+    /** The result, in the report. */
+    title: 'The largest loan on the audited years', books: 'What the books carry', security$: 'What the security allows', asked: 'What you apply for',
+    lowest: 'The lowest', keeps: (min: string, years: string) => `Keeps each of ${years} at a DSCR of ${min} or more, with this loan’s EMI in it.`,
+    tight: (fy: string) => `${fy} is the tightest year.`, onLtv: (ltv: string) => `The security allows ${ltv} of its value.`,
+    none: (fy: string, min: string) => `The books carry no new loan: in ${fy} the cash does not cover the debt service already there at a DSCR of ${min}.`,
+    source: 'The method, as lenders publish it: each lender sets its own minimum and number of years. Not yet checked against a named lender.',
   },
   /** The help under each question: where its answer is found, on the paper the borrower already has (Rahul, 21-11-2026). */
   help: {
@@ -274,18 +299,32 @@ export const N = {
     },
     growth: { title: 'Look back before you look ahead', years: ['Two years ago', 'Last year', 'This year'], say: 'Your own sales tell you: how much did they grow each year lately? A bank asks about growth above that. Unsure? 0 is the careful answer.' },
     amount: { title: 'Only the loan', yours: 'Yours', loan: 'The loan', cost: 'What it all costs', say: 'The part the bank lends, not the whole cost. Banks look for a share of your own.' },
-    years: { title: 'Drawn to last EMI', first: 'Drawn', last: 'Last EMI', say: 'The whole loan, from the month it is drawn to the last EMI, with any holiday inside: 60 EMIs and no holiday is 5 years. The holiday comes next.' },
+    years: { title: 'Drawn to last EMI', first: 'Drawn', last: 'Last EMI', say: 'The whole loan, from the month it is drawn to the last EMI, with any holiday inside: 60 EMIs and no holiday is 5 years.' },
+    holiday: {
+      title: 'The holiday, inside the years', drawn: 'Drawn', holiday: 'Holiday', first: 'First EMI', last: 'Last EMI',
+      paid: 'Interest paid: each holiday month you pay only the interest. The loan stays the same, and the EMIs repay it over the months left.',
+      added: 'Interest added: you pay nothing in the holiday. Its interest is added to the loan, so the EMIs after it are larger.',
+      say: 'A holiday is the months before the first EMI, when no principal is repaid. It sits inside the years: 5 years with a 6-month holiday is 54 EMIs.',
+    },
+    fy: {
+      title: 'Which year to pick', say: 'The year your last audited accounts close. Its audit not done yet? Pick the year before: the figures you give are that year’s, and the years ahead count on from it.',
+      closed: 'Audited', open: 'Audit open', ahead: 'Ahead',
+    },
+    sizing: {
+      title: 'Three amounts, the lowest one', books: 'The books', security: 'The security', asked: 'Applied for',
+      say: 'Lenders size a loan on the last three audited years: each year’s cash, after its own loans, must cover this loan’s EMI at a DSCR of 1.25 or more. The security caps it at its value times the LTV. The lowest of the three is the largest loan.',
+    },
     interest: {
       title: 'One interest line, two kinds', fin: 'Finance costs', wc: 'On cash credit or overdraft', tl: 'On term loans',
       say: 'Your accounts may show one interest line. The working capital’s share stays a cost every year; the term loans’ interest comes from each loan’s own terms, in the next question.',
     },
     loans: {
-      title: 'Read it off each loan’s statement', paper: 'Loan account statement', balance: 'Balance outstanding', rate: 'Rate of interest',
-      taken: 'Date of disbursement', first: 'First instalment', last: 'Last instalment',
+      title: 'Read it off each loan’s sanction letter', paper: 'Sanction letter', amount: 'Loan amount', rate: 'Rate of interest',
+      taken: 'Date of disbursement', tenure: 'Tenure (months)', holiday: 'Moratorium (months)',
     },
     repay: {
       title: 'The new loan, month by month', drawn: 'Drawn', holiday: 'Holiday', first: 'First EMI', last: 'Last EMI',
-      say: 'In a holiday no principal is repaid. Its interest is either paid each month, or added to the loan and repaid with it.',
+      say: 'The loan counts from the month it is drawn. EMI keeps each instalment the same; equal principal repays the same principal each time, with the interest on top.',
     },
     emis: {
       say: {
