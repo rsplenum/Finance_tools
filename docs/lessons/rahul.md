@@ -68,6 +68,32 @@ Read this before building anything Rahul will look at. These are Rahul's correct
 - The two links Rahul sent with the deep dive showed the depth of research to match; they were read as design references. Say what you take each link for, and cover all of what a deep dive names. (D-UX-357, 11-11-2026)
 - "Most findings are just what I have been asking of claude for all this while." A deep dive that hands Rahul's own asks back as findings has found nothing. The measure Rahul has named all along: "reduce cognitive load", ask "the most high value inputs", ask less and do more ourselves; "the UI/UX is as much the product as the report". (D-UX-358, 12-11-2026)
 
+## The standing review (22-11-2026)
+
+Rahul's fourth long review of the DSCR module (`docs/rows/PAPER1d.md`) repeated, in new places, what the first three had asked: "I am effectively repeating the same things again and again … you are not reusing my preferences in similar situations … one step forward and two steps back." Why it happened:
+
+- **Each note was fixed where it was pointed at, not as a class.** Change in place reached Simple mode, not Professional's "What we filled in". The "still needed" sentence became chips in one block but still ran on the Check step. Bars were fixed for one case, not for a DSCR from 1.47 to 23.
+- **The checks passed and that was taken as done.** The site check guards money and access, never taste; the screenshots looked at the spots changed, not at the module as a borrower meets it.
+- **Only the median case was tried.** Case A's DSCRs sit between 1.2 and 1.7. A 15-year loan with a 36-month holiday, two loans already running and a DSCR of 23 broke the bars, the sentence and the squares.
+- **The work was at the scale of the diff; Rahul's is the product and the credit desk.** Which FY the "latest" figures are, and how a lender sizes a home loan to a company, are an accountant's and a credit officer's first questions. They were not asked.
+
+So, for any page, flow or paper Rahul will see, before handing it over:
+
+1. **Turn each note into a rule and find every place it applies:** both modes, every step, every state (empty, partial, complete, wrong), the page and the PDF, Word and Excel. Fix them all in the same round.
+2. **Walk the whole module at 390 px, both modes, three cases:** a typical one, an extreme one (wild DSCRs, a long holiday, several loans, a loss year, crores and thousands) and a half-filled one. Read every screen against the list below.
+3. **Ask the domain's first questions:** what an accountant, a credit officer and a borrower would ask of each figure (which year, which method, what the lender will do with it). A fact the maths needs is asked, never assumed.
+
+The list, Rahul's asks across the rounds:
+
+- A picture and a few words, never a paragraph. A sentence of facts or years is a sign to draw instead (a count, chips, tiles, a column, a wheel).
+- Every figure the user gave can be changed where it is shown, in place, in both modes; no jump to another screen.
+- Nothing shows before it is true: the year by year and the verdict wait for every fact.
+- Charts read at the extremes: a scale where 1.47 against 1.25 is visibly above the line and 23 still fits; motion only when the chart is in view.
+- No dead space and no odd gaps; space is used for something that helps.
+- Words of the user's world: "benchmark", not "target"; no "tightest"; no word that asks the reader to decode it.
+- The papers carry the same ideas as the page, with the benchmarks tested and the answer on page 1, as a picture.
+- The maths is complete for every case, extremes included, and every fact it needs is asked.
+
 ## The one lesson under all of these
 
 Nine times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.
