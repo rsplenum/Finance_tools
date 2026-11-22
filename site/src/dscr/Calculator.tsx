@@ -43,6 +43,7 @@ import { SHARED } from '../words';
 import { Rounds } from './MakeItWork';
 import { roundKey, setupOf, termWords, writeTerms } from './rounds';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
+import { CardDemo, DEMO, ScheduleDemo } from './rev6demo'; // REV6 DEMO
 import type { LinkTerms } from '../../../engine/dscr-linked';
 
 export type Update = (f: (s: State) => State) => void;
@@ -1200,7 +1201,8 @@ export function onScreen(st: StatementView): { lines: Line[]; nil: string[] } {
 
 /** The DSCR statement: years across on wider screens (as in a project report); on a phone, one sum at a time, the Total
  * first and each year a tap away. `past`: the past years' own table (DSCR row B), its test ids starting `past-`. */
-export function StatementTable({ st: whole, parts = {}, past }: { st: StatementView; parts?: Record<string, string>; past?: boolean }) {
+export function StatementTable({ st: whole, parts = {}, past, bench }: { st: StatementView; parts?: Record<string, string>; past?: boolean; bench?: { year: string; total: string } }) {
+  const cv = DEMO?.get('card'); // REV6 DEMO
   const pre = past ? 'past-' : '';
   const { lines, nil } = onScreen(whole), st = { ...whole, lines };
   const keys = [...(st.total ? ['total'] : []), ...st.years];
@@ -1248,11 +1250,11 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
         ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
       {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
         {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
-        <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} top={top} />
+        {cv ? <CardDemo v={cv} st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} idx={i} idx0={st.years.indexOf(was)} bench={bench?.year} /> : <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} top={top} />}
       </div>)}
       {st.total && <div data-testid={`${pre}card-total`} data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
         <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
-        <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} top={topAll} />
+        {cv ? <CardDemo v={cv} st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} idx={-1} idx0={st.years.indexOf(was)} bench={bench?.total} /> : <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} top={topAll} />}
       </div>}
     </div>
     {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
@@ -1390,6 +1392,7 @@ function YearCard({ st, at, n, was, top }: { st: StatementView; at: (l: Line) =>
  * words; each year opens to its months. Figures: the engine's (`ScheduleView`); only the bars' lengths are worked out here.
  */
 export function Schedule({ sch }: { sch: ScheduleView }) {
+  if (DEMO?.get('sch')) return <ScheduleDemo sch={sch} v={DEMO.get('sch')!} />; // REV6 DEMO
   const open = (y: ScheduleView['years'][number]) => y.months[0]?.n.opening ?? y.n.closing + y.n.principal;
   const top = Math.max(1, ...sch.years.map((y) => Math.max(open(y), y.n.closing) + Math.max(0, y.n.interest)));
   const pc = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
