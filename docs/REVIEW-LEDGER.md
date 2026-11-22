@@ -2,6 +2,19 @@
 
 Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done.
 
+## The DSCR, fifth review (22-11-2026, row REV5)
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | Opening the page fills the form and jumps to the answer | REV5 | Done: kept answers wait on the start, "Carry on" or "Start fresh" (`resume`) | Nothing moves or fills itself on opening; the user starts it |
+| 2 | "Your business can carry up to…" not intuitive, empty space, poor indent (raised before, missed) | REV5 | Done: `Answer` in `dscr/Case.tsx`, who and a few words, the figure large, a bar of the most against the amount asked | A repeated note is a missed class: the ledger row is checked before handover |
+| 3 | The average and lowest-year figures' font | REV5 | Done: Newsreader for figures (`--font-figure`, `.figure`; DESIGN.md F1) | Every large figure on every page, the year card and wheel included |
+| 4 | The case sentence of figures; edit boxes jump about, hidden by the keyboard | REV5 | Done: three cards (business, running loans, new loan with its timeline), each figure opens one sheet that rides on the keyboard (`worked/Sheet.tsx`) | One way to edit a fact everywhere: the sheet; no inline pop-overs |
+| 5 | One year chart for cash, repayments and DSCR, drawn on scroll, in the papers too | REV5 | Done: `worked/YearChart.tsx` on the page; the cover chart in PDF, Word and Excel (`doc/layout.ts` `coverChart`, `doc/chart.ts` kind `cover`) | The page and the papers draw the same picture |
+| 6 | Year swipe: softer haptics; each year card as text with graphics and motion | REV5 | Done: vibrate 4 ms; `YearCard` with a cash/due bar, a bridge bar per line, figures that roll in from the swipe's side | Motion moves only the engine's figures, never a number between |
+| 7 | The repayment schedule is a barrage of numbers | REV5 | Done: a bar a year, still owed, repaid and interest, melting down the years; months on a tap | Tables of many figures become a picture first, the table on demand |
+| 8 | The bank's other checks look orphaned | REV5 | Done: moved out of the working to just after the years as "If things go worse", a ladder of lowest DSCRs against the benchmark | Each block sits next to the question it answers |
+
 ## The DSCR, fourth review (22-11-2026, `docs/rows/PAPER1d.md`)
 
 | # | Point, short | Row | Status | The class, and where it reaches |
