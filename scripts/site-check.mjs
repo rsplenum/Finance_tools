@@ -1003,6 +1003,7 @@ if (touched('/dscr/')) {
   await page.getByTestId('start').click();
   await answer(page, 'borrower', 'firm');
   await answer(page, 'fy', '');
+  await answer(page, 'sizing', 'no');
   await answer(page, 'profit', '4.5 L');
   await page.locator('[data-testid="ask"][data-step="growth"]').waitFor();
   let held = await keys();
