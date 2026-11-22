@@ -131,12 +131,14 @@ export const N = {
   name: {
     fy: 'the audited year', sizing: 'sizing on the audited years', profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'who borrows', growth: 'the growth', emis: 'loans running',
     depreciation: 'depreciation', interest: 'working-capital interest', repayment: 'how it is repaid',
+    books: 'the audited accounts', ahead: 'the year ahead',
   },
   label: {
     fy: 'Latest audited year', sizing: 'Size on the last three audited years',
     profit: 'Profit before interest, depreciation and tax, latest audited year', amount: 'Loan amount', years: 'Repay over (years)', rate: 'Interest rate (% a year)',
     borrower: 'Who is the borrower?', growth: 'Growth in sales a year (%)', emis: 'Loans already running', depreciation: 'Depreciation a year',
     interest: 'Interest on working capital a year', repayment: 'When the loan is drawn and repaid',
+    books: 'Latest audited accounts', ahead: 'The year ahead',
   },
   hint: {
     fy: 'The year of your latest audited accounts. The years ahead count from it.',
@@ -148,6 +150,8 @@ export const N = {
     borrower: 'It sets the tax on the profit.',
     growth: 'How much you expect sales to grow each year. Profit grows with them.',
     emis: 'Each term loan already running, from its statement.',
+    books: 'Six lines from your latest audited accounts.',
+    ahead: 'This year’s estimate, or the growth you expect.',
     depreciation: 'As in your accounts. It lowers tax. Empty if none.',
     interest: 'On cash credit or overdraft, this year. Empty if none.',
     repayment: 'The month it is drawn, a holiday if any, and how it is repaid.',
@@ -254,7 +258,11 @@ export const N = {
       emis: 'Term loans you already repay?', depreciation: 'Depreciation a year?',
       interest: 'Interest on working capital this year?', repayment: 'When is it drawn, and how repaid?',
       sizing: 'Which years should size the loan?',
+      books: 'What do your audited accounts say?', ahead: 'And the year ahead?',
     },
+    /** The fy question's last choice (REV7): no audited accounts yet, so the figures are this year's, from the plan. */
+    fyNew: 'A new business: no audited accounts yet',
+    profitNew: 'This year’s plan. Type 6 L or 6,00,000.',
     profitIn: (fy: string) => `In FY ${fy}, audited. Type 6 L or 6,00,000.`,
     fyChoice: (fy: string) => `FY ${fy}`, fyOpen: (fy: string, next: string) => `FY ${fy}: the audit of ${next} is still open`,
     hint: {
@@ -263,6 +271,8 @@ export const N = {
       emis: 'One card for each loan, from its statement.', depreciation: 'As in your accounts. It lowers the tax.',
       interest: 'On cash credit or overdraft. Not on term loans.', repayment: 'From the bank’s letter.',
       sizing: 'Some lenders test the last three audited years too, often for a home loan to a company.',
+      books: 'From the profit and loss account and the loan statements. 0 if none.',
+      ahead: 'The years after grow from here.',
     },
     /** The interest question names the interest given in the profit's parts, of which it is a share. */
     interestOf: (all: string) => `Of the ${all} interest you gave: the cash credit or overdraft’s share. The rest is on term loans.`,
@@ -316,7 +326,7 @@ export const N = {
   /** Sizing on the last three audited years (Rahul, 22-11-2026, point 8). */
   size: {
     year: (fy: string, latest: boolean) => `FY ${fy}${latest ? ', latest audited' : ''}`,
-    lines: { pbt: 'Profit before tax', tax: 'Tax', depreciation: 'Depreciation', financeCost: 'Finance cost (all interest)', principalTL: 'Term-loan principal repaid' },
+    lines: { pbt: 'Profit before tax', tax: 'Tax', depreciation: 'Depreciation', interestTL: 'Interest on term loans', interestOther: 'Interest on working capital', principalTL: 'Term-loan principal repaid' },
     security: 'The security', value: 'Value of the property or asset offered', ltv: 'Loan as a % of its value (LTV)',
     ways: {
       ahead: 'On the years ahead', aheadLine: 'The usual test: the projection carries the loan.',
@@ -324,6 +334,9 @@ export const N = {
     },
     deck: 'The three audited years',
     lead: 'From each year’s audited accounts. Swipe for the next year. A loss or a tax credit? Type it with a minus.',
+    leadOne: 'A loss or a tax credit? Type it with a minus.',
+    /** The base year, worked by the engine from the lines above it (REV7): never asked again. */
+    base: (fy: string) => `FY ${fy}, worked out from these`, pbdit: 'Before interest, depreciation and tax', wc: 'Working-capital interest',
     need: { on: 'Pick Yes or No.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
     /** The result, in the report. */
     title: 'The largest loan on the audited years', books: 'What the books carry', security$: 'What the security allows', asked: 'What you apply for',
@@ -332,6 +345,16 @@ export const N = {
     none: (fy: string, min: string) => `The books carry no new loan: in ${fy} the cash does not cover the debt service already there at a DSCR of ${min}.`,
     source: 'The method, as lenders publish it: each lender sets its own minimum and number of years. Not yet checked against a named lender.',
   },
+  /** The years ahead (REV7): this year's estimate, or the growth over the latest audited year. */
+  ahead: {
+    estimate: (fy: string) => `This year’s estimate, FY ${fy}`, estimateLine: 'Profit before interest, depreciation and tax.',
+    growth: 'Growth a year', growthLine: 'Over the latest audited year.',
+    box: (fy: string) => `Estimate for FY ${fy}, before interest, depreciation and tax`, rate: 'Growth a year (%)',
+    implied: (pct: string, fy: string) => `${pct} over FY ${fy}. The years after grow at the same rate.`,
+    base: (fy: string, x: string) => `FY ${fy}, audited: ${x}`,
+    loss: 'The audited year made no profit to grow from: give the growth a year.',
+    need: { by: 'Pick one.', estimate: 'Type the estimate, like 7 L.' },
+  },
   /** The help under each question: where its answer is found, on the paper the borrower already has (Rahul, 21-11-2026). */
   help: {
     where: 'Where to find it',
@@ -339,6 +362,7 @@ export const N = {
     letter: { title: 'The bank’s letter or quote', amount: 'Loan amount', rate: 'Rate of interest, a year', years: 'Repayment period', fee: 'Processing fee' },
     profit: 'Start at net profit and add back the three marked lines. Interest goes back because the DSCR sets the loan’s interest against this very profit; tax is worked out afresh for each year; depreciation is not cash.',
     rate: 'The yearly rate on the bank’s letter or quote. A floating rate? Today’s.',
+    books: 'Copy the marked lines from the profit and loss account. Split the interest: term loans in one box, working capital (cash credit, overdraft) in the other. Principal repaid is in the cash flow statement.',
     depreciation: 'The same account’s line, for what the business owns now. Leave out the machine this loan buys.',
     borrower: {
       title: 'What your answer changes', tax: 'Tax:', emis: 'EMIs that count:',

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyOption, barsOf, cardOf, cardProblems, cardRead, exampleCase, exampleNeeds, factProblem, factsOf, factText, markOf, nextOf, optionsFor, previewOf,
-  readingOf, termsOfCard, WALK, writeFact, writeLoans, type Case, type LoanCard,
+  readingOf, termsOfCard, AUDITED_WALK, PLAN_WALK, walkOf, writeFact, writeLoans, type Case, type LoanCard,
 } from '../site/src/dscr/worked';
 import { N } from '../site/src/dscr/words';
 import { amountOf } from '../site/src/dscr/model';
@@ -77,10 +77,12 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     const f = factsOf(c);
     expect(f.map((x) => `${x.before ?? ''}[${x.text}]${x.after ?? ''}`).join('')).toBe(
       '[A firm] making [₹6 lakh] a year before interest, depreciation and tax, growing [5%] a year; [no working-capital interest] and [no depreciation]; [no other loans]. It borrows [₹12 lakh] at [12%] over [5 years], [by EMI from Nov 2026].');
-    expect(WALK.length).toBeLessThanOrEqual(12); // the front door's ceiling (rule 17; Rahul raised it to twelve, 22-11-2026, points 7 and 8)
+    expect(AUDITED_WALK.length).toBeLessThanOrEqual(12); // the front door's ceiling (rule 17; Rahul raised it to twelve, 22-11-2026, points 7 and 8)
+    expect(PLAN_WALK.length).toBeLessThanOrEqual(12);
+    expect(walkOf(c.s)).toEqual(PLAN_WALK); // the example has no audited year, so it walks the plan
     // Every fact is asked, none assumed: working-capital interest, the loans running and the holiday too (points 10, 11, 14).
     // The example has no audited year and is not sized, so its sentence leaves both out (they show once given).
-    expect(f.filter((x) => x.kind === 'example').map((x) => x.id)).toEqual(WALK.filter((id) => id !== 'fy' && id !== 'sizing'));
+    expect(f.filter((x) => x.kind === 'example').map((x) => x.id)).toEqual(PLAN_WALK.filter((id) => id !== 'fy'));
     expect(markOf(c)).toBe('Example: a fictional firm. Tap any figure to make it yours.');
     expect(nextOf(c, readingOf(c, p), 0)).toEqual({ kind: 'own', label: 'Use your own figures' });
     expect(exampleNeeds(c)).toHaveLength(11); // the twelve but the sizing, which the reading does not rest on
@@ -98,7 +100,7 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
     expect(factsOf(one).find((x) => x.id === 'profit')!.spoken).toBe('Profit before interest, depreciation and tax, latest audited year: ₹5 lakh, yours');
   });
   it('every fact the borrower’s: no mark, the paper next, nothing listed for the paper', () => {
-    const all: Case = { s: c.s, mine: [...WALK] };
+    const all: Case = { s: c.s, mine: [...PLAN_WALK] };
     expect(markOf(all)).toBeUndefined();
     expect(nextOf(all, readingOf(all, p), 0)).toEqual({ kind: 'paper', label: 'Get the report' });
     expect(exampleNeeds(all)).toEqual([]);

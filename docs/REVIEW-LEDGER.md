@@ -2,6 +2,15 @@
 
 Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done.
 
+## The DSCR, seventh review (22-11-2026, row REV7)
+
+Rahul: "I agree with your recommendation" (22-11-2026, D-UX-384).
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| a | The audited years are the base and the years ahead are always asked; never re-ask a figure the user typed (step 4 of 12 re-asked FY 2025-26) | REV7 | Done: two walks (`site/src/dscr/worked.ts` `AUDITED_WALK`, ten questions; `PLAN_WALK`, eleven, for a new business). The audited walk asks the latest year's six lines on one card (`BooksAsk`; the two earlier years only when the loan is also tested on them), shows the base the engine derives from them (`engine/dscr.ts` `pastBase`, worked twice), then the year ahead (`AheadAsk`): this year's estimate, the later years growing at the rate it implies (`engine/project.ts` `impliedGrowth`, the stated assumption `aheadEstimate`), or the growth a year; a loss offers only the growth. The finance cost is asked in two parts; only term-loan interest is added back and counted (`tests/dscr-rev7.test.ts`, case R) | A figure the user typed is never asked again, on any walk or sheet: tapping a base figure opens the card it came from (`askedBy`) |
+| b | The sheet jumps above the screen and drops back as the Android keyboard rises | REV7 | Done: `site/src/worked/Sheet.tsx` sets `navigator.virtualKeyboard.overlaysContent` while open; `.ask-sheet` (`global.css`) sits on the larger of env(keyboard-inset-height) and the visual viewport's --kb, one eased move, iPhone too. Rahul to judge on a phone | Every sheet that rides the keyboard |
+
 ## The DSCR, sixth review (22-11-2026, row REV6; demos picked, built in REV6b)
 
 Rahul saw a demo per option at 390 px and said: "I accept your recommendations with a few modifications" (22-11-2026, D-UX-383).

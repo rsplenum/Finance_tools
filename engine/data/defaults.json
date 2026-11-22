@@ -117,6 +117,14 @@
       "decided": "Claude, for DSCR row B (21-11-2026): the reading that errs low, as the money rules ask; the owner may overrule"
     },
     {
+      "id": "aheadEstimate",
+      "what": "Growth after this year's estimate",
+      "value": "implied",
+      "shown": "The later years grow at the rate this year's estimate implies over the latest audited year",
+      "why": "One estimate says how fast the business is growing; the years after it are taken to keep that pace. Pick growth a year instead to set it yourself",
+      "decided": "The owner's seventh review, 22-11-2026 (REV7): the years ahead are always asked, as this year's estimate or the growth expected"
+    },
+    {
       "id": "runningEmi",
       "what": "How a loan already running is repaid",
       "value": "emi",

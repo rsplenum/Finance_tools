@@ -477,6 +477,9 @@ export interface PastYear {
   /** Of the finance cost, the interest on term loans; absent, the whole finance cost is taken as on term loans (`pastSplit`
    * in engine/data/defaults.json): added back and in debt service, which moves the year's DSCR towards 1. */
   interestTL?: number;
+  /** The rest of the finance cost: interest on working capital and other borrowings (REV7). With the term loans' interest
+   * it makes the finance cost, so the finance cost need not be given; given too, the two must add up to it. */
+  interestOther?: number;
   /** Term-loan principal repaid in the year (the cash flow statement's repayments of term loans). */
   principalTL?: number;
   /** Only when the method counts lease rentals. */
@@ -495,32 +498,67 @@ export const PAST_LABELS = {
   tax: 'Tax, current and deferred',
   depreciation: 'Depreciation',
   financeCost: 'Finance cost (all interest)',
-  interestTL: 'Of the finance cost, interest on term loans',
+  interestTL: 'Interest on term loans',
+  interestOther: 'Interest on working capital',
   principalTL: 'Term-loan principal repaid',
   nonCash: 'Other non-cash charges',
   leaseRentals: 'Lease rentals',
 };
 
 /** What past years need; `before`, the first projected year, which every past year must come before. */
-export function pastNeeds(past: PastYear[], def: Definition, before?: string): string[] {
+export function pastNeeds(past: PastYear[], def: Pick<Definition, 'leases'>, before?: string): string[] {
   const needs = yearsNeeds(past.map((p) => p.fy)), L = PAST_LABELS;
   for (const p of past) {
     if (before && isFy(p.fy) && p.fy >= before) needs.push(`A past year before ${before}, the first projected year, in place of ${p.fy}`);
     const at = (name: string) => `${name} for ${p.fy}`;
     for (const k of ['pbt', 'tax'] as const) if (!isNum(p[k])) needs.push(at(L[k]));
-    const keys = ['depreciation', 'financeCost', 'principalTL', ...(def.leases === 'yes' ? ['leaseRentals'] as const : [])] as const;
+    const keys = ['depreciation', 'principalTL', ...(def.leases === 'yes' ? ['leaseRentals'] as const : [])] as const;
     for (const k of keys) {
       const v = p[k];
       if (!isNum(v)) needs.push(at(L[k])); else if (v < 0) needs.push(`${at(L[k])}, as zero or more`);
     }
-    for (const k of ['nonCash', 'interestTL'] as const) {
+    for (const k of ['nonCash', 'interestTL', 'interestOther', 'financeCost'] as const) {
       const v = p[k];
       if (v === undefined) continue;
       if (!isNum(v) || v < 0) needs.push(`${at(L[k])}, as zero or more`);
     }
-    if (isNum(p.interestTL) && isNum(p.financeCost) && p.interestTL > p.financeCost) needs.push(`${at(L.interestTL)}, no more than the finance cost`);
+    // The interest: the finance cost whole, or its two parts (REV7: term loans and working capital, asked apart).
+    if (p.financeCost === undefined) {
+      if (p.interestTL === undefined) needs.push(at(L.interestTL));
+      if (p.interestOther === undefined) needs.push(at(L.interestOther));
+    } else if (isNum(p.financeCost)) {
+      if (isNum(p.interestTL) && p.interestTL > p.financeCost) needs.push(`${at(L.interestTL)}, no more than the finance cost`);
+      if (isNum(p.interestTL) && isNum(p.interestOther) && !money(p.interestTL + p.interestOther, p.financeCost)) needs.push(`${at(L.interestTL)} and ${lowerFirst(L.interestOther)}, adding up to the finance cost`);
+      else if (isNum(p.interestOther) && p.interestOther > p.financeCost) needs.push(`${at(L.interestOther)}, no more than the finance cost`);
+    }
   }
   return needs;
+}
+
+/**
+ * The base year from its books (REV7): the latest audited year's profit before interest, depreciation and tax, its
+ * depreciation and its working-capital interest, from its lines as typed. Worked twice: added up from profit before tax,
+ * and built from profit after tax with each cost put back in turn; withheld when the two disagree.
+ */
+export function pastBase(y: PastYear): { pbdit: number; depreciation: number; interestOther: number } | Needs | Blocked {
+  const needs = pastNeeds([y], { leases: 'no' });
+  if (needs.length) return { needs };
+  const p = y as Required<PastYear>, nonCash = y.nonCash ?? 0, { financeCost, interestTL } = pastInterest(y);
+  const pbdit = p.pbt + p.depreciation + nonCash + financeCost, interestOther = financeCost - interestTL;
+  // The second route: net profit, then tax, the working capital's interest, the term loans', non-cash items and depreciation.
+  const wc = isNum(y.interestOther) ? y.interestOther : isNum(y.interestTL) ? (y.financeCost as number) - y.interestTL : 0;
+  const tl = isNum(y.interestTL) ? y.interestTL : (y.financeCost as number) - wc;
+  const again = (p.pbt - p.tax) + p.tax + wc + tl + nonCash + p.depreciation;
+  return money(pbdit, again) && money(interestOther, wc) ? { pbdit, depreciation: p.depreciation, interestOther } : blocked('the profit in the latest audited year');
+}
+
+/** A past year's interest, once `pastNeeds` has none: the finance cost (given, or its two parts added), the term loans'
+ * part (given, or the finance cost less the working capital's, or all of it when neither part is given: assumed). */
+export function pastInterest(y: PastYear): { financeCost: number; interestTL: number; splitAssumed: boolean } {
+  const tl = y.interestTL, other = y.interestOther;
+  const financeCost = isNum(y.financeCost) ? y.financeCost : (tl as number) + (other as number);
+  if (isNum(tl)) return { financeCost, interestTL: tl, splitAssumed: false };
+  return isNum(other) ? { financeCost, interestTL: financeCost - other, splitAssumed: false } : { financeCost, interestTL: financeCost, splitAssumed: true };
 }
 
 /** The past years' statement, from the books alone (DSCR row B). The plan's statement, its solvers and the new loan never
@@ -530,9 +568,9 @@ export function pastStatement(past: PastYear[], def: Definition, before?: string
   if (needs.length) return { needs };
   const sorted = [...past].sort((a, b) => (a.fy < b.fy ? -1 : 1));
   const profit: PastProfit[] = [], years: YearFigures[] = sorted.map((y) => {
-    const p = y as Required<PastYear>, nonCash = y.nonCash ?? 0, splitAssumed = !isNum(y.interestTL);
-    const interestTL = splitAssumed ? p.financeCost : p.interestTL, interestOther = p.financeCost - interestTL, pat = p.pbt - p.tax;
-    profit.push({ fy: y.fy, pbdit: p.pbt + p.depreciation + nonCash + p.financeCost, depreciation: p.depreciation, nonCash, financeCost: p.financeCost, interestTL, interestOther, pbt: p.pbt, tax: p.tax, pat, splitAssumed });
+    const p = y as Required<PastYear>, nonCash = y.nonCash ?? 0, { financeCost, interestTL, splitAssumed } = pastInterest(y);
+    const interestOther = financeCost - interestTL, pat = p.pbt - p.tax;
+    profit.push({ fy: y.fy, pbdit: p.pbt + p.depreciation + nonCash + financeCost, depreciation: p.depreciation, nonCash, financeCost, interestTL, interestOther, pbt: p.pbt, tax: p.tax, pat, splitAssumed });
     return { fy: y.fy, pat, depreciation: p.depreciation, nonCash, interestTL, principalTL: p.principalTL, interestOther, ...(def.leases === 'yes' ? { leaseRentals: p.leaseRentals } : {}) };
   });
   const statement = computeStatement(years, def, DATA), check = pastCheck(sorted, def);

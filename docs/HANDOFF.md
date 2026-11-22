@@ -1,5 +1,5 @@
 # Handoff — start here in a new session
-State at 22-11-2026: **PR #221 merged. PR #222 (branch `ccr-ba2b6ab9-casbge`) holds REV5 (D-UX-382), a fix for the profit's parts (`docs/GOTCHAS.md`) and REV6b, Rahul's sixth review built (D-UX-383, `docs/REVIEW-LEDGER.md`, sixth review); ready when CI is green, then Rahul says "merge". Next: LIB1.** Earlier states: `docs/HANDOFF-ARCHIVE.md`.
+State at 22-11-2026: **PR #222 merged. Branch `ccr-ba2b6ab9-casbge` holds REV7, Rahul's seventh review built (D-UX-384, `docs/REVIEW-LEDGER.md`, seventh review): the audited years as the base, the years ahead always asked, the smooth sheet; draft PR, ready when CI is green, then Rahul says "merge". Next: LIB1.** Earlier states: `docs/HANDOFF-ARCHIVE.md`.
 
 ## Where things are
 - Live site: https://finance-tools-9if.pages.dev (Pages project `finance-tools`, built from `main`); each branch previews at `https://<branch>.finance-tools-9if.pages.dev`, linked on its pull request. Worker `finance-tools-api`: https://finance-tools-api.rsplenum.workers.dev (`/health`, `POST /api/e` for the site's batches, origins in `READ_ORIGINS`); its `POST /read` (U1) and `POST /draft` (REP2) answers "not switched on" until the `ANTHROPIC_API_KEY` secret is set. Repo: rsplenum/Finance_tools.
@@ -29,6 +29,7 @@ One row runs at a time and writes the shared docs itself (D-TECH-70). Bring `mai
 ## Budgets and actuals
 | Date | Row | Budget | Actual |
 |---|---|---|---|
+| 22-11-2026 | REV7 (Rahul's seventh review: the audited years as the base, the years ahead always asked, the smooth sheet; D-UX-384) | M, high | ran long: one compaction, about 175k tokens at the end. The repo's Playwright wants a browser this container lacks: run the site check with CHROMIUM_PATH=/opt/pw-browsers/chromium |
 | 22-11-2026 | REV6b (Rahul's sixth review built: F1 font, sheet B, the keyboard only on a tap, schedule A, the bridge card, "If things go worse" in place; D-UX-383) | M, high | about 135 steps, 2 compactions, no agent; within M plus a quarter. A long statement crowded the bridge to 13 columns: test every chart with the most lines the engine can give |
 | 22-11-2026 | REV6 demos (Rahul's sixth review: options for font, sheet, schedule, year card) and the CI fix for the profit's parts | L, high | ran long: 431 steps since the last merge with REV5, 3 compactions. A frame-late focus failed CI one run in three; delaying `requestAnimationFrame` 20 ms in a scratch run reproduced it |
 | 22-11-2026 | REV5 (Rahul's fifth review, eight points on the DSCR page and papers; D-UX-382) | L, high | about 200 steps, 2 compactions, no agent; L as eight notes across page, papers and motion. Element screenshots (`--el`) beat full-page ones for checking one block |

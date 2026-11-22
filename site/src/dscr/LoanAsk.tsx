@@ -11,9 +11,10 @@ import { MAIN, QUIET } from '../worked/parts';
 import { amountOf, loanRead, monthShort, yearsOf, type State } from './model';
 import { termWords } from './rounds';
 import {
-  cardHoliday, cardProblems, cardRead, money, NEW_CARD, repaymentOf, repaymentProblems, SIZING_KEYS, sizingOf, sizingProblems, sizingYears,
-  writeRepayment, writeYears, yearsAnswerOf, yearsProblems,
-  type CardField, type LoanCard, type Repayment, type RepaymentAnswer, type SizingAnswer, type SizingField, type SizingKey, type YearsAnswer,
+  aheadLoss, aheadOf, aheadProblems, aheadRead, booksBase, booksOf, booksProblems, cardHoliday, cardProblems, cardRead, estimateFy, money, NEW_CARD, repaymentOf,
+  repaymentProblems, SIZING_KEYS, sizingOf, sizingProblems, sizingYears, writeRepayment, writeYears, yearsAnswerOf, yearsProblems,
+  type AheadAnswer, type AheadField, type BooksAnswer, type BooksField, type CardField, type LoanCard, type Repayment, type RepaymentAnswer, type SizingAnswer,
+  type SizingField, type SizingKey, type YearsAnswer,
 } from './worked';
 import { N } from './words';
 
@@ -257,17 +258,12 @@ export function RepayAsk({ s, now, mine, label, onDone }: { s: State; now: strin
 export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; label: string; onDone: (a: SizingAnswer) => void }) {
   const [a, setA] = useState<SizingAnswer>(() => sizingOf(s, mine)), [tried, setTried] = useState(false);
   const problems = sizingProblems(a), bad = (f: SizingField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
-  const fys = sizingYears(s), S = N.size;
-  const line = (i: number, k: SizingKey, v: string) => setA({ ...a, years: a.years.map((y, j) => (j === i ? { ...y, [k]: v } : y)) });
-  const signed = (t: string) => { const n = amountOf(t); return n !== undefined && n !== 0 ? `${n < 0 ? '−' : ''}${money(Math.abs(n))}` : undefined; };
+  const S = N.size;
   const done = () => {
     if (!problems.length) { onDone(a); return; }
     setTried(true);
     requestAnimationFrame(() => document.querySelector('[data-testid="size"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center', inline: 'center' }));
   };
-  const deck = useRef<HTMLDivElement>(null);
-  const toCard = (i: number) => deck.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-  const full = (i: number) => SIZING_KEYS.every((k) => a.years[i][k].trim() !== '');
   // Two ways as two small pictures (point 8: "the user instantly knows the answer yes or no"): the years ahead alone, or
   // the three audited years too, with this loan's EMI in each and the security beside them.
   const way = (on: boolean) => <button type="button" role="radio" aria-checked={a.on === on} data-testid={`size-${on ? 'yes' : 'no'}`}
@@ -285,28 +281,91 @@ export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; l
   return <div data-testid="size" class="grid gap-4">
     <div role="radiogroup" aria-label={N.ask.q.sizing} aria-invalid={bad('on') ? 'true' : undefined} class="grid gap-2 sm:grid-cols-2">{way(false)}{way(true)}</div>
     {bad('on') && <p class="text-sm text-bad">{bad('on')}</p>}
-    {a.on && <>
-      <p class="text-sm text-ink-muted">{S.lead}</p>
+    {a.on && <section data-testid="size-security" aria-labelledby="size-security-h" class="grid gap-3 rounded-card border border-line bg-surface p-4">
+      <h2 id="size-security-h" class="text-lg font-semibold text-ink">{S.security}</h2>
+      <div class="grid grid-cols-[1.4fr_1fr] gap-3">
+        <Figure id="size-value" label={S.value} unit="₹" value={a.value} bad={bad('value')} read={read$(a.value)} onInput={(v) => setA({ ...a, value: v })} />
+        <Figure id="size-ltv" label={S.ltv} unit="%" value={a.ltvPct} bad={bad('ltvPct')} onInput={(v) => setA({ ...a, ltvPct: v })} />
+      </div>
+    </section>}
+    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+  </div>;
+}
+
+/**
+ * The audited accounts (REV7): the latest year's six lines, and the two years before when the loan is sized on them, one
+ * card a year in a deck. Under the latest year the engine's base figures, worked from those lines as they are typed: the
+ * profit before interest, depreciation and tax, the depreciation and the working-capital interest, never asked again.
+ */
+export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone: (a: BooksAnswer) => void }) {
+  const [a, setA] = useState<BooksAnswer>(() => booksOf(s)), [tried, setTried] = useState(false);
+  const problems = booksProblems(a), bad = (f: BooksField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
+  const fys = sizingYears(s), S = N.size, many = fys.length > 1;
+  const line = (i: number, k: SizingKey, v: string) => setA({ years: a.years.map((y, j) => (j === i ? { ...y, [k]: v } : y)) });
+  const signed = (t: string) => { const n = amountOf(t); return n !== undefined && n !== 0 ? `${n < 0 ? '−' : ''}${money(Math.abs(n))}` : undefined; };
+  const done = () => {
+    if (!problems.length) { onDone(a); return; }
+    setTried(true);
+    requestAnimationFrame(() => document.querySelector('[data-testid="books"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center', inline: 'center' }));
+  };
+  const deck = useRef<HTMLDivElement>(null);
+  const toCard = (i: number) => deck.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  const full = (i: number) => SIZING_KEYS.every((k) => a.years[i][k].trim() !== '');
+  const base = booksBase(a, fys[0] ?? '');
+  const card = (fy: string, i: number) => <section key={fy} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`}
+    class={`grid content-start gap-3 rounded-card border border-line bg-surface p-4 ${many ? 'w-[85%] max-w-sm shrink-0 snap-center' : ''}`}>
+    <h2 id={`size-${i}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">{S.year(fy, i === 0)}{many && <span class="text-sm font-normal text-ink-muted">{i + 1} / {fys.length}</span>}</h2>
+    <div class="grid gap-x-3 sm:grid-cols-2">
+      {SIZING_KEYS.map((k) => <Figure key={k} id={`size-${i}-${k}`} label={S.lines[k]} unit="₹" value={a.years[i][k]} bad={bad(`${k}-${i}`)}
+        read={signed(a.years[i][k])} onInput={(v) => line(i, k, v)} />)}
+    </div>
+    {i === 0 && <dl data-testid="books-base" aria-live="polite" class="grid gap-1 rounded-control bg-ink/4 p-3 text-sm">
+      <dt class="font-medium text-ink">{S.base(fy)}</dt>
+      {([[S.pbdit, base?.pbdit], [S.lines.depreciation, base?.depreciation], [S.wc, base?.interestOther]] as const).map(([t, v]) =>
+        <div key={t} class="flex items-baseline justify-between gap-3"><dd class="text-ink-muted">{t}</dd><dd class="figure tabular-nums text-ink">{v ?? '—'}</dd></div>)}
+    </dl>}
+  </section>;
+  return <div data-testid="books" class="grid gap-4">
+    <p class="text-sm text-ink-muted">{many ? S.lead : S.leadOne}</p>
+    {many ? <>
       <div role="tablist" aria-label={S.deck} class="flex gap-2">
         {fys.map((fy, i) => <button key={fy} type="button" role="tab" data-testid={`size-tab-${i}`} onClick={() => toCard(i)}
           class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm tabular-nums ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
           {full(i) && <span aria-hidden="true">✓</span>}{fy}</button>)}
       </div>
       <div ref={deck} data-testid="size-deck" class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">
-        {fys.map((fy, i) => <section key={fy} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`} class="grid w-[85%] max-w-sm shrink-0 snap-center content-start gap-3 rounded-card border border-line bg-surface p-4">
-          <h2 id={`size-${i}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">{S.year(fy, i === 0)}<span class="text-sm font-normal text-ink-muted">{i + 1} / {fys.length}</span></h2>
-          {SIZING_KEYS.map((k) => <Figure key={k} id={`size-${i}-${k}`} label={S.lines[k]} unit="₹" value={a.years[i][k]} bad={bad(`${k}-${i}`)}
-            read={signed(a.years[i][k])} onInput={(v) => line(i, k, v)} />)}
-        </section>)}
+        {fys.map(card)}
       </div>
-      <section data-testid="size-security" aria-labelledby="size-security-h" class="grid gap-3 rounded-card border border-line bg-surface p-4">
-        <h2 id="size-security-h" class="text-lg font-semibold text-ink">{S.security}</h2>
-        <div class="grid grid-cols-[1.4fr_1fr] gap-3">
-          <Figure id="size-value" label={S.value} unit="₹" value={a.value} bad={bad('value')} read={read$(a.value)} onInput={(v) => setA({ ...a, value: v })} />
-          <Figure id="size-ltv" label={S.ltv} unit="%" value={a.ltvPct} bad={bad('ltvPct')} onInput={(v) => setA({ ...a, ltvPct: v })} />
-        </div>
-      </section>
-    </>}
+    </> : fys.map(card)}
+    <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
+  </div>;
+}
+
+/**
+ * The years ahead (REV7), always asked of a business with audited accounts: this year's estimate, the later years growing
+ * at the rate it implies over the audited year (a stated assumption), or the growth a year itself. A loss in the audited
+ * year leaves nothing to grow from, so only the growth is offered.
+ */
+export function AheadAsk({ s, mine, label, onDone }: { s: State; mine: boolean; label: string; onDone: (a: AheadAnswer) => void }) {
+  const loss = aheadLoss(s);
+  const [a, setA] = useState<AheadAnswer>(() => { const x = aheadOf(s, mine); return loss && x.by === 'estimate' ? { ...x, by: undefined } : x; });
+  const [tried, setTried] = useState(false);
+  const problems = aheadProblems(s, a), bad = (f: AheadField) => (tried ? problems.find((p) => p.at === f)?.text : undefined);
+  const A = N.ahead, fy = estimateFy(s) ?? '', latest = s.latestFy ?? '', base = amountOf(s.cells.pbdit?.[0]);
+  const done = () => { if (!problems.length) onDone(a); else setTried(true); };
+  const way = (by: 'estimate' | 'growth') => <button type="button" role="radio" aria-checked={a.by === by} data-testid={`ahead-${by}`}
+    onClick={() => setA({ ...a, by })}
+    class={`grid gap-0.5 rounded-card border p-3 text-left ${a.by === by ? 'border-ink bg-ink/6 ring-1 ring-ink' : 'border-line bg-surface hover:bg-ink/4'}`}>
+    <span class="block text-base font-semibold text-ink">{by === 'estimate' ? A.estimate(fy) : A.growth}</span>
+    <span class="block text-sm text-ink-muted">{by === 'estimate' ? A.estimateLine : A.growthLine}</span>
+  </button>;
+  return <div data-testid="ahead" class="grid gap-4">
+    {base !== undefined && <p class="text-sm text-ink-muted">{A.base(latest, `${base < 0 ? '−' : ''}${money(Math.abs(base))}`)}</p>}
+    <div role="radiogroup" aria-label={N.ask.q.ahead} class="grid gap-2 sm:grid-cols-2">{!loss && way('estimate')}{way('growth')}</div>
+    {bad('by') && <p class="text-sm text-bad">{bad('by')}</p>}
+    {a.by === 'estimate' && <Figure id="ahead-estimate-in" label={A.box(fy)} unit="₹" value={a.estimate} bad={bad('estimate')}
+      read={aheadRead(s, a) ?? read$(a.estimate)} onInput={(v) => setA({ ...a, estimate: v })} />}
+    {a.by === 'growth' && <Figure id="ahead-growth-in" label={A.rate} unit="%" value={a.growth} bad={bad('growth')} onInput={(v) => setA({ ...a, growth: v })} />}
     <div><button type="button" data-testid="ask-next" class={MAIN} onClick={done}>{label}</button></div>
   </div>;
 }

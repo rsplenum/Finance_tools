@@ -36,6 +36,23 @@ export function series(rule: Rule, count: number, label: string, firstYear: stri
   return agree(out, seriesCheck(rule.kind, first, pct, count), label);
 }
 
+/**
+ * The growth a year that an estimate for the year after the audited one implies (REV7, Rahul, 22-11-2026: "with the
+ * estimate, later years grow at the rate it implies over the audited year"). Worked two ways: the ratio less one, and the
+ * rise over the base; the estimate grown back from the base must land within a rupee. A base of zero or less (a loss
+ * year) implies no rate: it is asked instead.
+ */
+export function impliedGrowth(base: number | undefined, estimate: number | undefined, label: string): { pct: number } | Needs | Blocked {
+  const needs: string[] = [];
+  if (!isNum(base)) needs.push(`${label} in the latest audited year`);
+  else if (base <= 0) needs.push(`${label}: growth a year (%), as the audited year made no profit to grow from`);
+  if (!isNum(estimate)) needs.push(`${label}: this year's estimate`);
+  if (needs.length) return { needs };
+  const b = base as number, e = estimate as number, pct = (e / b - 1) * 100, again = ((e - b) / b) * 100;
+  return close(pct, again) && close(b * (1 + pct / 100), e) ? { pct }
+    : { blocked: `The two computations disagree on ${label}'s growth, so no figures are shown. Please report this.` };
+}
+
 /** The twelve months of financial year '2026-27', April to March, as 'YYYY-MM'. */
 export function monthsOf(fy: string): string[] {
   const first = Number(fy.slice(0, 4)) * 12 + 3;

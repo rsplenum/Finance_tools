@@ -254,9 +254,13 @@ export function seriesCheck(kind: 'same' | 'grow' | 'fall', first: number, pct: 
  */
 export function pastCheck(past: PastYear[], def: Definition): CheckResult {
   return summarise(past.map((p) => {
-    const finance = p.financeCost as number, nonCash = p.nonCash ?? 0, lease = def.leases === 'yes' ? (p.leaseRentals as number) : 0;
+    // The finance cost and its term loans' part, read the other way round from engine/dscr.ts `pastInterest`: the working
+    // capital's part first (given, or the rest of the finance cost, or none when the split is not given).
+    const wc = typeof p.interestOther === 'number' ? p.interestOther : typeof p.interestTL === 'number' ? (p.financeCost as number) - p.interestTL : 0;
+    const finance = typeof p.financeCost === 'number' ? p.financeCost : (p.interestTL as number) + wc;
+    const nonCash = p.nonCash ?? 0, lease = def.leases === 'yes' ? (p.leaseRentals as number) : 0;
     const pbdit = (p.pbt as number) + (p.depreciation as number) + nonCash + finance;
-    const termPart = typeof p.interestTL === 'number' ? p.interestTL : finance;
+    const termPart = finance - wc;
     const notAdded = def.interest === 'all-borrowings' ? 0 : def.interest === 'term-loans' ? finance - termPart : finance;
     const added = finance - notAdded, principal = p.principalTL as number;
     const r = row(p.fy, pbdit - (p.tax as number) - notAdded + lease, principal + added + lease, principal, def);

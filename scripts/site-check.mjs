@@ -309,6 +309,8 @@ const fromBlank = async (page) => {
   for (const id of ['working', 'paper']) await openFold(page, id);
   await page.getByTestId('dscr-clear').click();
 };
+/** The audited year's lines as the books card asks them (site/src/dscr/worked.ts SIZING_KEYS). */
+const BOOK_KEYS = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'];
 /** One answer on its own screen: a choice is answered by its tap; a figure is typed and Next (Done) tapped; '' is None. */
 const answer = async (page, id, value) => {
   await page.locator(`[data-testid="ask"][data-step="${id}"]`).waitFor();
@@ -326,6 +328,18 @@ const answer = async (page, id, value) => {
   // The new loan's start: drawn this month (filled in), the repayment picked.
   if (id === 'repayment') {
     await page.getByTestId(`repay-how-${value || 'emi'}`).click();
+    return page.getByTestId('ask-next').click();
+  }
+  // The audited accounts (REV7): each year's six lines, '|' between lines and ';' between years, latest first.
+  if (id === 'books') {
+    for (const [i, year] of value.split(';').entries()) for (const [k, t] of year.split('|').entries()) await page.getByTestId(`size-${i}-${BOOK_KEYS[k]}`).fill(t.trim());
+    return page.getByTestId('ask-next').click();
+  }
+  // The year ahead (REV7): 'estimate 16.5 L' or 'growth 10'; growth 0 unless given.
+  if (id === 'ahead') {
+    const [by, ...rest] = (value || 'growth 0').split(' ');
+    await page.getByTestId(`ahead-${by}`).click();
+    await page.getByTestId(`ahead-${by}-in`).fill(rest.join(' '));
     return page.getByTestId('ask-next').click();
   }
   // Sizing on the last three audited years (point 8): No unless given.
@@ -360,7 +374,7 @@ const answerAll = async (page, facts) => {
     const step = await page.getByTestId('ask').getAttribute('data-step');
     seen.push(step);
     // One field a question, but for the two asked on cards: the loans running, and the new loan's month, holiday and repayment.
-    if (!['emis', 'years', 'repayment', 'sizing'].includes(step)) most = Math.max(most, await asked(page, '[data-testid="ask"]'));
+    if (!['emis', 'years', 'repayment', 'sizing', 'books', 'ahead'].includes(step)) most = Math.max(most, await asked(page, '[data-testid="ask"]'));
     await answer(page, step, facts[step] ?? '');
     await page.waitForFunction((s) => document.querySelector('[data-testid="ask"]')?.getAttribute('data-step') !== s, step);
   }
@@ -862,10 +876,8 @@ if (touched('/dscr/')) {
   await page.getByTestId('ask').waitFor();
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid')?.startsWith('ask-choice-')))) v('the first question does not take the focus');
   await answer(page, 'borrower', 'firm');
-  await answer(page, 'fy', '');
-  // The sizing question third (point 8), straight after the year that names its years.
-  await page.locator('[data-testid="ask"][data-step="sizing"]').waitFor();
-  await answer(page, 'sizing', 'no');
+  // A new business, no audited accounts (REV7): this year's estimate from its plan, in parts or as one figure.
+  await answer(page, 'fy', 'new');
   await page.locator('[data-testid="ask"][data-step="profit"]').waitFor();
   const box = await page.evaluate(() => ({ box: document.querySelector('[data-testid="ask-field"]')?.getBoundingClientRect().bottom ?? 9999, next: document.querySelector('[data-testid="ask-next"]')?.getBoundingClientRect().bottom ?? 9999 }));
   if (box.box > 260 || box.next > 340) v(`375 × 667: the box ends ${Math.round(box.box)} px and Next ${Math.round(box.next)} px down, into where a phone's keyboard opens`);
@@ -886,8 +898,8 @@ if (touched('/dscr/')) {
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'ask-field'))) v('the box loses the focus');
   await page.getByTestId('ask-next').click();
   const walk = await answerAll(page, { growth: '10', amount: '10 L', rate: '12', years: '1' });
-  const steps = ['borrower', 'fy', 'sizing', 'profit', ...walk.seen];
-  if (steps.join(' ') !== 'borrower fy sizing profit growth interest depreciation emis amount rate years repayment') v(`the questions asked: ${steps.join(', ')}`);
+  const steps = ['borrower', 'fy', 'profit', ...walk.seen];
+  if (steps.join(' ') !== 'borrower fy profit growth interest depreciation emis amount rate years repayment') v(`a new business: the questions asked: ${steps.join(', ')}`);
   if (steps.length > 12) v(`${steps.length} questions, over Rahul's 12 (CLAUDE.md rule 17; points 7 and 8, 22-11-2026)`);
   if (walk.most > 1) v(`a question shows ${walk.most} fields, not one`);
   const facts = await page.locator('#front-door [data-fact]').count();
@@ -936,7 +948,56 @@ if (touched('/dscr/')) {
 // 1.50 and 1.25), in the dark. The reading gives the loan it carries beside the one asked; the ways that work stand under
 // it with no tap, each as was → becomes; repaying over longer is 7 years 7 months, 91 EMIs of ₹20,145.98
 // (P·r ÷ (1 − (1 + r)^−n)). Used, it meets; Undo, beside it and on top of the report, puts the loan back.
-const CASE_S = { borrower: 'firm', profit: '4.5 L', growth: '0', amount: '12 L', rate: '12', years: '5' };
+// The audited years are the base, the years ahead always asked (REV7, Rahul's seventh review, 22-11-2026). Case R of
+// tests/dscr-rev7.test.ts: FY 2025-26's six lines give a base of 15,00,000 (worked twice there); an estimate of 16,50,000
+// implies 10% a year. The base is shown under the lines and never asked again; a loss offers only the growth; a loan also
+// tested on the audited years asks three years, one card each.
+const BOOKS_R = '10 L|2.5 L|3 L|1.5 L|50,000|4 L';
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
+  await page.getByTestId('start').click();
+  await answer(page, 'borrower', 'firm');
+  await answer(page, 'fy', '');
+  await answer(page, 'sizing', 'no');
+  await page.locator('[data-testid="ask"][data-step="books"]').waitFor();
+  if (await page.locator('[data-testid="books"] [data-testid^="size-0-"]').count() !== 6) v('the audited year: not its six lines');
+  if (await page.getByTestId('size-1').count()) v('a loan not sized on the audited years: the earlier years asked');
+  for (const [k, t] of BOOKS_R.split('|').entries()) await page.getByTestId(`size-0-${BOOK_KEYS[k]}`).fill(t);
+  await expectText(page, v, 'books-base', /₹15 lakh/, 'the base year from its lines');
+  await expectText(page, v, 'books-base', /₹50,000/, 'the working-capital interest from its line');
+  await page.getByTestId('ask-next').click();
+  await page.locator('[data-testid="ask"][data-step="ahead"]').waitFor();
+  await page.getByTestId('ahead-estimate').click();
+  await page.getByTestId('ahead-estimate-in').fill('16.5 L');
+  await expectText(page, v, page.locator('#ahead-estimate-in-said'), /^10% over FY 2025-26/, 'the growth this year\'s estimate implies');
+  await page.getByTestId('ask-next').click();
+  const walk = await answerAll(page, { amount: '10 L', rate: '12', years: '5' });
+  const steps = ['borrower', 'fy', 'sizing', 'books', 'ahead', ...walk.seen];
+  if (steps.join(' ') !== 'borrower fy sizing books ahead emis amount rate years repayment') v(`audited accounts: the questions asked: ${steps.join(', ')}`);
+  if (walk.seen.some((x) => ['profit', 'growth', 'interest', 'depreciation'].includes(x))) v('audited accounts: a base figure asked again');
+  if (walk.most > 1) v(`audited accounts: a question shows ${walk.most} fields, not one`);
+  await page.getByTestId('report').waitFor();
+  if (await page.getByTestId('mark').count()) v('audited accounts, every question answered: the example mark still shows');
+  // A loss in the audited year: nothing to grow from, so only the growth a year is offered.
+  await page.locator('#front-door [data-fact="profit"]').first().click();
+  await page.getByTestId('size-0-pbt').fill('-12 L');
+  await page.getByTestId('ask-next').click();
+  await page.locator('#front-door [data-fact="growth"]').first().click();
+  await page.getByTestId('ahead').waitFor();
+  if (await page.getByTestId('ahead-estimate').count()) v('a loss in the audited year: this year\'s estimate still offered');
+  await ctx.close();
+}
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'dark', at: NOV });
+  await page.getByTestId('start').click();
+  await answer(page, 'borrower', 'company');
+  await answer(page, 'fy', '');
+  await page.locator('[data-testid="ask"][data-step="sizing"]').waitFor();
+  await page.getByTestId('size-yes').click();
+  if (await page.getByTestId('size-security').count() !== 1) v('a loan sized on the audited years: the security not asked');
+  await ctx.close();
+}
+const CASE_S = { borrower: 'firm', fy: 'new', profit: '4.5 L', growth: '0', amount: '12 L', rate: '12', years: '5' };
 // The professional way in (Rahul, 21-11-2026: "the simple and professional mode has become same"): straight to every
 // field, the example's in them and marked, with the answer kept in sight on a phone; no question is put. Simple puts the
 // fields away again. The fields sit under #more-options, so the report still asks nothing (rule 17).
@@ -1020,13 +1081,12 @@ if (touched('/dscr/')) {
   await page.getByTestId('back-start').click();
   await page.getByTestId('start').click();
   await answer(page, 'borrower', 'firm');
-  await answer(page, 'fy', '');
-  await answer(page, 'sizing', 'no');
+  await answer(page, 'fy', 'new');
   await answer(page, 'profit', '4.5 L');
   await page.locator('[data-testid="ask"][data-step="growth"]').waitFor();
   let held = await keys();
   const kept = JSON.parse(held.dscr ?? 'null');
-  if (kept?.v !== 2 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
+  if (kept?.v !== 3 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
   if (held.l.some((k) => !['app-theme', 'worked:dscr'].includes(k)) || held.s.length) v(`the device holds ${[...held.l, ...held.s].join(', ')}`);
   if ((held.dscr ?? '').length > 20000 || /data:|blob:|%PDF/.test(held.dscr ?? '')) v('the kept answers hold more than what was typed');
   // Kept answers wait on the start until asked for (Rahul's fifth review, point 1: no form filling itself on opening).
