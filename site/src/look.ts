@@ -14,10 +14,16 @@ function settling() {
   const io = new IntersectionObserver((es) => {
     for (const e of es) if (e.isIntersecting) { e.target.classList.add('settled'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -8% 0px' });
-  const watch = (root: ParentNode) => root.querySelectorAll('[data-settle]:not(.settled)').forEach((el) => io.observe(el));
+  // A chart that grows (data-grow) waits until it is well into view, its top past the lower 40% of the screen, so its
+  // bars grow where they are read, never while scrolled past below (PAPER1e, point 9).
+  const grow = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) { e.target.classList.add('settled'); grow.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -40% 0px' });
+  const see = (el: Element) => (el.matches('[data-grow]') ? grow : io).observe(el);
+  const watch = (root: ParentNode) => root.querySelectorAll('[data-settle]:not(.settled)').forEach(see);
   watch(document);
   // A tool page renders its result after load: what it adds is watched as it comes.
-  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element) { if (n.matches('[data-settle]')) io.observe(n); watch(n); } })
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element) { if (n.matches('[data-settle]')) see(n); watch(n); } })
     .observe(document.body, { childList: true, subtree: true });
   document.addEventListener('focusin', (e) => {
     const r = (e.target as Element).closest?.<HTMLElement>('[data-settle]:not(.settled)');

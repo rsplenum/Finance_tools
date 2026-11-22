@@ -11,9 +11,9 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
-import { OPTIONS, PAST_LABELS, PRESETS } from '../../../engine/dscr';
+import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
 import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
 import { STEPPED } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
@@ -30,13 +30,13 @@ import { isoDate } from '../download';
 import { verdictWords, workWords } from '../verdict';
 import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from './document';
 import {
-  ASSUMED, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
+  ASSUMED, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
   parseFy, presetText, preview, rowValues, rowsOf, statusText, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
   changeLoan, tenureText, withInstalments, withYears, yearsText, wcByOf,
   type DocFacts, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { Levels } from './Levels';
-import { Cover, Mark } from './Pictures';
+import { Mark } from './Pictures';
 import { N, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
 import { SHARED } from '../words';
@@ -176,6 +176,53 @@ function FrontDoor({ s, update, openMore, was, onSee }: { s: State; update: Upda
   </section>;
 }
 
+const M = N.pro.method;
+/** The parts above and below the line, as the method counts them: what differs from the common way marked. */
+function Fraction({ def }: { def: Definition }) {
+  const { available, service } = componentsOf(def), odd = (c: Component) => c === 'interestOther' || c === 'leaseRentals';
+  const row = (cs: Component[]) => <span class="flex flex-wrap items-center gap-1">
+    {cs.map((c, i) => <span key={c} class="inline-flex items-center gap-1">{i > 0 && <span aria-hidden="true" class="text-ink-muted">+</span>}
+      <span class={`rounded-[0.3em] px-1.5 py-0.5 text-ink ${odd(c) ? 'ask-mark font-semibold' : 'bg-ink/8'}`}>{M.part[c as keyof typeof M.part] ?? c}</span></span>)}
+  </span>;
+  return <span class="mt-2 grid gap-1 text-sm">
+    <span class="flex items-start gap-2"><span class="w-14 shrink-0 pt-0.5 text-ink-muted">{M.above}</span>{row(available)}</span>
+    <span aria-hidden="true" class="ml-16 h-px bg-ink/40" />
+    <span class="flex items-start gap-2"><span class="w-14 shrink-0 pt-0.5 text-ink-muted">{M.below}</span>{row(service)}</span>
+  </span>;
+}
+
+/**
+ * The first step (Rahul, 21-11-2026: "help is needed here to choose the right option"): each method as its fraction, the
+ * parts it adds marked, and this case's DSCR under it, from the engine; then why adding the same interest above and
+ * below the line lowers the DSCR. A wrong pick costs nothing: the figures stay and the answer moves.
+ */
+function Methods({ s, update, bare }: { s: State; update: Update; bare?: boolean }) {
+  const under = useMemo(() => Object.fromEntries(PRESETS.map((m) => {
+    const q = preview({ ...s, method: m.id });
+    return [m.id, q.average && q.lowest ? M.yours(q.average, q.lowest) : ''];
+  })), [s]);
+  const pick = (v: string) => update((x) => ({ ...x, method: v }));
+  return <fieldset id="fld-method" class={bare ? 'min-w-0' : 'mt-6 min-w-0'}>
+    <legend class={bare ? 'sr-only' : 'text-lg font-semibold text-ink'}>{M.legend}</legend>
+    {!bare && <p class="mt-1 text-base text-ink-muted">{M.lead}</p>}
+    <div class="mt-3 grid gap-2">
+      {[...PRESETS.map((m) => ({ id: m.id, label: m.label, def: m.choice as Definition })), { id: 'choose', label: M.choose, def: undefined }].map((m) =>
+        <label key={m.id} for={`fld-method-${m.id}`} data-testid={`method-${m.id}`}
+          class="flex cursor-pointer items-start gap-3 rounded-card bg-surface p-4 has-checked:outline-2 has-checked:outline-ink">
+          <input type="radio" id={`fld-method-${m.id}`} name="fld-method" value={m.id} checked={s.method === m.id} onChange={() => pick(m.id)} class="mt-1 size-4 shrink-0 accent-ink" />
+          <span class="min-w-0 flex-1">
+            <span class="flex flex-wrap items-center gap-x-2"><span class="font-semibold text-ink">{m.label}</span>
+              {m.id === 'common' && <span class="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-canvas">{M.pick}</span>}</span>
+            <span class="mt-0.5 block text-sm text-ink-muted">{M.when[m.id as keyof typeof M.when]}</span>
+            {m.def && <Fraction def={m.def} />}
+            {under[m.id] && <span data-testid={`method-dscr-${m.id}`} class="mt-2 block text-sm font-semibold text-ink tabular-nums">{under[m.id]}</span>}
+          </span>
+        </label>)}
+    </div>
+    <p data-testid="method-why" class="mt-3 flex gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="ask-mark mt-1 h-3 w-5 shrink-0 rounded-[0.2em]" />{M.same}</p>
+  </fieldset>;
+}
+
 function Start({ s, update }: { s: State; update: Update }) {
   return <div>
     <Choice name="fld-source" legend="Where do the yearly figures come from?" value={s.source} onChange={(v) => update((x) => withSource(x, v))}
@@ -183,54 +230,58 @@ function Start({ s, update }: { s: State; update: Update }) {
         { value: 'own', label: 'My own yearly figures', hint: 'Profit after tax, depreciation, interest and instalments for each year.' },
         { value: 'plan', label: 'Work them out from the loan terms', hint: 'You give profit before interest, depreciation and tax; the page works out the loan’s interest and instalments, the tax, and the repayment schedule.' },
       ]} />
-    <div id="method" class="scroll-mt-4">
-      <Choice name="fld-method" legend="How is DSCR worked out?" value={s.method} onChange={(v) => update((x) => ({ ...x, method: v }))}
-        options={[
-          ...PRESETS.map((m) => ({ value: m.id, label: m.label, hint: <>{presetText(m.id)}. {sureText(m as Marked)}.</> })),
-          { value: 'choose', label: 'Choose each of the four', hint: 'For a lender who works it out differently.' },
-        ]} />
-    </div>
+    <div id="method" class="scroll-mt-4"><Methods s={s} update={update} /></div>
     <SourceNote what="Where these methods come from" reviewBy={DSCR_FILE.reviewBy}>
       {PRESETS.map((m) => <span key={m.id} class="mt-1 block"><b>{m.label}:</b> {m.source}. Dated {showDate(m.date)}.</span>)}
     </SourceNote>
-    {s.method === 'choose' && OPTION_KEYS.map((k) => <Choice key={k} name={`fld-${k}`} legend={OPTIONS[k].question} options={choicesOf(k)}
-      value={s.choice[k]} onChange={(v) => update((x) => ({ ...x, choice: { ...x.choice, [k]: v } }))} />)}
+    <OwnMethod s={s} update={update} />
   </div>;
 }
 
-function Loan({ s, update, y, p, was }: { s: State; update: Update; y: Years; p: Preview; was: Was }) {
+/** The method picked part by part: its four choices, once "choose" is picked. */
+const OwnMethod = ({ s, update }: { s: State; update: Update }) => <>{s.method === 'choose' && OPTION_KEYS.map((k) => <Choice key={k} name={`fld-${k}`} legend={OPTIONS[k].question} options={choicesOf(k)}
+  value={s.choice[k]} onChange={(v) => update((x) => ({ ...x, choice: { ...x.choice, [k]: v } }))} />)}</>;
+
+/** The loan's fields, each made once: the loan section lays them all out; a change in place uses the few it needs. */
+function loanFields(s: State, update: Update, was: Was) {
   const l = s.loan, set = (patch: Partial<LoanText>) => update((x) => ({ ...x, loan: changeLoan(x.loan, patch) }));
   const n = numberOf(l.instalments), every = l.repayment === 'quarterly' ? 'quarterly' : 'monthly';
-  const read = loanRead(y);
-  return <Section id="loan" title="The loan">
-    <p class={`mt-2 ${HINT}`}>As in the sanction letter.</p>
-    <div class="mt-4"><AmountField value={l.amount} onCommit={(t) => set({ amount: t })} /></div>
-    <div class="mt-2 grid gap-4 sm:grid-cols-2">
-      <TextField id="fld-ratePct" label="Interest rate, % a year" unit="%" hint="Like 10.5." inputMode="decimal" value={l.ratePct}
-        onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, '10.5')} />
-      <TextField id="fld-disbursed" type="month" label="Month the loan is first drawn" hint="Like 2026-04." value={l.disbursed}
-        onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, '2026-04 or Apr 2026')} />
-    </div>
-    <Choice name="fld-repayment" legend="How is it repaid?" value={l.repayment} onChange={(v) => set({ repayment: v })} options={[
+  return {
+    set,
+    rate: <TextField id="fld-ratePct" label="Interest rate, % a year" unit="%" hint="Like 10.5." inputMode="decimal" value={l.ratePct}
+      onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, '10.5')} />,
+    drawn: <TextField id="fld-disbursed" type="month" label="Month the loan is first drawn" hint="Like 2026-04." value={l.disbursed}
+      onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, '2026-04 or Apr 2026')} />,
+    repaid: <Choice name="fld-repayment" legend="How is it repaid?" value={l.repayment} onChange={(v) => set({ repayment: v })} options={[
       { value: 'emi', label: 'EMI every month', hint: 'The same amount each month, interest included.' },
       { value: 'monthly', label: 'Equal principal every month', hint: 'Interest on the balance on top, so the payment falls.' },
       { value: 'stepped', label: 'Stepped every month', hint: `Less at first, rising ${STEPPED.stepPct}% each year; level within the year.` },
       { value: 'quarterly', label: 'Equal principal every quarter', hint: 'Interest on the balance is still paid every month.' },
-    ]} />
-    <div class="mt-6 grid gap-4 sm:grid-cols-2">
-      <TextField id="fld-moratoriumMonths" label="Holiday before the first instalment (months)" unit="months" inputMode="numeric" value={l.moratoriumMonths}
-        hint="Interest only, no instalments; 0 if none." onCommit={(t) => set({ moratoriumMonths: t })}
-        said={notUnderstood(l.moratoriumMonths, numberOf, '6, or 0 if none')} />
-      {/* The whole tenure, as the sanction letter gives it, the holiday inside it (DSCR row C, point 6); the engine works out the instalments. */}
-      <TextField id="fld-tenure" label="Whole tenure, months (holiday included)" unit="months" inputMode="numeric" value={tenureText(l)}
-        hint={was('instalments') ?? (n !== undefined && l.repayment && l.tenure !== undefined
-          ? `That is ${n} ${every} instalment${n === 1 ? '' : 's'}${(numberOf(l.moratoriumMonths) ?? 0) > 0 ? ' after the holiday' : ''}.`
-          : 'Like 60 for five years. The holiday counts inside it.')}
-        onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, '60')} />
-    </div>
-    {(numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest in the holiday" value={l.holidayInterest}
+    ]} />,
+    holiday: <TextField id="fld-moratoriumMonths" label="Holiday before the first instalment (months)" unit="months" inputMode="numeric" value={l.moratoriumMonths}
+      hint="Interest only, no instalments; 0 if none." onCommit={(t) => set({ moratoriumMonths: t })}
+      said={notUnderstood(l.moratoriumMonths, numberOf, '6, or 0 if none')} />,
+    // The whole tenure, as the sanction letter gives it, the holiday inside it (DSCR row C, point 6); the engine works out the instalments.
+    tenure: <TextField id="fld-tenure" label="Whole tenure, months (holiday included)" unit="months" inputMode="numeric" value={tenureText(l)}
+      hint={was('instalments') ?? (n !== undefined && l.repayment && l.tenure !== undefined
+        ? `That is ${n} ${every} instalment${n === 1 ? '' : 's'}${(numberOf(l.moratoriumMonths) ?? 0) > 0 ? ' after the holiday' : ''}.`
+        : 'Like 60 for five years. The holiday counts inside it.')}
+      onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, '60')} />,
+    holidayInterest: (numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest in the holiday" value={l.holidayInterest}
       options={HOLIDAY_PILLS} onChange={(holidayInterest) => set({ holidayInterest })} />
-      {!l.holidayInterest && <p class={`mt-1 text-xs ${MUTED}`}>Not chosen: taken as paid each month, the usual way.</p>}</div>}
+      {!l.holidayInterest && <p class={`mt-1 text-xs ${MUTED}`}>Not chosen: taken as paid each month, the usual way.</p>}</div>,
+  };
+}
+
+function Loan({ s, update, y, p, was }: { s: State; update: Update; y: Years; p: Preview; was: Was }) {
+  const f = loanFields(s, update, was), read = loanRead(y);
+  return <Section id="loan" title="The loan">
+    <p class={`mt-2 ${HINT}`}>As in the sanction letter.</p>
+    <div class="mt-4"><AmountField value={s.loan.amount} onCommit={(t) => f.set({ amount: t })} /></div>
+    <div class="mt-2 grid gap-4 sm:grid-cols-2">{f.rate}{f.drawn}</div>
+    {f.repaid}
+    <div class="mt-6 grid gap-4 sm:grid-cols-2">{f.holiday}{f.tenure}</div>
+    {f.holidayInterest}
     {(read || p.schedule) && <div data-testid="loan-read" class="mt-4 space-y-1 rounded-md bg-surface px-3 py-2 text-sm text-ink">
       {p.schedule && <p data-testid="loan-level">{p.schedule.level}</p>}
       {read && <p data-testid="loan-dates">{read}</p>}
@@ -258,18 +309,32 @@ const HOW: Record<RowMode, string> = {
   emi: 'EMIs a month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By who the borrower is',
 };
 
-/** When the loan's first year has interest only: which year the figures start in (the loan's first year while that assumption holds). */
-function StartQuestion({ s, y, p, update }: { s: State; y: Years; p: Preview; update: Update }) {
+/**
+ * When the loan's first year has interest only: which year the figures start in, as a picture of the years (Rahul,
+ * 21-11-2026, point 4). A tile a year, from the year drawn to the first instalment's: hatched where only interest is paid,
+ * marked where the instalments start. A tap picks the first year of figures; a year before it is dimmed, its interest
+ * taken as paid from the project cost, not from profits.
+ */
+function StartQuestion({ y, p, update }: { s: State; y: Years; p: Preview; update: Update }) {
   if (!y.startChoices.length) return null;
-  const chosen = y.chosenStart;
-  const last = y.startChoices[y.startChoices.length - 1];
-  return <div id="start-question" data-testid="start-question" class="mt-2 scroll-mt-4">
-    <p class={HINT}>No instalment falls in {y.leading.join(' or ')}, only interest{p.leadingInterest?.length === 1
-      ? ` of ${p.leadingInterest[0].amount}` : p.leadingInterest ? ` (${p.leadingInterest.map((i) => `${i.amount} in ${i.fy}`).join(', ')})` : ''}.
-      {' '}If operations start later, start your figures there: the interest before then is taken as paid from the project cost, not from profits.</p>
-    <Choice name="fld-start" legend="Which year do your figures start in?" value={chosen} columns onChange={(fy) => update((x) => withPlanStart(x, fy))}
-      options={y.startChoices.map((fy, i) => ({ value: fy, label: fy, hint: i === 0 ? 'The year the loan is drawn' : fy === last ? 'The year of the first instalment' : undefined }))} />
-  </div>;
+  const chosen = y.chosenStart, at = y.startChoices.indexOf(chosen ?? '');
+  const hatch = { backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px)' };
+  return <fieldset id="start-question" data-testid="start-question" class="mt-6 min-w-0 scroll-mt-4">
+    <legend class="text-base font-medium text-ink">{W.start.legend}</legend>
+    <div class="mt-3 grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
+      {y.startChoices.map((fy, i) => {
+        const only = y.leading.includes(fy), before = at >= 0 && i < at, amount = p.leadingInterest?.find((d) => d.fy === fy)?.amount;
+        return <label key={fy} for={`fld-start-${fy}`} data-testid={`start-${fy}`}
+          class={`grid cursor-pointer content-start gap-2 rounded-card border p-3 ${chosen === fy ? 'border-ink ring-1 ring-ink' : 'border-line'} ${before ? 'opacity-55' : ''}`}>
+          <span class="flex items-center gap-2">
+            <input type="radio" id={`fld-start-${fy}`} name="fld-start" value={fy} checked={chosen === fy} onChange={() => update((x) => withPlanStart(x, fy))} class="size-4 accent-ink" />
+            <span class="font-semibold text-ink tabular-nums">{fy}</span></span>
+          <span aria-hidden="true" class={`h-3 rounded-full ${only ? 'text-ink/45' : 'ask-mark'}`} style={only ? hatch : undefined} />
+          <span class="text-sm text-ink-muted">{before ? W.start.cost : only ? W.start.only(amount) : W.start.paid}</span>
+        </label>;
+      })}
+    </div>
+  </fieldset>;
 }
 
 function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: RowDef[]; y: Years; p: Preview }) {
@@ -288,7 +353,14 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
           ? `One or two answers a line; the page works out every year from ${years[0]} to ${last}. In rupees, like 18,00,000 or 18 L.`
           : `In rupees, like 1,50,000 or 1.5 L, for ${years[0]} to ${last}.`}</p>
         <div class="mt-4 space-y-3">
-          {groupsOf(rows).map((g) => <FigureRow key={g[0].modeKey} s={s} group={g} years={years} update={update} />)}
+          {(() => {
+            // The finance cost in its two parts, side by side (Rahul, 21-11-2026, point 10): working-capital interest
+            // asked here, term-loan interest from each loan's own terms, so neither is counted twice or left out.
+            const gs = groupsOf(rows), fin = plan ? gs.filter((g) => g[0].modeKey === 'interestOther' || g[0].modeKey === 'otherLoans') : [];
+            return gs.map((g) => !fin.includes(g) ? <FigureRow key={g[0].modeKey} s={s} group={g} years={years} update={update} />
+              : g === fin[0] && <FinanceCost key="finance">{fin.map((f) => <FigureRow key={f[0].modeKey} s={s} group={f} years={years} update={update}
+                title={f[0].modeKey === 'interestOther' ? W.finance.wc : W.finance.tl} />)}</FinanceCost>);
+          })()}
         </div>
         {plan && <div class="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" data-testid="add-year" class={BUTTON} onClick={() => setYears(years.length + 1)}>Add a year after {last}</button>
@@ -305,6 +377,28 @@ function BorrowerQuestion({ s, update }: { s: State; update: Update }) {
     options={BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label, hint: <>Tax: {b.tax}. EMIs: {b.emis.charAt(0).toLowerCase() + b.emis.slice(1)}.</> }))} />;
 }
 
+/**
+ * The finance cost as its two parts (Rahul, 21-11-2026, point 10: "bifurcation of finance cost into WC interest and
+ * term loans interest … not being asked clearly"): a sum drawn in words, working capital plus term loans, then each
+ * part's own block. Only the term-loan part is debt service; both are costs before tax.
+ */
+function FinanceCost({ children }: { children: ComponentChildren }) {
+  const F = W.finance;
+  return <div data-testid="finance-cost" class="rounded-card border border-line p-3">
+    <p class="font-medium text-ink">{F.title}</p>
+    <div role="img" aria-label={F.sum} class="mt-2 text-sm text-ink">
+      <p class="text-center text-xs text-ink-muted">{F.whole}</p>
+      <span aria-hidden="true" class="mx-[25%] mb-1 block h-2 rounded-t-md border-x border-t border-ink/30" />
+      <div aria-hidden="true" class="flex gap-1">
+        <span class="flex-1 rounded-l-full bg-ink/8 py-1.5 text-center">{F.wcShort}</span>
+        <span class="flex-1 rounded-r-full bg-ink/15 py-1.5 text-center">{F.tlShort}</span>
+      </div>
+    </div>
+    <p class={`mt-2 text-xs ${MUTED}`}>{F.why}</p>
+    <div class="mt-3 space-y-3">{children}</div>
+  </div>;
+}
+
 /** Rows answered together (loans already running: EMIs a month, or interest and instalments a year) share one block. */
 const groupsOf = (rows: RowDef[]) => rows.reduce<RowDef[][]>((gs, r) => {
   const g = gs.find((x) => x[0].modeKey === r.modeKey);
@@ -313,12 +407,12 @@ const groupsOf = (rows: RowDef[]) => rows.reduce<RowDef[][]>((gs, r) => {
 }, []);
 
 /** One block of figures: how they are given (one choice), then only the one or two fields that answer needs. */
-function FigureRow({ s, group, years, update }: { s: State; group: RowDef[]; years: string[]; update: Update }) {
-  const r0 = group[0], mode = modeOf(s, r0), title = group.length > 1 ? GROUP_TITLES[r0.modeKey] ?? r0.label : r0.label;
+function FigureRow({ s, group, years, update, bare, title: named }: { s: State; group: RowDef[]; years: string[]; update: Update; bare?: boolean; title?: string }) {
+  const r0 = group[0], mode = modeOf(s, r0), title = named ?? (group.length > 1 ? GROUP_TITLES[r0.modeKey] ?? r0.label : r0.label);
   const shown = mode ? group.filter((r) => !r.only || r.only.includes(mode)) : [];
   const setMode = (m: RowMode) => update((x) => ({ ...x, modes: { ...x.modes, [r0.modeKey]: m } }));
-  return <div id={`row-${r0.modeKey}`} data-testid={`row-${r0.modeKey}`} class="scroll-mt-4 rounded-card bg-surface p-3">
-    <p class="font-medium text-ink">{title}</p>
+  return <div id={bare ? undefined : `row-${r0.modeKey}`} data-testid={bare ? `edit-${r0.modeKey}` : `row-${r0.modeKey}`} class={bare ? '' : 'scroll-mt-4 rounded-card bg-surface p-3'}>
+    {!bare && <p class="font-medium text-ink">{title}</p>}
     {r0.hint && <p class={`text-xs ${MUTED}`}>{r0.hint}</p>}
     <div role="radiogroup" aria-label={`${title}: how it is given`} class="mt-2 flex flex-wrap gap-2">
       {r0.modes.map((m) => <label key={m} for={`fld-${r0.key}-${m}`}
@@ -331,7 +425,7 @@ function FigureRow({ s, group, years, update }: { s: State; group: RowDef[]; yea
       ? <p class={`mt-2 text-sm ${MUTED}`}>None in any year.</p>
       : shown.map((r) => <RowFields key={r.key} s={s} r={r} mode={mode as RowMode} years={years} update={update} titled={shown.length > 1} />)}
     {mode === 'terms' && <RunningTermsFields s={s} update={update} />}
-    {r0.key === 'taxPct' && <SourceNote what="About these rates" reviewBy={TAX_FILE.reviewBy}>{TAX_STATUS}
+    {r0.key === 'taxPct' && !bare && <SourceNote what="About these rates" reviewBy={TAX_FILE.reviewBy}>{TAX_STATUS}
       {BORROWERS.map((b) => <span key={b.id} class="mt-1 block"><b>{b.label}:</b> {b.law}. Sources (secondary): {b.source}. Dated {showDate(b.date)}; not yet checked.</span>)}
     </SourceNote>}
   </div>;
@@ -520,26 +614,41 @@ function RowFields({ s, r, mode, years, update, titled }: { s: State; r: RowDef;
     {mode === 'sales' && <div class="mt-2 grid gap-3 sm:grid-cols-2">{cell(0, `In ${years[0]}`)}
       <p data-testid={`sales-${r.key}`} class={`self-end text-xs ${MUTED}`}>Then grows {salesWords}: more sales need a bigger limit.</p></div>}
     {mode === 'years' && <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">{years.map((fy, i) => cell(i, fy))}</div>}
-    {worked[0] !== undefined && lastValue !== undefined && years.length > 1 && <p data-testid={`readback-${r.key}`} class="mt-2 text-sm text-ink-muted">
-      Worked out: {rs(worked[0])} in {years[0]} to {rs(lastValue)} in {years[years.length - 1]}{mode === 'sales' ? `, growing ${salesWords}` : ''}.
-    </p>}
-    {steps.length > 0 && steps.every((v) => v !== undefined) && <p data-testid={`readback-${r.key}`} class="mt-2 text-sm text-ink-muted">
-      Worked out: {steps.map((v, i) => `${rs(v)} in ${years[i]}`).join('; ')}.
-    </p>}
+    {worked.length > 1 && worked.every((v) => v !== undefined) && years.length > 1 && <YearSpark id={`readback-${r.key}`} years={years} values={worked as number[]} />}
+    {steps.length > 0 && steps.every((v) => v !== undefined) && <YearSpark id={`readback-${r.key}`} years={years} values={steps as number[]} steps />}
   </div>;
 }
 
+/**
+ * A row's figures by year as a small picture (Rahul, 21-11-2026, point 5: "the barrage of numbers … use graphics and
+ * text"): a column a year on one scale. A growing row names its first and last year's figure; a row that steps (EMIs
+ * that end) names the figure where it changes. Each column carries its year and figure for a screen reader and a hover.
+ * The heights only scale the engine's figures; no figure is worked out here.
+ */
+function YearSpark({ id, years, values, steps }: { id: string; years: string[]; values: number[]; steps?: boolean }) {
+  const top = Math.max(...values.map((v) => Math.abs(v)), 1), n = values.length;
+  const named = (i: number) => (steps ? i === 0 || values[i] !== values[i - 1] : i === 0 || i === n - 1);
+  return <figure data-testid={id} class="m-0 mt-3 max-w-[26rem]">
+    <ul class="flex h-14 items-end gap-1">
+      {values.map((v, i) => <li key={years[i]} aria-label={`${rs(v)} in ${years[i]}`} title={`${years[i]}: ${rs(v)}`} class="relative flex h-full flex-1 items-end">
+        <span aria-hidden="true" class={`w-full rounded-t-[2px] ${v === 0 ? 'h-px bg-line' : steps && i > 0 && v !== values[i - 1] ? 'bg-ink/55' : 'bg-ink/30'}`}
+          style={v === 0 ? undefined : { height: `${Math.max(6, (Math.abs(v) / top) * 72)}%` }} />
+        {named(i) && steps && <span aria-hidden="true" class="absolute bottom-full left-0 mb-0.5 whitespace-nowrap text-xs text-ink tabular-nums">{rs(v)}</span>}
+      </li>)}
+    </ul>
+    <figcaption class="mt-1 flex justify-between gap-3 text-xs text-ink-muted tabular-nums">
+      {steps ? <><span>{years[0]}</span><span>{years[n - 1]}</span></>
+        : <><span><span class="text-ink">{rs(values[0])}</span> in {years[0]}</span><span><span class="text-ink">{rs(values[n - 1])}</span> in {years[n - 1]}</span></>}
+    </figcaption>
+  </figure>;
+}
+
 function TargetSection({ s, update }: { s: State; update: Update }) {
-  const t = s.target, set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
+  const set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
   const { average: a, minimum: m } = EXAMPLE_TARGETS;
-  return <Section id="target" title="The lender’s target">
+  return <Section id="target" title="The benchmark to test">
     <p class={`mt-2 ${HINT}`}>The DSCR the lender asks for: the average, the lowest year, or both.</p>
-    <div class="mt-4 grid gap-4 sm:grid-cols-2">
-      <TextField id="fld-targetAverage" label="Average" hint="Like 1.50." inputMode="decimal" value={t.average} byDefault={s.assume ? ASSUMED.target.average : undefined}
-        onCommit={(v) => set({ average: v })} said={notUnderstood(t.average, numberOf, '1.50')} />
-      <TextField id="fld-targetMinimum" label="Lowest year" hint="Like 1.20." inputMode="decimal" value={t.minimum} byDefault={s.assume ? ASSUMED.target.minimum : undefined}
-        onCommit={(v) => set({ minimum: v })} said={notUnderstood(t.minimum, numberOf, '1.20')} />
-    </div>
+    <div class="mt-4"><TargetFields s={s} update={update} /></div>
     {a && m && <div class="mt-4">
       <button type="button" data-testid="use-examples" class={BUTTON} onClick={() => set({ average: targetText(a.value), minimum: targetText(m.value) })}>
         Use {targetText(a.value)} and {targetText(m.value)}
@@ -550,12 +659,40 @@ function TargetSection({ s, update }: { s: State; update: Update }) {
   </Section>;
 }
 
+/** The lender's two levels: the average and the lowest year. */
+function TargetFields({ s, update }: { s: State; update: Update }) {
+  const t = s.target, set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
+  return <div class="grid gap-4 sm:grid-cols-2">
+    <TextField id="fld-targetAverage" label="Average" hint="Like 1.50." inputMode="decimal" value={t.average} byDefault={s.assume ? ASSUMED.target.average : undefined}
+      onCommit={(v) => set({ average: v })} said={notUnderstood(t.average, numberOf, '1.50')} />
+    <TextField id="fld-targetMinimum" label="Lowest year" hint="Like 1.20." inputMode="decimal" value={t.minimum} byDefault={s.assume ? ASSUMED.target.minimum : undefined}
+      onCommit={(v) => set({ minimum: v })} said={notUnderstood(t.minimum, numberOf, '1.20')} />
+  </div>;
+}
+
 /** The box a missing figure is typed in: the first of the needs among the front door's fields `from` to `to`. */
 const boxFor = (s: State, p: Preview, from = 0, to = FRONT.length) => {
   if (s.source !== 'plan') return undefined;
   const first = yearsOf(s).years[0];
   const i = p.needs.map((n) => frontAt(n, first)).find((k) => k >= from && k < to);
   return i === undefined ? undefined : FRONT[i][2];
+};
+
+/** What is still needed, each in a word or two, with its box where it has one (`to`) and the engine's own words (`full`). */
+export const needLinks = (s: State, p: Preview): { text: string; full: string; to?: string }[] => {
+  const first = s.source === 'plan' ? yearsOf(s).years[0] : undefined;
+  return p.needs.map((n) => {
+    const i = first === undefined ? -1 : frontAt(n, first);
+    if (i >= 0) return { text: N.todo.front[i], full: n, to: FRONT[i][2] };
+    // A past year's line: its short name and its years, to its box in the first year that needs it.
+    const m = /^From the books: (.+?) for (\d{4}-\d{2}(?:(?:, | and )\d{4}-\d{2})*)/.exec(n);
+    const k = m && (Object.keys(PAST_LABELS) as PastKey[]).find((x) => PAST_LABELS[x].toLowerCase() === m[1].toLowerCase());
+    if (m && k && first !== undefined) {
+      const fys = m[2].split(/, | and /), at = pastYearsOf(s.past?.count ?? 0, first, s.latestFy).indexOf(fys[0]);
+      return { text: `${N.todo.past[k]} · ${fys.join(', ')}`, full: n, to: at < 0 ? undefined : `fld-past-${k}-${at}` };
+    }
+    return { text: N.todo.short(n), full: n };
+  });
 };
 
 /** "Answer it" beside the status (OR3, the owner's O7; it replaces audit 7A's "Next:" line): the first answer still needed
@@ -612,7 +749,7 @@ function AnswerPanel({ s, p, update, see, back, trail, fold, onPlan, note }: {
     </dl>}
     {p.marks && p.marks.length > 0 && <ul data-testid="dscr-marks" class="mt-4 flex flex-wrap gap-2 text-sm">
       {p.marks.map((m) => <li key={m.fy} data-testid={`mark-${m.fy}`} class={`rounded-full bg-surface px-2.5 py-0.5 ${!m.counted ? 'text-ink-muted' : m.meets ? 'text-good' : 'text-bad'}`}>
-        {m.fy}: {m.dscr}, {!m.counted ? 'not counted' : m.meets ? 'meets the target' : 'below the target'}
+        {m.fy}: {m.dscr}, {!m.counted ? 'not counted' : m.meets ? 'meets the benchmark' : 'below the benchmark'}
       </li>)}
     </ul>}
     {/* Once nothing is still to answer (audit 7D): the one thing to check, and how sure what the verdict rests on is. */}
@@ -644,7 +781,7 @@ function Working({ s, p, openMore, fold }: { s: State; p: Preview; openMore: () 
   // The method and the target read as one line (D-UX-10: shorter).
   const method = p.assumed.find((a) => a.id === 'method'), target = p.assumed.find((a) => a.id === 'target');
   const rows: LedgerRow[] = p.assumed.filter((a) => !(method && target && a.id === 'target')).map((a) => ({
-    ...(a.id === 'method' && target ? { what: 'How DSCR is worked out, and the target', shown: `${a.shown}; ${target.shown.toLowerCase()}`, why: `${a.why}. The target: ${target.why}` } : a),
+    ...(a.id === 'method' && target ? { what: 'How DSCR is worked out, and the benchmark', shown: `${a.shown}; ${target.shown.toLowerCase()}`, why: `${a.why}. The benchmark: ${target.why}` } : a),
     id: a.id, to: a.where, go: (e: Event) => { e.preventDefault(); openMore(); requestAnimationFrame(() => goTo(a.where)(e)); },
   }));
   const sure = p.verdict && !p.blocked && !p.needs.length ? sureLine(dscrMarks(s)) : '';
@@ -691,21 +828,18 @@ export function LenderLines({ v, openMore }: { v: LenderView; openMore: () => vo
       lowest <b class={`text-lg tabular-nums ${l.below ? 'text-bad' : 'text-ink'}`}>{l.lowest}</b> in {l.lowestYear}</p>
     {l.below && <p class="mt-1 text-sm text-bad"><span class="sr-only">: </span>The cash does not cover the debt service</p>}
     {l.meets !== undefined && <p class={`mt-1 flex items-center gap-1.5 text-sm ${l.meets ? 'text-good' : 'text-bad'}`}><span class="sr-only">; </span><Mark ok={l.meets} small />
-      {verdictWords('target', 1, l.meets ? 0 : 1)}</p>}
+      {verdictWords('benchmark', 1, l.meets ? 0 : 1)}</p>}
   </li>;
-  const locked = v.ask && !v.stress.length;
   const c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
-  return <div data-testid="dscr-lender" class="mt-4 text-ink">
-    <p class="font-medium">The bank’s other checks</p>
+  return <div data-testid="dscr-lender" class="mt-8 text-ink">
+    <h3 class="font-semibold text-ink">{W.otherChecks}</h3>
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
-    <ul class="mt-2 grid max-w-xl grid-cols-2 gap-2">
+    {(v.stress.length > 0 || 'line' in v.promoters) && <ul class="mt-2 grid max-w-xl grid-cols-2 gap-2">
       {v.stress.map((l, i) => tile(l, LENDER.stress[i]?.id ?? String(i)))}
-      {locked && LENDER.stress.map((x) => <li key={x.id} aria-hidden="true" class="rounded-control border border-dashed border-edge p-3">
-        <p class="text-sm text-ink-muted">{x.label}</p><p class="mt-1 text-lg font-semibold text-ink-muted">?</p>
-      </li>)}
       {'line' in v.promoters && tile(v.promoters.line, 'promoters')}
-    </ul>
-    {v.ask && <p data-testid="lender-ask" class="mt-2 text-sm"><a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center text-link underline underline-offset-4">{v.ask}</a></p>}
+    </ul>}
+    {v.ask && <p data-testid="lender-ask" class="mt-1 max-w-xl text-base text-ink-muted">{v.ask}{' '}
+      <a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{W.addSales}</a></p>}
     {v.notStressed && <p class="mt-2 text-sm text-ink-muted">{v.notStressed}.</p>}
     {v.needs.length > 0 && <ul class="mt-1 list-disc pl-5 text-sm text-warn">{v.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
     {c && ('needs' in c
@@ -741,9 +875,37 @@ export function PastTable({ p }: { p: Preview }) {
   </div>;
 }
 
-/** Up to three past years from the accounts, under More options: how many, then each line year by year, oldest first. */
+/**
+ * Up to three past years from the accounts, under More options: how many, then one year's page of the books at a time
+ * (Rahul, 21-11-2026, point 3: a grid of boxes "is the worst visual way to ask for it"). The years sit as tabs, each with
+ * a dot for every line it still needs; the open year reads like its profit and loss account, a line and a box each, with
+ * the finance cost and, under it, the part on term loans (point 10: the rest is working-capital interest). Next takes
+ * the next year. A link to a box in another year opens that year.
+ */
+/** The latest audited year (point 7): the past years end at it, and the projection counts on from it. */
+function LatestFy({ s, update }: { s: State; update: Update }) {
+  const d = new Date(), month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, [last, before] = latestChoices(month);
+  const kept = s.latestFy && ![last, before].includes(s.latestFy) ? [s.latestFy] : [];
+  return <Choice name="fld-latest-fy" legend={N.label.fy} value={s.latestFy} onChange={(v) => update((x) => ({ ...x, latestFy: v }))}
+    options={[{ value: last, label: N.ask.fyChoice(last) }, { value: before, label: N.ask.fyOpen(before, last) }, ...kept.map((v) => ({ value: v, label: N.ask.fyChoice(v) }))]} />;
+}
+
+/** Size the loan on the three past years (point 8): on or off, then the security's value and the LTV. The result shows with the answer. */
+function SizingFields({ s, update }: { s: State; update: Update }) {
+  const t = s.sizing ?? NO_SIZING, set = (f: (x: SizingText) => SizingText) => update((x) => ({ ...x, sizing: f(x.sizing ?? NO_SIZING) }));
+  return <>
+    <Choice name="fld-sizing-on" legend={N.ask.q.sizing} value={t.on ? 'yes' : 'no'} onChange={(v) => set((x) => ({ ...x, on: v === 'yes' }))}
+      options={[{ value: 'no', label: N.size.ways.ahead, hint: N.size.ways.aheadLine }, { value: 'yes', label: N.size.ways.books, hint: N.size.ways.booksLine }]} />
+    {t.on && <div class="grid gap-x-4 sm:grid-cols-2">
+      <TextField id="fld-sizing-value" label={N.size.value} unit="₹" inputMode="decimal" value={t.value} tidy={tidyAmount}
+        said={notUnderstood(t.value, amountOf, '1,00,00,000 or 1 Cr')} onCommit={(v) => set((x) => ({ ...x, value: v }))} />
+      <TextField id="fld-sizing-ltv" label={N.size.ltv} unit="%" inputMode="decimal" value={t.ltvPct} onCommit={(v) => set((x) => ({ ...x, ltvPct: v }))} />
+    </div>}
+  </>;
+}
+
 function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
-  const t = s.past ?? NO_PAST, years = pastYearsOf(t.count, y.years[0]), n = years.length, leases = definitionOf(s)?.leases === 'yes';
+  const t = s.past ?? NO_PAST, years = pastYearsOf(t.count, y.years[0], s.latestFy), n = years.length, leases = definitionOf(s)?.leases === 'yes';
   const set = (f: (x: PastText) => PastText) => update((x) => ({ ...x, past: f(x.past ?? NO_PAST) }));
   const put = (k: PastKey, i: number, text: string) => set((x) => {
     const cells = [...(x.cells[k] ?? [])];
@@ -751,50 +913,119 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
     return { ...x, cells: { ...x.cells, [k]: cells } };
   });
   const keys = PAST_KEYS.filter((k) => k !== 'leaseRentals' || leases);
+  const asked = keys.filter((k) => k !== 'interestTL' && k !== 'nonCash');
+  const [open, setOpen] = useState(0), at = Math.min(open, Math.max(n - 1, 0));
+  const reveal = { onreveal: (e: Event) => { const i = Number((e.target as Element).closest('[data-past-year]')?.getAttribute('data-past-year')); if (Number.isInteger(i)) setOpen(i); } };
   return <Section id="past" title={W.pastYears}>
     <p class={`mt-1 ${HINT}`}>{W.pastLead}</p>
     <Choice name="fld-past-count" legend={W.pastCount} columns value={String(t.count)} onChange={(v) => set((x) => ({ ...x, count: Number(v) }))}
-      options={['0', '1', '2', '3'].map((v) => ({ value: v, label: v === '0' ? 'None' : `${v} year${v === '1' ? '' : 's'}`, hint: v === '0' ? undefined : pastYearsOf(Number(v), y.years[0]).join(', ') }))} />
-    {n > 0 && keys.map((k) => <fieldset key={k} class="mt-5 min-w-0">
-      <legend class="font-medium text-ink">{PAST_LABELS[k]}{(k === 'interestTL' || k === 'nonCash') && <span class={`ml-1 font-normal ${MUTED}`}>(optional)</span>}</legend>
-      {W.pastHint[k] && <p class={HINT}>{W.pastHint[k]}</p>}
-      <div class="mt-2 grid grid-cols-3 gap-2">
-        {years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`fld-past-${k}-${i}`} name={`${PAST_LABELS[k]} ${fy}`} decimal
-          value={pastCell(t, k, i, n)} tidy={tidyAmount} onCommit={(v) => put(k, i, v)} /></label>)}
-      </div>
-    </fieldset>)}
+      options={['0', '1', '2', '3'].map((v) => ({ value: v, label: v === '0' ? 'None' : `${v} year${v === '1' ? '' : 's'}`, hint: v === '0' ? undefined : pastYearsOf(Number(v), y.years[0], s.latestFy).join(', ') }))} />
+    {n > 0 && <LatestFy s={s} update={update} />}
+    {n === 3 && <SizingFields s={s} update={update} />}
+    {n > 0 && <div data-testid="past-books" class="mt-5" {...reveal}>
+      {n > 1 && <div role="group" aria-label={W.pastPick} class="flex gap-2">
+        {years.map((fy, i) => {
+          const done = asked.filter((k) => pastCell(t, k, i, n).trim()).length, on = i === at;
+          return <button key={fy} type="button" data-testid={`past-tab-${fy}`} aria-pressed={on} onClick={() => setOpen(i)}
+            aria-label={`${fy}: ${W.pastFilled(done, asked.length)}`}
+            class={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-card px-2 py-1.5 ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/10'}`}>
+            <span class={`text-sm tabular-nums ${on ? 'font-semibold' : ''}`}>{fy}</span>
+            <span aria-hidden="true" class="mt-1 flex gap-1">{asked.map((k) =>
+              <span key={k} class={`size-1.5 rounded-full ${pastCell(t, k, i, n).trim() ? (on ? 'bg-canvas' : 'bg-ink') : (on ? 'bg-canvas/35' : 'bg-ink/20')}`} />)}</span>
+          </button>;
+        })}
+      </div>}
+      {years.map((fy, i) => <div key={fy} data-testid={`past-card-${fy}`} data-past-year={i} hidden={i !== at} class="paper mt-3 rounded-card p-4 sm:p-5">
+        <p class="figure text-2xl text-ink">{fy}</p>
+        <p class={`text-xs ${MUTED}`}>{W.pastFrom}</p>
+        <div class="mt-3">{keys.map((k) => {
+          const under = k === 'interestTL';
+          return <div key={k} class={`grid grid-cols-[minmax(0,1fr)_8.5rem] items-center gap-x-3 py-2 ${under ? 'relative ml-4 pl-3' : 'border-t border-line'}`}>
+            {under && <span aria-hidden="true" class="absolute top-0 left-0 h-1/2 w-2.5 rounded-bl-md border-b border-l border-ink/30" />}
+            <span class="text-sm text-ink">{W.pastLine[k] ?? PAST_LABELS[k]}
+              {W.pastHint[k] && <span class={`block text-xs ${MUTED}`}>{W.pastHint[k]}</span>}</span>
+            <span><CellInput id={`fld-past-${k}-${i}`} name={`${PAST_LABELS[k]} ${fy}`} decimal
+              value={pastCell(t, k, i, n)} tidy={tidyAmount} onCommit={(v) => put(k, i, v)} /></span>
+          </div>;
+        })}</div>
+        {i < n - 1 && <button type="button" data-testid="past-next" onClick={() => setOpen(i + 1)}
+          class="mt-3 inline-flex min-h-11 items-center gap-1 font-medium text-link">{W.pastNext(years[i + 1])}</button>}
+      </div>)}
+    </div>}
   </Section>;
 }
 
 /** The lenders' tests' own inputs, under More options; none of them is asked on the front door. */
-function LenderSection({ s, update, y, p }: { s: State; update: Update; y: Years; p: Preview }) {
+/** The figure rows an assumption sits on, by its id (engine/data/defaults.json). */
+const IN_ROWS: Record<string, string[]> = {
+  tax: ['taxPct'], proprietorTax: ['taxPct'], margin: ['pbdit'], asset: ['assetIncome'], depreciation: ['depreciation'],
+  interest: ['interestOther'], interestNone: ['interestOther'], otherLoans: ['otherLoans'], nonCash: ['nonCash', 'leaseRentals'],
+};
+const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters']);
+/** Whether an assumption is changed where it is listed. */
+export const changedInPlace = (id: string) => IN_PLACE.has(id);
+
+/**
+ * An assumption changed where it is listed (Rahul, 21-11-2026: "the change should happen right where the Change button
+ * appears"): the very control Professional mode has for it, its title left off (the line it opens under is the title),
+ * written into the same state, so the answer above moves as it is typed. Nothing new to keep in step: one control, two places.
+ */
+export function InPlace({ id, s, update }: { id: string; s: State; update: Update }) {
+  const y = useMemo(() => yearsOf(s), [s]);
+  const p = useMemo(() => (id === 'start' ? preview(s) : undefined), [id, s]);
+  if (id === 'method') return <><Methods s={s} update={update} bare /><OwnMethod s={s} update={update} /></>;
+  if (id === 'target') return <TargetFields s={s} update={update} />;
+  if (id === 'start' && p) return <StartQuestion s={s} y={y} p={p} update={update} />;
+  if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
+  if (id === 'loanStart') {
+    const f = loanFields(s, update, () => undefined);
+    return <div>{f.drawn}{f.repaid}<div class="mt-4">{f.holiday}</div>{f.holidayInterest}</div>;
+  }
+  const keys = IN_ROWS[id] ?? [];
+  return <div class="grid gap-4">{groupsOf(rowsOf(s)).filter((g) => keys.includes(g[0].modeKey)).map((g) =>
+    <FigureRow key={g[0].modeKey} s={s} group={g} years={y.years} update={update} bare />)}</div>;
+}
+
+/** The bank's other checks, each a part on its own: the step lays them out as cards; an assumption changed in place uses one. */
+type CheckId = 'sales' | 'promoters' | 'audited' | 'cash';
+const CHECKS: CheckId[] = ['sales', 'promoters', 'audited', 'cash'];
+const C = N.pro.checks;
+const filled = (xs: (string | undefined)[]) => xs.some((x) => !!x?.trim());
+
+function LenderPart({ k, s, update, y, p }: { k: CheckId; s: State; update: Update; y: Years; p?: Preview }) {
   const l = s.lender ?? NO_LENDER, set = (f: (x: LenderText) => LenderText) => update((x) => ({ ...x, lender: f(x.lender ?? NO_LENDER) }));
-  const byYear = s.modes.pbdit === 'years', at = (xs: string[], i: number, t: string) => { const n = [...xs]; n[i] = t; return n; };
+  const at = (xs: string[], i: number, t: string) => { const n = [...xs]; n[i] = t; return n; };
   const cells = (key: 'sales' | 'promoters', name: string) => <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
     {y.years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`fld-lender-${key}-${i}`} name={`${name} ${fy}`} decimal value={l[key][i] ?? ''} tidy={tidyAmount}
       onCommit={(t) => set((x) => ({ ...x, [key]: at(x[key], i, t) }))} /></label>)}
   </div>;
-  const aud = (k: keyof LenderText['audited'], label: string) => <TextField id={`fld-lender-audited-${k}`} label={label} unit="₹" inputMode="decimal" value={l.audited[k]} tidy={tidyAmount}
-    onCommit={(t) => set((x) => ({ ...x, audited: { ...x.audited, [k]: t } }))} />;
+  // Owners' loans: asked yes or no first, so no row of empty boxes stands there for the usual answer, none.
+  const [back, setBack] = useState(filled(l.promoters));
+  if (k === 'sales') return s.modes.pbdit === 'years' ? cells('sales', 'Sales')
+    : <TextField id="fld-lender-sales" label="This year’s sales" unit="₹" hint="They grow as the profit does." inputMode="decimal" value={l.sales[0] ?? ''}
+      tidy={tidyAmount} said={notUnderstood(l.sales[0] ?? '', amountOf, '50,00,000 or 50 L')} onCommit={(t) => set((x) => ({ ...x, sales: [t] }))} />;
+  if (k === 'promoters') return <div>
+    <p data-testid="lender-promoters-why" class={HINT}>{LENDER.promoters.why}.</p>
+    <div class="mt-3"><Pills id="fld-lender-promoters-back" legend={C.promoters.ask} value={back ? 'yes' : 'no'}
+      options={[['no', C.promoters.no], ['yes', C.promoters.yes]]}
+      onChange={(v) => { setBack(v === 'yes'); if (v === 'no' && filled(l.promoters)) set((x) => ({ ...x, promoters: [] })); }} /></div>
+    {back && <><p class={`mt-3 ${HINT}`}>{C.promoters.byYear}</p>{cells('promoters', 'Owners’ loans paid back in')}</>}
+  </div>;
+  if (k === 'audited') {
+    const aud = (key: keyof LenderText['audited'], label: string) => <TextField id={`fld-lender-audited-${key}`} label={label} unit="₹" inputMode="decimal" value={l.audited[key]} tidy={tidyAmount}
+      onCommit={(t) => set((x) => ({ ...x, audited: { ...x.audited, [key]: t } }))} />;
+    return <div>
+      <p class={HINT}>{C.audited.when}</p>
+      <div class="mt-2 grid gap-3 sm:grid-cols-2">
+        {aud('sales', 'Sales')}{aud('pbdit', 'Profit before interest, depreciation and tax')}{aud('depreciation', 'Depreciation')}{aud('interest', 'Interest')}{aud('tax', 'Tax')}
+      </div>
+    </div>;
+  }
   // Working capital from the last balance sheet (DSCR row C, point 7): three figures the borrower knows, worked by the engine.
   const byBooks = wcByOf(l) === 'books';
-  const book = (k: keyof WcBooks) => <TextField id={`fld-lender-books-${k}`} label={WC_BOOKS_LABELS[k]} unit="₹" inputMode="decimal" value={l.books?.[k] ?? ''} tidy={tidyAmount}
-    said={notUnderstood(l.books?.[k] ?? '', amountOf, '6,00,000 or 6 L')} onCommit={(t) => set((x) => ({ ...x, books: { ...x.books, [k]: t } }))} />;
-  return <Section id="lender" title="The bank’s other checks">
-    <p class={`mt-1 ${HINT}`}>Optional. Each adds a line beside your DSCR; none changes it.</p>
-    <h3 class="mt-4 font-medium text-ink">Sales, for the price and cost tests</h3>
-    {byYear ? cells('sales', 'Sales') : <TextField id="fld-lender-sales" label="This year’s sales" unit="₹" hint="They grow as the profit does." inputMode="decimal" value={l.sales[0] ?? ''}
-      tidy={tidyAmount} said={notUnderstood(l.sales[0] ?? '', amountOf, '50,00,000 or 50 L')} onCommit={(t) => set((x) => ({ ...x, sales: [t] }))} />}
-    <h3 class="mt-6 font-medium text-ink">Owners’ loans paid back</h3>
-    <p data-testid="lender-promoters-why" class={HINT}>{LENDER.promoters.why}.</p>
-    <p class={`mt-1 ${HINT}`}>Taken as staying in until this loan is repaid. If any is paid back sooner, type it by year; leave a year empty for none.</p>
-    {cells('promoters', 'Owners’ loans paid back in')}
-    <h3 class="mt-6 font-medium text-ink">The last audited year</h3>
-    <p class={HINT}>The year before your first year of figures. Its sales also start the cash check.</p>
-    <div class="mt-2 grid gap-3 sm:grid-cols-2">
-      {aud('sales', 'Sales')}{aud('pbdit', 'Profit before interest, depreciation and tax')}{aud('depreciation', 'Depreciation')}{aud('interest', 'Interest')}{aud('tax', 'Tax')}
-    </div>
-    <h3 class="mt-6 font-medium text-ink">The cash check</h3>
+  const book = (key: keyof WcBooks) => <TextField id={`fld-lender-books-${key}`} label={WC_BOOKS_LABELS[key]} unit="₹" inputMode="decimal" value={l.books?.[key] ?? ''} tidy={tidyAmount}
+    said={notUnderstood(l.books?.[key] ?? '', amountOf, '6,00,000 or 6 L')} onCommit={(t) => set((x) => ({ ...x, books: { ...x.books, [key]: t } }))} />;
+  return <div>
     <p data-testid="lender-cash-why" class={HINT}>{LENDER.cashWhy}.</p>
     <div class="mt-3"><Pills id="fld-lender-wc-by" legend="Money tied up in stock and unpaid bills (working capital)" value={wcByOf(l)}
       options={[['books', 'From your last balance sheet'], ['pct', 'As a % of sales']]} onChange={(wcBy) => set((x) => ({ ...x, wcBy }))} /></div>
@@ -802,10 +1033,42 @@ function LenderSection({ s, update, y, p }: { s: State; update: Update; y: Years
       ? <div class="mt-2 grid gap-3 sm:grid-cols-3">{book('stock')}{book('debtors')}{book('creditors')}</div>
       : <div class="mt-2 grid gap-3 sm:grid-cols-2"><TextField id="fld-lender-wc" label="Working capital needed, % of sales" unit="%" hint="Stock and debtors less creditors, as a share of sales." inputMode="decimal" value={l.wcPct}
         onCommit={(t) => set((x) => ({ ...x, wcPct: t }))} said={notUnderstood(l.wcPct, numberOf, '20')} /></div>}
-    {byBooks && p.lender?.wcWorked && <p data-testid="lender-wc-worked" class="mt-2 text-sm text-ink-muted">{p.lender.wcWorked}</p>}
+    {byBooks && p?.lender?.wcWorked && <p data-testid="lender-wc-worked" class="mt-2 text-sm text-ink-muted">{p.lender.wcWorked}</p>}
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
       <TextField id="fld-lender-capex" label="Spent each year replacing worn machines" unit="₹" hint="Replacement capex: the same every year; 0 if none." inputMode="decimal" value={l.capex} tidy={tidyAmount}
         onCommit={(t) => set((x) => ({ ...x, capex: t }))} />
+    </div>
+  </div>;
+}
+
+/**
+ * The bank's other checks (Rahul, 21-11-2026: "it might confuse the user in to thinking, man I just completed entering all
+ * the information, now what are they asking"): first that the DSCR is done and one may stop; then each check a closed
+ * card, what it tells the bank in one line and whether it is added; its boxes only once opened. None changes the DSCR.
+ */
+function LenderSection({ s, update, y, p }: { s: State; update: Update; y: Years; p: Preview }) {
+  const l = s.lender ?? NO_LENDER;
+  const added: Record<CheckId, boolean> = {
+    sales: filled(l.sales), promoters: filled(l.promoters), audited: filled(Object.values(l.audited)),
+    cash: filled([l.wcPct, l.capex, ...Object.values(l.books ?? {})]),
+  };
+  const tests = LENDER.stress.map((t) => t.label.charAt(0).toLowerCase() + t.label.slice(1)).join(', and ');
+  return <Section id="lender" title={C.title}>
+    <p data-testid="lender-done" class="mt-2 flex items-start gap-2 text-base font-medium text-ink"><Tick />{C.done}</p>
+    <p class={`mt-1 ${HINT}`}>{C.lead}</p>
+    <div class="mt-5 grid gap-2">
+      {CHECKS.map((k) => <details key={k} id={`check-${k}`} data-testid={`check-${k}`} class="check scroll-mt-4 rounded-card bg-surface">
+        <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold text-ink">{C[k].title}</span>
+            <span class="block text-sm text-ink-muted">{k === 'sales' ? C.sales.what(tests) : C[k].what}</span>
+          </span>
+          <span data-testid={`check-${k}-state`} class={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${added[k] ? 'bg-ink text-canvas' : 'bg-ink/8 text-ink-muted'}`}>
+            {added[k] ? C.added : k === 'promoters' ? C.stays : C.none}</span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" class="check-chev size-4 shrink-0 text-ink-muted"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </summary>
+        <div class="border-t border-line px-4 pt-3 pb-4"><LenderPart k={k} s={s} update={update} y={y} p={p} /></div>
+      </details>)}
     </div>
   </Section>;
 }
@@ -866,7 +1129,9 @@ export function DownloadSection({ s, p: page, update, example = [], bare }: { s:
  * year, the lender's levels and the lender's tests. Written into the same state the worked page reads. Laid out as
  * guided steps, one at a time (NEW1e, Rahul, 13-11-2026), in place of one long scroll and of NEW1d's track across.
  */
-export function Professionals({ s, update, bar, lead, end }: { s: State; update: Update; bar?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren }) {
+export function Professionals({ s, update, bar, lead, end, onStep }: {
+  s: State; update: Update; bar?: ComponentChildren; lead?: ComponentChildren; end?: ComponentChildren; onStep?: (i: number, n: number) => void;
+}) {
   const y = useMemo(() => yearsOf(s), [s]);
   const p = useMemo(() => withFrontNeeds(s, preview(s), y.years[0]), [s, y]);
   const rows = useMemo(() => rowsOf(s), [s]);
@@ -880,26 +1145,51 @@ export function Professionals({ s, update, bar, lead, end }: { s: State; update:
     steps.push({ id: 'target', name: stop.target, body: <TargetSection s={s} update={update} /> });
     if (plan) steps.push({ id: 'lender', name: stop.lender, body: <LenderSection s={s} update={update} y={y} p={p} /> });
   }
-  return <Steps steps={steps} words={N.pro.steps} bar={bar} lead={lead} end={end} />;
+  return <Steps steps={steps} words={N.pro.steps} bar={bar} lead={lead} end={end} onStep={onStep} />;
 }
 
 const lineClass = (kind?: string) => kind === 'total' || kind === 'ratio'
   ? 'font-semibold text-ink' : 'text-ink';
+/** The three lines the sum is about, cash available (A), debt service (B) and the DSCR, set on a light band. */
+const keyLine = (l: Line) => l.id === 'available' || l.id === 'service' || l.id === 'dscr';
 
-/** The DSCR statement: years across on wider screens (as in a project report), one card per year on phones; then the Total. */
-/** `past`: the past years' own table (DSCR row B), under its own heading, its test ids starting `past-`. */
-export function StatementTable({ st, parts = {}, past }: { st: StatementView; parts?: Record<string, string>; past?: boolean }) {
+/**
+ * The statement as the screen shows it (Rahul, 21-11-2026: "a more intuitive How it adds up … no repetitive
+ * communication"): one sum read down, each subtotal from the lines above it. The section heads go (the subtotals
+ * close each part); profit after tax is said once, not again where the cash part starts from it; and a line nil in
+ * every year is left out, named once under the sum. Lines only chosen, never worked out: each figure is the engine's.
+ * The downloaded statement keeps every line, as a CA lays it out.
+ */
+export function onScreen(st: StatementView): { lines: Line[]; nil: string[] } {
+  const lines: Line[] = [], nil: string[] = [];
+  const same = (a: Line, b: Line) => a.label.toLowerCase() === b.label.toLowerCase() && a.values.join('|') === b.values.join('|');
+  for (const l of st.lines) {
+    if (l.kind === 'head') continue;
+    const last = lines[lines.length - 1];
+    if (last && same(last, l)) continue;
+    if (!l.kind && !l.id && l.n?.length && l.n.every((x) => x === 0) && (l.total?.n ?? 0) === 0) {
+      const what = l.label.replace(/^(Less|Add): /, '').replace(/\s*\(.*\)$/, '');
+      if (!nil.includes(what)) nil.push(what);
+      continue;
+    }
+    lines.push(l);
+  }
+  return { lines, nil };
+}
+
+/** The DSCR statement: years across on wider screens (as in a project report); on a phone, one sum at a time, the Total
+ * first and each year a tap away. `past`: the past years' own table (DSCR row B), its test ids starting `past-`. */
+export function StatementTable({ st: whole, parts = {}, past }: { st: StatementView; parts?: Record<string, string>; past?: boolean }) {
   const pre = past ? 'past-' : '';
-  const cols = st.years.length + 1 + (st.total ? 1 : 0);
-  const ratio = st.lines.find((l) => l.kind === 'ratio');
-  const of = (id: Line['id']) => st.lines.find((l) => l.id === id);
-  // One scale for every year's cash (A) against what is owed (B), so that two years open side by side compare.
-  const top = Math.max(0, ...[of('available'), of('service')].flatMap((l) => (l?.n ?? []).map((x) => x ?? 0)));
+  const { lines, nil } = onScreen(whole), st = { ...whole, lines };
+  const keys = [...(st.total ? ['total'] : []), ...st.years];
+  const [at, setAt] = useState(keys[0]);
+  const shown = keys.includes(at) ? at : keys[0];
   // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
   return <div class="paper mt-8 rounded-card p-4 sm:p-6">
     <h3 class="font-semibold text-ink">{past ? W.pastYears : W.yearByYear}</h3>
-    <p class={`mt-1 ${HINT}`}><span class="sm:hidden">{W.openYear}</span><span class="max-sm:hidden">{W.inRupees}</span></p>
-    <div class="mt-2 overflow-x-auto max-sm:hidden">
+    <p class={`mt-1 ${HINT}`}>{W.sum}</p>
+    <div class="mt-3 overflow-x-auto max-sm:hidden">
       <table data-testid={`${pre}dscr-statement`} class="w-full border-collapse text-sm">
         <thead>
           <tr class="border-b border-line">
@@ -914,10 +1204,8 @@ export function StatementTable({ st, parts = {}, past }: { st: StatementView; pa
           </tr>
         </thead>
         <tbody>
-          {st.lines.map((l, j) => l.kind === 'head'
-            ? <tr key={j}><th colSpan={cols} scope="colgroup" class="pt-4 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{l.label}</th></tr>
-            : <tr key={j} class={`border-b border-line ${l.kind ? 'border-t border-t-ink/25' : ''}`}>
-              <th scope="row" class={`py-1.5 pr-3 text-left font-normal ${lineClass(l.kind)}`}>{l.label}</th>
+          {st.lines.map((l, j) => <tr key={j} class={`border-b border-line ${l.kind ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
+              <th scope="row" class={`py-1.5 pr-3 pl-1 text-left font-normal ${lineClass(l.kind)}`}>{l.label}</th>
               {l.values.map((v, i) => <td key={i} data-testid={l.id ? `${pre}${l.id}-${st.years[i]}` : undefined}
                 class={`px-2 py-1.5 text-right tabular-nums ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
               {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
@@ -925,23 +1213,79 @@ export function StatementTable({ st, parts = {}, past }: { st: StatementView; pa
         </tbody>
       </table>
     </div>
-    <div class="mt-2 space-y-3 sm:hidden">
-      {st.years.map((fy, i) => <details key={fy} data-testid={`card-${fy}`} class="group rounded-control bg-surface px-3">
-        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-medium text-ink [&::-webkit-details-marker]:hidden">
-          <span><span aria-hidden="true" class="mr-1 inline-block transition-transform group-open:rotate-90">›</span>{fy}{!st.counted[i] && <span class={`ml-2 text-xs font-normal ${MUTED}`}>not counted</span>}
-          {parts[fy] && <span class={`ml-2 text-xs font-normal ${MUTED}`}>{parts[fy]}</span>}</span>
-          {ratio && <span class="tabular-nums group-open:hidden">DSCR {ratio.values[i]}</span>}
-        </summary>
+    <div class="mt-3 sm:hidden">
+      {keys.length > 1 && <YearWheel pre={pre} keys={keys} shown={shown} pick={setAt}
+        ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
+      {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} hidden={shown !== fy} class="mt-3">
+        {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
         <Column st={st} at={(l) => l.values[i] ?? ''} />
-        <Cover a={of('available')?.n?.[i]} b={of('service')?.n?.[i]} top={top} />
-        <div class="h-2" />
-      </details>)}
-      {st.total && <div data-testid={`${pre}card-total`} class="rounded-control bg-surface p-3">
-        <p class="font-medium text-ink">Total{st.total.sub && <span class={`ml-2 text-xs font-normal ${MUTED}`}>{st.total.sub}</span>}</p>
+      </div>)}
+      {st.total && <div data-testid={`${pre}card-total`} hidden={shown !== 'total'} class="mt-3">
+        <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
         <Column st={st} at={(l) => l.total?.text ?? ''} />
-        <Cover a={of('available')?.total?.n} b={of('service')?.total?.n} top={Math.max(of('available')?.total?.n ?? 0, of('service')?.total?.n ?? 0)} />
       </div>}
     </div>
+    {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
+  </div>;
+}
+
+/**
+ * The years on a phone as a wheel (Rahul, 21-11-2026, point 6: "scroll with haptics for the year and the details
+ * below change"): a strip of year tiles that snaps one to the middle; the tile in the middle is the year shown below,
+ * with a short buzz as each one lands where the phone can. Each tile carries its DSCR, so the strip reads at a glance.
+ * A tap, or the arrow keys, brings a year to the middle too.
+ */
+function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: string[]; shown: string; pick: (k: string) => void; ratio: (k: string) => string }) {
+  const strip = useRef<HTMLDivElement>(null), now = useRef(shown), aim = useRef<string | undefined>(undefined), until = useRef(0);
+  now.current = shown;
+  const centre = (k: string, smooth: boolean) => {
+    const el = strip.current, tile = el?.querySelector<HTMLElement>(`[data-key="${k}"]`);
+    if (!el || !tile) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: tile.offsetLeft + tile.offsetWidth / 2 - el.clientWidth / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
+  };
+  useEffect(() => { centre(shown, false); }, []);
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    let frame = 0;
+    const land = () => {
+      frame = 0;
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = now.current, gap = Infinity;
+      el.querySelectorAll<HTMLElement>('[data-key]').forEach((t) => {
+        const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid);
+        if (d < gap) { gap = d; best = t.dataset.key ?? best; }
+      });
+      if (aim.current) { if (best !== aim.current && Date.now() < until.current) return; aim.current = undefined; }
+      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(8); } catch { /* no buzz here */ } }
+    };
+    const on = () => { if (!frame) frame = requestAnimationFrame(land); };
+    el.addEventListener('scroll', on, { passive: true });
+    return () => { el.removeEventListener('scroll', on); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+  const go = (k: string) => {
+    aim.current = k;
+    until.current = Date.now() + 900;
+    pick(k);
+    centre(k, true);
+  };
+  const step = (by: number) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) go(keys[i]); };
+  return <div class="relative">
+    <span aria-hidden="true" class="absolute top-0 left-1/2 z-10 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-ink" />
+    <div ref={strip} role="group" aria-label={W.showSum} data-testid={`${pre}year-wheel`}
+      onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }}
+      class="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-3.25rem)] pt-3 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] [&::-webkit-scrollbar]:hidden">
+      {keys.map((k) => {
+        const on = shown === k, r = ratio(k);
+        return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} aria-pressed={on} onClick={() => go(k)}
+          class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-colors ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+          <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{k === 'total' ? W.allYearsShort : k}</span>
+          <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{r || '·'}</span>
+        </button>;
+      })}
+    </div>
+    <p aria-hidden="true" class={`mt-1 text-center text-xs ${MUTED}`}>{W.swipe}</p>
   </div>;
 }
 
@@ -953,11 +1297,9 @@ export function StatementTable({ st, parts = {}, past }: { st: StatementView; pa
 function Column({ st, at }: { st: StatementView; at: (l: Line) => string }) {
   return <table class="w-full border-collapse text-sm">
     <tbody>
-      {st.lines.map((l, j) => l.kind === 'head'
-        ? <tr key={j}><th colSpan={2} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{l.label}</th></tr>
-        : <tr key={j} class={l.kind === 'ratio' ? 'border-t-2 border-double border-ink/40' : l.kind ? 'border-t border-ink/25' : ''}>
-          <th scope="row" class={`py-1 pr-3 text-left align-top font-normal ${lineClass(l.kind)}`}>{l.label}</th>
-          <td data-line={l.id} class={`py-1 text-right align-top whitespace-nowrap tabular-nums ${lineClass(l.kind)}`}>{at(l)}</td>
+      {st.lines.map((l, j) => <tr key={j} class={`${l.kind === 'ratio' ? 'border-t-2 border-double border-ink/40' : l.kind ? 'border-t border-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
+          <th scope="row" class={`py-1.5 pr-3 pl-1.5 text-left align-top font-normal ${lineClass(l.kind)}`}>{l.label}</th>
+          <td data-line={l.id} class={`py-1.5 pr-1.5 text-right align-top whitespace-nowrap tabular-nums ${lineClass(l.kind)}`}>{at(l)}</td>
         </tr>)}
     </tbody>
   </table>;

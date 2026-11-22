@@ -4,7 +4,7 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import type { Block, Chart, Cover, Doc, Row, Table } from './doc';
+import { plainOf, type Block, type Chart, type Cover, type Doc, type Row, type Table } from './doc';
 import { WIDTH, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
@@ -175,6 +175,8 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
     case 'signature':
       // Kept together on one page, with room to sign above "Authorised signatory".
       return b.lines.map((l, i) => para(run(l), { keepNext: i < b.lines.length - 1, before: i === 0 ? 480 : i === 2 ? 480 : 120, after: 0 })).join('');
+    default:
+      return plainOf(b).map((x) => block(x, newPage, entries, charts)).join('');
   }
 }
 
@@ -209,7 +211,7 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover'));
   const charts: Chart[] = [];
   const body = doc.parts.map((part, i) => (i && part.flow ? spacer(360) : '')
-    + part.blocks.map((b, k) => block(b, i > 0 && k === 0 && !part.flow, entries, charts)).join('')).join('');
+    + part.blocks.flatMap(plainOf).map((b, k) => block(b, i > 0 && k === 0 && !part.flow, entries, charts)).join('')).join('');
   const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/>${covered ? '<w:headerReference w:type="first" r:id="rId4"/>' : ''}`
     + `<w:footerReference w:type="default" r:id="rId3"/>${covered ? '<w:footerReference w:type="first" r:id="rId5"/>' : ''}`
     + `<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1200" w:right="840" w:bottom="1200" w:left="840" w:header="600" w:footer="560" w:gutter="0"/>${covered ? '<w:titlePg/>' : ''}</w:sectPr>`;

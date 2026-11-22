@@ -5,7 +5,7 @@
  * sheet that works its figures out is a calculator for other reports. The chart holds its figures, not cell references.
  * A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import type { Block, Cell, Chart, Column, Doc, Row } from './doc';
+import { plainOf, type Block, type Cell, type Chart, type Column, type Doc, type Row } from './doc';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
 
@@ -93,7 +93,7 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
   const rows: XRow[] = [], blank = () => rows.push({ cells: [] });
   const line = (text: string, s: number = S.wrap, size = 11) => rows.push({ cells: [{ text, style: s }], across: true, size });
   const fact = (k: string, v: string) => rows.push({ cells: [{ text: k, style: S.mutedWrap }, { text: v, style: S.wrap }], span: 1 });
-  for (const b of blocks) {
+  for (const b of blocks.flatMap(plainOf)) {
     if (b.kind === 'cover') {
       rows.push({ cells: [{ text: b.kicker.toUpperCase(), style: C.kicker }] }, { cells: [{ text: b.title, style: C.title }], tall: 30 });
       if (b.sub) line(b.sub, S.mutedWrap, 10);
@@ -131,7 +131,7 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
       const t = tightLine(b.chart);
       if (t) line(t, S.mutedWrap, 10);
       blank();
-    } else {
+    } else if (b.kind === 'table') {
       const t = b.table, width = t.columns.length;
       blank();
       if (t.unit) rows.push({ cells: [...Array.from({ length: width - 1 }, () => ({ style: S.plain })), { text: t.unit, style: C.unit }] });

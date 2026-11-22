@@ -8,28 +8,35 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
-import { goTo, useHomeCase } from '../fields';
+import { goTo, Tick, useHomeCase } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { Bars } from '../worked/Bars';
 import { useWorkedKept, over } from '../worked/kept';
-import { Levels } from '../worked/Levels';
+import { LevelBand, Levels } from '../worked/Levels';
 import { Fold, FactLine, MAIN, openFold, QUIET, Reading } from '../worked/parts';
-import { DownloadSection, LenderLines, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
+import type { ComponentChildren } from 'preact';
+import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
+import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
-import { BORROWER_CHOICES, frontDoor, statusText, withInstalments, type Preview, type State } from './model';
+import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
-  ASSUMED_FACTS, applyOption, barsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
-  markOf, optionsFor, previewOf, readingOf, WALK, withMine, writeFact, type Case, type FactId, type OptionCard,
+  applyOption, barsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
+  interestProblem, markOf, money, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, WALK, withMine, writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
+  type Case, type FactId, type OptionCard,
 } from './worked';
-import { Room, Targets } from './Pictures';
+import { amountOf } from './model';
+import { AskHelp } from './AskHelp';
+import { LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
+import { Limits, Room } from './Pictures';
 import { N } from './words';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
-/** The kept case's shape is unchanged from NEW1: where it opens is worked out from it (`viewOf`). */
-const KEPT_VERSION = 1;
-/** The questions' order: who borrows, the business, then the loan, then the two that may be none. */
-const ORDER: FactId[] = ['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'emis', 'depreciation'];
+/** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
+ * EMI figure for every running loan no longer stands. Where a case opens is worked out from it (`viewOf`). */
+const KEPT_VERSION = 2;
+/** The questions' order: who borrows, the business and what it already repays, then the new loan (Rahul raised it to ten, 21-11-2026). */
+const ORDER: FactId[] = WALK;
 
 type View = { at: 'intro' } | { at: 'ask'; i: number; from: 'intro' | 'report'; single?: boolean } | { at: 'report' };
 /** Two ways in (NEW1c, Rahul, 12-11-2026): Simple ends on the answer and says what it filled in; Professional on every field. */
@@ -46,15 +53,23 @@ function viewOf(c: Case): View {
 
 /** The old page's draft (kept for the tab) brought forward: each fact it held is the borrower's; the rest stay the example's. */
 function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | undefined {
-  if (!('legacy' in old)) return undefined;
+  // Version 1: the answers stand, but one EMI figure for all running loans is asked again, loan by loan, and the three new
+  // questions are asked (they are not the borrower's yet).
+  if (!('legacy' in old)) {
+    if (old.v !== 1 || !old.c || typeof old.c !== 'object') return undefined;
+    const c = over(exampleCase(thisMonth()), old.c) as Case & { pro?: boolean };
+    let s = c.s;
+    if (c.mine.includes('emis') && s.modes.otherLoans === 'none') s = writeFact(s, 'emis', '');
+    return { ...c, s, mine: c.mine.filter((id) => !(id === 'emis' && s.modes.otherLoans === 'emi')) };
+  }
   const d = old.legacy as { s?: unknown } | null;
   if (!d || !d.s || typeof d.s !== 'object') return undefined;
   const month = thisMonth(), ex = exampleState(month);
   let s = over(frontDoor(month), d.s) as State;
   const mine: FactId[] = [];
-  for (const id of FACTS) {
+  for (const id of ['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'depreciation'] as FactId[]) {
     if (factText(s, id).trim()) mine.push(id);
-    else if (WALK.includes(id)) s = writeFact(s, id, factText(ex, id));
+    else s = writeFact(s, id, factText(ex, id));
   }
   return { s, mine };
 }
@@ -63,8 +78,20 @@ function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | u
 function questionOf(c: Case, id: FactId): AskQuestion {
   const mine = c.mine.includes(id), base = { id, question: N.ask.q[id], hint: N.ask.hint[id] };
   if (id === 'borrower') return { ...base, value: mine ? c.s.borrower ?? '' : '', choices: BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label })) };
-  const unit = id === 'profit' || id === 'amount' || id === 'emis' || id === 'depreciation' ? '₹' : id === 'years' ? 'years' : '%';
-  return { ...base, value: mine ? factText(c.s, id) : '', unit, none: ASSUMED_FACTS.includes(id) };
+  if (id === 'fy') {
+    // The latest year whose accounts close, and the year before it while that audit is open (point 7); a year kept from before stays offered.
+    const [last, before] = latestChoices(thisMonth()), kept = c.s.latestFy && ![last, before].includes(c.s.latestFy) ? [c.s.latestFy] : [];
+    return { ...base, value: mine ? c.s.latestFy ?? '' : '', choices: [
+      { value: last, label: N.ask.fyChoice(last) }, { value: before, label: N.ask.fyOpen(before, last) }, ...kept.map((v) => ({ value: v, label: N.ask.fyChoice(v) }))] };
+  }
+  const unit = id === 'profit' || id === 'amount' || id === 'interest' || id === 'depreciation' ? '₹' : id === 'years' ? 'years' : '%';
+  // The working capital's share is asked of the interest given with the profit, when it was given in its parts.
+  const all = id === 'interest' && c.parts ? amountOf(c.parts[1] ?? '') : undefined;
+  return {
+    ...base, value: mine ? factText(c.s, id) : '', unit, none: NONE_FACTS.includes(id),
+    ...(id === 'profit' && c.s.latestFy ? { hint: N.ask.profitIn(c.s.latestFy) } : {}),
+    ...(all ? { hint: N.ask.interestOf(money(all)) } : {}), ...(id === 'profit' && c.parts ? { parts: c.parts } : {}),
+  };
 }
 
 export function DscrWorked() {
@@ -77,8 +104,9 @@ export function DscrWorked() {
   useWorkedKept<Kept>({
     tool: 'dscr', version: KEPT_VERSION, blank: () => exampleCase(thisMonth()), forward,
     isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(exampleState(thisMonth())),
-  }, kept, (x) => { setC({ s: x.s, mine: x.mine }); setMode(x.pro ? 'pro' : 'simple'); setView(viewOf(x)); });
+  }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setView(viewOf(x)); });
   const p = useMemo(() => previewOf(c.s), [c.s]);
+  const [open, setOpen] = useState<FactId>();
   const r = readingOf(c, p);
   const options = useMemo(() => (r.state === 'short' || r.state === 'cannot' ? optionsFor(c.s, p) : []), [c.s, p, r.state]);
 
@@ -97,20 +125,38 @@ export function DscrWorked() {
 
   // A change from Professional mode: whatever fact it touched becomes the borrower's.
   const update: Update = (f) => { remember(c, true); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
+  // A change from a button on the report: one change, undone in one step.
+  const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
   const ask = (i: number, from: 'intro' | 'report', single = false) => {
     if (from === 'report' && !single) remember(c);
     setView({ at: 'ask', i, from, single });
   };
-  const begin = (m: Mode) => { setMode(m); ask(0, 'intro'); };
-  const answer = (i: number, t: string) => {
+  // Simple walks the questions; Professional opens on the whole form (Rahul, 21-11-2026: the two had become the same).
+  const begin = (m: Mode) => { if (m === 'pro') { toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
+  /** An answer written: the fact is the borrower's, and the next question, or the report. */
+  const answerWith = (i: number, write: (x: Case) => Case) => {
     if (view.at !== 'ask') return;
-    const id = ORDER[i];
     if (view.single) remember(c);
-    setC((x) => ({ s: writeFact(x.s, id, t), mine: withMine(x.mine, [id]) }));
+    setC(write);
     setUsed(undefined);
     if (view.single || i + 1 >= ORDER.length) setView({ at: 'report' });
     else setView({ ...view, i: i + 1 });
   };
+  const answer = (i: number, t: string, parts?: string[]) => {
+    const id = ORDER[i];
+    answerWith(i, (x) => {
+      // The profit in its parts: the parts are kept to open again as typed, and its depreciation answers that question too.
+      // One figure typed over them that is not their sum drops them.
+      const kept = id !== 'profit' ? x.parts : parts ?? (x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(t) ? x.parts : undefined);
+      const dep = id === 'profit' && parts?.[2]?.trim() ? parts[2] : undefined;
+      const s = writeFact(x.s, id, t);
+      return {
+        s: dep ? writeFact(s, 'depreciation', dep) : s, mine: withMine(x.mine, dep ? [id, 'depreciation'] : [id]),
+        ...(kept ? { parts: kept } : {}),
+      };
+    });
+  };
+  const now = thisMonth();
   const back = () => {
     if (view.at !== 'ask') return;
     if (view.single) setView({ at: 'report' });
@@ -130,6 +176,8 @@ export function DscrWorked() {
   // at the top of the form, once the form is drawn.
   const [goal, setGoal] = useState<string>();
   const toPro = (where = '') => { setMode('pro'); setGoal(where); };
+  // The step of the form in hand: the year-by-year waits for the last (Rahul, 21-11-2026, point 1).
+  const [proAt, setProAt] = useState({ i: 0, n: 1 });
   useEffect(() => {
     if (goal === undefined || mode !== 'pro') return;
     setGoal(undefined);
@@ -150,22 +198,35 @@ export function DscrWorked() {
 
   if (view.at === 'ask') {
     const id = ORDER[view.i];
-    return <Ask q={questionOf(c, id)} at={view.i + 1} of={ORDER.length} single={view.single}
-      words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} problem={(t) => factProblem(id, t)} onBack={back}
-      reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t) => answer(view.i, t)} />;
+    const write = (f: (s: State) => State) => answerWith(view.i, (x) => ({ ...x, s: f(x.s), mine: withMine(x.mine, [id]) }));
+    const body = id === 'emis'
+      ? (label: string) => <LoansAsk cards={cardsOf(c.s)} now={now} label={label} onDone={(cards) => write((s) => writeLoans(s, cards))} />
+      : id === 'years'
+        ? (label: string) => <YearsAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeYears(s, a))} />
+        : id === 'repayment'
+          ? (label: string) => <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeRepayment(s, a))} />
+          : id === 'sizing'
+            ? (label: string) => <SizeAsk s={c.s} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeSizing(s, a))} />
+            : undefined;
+    return <Ask q={questionOf(c, id)} at={view.i + 1} of={ORDER.length} single={view.single} body={body}
+      words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
+      problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
+      reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
+      parts={id === 'profit' ? { ...N.ask.parts, under: [N.ask.parts.minus], totalLabel: N.ask.parts.total, sum: profitParts } : undefined}
+      help={<AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} />} />;
   }
 
   const target = c.s.target;
   if (view.at === 'intro') {
     const way = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
     return <section data-testid="intro" aria-labelledby="dscr-title" class="flex min-h-[70svh] flex-col justify-center pb-16 sm:min-h-0 sm:py-10">
-      <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-display text-[2rem] leading-[1.1] font-semibold tracking-[-0.01em] text-ink text-balance outline-none sm:text-[2.75rem]">{N.title}</h1>
-      <p data-testid="intro-lead" class="mt-4 max-w-[34rem] text-lg text-ink-muted text-pretty">{N.intro.lead(target.average.trim() || '1.50')}</p>
-      <div role="group" aria-label="How to start" class="mt-7 grid max-w-[44rem] gap-3 sm:grid-cols-2">
+      <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
+      <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{N.intro.lead(target.average.trim() || '1.50')}</p>
+      <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
         <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin('simple')}>
           <span class="text-lg font-semibold">{N.intro.simple}</span><span class="mt-0.5 text-base">{N.intro.simpleLine(ORDER.length)}</span></button>
         <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
-          <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine(ORDER.length)}</span></button>
+          <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
       </div>
       <div class="mt-2 -ml-3"><button type="button" data-testid="see-example" class={QUIET} onClick={example}>{N.intro.example}</button></div>
       {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
@@ -181,32 +242,56 @@ export function DscrWorked() {
     key: m.fy, label: m.fy, n: m.n, text: m.dscr, below: m.counted && !m.meets, note: !m.counted ? N.years.part : undefined,
     spoken: `${m.fy}: DSCR ${m.dscr}${m.counted && !m.meets ? `, ${N.years.below} ${target.minimum}` : ''}`,
   }));
+  // A year is named only when it falls below the benchmark (the owner, 22-11-2026: "only the year which fails to cover").
+  const lowFails = p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
   const bars = barsOf(p).map((b) => ({
-    key: b.fy, label: b.fy, a: b.cash, b: b.service, aText: b.cashText, bText: b.serviceText, tight: b.tight, note: b.part ? 'part year' : undefined,
-    spoken: `${b.fy}${b.tight ? `, ${N.chart.tight}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh`,
+    key: b.fy, label: b.fy, a: b.cash, b: b.service, aText: b.cashText, bText: b.serviceText, tight: b.tight && lowFails, note: b.part ? 'part year' : undefined,
+    spoken: `${b.fy}${b.tight && lowFails ? `, ${N.chart.tight}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh`,
   }));
-  const tap = (id: string) => ask(ORDER.indexOf(id as FactId), 'report', true);
+  // The year by year only once every fact is in (Rahul, 21-11-2026, point 1: "it is of course not correct until all
+  // information is obtained from the user"): in Simple, never for a mix of the borrower's answers and the example's
+  // unseen ones; in Professional, where every figure is in sight, on the form's last step.
+  // Waiting means a figure cannot be worked out yet; a missing target alone leaves the figures right and the verdict open.
+  const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil || !c.mine.length);
+  const proLast = proAt.i >= proAt.n - 1;
+  const yearsShown = whole && levels.length > 0 && Number.isFinite(levelN), barsShown = whole && bars.length > 0;
+  // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
+  const tap = (id: string) => setOpen((o) => (o === id ? undefined : id as FactId));
+  const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
+  const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
+  const askedText = money(amountOf(c.s.loan.amount) ?? 0);
+  const said = <Said text={r.text} tokens={[[askedText, 'amount'], [/^(Your business|The example \w+)/.exec(r.text)?.[1] ?? '\u0000', 'borrower']]} open={open} onTap={tap} />;
   const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, ORDER.findIndex((id) => !c.mine.includes(id))), 'report') }
     : { kind: 'paper', label: N.report.paper, go: () => openFold('paper') };
 
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
-  const answerShown = <>
-    <Reading text={r.text} state={r.state} pencil={pencil} />
+  const answerShown = waiting ? <Needs c={c} p={p} go={toPro} /> : <>
+    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toPro} /> : <Reading text={said} state={r.state} pencil={pencil} />}
+    {editor && (open === 'amount' || open === 'borrower') && editor}
     <Tiles p={p} c={c} />
-    {levels.length > 0 && Number.isFinite(levelN) && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowName={`${N.years.below} ${target.minimum}`} rows={levels} /></div>}
-    {bars.length > 0 && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
+    <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
+    {proLast && yearsShown && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div>}
+    {proLast && barsShown && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
   </>;
+  // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
+  const room = <Room p={p} longer={options.some((o) => o.id === 'longer')}
+    at={(n) => { const q = previewOf({ ...c.s, loan: withInstalments(c.s.loan, String(n)) }); return q.blocked ? undefined : { lowest: q.lowest, meets: q.verdict?.meets === true }; }}
+    onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))}
+    onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
   // What to do next: the ways that work when it falls short, then the one next step.
   const nextStep = (facts: boolean) => <>
     {options.length > 0 && <Options options={options} onUse={use} />}
     {options.length === 0 && (r.state === 'short' || r.state === 'cannot') && <p class="mb-4 text-base text-ink-muted">{N.options.none}</p>}
+    {(r.state === 'short' || r.state === 'cannot') && room}
     {used && <p role="status" data-testid="used" class="mb-4 flex flex-wrap items-center gap-x-2 text-base text-ink">{N.options.used(used.title)}
       <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{N.options.undo}</button></p>}
-    {facts && <FactLine facts={factsOf(c)} onTap={tap} label="Your answers, each one tappable" />}
+    {facts && <FactLine facts={factsOf(c)} open={open} onTap={tap} label="Your answers, each one tappable" />}
+    {facts && editor && open !== 'amount' && open !== 'borrower' && editor}
     <div class="mt-5"><button type="button" data-testid="next" data-next={next.kind} class={MAIN} onClick={next.go}>{next.label}</button></div>
+    {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
   </>;
 
-  return <div data-testid="report" data-mode={mode} class="pb-24">
+  return <div data-testid="report" data-mode={mode} class="pb-6">
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
       <ModeSwitch mode={mode} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />
@@ -223,9 +308,9 @@ export function DscrWorked() {
       // Professional: every field, filled in, beside the answer it moves (on a phone, the DSCR stays in view as you type).
       ? <div key="pro" class="mt-4 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
         <section id="more-options" aria-label={N.mode.pro} class="min-w-0">
-          <Professionals s={c.s} update={update}
+          <Professionals s={c.s} update={update} onStep={(i, n) => setProAt((x) => (x.i === i && x.n === n ? x : { i, n }))}
             bar={<div data-testid="pro-strip" aria-live="polite" class="flex flex-wrap items-center justify-between gap-x-3 lg:hidden">
-              <p class="text-sm font-medium text-ink tabular-nums">{N.pro.strip(p.average ?? '—', p.lowest ?? '—')}</p>
+              <p class="text-sm font-medium text-ink tabular-nums">{waiting ? N.todo.strip(p.needs.length) : N.pro.strip(p.average ?? '—', p.lowest ?? '—')}</p>
               <a href="#pro-result" class={`${QUIET} -mr-3`}>{N.pro.see}</a>
             </div>}
             lead={<>
@@ -237,7 +322,7 @@ export function DscrWorked() {
             end={<a href="#pro-result" data-testid="pro-see" class={`${MAIN} lg:hidden`}>{N.pro.see}</a>} />
           {p.assumed.length > 0 && <details data-testid="why-all" class="mt-8">
             <summary class="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-link underline underline-offset-4">{N.pro.whyAll} ({p.assumed.length})</summary>
-            <Assumed p={p} onChange={toPro} />
+            <Assumed p={p} onChange={toPro} edit={{ s: c.s, update }} />
           </details>}
         </section>
         <div id="pro-result" class="mt-12 scroll-mt-14 lg:sticky lg:top-4 lg:mt-0 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
@@ -245,22 +330,38 @@ export function DscrWorked() {
           <div class="mt-6 flex flex-col">{nextStep(false)}</div>
         </div>
       </div>
-      // Simple: the answer, the next step, and what we filled in, said once under it.
-      : <div key="simple" class="mt-4 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
-        <div>{answerShown}</div>
-        <section id="front-door" aria-label="Your answers" class="mt-6 flex flex-col lg:mt-1">
-          {nextStep(true)}
-          <Filled p={p} onChange={toPro} />
-        </section>
+      // Simple (DSCR-D): two bands. On the page, the reading and the two figures a lender reads first, large, beside the next
+      // step; then a band of the ink desk, year by year, the page's twin of page 1 of the paper; then what we filled in.
+      : <div key="simple" class="mt-6 sm:mt-10">
+        <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
+          <div>
+            {waiting ? <Needs c={c} p={p} go={toPro} /> : <>
+              <Reading text={said} state={r.state} pencil={pencil} />
+              {editor && (open === 'amount' || open === 'borrower') && editor}
+              <Figures p={p} c={c} />
+              <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
+            </>}
+          </div>
+          <section id="front-door" aria-label="Your answers" class="mt-10 flex flex-col lg:mt-1">{nextStep(true)}</section>
+        </div>
+        {(yearsShown || barsShown) && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
+          <h2 id="years-title" data-settle data-whole class="text-section text-ink">{N.years.band}</h2>
+          <div class="mt-8 grid gap-12 sm:mt-10 lg:grid-cols-2 lg:gap-16">
+            {yearsShown && <div><h3 class="text-xl text-ink">{N.years.title}</h3>
+              <div class="mt-3"><LevelBand level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div></div>}
+            {barsShown && <div data-settle data-whole style={{ '--i': 2 }}><h3 class="text-xl text-ink">{N.chart.band}</h3>
+              <div class="mt-3"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div></div>}
+          </div>
+        </section>}
+        <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} />
       </div>}
 
     <div key="folds" class="mt-12">
-      <Fold id="working" title={N.folds.working}><Working c={c} p={p} toPro={toPro} update={(f) => { remember(c); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); }} /></Fold>
+      <Fold id="working" title={N.folds.working}><Working s={c.s} p={p} toPro={toPro} /></Fold>
       <Fold id="paper" title={N.folds.paper} class="border-b">
         <DownloadSection s={c.s} p={p} update={update} example={exampleNeeds(c)} bare />
       </Fold>
     </div>
-    <p key="kept" data-testid="kept-line" class="mt-6 text-sm text-ink-muted">{KEPT}</p>
   </div>;
 }
 
@@ -287,6 +388,7 @@ function readBack(c: Case, id: FactId, t: string): string | undefined {
 function Tiles({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
+  const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
   const tile = 'rounded-card bg-surface px-3.5 py-3';
   return <dl data-testid="tiles" class="mt-5 grid grid-cols-2 gap-2">
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.average}</dt>
@@ -294,13 +396,43 @@ function Tiles({ p, c }: { p: Preview; c: Case }) {
         {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.lowest}</dt>
       <dd><span data-testid="dscr-lowest" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.lowest ?? '—'}</span>
-        <span class="text-sm text-ink-muted">{p.lowestYear && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear)}</span>}
-          {t.minimum.trim() && <>{p.lowestYear ? ' · ' : ''}{N.tiles.against(t.minimum)}</>}</span></dd></div>
+        <span class="text-sm text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
+          {t.minimum.trim() && <>{fails ? ' · ' : ''}{N.tiles.against(t.minimum)}</>}</span></dd></div>
     {c.s.source === 'plan' && <>
       <div class={tile}><dt class="text-sm text-ink-muted">{emi ? N.tiles.emi : 'Each instalment'}</dt>
         <dd data-testid="dscr-instalment" class={`font-semibold text-ink tabular-nums ${emi || !p.loanLine ? 'text-xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
       <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.interest}</dt>
         <dd data-testid="dscr-total-interest" class="text-xl font-semibold text-ink tabular-nums">{p.loanLine?.totalInterest ?? '—'}</dd></div>
+    </>}
+  </dl>;
+}
+
+/** Simple mode's answer (DSCR-D): the two figures a lender reads first, large, each against the level banks look for, and
+ * a marigold tick drawn under one the engine says clears its level (`verdict.rows`, `ok`); the instalment and the interest
+ * in a line under them. Each a "—" until every figure is understood (UX8, D-UX-106); each drops into place whole and at full strength (D-UX-295). */
+function Figures({ p, c }: { p: Preview; c: Case }) {
+  if (p.blocked) return null;
+  const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
+  const ok = (id: TargetRow['id']) => p.verdict?.rows?.some((r) => r.id === id && r.ok) === true;
+  const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
+  const big = (id: string, text: string | undefined, met: boolean) => <span class="relative mt-1 inline-block pb-3">
+    <span data-testid={id} class="figure block text-hero text-ink">{text ?? '—'}</span>
+    {met && text && <span data-tick aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1.5 origin-left rounded-full bg-marigold" />}
+  </span>;
+  const small = 'border-t border-line pt-4';
+  return <dl data-testid="tiles" class="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-12">
+    <div data-settle data-whole style={{ '--i': 0 }}><dt class="text-base text-ink-muted">{N.tiles.average}</dt>
+      <dd>{big('dscr-average', p.average, ok('average'))}
+        {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
+    <div data-settle data-whole style={{ '--i': 1 }}><dt class="text-base text-ink-muted">{N.tiles.lowest}</dt>
+      <dd>{big('dscr-lowest', p.lowest, ok('minimum'))}
+        <span class="mt-1 block text-base text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
+          {t.minimum.trim() && <>{fails ? ' · ' : ''}<span class="whitespace-nowrap">{N.tiles.against(t.minimum)}</span></>}</span></dd></div>
+    {c.s.source === 'plan' && <>
+      <div class={small}><dt class="text-sm text-ink-muted">{emi ? N.tiles.emi : 'Each instalment'}</dt>
+        <dd data-testid="dscr-instalment" class={`figure mt-1 break-words text-ink ${emi || !p.loanLine ? 'text-xl sm:text-2xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
+      <div class={small}><dt class="text-sm text-ink-muted">{N.tiles.interest}</dt>
+        <dd data-testid="dscr-total-interest" class="figure mt-1 text-xl break-words text-ink sm:text-2xl">{p.loanLine?.totalInterest ?? '—'}</dd></div>
     </>}
   </dl>;
 }
@@ -327,28 +459,44 @@ function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionC
   </div>;
 }
 
-/** See the working, as pictures (PIC1, Rahul, 13-11-2026: "A picture or graphics speaks a thousand words"): where it
- * stands, each target as a bar against its level, the room to move, the other checks, the statement that adds up and the
- * schedule. Each year against the target is the chart's, above, and is not said again here (Rahul, 12-11-2026). */
-function Working({ p, update, toPro }: { c: Case; p: Preview; update: Update; toPro: (where?: string) => void }) {
+/**
+ * How it adds up (Rahul, 21-11-2026: "more intuitive … no repetitive communication and no confusing turn of phrase"):
+ * where the answer stands, the one sum read down from the profit to the DSCR, what it leaves out, the bank's other
+ * checks, the past years and the schedule. The targets are the tiles' and the room to move sits with the ways that
+ * work, above; neither is said again here.
+ */
+/** An empty box, drawn as one: a dashed outline (what is still needed). */
+const EMPTY = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-ink';
+
+/**
+ * What is still needed (Rahul, 21-11-2026, point 2: "find a more intuitive way to communicate it"): the count, large, and
+ * each one as an empty box, a tap from its own box in the form. Never a sentence listing them.
+ */
+function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) {
+  const links = needLinks(c.s, p);
+  return <div data-testid="todo" class="mt-1">
+    <p class="flex items-baseline gap-3"><span data-testid="todo-count" class="figure text-[2.75rem] leading-none text-ink">{links.length}</span>
+      <span class="text-lg text-ink-muted">{N.todo.left(links.length)}</span></p>
+    <ul aria-label={N.todo.label} class="mt-4 flex flex-wrap gap-2">
+      {links.map((l) => <li key={l.full}>{l.to
+        ? <a href={`#${l.to}`} title={l.full} onClick={(e) => { e.preventDefault(); go(l.to as string); }} class={`${EMPTY} min-h-11 text-base hover:bg-ink/6`}>
+          {l.text}<span aria-hidden="true" class="ml-1.5 text-ink-muted">→</span></a>
+        : <span title={l.full} class={`${EMPTY} min-h-11 text-base`}>{l.text}</span>}</li>)}
+    </ul>
+  </div>;
+}
+
+function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string) => void }) {
   return <div>
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
-    {p.needs.length > 0 && <ul data-testid="dscr-needs" class="mb-3 list-disc space-y-0.5 pl-5 text-base text-ink-muted">{p.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
+    {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
-    {/* On a desktop, two columns (Rahul, 13-11-2026: "a lot of whitespace left on the right"): the targets and the
-        bank's other checks on the left, room to move on the right; a phone keeps the order, one under the other. */}
-    <div data-testid="dscr-glance" class="md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start md:gap-x-10">
-      {p.verdict && <div class="md:col-start-1 md:row-start-1"><Targets v={p.verdict} /></div>}
-      <div class="md:col-start-2 md:row-span-2 md:row-start-1 md:*:mt-3">
-        <Room p={p} onAmount={(n) => update((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))}
-          onFewest={(n) => update((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} /></div>
-      {p.lender && <div class="md:col-start-1 md:row-start-2"><LenderLines v={p.lender} openMore={() => toPro('lender')} /></div>}
-    </div>
-    <PastTable p={p} />
     {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+    {p.lender && <LenderLines v={p.lender} openMore={() => toPro('lender')} />}
+    <PastTable p={p} />
     {p.schedule && <Schedule sch={p.schedule} />}
   </div>;
 }
@@ -356,32 +504,69 @@ function Working({ p, update, toPro }: { c: Case; p: Preview; update: Update; to
 /** A reason as the borrower reads it: the pointer to our own files (its source, kept in the data) left off the screen. */
 const plain = (why: string) => why.replace(/\s*\([^()]*\b[\w/.-]+\.(?:md|json)\)/g, '');
 
+/** The assumptions in their data file's order, so a line changed in place keeps its place. */
+const IN_ORDER = DEFAULTS_FILE.assumptions.map((a) => a.id);
+
 /**
  * What we filled in, as a term sheet (PIC2, Rahul, 13-11-2026: "We still haven't figured out the 'We filled in the rest'
  * section"): under each group's head, a ruled line for each assumption, what it is on the left and as taken on the
  * right, the way a lender's key facts statement or a "check your answers" page lays out what was settled. A tap on a
- * line opens its reason and Change, to its box in Professional mode. A figure on a line is the data file's own.
+ * line opens its reason and Change. With `edit` (Simple mode), Change opens the line's own control right under it
+ * (Rahul, 21-11-2026: "the change should happen right where the change button appears"), with Done and Put it back
+ * beside it; the answer above moves as it is typed, and a line changed stays listed as changed by you. Without it, or for
+ * a line with no control here, Change goes to its box in Professional mode. A figure on a line is the data file's own.
  */
-function Assumed({ p, onChange }: { p: Preview; onChange: (where?: string) => void }) {
+function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string) => void; edit?: { s: State; update: Update } }) {
   const F = N.filled;
-  const rows = p.assumed.map((a) => ({ ...a, why: plain(a.why), what: F.plain[a.id]?.[0] ?? a.what, shown: F.plain[a.id]?.[1] ?? a.shown }));
+  // The line open for a change, and for each line changed here, the line as it was listed and the case when Change was tapped.
+  const [open, setOpen] = useState<string>();
+  const [was, setWas] = useState<Record<string, { line: AssumedLine; s: State }>>({});
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const first = box.current?.querySelector<HTMLElement>('input:not([type=radio]), input:checked, select, textarea, input');
+    first?.focus({ preventScroll: true });
+    box.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [open]);
+  const held = new Set(p.assumed.map((a) => a.id));
+  const lines = [...p.assumed, ...Object.values(was).map((w) => w.line).filter((l) => !held.has(l.id))]
+    .sort((x, y) => IN_ORDER.indexOf(x.id) - IN_ORDER.indexOf(y.id));
+  const rows = lines.map((a) => ({ ...a, mine: !held.has(a.id), why: plain(a.why), what: F.plain[a.id]?.[0] ?? a.what, shown: F.plain[a.id]?.[1] ?? a.shown }));
   if (!rows.length) return null;
   const groups = (Object.keys(F.groups) as (keyof typeof F.groups)[]).map((g) => [g, rows.filter((a) => (F.of[a.id] ?? 'profit') === g)] as const).filter(([, r]) => r.length);
+  const row = (id: string) => document.querySelector<HTMLDetailsElement>(`[data-testid="assumed-${id}"] details`);
+  const change = (a: AssumedLine) => {
+    if (!edit || !changedInPlace(a.id)) { onChange(a.where); return; }
+    const line = p.assumed.find((x) => x.id === a.id) ?? was[a.id]?.line ?? a;
+    setWas((w) => ({ ...w, [a.id]: { line, s: edit.s } }));
+    setOpen(a.id);
+  };
+  const done = (id: string) => { setOpen(undefined); const d = row(id); if (d) { d.open = false; d.querySelector('summary')?.focus(); } };
   return <div data-testid="dscr-assumed" class="terms">
     {groups.map(([g, list]) => <section key={g} aria-labelledby={`assumed-${g}`}>
       <h3 id={`assumed-${g}`} class="terms-head">{F.groups[g]}</h3>
       <ul class="terms-list">
-        {list.map((a) => <li key={a.id} data-testid={`assumed-${a.id}`} class="terms-row">
-          <details class="assumed">
+        {list.map((a) => <li key={a.id} data-testid={`assumed-${a.id}`} data-mine={a.mine || undefined} class="terms-row">
+          <details class="assumed" onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open && open === a.id) setOpen(undefined); }}>
             <summary class="terms-line">
               <span class="terms-what">{a.what}</span>{' '}
-              <span class="terms-value">{a.shown}</span>
+              <span class="terms-value">{a.mine ? <span class="inline-flex items-center gap-1.5"><Tick />{F.mine}</span> : a.shown}</span>
               <svg aria-hidden="true" viewBox="0 0 16 16" class="assumed-chev"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </summary>
             <div class="terms-why">
               <p>{a.why}.</p>
-              {a.where && <a href={`#${a.where}`} class={`${QUIET} -ml-3`} onClick={(e) => { e.preventDefault(); onChange(a.where); }}>{F.change1}<span class="sr-only">: {a.what}</span></a>}
+              {a.where && open !== a.id && (edit && changedInPlace(a.id)
+                ? <button type="button" data-testid={`change-${a.id}`} class={`${QUIET} -ml-3`} onClick={() => change(a)}>{F.change1}<span class="sr-only">: {a.what}</span></button>
+                : <a href={`#${a.where}`} class={`${QUIET} -ml-3`} onClick={(e) => { e.preventDefault(); change(a); }}>{F.change1}<span class="sr-only">: {a.what}</span></a>)}
             </div>
+            {edit && open === a.id && <div ref={box} data-testid={`in-place-${a.id}`} role="group" aria-label={`${F.change1}: ${a.what}`} class="terms-edit">
+              <InPlace id={a.id} s={edit.s} update={edit.update} />
+              <div class="mt-4 flex flex-wrap items-center gap-2">
+                <button type="button" data-testid={`done-${a.id}`} onClick={() => done(a.id)}
+                  class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-base font-semibold text-canvas hover:bg-ink/85">{F.done}</button>
+                {a.mine && was[a.id] && <button type="button" data-testid={`back-${a.id}`} class={QUIET} onClick={() => edit.update(() => was[a.id].s)}>{F.back}</button>}
+              </div>
+            </div>}
           </details>
         </li>)}
       </ul>
@@ -390,12 +575,77 @@ function Assumed({ p, onChange }: { p: Preview; onChange: (where?: string) => vo
 }
 
 /** Simple mode says what it filled in from the answers (Rahul, 12-11-2026), and the way to change it. */
-function Filled({ p, onChange }: { p: Preview; onChange: (where?: string) => void }) {
+function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) => void; edit: { s: State; update: Update } }) {
   if (!p.assumed.length) return null;
   return <section data-testid="filled" aria-labelledby="filled-title" class="mt-8">
     <h2 id="filled-title" class="font-heading text-lg font-semibold text-ink">{N.filled.title}</h2>
     <p class="mt-1 text-base text-ink-muted">{N.filled.lead(p.assumed.length)}</p>
-    <div class="mt-5"><Assumed p={p} onChange={onChange} /></div>
+    <div class="mt-5"><Assumed p={p} onChange={onChange} edit={edit} /></div>
     <button type="button" data-testid="to-pro" onClick={() => onChange()} class={QUIET}>{N.filled.change}</button>
   </section>;
+}
+
+/** The answer's sentence with its figures as buttons (point 10): each opens its question in place. */
+function Said({ text, tokens, open, onTap }: { text: string; tokens: [string, FactId][]; open?: FactId; onTap: (id: FactId) => void }) {
+  let parts: ComponentChildren[] = [text];
+  for (const [w, id] of tokens) {
+    if (!w || w === '\u0000') continue;
+    parts = parts.flatMap((x) => {
+      if (typeof x !== 'string' || !x.includes(w)) return [x];
+      const at = x.indexOf(w);
+      return [x.slice(0, at), <button key={id} type="button" data-said={id} aria-expanded={open === id}
+        class={`-my-1 cursor-pointer rounded-md px-1 py-1 underline decoration-2 underline-offset-[0.18em] hover:bg-ink/6 ${open === id ? 'bg-ink/10' : ''}`}
+        onClick={() => onTap(id)}>{w}</button>, x.slice(at + w.length)];
+    });
+  }
+  return <>{parts}</>;
+}
+
+/** One question, opened in place under the sentence that shows its answer (point 10, and D-UX-347: no jump to another screen). */
+function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now: string; onWrite: (f: (x: Case) => Case) => void; onClose: () => void }) {
+  const q = questionOf(c, id), [t, setT] = useState(q.value || (q.choices ? '' : factText(c.s, id)));
+  const [bad, setBad] = useState<string>();
+  const box = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
+  useEffect(() => { (box.current ?? top.current?.querySelector<HTMLElement>('button,input'))?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
+  const mark = (x: Case) => withMine(x.mine, [id]);
+  const save = (v: string) => {
+    const problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
+    if (problem) { setBad(problem); return; }
+    onWrite((x) => {
+      const kept = id !== 'profit' ? x.parts : x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(v) ? x.parts : undefined;
+      return { s: writeFact(x.s, id, v), mine: mark(x), ...(kept ? { parts: kept } : {}) };
+    });
+  };
+  const done = 'Done';
+  const body = id === 'emis' ? <LoansAsk cards={cardsOf(c.s)} now={now} label={done} onDone={(cards) => onWrite((x) => ({ ...x, s: writeLoans(x.s, cards), mine: mark(x) }))} />
+    : id === 'years' ? <YearsAsk s={c.s} now={now} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeYears(x.s, a), mine: mark(x) }))} />
+      : id === 'repayment' ? <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeRepayment(x.s, a), mine: mark(x) }))} />
+        : id === 'sizing' ? <SizeAsk s={c.s} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeSizing(x.s, a), mine: mark(x) }))} />
+          : undefined;
+  const reads = !q.choices && !body ? readBack(c, id, t) : undefined;
+  return <div ref={top} data-testid="in-place" data-fact={id} class="mt-3 mb-4 scroll-mt-24 rounded-card border border-line bg-surface p-4">
+    <div class="flex items-start justify-between gap-3">
+      <p class="text-base font-semibold text-ink">{q.question}</p>
+      <button type="button" data-testid="in-place-close" aria-label="Close" class="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-ink/6" onClick={onClose}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+    </div>
+    {body ? <div class="mt-2">{body}</div>
+      : q.choices ? <div role="group" aria-label={q.question} class="mt-3 flex flex-wrap gap-2">
+        {q.choices.map((ch) => <button key={ch.value} type="button" aria-pressed={q.value === ch.value}
+          class={`min-h-11 rounded-full border px-4 text-base ${q.value === ch.value ? 'border-ink bg-ink text-canvas' : 'border-line text-ink hover:bg-ink/6'}`}
+          onClick={() => save(ch.value)}>{ch.label}</button>)}
+      </div>
+        : <form class="mt-3" onSubmit={(e) => { e.preventDefault(); save(t); }}>
+          <div class="flex items-center gap-2">
+            {q.unit === '₹' && <span class="text-lg text-ink-muted">₹</span>}
+            <input ref={box} id={`fact-${id}`} inputMode="decimal" aria-label={q.question} aria-invalid={!!bad} value={t}
+              class="min-h-11 w-full max-w-[14rem] rounded-md border border-edge bg-canvas px-3 text-lg text-ink tabular-nums"
+              onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} />
+            {q.unit && q.unit !== '₹' && <span class="text-base text-ink-muted">{q.unit}</span>}
+            <button type="submit" data-testid="in-place-done" class="ml-auto inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas">{done}</button>
+          </div>
+          {(bad || reads) && <p role={bad ? 'alert' : undefined} class={`mt-2 text-base ${bad ? 'text-bad' : 'text-ink-muted'}`}>{bad ?? reads}</p>}
+          {q.hint && <p class="mt-2 text-sm text-ink-muted">{q.hint}</p>}
+        </form>}
+  </div>;
 }

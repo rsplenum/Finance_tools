@@ -5,6 +5,7 @@
  * the result lists what is needed instead of figures.
  */
 import DATA from './data/dscr.json';
+import RATIOS from './data/ratios.json';
 import {
   PERIOD_MONTHS, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
   type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
@@ -180,7 +181,7 @@ function projectionNeeds(proj: ProjectionYear[], def: Definition): string[] {
   return needs;
 }
 
-function loanNeeds(l: LoanInput): string[] {
+export function loanNeeds(l: LoanInput): string[] {
   const needs: string[] = [], L = LOAN_LABELS;
   if (!isNum(l.amount)) needs.push(L.amount); else if (l.amount <= 0) needs.push(`${L.amount}, above zero`);
   if (!isNum(l.ratePct)) needs.push(L.ratePct); else if (l.ratePct < 0) needs.push(`${L.ratePct}, zero or more`);
@@ -635,8 +636,10 @@ export function shortestRepayment(proj: ProjectionYear[], loan: LoanInput, def: 
   if (needs.length) return { needs };
   const last = proj.map((p) => p.fy).sort().at(-1) as string;
   return solve((): TenureAnswer | NoAnswer => {
+    // Never shorter than a year of instalments: a DSCR sets a year's cash against a year's repayments (ratios.json term).
     let tried = 0, limit: Limit | undefined;
-    for (let n = 1; ; n++) {
+    const least = Math.max(1, Math.ceil(RATIOS.term.shortestMonths / PERIOD_MONTHS[(loan as LoanTerms).frequency]));
+    for (let n = least; ; n++) {
       const terms = { ...(loan as LoanTerms), instalments: n };
       const end = monthAfter(terms.disbursed, termMonths(terms) - 1);
       if (fyOf(end.year, end.month) > last) break;
@@ -648,4 +651,15 @@ export function shortestRepayment(proj: ProjectionYear[], loan: LoanInput, def: 
     if (!tried) return { none: `The projections end in ${last}, before the first instalment falls due. Add later years.` };
     return { none: `Even ${tried} instalments, the most the projections cover (to ${last}), miss the target: ${limitText(limit as Limit)}. Add later years to try a longer repayment.` };
   });
+}
+
+/** The parts of profit before interest, depreciation and tax as a borrower's accounts give them (Rahul, 21-11-2026). */
+export interface ProfitParts { pat: number; interest?: number; depreciation?: number; tax?: number }
+/**
+ * Profit before interest, depreciation and tax from its parts: net profit after tax (a loss as a minus) with the interest,
+ * depreciation and tax added back. To the paisa, so typed paise do not drift (rule 12: the page adds nothing itself).
+ */
+export function profitFromParts(p: ProfitParts): number {
+  const paise = [p.pat, p.interest ?? 0, p.depreciation ?? 0, p.tax ?? 0].reduce((t, x) => t + Math.round(x * 100), 0);
+  return paise / 100;
 }

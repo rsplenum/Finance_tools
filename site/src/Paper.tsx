@@ -5,8 +5,10 @@
  * sheet as it starts a page in the PDF; a sheet here is as long as its part, so the page numbers are the PDF's (`pages`).
  */
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { Block, Doc, Part, Row, Table } from './doc/doc';
+import { limitScale, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
+import { Levels } from './worked/Levels';
+import { Mark } from './dscr/Pictures';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -75,8 +77,32 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'figures': return <dl class="sheet-figures">{b.items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd class="sheet-figure"><Fresh text={f.value} /></dd>{f.level && <dd class="sheet-text font-semibold">{f.level}</dd>}{f.note && <dd class="sheet-muted">{f.note}</dd>}</div>)}</dl>;
     case 'box': return <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.title} /></p><ul class="sheet-list">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul></div>;
     case 'table': return <TableOf t={b.table} />;
+    case 'tests': return <div class="sheet-tests">
+      <p class="sheet-heading">{b.title}</p>
+      <dl class="sheet-figures">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
+        <dt>{t.label}{t.sub && <span class="sheet-sub">{t.sub}</span>}</dt>
+        <dd class="sheet-figure"><Fresh text={t.value} /></dd>
+        <dd class="sheet-answer"><Mark ok={t.ok} small /><strong>{t.word}</strong><span class="sheet-muted">{b.targetName} {t.target}</span></dd>
+      </div>)}</dl>
+      {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
+    </div>;
+    case 'limits': {
+      const l = b.limits, { share, broken } = limitScale(l), x = (n: number) => `${share(n) * 100}%`;
+      return <div class="sheet-limits">
+        <p class="sheet-heading">{l.title}<span class="sheet-unit">{l.unit}</span></p>
+        <ul>{l.rows.map((r) => <li key={r.label} class={r.sets ? 'sheet-sets' : ''}>
+          <span>{r.label}{r.sets && l.rows.length > 1 && <em>{l.setsName}</em>}</span>
+          <span class="sheet-limit-bar" aria-hidden="true"><i style={{ width: x(r.value) }} />{broken(r.value) && <u />}{l.marker && <b style={{ left: x(l.marker.value) }} />}</span>
+          <span class="sheet-limit-figure"><Fresh text={r.text} /></span>
+        </li>)}</ul>
+        {l.marker && <p class="sheet-muted sheet-marker">{l.marker.text}</p>}
+      </div>;
+    }
     case 'chart': {
       const c = b.chart;
+      if (c.kind === 'level') return <Levels title={c.title} level={c.rows[0]?.values[1] ?? 1} lineName={c.rows[0]?.texts[1] ?? ''}
+        rows={c.rows.map((r) => ({ key: r.label, label: r.label, n: r.values[0], text: r.texts[0], below: r.values[0] < r.values[1], ...(r.note ? { note: r.note } : {}),
+          spoken: `${r.label}: ${c.names[0]} ${r.texts[0]}, ${r.texts[1]}` }))} />;
       return <Bars title={c.title} aName={c.names[0]} bName={c.names[1]} unit={c.unit} tightName={c.tightName}
         rows={c.rows.map((r) => ({ key: r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
           spoken: `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;

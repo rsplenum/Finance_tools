@@ -197,21 +197,21 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
       if (Math.abs(emis.reduce((t, e) => t + e, 0) - expected) > 0.01) bad(`EMIs over the years ${emis.reduce((t, e) => t + e, 0)}, expected ${expected}`);
     }
 
-    // Largest loan: meets the target, and one rupee more does not.
+    // Largest loan: meets the benchmark, and one rupee more does not.
     const { amount: _, ...terms } = loan;
     const most = maxLoanAmount(proj, terms, def, target);
     if ('amount' in most) {
       seen.amount++;
       const at = planAt({ ...loan, amount: most.amount }), above = planAt({ ...loan, amount: most.amount + 1 });
-      if (at && !meets(at.statement, target)) bad(`largest loan ${most.amount} misses the target`);
-      if (above && meets(above.statement, target)) bad(`one rupee above the largest loan ${most.amount} still meets the target`);
+      if (at && !meets(at.statement, target)) bad(`largest loan ${most.amount} misses the benchmark`);
+      if (above && meets(above.statement, target)) bad(`one rupee above the largest loan ${most.amount} still meets the benchmark`);
     } else if ('none' in most) {
       seen.noAmount++;
       const tiny = planAt({ ...loan, amount: 1 });
-      if (tiny && meets(tiny.statement, target) && !/^No (single answer|upper limit)/.test(most.none)) bad(`"${most.none}" though ₹1 meets the target`);
+      if (tiny && meets(tiny.statement, target) && !/^No (single answer|upper limit)/.test(most.none)) bad(`"${most.none}" though ₹1 meets the benchmark`);
     } else bad(`largest loan gave ${JSON.stringify(most)}`);
 
-    // Shortest repayment (every third case, on a quarter of the loan so that answers exist): meets the target, and every
+    // Shortest repayment (every third case, on a quarter of the loan so that answers exist): meets the benchmark, and every
     // shorter repayment misses it.
     if (cases % 3 === 0) {
       const small = { ...loan, amount: Math.max(1, Math.round(loan.amount / 4)) };
@@ -220,7 +220,7 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
       if ('instalments' in short) {
         seen.instalments++;
         if (!check(short.instalments)) bad(`${short.instalments} instalments miss the target`);
-        for (let n = 1; n < short.instalments; n++) if (check(n)) { bad(`${n} instalments already meet the target, answer ${short.instalments}`); break; }
+        for (let n = small.frequency === 'quarterly' ? 4 : 12; n < short.instalments; n++) if (check(n)) { bad(`${n} instalments already meet the benchmark, answer ${short.instalments}`); break; }
       } else if ('none' in short) seen.noInstalments++;
       else bad(`shortest repayment gave ${JSON.stringify(short)}`);
     }
