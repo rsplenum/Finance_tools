@@ -32,10 +32,11 @@ When a rule above changes in one engine, check it in the others **in the same PR
 
 | Rule | DSCR | Project report | CMA |
 |---|---|---|---|
-| Running loans by their terms, interest added back (5, 3) | Done, D-POL-18 | **Open**: `engine/report.ts` `existingEmis` is one flat yearly lump, interest not split, never ends | check |
-| WC interest grows (6) | Done, D-POL-20 | check: `wcInterest` from the limit × rate | check |
-| Holiday interest paid or capitalised (7) | Done | Done, D-POL-13 | check |
-| Past audited years (4) | Done, REV7 | n/a for a new unit; expansion: check | check |
-| Readings agree (10) | Done | Done after PR-2 | check |
+| Running loans by their terms, interest added back (5, 3) | Done, D-POL-18 (`engine/dscr.ts` `plan`); a lump EMI is still taken when the terms are not known, counted whole (errs low) | **Open, O3** (its row in `docs/HANDOFF.md`): `engine/report.ts` `existingEmis` is one flat yearly lump in debt service only: interest not split or set against tax, never ends, outside the profit, the balance sheet and the cash flow | Done from the books: each year's term-loan interest and the part due within 12 months are typed; cash available adds the interest back, debt service is that interest and the year before's due (`engine/cma.ts` `yearOf`) |
+| WC interest grows (6) | Done, D-POL-20: this year's figure grows at the profit's growth (`engine/data/defaults.json` `interest`, `site/src/dscr/model.ts`) | **Open**: flat by a stated assumption, the limit asked, fully used every year, × its rate (`engine/data/report.json` `wcUsed`); the limit never grows, though stock and debtors grow with sales | Typed for each year from the books. **Open**: `engine/cma-plan.ts` holds all interest as typed, so more sales raise the bank's borrowing and a longer term lowers what falls due, and neither moves the interest |
+| Holiday interest paid or capitalised (7) | Done, D-POL-13 (`engine/loan.ts`) | Done, D-POL-13 | n/a: no schedule, the books' interest is typed |
+| Tenure asked whole, holiday inside (7) | Done, D-POL-20 (`instalmentsIn`) | Asks the moratorium and the number of instalments instead: the same schedule, asked another way | n/a |
+| Past audited years (4) | Done, D-POL-19, REV7 (`pastStatement`, `pastBase`) | n/a for a new unit. **Open** for an expansion: only today's sales and their growth are asked, no audited year, so the projection has no base from the books | Done: three audited years typed (C1), the years ahead flagged where they outrun them |
+| Readings agree (10) | Done | Done after PR-2 | Done: every figure worked again by `engine/cma-check.ts`; the plan runs the whole CMA again at each trial |
 
 Update this table when a cell changes. Each figure still needs its independent second computation (CLAUDE.md 15).

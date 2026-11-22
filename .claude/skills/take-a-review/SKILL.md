@@ -5,11 +5,11 @@ description: How to take Rahul's review of a page, tool or paper - a list of poi
 
 # Take a review
 
-Seven DSCR reviews and four project report reviews show the failure: points fixed where pointed, twins left elsewhere, one point (D-1 point 9, the lively page) never written down and lost. Rahul: *"I am effectively repeating the same things again and again."*
+Seven DSCR reviews and four project report reviews show the failure: points fixed where pointed, twins left elsewhere, one point (the DSCR's first review, point 9, the lively page) never written down and lost. Rahul: *"I am effectively repeating the same things again and again."*
 
 1. **Write every point down first,** in Rahul's words, in `docs/REVIEW-LEDGER.md` (a section per review, newest first), before any work. A point not written is a point lost.
-2. **Check it against `docs/REVIEW-DIGEST.md`.** If it was raised before, mark it a repeat and find why the first fix did not reach here.
+2. **Check it against the earlier reviews in the ledger.** If it was raised before, mark it a repeat and find why the first fix did not reach here.
 3. **Name the skill** each point belongs to: `show-dont-tell` (how it reads), `smooth-flow` (how it moves), `loan-cash-model` (the maths). A point that fits none may be a new skill: say so.
 4. **Fix the class, not the spot:** run that skill's sweep over every tool (DSCR, project report, estimate, CMA), both modes, every state, page and papers. A maths point goes in `loan-cash-model`'s carry-across table.
-5. **Before handover:** each ledger row says done only when every place the class reaches is done; add the review to the digest in a few words; walk the module at 390 px with the extreme case.
+5. **Before handover:** each ledger row says done only when every place the class reaches is done; each point's line says how it was answered and its skill; walk the module at 390 px with the extreme case.
 6. **Tell Rahul in plain words** what was done, what else it reached, and what is still open.
