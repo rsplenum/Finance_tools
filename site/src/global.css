@@ -79,7 +79,7 @@
   src: url('/fonts/rupee-semibold.woff2') format('woff2'); unicode-range: U+20B9;
 }
 /* FinSight's voice in type (AG2, D-UX-72): Ek Type's Anek Latin (OFL, from github.com/EkType/Anek), one weight, its width
-   axis kept: wide for the large figures, condensed for caps labels of one to three words. Cut to the glyphs below. */
+   axis kept: normal for the figures (D-UX-383), condensed for caps labels of one to three words. Cut to the glyphs below. */
 @font-face {
   font-family: 'Anek'; font-style: normal; font-weight: 500; font-stretch: 75% 125%; font-display: swap;
   /* Pinned to the font's own box as Chromium reads it, so the highlighter sits on the digits on every system (AG3). */
@@ -276,7 +276,9 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 @media (min-width: 64rem) { html:has(body[data-look='new']) { scroll-padding-top: 5.5rem; } }
 
 /* A statement's marks (AG2, home's story only): figures wide and tabular, short labels in condensed caps, the rules. */
-@utility figure { font-family: var(--font-heading); font-weight: 500; font-stretch: 125%; font-variant-numeric: tabular-nums lining-nums; }
+/* Figures in Anek at its normal width, large and small (Rahul's sixth review, 22-11-2026, point 1: Newsreader too thin,
+   and the wide 125% looked squashed when set large; D-UX-383). */
+@utility figure { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; letter-spacing: 0; font-variant-numeric: tabular-nums lining-nums; }
 @utility caps { font-family: var(--font-heading); font-weight: 500; font-stretch: 87.5%; font-size: 1rem; line-height: 1.375rem; letter-spacing: 0.06em; text-transform: uppercase; }
 @utility rule-single { border-bottom: 1px solid currentColor; }
 @utility rule-double { border-bottom: 3px double currentColor; }
@@ -310,6 +312,8 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 .js [data-settle][data-grow] { opacity: 1; transform: none; }
 .js [data-grow] [data-bar] { transform: scaleX(0); transform-origin: left; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 90ms), width 0.3s ease-out; }
 .js [data-grow].settled [data-bar] { transform: none; }
+.js [data-grow] [data-mark] { opacity: 0; scale: 1 0; transition: opacity 0.3s ease-out calc(var(--i, 0) * 90ms + 0.3s), scale 0.4s cubic-bezier(0.3, 1.45, 0.55, 1) calc(var(--i, 0) * 90ms + 0.3s); }
+.js [data-grow].settled [data-mark] { opacity: 1; scale: 1; }
 [data-header] { transition: transform 0.25s ease-out; }
 [data-header][data-away]:not(:focus-within) { transform: translateY(-100%); }
 /* The CMA's strip of years (UX9b) follows the top bar up when it hides, so no row scrolls above it; a box tabbed to, either
@@ -733,3 +737,48 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .way-badge[data-kind="now"] { background: var(--color-ink); color: var(--color-canvas); }
 .way-badge[data-kind="good"] { background: var(--color-good-tint); color: var(--color-good); }
 .way-using { display: flex; align-items: center; gap: 0.375rem; margin-top: auto; padding-top: 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--color-ink); }
+
+/* The sheet (site/src/worked/Sheet.tsx; Rahul, 22-11-2026, point 4): one question at a time, rising from the foot of a
+   phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. Rahul's sixth review
+   (point 2, look B, D-UX-383): it floats a little in from the edges as a card with round corners, the marigold edge
+   inside, a soft shadow and the page dimmed behind; on the dark page the card is a step lighter than the page. The
+   answers' sheet on a phone (`AnswersSheet`, site/src/Fold.tsx) wears the same card. */
+:is(.ask-sheet, .answers-sheet) {
+  border: 0; border-radius: 1.75rem; background: var(--canvas); color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--marigold), 0 1px 2px oklch(0 0 0 / 0.06), 0 12px 40px -4px oklch(0.16 0.05 270 / 0.32);
+}
+:is(.ask-sheet, .answers-sheet)::backdrop { background: oklch(0.12 0.02 270 / 0.34); }
+.dark body[data-look='new'] :is(.ask-sheet, .answers-sheet) { --canvas: oklch(0.265 0.05 270); }
+.ask-sheet {
+  position: fixed; inset: auto 0.5rem calc(var(--kb, 0px) + max(0.5rem, env(safe-area-inset-bottom))) 0.5rem;
+  margin: 0 auto; padding: 0; width: auto; max-width: 34rem;
+  max-height: calc(var(--room, 100dvh) - 1.5rem); overflow-y: auto; overscroll-behavior: contain;
+  transition: inset 0.18s ease-out;
+}
+.ask-sheet-grip { display: flex; justify-content: center; padding: 0.625rem 0 0.75rem; touch-action: none; cursor: grab; }
+.ask-sheet-grip span { width: 2.5rem; height: 0.3125rem; border-radius: 9999px; background: var(--line); }
+@media (min-width: 40rem) {
+  .ask-sheet { inset: 0; margin: auto; height: fit-content; }
+  .ask-sheet-grip { visibility: hidden; padding-bottom: 0.25rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask-sheet[open] { animation: ask-sheet-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  :is(.ask-sheet, .answers-sheet)[open]::backdrop { animation: ask-sheet-dim 0.3s ease-out; }
+  @media (min-width: 40rem) { .ask-sheet[open] { animation-name: ask-sheet-pop; } }
+}
+@keyframes ask-sheet-rise { from { transform: translateY(calc(100% + 1rem)); } }
+@keyframes ask-sheet-pop { from { transform: scale(0.96); opacity: 0; } }
+@keyframes ask-sheet-dim { from { opacity: 0; } }
+
+/* Year card (Rahul's fifth review, point 6; the bridge, sixth review, point 5): as the wheel turns, each column grows or
+   shrinks from where it stood in the year left behind, and each figure rolls into its slot from the side the swipe came
+   from, in turn. Only the engine's figures move, never a figure between two years; never a fade, so a figure is never
+   half-faded (docs/GOTCHAS.md, UX3); none under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-card]:not([hidden]) [data-roll] { display: inline-block; animation: roll-on 0.5s cubic-bezier(0.2, 0.9, 0.25, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
+  [data-card][data-dir='back']:not([hidden]) [data-roll] { animation-name: roll-back; }
+  [data-card]:not([hidden]) [data-vmorph] { animation: vmorph 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+}
+@keyframes roll-on { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes roll-back { from { transform: translateY(-105%); } to { transform: none; } }
+@keyframes vmorph { from { height: var(--h0); bottom: var(--b0, 0); } to { height: var(--h); bottom: var(--b, 0); } }

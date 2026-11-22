@@ -14,7 +14,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { answerRule, BUTTON, reach, Choice, Counter, FILLED, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useHomeCase, useStart, StartLine, MoreOptions, useKept } from '../fields';
+import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useHomeCase, useStart, StartLine, MoreOptions, useKept } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
 import { REPORT_HOME } from './home-case';
@@ -230,7 +230,7 @@ export function ReportCalculator() {
   // A box only expert mode has: switch to it, then focus the box.
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
-  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); requestAnimationFrame(() => reach(id, (el) => { into.current(el); el.focus(); })); };
+  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); requestAnimationFrame(() => reach(id, (el) => { into.current(el); focusBox(el); })); };
   // "Use this plan" (MV3): the fields it wrote, each marked with what it was, until undone or kept.
   const [used, setUsed] = useState<PlanChange[]>([]);
   const use = (l: Levers) => { const a = applyPlan(s, l); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
@@ -284,7 +284,7 @@ export function ReportCalculator() {
     requestAnimationFrame(() => { go('check'); requestAnimationFrame(() => document.getElementById('step-check-h')?.scrollIntoView({ block: 'start' })); });
   };
   // The security cover's row links to the collateral field (review finding 4); in simple mode, property is chosen first.
-  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); requestAnimationFrame(() => reach('fld-collateral', (el) => { into.current(el); el.focus(); })); };
+  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); requestAnimationFrame(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
   // A missing figure's link: to its box, in expert mode when only it has one.
   const toBox = (need: string) => (e: Event) => {
     const b = boxOf(need);

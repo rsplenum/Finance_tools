@@ -2,6 +2,32 @@
 
 Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done.
 
+## The DSCR, sixth review (22-11-2026, row REV6; demos picked, built in REV6b)
+
+Rahul saw a demo per option at 390 px and said: "I accept your recommendations with a few modifications" (22-11-2026, D-UX-383).
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | Newsreader rejected (thin); back to the font before it, without the squashed, wide look at large sizes | REV6b | Done: F1, Anek 500 at normal width for every figure (`@utility figure`, `global.css`); Newsreader's files, face and preload gone | Every figure on every page, the year card, the wheel and the papers' screen copies |
+| 2 | Pop-ups: keep the marigold edge, add an iPhone shadow and a dimmed page | REV6b | Done: B, `.ask-sheet` and `.answers-sheet` float in from the edges, round, the marigold edge inside, a soft shadow, the page dimmed (`global.css`) | Every sheet and pop-up, light and dark (dark: the card a step lighter than the page) |
+| 3 | The keyboard opens by itself and spoils the screen | REV6b | Done: every self-focus goes through `focusBox` (`fields.tsx`): a box on a fine pointer, else its label, so no keyboard rises; in a layout effect | Every box that takes the focus by itself: `InlineFact` in `dscr/Worked.tsx`, `worked/Sheet.tsx`, `fields.tsx`, `worked/Ask.tsx` |
+| 4 | The schedule's grey "still owed" bars drown the repaid and interest parts | REV6b | Done: A, `Schedule` in `dscr/Calculator.tsx`; "Balance" in `dscr/words.ts` (`sched`) | Every label of what is left on a loan, page and papers |
+| 5 | "How it adds up": the year card, redone with swipe, haptics, text and graphics, animated | REV6b | Done: a, `YearCard` in `dscr/Calculator.tsx`; vibrate 3 ms; "Debt service". Like steps share a column (all interest one, the non-cash charges one, the add-backs one), so a long statement stays at eight columns (Rahul, 22-11-2026: "becomes cramped") | Motion moves only the engine's figures |
+| 6 | "If things go worse" takes me somewhere else | REV6b | Done: `LenderHere` opens its questions under the line, the page held still; the site check (D1) fails a tap that moves it | A tap never moves the reader away from the block it is on |
+
+## The DSCR, fifth review (22-11-2026, row REV5)
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | Opening the page fills the form and jumps to the answer | REV5 | Done: kept answers wait on the start, "Carry on" or "Start fresh" (`resume`) | Nothing moves or fills itself on opening; the user starts it |
+| 2 | "Your business can carry up to…" not intuitive, empty space, poor indent (raised before, missed) | REV5 | Done: `Answer` in `dscr/Case.tsx`, who and a few words, the figure large, a bar of the most against the amount asked | A repeated note is a missed class: the ledger row is checked before handover |
+| 3 | The average and lowest-year figures' font | REV5 | Done: Newsreader for figures (`--font-figure`, `.figure`; DESIGN.md F1) | Every large figure on every page, the year card and wheel included |
+| 4 | The case sentence of figures; edit boxes jump about, hidden by the keyboard | REV5 | Done: three cards (business, running loans, new loan with its timeline), each figure opens one sheet that rides on the keyboard (`worked/Sheet.tsx`) | One way to edit a fact everywhere: the sheet; no inline pop-overs |
+| 5 | One year chart for cash, repayments and DSCR, drawn on scroll, in the papers too | REV5 | Done: `worked/YearChart.tsx` on the page; the cover chart in PDF, Word and Excel (`doc/layout.ts` `coverChart`, `doc/chart.ts` kind `cover`) | The page and the papers draw the same picture |
+| 6 | Year swipe: softer haptics; each year card as text with graphics and motion | REV5 | Done: vibrate 4 ms; `YearCard` with a cash/due bar, a bridge bar per line, figures that roll in from the swipe's side | Motion moves only the engine's figures, never a number between |
+| 7 | The repayment schedule is a barrage of numbers | REV5 | Done: a bar a year, still owed, repaid and interest, melting down the years; months on a tap | Tables of many figures become a picture first, the table on demand |
+| 8 | The bank's other checks look orphaned | REV5 | Done: moved out of the working to just after the years as "If things go worse", a ladder of lowest DSCRs against the benchmark | Each block sits next to the question it answers |
+
 ## The DSCR, fourth review (22-11-2026, `docs/rows/PAPER1d.md`)
 
 | # | Point, short | Row | Status | The class, and where it reaches |

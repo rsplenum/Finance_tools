@@ -24,7 +24,7 @@ Each: the friction it removes; its evidence.
 
 ## The look as built (AG2, D-UX-72)
 The brief: `docs/design-reference/finsight.md`. These describe today's look so a new part can match it when matching is wanted; they are a record, not a law, and a design may leave them (several were bent before a look Rahul chose could ship). No check holds the look (CHECKS1, D-TECH-113): *Tested* marks what a check once measured, and `npm run look` prints what a page shows; only money, law, privacy, accessibility and the question ceiling fail a build.
-- **F1 Type**: Figtree for text; Anek (Ek Type, OFL) for headings, `figure` (wide, tabular) and `caps` (condensed, labels of one to three words). *Tested*.
+- **F1 Type**: Figtree for text; Anek (Ek Type, OFL) for headings, for `figure` (weight 500, normal width, tabular, at every size; Rahul's sixth review, D-UX-383) and for `caps` (condensed, labels of one to three words). *Tested*.
 - **F2 Small headings**: h1 `text-hero`, h2 `text-section` or `text-statement`, h3 `text-title`; not a fold's line or an sr-only one (D-UX-106). *Tested*.
 - **F3 Boxed cards**: a panel is set off by its fill, never a border all round. *Tested*.
 - **F4 Square buttons**: a filled link or button is a 44 px pill. *Tested*.

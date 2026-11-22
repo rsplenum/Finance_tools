@@ -106,7 +106,7 @@ describe('what the document asks that the page does not', () => {
 describe('fictional case A′, complete: the statement for the lender', () => {
   const { p, doc, text, lines } = build(A2);
   it('opens at a glance: who asks and for what, the status, the benchmarks tested with the answer against each, each year against its benchmark, the debt it can service, the questions', () => {
-    expect(lines.slice(3, 25)).toEqual([
+    expect(lines.slice(3, 24)).toEqual([
       'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender: Example Bank, Pune branch', 'Prepared on: 30-09-2026',
       'Loan asked: ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter', 'Status: Complete',
       // Rahul's point 2 (PAPER1f): the two benchmarks the user set, each with the answer. By hand: lowest 0.84 < 1.25,
@@ -114,10 +114,11 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       'The benchmarks tested',
       'Any one year (lowest year, 2027-28): 0.84 Benchmark 1.25 Falls short',
       'On average (total cash available ÷ total debt service): 1.16 Benchmark 1.50 Falls short',
-      // Each year's DSCR against the benchmark for any one year, every counted year below it marked; then the average.
-      'DSCR by year', 'DSCR, times', 'DSCR | Benchmark',
-      '2026-27 (below the benchmark, 2 of 4 instalments): 1.17 | Benchmark 1.25', '2027-28 (below the benchmark): 0.84 | Benchmark 1.25',
-      '2028-29 (below the benchmark): 0.98 | Benchmark 1.25', '2029-30 (2 of 4 instalments): 2.26 | Benchmark 1.25', 'Average DSCR: 1.16 | Benchmark 1.50',
+      // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR at the row's end, every
+      // counted year below the benchmark marked. By hand: 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
+      'Year by year: cash for the loan, what is due, and the DSCR', '₹ lakh, cash / due', 'Cash available | Due',
+      '2026-27 (below the benchmark, 2 of 4 instalments): 4.00 | 3.41 | DSCR 1.17', '2027-28 (below the benchmark): 4.23 | 5.02 | DSCR 0.84',
+      '2028-29 (below the benchmark): 4.45 | 4.54 | DSCR 0.98', '2029-30 (2 of 4 instalments): 4.73 | 2.09 | DSCR 2.26',
       // Rahul's point 14: how much debt it can service, the one limit, against what is asked.
       'How much debt it can service', 'Largest loan, ₹', 'The years ahead: ₹7,87,273', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.',
@@ -227,12 +228,13 @@ describe('the PDF, read back by pdf.js', () => {
     const tests = first.indexOf('The benchmarks tested');
     expect(first.slice(tests, tests + 5)).toEqual(['The benchmarks tested', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt service',
       '0.84 1.16', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50']);
-    // Each year against the benchmark named once over its rule, the years below it named, the average with its own.
-    const pic = first.indexOf('DSCR by year DSCR, times');
-    expect(first.slice(pic, pic + 16)).toEqual(['DSCR by year DSCR, times', 'Benchmark 1.25', '2026-27', '1.17', 'below the benchmark, 2 of 4 instalments', '2027-28', '0.84',
-      'below the benchmark', '2028-29', '0.98', 'below the benchmark', '2029-30', '2.26', '2 of 4 instalments', 'Average DSCR', '1.16 Benchmark 1.50']);
+    // Each year's cash / due and its DSCR, the marigold mark named once in the key, the years below the benchmark named.
+    const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due');
+    expect(first.slice(pic, pic + 14)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Cash available Due Cash needed for 1.25',
+      '2026-27', '4.00 / 3.41 1.17', 'below the benchmark, 2 of 4 instalments', '2027-28', '4.23 / 5.02 0.84', 'below the benchmark',
+      '2028-29', '4.45 / 4.54 0.98', 'below the benchmark', '2029-30', '4.73 / 2.09 2.26', '2 of 4 instalments']);
     // How much debt it can service: the one limit, and the amount asked marked against it.
-    expect(first.slice(pic + 16, pic + 21)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,87,273', 'You apply for ₹12,00,000',
+    expect(first.slice(pic + 14, pic + 19)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,87,273', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.']);
     expect(first.filter((l) => /^\d\. /.test(l)).map((l) => l.replace(/[ .]+(\d+)$/, ' … $1'))).toEqual(['1. Can the business repay the loan? … 2', '2. Where the figures come from … 3', '3. How the loan is repaid … 4']);
     const second = pages[1].split('\n');
@@ -268,8 +270,7 @@ describe('the PDF, read back by pdf.js', () => {
     expect(lines.slice(box + 1, box + 3)).toEqual(["The borrower's name", 'The lender']);
     // No target typed: the lender's usual levels, from engine/data/ratios.json, named as such, with no answer against them
     // (the answer is against the user's own benchmarks only) and no year marked.
-    expect(lines).toContain(`Average DSCR: 1.45 | Usual level ${levelFor('dscrAverage', 'fresh').toFixed(2)}`);
-    expect(lines).toContain(`2027-28: 1.16 | Usual level ${levelFor('dscrLowest', 'fresh').toFixed(2)}`);
+    expect(lines.find((l) => l.startsWith('2027-28: ') && l.endsWith('| DSCR 1.16'))).toBeTruthy();
     expect(lines).not.toContain('The benchmarks tested');
     expect(lines.join('\n')).not.toMatch(/Meets|Falls short|below the benchmark/);
     expect(lines.find((l) => l.startsWith('In its lowest year'))).toContain(`Lenders usually look for ${levelFor('dscrLowest', 'fresh').toFixed(2)} in any one year and ${levelFor('dscrAverage', 'fresh').toFixed(2)} on average.`);
@@ -284,8 +285,9 @@ describe('the PDF, read back by pdf.js', () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     for (const page of pages) expect(page.split('\n')[0]).toBe('DSCR statement Provisional');
     expect(pages[0]).toContain("• The borrower's name");
-    expect(pages[0]).toContain('2027-28\n1.16\n2028-29');
-    expect(pages[0]).toContain(`1.45 Usual level ${levelFor('dscrAverage', 'fresh').toFixed(2)}`);
+    // Each year's cash / due and its DSCR (point 5): by hand, 5.83 ÷ 5.02 = 1.16 in 2027-28; the average is said in words.
+    expect(pages[0]).toContain('2027-28\n5.83 / 5.02 1.16');
+    expect(pages[0]).toContain('1.45 times on average');
     // Case A by hand (tests/dscr.test.ts): cash available 4,10,250 and 5,83,000 against 3,41,000 and 5,02,000 in the
     // first two years; DSCR 1.2031, 1.1614, 1.3293 and 2.8218; average 1.45, lowest 1.16 in 2027-28.
     expect(pages[1]).toContain('Cash available (A) 4,10,250 5,83,000 6,03,500 5,89,750');

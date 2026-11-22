@@ -466,7 +466,8 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'service-total', '15,06,000', 'case A, total debt service');
   await expectFigures(page, v, 'dscr-total', '1.45', 'case A, the Total column\'s DSCR');
   // The repayment schedule: the year's totals, and each month once the year is opened.
-  const year1 = await page.getByTestId('schedule-2026-27').locator('summary span.text-right').allTextContents();
+  const sch1 = page.getByTestId('schedule-2026-27').locator('summary');
+  const year1 = await Promise.all(['interest', 'principal', 'closing'].map((k) => sch1.locator(`[data-sch="${k}"]`).textContent()));
   if (year1.join('|') !== '1,41,000|2,00,000|10,00,000') v(`schedule 2026-27 shows ${JSON.stringify(year1)}, want interest 1,41,000, principal 2,00,000, balance 10,00,000`);
   await page.getByTestId('schedule-2026-27').locator('summary').click();
   const dec = await page.getByTestId('month-2026-12').locator('td').allTextContents();
@@ -698,10 +699,10 @@ if (touched('/dscr/')) {
   // answer against each, each year's DSCR with the years below the benchmark named and the average at the foot, and how
   // much debt it can service. Page 2, chapter 1: the whole working and the signature (P1g).
   const first = pages[0].split('\n'), second = (pages[1] ?? '').split('\n');
-  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', 'DSCR by year DSCR, times', '0.84',
-    'below the benchmark', 'Average DSCR', 'How much debt it can service Largest loan, ₹', 'Status Complete'])
+  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '0.84 1.16',
+    'Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', '4.23 / 5.02 0.84', 'below the benchmark',
+    'How much debt it can service Largest loan, ₹', 'Status Complete'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);
-  if (!first.some((l) => l.startsWith('1.16 '))) v("the PDF's first page does not give the average DSCR, 1.16, with its level");
   for (const want of ['1. Can the business repay the loan?', 'For Asha Traders', 'Profit before tax 1,59,000 2,48,000 3,51,000 4,56,500 12,14,500',
     'Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16'])
     if (!second.includes(want)) v(`the PDF's second page has no line "${want}"`);
@@ -846,7 +847,7 @@ if (touched('/dscr/')) {
   // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts.
   await expectFigures(page, v, 'reading', '14.39lakh 12lakh …', 'the example');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'ask') v('the example: the next step is not "Answer the 8 questions"');
-  if (!(await page.getByTestId('levels').isVisible())) v('the example: no DSCR by year');
+  if (!(await page.getByTestId('years-chart').isVisible())) v('the example: no DSCR by year');
   await openFold(page, 'paper');
   for (const id of ['download-pdf', 'download-xlsx', 'download-docx', 'print']) if (await page.getByTestId(id).count() !== 1) v(`the paper: no ${id}`);
   const save = saver(page, v);
@@ -910,8 +911,14 @@ if (touched('/dscr/')) {
   // D1 (D-UX-47): the lenders' lines in the working, their inputs only in Professional mode; the questions still 8.
   if (!(await page.getByTestId('lender-ask').isVisible())) v('D1: no line asking for sales beside the DSCR');
   const avg = await page.getByTestId('dscr-average').textContent();
-  await page.getByTestId('lender-ask').locator('a').click();
-  await leave(page, '#fld-lender-sales', '50 L');
+  // Opened in place, under the block (Rahul's sixth review, point 6: a tap never moves the reader away from it).
+  // In view first: the click would scroll to it, and that scroll is the test's, not the tap's.
+  await page.getByTestId('lender-ask').locator('button').scrollIntoViewIfNeeded();
+  const askAt = await page.getByTestId('lender-ask').evaluate((el) => el.getBoundingClientRect().top);
+  await page.getByTestId('lender-ask').locator('button').click();
+  if (await page.locator('#more-options').count()) v('If things go worse: its questions open Professional mode, not in place');
+  if (Math.abs((await page.getByTestId('lender-ask').evaluate((el) => el.getBoundingClientRect().top)) - askAt) > 2) v('If things go worse: the tap moved the page');
+  await leave(page, '#worse-fld-lender-sales', '50 L');
   if (!/^Sales price 5% lower: average \d\.\d{2,4}, lowest /.test((await page.getByTestId('lender-price').textContent()) ?? '')) v('D1: no line for the sales price 5% lower');
   if (!(await page.getByTestId('lender-costs').count())) v('D1: no line for costs 10% higher');
   if ((await page.getByTestId('dscr-average').textContent()) !== avg) v('D1: the sales changed the borrower\'s DSCR');
@@ -1022,14 +1029,19 @@ if (touched('/dscr/')) {
   if (kept?.v !== 2 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
   if (held.l.some((k) => !['app-theme', 'worked:dscr'].includes(k)) || held.s.length) v(`the device holds ${[...held.l, ...held.s].join(', ')}`);
   if ((held.dscr ?? '').length > 20000 || /data:|blob:|%PDF/.test(held.dscr ?? '')) v('the kept answers hold more than what was typed');
+  // Kept answers wait on the start until asked for (Rahul's fifth review, point 1: no form filling itself on opening).
+  const resume = async (where) => { if (!(await page.getByTestId('resume').isVisible().catch(() => false))) v(`${where}: the kept answers are not offered on the start`); await page.getByTestId('resume-go').click().catch(() => {}); };
   await page.reload({ waitUntil: 'networkidle' });
+  await resume('a reload mid-way');
   if ((await page.getByTestId('ask').getAttribute('data-step').catch(() => null)) !== 'growth') v('a reload does not come back to the next question');
   await answerAll(page, CASE_S);
   const reading = await page.getByTestId('reading').textContent();
   await page.reload({ waitUntil: 'networkidle' });
+  await resume('a reload');
   await expectText(page, v, 'reading', (reading ?? '').replace(/\s+/g, ' ').trim(), 'a reload');
   await page.goto(`${BASE}/dscr/?case=home`, { waitUntil: 'networkidle' });
   await page.goto(`${BASE}/dscr/`, { waitUntil: 'networkidle' });
+  await resume('a visit with home\'s case');
   await expectText(page, v, 'reading', (reading ?? '').replace(/\s+/g, ' ').trim(), 'a visit with home\'s case');
   // An odd kept shape is dropped and the start shown.
   await page.evaluate(() => localStorage.setItem('worked:dscr', '{"v":99,"c":{"s":7}}'));

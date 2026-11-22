@@ -221,7 +221,10 @@ export function markOf(c: Case): string | undefined {
 }
 
 export type ReadingState = 'carries' | 'short' | 'cannot' | 'wait';
-export interface Reading { state: ReadingState; text: string; banker?: string }
+/** The answer drawn (Rahul, 22-11-2026, point 2): who, the few words before the one figure, the figure, the words after;
+ * and the engine's two amounts for the bar under it (the most it carries, the amount asked). */
+export interface Hero { who: string; lead: string; figure: string; tail?: string; most?: number; asked: number }
+export interface Reading { state: ReadingState; text: string; banker?: string; hero?: Hero }
 
 /** The page's preview: the engine's, with what the front door leaves unanswered listed as needed. */
 export function previewOf(s: State): Preview {
@@ -239,10 +242,19 @@ export function readingOf(c: Case, p: Preview): Reading {
   const who = c.mine.length || s.source !== 'plan' ? N.reading.yours : N.reading.example(noun);
   const t = s.target, banker = p.average && p.lowest
     ? N.reading.banker(p.average, p.lowest, p.verdict.rows?.some((r) => r.id === 'minimum' && !r.ok) ? p.lowestYear ?? '' : '', t.average.trim() && t.minimum.trim() ? [t.average, t.minimum] : undefined) : undefined;
+  // The figure as said (about ₹14.39 lakh): its "about" goes with the words before it, the figure stands alone.
+  const said = (n: number) => { const t = lakhCrore(n); return t.startsWith('about ') ? { lead: ' about', figure: t.slice(6) } : { lead: '', figure: t }; };
   if (p.verdict.meets && !(p.one && p.one.limits.length > 1 && p.one.amount < asked)) {
-    return { state: 'carries', text: most && most > asked ? N.reading.carriesMore(who, lakhCrore(most), money(asked)) : N.reading.carries(who, money(asked)), banker };
+    if (most && most > asked) {
+      const f = said(most);
+      return { state: 'carries', text: N.reading.carriesMore(who, lakhCrore(most), money(asked)), banker, hero: { who, lead: N.hero.upTo + f.lead, figure: f.figure, tail: N.hero.more(money(asked)), most, asked } };
+    }
+    return { state: 'carries', text: N.reading.carries(who, money(asked)), banker, hero: { who, lead: N.hero.carries, figure: money(asked), tail: N.hero.asked, ...(most ? { most } : {}), asked } };
   }
-  if (most && most > 0) return { state: 'short', text: N.reading.short(who, lakhCrore(most), money(asked)), banker };
+  if (most && most > 0) {
+    const f = said(most);
+    return { state: 'short', text: N.reading.short(who, lakhCrore(most), money(asked)), banker, hero: { who, lead: N.hero.only + f.lead, figure: f.figure, tail: N.hero.of(money(asked)), most, asked } };
+  }
   return { state: 'cannot', text: N.reading.cannot(who), banker };
 }
 

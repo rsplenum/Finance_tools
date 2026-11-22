@@ -8,7 +8,7 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { BUTTON, HINT, SourceNote, TextField, Tick, goTo, useDraft } from '../fields';
+import { BUTTON, HINT, SourceNote, TextField, Tick, focusBox, goTo, useDraft } from '../fields';
 import { plain, SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
 import { amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
@@ -29,7 +29,7 @@ const misread = (b: Box, t: string) => {
 function InBox({ b, update, first, done, same }: { b: Box; update: Update; first: boolean; done: () => void; same?: string }) {
   const [said, setSaid] = useState<string>();
   const d = useDraft(b.text, (t) => { setSaid(misread(b, t)); update((x) => b.set(x, t)); });
-  useEffect(() => { if (first) d.ref.current?.focus(); }, []);
+  useLayoutEffect(() => { if (first) focusBox(d.ref.current); }, []);
   const pre = b.kind === 'amount';
   return <label class="sum-box">
     <span class={b.label === same ? 'sr-only' : 'sum-box-label'}>{b.label}</span>

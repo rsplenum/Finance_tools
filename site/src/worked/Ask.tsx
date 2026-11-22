@@ -11,6 +11,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET } from './parts';
+import { fine, focusBox } from '../fields';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -39,7 +40,6 @@ export interface AskParts {
 export interface AskWords { next: string; done: string; last: string; back: string; none: string; step: (i: number, n: number) => string; reads: (t: string) => string }
 
 /** A mouse or a trackpad: the box may take the focus without a keyboard rising over the screen. */
-const fine = () => typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
 
 export function Ask(p: {
   q: AskQuestion; at: number; of: number; words: AskWords;
@@ -88,7 +88,7 @@ export function Ask(p: {
   }, [q.id]);
   const go = (t: string) => {
     const bad = p.problem(t);
-    if (bad) { setSaid(bad); box.current?.focus({ preventScroll: true }); return; }
+    if (bad) { setSaid(bad); focusBox(box.current, { preventScroll: true }); return; }
     // The box stays and keeps the focus, so it never fires its own change: an answer given counts as one (UD1's steps).
     if (box.current && t !== q.value) box.current.dispatchEvent(new Event('change', { bubbles: true }));
     p.onAnswer(t);
@@ -96,16 +96,23 @@ export function Ask(p: {
   // The parts, added by the tool: the first wrong one takes the focus; else the total is the answer.
   const goParts = () => {
     const now = latest.current, r = p.parts!.sum(now);
-    if (r.problem || r.text === undefined) { setSaid(r.problem); partBoxes.current[r.at ?? 0]?.focus({ preventScroll: true }); return; }
+    if (r.problem || r.text === undefined) { setSaid(r.problem); focusBox(partBoxes.current[r.at ?? 0], { preventScroll: true }); return; }
     p.onAnswer(r.text, now);
   };
-  // Back to one figure, the parts' sum goes into the box; the parts stay, to open again as typed.
+  // Back to one figure, the parts' sum goes into the box; the parts stay, to open again as typed. With a mouse the focus
+  // moves as the boxes are drawn, not a frame later: a late focus landed in the first part while the next was typed.
+  const moved = useRef(false);
   const swap = (on: boolean) => {
     const total = !on && p.parts ? p.parts.sum(latest.current).text : undefined;
     if (total !== undefined) setText(total);
     setSplit(on); setSaid(undefined);
-    if (fine()) requestAnimationFrame(() => (on ? partBoxes.current[0] : box.current)?.focus({ preventScroll: true }));
+    moved.current = fine();
   };
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (split ? partBoxes.current[0] : box.current)?.focus({ preventScroll: true });
+  }, [split]);
   // With a mouse, a click on Next or None keeps the focus in the box.
   const keep = (e: MouseEvent) => { if (fine() && document.activeElement instanceof HTMLInputElement && top.current?.contains(document.activeElement)) e.preventDefault(); };
   const sum = split && p.parts ? p.parts.sum(vals) : undefined;

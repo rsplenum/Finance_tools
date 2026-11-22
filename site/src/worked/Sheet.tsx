@@ -1,0 +1,63 @@
+/**
+ * One question at a time, in a sheet (Rahul's fifth review, 22-11-2026, point 4: the edit boxes "appear sometimes upside
+ * some times downside sometimes hidden by keyboard … Why not do it like apple does it on iphone popups"). A modal dialog:
+ * on a phone it rises from the bottom edge and rides on top of the keyboard (the visual viewport says how much of the
+ * screen the keyboard takes); on a wider screen it sits in the middle. One open at a time, the page behind held still;
+ * Escape, a tap outside, the close button or a pull down on the grip closes it.
+ */
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+
+export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { title: string; onClose: () => void; children: ComponentChildren; testid?: string; fact?: string }) {
+  const d = useRef<HTMLDialogElement>(null), drag = useRef<{ y: number; dy: number }>();
+  // Opened before the frame is drawn, and before the question inside takes the focus (its own layout effect runs after).
+  useLayoutEffect(() => {
+    const el = d.current;
+    if (!el) return;
+    if (!el.open) el.showModal?.();
+    const root = document.documentElement, was = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const vv = window.visualViewport;
+    // The keyboard's height: what the visual viewport leaves of the layout viewport at the bottom.
+    const fit = () => {
+      if (!vv) return;
+      const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+      el.style.setProperty('--kb', `${kb}px`);
+      el.style.setProperty('--room', `${Math.round(vv.height)}px`);
+    };
+    fit();
+    vv?.addEventListener('resize', fit);
+    vv?.addEventListener('scroll', fit);
+    return () => {
+      vv?.removeEventListener('resize', fit);
+      vv?.removeEventListener('scroll', fit);
+      root.style.overflow = was;
+      if (el.open) el.close();
+    };
+  }, []);
+  // A pull down on the grip: the sheet follows the finger and closes past a fifth of its height.
+  const down = (e: PointerEvent) => { drag.current = { y: e.clientY, dy: 0 }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
+  const move = (e: PointerEvent) => {
+    if (!drag.current || !d.current) return;
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y);
+    d.current.style.translate = `0 ${drag.current.dy}px`;
+  };
+  const up = () => {
+    if (!drag.current || !d.current) return;
+    const far = drag.current.dy > d.current.offsetHeight / 5;
+    drag.current = undefined;
+    d.current.style.translate = '';
+    if (far) onClose();
+  };
+  return <dialog ref={d} data-testid={testid} data-fact={fact} aria-label={title} class="ask-sheet"
+    onCancel={(e) => { e.preventDefault(); onClose(); }}
+    onClick={(e) => { if (e.target === d.current) onClose(); }}>
+    <div class="ask-sheet-grip" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span /></div>
+    <div class="flex items-start justify-between gap-3 px-5 sm:px-6">
+      <h2 class="pt-1 text-lg font-semibold text-ink text-balance">{title}</h2>
+      <button type="button" data-testid={`${testid}-close`} aria-label="Close" class="-mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink-muted hover:bg-ink/10" onClick={onClose}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+    </div>
+    <div class="px-5 pt-2 pb-5 sm:px-6 sm:pb-6">{children}</div>
+  </dialog>;
+}

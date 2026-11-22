@@ -153,6 +153,27 @@ function levelsOf(s: State) {
 }
 
 /**
+ * The years in one picture (Rahul, 22-11-2026, point 5), as the page draws them: each year's cash and what is due on one
+ * scale, its DSCR at the row's end and, with a benchmark, where the cash must reach marked. Each counted year below its
+ * benchmark is marked, as the page marks it (`marks`); none when all is well (Rahul: no "tightest" year).
+ */
+function coverOf(s: State, p: Preview, level?: number, levelText?: string): Chart | undefined {
+  const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), bars = barsOf(p), plan = s.source === 'plan';
+  if (!st || !bars.length) return undefined;
+  const below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
+  return {
+    kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: '₹ lakh, cash / due',
+    names: ['Cash available', plan ? 'Due' : 'Debt service'], tightName: 'below the benchmark', scale: 100000, decimals: 2,
+    ...(level !== undefined && Number.isFinite(level) && levelText ? { level, levelName: `Cash needed for ${levelText}` } : {}),
+    rows: bars.map((b) => {
+      const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
+      return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
+        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}) };
+    }),
+  };
+}
+
+/**
  * Page 1's picture, "Can it repay?" (DSCR-D, SPEC4): each year's DSCR against the level for any one year, the lowest
  * year marked, then the average against its own level; and the same in words. Each figure is the engine's, as the page
  * shows it; a bar's length is the engine's exact ratio where the statement holds it.
@@ -160,22 +181,8 @@ function levelsOf(s: State) {
 function repayPicture(s: State, p: Preview): { chart: Chart; said: string } | undefined {
   const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), l = levelsOf(s);
   if (!st || !line || p.average === undefined || p.lowest === undefined) return undefined;
-  const averageN = line.total?.n ?? Number(p.average);
-  // Each counted year below its benchmark is marked, as the page marks it (`marks`); none when all is well (Rahul: no
-  // "tightest" year).
-  const below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
-  const years = st.years.flatMap((fy, i) => {
-    const n = line.n?.[i], text = line.values[i];
-    if (n === undefined || !Number.isFinite(n) || !text) return [];
-    const note = p.partYears?.[fy] ?? (!st.counted[i] ? 'not counted' : undefined);
-    return [{ label: fy, values: [n, l.lowest.n] as [number, number], texts: [text, l.lowest.text] as [string, string],
-      ...(below(fy) ? { tight: true } : {}), ...(note ? { note } : {}) }];
-  });
-  if (!years.length || !Number.isFinite(averageN)) return undefined;
-  const chart: Chart = {
-    kind: 'level', title: 'DSCR by year', unit: 'DSCR, times', names: ['DSCR', 'Benchmark'], tightName: 'below the benchmark', decimals: 2,
-    rows: [...years, { label: 'Average DSCR', values: [averageN, l.average.n], texts: [p.average, l.average.text] }],
-  };
+  const chart = coverOf(s, p, l.lowest.n, l.lowest.figure);
+  if (!chart) return undefined;
   return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${l.lowest.own || l.average.own ? `The benchmarks: ${l.lowest.figure} in any one year, ${l.average.figure} on average.` : `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`}` };
 }
 
@@ -461,13 +468,7 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
 
   const lender = p.lender && hasFigures(p.lender) ? p.lender : undefined;
   const status = example ? 'Example' : needs.length ? `Provisional: ${needs.length} still needed` : 'Complete';
-  const bars = barsOf(p), plan = s.source === 'plan';
-  const chart: Chart | undefined = bars.length ? {
-    title: plan ? 'Cash available against repayments due' : 'Cash available against debt service', unit: '₹ lakh',
-    names: ['Cash available', plan ? 'Repayments due' : 'Debt service'], tightName: 'lowest', scale: 100000, decimals: 2,
-    rows: bars.map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
-      ...(b.tight ? { tight: true } : {}), ...(b.part ? { note: b.part } : !b.counted ? { note: 'not counted' } : {}) })),
-  } : undefined;
+  const chart = coverOf(s, p), plan = s.source === 'plan';
   const key = keyFigures(s, def, p), repay = repayPicture(s, p), tests = benchmarkTests(def, p);
 
   // Page 1, the summary (WORKED-PAGE §5, SPEC4): who asks and for what; what is still needed; "Can it repay?", each
