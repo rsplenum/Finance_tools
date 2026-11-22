@@ -99,13 +99,20 @@ export function Ask(p: {
     if (r.problem || r.text === undefined) { setSaid(r.problem); partBoxes.current[r.at ?? 0]?.focus({ preventScroll: true }); return; }
     p.onAnswer(r.text, now);
   };
-  // Back to one figure, the parts' sum goes into the box; the parts stay, to open again as typed.
+  // Back to one figure, the parts' sum goes into the box; the parts stay, to open again as typed. With a mouse the focus
+  // moves as the boxes are drawn, not a frame later: a late focus landed in the first part while the next was typed.
+  const moved = useRef(false);
   const swap = (on: boolean) => {
     const total = !on && p.parts ? p.parts.sum(latest.current).text : undefined;
     if (total !== undefined) setText(total);
     setSplit(on); setSaid(undefined);
-    if (fine()) requestAnimationFrame(() => (on ? partBoxes.current[0] : box.current)?.focus({ preventScroll: true }));
+    moved.current = fine();
   };
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (split ? partBoxes.current[0] : box.current)?.focus({ preventScroll: true });
+  }, [split]);
   // With a mouse, a click on Next or None keeps the focus in the box.
   const keep = (e: MouseEvent) => { if (fine() && document.activeElement instanceof HTMLInputElement && top.current?.contains(document.activeElement)) e.preventDefault(); };
   const sum = split && p.parts ? p.parts.sum(vals) : undefined;
