@@ -912,6 +912,8 @@ if (touched('/dscr/')) {
   if (!(await page.getByTestId('lender-ask').isVisible())) v('D1: no line asking for sales beside the DSCR');
   const avg = await page.getByTestId('dscr-average').textContent();
   // Opened in place, under the block (Rahul's sixth review, point 6: a tap never moves the reader away from it).
+  // In view first: the click would scroll to it, and that scroll is the test's, not the tap's.
+  await page.getByTestId('lender-ask').locator('button').scrollIntoViewIfNeeded();
   const askAt = await page.getByTestId('lender-ask').evaluate((el) => el.getBoundingClientRect().top);
   await page.getByTestId('lender-ask').locator('button').click();
   if (await page.locator('#more-options').count()) v('If things go worse: its questions open Professional mode, not in place');
