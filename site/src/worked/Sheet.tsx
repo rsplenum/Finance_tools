@@ -48,10 +48,10 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
     d.current.style.translate = '';
     if (far) onClose();
   };
-  return <dialog ref={d} data-testid={testid} data-fact={fact} aria-label={title} class="sheet"
+  return <dialog ref={d} data-testid={testid} data-fact={fact} aria-label={title} class="ask-sheet"
     onCancel={(e) => { e.preventDefault(); onClose(); }}
     onClick={(e) => { if (e.target === d.current) onClose(); }}>
-    <div class="sheet-grip" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span /></div>
+    <div class="ask-sheet-grip" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span /></div>
     <div class="flex items-start justify-between gap-3 px-5 sm:px-6">
       <h2 class="pt-1 text-lg font-semibold text-ink text-balance">{title}</h2>
       <button type="button" data-testid={`${testid}-close`} aria-label="Close" class="-mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink-muted hover:bg-ink/10" onClick={onClose}>

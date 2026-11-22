@@ -752,28 +752,28 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 
 /* The sheet (site/src/worked/Sheet.tsx; Rahul, 22-11-2026, point 4): one question at a time, rising from the foot of a
    phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. */
-.sheet {
+.ask-sheet {
   position: fixed; inset: auto 0 var(--kb, 0px) 0; margin: 0 auto; padding: 0; border: 0; width: 100%; max-width: 34rem;
   max-height: calc(var(--room, 100dvh) - 0.75rem); overflow-y: auto; overscroll-behavior: contain;
   border-radius: 1.5rem 1.5rem 0 0; background: var(--canvas); color: var(--ink);
   box-shadow: 0 -1px 0 var(--line), 0 -18px 48px -12px oklch(0.16 0.05 270 / 0.35);
   transition: inset 0.18s ease-out;
 }
-.sheet::backdrop { background: oklch(0.16 0.05 270 / 0.42); }
-.sheet-grip { display: flex; justify-content: center; padding: 0.625rem 0 0.75rem; touch-action: none; cursor: grab; }
-.sheet-grip span { width: 2.5rem; height: 0.3125rem; border-radius: 9999px; background: var(--line); }
+.ask-sheet::backdrop { background: oklch(0.16 0.05 270 / 0.42); }
+.ask-sheet-grip { display: flex; justify-content: center; padding: 0.625rem 0 0.75rem; touch-action: none; cursor: grab; }
+.ask-sheet-grip span { width: 2.5rem; height: 0.3125rem; border-radius: 9999px; background: var(--line); }
 @media (min-width: 40rem) {
-  .sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.5rem; box-shadow: var(--shadow-paper); }
-  .sheet-grip { visibility: hidden; padding-bottom: 0.25rem; }
+  .ask-sheet { inset: 0; margin: auto; height: fit-content; border-radius: 1.5rem; box-shadow: var(--shadow-paper); }
+  .ask-sheet-grip { visibility: hidden; padding-bottom: 0.25rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sheet[open] { animation: sheet-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
-  .sheet[open]::backdrop { animation: sheet-dim 0.3s ease-out; }
-  @media (min-width: 40rem) { .sheet[open] { animation-name: sheet-pop; } }
+  .ask-sheet[open] { animation: ask-sheet-rise 0.36s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  .ask-sheet[open]::backdrop { animation: ask-sheet-dim 0.3s ease-out; }
+  @media (min-width: 40rem) { .ask-sheet[open] { animation-name: ask-sheet-pop; } }
 }
-@keyframes sheet-rise { from { transform: translateY(100%); } }
-@keyframes sheet-pop { from { transform: scale(0.96); opacity: 0; } }
-@keyframes sheet-dim { from { opacity: 0; } }
+@keyframes ask-sheet-rise { from { transform: translateY(100%); } }
+@keyframes ask-sheet-pop { from { transform: scale(0.96); opacity: 0; } }
+@keyframes ask-sheet-dim { from { opacity: 0; } }
 
 /* Year card (Rahul's fifth review, point 6): as the wheel turns, each bar on the card grows or shrinks from its width in
    the year left behind, and each figure rolls into its slot from the side the swipe came from, in turn. Transforms only,
