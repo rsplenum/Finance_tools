@@ -2,6 +2,19 @@
 
 Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done.
 
+## The DSCR, sixth review (22-11-2026, row REV6; demos picked, build in REV6b)
+
+Rahul saw a demo per option at 390 px and said: "I accept your recommendations with a few modifications" (22-11-2026, D-UX-383).
+
+| # | Point, short | Row | Status | The class, and where it reaches |
+|---|---|---|---|---|
+| 1 | Newsreader rejected (thin); back to the font before it, without the squashed, wide look at large sizes | REV6b | Picked F1: Anek, weight 500, normal width (100%) for every figure, large and small | Every figure on every page, the year card, the wheel and the papers' screen copies |
+| 2 | Pop-ups: keep the marigold edge, add an iPhone shadow and a dimmed page | REV6b | Picked B: a floating card a little in from the edges, round corners, the marigold edge inside, a soft shadow, the page dimmed behind | Every sheet and pop-up, light and dark (dark: the card a step lighter than the page) |
+| 3 | The keyboard opens by itself and spoils the screen | REV6b | To build: on a touch screen the keyboard opens only on a tap into a box, never as a panel, sheet or question appears | Every box that takes the focus by itself: `InlineFact` in `dscr/Worked.tsx`, `worked/Sheet.tsx`, `fields.tsx`, `worked/Ask.tsx` |
+| 4 | The schedule's grey "still owed" bars drown the repaid and interest parts | REV6b | Picked A: each year's repaid and interest on their own scale, what is left as a hairline under them. "Still owed" becomes "Balance" | Every label of what is left on a loan, page and papers |
+| 5 | "How it adds up": the year card, redone with swipe, haptics, text and graphics, animated | REV6b | Picked a: the bridge (waterfall) card. Haptics one notch lighter than 4 ms. Rahul: "To pay" becomes "Balance"; to confirm once, since that line is the year's dues, not what is left | Motion moves only the engine's figures |
+| 6 | "If things go worse" takes me somewhere else | REV6b | To build: its questions open in place, under it, with the marigold edge | A tap never moves the reader away from the block it is on |
+
 ## The DSCR, fifth review (22-11-2026, row REV5)
 
 | # | Point, short | Row | Status | The class, and where it reaches |
