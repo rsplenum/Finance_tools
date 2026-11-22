@@ -1,0 +1,33 @@
+---
+name: smooth-flow
+description: How a user moves through a tool in this repo without getting lost - the order of steps, editing a figure, offering a fix, the verdict, the end, focus and the keyboard, what shows when. Use it whenever building or changing a step, a button, an edit, a fix, a sheet or pop-up, a verdict or a download, on the DSCR, the project report, the estimate or the CMA. Built from Rahul's reviews where "change" flew elsewhere, fixes appeared in five places, the page filled itself on opening and figures showed before they were true.
+---
+
+# Smooth flow
+
+Rahul's second most repeated ask: *"work with the user always in mind and how he may perceive the UI/UX"*. Each item below came up in both the project report and the DSCR, a week apart. Check every one on every tool you touch.
+
+## The path
+
+1. **Nothing moves or fills itself on opening.** Kept answers wait for "Carry on" or "Start fresh". A tap never takes the reader away from the block they are on.
+2. **Nothing shows before it is true.** A verdict, year by year or chart waits for its facts; before that, a count and chips of what is left. A partial figure is marked with what it leaves out.
+3. **One verdict, said once,** before any download; the download never reads as fine when a benchmark is missed.
+4. **Order by the user's path.** Nothing new is offered after the end; extras ("bank's other checks", "more options") sit beside the question they answer, closed, saying what they add, or after "You can stop here".
+5. **Simple and Professional differ in how they ask,** not in what they work out.
+
+## Editing
+
+6. **Change in place.** Every figure the user gave changes where it shows, in both modes, on the page and in the summary: one sheet (`site/src/worked/Sheet.tsx`) riding the keyboard, never an inline pop-over, never a jump to another step.
+7. **Never re-ask** a figure already typed; tapping it opens the card it came from.
+8. **Switching between one figure and its parts keeps both.**
+9. **Focus without a keyboard**: a box that takes focus by itself goes through `focusBox` so the help shows first.
+
+## Fixes
+
+10. **Every fix in one place** ("Make it work"), one button kind, applied where tapped, with its effect visible next to it; a slider's result rides with the slider on a phone.
+11. **Two features doing one job become one** (What if and "how far" became one list of cases with break points).
+
+## Before handover
+
+- Walk each tool you touched end to end at 390 px, both modes, empty, half-filled and complete; and the same path in the other tools that share it (the project report and DSCR share `worked/`, the check, the sheet).
+- Note in the PR where else each fix applied.

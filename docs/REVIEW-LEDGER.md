@@ -1,6 +1,6 @@
 # Review ledger: Rahul's points and where each lives
 
-Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done. All seven DSCR reviews are here; the first three were added on 22-11-2026 from the saved messages, after point 9 of the first was found missed.
+Every point Rahul raises on a review, its status and the class it implies: the rule to apply wherever the pattern lives, both modes, every step and state, the page and the papers (`docs/lessons/rahul.md`, "The standing review"). Add a row per point; mark it done only when every place the class reaches is done. All seven DSCR reviews are here, and every long review in brief in `docs/REVIEW-DIGEST.md`; the first three were added on 22-11-2026 from the saved messages, after point 9 of the first was found missed.
 
 ## Open across the reviews (22-11-2026, found by reading the seven reviews together)
 
@@ -8,6 +8,7 @@ Every point Rahul raises on a review, its status and the class it implies: the r
 |---|---|---|---|---|
 | O1 | The DSCR page "looks ugly and boring and bland … take inspiration from antigravity.google, that page looks alive ours looks dead" | 1st review, point 9 | **Open, missed.** Never written into any row or decision; DSCR-D (D-DOC-30) redrew the bands and the bars' motion, but the opening page has no living field. Home has one (`site/src/home/`); the DSCR start does not | Every tool's first screen (DSCR, project report, estimate, CMA): alive on opening, after the home page's field, the figures still the engine's |
 | O2 | "Effective communication through a harmonious use of text and graphics", asked in 1st 8, 2nd 2, 3, 7, 3rd 2, 3, 4, 5, 6, 4th 6, 10, 11, 14, 5th 2, 5, 7 and 6th 5, each fixed only where pointed | Every review | **Open as a class.** Each block was fixed; no sweep has gone over the blocks no one has pointed at yet, nor over the other three tools | Every block on every page and paper: a sentence of figures, a list or a table is drawn first, with a few words; the site check flags what a script can see |
+| O3 | The 1st review's points 1 and 3 (running loans by their terms, their interest added back) carried to the project report | Found 22-11-2026 | **Open.** `engine/report.ts` `existingEmis` is one flat yearly lump for an expansion's running loans: interest not split, never ends | Every engine that sizes a loan (`loan-cash-model`'s carry-across table) |
 
 ## The DSCR, seventh review (22-11-2026, row REV7)
 
