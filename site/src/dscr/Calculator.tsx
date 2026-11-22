@@ -646,7 +646,7 @@ function YearSpark({ id, years, values, steps }: { id: string; years: string[]; 
 function TargetSection({ s, update }: { s: State; update: Update }) {
   const set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
   const { average: a, minimum: m } = EXAMPLE_TARGETS;
-  return <Section id="target" title="The lender’s target">
+  return <Section id="target" title="The benchmark to test">
     <p class={`mt-2 ${HINT}`}>The DSCR the lender asks for: the average, the lowest year, or both.</p>
     <div class="mt-4"><TargetFields s={s} update={update} /></div>
     {a && m && <div class="mt-4">
@@ -749,7 +749,7 @@ function AnswerPanel({ s, p, update, see, back, trail, fold, onPlan, note }: {
     </dl>}
     {p.marks && p.marks.length > 0 && <ul data-testid="dscr-marks" class="mt-4 flex flex-wrap gap-2 text-sm">
       {p.marks.map((m) => <li key={m.fy} data-testid={`mark-${m.fy}`} class={`rounded-full bg-surface px-2.5 py-0.5 ${!m.counted ? 'text-ink-muted' : m.meets ? 'text-good' : 'text-bad'}`}>
-        {m.fy}: {m.dscr}, {!m.counted ? 'not counted' : m.meets ? 'meets the target' : 'below the target'}
+        {m.fy}: {m.dscr}, {!m.counted ? 'not counted' : m.meets ? 'meets the benchmark' : 'below the benchmark'}
       </li>)}
     </ul>}
     {/* Once nothing is still to answer (audit 7D): the one thing to check, and how sure what the verdict rests on is. */}
@@ -781,7 +781,7 @@ function Working({ s, p, openMore, fold }: { s: State; p: Preview; openMore: () 
   // The method and the target read as one line (D-UX-10: shorter).
   const method = p.assumed.find((a) => a.id === 'method'), target = p.assumed.find((a) => a.id === 'target');
   const rows: LedgerRow[] = p.assumed.filter((a) => !(method && target && a.id === 'target')).map((a) => ({
-    ...(a.id === 'method' && target ? { what: 'How DSCR is worked out, and the target', shown: `${a.shown}; ${target.shown.toLowerCase()}`, why: `${a.why}. The target: ${target.why}` } : a),
+    ...(a.id === 'method' && target ? { what: 'How DSCR is worked out, and the benchmark', shown: `${a.shown}; ${target.shown.toLowerCase()}`, why: `${a.why}. The benchmark: ${target.why}` } : a),
     id: a.id, to: a.where, go: (e: Event) => { e.preventDefault(); openMore(); requestAnimationFrame(() => goTo(a.where)(e)); },
   }));
   const sure = p.verdict && !p.blocked && !p.needs.length ? sureLine(dscrMarks(s)) : '';
@@ -828,7 +828,7 @@ export function LenderLines({ v, openMore }: { v: LenderView; openMore: () => vo
       lowest <b class={`text-lg tabular-nums ${l.below ? 'text-bad' : 'text-ink'}`}>{l.lowest}</b> in {l.lowestYear}</p>
     {l.below && <p class="mt-1 text-sm text-bad"><span class="sr-only">: </span>The cash does not cover the debt service</p>}
     {l.meets !== undefined && <p class={`mt-1 flex items-center gap-1.5 text-sm ${l.meets ? 'text-good' : 'text-bad'}`}><span class="sr-only">; </span><Mark ok={l.meets} small />
-      {verdictWords('target', 1, l.meets ? 0 : 1)}</p>}
+      {verdictWords('benchmark', 1, l.meets ? 0 : 1)}</p>}
   </li>;
   const c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
   return <div data-testid="dscr-lender" class="mt-8 text-ink">
@@ -895,7 +895,7 @@ function SizingFields({ s, update }: { s: State; update: Update }) {
   const t = s.sizing ?? NO_SIZING, set = (f: (x: SizingText) => SizingText) => update((x) => ({ ...x, sizing: f(x.sizing ?? NO_SIZING) }));
   return <>
     <Choice name="fld-sizing-on" legend={N.ask.q.sizing} value={t.on ? 'yes' : 'no'} onChange={(v) => set((x) => ({ ...x, on: v === 'yes' }))}
-      options={[{ value: 'yes', label: N.size.yes }, { value: 'no', label: N.size.no }]} />
+      options={[{ value: 'no', label: N.size.ways.ahead, hint: N.size.ways.aheadLine }, { value: 'yes', label: N.size.ways.books, hint: N.size.ways.booksLine }]} />
     {t.on && <div class="grid gap-x-4 sm:grid-cols-2">
       <TextField id="fld-sizing-value" label={N.size.value} unit="₹" inputMode="decimal" value={t.value} tidy={tidyAmount}
         said={notUnderstood(t.value, amountOf, '1,00,00,000 or 1 Cr')} onCommit={(v) => set((x) => ({ ...x, value: v }))} />

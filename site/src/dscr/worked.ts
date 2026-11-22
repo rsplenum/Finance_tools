@@ -28,7 +28,8 @@ import { N } from './words';
  * the loan on the last three audited years.
  */
 export type FactId = 'borrower' | 'fy' | 'profit' | 'growth' | 'interest' | 'depreciation' | 'emis' | 'amount' | 'rate' | 'years' | 'repayment' | 'sizing';
-export const WALK: FactId[] = ['borrower', 'fy', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment', 'sizing'];
+// The sizing question comes early (point 8: "ask it first"), straight after the year of the latest figures, which names its three years.
+export const WALK: FactId[] = ['borrower', 'fy', 'sizing', 'profit', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment'];
 export const FACTS: FactId[] = WALK;
 /** Facts that may be nil: None answers them, and an empty box is none. */
 export const NONE_FACTS: FactId[] = ['interest', 'depreciation', 'emis'];
@@ -232,12 +233,13 @@ export function readingOf(c: Case, p: Preview): Reading {
   const { s } = c;
   if (p.blocked) return { state: 'wait', text: p.blocked };
   if (p.needs.length || !p.statement || !p.verdict) return { state: 'wait', text: N.reading.wait(list(p.needs.map((x) => x.replace(/\.$/, '').toLowerCase()))) };
-  const asked = amountOf(s.loan.amount) ?? 0, most = p.largest?.amount;
+  // One amount (the owner, 22-11-2026): the lowest of the years ahead and, when asked, the audited years and the security.
+  const asked = amountOf(s.loan.amount) ?? 0, most = p.one?.amount ?? p.largest?.amount;
   const noun = BORROWER_CHOICES.find((b) => b.id === s.borrower) ? N.noun[s.borrower as keyof typeof N.noun] : N.noun.none;
   const who = c.mine.length || s.source !== 'plan' ? N.reading.yours : N.reading.example(noun);
   const t = s.target, banker = p.average && p.lowest
-    ? N.reading.banker(p.average, p.lowest, p.lowestYear ?? '', t.average.trim() && t.minimum.trim() ? [t.average, t.minimum] : undefined) : undefined;
-  if (p.verdict.meets) {
+    ? N.reading.banker(p.average, p.lowest, p.verdict.rows?.some((r) => r.id === 'minimum' && !r.ok) ? p.lowestYear ?? '' : '', t.average.trim() && t.minimum.trim() ? [t.average, t.minimum] : undefined) : undefined;
+  if (p.verdict.meets && !(p.one && p.one.limits.length > 1 && p.one.amount < asked)) {
     return { state: 'carries', text: most && most > asked ? N.reading.carriesMore(who, lakhCrore(most), money(asked)) : N.reading.carries(who, money(asked)), banker };
   }
   if (most && most > 0) return { state: 'short', text: N.reading.short(who, lakhCrore(most), money(asked)), banker };

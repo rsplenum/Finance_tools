@@ -263,20 +263,42 @@ export function SizeAsk({ s, mine, label, onDone }: { s: State; mine: boolean; l
   const done = () => {
     if (!problems.length) { onDone(a); return; }
     setTried(true);
-    requestAnimationFrame(() => document.querySelector('[data-testid="size"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center' }));
+    requestAnimationFrame(() => document.querySelector('[data-testid="size"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center', inline: 'center' }));
   };
+  const deck = useRef<HTMLDivElement>(null);
+  const toCard = (i: number) => deck.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  const full = (i: number) => SIZING_KEYS.every((k) => a.years[i][k].trim() !== '');
+  // Two ways as two small pictures (point 8: "the user instantly knows the answer yes or no"): the years ahead alone, or
+  // the three audited years too, with this loan's EMI in each and the security beside them.
+  const way = (on: boolean) => <button type="button" role="radio" aria-checked={a.on === on} data-testid={`size-${on ? 'yes' : 'no'}`}
+    onClick={() => setA({ ...a, on })}
+    class={`grid grid-cols-[4.5rem_1fr] items-center gap-3 rounded-card border p-3 text-left ${a.on === on ? 'border-ink bg-ink/6 ring-1 ring-ink' : 'border-line bg-surface hover:bg-ink/4'}`}>
+    <svg aria-hidden="true" viewBox="0 0 72 44" class="h-11 w-[4.5rem]">
+      {[0, 1, 2].map((i) => <rect key={`p${i}`} x={4 + i * 10} y={on ? 26 - i * 4 : 30} width="7" height={on ? 14 + i * 4 : 10} rx="1.5" class={on ? 'fill-ink' : 'fill-ink/12'} />)}
+      <line x1="36" y1="4" x2="36" y2="42" class="stroke-ink-muted" stroke-width="1" stroke-dasharray="2 2" />
+      {[0, 1, 2].map((i) => <rect key={`f${i}`} x={40 + i * 10} y={22 - i * 5} width="7" height={18 + i * 5} rx="1.5" class={on ? 'fill-ink/35' : 'fill-ink'} />)}
+      {on && <path d="M60 4l8 3v5c0 4-3.5 6.5-8 8-4.5-1.5-8-4-8-8V7z" class="fill-marigold" />}
+    </svg>
+    <span><span class="block text-base font-semibold text-ink">{on ? S.ways.books : S.ways.ahead}</span>
+      <span class="mt-0.5 block text-sm text-ink-muted">{on ? S.ways.booksLine : S.ways.aheadLine}</span></span>
+  </button>;
   return <div data-testid="size" class="grid gap-4">
-    <Chips id="size-on" label={N.ask.q.sizing} value={a.on === undefined ? undefined : a.on ? 'yes' : 'no'} bad={bad('on')}
-      onPick={(v) => setA({ ...a, on: v === 'yes' })} options={[['yes', S.yes], ['no', S.no]]} />
+    <div role="radiogroup" aria-label={N.ask.q.sizing} aria-invalid={bad('on') ? 'true' : undefined} class="grid gap-2 sm:grid-cols-2">{way(false)}{way(true)}</div>
+    {bad('on') && <p class="text-sm text-bad">{bad('on')}</p>}
     {a.on && <>
       <p class="text-sm text-ink-muted">{S.lead}</p>
-      {fys.map((fy, i) => <section key={fy} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`} class="grid gap-3 rounded-card border border-line bg-surface p-4">
-        <h2 id={`size-${i}-h`} class="text-lg font-semibold text-ink">{S.year(fy, i === 0)}</h2>
-        <div class="grid gap-3 sm:grid-cols-2">
+      <div role="tablist" aria-label={S.deck} class="flex gap-2">
+        {fys.map((fy, i) => <button key={fy} type="button" role="tab" data-testid={`size-tab-${i}`} onClick={() => toCard(i)}
+          class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm tabular-nums ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+          {full(i) && <span aria-hidden="true">✓</span>}{fy}</button>)}
+      </div>
+      <div ref={deck} data-testid="size-deck" class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">
+        {fys.map((fy, i) => <section key={fy} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`} class="grid w-[85%] max-w-sm shrink-0 snap-center content-start gap-3 rounded-card border border-line bg-surface p-4">
+          <h2 id={`size-${i}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">{S.year(fy, i === 0)}<span class="text-sm font-normal text-ink-muted">{i + 1} / {fys.length}</span></h2>
           {SIZING_KEYS.map((k) => <Figure key={k} id={`size-${i}-${k}`} label={S.lines[k]} unit="₹" value={a.years[i][k]} bad={bad(`${k}-${i}`)}
             read={signed(a.years[i][k])} onInput={(v) => line(i, k, v)} />)}
-        </div>
-      </section>)}
+        </section>)}
+      </div>
       <section data-testid="size-security" aria-labelledby="size-security-h" class="grid gap-3 rounded-card border border-line bg-surface p-4">
         <h2 id="size-security-h" class="text-lg font-semibold text-ink">{S.security}</h2>
         <div class="grid grid-cols-[1.4fr_1fr] gap-3">

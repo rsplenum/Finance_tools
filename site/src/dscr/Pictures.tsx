@@ -3,6 +3,7 @@
  * met or missed, and the room to move with its grid of instalments. In ink and grey: a hue only where a target is met or
  * missed (PIC2). Every figure is the engine's, as `model.ts` hands it in; nothing is worked out here.
  */
+import { useEffect, useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
 import { QUIET } from '../worked/parts';
 import type { Preview } from './model';
@@ -17,42 +18,110 @@ export const Mark = ({ ok, small }: { ok: boolean; small?: boolean }) => <svg ar
 
 /**
  * Room to move, beside the ways that work (Rahul, 21-11-2026: "no repetitive communication and no confusing turn of
- * phrase"): what sets the most the figures carry, with that amount a tap away; and, where the ways that work do not
- * already offer a longer term, the shortest repayment that works as a grid of instalments, also a tap away. The reading
- * above says the amount in lakh; the button gives it to the rupee, and nothing else repeats it.
+ * phrase"): what sets the most the figures carry, with that amount a tap away, unless the limits picture above already
+ * shows it; and, where the ways that work do not already offer a longer term, the repayment as one line you can drag
+ * (PAPER1e, point 11: "a lot of space is wasted … effective two way communication").
  */
-export function Room({ p, longer, onAmount, onFewest }: { p: Preview; longer: boolean; onAmount: (n: number) => void; onFewest: (n: number) => void }) {
-  const l = p.largest, f = longer ? undefined : p.fewest;
-  const less = l?.most !== undefined && l.asked !== undefined && l.asked > l.most;
-  const amount = l && (l.amount !== undefined || l.most === undefined), turns = f && (f.instalments !== undefined || f.fewest === undefined);
+export function Room({ p, longer, onAmount, onFewest, at }: {
+  p: Preview; longer: boolean; onAmount: (n: number) => void; onFewest: (n: number) => void;
+  /** The lowest DSCR and the verdict at a number of instalments, worked by the engine for the line you drag. */
+  at: (n: number) => { lowest?: string; meets: boolean } | undefined;
+}) {
+  const l = p.largest, f = longer ? undefined : p.fewest, shown = (p.one?.limits.length ?? 0) > 1;
+  const most = p.one?.amount ?? l?.most, asked = p.one?.asked ?? l?.asked;
+  const less = most !== undefined && asked !== undefined && asked > most;
+  const amount = !shown && l && (most !== asked || l.most === undefined), turns = f && (f.instalments !== undefined || f.fewest === undefined);
+  // The shortest repayment reads only the years ahead: when the audited years or the security set the loan below the
+  // amount asked, a shorter repayment would not make it work, so it is not offered.
+  if (shown && p.one && asked !== undefined && p.one.amount < asked) return null;
   if (!amount && !turns) return null;
   return <section data-testid="room" aria-labelledby="dscr-room" class="mb-6 max-w-xl">
-    <h2 id="dscr-room" class="font-heading text-xl font-semibold text-ink">{less ? P.less : P.room}</h2>
-    {l && amount && (l.most !== undefined && l.amount !== undefined
+    <h2 id="dscr-room" class="font-heading text-xl font-semibold text-ink">{amount ? (less ? P.less : P.room) : P.repay}</h2>
+    {l && amount && (most !== undefined
       ? <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{P.most(l.limit)}</p>
       : <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{l.text}</p>)}
-    {l?.amount !== undefined && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(l.amount!)}>{P.useAmount(rs(l.amount))}</button>}
-    {f && turns && (f.fewest !== undefined ? <Instalments n={f.fewest} now={f.now ?? f.fewest} per={f.per ?? 12} tenure={f.tenure} />
+    {amount && most !== undefined && most !== asked && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(most)}>{P.useAmount(rs(most))}</button>}
+    {f && turns && (f.fewest !== undefined && f.tenure !== undefined ? <Repay f={f as Required<typeof f>} at={at} onUse={onFewest} />
       : <p data-testid="dscr-fewest" class="mt-4 text-base text-ink">{f.text}</p>)}
-    {f?.instalments !== undefined && <button type="button" data-testid="use-instalments" class={`${QUIET} -ml-3`} onClick={() => onFewest(f.instalments!)}>{f.tenure !== undefined ? P.useFewest(f.tenure) : P.useTurns(f.instalments)}</button>}
   </section>;
 }
 
-/** The fewest instalments that work as a grid, a row for each year of repayment; the borrower's own term beside them. */
-function Instalments({ n, now, per, tenure }: { n: number; now: number; per: number; tenure?: number }) {
-  const total = Math.max(n, now), rows = Math.ceil(total / per), spare = now > n, more = n > now;
-  const dot = (i: number) => (i <= Math.min(n, now) ? 'bg-ink' : spare ? 'border border-ink-muted' : 'bg-bad');
-  return <div class="mt-4">
-    <p data-testid="dscr-fewest" class="text-base text-ink">{P.fewest(n, per, tenure)}</p>
-    <div aria-hidden="true" class="mt-2 grid grid-cols-[3.75rem_1fr] items-center gap-y-1">
-      {Array.from({ length: rows }, (_, r) => <>
-        <span key={`y${r}`} class="text-xs text-ink-muted">{P.row(r + 1)}</span>
-        <span key={`d${r}`} class="flex gap-1">{Array.from({ length: Math.min(per, total - r * per) }, (_, k) => <span key={k} class={`h-3 w-3 rounded-[3px] ${dot(r * per + k + 1)}`} />)}</span>
-      </>)}
+/**
+ * The repayment as one line (point 11): the holiday hatched, the instalments needed in ink, the rest of your term outlined.
+ * Drag the handle: the engine works the lowest year's DSCR at that many instalments, said beside the benchmark, and one
+ * tap uses it. Every figure is the engine's.
+ */
+function Repay({ f, at, onUse }: { f: { fewest: number; now: number; per: number; tenure: number }; at: (n: number) => { lowest?: string; meets: boolean } | undefined; onUse: (n: number) => void }) {
+  const step = 12 / f.per, hol = Math.max(0, f.tenure - f.fewest * step);
+  const hi = Math.max(f.now, f.fewest, Math.ceil(f.fewest * 1.25)), lo = Math.max(1, Math.min(f.now, Math.floor(f.fewest * 0.6)));
+  const [n, setN] = useState(f.fewest);
+  useEffect(() => setN(f.fewest), [f.fewest]);
+  const span = hol + hi * step, x = (m: number) => `${(m / span) * 100}%`, r = at(n), months = hol + n * step;
+  const ok = r?.meets ?? n >= f.fewest;
+  return <div data-testid="repay" class="mt-4">
+    <p data-testid="dscr-fewest" class="text-base text-ink">{P.fewest(f.fewest, f.per, f.tenure)}</p>
+    <div aria-hidden="true" class="relative mt-4 h-5 text-xs">
+      <span class="absolute font-semibold whitespace-nowrap text-ink" style={{ left: x(hol + f.fewest * step), transform: `translateX(-${Math.min(100, Math.max(0, ((hol + f.fewest * step) / span) * 100))}%)` }}>{P.line.needed}</span>
     </div>
-    {(spare || more) && <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-3 w-3 rounded-[3px] bg-ink" />{spare ? P.key.fewest : P.key.yours}</span>
-      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class={`h-3 w-3 rounded-[3px] ${spare ? 'border border-ink-muted' : 'bg-bad'}`} />{spare ? P.key.spare : P.key.more}</span>
-    </p>}
+    <div aria-hidden="true" class="relative h-10">
+      {hol > 0 && <span class="absolute inset-y-2 left-0 rounded-l-md border border-line bg-[repeating-linear-gradient(135deg,var(--color-line)_0_2px,transparent_2px_7px)]" style={{ width: x(hol) }} />}
+      <span class="absolute inset-y-2 rounded-r-md border border-ink-muted" style={{ left: x(hol), width: x(f.now * step) }} />
+      <span class={`absolute inset-y-2 rounded-r-md transition-[width] duration-150 motion-reduce:transition-none ${ok ? 'bg-ink' : 'bg-bad'}`} style={{ left: x(hol), width: x(n * step) }} />
+      <span class="absolute inset-y-0 w-0.5 bg-marigold" style={{ left: x(hol + f.fewest * step) }} />
+    </div>
+    <div aria-hidden="true" class="relative h-5 text-xs text-ink-muted">
+      {hol > 0 && <span class="absolute left-0">{P.line.holiday(hol)}</span>}
+      <span class="absolute right-0">{P.line.months(span)}</span>
+    </div>
+    <label class="mt-2 block">
+      <span class="sr-only">{P.line.drag}</span>
+      <input type="range" data-testid="repay-drag" min={lo} max={hi} step={1} value={n} class="w-full accent-[var(--color-ink)]"
+        onInput={(e) => setN(Number((e.currentTarget as HTMLInputElement).value))} />
+    </label>
+    <p data-testid="repay-at" aria-live="polite" class="mt-1 flex flex-wrap items-center gap-x-2 text-base text-ink tabular-nums">
+      <Mark ok={ok} small /><span>{P.line.at(n, f.per, months)}</span>{r?.lowest && <span class="text-ink-muted">{P.line.lowest(r.lowest)}</span>}
+    </p>
+    {n !== f.now && ok && <button type="button" data-testid="use-instalments" class={`${QUIET} -ml-3`} onClick={() => onUse(n)}>{P.useFewest(months)}</button>}
   </div>;
+}
+
+/**
+ * One largest loan, never two (the owner, 22-11-2026): each limit the lender reads as a bar on one scale, the lowest in
+ * ink and marked as setting the loan, the amount you apply for a line across them; then, when the audited years are
+ * read, each of them with this loan's EMI at the amount you apply for, a year named only when it falls below.
+ */
+export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => void }) {
+  const o = p.one, v = p.sizing;
+  if (!o || o.limits.length < 2 || p.blocked) return null;
+  const top = Math.max(...o.limits.map((l) => l.amount), o.asked ?? 0) * 1.08 || 1, x = (n: number) => `${(n / top) * 100}%`;
+  const fails = (v?.atAsked ?? []).filter((y) => !y.meets);
+  return <section data-testid="limits" aria-labelledby="limits-h" class="mt-8">
+    <h2 id="limits-h" class="text-base text-ink-muted">{P.limits.title}</h2>
+    <ul class="mt-3 space-y-3">
+      {o.limits.map((l) => <li key={l.by} data-testid={`limit-${l.by}`} data-sets={l.by === o.by ? '' : undefined}>
+        <div class="flex items-baseline justify-between gap-x-3 text-base">
+          <span class={l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}>{P.limits.by[l.by](v?.ltv ?? '')}</span>
+          <span class={`shrink-0 tabular-nums ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{rs(l.amount)}</span>
+        </div>
+        <div aria-hidden="true" class="relative mt-1 h-2.5 rounded-full bg-ink/6">
+          <span class={`absolute inset-y-0 left-0 rounded-full ${l.by === o.by ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: x(l.amount) }} />
+          {o.asked !== undefined && <span class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: x(o.asked) }} />}
+        </div>
+        {l.by === o.by && <span class="mt-1 inline-block rounded-full bg-marigold/30 px-2 py-0.5 text-sm text-ink">{P.limits.sets}</span>}
+      </li>)}
+    </ul>
+    {o.asked !== undefined && <p class="mt-3 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="inline-block h-3 w-0.5 bg-marigold" />{P.limits.asked(rs(o.asked))}</p>}
+    {o.asked !== undefined && o.amount > 0 && o.amount !== o.asked && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(o.amount)}>{P.useAmount(rs(o.amount))}</button>}
+    {v?.atAsked && o.asked !== undefined && <div data-testid="at-asked" class="mt-5">
+      <h3 class="text-base text-ink-muted">{P.limits.years(rs(o.asked))}</h3>
+      <ul class="mt-2 grid grid-cols-3 gap-2">
+        {v.atAsked.map((y) => <li key={y.fy} class={`rounded-card px-3 py-2 ${y.meets ? 'bg-surface' : 'bg-bad/10'}`}>
+          <span class="block text-sm text-ink-muted">{y.fy}</span>
+          <span class="flex items-center gap-1.5 text-xl font-semibold text-ink tabular-nums">{y.dscr}<Mark ok={y.meets} small /></span>
+        </li>)}
+      </ul>
+      <p class="mt-2 text-sm text-ink-muted">{fails.length ? P.limits.below(fails.map((y) => `FY ${y.fy}`), v.minimum) : P.limits.all(v.minimum)}</p>
+    </div>}
+    {v && <p class="mt-3 text-sm text-ink-muted">{N.size.source}</p>}
+  </section>;
 }

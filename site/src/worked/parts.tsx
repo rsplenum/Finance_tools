@@ -14,7 +14,7 @@ export interface FactShown { id: string; kind: FactKind; text: string; spoken: s
  * The sentence says the state in words; no tinted side rule repeats it (a coloured stripe reads as decoration, not news).
  * `state` and `pencil` stay on the element for checks.
  */
-export function Reading(p: { text: string; banker?: string; state: 'carries' | 'short' | 'cannot' | 'wait'; pencil: boolean; children?: ComponentChildren }) {
+export function Reading(p: { text: ComponentChildren; banker?: string; state: 'carries' | 'short' | 'cannot' | 'wait'; pencil: boolean; children?: ComponentChildren }) {
   return <div data-testid="reading" data-answer data-state={p.state} data-pencil={p.pencil ? '' : undefined}>
     <p data-testid="reading-text" role="status" class="font-display text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-ink text-balance sm:text-[2rem]">{p.text}</p>
     {p.banker && <p data-testid="reading-banker" class="mt-2 text-base text-ink-muted text-pretty">{p.banker}</p>}
@@ -23,7 +23,7 @@ export function Reading(p: { text: string; banker?: string; state: 'carries' | '
 }
 
 /** Ink is a solid line under the figure; pencil a dashed, muted one. Each figure is a button 44 px tall in its line. */
-const FACT = 'cursor-pointer rounded-sm px-0.5 py-[0.6rem] -my-[0.6rem] underline underline-offset-[0.3em] hover:bg-ink/6 focus-visible:bg-ink/6';
+const FACT = 'cursor-pointer rounded-sm [box-decoration-break:clone] px-0.5 py-[0.6rem] -my-[0.6rem] underline underline-offset-[0.3em] hover:bg-ink/6 focus-visible:bg-ink/6';
 const KIND: Record<FactKind, string> = {
   ink: 'font-semibold text-ink decoration-2 decoration-ink',
   example: 'text-ink-muted decoration-dashed decoration-1 decoration-ink-muted',
@@ -32,7 +32,7 @@ const KIND: Record<FactKind, string> = {
 
 /** The facts as one sentence (§4 part 5), each figure tappable and named aloud with whose it is. */
 export function FactLine(p: { facts: FactShown[]; open?: string; onTap: (id: string) => void; label: string }) {
-  return <p data-testid="facts" aria-label={p.label} class="text-lg leading-[2.75rem] text-ink text-pretty">
+  return <p data-testid="facts" aria-label={p.label} class="text-lg leading-[2.25rem] text-ink text-pretty">
     {p.facts.map((f) => <span key={f.id}>{f.before}<button type="button" data-fact={f.id} data-kind={f.kind} aria-label={f.spoken}
       aria-expanded={p.open === f.id} class={`${FACT} ${KIND[f.kind]} ${p.open === f.id ? 'bg-ink/10' : ''}`} onClick={() => p.onTap(f.id)}>{f.text}</button>{f.after}</span>)}
   </p>;

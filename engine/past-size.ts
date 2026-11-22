@@ -46,7 +46,23 @@ export interface Sizing {
   amount: number; by: SizingBy;
   /** The audited year that sets the books' amount, and the DSCR of each year at the largest loan. */
   tightest: string; dscrAt: { fy: string; dscr: number }[];
+  /** Each audited year's DSCR with this loan's instalments at the amount applied for (the owner, 22-11-2026), when given. */
+  dscrAsked?: { fy: string; dscr: number }[];
   minimum: number;
+}
+
+/** One limit on the loan: the years ahead (the projection's largest loan), the books of the audited years, or the security. */
+export type LimitBy = 'ahead' | 'books' | 'security';
+export interface Limit { by: LimitBy; amount: number }
+/** The one largest loan the page shows (the owner, 22-11-2026: "two loan amounts can cause confusion"): the lowest of the
+ * limits that apply, and which one sets it (the first given wins a tie). The amount applied for is not a limit here; the
+ * page sets it beside the answer. */
+export interface Largest { amount: number; by: LimitBy; limits: Limit[] }
+export function oneLargest(limits: Limit[]): Largest | undefined {
+  const ok = limits.filter((l) => isNum(l.amount) && l.amount >= 0);
+  if (!ok.length) return undefined;
+  const low = ok.reduce((a, l) => (l.amount < a.amount ? l : a));
+  return { amount: low.amount, by: low.by, limits: ok };
 }
 
 const UNIT = 100000;
@@ -103,5 +119,9 @@ export function pastSizing(input: SizingInput): Sizing | Needs | Blocked {
   const dscrAt = years.map((y) => ({ fy: y.fy, dscr: y.available / (y.service + amount * k) }));
   // At the largest loan every year keeps the minimum (to the rounding of a rupee).
   if (amount > 0 && dscrAt.some((d) => d.dscr < b - 1e-6)) return blocked('the DSCR at the largest loan');
-  return { perRupee: k, years, books, security, ...(input.asked !== undefined ? { asked: input.asked } : {}), amount, by, tightest: tight.fy, dscrAt, minimum: b };
+  const asked = input.asked;
+  return {
+    perRupee: k, years, books, security, ...(asked !== undefined ? { asked } : {}), amount, by, tightest: tight.fy, dscrAt,
+    ...(asked !== undefined ? { dscrAsked: years.map((y) => ({ fy: y.fy, dscr: y.available / (y.service + asked * k) })) } : {}), minimum: b,
+  };
 }

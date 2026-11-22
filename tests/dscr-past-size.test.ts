@@ -10,6 +10,9 @@
  * - 2025-26: cash 10,50,000, service 1,50,000: room 6,90,000; ÷ k = 25,84,914.
  * On the books 9,74,025. Security worth 20,00,000 at 75%: 15,00,000. Applied for 12,00,000. Largest: 9,74,025, by the
  * books; at it 2024-25 is at 1.2500002 and one rupee more would fall to 1.2499999640.
+ * At the 12,00,000 applied for, each year with its fullest year of EMIs (12,00,000 × k = 3,20,320.05): 2023-24
+ * 11,40,000 ÷ 9,20,320.05 = 1.2386995; 2024-25 19,50,000 ÷ 16,20,320.05 = 1.2034659; 2025-26 10,50,000 ÷ 4,70,320.05 = 2.2325223.
+ * One amount on the page: the years ahead carry 30,00,000 (a figure given, not worked here), so the books' 9,74,025 sets it.
  * The same loan with security worth 10,00,000 at 60%: 6,00,000, which sets it. Applied for 5,00,000: that sets it.
  *
  * Case S2 (extreme): 10% a year, a 6-month holiday with its interest added, then 84 EMIs. The balance after the holiday
@@ -19,7 +22,7 @@
  * 2025-26 32,95,368; with the loss year the books carry nothing.
  */
 import { describe, it, expect } from 'vitest';
-import { pastSizing, type Sizing, type SizingTerms } from '../engine/past-size';
+import { oneLargest, pastSizing, type Sizing, type SizingTerms } from '../engine/past-size';
 import type { Definition, PastYear } from '../engine/dscr';
 
 const COMMON: Definition = { interest: 'term-loans', leases: 'no', years: 'repayment', average: 'totals' };
@@ -81,5 +84,26 @@ describe('Extremes (case S2): a holiday whose interest is added, and a loss year
     const half = pastSizing({ past: [{ fy: '2025-26', pbt: 800000 }], def: COMMON, terms: S1, value: 1, ltvPct: 50, before: '2026-27' });
     expect('needs' in half).toBe(true);
     expect('needs' in pastSizing({ past: H, def: COMMON, terms: S1, value: 100, ltvPct: 120 })).toBe(true);
+  });
+});
+
+describe('One largest loan, and the audited years at the amount applied for (case S1)', () => {
+  it('gives each audited year its DSCR with this loan at the amount applied for', () => {
+    const d = size().dscrAsked!.map((x) => x.dscr);
+    expect(d[0]).toBeCloseTo(1.2386995199, 6);
+    expect(d[1]).toBeCloseTo(1.2034659474, 6);
+    expect(d[2]).toBeCloseTo(2.2325223163, 6);
+    expect(size({ asked: undefined }).dscrAsked).toBeUndefined();
+  });
+
+  it('shows one amount: the lowest limit, and which one sets it', () => {
+    const s = size();
+    expect(oneLargest([{ by: 'ahead', amount: 3000000 }, { by: 'books', amount: s.books }, { by: 'security', amount: s.security }]))
+      .toMatchObject({ amount: 974025, by: 'books' });
+    expect(oneLargest([{ by: 'ahead', amount: 800000 }, { by: 'books', amount: s.books }])).toMatchObject({ amount: 800000, by: 'ahead' });
+    // A tie goes to the first given; a loss year's nothing is a limit too.
+    expect(oneLargest([{ by: 'ahead', amount: 5 }, { by: 'security', amount: 5 }])?.by).toBe('ahead');
+    expect(oneLargest([{ by: 'ahead', amount: 3000000 }, { by: 'books', amount: 0 }])).toMatchObject({ amount: 0, by: 'books' });
+    expect(oneLargest([])).toBeUndefined();
   });
 });

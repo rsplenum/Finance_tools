@@ -18,7 +18,7 @@ import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, typ
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, series, type RunningLoan } from '../../../engine/project';
-import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, pastSizing, type SizingBy } from '../../../engine/past-size';
+import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
@@ -696,6 +696,9 @@ export interface Preview {
   past?: PastView;
   /** The largest loan on the last audited years (PAPER1d, point 8), while it is asked for: never in the verdict. */
   sizing?: SizingView;
+  /** The one largest loan the page shows (the owner, 22-11-2026): the lowest of the years ahead and, while sizing on the
+   * audited years is asked for, the books and the security; each limit for the picture, the amount asked beside it. */
+  one?: { amount: number; by: LimitBy; limits: { by: LimitBy; amount: number }[]; asked?: number };
 }
 
 /** The largest loan on the last audited years, in words: each year's cash, debt service and the loan it carries, the three
@@ -703,7 +706,9 @@ export interface Preview {
 export interface SizingView {
   needs: string[]; blocked?: string; minimum: string;
   years?: { fy: string; cash: string; service: string; most: string; dscr: string }[];
-  books?: string; security?: string; asked?: string; amount?: string; by?: SizingBy; tightest?: string; ltv?: string;
+  books?: string; security?: string; asked?: string; amount?: string; by?: SizingBy; ltv?: string;
+  /** Each audited year's DSCR with this loan's EMI at the amount applied for, and whether it reaches the minimum. */
+  atAsked?: { fy: string; dscr: string; meets: boolean }[];
   n?: { books: number; security: number; asked?: number; amount: number; perRupee: number };
   line?: string;
 }
@@ -798,17 +803,17 @@ export function groupNeeds(needs: string[], years: string[], labels: string[] = 
 }
 
 const limitedBy = (l: Limit) =>
-  l.kind === 'minimum' ? `the lowest year, ${l.fy}` : l.kind === 'average' ? 'the average' : `cash available in ${l.fy}`;
+  l.kind === 'minimum' ? 'the lowest year' : l.kind === 'average' ? 'the average' : `cash available in ${l.fy}`;
 
-/** Whether the statement meets the target and, if not, what falls short: the lowest year, the average, or both. */
+/** Whether the statement meets the benchmark and, if not, what falls short: the lowest year, the average, or both. */
 function verdictOf(st: Statement, t: Target): Preview['verdict'] {
   if (!st.minimum || st.average === undefined) return undefined; // no year counts; the engine's note says why
   const dry = shortfall(st, {});
-  if (dry) return { meets: false, missed: 1, text: `${verdictWords('target', 1, 1)}: ${limitText(dry)}.` };
+  if (dry) return { meets: false, missed: 1, text: `${verdictWords('benchmark', 1, 1)}: ${limitText(dry)}.` };
   const parts: { ok: boolean; text: string; row: TargetRow }[] = [];
   if (t.minimum !== undefined) {
     const ok = !shortfall(st, { minimum: t.minimum }), text = ratioText(st.minimum.dscr, t.minimum);
-    parts.push({ ok, text: `the lowest year, ${st.minimum.fy}, is ${text} against ${targetText(t.minimum)}`,
+    parts.push({ ok, text: `${ok ? 'the lowest year' : `the lowest year, ${st.minimum.fy},`} is ${text} against ${targetText(t.minimum)}`,
       row: { id: 'minimum', fy: st.minimum.fy, value: st.minimum.dscr, text, target: t.minimum, targetText: targetText(t.minimum), ok } });
   }
   if (t.average !== undefined) {
@@ -817,7 +822,7 @@ function verdictOf(st: Statement, t: Target): Preview['verdict'] {
       row: { id: 'average', value: st.average, text, target: t.average, targetText: targetText(t.average), ok } });
   }
   const short = parts.filter((p) => !p.ok), rows = parts.map((p) => p.row);
-  const head = verdictWords('target', parts.length, short.length);
+  const head = verdictWords('benchmark', parts.length, short.length);
   return short.length
     ? { meets: false, missed: short.length, head, rows, text: `${head}: ${short.map((p) => p.text).join('; ')}.` }
     : { meets: true, missed: 0, head, rows, text: `${head}: ${parts.map((p) => p.text).join('; ')}.` };
@@ -911,9 +916,10 @@ function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) 
   Object.assign(v, {
     years: r.years.map((y, i) => ({ fy: y.fy, cash: rs(y.available), service: rs(y.service), most: rs(y.most), dscr: r.dscrAt[i].dscr.toFixed(2) })),
     books: rs(r.books), security: rs(r.security), ...(r.asked !== undefined ? { asked: rs(r.asked) } : {}), amount: rs(r.amount), by: r.by,
-    tightest: r.tightest, ltv: `${ltv}%`, n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
+    ltv: `${ltv}%`,
+    ...(r.dscrAsked ? { atAsked: r.dscrAsked.map((d) => ({ fy: d.fy, dscr: d.dscr.toFixed(2), meets: d.dscr >= r.minimum - 1e-9 })) } : {}), n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
     line: `Largest loan on the last audited years: ${rs(r.amount)}, the lowest of ${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
-      + `${v.minimum} or more with this loan's instalments in it (${r.tightest} the tightest), ${rs(r.security)} on the security at ${ltv}% of its value`
+      + `${v.minimum} or more with this loan's instalments in it, ${rs(r.security)} on the security at ${ltv}% of its value`
       + `${r.asked !== undefined ? `, and ${rs(r.asked)} applied for` : ''}.`,
   });
 }
@@ -1078,11 +1084,18 @@ export function preview(s: State): Preview {
   const most = maxLoanAmount(proj, terms, def, target, y.start);
   if ('amount' in most) p.largest = {
     // What the business can carry, beside the loan asked (CAP1): the same sentence as the report's, no new box.
-    text: `The largest loan your business can repay is ${rs(most.amount)}.${amount !== undefined ? ` You asked ${rs(amount)}.` : ''} What limits it: ${limitedBy(most.limitedBy)}.`,
+    text: `The largest loan your business can repay is ${rs(most.amount)}.${amount !== undefined ? ` You asked ${rs(amount)}.` : ''} What sets it: ${limitedBy(most.limitedBy)}.`,
     ...(most.amount !== amount ? { amount: most.amount } : {}), most: most.amount, asked: amount, limit: limitedBy(most.limitedBy),
   };
   else if ('none' in most) p.largest = { text: most.none };
   else if ('blocked' in most) p.blocked = most.blocked;
+  {
+    // One amount, never two (the owner, 22-11-2026): the years ahead's largest loan and, when asked, the audited years'.
+    const n = p.sizing?.n, ahead = p.largest?.most ?? ('none' in most ? 0 : undefined);
+    const one = oneLargest([...(ahead !== undefined ? [{ by: 'ahead' as const, amount: ahead }] : []),
+      ...(n ? [{ by: 'books' as const, amount: n.books }, { by: 'security' as const, amount: n.security }] : [])]);
+    if (one && (n || ahead !== undefined)) p.one = { ...one, ...(amount !== undefined ? { asked: amount } : {}) };
+  }
 
   if (amount !== undefined) {
     // On the front door the later years follow the growth, so the repayment may run past the years shown, within the
@@ -1091,7 +1104,7 @@ export function preview(s: State): Preview {
     const few = shortestRepayment(long ?? proj, { ...loan, instalments: undefined }, def, target, y.start);
     if (past && ('none' in few || ('instalments' in few
       && (loan.moratoriumMonths ?? 0) + few.instalments * PERIOD_MONTHS[loan.frequency ?? 'monthly'] > LEVELS.term.longestMonths))) {
-      p.fewest = { text: `No repayment within ${LEVELS.term.longestMonths} months meets the target.` };
+      p.fewest = { text: `No repayment within ${LEVELS.term.longestMonths} months meets the benchmark.` };
     } else if ('instalments' in few) p.fewest = {
       // Said as the whole tenure the loan's field asks (DSCR row C, point 6), the holiday inside it.
       text: `The shortest repayment that works for ${rs(amount)}: a tenure of ${termMonths({ moratoriumMonths: loan.moratoriumMonths ?? 0, instalments: few.instalments, frequency: loan.frequency ?? 'monthly' })} months`
@@ -1290,13 +1303,13 @@ export function dscrMarks(s: State): { what: string; mark: Marked; check: string
   // The method is not among them: the owner confirmed the three methods' formulas (D-DATA-32), so the page states them plainly.
   const t = targetOf(s), a = EXAMPLE_TARGETS.average, n = EXAMPLE_TARGETS.minimum;
   const ex = [t.average !== undefined && a && t.average === a.value && a, t.minimum !== undefined && n && t.minimum === n.value && n].filter(Boolean) as Marked[];
-  if (ex.length) out.push({ what: 'the target', mark: leastSure(ex), check: 'ask your lender for its own target' });
+  if (ex.length) out.push({ what: 'the benchmark', mark: leastSure(ex), check: 'ask your lender for its own benchmark' });
   const b = s.source === 'plan' && s.modes.taxPct === 'borrower' ? borrowerOf(s.borrower) : undefined;
   if (b) out.push({ what: 'the tax', mark: b, check: 'ask your CA to confirm the tax' });
   return out;
 }
 
-/** How sure, in plain words (UXR3, UXR1's P4; the marks of D-DATA-26): "The method: two or more sources agree. The target:
+/** How sure, in plain words (UXR3, UXR1's P4; the marks of D-DATA-26): "The method: two or more sources agree. The benchmark:
  * an example, not your lender's rule." */
 const PLAIN_SURE = { verified: 'checked at its source', 'cross-checked': 'two or more sources agree', illustrative: 'an example, not your lender’s rule', review: 'not yet confirmed at its source' } as const;
 export const sureLine = (ms: { what: string; mark: Marked }[]) =>

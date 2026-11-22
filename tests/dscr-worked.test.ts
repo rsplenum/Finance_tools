@@ -61,7 +61,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     expect(Math.abs(p.largest!.amount! - most)).toBeLessThan(50);
     expect(readingOf(c, p)).toEqual({
       state: 'carries', text: 'The example firm can carry up to about ₹14.39 lakh, more than the ₹12 lakh asked.',
-      banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in 2027-28, the tightest year. Lenders often ask for 1.50 and 1.25.',
+      banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });
   it('the picture: cash against repayments, the tightest year marked', () => {
@@ -73,7 +73,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
   it('the facts as one sentence, every one the example’s; the mark; one next step', () => {
     const f = factsOf(c);
     expect(f.map((x) => `${x.before ?? ''}[${x.text}]${x.after ?? ''}`).join('')).toBe(
-      '[A firm] making [₹6 lakh] a year before interest, depreciation and tax, growing [5%] a year; [no working-capital interest] and [no depreciation]; [no other loans]. It borrows [₹12 lakh] at [12%] over [5 years], [by EMI, the first instalment Nov 2026].');
+      '[A firm] making [₹6 lakh] a year before interest, depreciation and tax, growing [5%] a year; [no working-capital interest] and [no depreciation]; [no other loans]. It borrows [₹12 lakh] at [12%] over [5 years], [by EMI from Nov 2026].');
     expect(WALK.length).toBeLessThanOrEqual(12); // the front door's ceiling (rule 17; Rahul raised it to twelve, 22-11-2026, points 7 and 8)
     // Every fact is asked, none assumed: working-capital interest, the loans running and the holiday too (points 10, 11, 14).
     // The example has no audited year and is not sized, so its sentence leaves both out (they show once given).

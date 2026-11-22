@@ -14,11 +14,11 @@ import { Bars } from '../worked/Bars';
 import { useWorkedKept, over } from '../worked/kept';
 import { LevelBand, Levels } from '../worked/Levels';
 import { Fold, FactLine, MAIN, openFold, QUIET, Reading } from '../worked/parts';
+import type { ComponentChildren } from 'preact';
 import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
-import type { SizingBy } from '../../../engine/past-size';
 import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
   applyOption, barsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
@@ -28,7 +28,7 @@ import {
 import { amountOf } from './model';
 import { AskHelp } from './AskHelp';
 import { LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
-import { Room } from './Pictures';
+import { Limits, Room } from './Pictures';
 import { N } from './words';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
@@ -106,6 +106,7 @@ export function DscrWorked() {
     isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(exampleState(thisMonth())),
   }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setView(viewOf(x)); });
   const p = useMemo(() => previewOf(c.s), [c.s]);
+  const [open, setOpen] = useState<FactId>();
   const r = readingOf(c, p);
   const options = useMemo(() => (r.state === 'short' || r.state === 'cannot' ? optionsFor(c.s, p) : []), [c.s, p, r.state]);
 
@@ -241,9 +242,11 @@ export function DscrWorked() {
     key: m.fy, label: m.fy, n: m.n, text: m.dscr, below: m.counted && !m.meets, note: !m.counted ? N.years.part : undefined,
     spoken: `${m.fy}: DSCR ${m.dscr}${m.counted && !m.meets ? `, ${N.years.below} ${target.minimum}` : ''}`,
   }));
+  // A year is named only when it falls below the benchmark (the owner, 22-11-2026: "only the year which fails to cover").
+  const lowFails = p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
   const bars = barsOf(p).map((b) => ({
-    key: b.fy, label: b.fy, a: b.cash, b: b.service, aText: b.cashText, bText: b.serviceText, tight: b.tight, note: b.part ? 'part year' : undefined,
-    spoken: `${b.fy}${b.tight ? `, ${N.chart.tight}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh`,
+    key: b.fy, label: b.fy, a: b.cash, b: b.service, aText: b.cashText, bText: b.serviceText, tight: b.tight && lowFails, note: b.part ? 'part year' : undefined,
+    spoken: `${b.fy}${b.tight && lowFails ? `, ${N.chart.tight}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh`,
   }));
   // The year by year only once every fact is in (Rahul, 21-11-2026, point 1: "it is of course not correct until all
   // information is obtained from the user"): in Simple, never for a mix of the borrower's answers and the example's
@@ -252,20 +255,27 @@ export function DscrWorked() {
   const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil || !c.mine.length);
   const proLast = proAt.i >= proAt.n - 1;
   const yearsShown = whole && levels.length > 0 && Number.isFinite(levelN), barsShown = whole && bars.length > 0;
-  const tap = (id: string) => ask(ORDER.indexOf(id as FactId), 'report', true);
+  // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
+  const tap = (id: string) => setOpen((o) => (o === id ? undefined : id as FactId));
+  const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
+  const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
+  const askedText = money(amountOf(c.s.loan.amount) ?? 0);
+  const said = <Said text={r.text} tokens={[[askedText, 'amount'], [/^(Your business|The example \w+)/.exec(r.text)?.[1] ?? '\u0000', 'borrower']]} open={open} onTap={tap} />;
   const next = pencil ? { kind: 'ask', label: N.report.yours, go: () => ask(Math.max(0, ORDER.findIndex((id) => !c.mine.includes(id))), 'report') }
     : { kind: 'paper', label: N.report.paper, go: () => openFold('paper') };
 
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
   const answerShown = waiting ? <Needs c={c} p={p} go={toPro} /> : <>
-    <Reading text={r.text} state={r.state} pencil={pencil} />
+    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toPro} /> : <Reading text={said} state={r.state} pencil={pencil} />}
+    {editor && (open === 'amount' || open === 'borrower') && editor}
     <Tiles p={p} c={c} />
-    <Sized p={p} />
+    <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
     {proLast && yearsShown && <div class="mt-6"><Levels title={N.years.title} level={levelN} lineName={N.years.line(target.minimum)} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={levels} /></div>}
     {proLast && barsShown && <div class="mt-6"><Bars title={N.chart.title} aName={N.chart.cash} bName={N.chart.service} unit={N.chart.unit} tightName={N.chart.tight} rows={bars} /></div>}
   </>;
   // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
   const room = <Room p={p} longer={options.some((o) => o.id === 'longer')}
+    at={(n) => { const q = previewOf({ ...c.s, loan: withInstalments(c.s.loan, String(n)) }); return q.blocked ? undefined : { lowest: q.lowest, meets: q.verdict?.meets === true }; }}
     onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))}
     onFewest={(n) => change((x) => ({ ...x, loan: withInstalments(x.loan, String(n)) }))} />;
   // What to do next: the ways that work when it falls short, then the one next step.
@@ -275,12 +285,13 @@ export function DscrWorked() {
     {(r.state === 'short' || r.state === 'cannot') && room}
     {used && <p role="status" data-testid="used" class="mb-4 flex flex-wrap items-center gap-x-2 text-base text-ink">{N.options.used(used.title)}
       <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{N.options.undo}</button></p>}
-    {facts && <FactLine facts={factsOf(c)} onTap={tap} label="Your answers, each one tappable" />}
+    {facts && <FactLine facts={factsOf(c)} open={open} onTap={tap} label="Your answers, each one tappable" />}
+    {facts && editor && open !== 'amount' && open !== 'borrower' && editor}
     <div class="mt-5"><button type="button" data-testid="next" data-next={next.kind} class={MAIN} onClick={next.go}>{next.label}</button></div>
     {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
   </>;
 
-  return <div data-testid="report" data-mode={mode} class="pb-24">
+  return <div data-testid="report" data-mode={mode} class="pb-6">
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
       <ModeSwitch mode={mode} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />
@@ -311,7 +322,7 @@ export function DscrWorked() {
             end={<a href="#pro-result" data-testid="pro-see" class={`${MAIN} lg:hidden`}>{N.pro.see}</a>} />
           {p.assumed.length > 0 && <details data-testid="why-all" class="mt-8">
             <summary class="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-link underline underline-offset-4">{N.pro.whyAll} ({p.assumed.length})</summary>
-            <Assumed p={p} onChange={toPro} />
+            <Assumed p={p} onChange={toPro} edit={{ s: c.s, update }} />
           </details>}
         </section>
         <div id="pro-result" class="mt-12 scroll-mt-14 lg:sticky lg:top-4 lg:mt-0 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
@@ -325,9 +336,10 @@ export function DscrWorked() {
         <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
           <div>
             {waiting ? <Needs c={c} p={p} go={toPro} /> : <>
-              <Reading text={r.text} state={r.state} pencil={pencil} />
+              <Reading text={said} state={r.state} pencil={pencil} />
+              {editor && (open === 'amount' || open === 'borrower') && editor}
               <Figures p={p} c={c} />
-              <Sized p={p} />
+              <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
             </>}
           </div>
           <section id="front-door" aria-label="Your answers" class="mt-10 flex flex-col lg:mt-1">{nextStep(true)}</section>
@@ -345,12 +357,11 @@ export function DscrWorked() {
       </div>}
 
     <div key="folds" class="mt-12">
-      <Fold id="working" title={N.folds.working}><Working p={p} toPro={toPro} /></Fold>
+      <Fold id="working" title={N.folds.working}><Working s={c.s} p={p} toPro={toPro} /></Fold>
       <Fold id="paper" title={N.folds.paper} class="border-b">
         <DownloadSection s={c.s} p={p} update={update} example={exampleNeeds(c)} bare />
       </Fold>
     </div>
-    <p key="kept" data-testid="kept-line" class="mt-6 text-sm text-ink-muted">{KEPT}</p>
   </div>;
 }
 
@@ -377,6 +388,7 @@ function readBack(c: Case, id: FactId, t: string): string | undefined {
 function Tiles({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
+  const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
   const tile = 'rounded-card bg-surface px-3.5 py-3';
   return <dl data-testid="tiles" class="mt-5 grid grid-cols-2 gap-2">
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.average}</dt>
@@ -384,8 +396,8 @@ function Tiles({ p, c }: { p: Preview; c: Case }) {
         {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.lowest}</dt>
       <dd><span data-testid="dscr-lowest" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.lowest ?? '—'}</span>
-        <span class="text-sm text-ink-muted">{p.lowestYear && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear)}</span>}
-          {t.minimum.trim() && <>{p.lowestYear ? ' · ' : ''}{N.tiles.against(t.minimum)}</>}</span></dd></div>
+        <span class="text-sm text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
+          {t.minimum.trim() && <>{fails ? ' · ' : ''}{N.tiles.against(t.minimum)}</>}</span></dd></div>
     {c.s.source === 'plan' && <>
       <div class={tile}><dt class="text-sm text-ink-muted">{emi ? N.tiles.emi : 'Each instalment'}</dt>
         <dd data-testid="dscr-instalment" class={`font-semibold text-ink tabular-nums ${emi || !p.loanLine ? 'text-xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
@@ -398,32 +410,11 @@ function Tiles({ p, c }: { p: Preview; c: Case }) {
 /** Simple mode's answer (DSCR-D): the two figures a lender reads first, large, each against the level banks look for, and
  * a marigold tick drawn under one the engine says clears its level (`verdict.rows`, `ok`); the instalment and the interest
  * in a line under them. Each a "—" until every figure is understood (UX8, D-UX-106); each drops into place whole and at full strength (D-UX-295). */
-/** The largest loan on the last three audited years (point 8): the three amounts, the lowest marked. Figures: the engine's. */
-function Sized({ p }: { p: Preview }) {
-  const v = p.sizing, S = N.size;
-  if (p.blocked || !v || v.needs.length) return null;
-  if (v.blocked) return <p data-testid="sizing" class="mt-8 text-base font-medium text-bad">{v.blocked}</p>;
-  if (!v.n || !v.years) return null;
-  const rows: [SizingBy, string, string | undefined][] = [['books', S.books, v.books], ['security', S.security$, v.security], ['asked', S.asked, v.asked]];
-  return <section data-testid="sizing" aria-labelledby="sizing-h" class="mt-10 border-t border-line pt-6">
-    <h2 id="sizing-h" class="text-base text-ink-muted">{S.title}</h2>
-    <p data-testid="sizing-amount" class="figure mt-1 text-hero text-ink">{v.amount}</p>
-    <dl class="mt-4 grid gap-2">
-      {rows.filter((r) => r[2] !== undefined).map(([by, t, x]) => <div key={by} data-testid={`sizing-${by}`} class={`flex items-baseline justify-between gap-x-4 border-b border-line pb-2 ${v.by === by ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
-        <dt>{t}{v.by === by && <span class="ml-2 rounded-full bg-marigold/30 px-2 py-0.5 text-sm whitespace-nowrap text-ink">{S.lowest}</span>}</dt>
-        <dd class="shrink-0 tabular-nums">{x}</dd>
-      </div>)}
-    </dl>
-    <p class="mt-3 text-base text-ink">{v.n.books > 0 ? <>{S.keeps(v.minimum, v.years.map((y) => `FY ${y.fy}`).join(', '))} {S.tight(`FY ${v.tightest}`)}</> : S.none(`FY ${v.tightest}`, v.minimum)}
-      {' '}{S.onLtv(v.ltv ?? '')}</p>
-    <p class="mt-2 text-sm text-ink-muted">{S.source}</p>
-  </section>;
-}
-
 function Figures({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
   const ok = (id: TargetRow['id']) => p.verdict?.rows?.some((r) => r.id === id && r.ok) === true;
+  const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
   const big = (id: string, text: string | undefined, met: boolean) => <span class="relative mt-1 inline-block pb-3">
     <span data-testid={id} class="figure block text-hero text-ink">{text ?? '—'}</span>
     {met && text && <span data-tick aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1.5 origin-left rounded-full bg-marigold" />}
@@ -435,13 +426,13 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
         {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
     <div data-settle data-whole style={{ '--i': 1 }}><dt class="text-base text-ink-muted">{N.tiles.lowest}</dt>
       <dd>{big('dscr-lowest', p.lowest, ok('minimum'))}
-        <span class="mt-1 block text-base text-ink-muted">{p.lowestYear && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear)}</span>}
-          {t.minimum.trim() && <>{p.lowestYear ? ' · ' : ''}<span class="whitespace-nowrap">{N.tiles.against(t.minimum)}</span></>}</span></dd></div>
+        <span class="mt-1 block text-base text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
+          {t.minimum.trim() && <>{fails ? ' · ' : ''}<span class="whitespace-nowrap">{N.tiles.against(t.minimum)}</span></>}</span></dd></div>
     {c.s.source === 'plan' && <>
       <div class={small}><dt class="text-sm text-ink-muted">{emi ? N.tiles.emi : 'Each instalment'}</dt>
-        <dd data-testid="dscr-instalment" class={`figure mt-1 text-ink ${emi || !p.loanLine ? 'text-2xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
+        <dd data-testid="dscr-instalment" class={`figure mt-1 break-words text-ink ${emi || !p.loanLine ? 'text-xl sm:text-2xl' : 'text-base'}`}>{emi ? emi[1] : p.loanLine?.instalment ?? '—'}</dd></div>
       <div class={small}><dt class="text-sm text-ink-muted">{N.tiles.interest}</dt>
-        <dd data-testid="dscr-total-interest" class="figure mt-1 text-2xl text-ink">{p.loanLine?.totalInterest ?? '—'}</dd></div>
+        <dd data-testid="dscr-total-interest" class="figure mt-1 text-xl break-words text-ink sm:text-2xl">{p.loanLine?.totalInterest ?? '—'}</dd></div>
     </>}
   </dl>;
 }
@@ -495,10 +486,10 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
   </div>;
 }
 
-function Working({ p, toPro }: { p: Preview; toPro: (where?: string) => void }) {
+function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string) => void }) {
   return <div>
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
-    {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{p.needs.map((n) => <li key={n} class={`${EMPTY} text-sm`}>{n}</li>)}</ul>}
+    {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
     {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
@@ -592,4 +583,69 @@ function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) 
     <div class="mt-5"><Assumed p={p} onChange={onChange} edit={edit} /></div>
     <button type="button" data-testid="to-pro" onClick={() => onChange()} class={QUIET}>{N.filled.change}</button>
   </section>;
+}
+
+/** The answer's sentence with its figures as buttons (point 10): each opens its question in place. */
+function Said({ text, tokens, open, onTap }: { text: string; tokens: [string, FactId][]; open?: FactId; onTap: (id: FactId) => void }) {
+  let parts: ComponentChildren[] = [text];
+  for (const [w, id] of tokens) {
+    if (!w || w === '\u0000') continue;
+    parts = parts.flatMap((x) => {
+      if (typeof x !== 'string' || !x.includes(w)) return [x];
+      const at = x.indexOf(w);
+      return [x.slice(0, at), <button key={id} type="button" data-said={id} aria-expanded={open === id}
+        class={`-my-1 cursor-pointer rounded-md px-1 py-1 underline decoration-2 underline-offset-[0.18em] hover:bg-ink/6 ${open === id ? 'bg-ink/10' : ''}`}
+        onClick={() => onTap(id)}>{w}</button>, x.slice(at + w.length)];
+    });
+  }
+  return <>{parts}</>;
+}
+
+/** One question, opened in place under the sentence that shows its answer (point 10, and D-UX-347: no jump to another screen). */
+function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now: string; onWrite: (f: (x: Case) => Case) => void; onClose: () => void }) {
+  const q = questionOf(c, id), [t, setT] = useState(q.value || (q.choices ? '' : factText(c.s, id)));
+  const [bad, setBad] = useState<string>();
+  const box = useRef<HTMLInputElement>(null), top = useRef<HTMLDivElement>(null);
+  useEffect(() => { (box.current ?? top.current?.querySelector<HTMLElement>('button,input'))?.focus({ preventScroll: true }); top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
+  const mark = (x: Case) => withMine(x.mine, [id]);
+  const save = (v: string) => {
+    const problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
+    if (problem) { setBad(problem); return; }
+    onWrite((x) => {
+      const kept = id !== 'profit' ? x.parts : x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(v) ? x.parts : undefined;
+      return { s: writeFact(x.s, id, v), mine: mark(x), ...(kept ? { parts: kept } : {}) };
+    });
+  };
+  const done = 'Done';
+  const body = id === 'emis' ? <LoansAsk cards={cardsOf(c.s)} now={now} label={done} onDone={(cards) => onWrite((x) => ({ ...x, s: writeLoans(x.s, cards), mine: mark(x) }))} />
+    : id === 'years' ? <YearsAsk s={c.s} now={now} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeYears(x.s, a), mine: mark(x) }))} />
+      : id === 'repayment' ? <RepayAsk s={c.s} now={now} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeRepayment(x.s, a), mine: mark(x) }))} />
+        : id === 'sizing' ? <SizeAsk s={c.s} mine={c.mine.includes(id)} label={done} onDone={(a) => onWrite((x) => ({ ...x, s: writeSizing(x.s, a), mine: mark(x) }))} />
+          : undefined;
+  const reads = !q.choices && !body ? readBack(c, id, t) : undefined;
+  return <div ref={top} data-testid="in-place" data-fact={id} class="mt-3 mb-4 scroll-mt-24 rounded-card border border-line bg-surface p-4">
+    <div class="flex items-start justify-between gap-3">
+      <p class="text-base font-semibold text-ink">{q.question}</p>
+      <button type="button" data-testid="in-place-close" aria-label="Close" class="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-ink/6" onClick={onClose}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+    </div>
+    {body ? <div class="mt-2">{body}</div>
+      : q.choices ? <div role="group" aria-label={q.question} class="mt-3 flex flex-wrap gap-2">
+        {q.choices.map((ch) => <button key={ch.value} type="button" aria-pressed={q.value === ch.value}
+          class={`min-h-11 rounded-full border px-4 text-base ${q.value === ch.value ? 'border-ink bg-ink text-canvas' : 'border-line text-ink hover:bg-ink/6'}`}
+          onClick={() => save(ch.value)}>{ch.label}</button>)}
+      </div>
+        : <form class="mt-3" onSubmit={(e) => { e.preventDefault(); save(t); }}>
+          <div class="flex items-center gap-2">
+            {q.unit === '₹' && <span class="text-lg text-ink-muted">₹</span>}
+            <input ref={box} inputMode="decimal" aria-label={q.question} aria-invalid={!!bad} value={t}
+              class="min-h-11 w-full max-w-[14rem] rounded-md border border-edge bg-canvas px-3 text-lg text-ink tabular-nums"
+              onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} />
+            {q.unit && q.unit !== '₹' && <span class="text-base text-ink-muted">{q.unit}</span>}
+            <button type="submit" class="ml-auto inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas">{done}</button>
+          </div>
+          {(bad || reads) && <p role={bad ? 'alert' : undefined} class={`mt-2 text-base ${bad ? 'text-bad' : 'text-ink-muted'}`}>{bad ?? reads}</p>}
+          {q.hint && <p class="mt-2 text-sm text-ink-muted">{q.hint}</p>}
+        </form>}
+  </div>;
 }

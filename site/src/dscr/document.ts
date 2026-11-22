@@ -428,7 +428,7 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
   const bars = barsOf(p), plan = s.source === 'plan';
   const chart: Chart | undefined = bars.length ? {
     title: plan ? 'Cash available against repayments due' : 'Cash available against debt service', unit: '₹ lakh',
-    names: ['Cash available', plan ? 'Repayments due' : 'Debt service'], tightName: 'tightest', scale: 100000, decimals: 2,
+    names: ['Cash available', plan ? 'Repayments due' : 'Debt service'], tightName: 'lowest', scale: 100000, decimals: 2,
     rows: bars.map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
       ...(b.tight ? { tight: true } : {}), ...(b.part ? { note: b.part } : !b.counted ? { note: 'not counted' } : {}) })),
   } : undefined;

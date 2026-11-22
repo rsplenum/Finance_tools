@@ -448,3 +448,16 @@ From "Budgets and actuals":
 ## Moved on 21-11-2026 by DSCR row B
 
 State at 21-11-2026: **DSCR row A on its draft PR (branch `claude/quirky-mendel-hq8ovr`, D-POL-18): loans already running can be given by their terms under More options (amount or balance today, rate, month drawn, whole tenure, holiday, the holiday's interest paid or added), so their interest is charged in the profit, added back and set apart from their principal; more than one new term loan, each with its own schedule (the solvers move the first); every statement line names new and running loans apart; the engine's split checked by a second computation (`runningCheck`). The front door stays at 8 questions. Rahul's points 4 to 9 are rows DSCR-B to DSCR-D below.**
+
+
+## Moved on 22-11-2026
+State line before PAPER1e:
+
+**DSCR-D on its draft PR (branch `ccr-ba2b6ab9-casbge`, from `main`; D-DOC-30): the DSCR paper's chapters are the credit questions (1. Can the business repay the loan? 2. If things go worse; then where the figures come from and how the loan is repaid), and page 1 is one picture, "Can it repay?": each year's DSCR and the average against the levels looked for, the lowest year in amber, no verdict; the cash chart left page 1. The page in Simple mode is two bands: the reading and the two figures large (a marigold tick under one that clears its level), beside the next step; then a band of the ink desk, year by year, whose bars grow in turn. Professional mode keeps its layout. PAPER1c rounds 1 and 2 are on the same PR: Rahul's eight notes (D-UX-376), then fourteen (D-UX-377, D-UX-378): ten questions in Simple mode, every term loan on its own card, the finance cost split, and the page drawn rather than told (what is left to fill as a count, the year by year only once complete, years as tiles, a wheel and columns, the past years one year's accounts at a time). Rahul's third phone review (22-11-2026, 14 points, `docs/rows/PAPER1d.md`) found the same kinds of fault in new places; the reason and the sweep that answers it are in `docs/lessons/rahul.md`, "The standing review". PAPER1d (22-11-2026, D-POL-22, same PR): twelve questions: the FY of the latest audited figures as tiles; the holiday and its interest inside the years question; a running loan asked at amount, rate, month taken, tenure and holiday, its EMI, instalments left and balance worked out; and, when asked, the loan sized on the last three audited years with its EMI in them (`engine/past-size.ts`), the lowest of the books, the security and the amount asked. Next: PAPER1e (the page), PAPER1f (the papers), then LIB1.** Earlier states: `docs/HANDOFF-ARCHIVE.md`.
+
+Actuals moved from the handoff:
+
+| Date | Row | Budget | Actual |
+|---|---|---|---|
+| 21-11-2026 | DSCR row C (working-capital interest grows with sales, the whole tenure asked, working capital from the balance sheet; D-POL-20) | M, high | about 125 steps, 2 compactions, no agent. A changed assumption moves old hand-worked cases: pin each old case to the choice it was worked with (Same every year) and work the new default on one case twice |
+| 21-11-2026 | DSCR row B (past years from the books before the projected ones; D-POL-19) | M, high | about 100 steps, 1 compaction, no agent. The site check reads `site/dist` and takes over 10 minutes: build first, then run it in the background, never in the foreground |

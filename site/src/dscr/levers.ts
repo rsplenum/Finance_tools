@@ -58,7 +58,7 @@ export function dscrLevelsOf(s: State, lender?: LenderView): DscrLevelsView | un
   }));
   return { checks, misses, foot: FOOT };
 }
-const FOOT = 'The line is the target (change it under More options; each lender sets its own). The lenders’ tests against 1.00 are our own and never decide the verdict.';
+const FOOT = 'The line is the benchmark (change it under More options; each lender sets its own). The lenders’ tests against 1.00 are our own and never decide the verdict.';
 
 /** Each lever alone, the rest as typed: the borrower's (the loan, the profit), then the lender's (the repayment). */
 export function dscrViableOf(s: State): ViableView | undefined {
@@ -67,15 +67,15 @@ export function dscrViableOf(s: State): ViableView | undefined {
   const miss = missed(c), a = c.loan.amount, n = c.loan.instalments, p = c.proj[0]?.pbdit ?? 0;
   const said = (x: { needed?: number; none?: string }, line: Omit<ViableLine, 'fixes' | 'still' | 'text'>, text: (k: number) => string): ViableLine =>
     x.needed !== undefined && x.needed > 0 ? { ...line, text: text(x.needed), fixes: miss, still: [] }
-      : { id: line.id, by: line.by, head: line.head, text: x.needed === 0 ? 'Meets the target as typed.' : x.none ?? 'No answer.', fixes: [], still: x.needed === 0 ? [] : miss };
+      : { id: line.id, by: line.by, head: line.head, text: x.needed === 0 ? 'Meets the benchmark as typed.' : x.none ?? 'No answer.', fixes: [], still: x.needed === 0 ? [] : miss };
   const lines = [
-    said(v.cut, { id: 'cut', by: 'borrower', head: 'A smaller loan' }, (k) => `A loan of ${rs(a - k)}, the largest on these terms, meets the target: you bring the rest, or buy less.`),
+    said(v.cut, { id: 'cut', by: 'borrower', head: 'A smaller loan' }, (k) => `A loan of ${rs(a - k)}, the largest on these terms, meets the benchmark: you bring the rest, or buy less.`),
     said(v.profit, { id: 'profit', by: 'borrower', head: 'A higher profit', note: 'Shown only: a plan never writes the profit, which is what the business earns.' },
-      (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in step, meets the target.`),
+      (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in step, meets the benchmark.`),
     said(v.more, { id: 'more', by: 'lender', head: 'A longer repayment' },
-      (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in all, meet the target, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
+      (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in all, meet the benchmark, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
   ].map((l) => ({ ...l, ...moveOf(c, l.id as DscrLeverId, v) }));
-  return { meets: v.meets, title: v.meets ? 'It meets the target' : 'Make it viable: each change alone', lines, foot: FOOT };
+  return { meets: v.meets, title: v.meets ? 'It meets the benchmark' : 'Make it viable: each change alone', lines, foot: FOOT };
 
   function moveOf(c: DscrCase, id: DscrLeverId, v: DscrViability): Pick<ViableLine, 'move' | 'bars'> {
     const k = v[id].needed;
@@ -141,10 +141,10 @@ export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   const checks = targetRows(r.statement, c.target, c), miss = checks.filter((k) => k.verdict === 'misses');
   return {
     checks, works: !miss.length, steps, moves, ...(own ? { own, over } : {}),
-    still: miss.map((k) => `${k.label}: ${k.worst}, target ${k.level}.${k.short ? ` ${k.short}` : ''}`),
-    verdict: miss.length ? 'With these changes it still misses the target.'
-      : l.profit ? 'With these changes it meets the target, but only with the higher profit, which the plan does not write.' : 'With these changes it meets the target.',
-    line: miss.length ? `Misses: ${listed(miss.map((k) => k.label))}` : l.profit ? 'Meets the target, with the higher profit' : 'Meets the target',
+    still: miss.map((k) => `${k.label}: ${k.worst}, benchmark ${k.level}.${k.short ? ` ${k.short}` : ''}`),
+    verdict: miss.length ? 'With these changes it still misses the benchmark.'
+      : l.profit ? 'With these changes it meets the benchmark, but only with the higher profit, which the plan does not write.' : 'With these changes it meets the benchmark.',
+    line: miss.length ? `Misses: ${listed(miss.map((k) => k.label))}` : l.profit ? 'Meets the benchmark, with the higher profit' : 'Meets the benchmark',
   };
 }
 export const sameDscrLevers = (a: DscrLevers, b: DscrLevers) => a.cut === b.cut && a.more === b.more && a.profit === b.profit;

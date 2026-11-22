@@ -44,7 +44,7 @@ describe('the DSCR as typed', () => {
       ['2026-27 2.07', '2027-28 1.09', '2028-29 1.06', '2029-30 1.03', '2030-31 1.00', '2031-32 1.94']));
   it('misses both levels, as worked by hand', () => {
     expect([STORY_TYPED.average, STORY_TYPED.lowest, STORY_TYPED.lowestYear, STORY_TYPED.meets]).toEqual(['1.24', '1.00', '2030-31', false]);
-    expect(STORY_TYPED.verdict).toBe('Misses 2 of 2 targets: the lowest year, 2030-31, is 1.00 against 1.25; the average is 1.24 against 1.50.');
+    expect(STORY_TYPED.verdict).toBe('Misses 2 of 2 benchmarks: the lowest year, 2030-31, is 1.00 against 1.25; the average is 1.24 against 1.50.');
     expect(Math.min(...STORY_TYPED.years.map((y) => y.n))).toBeCloseTo(1.002861, 6);
   });
   it('the second computation agrees', () => {
@@ -59,7 +59,7 @@ describe('the DSCR as typed', () => {
 describe('the DSCR with the longer repayment', () => {
   it('31 more EMIs, in the engine words of Make it viable', () => {
     expect(STORY_FIX.move).toBe('+31 instalments');
-    expect(STORY_FIX.text).toBe('91 monthly instalments, 7 years 7 months in all, meet the target, if the lender agrees (at most 180 months).');
+    expect(STORY_FIX.text).toBe('91 monthly instalments, 7 years 7 months in all, meet the benchmark, if the lender agrees (at most 180 months).');
   });
   it('meets both levels, as worked by hand and by the second computation', () => {
     expect([STORY_LONGER.average, STORY_LONGER.lowest, STORY_LONGER.lowestYear, STORY_LONGER.meets]).toEqual(['1.63', '1.30', '2033-34', true]);
@@ -101,7 +101,7 @@ describe('the DSCR scene', () => {
     expect((year(91, 78)[0] / year(91, 78)[1]).toFixed(6)).toBe('1.302918');
   });
   it('the statement beat: verdict, both computations, the basis, every instalment, the signature lines', () => {
-    expect(s.statement.verdict).toBe('Meets both targets: the lowest year, 2033-34, is 1.30 against 1.25; the average is 1.63 against 1.50.');
+    expect(s.statement.verdict).toBe('Meets both benchmarks: the lowest year is 1.30 against 1.25; the average is 1.63 against 1.50.');
     expect(s.statement.lines.map((l) => l.head)).toEqual(['Worked out twice', 'Every instalment', 'Ready to sign']);
     expect(s.statement.lines.map((l) => l.text).join(' ')).toMatch(/difference 0\.00\..*all 91 months\./);
     expect(s.statement.lines.map((l) => l.text).join(' ')).not.toMatch(/dated/i);
