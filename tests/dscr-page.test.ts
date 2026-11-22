@@ -180,6 +180,14 @@ describe('the repayment schedule (fictional case A)', () => {
       n: { opening: 1200000, interest: 12000, principal: 100000, paid: 112000, closing: 1100000 },
     });
   });
+  it('gives the loan, its whole interest and the months its life turns on (Rahul\'s eighth review, point 3)', () => {
+    const sch = preview(CASE_A).schedule!;
+    // By hand: 12,00,000 lent; interest 1,41,000 + 1,02,000 + 54,000 + 9,000 = 3,06,000 (the years above); 12 quarterly
+    // instalments of 1,00,000 from December 2026, so the last in September 2029, and the balance first 6,00,000 after the
+    // sixth, March 2028. The first already repays more than its interest (1,00,000 against 12,000), so no such month is marked.
+    expect([sch.loan, sch.interest, sch.count]).toEqual(['12,00,000', '3,06,000', 12]);
+    expect(sch.marks.map((m) => [m.kind, m.month])).toEqual([['first', 'Dec 2026'], ['half', 'Mar 2028'], ['last', 'Sep 2029']]);
+  });
   it('is shown as soon as the loan terms are in, before any projections', () => {
     const p = preview({ ...CASE_A, cells: {}, modes: {} });
     expect([p.schedule?.years.length, p.statement]).toEqual([4, undefined]);

@@ -94,6 +94,14 @@ The list, Rahul's asks across the rounds:
 - The papers carry the same ideas as the page, with the benchmarks tested and the answer on page 1, as a picture.
 - The maths is complete for every case, extremes included, and every fact it needs is asked.
 
+## One site, both screens (23-11-2026)
+
+Rahul's eighth review (D-8): "Working on mobile view doesn't mean I will ask for a separate desktop view effort or review, it's the same … the changes made on mobile view are not reflecting when the website is opened on desktop. This is outrageous." Every walk had been at 390 px. The year card replaced the year table on phones only (`max-sm:` / `lg:hidden`), so the desktop kept the table Rahul had already rejected, and "the lively page" reached one first screen. Why: a breakpoint class hides a screen from the person checking at 390 px.
+
+- Walk every change at 390 px **and** at 1440 px, light and dark. A `sm:`/`lg:`/`max-sm:` class that shows one thing on one screen and another on the other is a question: is the desktop's version the newer idea, adapted to its room, or an older one left behind?
+- The desktop's room is for the same idea larger (the year card with its chart beside the words), not for a different, older one.
+- "Every page" means every page: a look or motion Rahul asks for goes in the shared layer (`look.ts`), never in one page's code.
+
 ## The one lesson under all of these
 
 Nine times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.

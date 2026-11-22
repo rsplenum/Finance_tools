@@ -30,7 +30,7 @@ Say in a line or two, in plain words, what you will build and why, then build it
 
 ## 3. Build the bold version for real, and show it early
 
-Make the real thing end to end in the same session: for a tool, form, calculation, result and download, working at 390 px and on `main` (through a PR the owner merges); for a look, the thing itself, in its world; for a film, the stage it is at, made for real (its concepts, its animatic, the film). Rough is fine; a step toward it is not: no plan, stills, frames or kit for approval before something real exists. Depth in plumbing (more methods, modes, research, tooling) comes only when the next version needs it; ambition in what the user sees comes first. Work that sits on an unmerged branch looks, to anyone reading `main`, like work never done.
+Make the real thing end to end in the same session: for a tool, form, calculation, result and download, working at 390 px and on a desktop, and on `main` (through a PR the owner merges); for a look, the thing itself, in its world; for a film, the stage it is at, made for real (its concepts, its animatic, the film). Rough is fine; a step toward it is not: no plan, stills, frames or kit for approval before something real exists. Depth in plumbing (more methods, modes, research, tooling) comes only when the next version needs it; ambition in what the user sees comes first. Work that sits on an unmerged branch looks, to anyone reading `main`, like work never done.
 
 - **Before and after first**: For a change to what the customer sees, publish a before and after the owner can open (today recorded beside the live proposal) before it goes into the docs; words alone drew "first show me" twice (HOME1).
 - **Bold first**: For a look, a page, a flow or a film, start from the reference's world or a fresh idea, never today's version with effects added. What exists is a draft, not a rule: replace it when something serves the user better, and scale back only on the owner's word ("you just spruced up the Hollywood hacker"; "like what we have is so sacred").
@@ -55,7 +55,7 @@ Remove questions. Do not answer with a note, a list of assumptions, another choi
 - Decisive facts first: a short set of screens gives the answer early, provisional until complete.
 - A "No" hides its follow-up questions; every choice that changes the answer has its follow-ups ("record found" asks what was found).
 - Keep what is typed in a local draft until the field is left, so a re-render from another field cannot wipe it; a half-typed value never makes the whole state invalid.
-- Mobile from the start: no sideways scroll at 390 px, 16 px inputs, tables become cards on phones. Dark mode on every element; the toggle cycles Auto, Light, Dark without a flash on load.
+- Mobile and desktop from the start, both checked on every change (a change made for one screen must reach the other, adapted to its room): no sideways scroll at 390 px, 16 px inputs, tables become cards on phones. Dark mode on every element; the toggle cycles Auto, Light, Dark without a flash on load.
 - State a thing once; list only what changes the answer. "Intuitive" means short and clear, never diluted: what does not change the answer is counted in one line, not listed.
 - Plain words on screen; sources and clause codes sit behind an icon, and formal documents keep the citations.
 - Stable ids for checks: `fld-<path>` on inputs, `data-testid` on results; check pages with text assertions.

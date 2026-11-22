@@ -11,5 +11,5 @@ Seven DSCR reviews and four project report reviews show the failure: points fixe
 2. **Check it against the earlier reviews in the ledger.** If it was raised before, mark it a repeat and find why the first fix did not reach here.
 3. **Name the skill** each point belongs to: `show-dont-tell` (how it reads), `smooth-flow` (how it moves), `loan-cash-model` (the maths). A point that fits none may be a new skill: say so.
 4. **Fix the class, not the spot:** run that skill's sweep over every tool (DSCR, project report, estimate, CMA), both modes, every state, page and papers. A maths point goes in `loan-cash-model`'s carry-across table.
-5. **Before handover:** each ledger row says done only when every place the class reaches is done; each point's line says how it was answered and its skill; walk the module at 390 px with the extreme case.
+5. **Before handover:** each ledger row says done only when every place the class reaches is done; each point's line says how it was answered and its skill; walk the module at 390 px and at 1440 px, light and dark, with the extreme case. A point Rahul makes on one screen holds on both: he never reviews the desktop separately (D-8).
 6. **Tell Rahul in plain words** what was done, what else it reached, and what is still open.

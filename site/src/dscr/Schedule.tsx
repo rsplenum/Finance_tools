@@ -1,0 +1,206 @@
+/**
+ * The repayment schedule as the loan's life (Rahul's eighth review, 23-11-2026, point 3: "a new overhaul, an audacious and
+ * innovative way"; again after D-3, 5, D-5, 7 and D-6, 4). One picture from the first month to the last:
+ * - what it costs, at the top: the loan and the whole interest as one bar, the share in interest seen at a glance;
+ * - the balance falling as a landscape, and under it every month's payment split into loan repaid (ink) and interest
+ *   (marigold), so the interest's share is seen shrinking month by month;
+ * - a line to move along it (drag on a phone, the pointer on a desktop, the arrow keys anywhere): the month it rests on
+ *   reads out above, a light buzz as it crosses into a new year;
+ * - the months the life turns on as chips (first instalment, repaying more than interest, half repaid, last), each moving
+ *   the line there;
+ * - the years under it, each opening to its months (a short first or last year keeps its mark but not its name).
+ * The same on every screen; a wide screen gives the picture more height and sets the cost beside the reading. Figures:
+ * the engine's (`ScheduleView`); only the shapes' sizes and places are worked out here.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ScheduleView } from './model';
+import { W } from './words';
+
+const MUTED = 'text-ink-muted';
+const HINT = 'mt-1 text-sm text-ink-muted';
+const UP = 62, GAP = 6, LOW = 100 - UP - GAP; // the chart's two bands, as shares of its height
+
+export function Schedule({ sch }: { sch: ScheduleView }) {
+  const months = useMemo(() => sch.years.flatMap((y) => y.months.map((m) => ({ ...m, fy: y.fy }))), [sch]);
+  const N = Math.max(1, months.length);
+  const startAt = Math.max(0, months.findIndex((m) => m.ym === sch.marks[0]?.ym));
+  const [at, setAt] = useState(startAt);
+  const i = Math.min(at, N - 1), m = months[i];
+  // Before the first instalment is the holiday; a month between instalments (paid by the quarter) pays its interest only.
+  const off = m && !m.instalment ? (i < startAt ? W.life.holiday : W.life.between) : '';
+  const area = useRef<HTMLDivElement>(null), drag = useRef(false), fy = useRef(m?.fy);
+
+  // The scales: the balance against its highest (a loan whose holiday interest is added grows before it falls), each
+  // month's payment against the largest.
+  const top = Math.max(1, ...months.map((x) => Math.max(x.n.opening, x.n.closing)));
+  const payTop = Math.max(1, ...months.map((x) => Math.max(0, x.n.principal) + Math.max(0, x.n.interest)));
+  const yBal = (v: number) => UP - (Math.max(0, v) / top) * (UP - 4);
+  const balPath = useMemo(() => {
+    if (!months.length) return '';
+    let d = `M0 ${UP} L0 ${yBal(months[0].n.opening)}`;
+    months.forEach((x, k) => { d += ` L${k + 1} ${yBal(x.n.closing)}`; });
+    return `${d} L${N} ${UP} Z`;
+  }, [months]);
+  const balLine = useMemo(() => months.length ? `M0 ${yBal(months[0].n.opening)}${months.map((x, k) => ` L${k + 1} ${yBal(x.n.closing)}`).join('')}` : '', [months]);
+
+  const go = (k: number) => {
+    const n = Math.max(0, Math.min(N - 1, k));
+    setAt(n);
+    const f = months[n]?.fy;
+    if (f && f !== fy.current) { fy.current = f; try { navigator.vibrate?.(3); } catch { /* no buzz here */ } }
+  };
+  const fromX = (clientX: number) => {
+    const r = area.current?.getBoundingClientRect();
+    if (r && r.width) go(Math.floor(((clientX - r.left) / r.width) * N));
+  };
+  const byYear = (dir: 1 | -1) => {
+    const ys = sch.years.map((y) => y.fy), k = ys.indexOf(m.fy) + dir;
+    if (k < 0 || k >= ys.length) return go(dir < 0 ? 0 : N - 1);
+    go(months.findIndex((x) => x.fy === ys[k]));
+  };
+  useEffect(() => { fy.current = m?.fy; }, []);
+
+  if (!m) return null;
+  const reading = m.instalment
+    ? `${m.month}, ${W.life.instalment(m.instalment, sch.count)}: ${W.life.paid} ${m.paid}, ${m.principal} ${W.life.loanPart} ${W.life.and} ${m.interest} ${W.life.interestPart}; ${W.life.owed.toLowerCase()} ${m.closing}`
+    : `${m.month}, ${off}: ${m.n.paid > 0 ? `${W.life.interestPaid} ${m.paid}` : `${W.life.interestAdded} ${m.interest}`}; ${W.life.owed.toLowerCase()} ${m.closing}`;
+  const whole = sch.n.loan + sch.n.interest, share = (v: number) => `${(Math.max(0, v) / Math.max(1, whole)) * 100}%`;
+  const pct = (k: number) => `${(k / N) * 100}%`;
+  const step = Math.max(1, Math.ceil(sch.years.length / 6));
+
+  return <div data-testid="schedule" class="mt-10">
+    <h3 class="font-semibold text-ink">{W.schedule}</h3>
+    <p data-testid="schedule-level" class={HINT}>{sch.level}</p>
+
+    <div class="mt-5 lg:grid lg:grid-cols-2 lg:items-end lg:gap-10">
+      {/* What it costs: the loan and the whole interest, one bar. */}
+      <div data-testid="life-cost" data-settle data-grow>
+        <p class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
+          <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink tabular-nums">₹{sch.loan}</span></span>
+          <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink tabular-nums">₹{sch.interest}</span></span>
+        </p>
+        <span aria-hidden="true" class="mt-2 flex h-3 overflow-hidden rounded-full bg-ink/6">
+          <span data-bar class="h-full bg-ink" style={{ width: share(sch.n.loan), '--i': 0 }} />
+          <span data-bar class="h-full bg-marigold" style={{ width: share(sch.n.interest), '--i': 2 }} />
+        </span>
+        <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>
+      </div>
+      {/* The month the line rests on. */}
+      <div data-testid="life-reading" aria-live="polite" class="mt-5 rounded-card bg-ink/4 px-4 py-3 lg:mt-0">
+        <p class="flex flex-col gap-0.5 text-sm text-ink-muted sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+          <span><span data-life="month" class="font-semibold text-ink">{m.month}</span>{m.instalment ? ` · ${W.life.instalment(m.instalment, sch.count)}` : ` · ${off}`}</span>
+          <span>{W.life.owed} <span data-life="owed" class="figure text-lg text-ink tabular-nums">{m.closing}</span></span>
+        </p>
+        <p class="mt-1 flex flex-wrap items-baseline gap-x-4 text-sm text-ink-muted tabular-nums">
+          {m.instalment ? <>
+            <span>{W.life.paid} <span data-life="paid" class="text-ink">{m.paid}</span></span>
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-life="principal" class="text-ink">{m.principal}</span> {W.life.loanPart}</span>
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-life="interest-m" class="text-ink">{m.interest}</span> {W.life.interestPart}</span>
+          </> : <span>{m.n.paid > 0 ? W.life.interestPaid : W.life.interestAdded} <span class="text-ink">{m.n.paid > 0 ? m.paid : m.interest}</span></span>}
+        </p>
+      </div>
+    </div>
+
+    {/* The loan's life: drag along it, or the arrow keys (a month), Page Up and Page Down (a year), Home and End. */}
+    <div ref={area} data-testid="life" data-settle data-grow role="slider" tabIndex={0}
+      aria-label={W.life.label} aria-valuemin={1} aria-valuemax={N} aria-valuenow={i + 1} aria-valuetext={reading}
+      onKeyDown={(e) => {
+        const k = e.key, by: Record<string, () => void> = {
+          ArrowRight: () => go(i + 1), ArrowUp: () => go(i + 1), ArrowLeft: () => go(i - 1), ArrowDown: () => go(i - 1),
+          PageDown: () => byYear(1), PageUp: () => byYear(-1), Home: () => go(0), End: () => go(N - 1),
+        };
+        if (by[k]) { e.preventDefault(); by[k](); }
+      }}
+      onPointerDown={(e) => { drag.current = true; fromX(e.clientX); }}
+      onPointerMove={(e) => { if (drag.current || e.pointerType === 'mouse') fromX(e.clientX); }}
+      onPointerUp={() => { drag.current = false; }} onPointerCancel={() => { drag.current = false; }} onPointerLeave={() => { drag.current = false; }}
+      class="life relative mt-6 h-56 cursor-ew-resize touch-pan-y rounded-card outline-offset-4 select-none lg:h-80">
+      {/* The two bands' names, on a little of the page's own ground so the moving line never cuts through them. */}
+      <span aria-hidden="true" class={`absolute top-0 right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`}>{W.life.owed}</span>
+      <span aria-hidden="true" class={`absolute right-0 z-10 rounded bg-canvas/85 px-1 text-xs ${MUTED}`} style={{ top: `${UP + 1}%` }}>{W.life.each}</span>
+      <svg aria-hidden="true" viewBox={`0 0 ${N} 100`} preserveAspectRatio="none" class="absolute inset-0 size-full overflow-visible">
+        <g class="life-land">
+          <path d={balPath} class="fill-ink/10" />
+          <path d={balLine} fill="none" class="stroke-ink" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+        </g>
+        <g class="life-pay">
+          {months.map((x, k) => {
+            const h = LOW - 2, p = (Math.max(0, x.n.principal) / payTop) * h, q = (Math.max(0, x.n.interest) / payTop) * h, w = N > 120 ? 1 : 0.72;
+            return <g key={x.ym} opacity={k === i ? 1 : 0.85}>
+              <rect x={k + (1 - w) / 2} y={100 - p} width={w} height={p} class="fill-ink" />
+              <rect x={k + (1 - w) / 2} y={100 - p - q} width={w} height={q} class="fill-marigold" />
+            </g>;
+          })}
+        </g>
+      </svg>
+      {sch.marks.map((k, j) => {
+        const n = months.findIndex((x) => x.ym === k.ym);
+        return <span key={k.kind} aria-hidden="true" data-mark class="absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] bg-marigold ring-2 ring-canvas"
+          style={{ left: pct(n + 0.5), top: `${yBal(months[n]?.n.closing ?? 0)}%`, '--i': j + 4 }} />;
+      })}
+      {/* The line and its dot on the balance. */}
+      <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-ink transition-[left] duration-100 ease-out" style={{ left: pct(i + 0.5) }} />
+      <span aria-hidden="true" class="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-ink transition-[left,top] duration-100 ease-out"
+        style={{ left: pct(i + 0.5), top: `${yBal(m.n.closing)}%` }} />
+    </div>
+    {/* The years along the bottom. */}
+    <div aria-hidden="true" class="relative mt-1 flex border-t border-line text-[0.68rem] text-ink-muted tabular-nums">
+      {sch.years.map((y, k) => <span key={y.fy} class={`overflow-hidden border-l border-line/70 pt-1 pl-1 whitespace-nowrap ${y.fy === m.fy ? 'font-semibold text-ink' : ''}`}
+        style={{ width: pct(y.months.length) }}>{(k % step === 0 || y.fy === m.fy) && y.months.length >= 6 ? y.fy : ''}</span>)}
+    </div>
+    <p aria-hidden="true" class={`mt-2 text-xs ${MUTED}`}><span class="pointer-fine:hidden">{W.life.drag}</span><span class="hidden pointer-fine:inline">{W.life.move}</span></p>
+
+    {/* The months the life turns on. */}
+    <div class="mt-3 flex flex-wrap gap-2">
+      {sch.marks.map((k) => {
+        const n = months.findIndex((x) => x.ym === k.ym);
+        return <button key={k.kind} type="button" data-testid={`life-mark-${k.kind}`} aria-pressed={n === i} onClick={() => go(n)}
+          class={`inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm transition-colors ${n === i ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+          <span aria-hidden="true" class="inline-block size-2 rotate-45 rounded-[2px] bg-marigold" />{W.life.marks[k.kind]} <span class={n === i ? '' : MUTED}>{k.month}</span>
+        </button>;
+      })}
+    </div>
+
+    {/* The years, each opening to its months; the year the line is in stands out. */}
+    <h4 class="mt-8 text-sm font-semibold text-ink">{W.life.years}</h4>
+    <p class={HINT}>{W.openMonths}</p>
+    <div class="mt-2 divide-y divide-line/60">
+      {sch.years.map((y) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class={`group rounded-control transition-colors ${y.fy === m.fy ? 'bg-ink/4' : ''}`}>
+        <summary aria-label={`${y.fy}: ${W.sched.repaid.toLowerCase()} ${y.principal}, ${W.sched.interest.toLowerCase()} ${y.interest}, ${W.sched.owed.toLowerCase()} ${y.closing}`}
+          class="grid cursor-pointer list-none grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-0.5 px-2 py-3 text-ink sm:grid-cols-[8rem_1fr_1fr_1fr] [&::-webkit-details-marker]:hidden">
+          <span class="font-medium tabular-nums"><span aria-hidden="true" class="mr-1.5 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
+          <span class="text-right text-sm text-ink-muted tabular-nums sm:order-last">{W.sched.left} <span data-sch="closing" class="figure text-lg text-ink">{y.closing}</span></span>
+          <span class="col-span-2 flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums sm:col-span-2 sm:grid sm:grid-cols-2">
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-sch="principal" class="text-ink">{y.principal}</span> {W.sched.repaidShort}</span>
+            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-sch="interest" class="text-ink">{y.interest}</span> {W.sched.interestShort}</span>
+          </span>
+        </summary>
+        <div class="overflow-x-auto px-3 pb-3">
+          <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
+            <thead>
+              <tr class={`border-b border-line ${MUTED}`}>
+                <th scope="col" class="py-1 pr-2 text-left font-medium">Month</th>
+                <th scope="col" class="px-1 py-1 text-right font-medium max-sm:hidden">Balance at start</th>
+                <th scope="col" class="px-1 py-1 text-right font-medium">Interest</th>
+                <th scope="col" class="px-1 py-1 text-right font-medium">Principal</th>
+                <th scope="col" class="px-1 py-1 text-right font-medium max-sm:hidden">Paid</th>
+                <th scope="col" class="py-1 pl-1 text-right font-medium">Balance at end</th>
+              </tr>
+            </thead>
+            <tbody>
+              {y.months.map((x) => <tr key={x.ym} data-testid={`month-${x.ym}`} onClick={() => go(months.findIndex((z) => z.ym === x.ym))}
+                class={`cursor-pointer border-b border-line text-ink ${x.ym === m.ym ? 'bg-marigold/15' : ''}`}>
+                <th scope="row" class="py-1 pr-2 text-left font-normal whitespace-nowrap">{x.month}{x.instalment && <span class={`ml-1 ${MUTED}`}>#{x.instalment}</span>}</th>
+                <td class="px-1 py-1 text-right max-sm:hidden">{x.opening}</td>
+                <td class="px-1 py-1 text-right">{x.interest}</td>
+                <td class="px-1 py-1 text-right">{x.principal}</td>
+                <td class="px-1 py-1 text-right max-sm:hidden">{x.paid}</td>
+                <td class="py-1 pl-1 text-right">{x.closing}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+      </details>)}
+    </div>
+  </div>;
+}

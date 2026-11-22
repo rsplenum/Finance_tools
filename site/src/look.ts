@@ -1,12 +1,19 @@
+import { sky } from './sky';
+import { write } from './write';
+
 /**
  * The new look's shared motion (D-UX-72; UX3): blocks settle into place once in view (the foot's name, a result landing
- * as paper) and the top bar steps out of the way while reading down. Every page in the new look runs it (Base.astro);
+ * as paper), headings and their lines write themselves (write.ts), a sky of specks drifts behind (sky.ts) and the top bar steps out of the way while reading down. Every page in the new look runs it (Base.astro);
  * home adds its own on top (home/home.ts). Under reduced motion Base.astro leaves out the `js` mark and nothing moves.
  */
 export function look() {
-  if (document.body.dataset.look !== 'new' || !document.documentElement.classList.contains('js')) return;
+  if (document.body.dataset.look !== 'new') return;
+  // The sky of specks behind every page (sky.ts): still under reduced motion, drifting and stirred otherwise.
+  sky();
+  if (!document.documentElement.classList.contains('js')) return;
   settling();
   header();
+  write();
 }
 
 /** Blocks settle into place once in view, those a page adds later too; one that takes the focus first shows at once. */

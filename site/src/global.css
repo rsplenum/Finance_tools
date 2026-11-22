@@ -787,3 +787,33 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 @keyframes roll-on { from { transform: translateY(105%); } to { transform: none; } }
 @keyframes roll-back { from { transform: translateY(-105%); } to { transform: none; } }
 @keyframes vmorph { from { height: var(--h0); bottom: var(--b0, 0); } to { height: var(--h); bottom: var(--b, 0); } }
+
+/* The loan's life (dscr/Schedule.tsx, Rahul's eighth review, point 3): once well in view, the balance is drawn from the
+   first month to the last and the months' payments rise after it, then all rests. Still under reduced motion (no `js`). */
+.js .life[data-settle] { opacity: 1; transform: none; }
+.js .life .life-land { clip-path: inset(0 100% 0 0); transition: clip-path 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s; }
+.js .life.settled .life-land { clip-path: inset(0 0 0 0); }
+.js .life .life-pay { transform: scaleY(0); transform-origin: 50% 100%; transform-box: fill-box; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.9s; }
+.js .life.settled .life-pay { transform: none; }
+
+/* Words that write themselves (write.ts, D-8 point 2, after antigravity.google): the letters not yet written are held
+   back, the last few settle in a lighter ink, a thin caret leads and blinks twice when the line is done. Printing shows all. */
+::highlight(unwritten) { color: transparent; }
+::highlight(fresh) { color: color-mix(in oklch, var(--ink-muted) 60%, transparent); }
+.caret { position: absolute; z-index: 30; width: 2px; border-radius: 1px; pointer-events: none; opacity: 0.9;
+  background: linear-gradient(to bottom, var(--spark-1), var(--marigold) 55%, var(--margin)); }
+/* The sky (sky.ts) is drawn behind everything and never printed. */
+@media print { [data-sky] { display: none; } }
+.caret.caret-rest { animation: caret-blink 1.2s steps(1, end) forwards; }
+@keyframes caret-blink { 0%, 50% { opacity: 0.8; } 25%, 75%, 100% { opacity: 0; } }
+@media print { ::highlight(unwritten), ::highlight(fresh) { color: inherit; } .caret { display: none; } }
+
+/* A picture of the work on a soft light (antigravity's product shots): a blurred wash of the three new-look colours just
+   behind the card's edge, still, never over its figures. */
+[data-aura] { position: relative; isolation: isolate; background: transparent; }
+/* The card's own surface sits on its own layer, so the light stays behind it and never tints the figures. */
+[data-aura]::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); pointer-events: none; }
+[data-aura]::before { content: ''; position: absolute; inset: -0.75rem; z-index: -2; border-radius: calc(var(--radius-panel, 1.5rem) + 0.75rem); filter: blur(22px); opacity: 0.6; pointer-events: none;
+  background: conic-gradient(from 200deg, color-mix(in oklch, var(--spark-1) 55%, transparent), color-mix(in oklch, var(--marigold) 60%, transparent), color-mix(in oklch, var(--margin) 40%, transparent), color-mix(in oklch, var(--spark-1) 55%, transparent)); }
+.dark [data-aura]::before { opacity: 0.32; }
+@media print { [data-aura]::before { display: none; } }

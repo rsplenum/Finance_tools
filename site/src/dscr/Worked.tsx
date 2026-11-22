@@ -233,13 +233,12 @@ export function DscrWorked() {
   const target = c.s.target;
   if (view.at === 'intro') {
     const way = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
-    // The first screen alive (O1; Rahul's first review, point 9, and his antigravity.google video): a halo gathers round the words, and the
+    // The first screen alive (O1; Rahul's first review, point 9, and his antigravity.google video): the words write themselves (write.ts), and the
     // example's years grow beside them, the engine's own figures, so what DSCR means is seen before a question is asked.
     return <section data-testid="intro" aria-labelledby="dscr-title" class="relative isolate pb-16 pt-6 sm:py-10 lg:min-h-[34rem]">
-      <Field />
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-center lg:gap-x-16">
         <div class="flex min-h-[62svh] flex-col justify-center sm:min-h-0">
-          <div data-halo>
+          <div>
           <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
           <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{N.intro.lead(target.average.trim() || '1.50')}</p>
           </div>
@@ -616,20 +615,6 @@ function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) 
 }
 
 /** Answers kept from a last visit (point 1): the start shows them as one card to pick up, never as the report. */
-/** The halo behind the first screen (`halo` in `site/src/field.ts`): its canvas runs to the window's edges, the ring round
- *  the words marked `data-halo`. */
-function Field() {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const el = canvas.current;
-    if (!el) return;
-    let stop: (() => void) | undefined, gone = false;
-    void import('../field').then((m) => { if (!gone) stop = m.halo(el, document.documentElement.classList.contains('js')); });
-    return () => { gone = true; stop?.(); };
-  }, []);
-  return <canvas ref={canvas} data-field="tool" data-running aria-hidden="true" class="pointer-events-none absolute -top-3 bottom-0 left-[calc(50%-50vw)] -z-10 h-[calc(100%+0.75rem)] w-screen sm:-top-10 sm:h-[calc(100%+2.5rem)]" />;
-}
-
 /** The example's years on the first screen (O1, O2): the same picture as the report's, drawn from the engine's reading of
  *  the fictional firm, so the opening shows what a DSCR is; its one action opens that example worked out. */
 function ExampleYears({ now, onSee }: { now: string; onSee: () => void }) {
@@ -641,7 +626,7 @@ function ExampleYears({ now, onSee }: { now: string; onSee: () => void }) {
       spoken: `${b.fy}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}` };
   });
   if (!rows.length) return null;
-  return <aside data-testid="intro-example" data-clear aria-labelledby="intro-example-title" class="mt-12 rounded-panel border border-line bg-canvas/95 p-5 sm:p-6 lg:mt-0">
+  return <aside data-testid="intro-example" data-aura aria-labelledby="intro-example-title" class="mt-12 rounded-panel border border-line bg-surface p-5 sm:p-6 lg:mt-0">
     <p class="caps text-ink-muted">{N.intro.exampleKind}</p>
     <h2 id="intro-example-title" class="mt-1 font-heading text-lg font-semibold text-ink text-balance">{N.intro.exampleTitle}</h2>
     <div class="mt-4"><YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={N.chart.names} rows={rows} /></div>

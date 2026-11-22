@@ -50,5 +50,5 @@ Words: a few, in the user's world ("benchmark", "balance", "debt service"); name
 ## 4. Before handover
 
 - Re-run the sweep in step 1 on **every** tool the pattern lives in: if you fixed it in the DSCR, look in the project report, estimate and CMA, and the papers. Note in the PR where else it applied.
-- Walk at 390 px, light and dark, three cases: typical, extreme (DSCR 23, a loss year, crores and thousands, a long holiday, several loans) and half-filled.
+- Walk at 390 px and at 1440 px, light and dark, three cases (the desktop gets its own layout where its room helps, never an older one: D-8): typical, extreme (DSCR 23, a loss year, crores and thousands, a long holiday, several loans) and half-filled.
 - Read each screen as a borrower on a phone: what does it tell me in two seconds?
