@@ -699,10 +699,10 @@ if (touched('/dscr/')) {
   // answer against each, each year's DSCR with the years below the benchmark named and the average at the foot, and how
   // much debt it can service. Page 2, chapter 1: the whole working and the signature (P1g).
   const first = pages[0].split('\n'), second = (pages[1] ?? '').split('\n');
-  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', 'Year by year: cash for the loan, what is due, and the DSCR', '0.84',
-    'below the benchmark', 'Average DSCR', 'How much debt it can service Largest loan, ₹', 'Status Complete'])
+  for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '0.84 1.16',
+    'Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', '4.23 / 5.02 0.84', 'below the benchmark',
+    'How much debt it can service Largest loan, ₹', 'Status Complete'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);
-  if (!first.some((l) => l.startsWith('1.16 '))) v("the PDF's first page does not give the average DSCR, 1.16, with its level");
   for (const want of ['1. Can the business repay the loan?', 'For Asha Traders', 'Profit before tax 1,59,000 2,48,000 3,51,000 4,56,500 12,14,500',
     'Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16'])
     if (!second.includes(want)) v(`the PDF's second page has no line "${want}"`);

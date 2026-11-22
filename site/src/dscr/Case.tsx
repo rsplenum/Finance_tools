@@ -54,10 +54,12 @@ const monthN = (ym?: string) => (ym && /^\d{4}-\d{2}/.test(ym) ? Number(ym.slice
 
 export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (id: FactId) => void }) {
   const facts = factsOf(c), f = Object.fromEntries(facts.map((x) => [x.id, x])) as Partial<Record<FactId, (typeof facts)[number]>>;
-  const tap = (id: FactId, inner: preact.ComponentChildren, cls = '') => {
+  // A tile's spoken name starts with its visible label, so a voice saying what it sees reaches it (axe label-content-name-mismatch).
+  const tap = (id: FactId, inner: preact.ComponentChildren, cls = '', label?: string) => {
     const x = f[id];
     if (!x) return null;
-    return <button type="button" data-fact={id} data-kind={x.kind} aria-label={x.spoken} aria-expanded={open === id}
+    const spoken = label ? `${label}: ${x.spoken.slice(x.label.length + 2)}` : x.spoken;
+    return <button type="button" data-fact={id} data-kind={x.kind} aria-label={spoken} aria-expanded={open === id}
       class={`group rounded-lg text-left transition-colors hover:bg-ink/6 focus-visible:bg-ink/6 ${open === id ? 'bg-ink/10' : ''} ${cls}`} onClick={() => onTap(id)}>{inner}</button>;
   };
   const val = (id: FactId, none?: string) => {
@@ -69,7 +71,7 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
   const tile = (id: FactId, label: string) => f[id] && tap(id, <>
     <span class="block text-sm leading-tight text-ink-muted">{label}</span>
     <span class="figure mt-1 block text-xl">{val(id)}</span>
-  </>, 'flex min-w-0 flex-col justify-between px-2 py-2 -mx-2');
+  </>, 'flex min-w-0 flex-col justify-between px-2 py-2 -mx-2', label);
   const cardCls = 'rounded-card border border-line bg-surface/60 px-4 py-4 sm:px-5';
   const head = (t: string) => <h3 class="caps text-ink-muted">{t}</h3>;
   const profitIsFigure = /₹|\d/.test(f.profit?.text ?? '');
@@ -105,7 +107,7 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
         {tap('amount', <span class="figure block text-[2.25rem] leading-tight">{f.amount && <span class={KIND[f.amount.kind]}><Rupee text={f.amount.text} /></span>}</span>, '-mx-2 px-2 py-1')}
         <div class="flex gap-x-5 pb-1.5">
           {tile('rate', N.card.rate)}
-          {f.years && tap('years', <><span class="block text-sm text-ink-muted">{N.card.repaid}</span><span class="figure mt-0.5 block text-xl">{val('years')}</span></>, 'min-w-0 px-2 py-2 -mx-2')}
+          {f.years && tap('years', <><span class="block text-sm text-ink-muted">{N.card.repaid}</span><span class="figure mt-0.5 block text-xl">{val('years')}</span></>, 'min-w-0 px-2 py-2 -mx-2', N.card.repaid)}
         </div>
       </div>
       {line && <div data-testid="case-timeline" class="mt-4" aria-hidden="true">
