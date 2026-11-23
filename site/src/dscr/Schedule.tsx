@@ -155,7 +155,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       {sch.marks.map((k) => {
         const n = months.findIndex((x) => x.ym === k.ym);
         return <button key={k.kind} type="button" data-testid={`life-mark-${k.kind}`} aria-pressed={n === i} onClick={() => go(n)}
-          class={`inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm transition-colors ${n === i ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+          class={`inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm transition-[background-color,color] ${n === i ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
           <span aria-hidden="true" class="inline-block size-2 rotate-45 rounded-[2px] bg-marigold" />{W.life.marks[k.kind]} <span class={n === i ? '' : MUTED}>{k.month}</span>
         </button>;
       })}
@@ -166,8 +166,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     <p class={HINT}>{W.openMonths}</p>
     <div class="mt-2 divide-y divide-line/60">
       {sch.years.map((y) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class={`group rounded-control transition-colors ${y.fy === m.fy ? 'bg-ink/4' : ''}`}>
-        <summary aria-label={`${y.fy}: ${W.sched.repaid.toLowerCase()} ${y.principal}, ${W.sched.interest.toLowerCase()} ${y.interest}, ${W.sched.owed.toLowerCase()} ${y.closing}`}
-          class="grid cursor-pointer list-none grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-0.5 px-2 py-3 text-ink sm:grid-cols-[8rem_1fr_1fr_1fr] [&::-webkit-details-marker]:hidden">
+        <summary class="grid cursor-pointer list-none grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-0.5 px-2 py-3 text-ink sm:grid-cols-[8rem_1fr_1fr_1fr] [&::-webkit-details-marker]:hidden">
           <span class="font-medium tabular-nums"><span aria-hidden="true" class="mr-1.5 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
           <span class="text-right text-sm text-ink-muted tabular-nums sm:order-last">{W.sched.left} <span data-sch="closing" class="figure text-lg text-ink">{y.closing}</span></span>
           <span class="col-span-2 flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums sm:col-span-2 sm:grid sm:grid-cols-2">

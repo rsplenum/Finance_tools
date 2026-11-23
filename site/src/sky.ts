@@ -2,12 +2,15 @@
  * The page's sky (D-8 point 2, after antigravity.google as Rahul filmed it on 23-11-2026: "the nebula or plasma like
  * moving dotted starfield in the background is very subtly done; cursor or touch induces it even more"). Tiny specks in
  * the new look's colours lie across the whole page behind everything, drifting on a slow current. A pointer or a finger
- * stirs the specks near it, and a scroll sets them all moving a little. Nothing moves by itself for long (WCAG 2.2.2):
+ * stirs the specks near it, and a scroll sets them all moving a little. Every speck is a dot, faint (Rahul, 23-11-2026: "dots
+ * not dashes, and it is subtle"), and while awake the current carries them gently upward, the lift of the name Antigravity
+ * stands for: rising free of what holds things down. Nothing moves by itself for long (WCAG 2.2.2):
  * the drift slows to rest within 5 s of the page opening and of the reader's last move. Under reduced motion they stand
  * still. They are drawn only, never text, and carry no figure; cards and the top bar sit over them.
  */
-interface Speck { x: number; y: number; vx: number; vy: number; c: number; r: number; len: number; a: number }
-const REST_BY = 5000, STIR_FOR = 2600, REACH = 130;
+interface Speck { x: number; y: number; vx: number; vy: number; c: number; r: number; a: number }
+/** LIFT: the upward pull while awake, as a share of the current's speed. */
+const REST_BY = 5000, STIR_FOR = 2600, REACH = 130, LIFT = 0.55;
 
 export function sky() {
   const canvas = document.createElement('canvas');
@@ -28,10 +31,9 @@ export function sky() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const n = Math.round(Math.min(700, (w * h) / (w < 640 ? 1900 : 2200)));
+    const n = Math.round(Math.min(560, (w * h) / (w < 640 ? 2400 : 2800)));
     specks = Array.from({ length: n }, () => ({
-      x: rnd() * w, y: rnd() * h, vx: 0, vy: 0, c: Math.floor(rnd() * 4), r: 0.6 + rnd() * 0.7,
-      len: rnd() < 0.3 ? 1.5 + rnd() * 1.5 : 0, a: 0.25 + rnd() * 0.4,
+      x: rnd() * w, y: rnd() * h, vx: 0, vy: 0, c: Math.floor(rnd() * 4), r: 0.45 + rnd() * 0.55, a: 0.14 + rnd() * 0.26,
     }));
   };
   // The current: a slow field of turning eddies, so neighbours drift together like a plasma, never in lock step.
@@ -42,16 +44,12 @@ export function sky() {
   const energy = (t: number) => Math.max(0, 1 - (t - wake) / (t - wake < STIR_FOR ? STIR_FOR : REST_BY));
   const paint = () => {
     ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = 'round';
     for (let c = 0; c < 4; c++) {
-      ctx.strokeStyle = colours[c]; ctx.fillStyle = colours[c];
+      ctx.fillStyle = colours[c];
       for (const s of specks) {
         if (s.c !== c) continue;
         ctx.globalAlpha = s.a * (c === 3 ? 0.6 : 1);
-        if (s.len) {
-          const sp = Math.hypot(s.vx, s.vy) || 1, dx = (s.vx / sp) * s.len || s.len, dy = (s.vy / sp) * s.len;
-          ctx.lineWidth = s.r * 1.4; ctx.beginPath(); ctx.moveTo(s.x - dx, s.y - dy); ctx.lineTo(s.x + dx, s.y + dy); ctx.stroke();
-        } else { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill(); }
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
       }
     }
     ctx.globalAlpha = 1;
@@ -62,7 +60,7 @@ export function sky() {
     const e = energy(t), k = dt / 16;
     for (const s of specks) {
       const [fx, fy] = flow(s.x, s.y, t);
-      s.vx += (fx * 0.35 * e - s.vx) * 0.04 * k; s.vy += (fy * 0.35 * e - s.vy) * 0.04 * k;
+      s.vx += (fx * 0.35 * e - s.vx) * 0.04 * k; s.vy += ((fy - LIFT) * 0.35 * e - s.vy) * 0.04 * k;
       // The pointer's eddy: specks near it are pushed aside and turned round it.
       const dx = s.x - px, dy = s.y - py, d = Math.hypot(dx, dy);
       if (push > 0.01 && d < REACH && d > 0.1) {
