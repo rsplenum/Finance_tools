@@ -5,7 +5,18 @@ The row: `docs/HANDOFF.md`. Written 23-11-2026.
 **The 15 s intro film, one shot of one case** (D-UX-388; the file's "product intro film" section). Where the "slides" films stuck (VID3c, VID6): many cuts and figures to read. Theirs: one shot, the real product small on a dark stage, one pill caption per beat, no narration, a result and then scale. Ours, five beats in one camera move: (1) a borrower's seven answers go into the DSCR (small, fast); (2) the engine works: the glow sweeps the panel; (3) the verdict lands, the glow settles, the year chart draws (ANIM1's motion); (4) the paper comes off the page; (5) the same case across the four tools, each answer landing. Recorded with Playwright from the live pages (no mock-up), one fictional case from the tests (rule 15), every figure the engine's, checked against its worked test (rule 12); never "architect" (rule 21); silent; captions in plain words, held long enough to read twice. Plan first: a beat sheet with seconds, then a contact sheet of 15 frames for Rahul's yes, then the render (out of git, as VID6b's). Where it plays: the home's `story` slot only if Rahul prefers it to the built story; a still poster under reduced motion
 
 
-## The beat sheet (23-11-2026, for Rahul's yes)
+## Rahul's note on the first plan (23-11-2026): rejected, "a slideshow"
+
+"I didn't ask for a slideshow … screenshot in the video with so much empty space … shown on phone and the viewer won't be able to make out anything." Rahul's reference: a phone recording of antigravity.google's SDK film (`docs/lessons/rahul.md`, "A film is the product moving"). The plan below is kept for its case, figures, checks and traps, which stand; its stage, camera and stills do not.
+
+**The redo, recommended:**
+- **Frame**: a near-square card (1080 × 1080), the product filling it; no dark stage around a small page. The film plays in a card on the home and reads at 360 px wide.
+- **Camera**: one part at a time, close. Open on the profit box with ₹4,50,000 being typed, large; pull back to the answer card as "See your answer" goes in, the glow running round it; close on "₹9.56 lakh" and the 1.00; the press on "Repay over longer"; the figure turns to ₹12.52 lakh and the year chart draws, cropped to the chart. Moving every second, eased, no cuts.
+- **Recorded as motion**: Playwright video (or a screencast at device scale 2) of the live page in one run, the camera a crop and zoom over that recording in ffmpeg; no stills.
+- **Shown to Rahul as a rough clip** (a 10 to 15 s MP4 or WebM on Rahul's page), never a contact sheet.
+- **Scope**: one tool, one case, one loop, as theirs. The paper and the four tools drop out of this film (each tool's card can get its own later); Rahul can put them back.
+
+## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).
 

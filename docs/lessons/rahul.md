@@ -109,6 +109,14 @@ Rahul, after the study of antigravity.google: "so that we don't make the mistake
 - Before taking an effect, say what it means and where they wear it; then where it goes on us, and why our context differs (`docs/design-reference/antigravity.md`, the jewellery map).
 - The glow had been under the example card only, and Rahul read its absence on a working step as a fault: an effect must carry one meaning everywhere, so a reader can tell where it should be.
 
+## A film is the product moving, close enough to read on a phone (23-11-2026)
+
+Rahul on FILM1's contact sheet (15 stills of small pages on a dark 16:9 stage), with a screen recording of antigravity.google's SDK film on a phone: "I didn't ask for a slideshow. This looks like a slide show. Showing screenshot in the video with so much empty space and that video will also be shown on phone and the viewer won't be able to make out anything." Theirs: a near-square card, the product cropped to one part that fills it, opening so close that one line of code is huge (the cursor typing `import`, the suggestions popping), then pulling back to the whole editor with the glow round it, moving the whole time. Why we missed: we kept "the real product small" from the study and dropped what makes it work on a phone, the crop; and we judged frames as stills, so the plan was a slideshow before a frame was taken.
+
+- A film's plan is shown as motion (a rough clip), never as a sheet of stills.
+- Plan it at phone size first: at 360 px wide, the smallest words that matter must read. Crop to the one part that acts, and let it fill the frame; empty stage is wasted.
+- Same class as VID3c and VID6 ("the film that looked like slides"): a third time, so before any film work, read this.
+
 ## The one lesson under all of these
 
-Nine times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.
+Nine times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender, FILM1's slideshow). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.
