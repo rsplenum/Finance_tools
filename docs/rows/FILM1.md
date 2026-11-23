@@ -18,21 +18,21 @@ The row: `docs/HANDOFF.md`. Written 23-11-2026.
 
 ## The rough clip (23-11-2026): made, waiting on Rahul's word
 
-`scripts/film1-clip.mjs` films the live DSCR at 1080 × 1080 and 30 fps, 18 s, about 3.6 MB:
+`scripts/film1-clip.mjs` films the live DSCR at 1080 × 1080 and 30 fps, 24 s. Rahul on the first cut (18 s, nine question screens in five seconds): "too fast … from one screen to another it is too fast to make any sense at all." So three question screens are shown, each held to read, with soft fades between them. The other answers go in off film:
 
 | Beat | Time | On screen |
 |---|---|---|
-| 1 | 0–3 s | Close (2.4×) on the profit box; ₹450000 typed key by key; "Reads as ₹4.5 lakh" |
-| 2 | 3–8 s | Pull back; the other answers go in, a press every half second; the bar along the top fills |
-| 3 | 8–11 s | The press on "See your answer"; the edge glow sweeps while the engine answers; ₹9.56 lakh, 1.24 and 1.00 land; the glow stills |
-| 4 | 11–14 s | Close on "5 years → 7 years 7 months"; the press on "Use this"; ₹12.52 lakh, 1.63 and 1.30 |
-| 5 | 14–18 s | The year chart draws; the camera drifts down it to 2033-34 at 1.30 |
+| 1 | 0–4 s | Close (2.4×) on the profit box; ₹450000 typed key by key; "Reads as ₹4.5 lakh" held |
+| 2 | 4–8 s | Fade to the loan box; ₹1200000 typed; "Reads as ₹12 lakh" held |
+| 3 | 8–13 s | Fade to "See your answer"; the press; the edge glow sweeps while the engine answers; ₹9.56 lakh, 1.24 and 1.00 held about 3 s |
+| 4 | 13–18 s | The camera glides to "5 years → 7 years 7 months"; the press on "Use this"; a fade to ₹12.52 lakh, 1.63 and 1.30, held |
+| 5 | 18–24 s | The year chart draws; the camera drifts down it to 2033-34 at 1.30 |
 
 How it is filmed: the studio's way (video-studio `lib/render.mjs`). The page's clock is paused, and each frame moves it 1/30 s along with every Web Animation (the camera, the glow, the page's own motion), then takes one 1080 px shot. A real-time recording dropped frames and put the 540 px page in one corner. The camera is an eased CSS transform on whichever layer is showing (Simple's questions are their own full-screen layer). A ring shows each press. There is no caption in the film: Antigravity's title is page text under the card, and ours goes the same way. The run stops if any figure on screen differs from the worked test.
 
     npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1-clip.mjs <out-dir>
 
-Open for Rahul's word: the length (18 s against the 15 s planned; the answers flurry is the part to cut), whether a one-line caption goes under the card on the home, and the loop.
+Open for Rahul's word: the pace (24 s now, against the 15 s planned), whether a one-line caption goes under the card on the home, and the loop.
 
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 

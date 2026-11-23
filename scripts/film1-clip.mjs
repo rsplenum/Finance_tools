@@ -82,11 +82,24 @@ const step = async () => {
       if (Number.isFinite(end) && t >= end) { a.currentTime = end; try { a.finish(); } catch {} } else a.currentTime = t;
     }
   }, DT);
+  if (!rolling) return;
   last = await p.screenshot({ type: 'png' });
   if (!ff.stdin.write(last)) await new Promise((r) => ff.stdin.once('drain', r));
   frames++;
 };
-process.on('uncaughtException', (e) => { if (last) writeFileSync(`${OUT}/failed.png`, last); console.error(e); process.exit(1); });
+let rolling = true;
+/** Off film, behind the last frame held still; then that frame dissolves into the new screen. Each screen on film gets time to read (D-UX-255). */
+const offFilm = async (work) => {
+  await p.evaluate((src) => new Promise((res) => {
+    const i = Object.assign(document.createElement('img'), { id: 'film-held', src });
+    Object.assign(i.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', zIndex: '2147483645', pointerEvents: 'none' });
+    i.onload = res; document.documentElement.append(i);
+  }), `data:image/png;base64,${last.toString('base64')}`);
+  rolling = false; await work(); rolling = true;
+  await p.evaluate(() => { const i = document.getElementById('film-held'); i.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => i.remove(); });
+  await hold(650);
+};
+process.on('uncaughtException', async (e) => { console.error(e); await p.screenshot({ path: `${OUT}/failed.png` }).catch(() => {}); process.exit(1); });
 const hold = async (ms) => { for (let i = Math.round(ms / DT); i > 0; i--) await step(); };
 
 /** Eases the camera so the point fx across, fy down the element (shifted dy CSS px) sits mid-frame at scale s, never past the page's edges. */
@@ -132,46 +145,57 @@ const answer = async (text, every = 2) => { await type(text, every); await hold(
 const glow = (cls) => p.evaluate((c) => { document.getElementById('film-glow').className = c; }, cls);
 const pick = async (text) => { await press(btn(text)); await hold(260); };
 
-// 0–3 s: open close on the business's own figure, typed key by key; the page reads it back in words.
+// 0–4 s: open close on the business's own figure, typed key by key; the page reads it back in words.
 await cam(box(), 2.4, 0, { fx: 0, dy: -10 });
-await hold(350);
-await type(CASE.profit, 4);
-await hold(700);
-await press(btn('Next'));
-// 3–7 s: pull back; the answers go in, the bar along the top fills.
-await cam(q(), 1.15, 650, { fx: 0, dy: 110 }); await hold(420);
-await answer(CASE.growth);
-await pick('None'); await pick('None'); await pick('None running');
-await answer(CASE.amount, 1); await answer(CASE.rate); await answer(CASE.years);
-await p.locator('main select:visible').nth(0).selectOption({ label: CASE.month }, { force: true }); await hold(200);
-await p.locator('main select:visible').nth(1).selectOption({ label: CASE.year }, { force: true }); await hold(200);
-await pick('EMI');
+await hold(600);
+await type(CASE.profit, 5);
+await hold(1600);
 
-// 7–10 s: the press; the glow sweeps while the engine answers, then stills round what the business can carry.
+// 4–8 s: the other answers go in off film; the loan asked for, typed the same way.
+await offFilm(async () => {
+  await press(btn('Next')); await hold(400);
+  await answer(CASE.growth);
+  await pick('None'); await pick('None'); await pick('None running');
+  await cam(box(), 2.4, 0, { fx: 0, dy: -10 }); await hold(300);
+});
+await hold(400);
+await type(CASE.amount, 4);
+await hold(1600);
+
+// 8–13 s: the last answers off film; the press; the glow sweeps while the engine answers, then stills round the answer.
 const see = btn('See your answer');
-await cam(see, 1.75, 550); await hold(600);
+await offFilm(async () => {
+  await press(btn('Next')); await hold(400);
+  await answer(CASE.rate); await answer(CASE.years);
+  await p.locator('main select:visible').nth(0).selectOption({ label: CASE.month }, { force: true }); await hold(200);
+  await p.locator('main select:visible').nth(1).selectOption({ label: CASE.year }, { force: true }); await hold(200);
+  await pick('EMI');
+  await cam(see, 1.75, 0); await hold(300);
+});
+await hold(700);
 await glow('work');
-await press(see); await hold(100);
+await press(see); await hold(150);
 const carry = p.getByText('can carry', { exact: false }).first();
 await carry.waitFor(); await cam(carry, 1.7, 0, { dy: 110 }); await step();
-await cam(carry, 1.4, 800, { dy: 110 }); await hold(700);
-await glow('still'); await hold(1300);
+await cam(carry, 1.4, 1100, { dy: 110 }); await hold(1000);
+await glow('still'); await hold(2600);
 await must(MUST.typed, 'Case S as typed');
 
-// 10–13 s: the miss has one way out; one press and it passes.
+// 13–19 s: the miss has one way out; one press and it passes.
 const use = p.getByTestId('use-longer');
 const longer = p.locator('main').getByText('7 years 7 months', { exact: false }).locator('visible=true').first();
-await cam(longer, 1.5, 800, { fx: 0.1 }); await hold(1300);
+await cam(longer, 1.5, 1200, { fx: 0.1 }); await hold(2400);
 await glow('work');
-await press(use); await hold(100);
-await cam(carry, 1.4, 750, { dy: 110 }); await hold(600);
-await glow('still'); await hold(1100);
+await press(use);
+await offFilm(async () => { await hold(200); await cam(carry, 1.4, 0, { dy: 110 }); await hold(100); });
+await hold(800);
+await glow('still'); await hold(2400);
 await must(MUST.fixed, 'Case S over 7 years 7 months');
 
-// 13–16 s: pull back to the whole answer as the years draw.
+// 19–25 s: the years draw; the camera drifts down them to the lowest.
 const years = p.getByRole('heading', { name: 'Year by year' });
-await glow('still'); await cam(years, 1.0, 1000, { fy: 0, dy: 235 }); await hold(1300);
-await cam(years, 1.0, 2200, { fy: 0, dy: 520 }); await hold(2600);
+await cam(years, 1.0, 1300, { fy: 0, dy: 235 }); await hold(2000);
+await cam(years, 1.0, 3000, { fy: 0, dy: 520 }); await hold(3600);
 await must(MUST.years, 'The year chart after the change');
 
 ff.stdin.end(); await encoded;

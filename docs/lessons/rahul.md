@@ -115,6 +115,7 @@ Rahul on FILM1's contact sheet (15 stills of small pages on a dark 16:9 stage), 
 
 - A film's plan is shown as motion (a rough clip), never as a sheet of stills.
 - Plan it at phone size first: at 360 px wide, the smallest words that matter must read. Crop to the one part that acts, and let it fill the frame; empty stage is wasted.
+- Then, on the first motion cut (nine question screens in five seconds): "too fast … from one screen to another it is too fast to make any sense at all." A screen on film is held until it can be read (about 3 s for a figure); show the few screens that carry the story and let the rest happen off film, joined by a soft fade.
 - Same class as VID3c and VID6 ("the film that looked like slides"): a third time, so before any film work, read this.
 
 ## The one lesson under all of these
