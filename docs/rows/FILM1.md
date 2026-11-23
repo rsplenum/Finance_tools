@@ -16,6 +16,24 @@ The row: `docs/HANDOFF.md`. Written 23-11-2026.
 - **Shown to Rahul as a rough clip** (a 10 to 15 s MP4 or WebM on Rahul's page), never a contact sheet.
 - **Scope**: one tool, one case, one loop, as theirs. The paper and the four tools drop out of this film (each tool's card can get its own later); Rahul can put them back.
 
+## The rough clip (23-11-2026): made, waiting on Rahul's word
+
+`scripts/film1-clip.mjs` films the live DSCR at 1080 × 1080 and 30 fps, 18 s, about 3.6 MB:
+
+| Beat | Time | On screen |
+|---|---|---|
+| 1 | 0–3 s | Close (2.4×) on the profit box; ₹450000 typed key by key; "Reads as ₹4.5 lakh" |
+| 2 | 3–8 s | Pull back; the other answers go in, a press every half second; the bar along the top fills |
+| 3 | 8–11 s | The press on "See your answer"; the edge glow sweeps while the engine answers; ₹9.56 lakh, 1.24 and 1.00 land; the glow stills |
+| 4 | 11–14 s | Close on "5 years → 7 years 7 months"; the press on "Use this"; ₹12.52 lakh, 1.63 and 1.30 |
+| 5 | 14–18 s | The year chart draws; the camera drifts down it to 2033-34 at 1.30 |
+
+How it is filmed: the studio's way (video-studio `lib/render.mjs`). The page's clock is paused, and each frame moves it 1/30 s along with every Web Animation (the camera, the glow, the page's own motion), then takes one 1080 px shot. A real-time recording dropped frames and put the 540 px page in one corner. The camera is an eased CSS transform on whichever layer is showing (Simple's questions are their own full-screen layer). A ring shows each press. There is no caption in the film: Antigravity's title is page text under the card, and ours goes the same way. The run stops if any figure on screen differs from the worked test.
+
+    npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1-clip.mjs <out-dir>
+
+Open for Rahul's word: the length (18 s against the 15 s planned; the answers flurry is the part to cut), whether a one-line caption goes under the card on the home, and the loop.
+
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).
