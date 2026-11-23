@@ -36,6 +36,7 @@ import {
   type DocFacts, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { Levels } from './Levels';
+import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
 import { N, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
@@ -1223,8 +1224,9 @@ export function onScreen(st: StatementView): { lines: Line[]; nil: string[] } {
   return { lines, nil };
 }
 
-/** The DSCR statement: years across on wider screens (as in a project report); on a phone, one sum at a time, the Total
- * first and each year a tap away. `past`: the past years' own table (DSCR row B), its test ids starting `past-`. */
+/** The DSCR statement, the same on every screen (Rahul's eighth review, point 1): one sum at a time, drawn, the Total first
+ * and each year a turn of the wheel away; a wide screen sets the bridge beside its lines and keeps the years side by side
+ * a tap away. `past`: the past years' own table (DSCR row B), its test ids starting `past-`. */
 export function StatementTable({ st: whole, parts = {}, past }: { st: StatementView; parts?: Record<string, string>; past?: boolean }) {
   const pre = past ? 'past-' : '';
   const { lines, nil } = onScreen(whole), st = { ...whole, lines };
@@ -1241,7 +1243,25 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
   return <div class="paper mt-8 rounded-card p-4 sm:p-6">
     <h3 class="font-semibold text-ink">{past ? W.pastYears : W.yearByYear}</h3>
     <p class={`mt-1 ${HINT}`}>{W.sum}</p>
-    <div class="mt-3 overflow-x-auto max-sm:hidden">
+    <div class="mt-3">
+      {keys.length > 1 && <YearWheel pre={pre} keys={keys} shown={shown} pick={setAt}
+        ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
+      {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
+        {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
+        <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} />
+      </div>)}
+      {st.total && <div data-testid={`${pre}card-total`} data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
+        <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
+        <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} />
+      </div>}
+    </div>
+    {/* The years side by side, as a project report sets them out: on a wide screen only, closed, for the reader who wants
+        the whole grid; the drawn sum above is the same on every screen (Rahul's eighth review, point 1). */}
+    <details data-testid={`${pre}dscr-grid`} class="group mt-4 max-sm:hidden">
+      <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" class="text-ink-muted transition-transform group-open:rotate-90">›</span>{W.sideBySide}
+      </summary>
+      <div class="mt-2 overflow-x-auto">
       <table data-testid={`${pre}dscr-statement`} class="w-full border-collapse text-sm">
         <thead>
           <tr class="border-b border-line">
@@ -1264,19 +1284,8 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
             </tr>)}
         </tbody>
       </table>
-    </div>
-    <div class="mt-3 sm:hidden">
-      {keys.length > 1 && <YearWheel pre={pre} keys={keys} shown={shown} pick={setAt}
-        ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
-      {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
-        {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
-        <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} />
-      </div>)}
-      {st.total && <div data-testid={`${pre}card-total`} data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
-        <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
-        <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} />
-      </div>}
-    </div>
+      </div>
+    </details>
     {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
   </div>;
 }
@@ -1337,7 +1346,7 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
         </button>;
       })}
     </div>
-    <p aria-hidden="true" class={`mt-1 text-center text-xs ${MUTED}`}>{W.swipe}</p>
+    <p aria-hidden="true" class={`mt-1 text-center text-xs ${MUTED}`}><span class="pointer-fine:hidden">{W.swipe}</span><span class="hidden pointer-fine:inline">{W.pick}</span></p>
   </div>;
 }
 
@@ -1349,6 +1358,19 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
  * stood in the year left behind and each figure rolls in from the side the swipe came from (global.css, "Year card").
  * Only the engine's figures are shown, never one between; the columns' places alone are worked out here.
  */
+/** True on a screen 1024 px and wider, kept up to date as the window changes. */
+function useWide(): boolean {
+  const q = '(min-width: 1024px)';
+  const [wide, setWide] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const m = matchMedia(q), on = () => setWide(m.matches);
+    on(); m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
 function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => string; n: (l: Line) => number | undefined; was: (l: Line) => number | undefined }) {
   const ai = st.lines.findIndex((l) => l.id === 'available'), bi = st.lines.findIndex((l) => l.id === 'service');
   const A = st.lines[ai], B = st.lines[bi], ratio = st.lines.find((l) => l.kind === 'ratio');
@@ -1385,7 +1407,8 @@ function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => stri
     return { steps, a: A ? f(A) ?? 0 : 0, parts, lo: Math.min(...ends), hi: Math.max(...ends, 1) };
   };
   const now = cols(n), then = cols((l) => was(l) ?? n(l));
-  const H = 150;
+  // A wide screen has the room (point 1 of the eighth review, "adapt it to the desktop"): a taller bridge beside its lines.
+  const H = useWide() ? 240 : 150;
   const place = (from: number, to: number, c: { lo: number; hi: number }) => {
     const y = (v: number) => ((v - c.lo) / (c.hi - c.lo)) * H;
     return { b: `${y(Math.min(from, to))}px`, h: `${Math.abs(y(to) - y(from))}px` };
@@ -1401,7 +1424,8 @@ function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => stri
   const roll = (t: string, i: number) => <span class="inline-flex overflow-hidden align-bottom"><span data-roll style={{ '--i': i }}>{t}</span></span>;
   const zero = `${((0 - now.lo) / (now.hi - now.lo)) * H}px`;
   const amounts = st.lines.filter((l) => l.kind !== 'ratio');
-  return <div class="rounded-card bg-ink/4 px-3 pt-3 pb-2">
+  return <div data-aura class="rounded-card border border-line bg-surface px-3 pt-3 pb-2 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 lg:px-6 lg:pt-5 lg:pb-4">
+    <div>
     <div class="flex items-end justify-between gap-3 px-1">
       {A && B && <p class={`text-sm leading-snug ${MUTED}`}>{W.cardCash} <span class="text-ink tabular-nums">{roll(at(A), 1)}</span><br />{W.cardDue} <span class="text-ink tabular-nums">{roll(at(B), 2)}</span></p>}
       {ratio && <div class="ml-auto text-right">
@@ -1417,7 +1441,8 @@ function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => stri
       {col('B', W.cardDueCol, now.parts.map((x, i) => bar(i, x, then.parts[i],
         `${i === 0 ? 'rounded-b-[3px] bg-marigold/60' : 'bg-marigold'} ${i === now.parts.length - 1 ? 'rounded-t-[3px]' : ''}`, now.steps.length + 1 + i)), true)}
     </div>}
-    <dl class="mt-3 text-sm">
+    </div>
+    <dl class="mt-3 text-sm lg:mt-0 lg:self-end">
       {amounts.map((l, j) => <div key={j} class={`flex items-baseline justify-between gap-3 py-1 ${l.kind ? 'border-t border-ink/15 font-semibold text-ink' : MUTED}`}>
         <dt class="min-w-0">{l.label}</dt>
         <dd data-line={l.id} class="whitespace-nowrap text-ink tabular-nums">{roll(at(l), j + 3)}</dd>
@@ -1426,70 +1451,4 @@ function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => stri
   </div>;
 }
 
-/**
- * The repayment schedule, drawn (Rahul's sixth review, 22-11-2026, point 4, schedule A): each year's payments on their
- * own scale, what it repays solid and its interest in marigold, so the share going in interest is seen falling; under
- * them a hairline for the balance at the year's end against the loan, shrinking year by year. Under each bar its figures
- * in words; each year opens to its months. Figures: the engine's (`ScheduleView`); only the bars' lengths are worked out here.
- */
-export function Schedule({ sch }: { sch: ScheduleView }) {
-  const open = (y: ScheduleView['years'][number]) => y.months[0]?.n.opening ?? y.n.closing + y.n.principal;
-  const loan = Math.max(1, sch.years[0] ? open(sch.years[0]) : 1);
-  const top = Math.max(1, ...sch.years.map((y) => Math.max(0, y.n.principal) + Math.max(0, y.n.interest)));
-  const pc = (n: number, of: number) => `${Math.min(100, (Math.max(0, n) / of) * 100)}%`;
-  const swatch = 'inline-block w-5 shrink-0 rounded-sm';
-  return <div data-testid="schedule" class="mt-10">
-    <h3 class="font-semibold text-ink">{W.schedule}</h3>
-    <p data-testid="schedule-level" class={`mt-1 ${HINT}`}>{sch.level}</p>
-    <p aria-hidden="true" class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-ink-muted">
-      <span class="inline-flex items-center gap-2"><span class={`${swatch} h-2.5 bg-ink`} />{W.sched.repaid}</span>
-      <span class="inline-flex items-center gap-2"><span class={`${swatch} h-2.5 bg-marigold`} />{W.sched.interest}</span>
-      <span class="inline-flex items-center gap-2"><span class={`${swatch} h-[3px] bg-ink/30`} />{W.sched.owed}</span>
-    </p>
-    <p class={`mt-1 ${HINT}`}>{W.openMonths}</p>
-    <div data-settle data-grow class="mt-2 divide-y divide-line/60">
-      {sch.years.map((y, i) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class="group" style={{ '--i': i }}>
-        <summary aria-label={`${y.fy}: ${W.sched.repaid.toLowerCase()} ${y.principal}, ${W.sched.interest.toLowerCase()} ${y.interest}, ${W.sched.owed.toLowerCase()} ${y.closing}`}
-          class="cursor-pointer list-none py-3 text-ink [&::-webkit-details-marker]:hidden">
-          <span class="flex items-baseline justify-between gap-3 text-base">
-            <span class="font-medium tabular-nums"><span aria-hidden="true" class="mr-1.5 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
-            <span class="text-sm text-ink-muted tabular-nums">{W.sched.left} <span data-sch="closing" class="figure text-lg text-ink">{y.closing}</span></span>
-          </span>
-          <span aria-hidden="true" data-bar class="mt-2 flex h-4 overflow-hidden rounded-full" style={{ '--i': i + 2 }}>
-            <span class="h-full bg-ink" style={{ width: pc(y.n.principal, top) }} />
-            <span class="h-full bg-marigold" style={{ width: pc(y.n.interest, top) }} />
-          </span>
-          <span aria-hidden="true" class="mt-1.5 block h-[3px] rounded-full bg-ink/8"><span data-bar class="block h-full rounded-full bg-ink/30" style={{ width: pc(y.n.closing, loan), '--i': i + 3 }} /></span>
-          <span class="mt-1.5 flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums">
-            <span><span data-sch="principal" class="text-ink">{y.principal}</span> {W.sched.repaidShort}</span>
-            <span><span data-sch="interest" class="text-ink">{y.interest}</span> {W.sched.interestShort}</span>
-          </span>
-        </summary>
-        <div class="overflow-x-auto px-3 pb-3">
-          <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">
-            <thead>
-              <tr class={`border-b border-line ${MUTED}`}>
-                <th scope="col" class="py-1 pr-2 text-left font-medium">Month</th>
-                <th scope="col" class="px-1 py-1 text-right font-medium max-sm:hidden">Balance at start</th>
-                <th scope="col" class="px-1 py-1 text-right font-medium">Interest</th>
-                <th scope="col" class="px-1 py-1 text-right font-medium">Principal</th>
-                <th scope="col" class="px-1 py-1 text-right font-medium max-sm:hidden">Paid</th>
-                <th scope="col" class="py-1 pl-1 text-right font-medium">Balance at end</th>
-              </tr>
-            </thead>
-            <tbody>
-              {y.months.map((m) => <tr key={m.ym} data-testid={`month-${m.ym}`} class="border-b border-line text-ink">
-                <th scope="row" class="py-1 pr-2 text-left font-normal whitespace-nowrap">{m.month}{m.instalment && <span class={`ml-1 ${MUTED}`}>#{m.instalment}</span>}</th>
-                <td class="px-1 py-1 text-right max-sm:hidden">{m.opening}</td>
-                <td class="px-1 py-1 text-right">{m.interest}</td>
-                <td class="px-1 py-1 text-right">{m.principal}</td>
-                <td class="px-1 py-1 text-right max-sm:hidden">{m.paid}</td>
-                <td class="py-1 pl-1 text-right">{m.closing}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </div>
-      </details>)}
-    </div>
-  </div>;
-}
+export { Schedule };

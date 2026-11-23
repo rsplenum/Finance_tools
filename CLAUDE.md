@@ -31,7 +31,7 @@ Everything below, and everything in `docs/`, is what we have learned so far. It 
 16. Screens use plain words; lists Rahul gives are examples, not the full set; where rules are silent, flag, do not restrict.
 18. Every change: `npm run verify -- --quick`, commit, draft PR, ready when CI's full check is green; Rahul says "merge". Checks show that new work runs and breaks nothing, and guard money, law, privacy, accessibility and the question ceiling: never taste. What Rahul sees is done when they say it is better (D-UX-307). A line in `docs/DECISIONS.md` only when Rahul decides something, or for a choice on money, law or the product's shape; the commit holds the rest.
 22. Build for Cloudflare Pages + Workers (D-TECH-02); every branch gets a preview deploy.
-23. Rahul's note is a class: fix it wherever it applies; walk the module at 390 px with extreme cases before handover (`lessons/rahul.md`).
+23. Rahul's note is a class: fix it wherever it applies; walk it at 390 and 1440 px with extreme cases first (`lessons/rahul.md`).
 
 ## Compact Instructions
 When compacting, keep: Rahul's latest request in their words; the branch, the PR's number and state, and what is committed, pushed or only on disk; decisions, figures and errors met this session that are not yet in `docs/`; the next step. Leave out what a new session reads anyway: CLAUDE.md, the skills and `docs/` (name the file), file contents and tool output (name the path), and finished work (give the commit).

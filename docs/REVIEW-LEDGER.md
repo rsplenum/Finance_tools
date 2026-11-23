@@ -6,11 +6,21 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | Point | Status | Reaches |
 |---|---|---|---|
-| O1 | "Ugly and boring and bland … antigravity.google looks alive, ours looks dead" (D-1, point 9) | Missed, never in a row. Home's first screen has its moving field (`field` in `site/src/home/home.ts`); no tool's does | Every tool's first screen, DSCR, project report, estimate, CMA; the figures still the engine's (show) |
+| O1 | "Ugly and boring and bland … antigravity.google looks alive, ours looks dead" (D-1, point 9) | **Done 22-11-2026 (PR #225, D-UX-385)**: every tool's first screen has a turning ring of dashes after antigravity.google (`halo` in `site/src/field.ts`); the DSCR's shows the example's years beside the words | Every tool's first screen, DSCR, project report, estimate, CMA; the figures still the engine's (show) |
 | O2 | "Effective communication through a harmonious use of text and graphics", in D-1 to D-5 and all four PR reviews, each fixed only where pointed | Open as a class: no sweep over the blocks no one pointed at, nor the other three tools | Every block on every page and paper (show, its sweep) |
 | O3 | D-1 points 1 and 3, running loans by their terms with their interest added back, never carried to the project report | Open: `engine/report.ts` `existingEmis` is one flat yearly lump; planned in `docs/HANDOFF.md` | Every engine that sizes a loan (maths) |
 
 ## DSCR
+
+**D-8 (23-11-2026), on PR #226's preview, desktop and phone.** "Working on mobile view doesn't mean i will ask for a separate desktop view effort or review, its the same … the changes made on mobile view are not reflecting when the website is opened on desktop. this is outrageous."
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "How it adds up" differs on desktop and phone (again: D-6, 5, built for the phone only; the desktop kept the year table) | One sum on every screen: the year card, its chart beside the words on a desktop; the old table only under "Every figure as a table" | show |
+| 2 | The lively page on every page, not only the DSCR's opening (again: O1, built for first screens only) | In the shared layer (`look.ts`), so every page: headings and their lines write themselves behind a three-colour caret (`write.ts`), a sky of tiny specks drifts behind and stirs at a pointer, finger or scroll and rests by 5 s (`sky.ts`), cards sit on a soft glow (`data-aura`). The dash ring of D-UX-385 is gone (Rahul: "it's not dash, it's very subtle") | show |
+| 3 | The repayment schedule: "a new overhaul, an audacious and innovative way" (again: D-3, 5; D-5, 7; D-6, 4) | "The loan's life" (`dscr/Schedule.tsx`): one band a year, its height what is still owed, paid down month by month, the holiday and the end marked; a tap on a year reads its repaid, interest and balance. To carry to the project report and the papers (O2) | show |
+| 4 | Test every change on desktop and phone, and adapt it to the desktop's room | CLAUDE.md rule 23, `lessons/rahul.md`, take-a-review, show-dont-tell, brief-first; the site check holds 1024 px expectations | review |
+| 5 | Study antigravity.google's style, motion and how it brings in its products, and apply it | Studied from Rahul's three films: words that type themselves, a speck sky, a soft glow under pictures, a gradient caret, all subtle and quiet by 5 s; product introduced by showing it working (the DSCR's example card). The rest of the sweep is O2 | show |
 
 **D-7 (22-11-2026), REV7, D-UX-384**
 

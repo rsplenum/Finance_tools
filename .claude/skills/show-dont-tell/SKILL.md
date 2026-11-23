@@ -37,7 +37,7 @@ Walk every page, both modes, every step and state, and the papers. Mark any bloc
 | A range to try | One line to drag, the result live beside it | the shortest repayment |
 | Stresses (sales, costs, rate) | Each case with its break point and a bar of the room | `engine/what-if.ts` on the report |
 | Where a figure comes from | The borrower's own paper, the line marked | `AskHelp` in `dscr/AskHelp.tsx` |
-| A first screen | A field of dashes that drift in and settle into ledger rows behind the words, once in view, in 2.4 s; at rest under reduced motion | `field` in `site/src/home/home.ts`, its canvas in `pages/index.astro` (not yet on the tools) |
+| A first screen | A ring of coloured dashes round the heading that gathers in 2 s, leans to the pointer, turns with a scroll and rests by 5 s, never over words; at rest under reduced motion; beside the words, a picture of the answer the tool gives (the DSCR's example years) | `halo` in `site/src/field.ts` (every tool, via `ToolHead.astro` or `Field` in `dscr/Worked.tsx`); home's settling rows are `field` there too |
 
 Words: a few, in the user's world ("benchmark", "balance", "debt service"); name a year only when it fails; one heading must read right alone. The papers carry the same pictures as the page.
 
@@ -47,8 +47,10 @@ Words: a few, in the user's world ("benchmark", "balance", "debt service"); name
 - A picture earns its place by answering one question faster than words; else cut it.
 - WCAG 2.2 AA; motion only in view, ends quickly, none under reduced motion.
 
+- Alive, never busy (`docs/DESIGN.md` principle 13): life comes from the words writing themselves, a soft glow and the faint speck sky, all in the shared layer. Never add an animation to a block to make it lively; a picture earns its place by what it says, and stands still once it lands.
+
 ## 4. Before handover
 
 - Re-run the sweep in step 1 on **every** tool the pattern lives in: if you fixed it in the DSCR, look in the project report, estimate and CMA, and the papers. Note in the PR where else it applied.
-- Walk at 390 px, light and dark, three cases: typical, extreme (DSCR 23, a loss year, crores and thousands, a long holiday, several loans) and half-filled.
+- Walk at 390 px and at 1440 px, light and dark, three cases (the desktop gets its own layout where its room helps, never an older one: D-8): typical, extreme (DSCR 23, a loss year, crores and thousands, a long holiday, several loans) and half-filled.
 - Read each screen as a borrower on a phone: what does it tell me in two seconds?

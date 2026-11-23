@@ -100,7 +100,8 @@ async function keyboard(page) {
     const els = [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')]
       .filter((el) => shown(el) && !el.disabled && el.tabIndex >= 0);
     els.forEach((el, i) => { el.dataset.dcKey = el.type === 'radio' && el.name ? `radio:${el.name}` : String(i); });
-    for (const el of document.querySelectorAll('body *')) if (/sticky|fixed/.test(getComputedStyle(el).position)) el.dataset.dcBand = '';
+    // A layer drawn behind the page (the speck sky, sky.ts: z-index below 0) hides nothing.
+    for (const el of document.querySelectorAll('body *')) { const s = getComputedStyle(el); if (/sticky|fixed/.test(s.position) && !(parseInt(s.zIndex, 10) < 0)) el.dataset.dcBand = ''; }
     // Tab from the top of the page, wherever the state's last step left the focus.
     const start = document.body.insertBefore(Object.assign(document.createElement('span'), { tabIndex: -1, id: 'dc-start' }), document.body.firstChild);
     start.focus();

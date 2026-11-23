@@ -505,7 +505,7 @@ if (touched('/dscr/')) {
   // The reading on the first screen: the loan it carries (11,11,295, about ₹11.11 lakh) beside the one asked, then the banker's terms.
   await expectFigures(page, v, 'reading', '11.11lakh 12lakh …', 'case A with the examples');
 
-  // Tables become cards on phones and stay tables on wider screens, without a sideways scroll either way.
+  // The sum is drawn the same on every screen, without a sideways scroll either way.
   await layout(page, v, 'case A filled, a schedule year open, 390 px');
   const statement = page.getByTestId('dscr-statement'), card = page.getByTestId('card-2027-28');
   if (!(await page.getByTestId('card-total').isVisible())) v('390 px: the sum does not open on all the years together');
@@ -513,8 +513,13 @@ if (touched('/dscr/')) {
   if (await statement.isVisible() || !(await card.isVisible())) v('390 px: the statement is shown as a table, not as cards');
   await expectFigures(page, v, card.locator('[data-line="dscr"]'), '1.16', 'the 2027-28 card on a phone');
   await expectFigures(page, v, page.getByTestId('card-total').locator('[data-line="available"]'), '21,86,500', 'the Total card on a phone');
+  // The same drawn sum on a wide screen (Rahul's eighth review, point 1: "how it adds up on desktop and mobile is not the
+  // same"): the wheel and the card, the years side by side only behind a closed fold.
   await page.setViewportSize({ width: 1024, height: 900 });
-  if (!(await statement.isVisible()) || await card.isVisible()) v('1024 px: the statement is shown as cards');
+  if (!(await card.isVisible()) || !(await page.getByTestId('year-wheel').isVisible())) v('1024 px: the sum is not drawn as on a phone (the wheel and the year card)');
+  if (await statement.isVisible()) v('1024 px: the years side by side are open before they are asked for');
+  await page.getByTestId('dscr-grid').locator('summary').click();
+  if (!(await statement.isVisible())) v('1024 px: "Every year side by side" does not open the years');
   await layout(page, v, 'case A filled, 1024 px');
   await page.setViewportSize({ width: 390, height: 844 });
 
