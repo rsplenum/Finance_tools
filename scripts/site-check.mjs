@@ -46,12 +46,14 @@ if (!pages.length) {
 const violations = [];
 
 // D-BIZ-03: the brand notice, word for word as rule 4 of docs/TRADEMARKS.md gives it, read below on the planning estimate
-// and in its six downloads; and, by rule 1, no logo or product image: site/public and the built site hold no image but the favicon.
+// and in its six downloads; and, by rule 1, no logo or product image: site/public and the built site hold no image but the favicon
+// and the home film's still (FILM1), a frame of our own DSCR page that scripts/film1-clip.mjs takes; it shows no brand.
 const TM = await readFile(fileURLToPath(new URL('../docs/TRADEMARKS.md', import.meta.url)), 'utf8');
 const NOTICE = TM.slice(TM.indexOf('4. This notice')).split('\n').find((l) => l.trim().startsWith('> '))?.trim().slice(2) ?? '(rule 4 not found)';
 const SHORT = NOTICE.split(/(?<=\.) /).slice(0, 2).join(' '); // its first two sentences: the bill names brands but shows none of our prices (D-BIZ-05)
+const OURS = ['favicon.svg', 'film/dscr.jpg'];
 for (const [dir, label] of [[fileURLToPath(new URL('../site/public/', import.meta.url)), 'site/public'], [DIST, 'the built site']]) {
-  const images = (await readdir(dir, { recursive: true })).filter((f) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i.test(f) && f !== 'favicon.svg');
+  const images = (await readdir(dir, { recursive: true })).filter((f) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i.test(f) && !OURS.includes(f.replaceAll('\\', '/')));
   if (images.length) violations.push(`${label} holds an image besides the favicon (docs/TRADEMARKS.md, rule 1: no logos or product photos): ${images.join(', ')}`);
 }
 // D-BIZ-07: every page's footer links the five policy pages; each policy page carries the draft mark while LEGAL_DRAFT
