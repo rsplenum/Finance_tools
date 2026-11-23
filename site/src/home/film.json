@@ -1,0 +1,56 @@
+{
+  "seconds": 52.4,
+  "width": 1080,
+  "height": 1350,
+  "lines": [
+    {
+      "at": 0,
+      "text": "A new firm needs a ₹12 lakh loan. Can its profit repay it?"
+    },
+    {
+      "at": 3.7,
+      "text": "It answers a few plain questions."
+    },
+    {
+      "at": 7.6,
+      "text": "First, its profit in a year: ₹4.5 lakh."
+    },
+    {
+      "at": 12.1,
+      "text": "No other loans. It asks for ₹12 lakh."
+    },
+    {
+      "at": 16.4,
+      "text": "At 12% a year, repaid over 5 years."
+    },
+    {
+      "at": 20.5,
+      "text": "Then it does the sums a bank does."
+    },
+    {
+      "at": 24,
+      "text": "It can carry ₹9.56 lakh. Not enough."
+    },
+    {
+      "at": 27.7,
+      "text": "In its weakest year, cash only just covers what is due."
+    },
+    {
+      "at": 32.6,
+      "text": "A way that works: repay over 7 years 7 months."
+    },
+    {
+      "at": 39.1,
+      "text": "Now it can carry ₹12.52 lakh. Enough."
+    },
+    {
+      "at": 44,
+      "text": "Every year now has the cushion a bank looks for."
+    },
+    {
+      "at": 49,
+      "text": "Loan papers, worked out.",
+      "sub": "DSCR · Estimate · Project report · CMA data"
+    }
+  ]
+}

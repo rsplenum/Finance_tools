@@ -14,13 +14,16 @@
  * thing that moves the view (the page's own scrolling is held still while filming). The run stops unless every figure on
  * screen agrees with the worked test (rules 12, 15) and no line says "architect" (rule 21).
  *
- *   npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1-clip.mjs <out-dir>
+ *   npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1-clip.mjs <out-dir> [--site]
  *
  * Out of git: <out-dir>/film1-clip.mp4 (1080 × 1350, 30 fps), <out-dir>/poster.jpg (the still for reduced motion).
+ * With --site it also writes what the home's film card serves (Film.astro): site/public/film/dscr.webm (AV1) and
+ * dscr.mp4 (H.264, for browsers without AV1), the still dscr.jpg, and site/src/home/film.json, the film's lines with
+ * their times, which the card lists as text. These are in git: the home fetches nothing from another host.
  */
 import { chromium } from 'playwright';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { serveDist } from './serve-dist.mjs';
 
 const OUT = process.argv[2];
@@ -160,6 +163,8 @@ const fly = async (el, s, ms, o = {}) => {
 /* The narration. Each line stays until it can be read once at 15 characters a second, plus a second to take it in; a
  * line changed sooner stops the run. Figures in a line are the page's own, checked by `must` before the line shows. */
 let said = null;
+/** Every line of words the film shows, with the second it comes in: the card on the home lists them (--site). */
+const words = [];
 const plain = (html) => html.replace(/<[^>]+>/g, '');
 const readFor = (html) => (plain(html).length / 15 + 1) * 1000;
 const owed = () => (said ? Math.max(0, said.need - (frames - said.at) * DT) : 0);
@@ -185,6 +190,7 @@ const say = async (html) => {
     s.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
   }, html);
   said = { html, at: frames, need: readFor(html) };
+  words.push({ at: +(frames / FPS).toFixed(1), text: plain(html) });
 };
 /** Holds until the line on screen has had its reading time. */
 const readOut = async () => { await hold(owed()); };
@@ -192,6 +198,7 @@ const readOut = async () => { await hold(owed()); };
 const title = async (big, small, open) => {
   if (/architect/i.test(big + small)) throw new Error('Rule 21: no line of the film says "architect".');
   whole(big);
+  if (open) words.push({ at: +(frames / FPS).toFixed(1), text: plain(big), sub: small });
   await p.evaluate(([big, small, open, H, BAND]) => {
     const band = document.getElementById('film-band'), t = document.getElementById('film-title'), s = document.getElementById('film-say');
     t.innerHTML = `<div class="big">${big}</div>${small ? `<div class="small">${small}</div>` : ''}`;
@@ -283,6 +290,7 @@ const screen = () => p.locator('section.fixed.inset-0:visible').first();
 await fly(screen(), 1, 0, { fy: 0, dy: HP / 2 });
 await p.evaluate(([H]) => { document.getElementById('film-band').style.height = `${H}px`; document.getElementById('film-band').style.backgroundColor = 'oklch(0.255 0.06 268 / .9)'; }, [H]);
 await p.evaluate(() => { const t = document.getElementById('film-title'); t.innerHTML = '<div class="big">A new firm needs a <b>₹12 lakh</b> loan.</div><div class="big">Can its profit repay it?</div>'; t.style.opacity = '1'; });
+words.push({ at: 0, text: 'A new firm needs a ₹12 lakh loan. Can its profit repay it?' });
 await hold(3200);
 await title('A new firm needs a <b>₹12 lakh</b> loan.', '', false);
 await hold(500);
@@ -395,4 +403,18 @@ writeFileSync(`${OUT}/poster.png`, poster);
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${OUT}/poster.png`, '-q:v', '3', `${OUT}/poster.jpg`]);
 await browser.close(); server.close();
 if (errors.length) throw new Error(`the page threw while filming: ${errors[0]}`);
+if (process.argv.includes('--site')) {
+  // The home's copies: mostly still frames of text, so a long gap between key frames and a quality that keeps the
+  // smallest words sharp at phone size. The AV1 copy is the smaller; the H.264 one plays where AV1 does not.
+  const SITE = new URL('../site/public/film/', import.meta.url).pathname;
+  mkdirSync(SITE, { recursive: true });
+  const src = `${OUT}/film1-clip.mp4`;
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', src, '-c:v', 'libsvtav1', '-crf', '40', '-preset', '6', '-g', '300', '-pix_fmt', 'yuv420p', '-an', `${SITE}dscr.webm`]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', src, '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-tune', 'stillimage', '-g', '300', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', `${SITE}dscr.mp4`]);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${OUT}/poster.png`, '-q:v', '4', `${SITE}dscr.jpg`]);
+  const film = { seconds: +(frames / FPS).toFixed(1), width: 1080, height: 1350, lines: words };
+  writeFileSync(new URL('../site/src/home/film.json', import.meta.url), JSON.stringify(film, null, 2) + '\n');
+  const kb = (f) => Math.round(statSync(`${SITE}${f}`).size / 1024);
+  console.log(`The home's copies: dscr.webm ${kb('dscr.webm')} kB, dscr.mp4 ${kb('dscr.mp4')} kB, dscr.jpg ${kb('dscr.jpg')} kB; ${words.length} lines in site/src/home/film.json.`);
+}
 console.log(`FILM1 clip: ${(frames / FPS).toFixed(2)} s, ${frames} frames at ${OUT}/film1-clip.mp4; every figure on screen agrees with the worked test.`);

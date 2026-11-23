@@ -11,6 +11,11 @@ import { openAt } from './design-checks.mjs';
 const still = (page) => page.evaluate(() => ({
   running: document.getAnimations().filter((a) => a.playState === 'running').map((a) => `${a.constructor.name} on <${a.effect?.target?.tagName?.toLowerCase()}>`),
   fields: [...document.querySelectorAll('canvas[data-field]')].map((c) => c.toDataURL().length + ':' + c.toDataURL().slice(-64)),
+  // A film that plays by itself may run past 5 s only with a pause button in sight (WCAG 2.2.2); under reduced motion none plays.
+  films: [...document.querySelectorAll('video')].filter((v) => !v.paused && !v.ended).map((v) => {
+    const b = v.id && document.querySelector(`button[aria-controls="${v.id}"]`);
+    return { src: v.currentSrc.split('/').pop(), pause: !!b && !b.hidden && b.getClientRects().length > 0 && /pause/i.test(b.textContent ?? '') };
+  }),
 }));
 
 /**
@@ -70,6 +75,7 @@ export async function forbiddenChecks({ browser, BASE, pages, motion = true, vio
       const later = await still(page);
       if (path === '/') weight = Math.round((await Promise.all(sizes)).reduce((a, b) => a + b, 0) / 1024);
       if (settled.running.length) v(`still moving 6 s after load: ${[...new Set(settled.running)].join(', ')} (WCAG 2.2.2)`);
+      for (const f of settled.films) if (!f.pause) v(`the film ${f.src} plays with no Pause button in sight (WCAG 2.2.2)`);
       if (settled.fields.join() !== later.fields.join()) v('a field of dashes still moves 6 s after load (WCAG 2.2.2)');
       for (const h of hosts) if (h !== BASE) v(`a request to ${h}: nothing is fetched from another host`);
       await ctx.close();
@@ -78,7 +84,7 @@ export async function forbiddenChecks({ browser, BASE, pages, motion = true, vio
       const a = await still(rm.page);
       await rm.page.waitForTimeout(800);
       const b = await still(rm.page);
-      if (b.running.length || a.fields.join() !== b.fields.join()) v('something moves under reduced motion');
+      if (b.running.length || b.films.length || a.fields.join() !== b.fields.join()) v('something moves under reduced motion');
       for (const x of (await rm.page.evaluate(unfinished)).slice(0, 3)) v(`not all there under reduced motion: ${x}`);
       await rm.ctx.close();
     }

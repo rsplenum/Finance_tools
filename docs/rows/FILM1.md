@@ -93,6 +93,16 @@ Open for Rahul's word: the length (52 s; communication first, trimmed only on th
 | Longest hold | 4.4 s | 2.0 s | 3.7 s | 3.7 s |
 | Colours covering 90% | 3 | 2 | 16 | 16 (the glow round the answer; calmer only on Rahul's word) |
 
+## On the home (23-11-2026): finished
+
+The accepted cut, set in a card on the home between the opening and the four tools (`site/src/home/Film.astro`, `film.ts`):
+
+- **The card**: the film at 4:5, at most 26 rem wide (the width of a phone's screen on a desktop too), with its title "One loan, worked out" and one line under it, as Antigravity's. A "Read the film's words" list under it gives the twelve lines with their times (a screen reader, or anyone who would rather read; WCAG 1.2.1), and "Try it with your figures" opens the DSCR.
+- **The motion**: plays once, muted, when half the card is in view; pauses when scrolled away and goes on when back; rests on its closing title with "Play again" (no endless loop). One button, Play or Pause, beside the title (WCAG 2.2.2). Under reduced motion only the still shows (the answer after the fix, ₹12.52 lakh) until the button is pressed. Without script, the browser's own controls.
+- **The files**: `node scripts/film1-clip.mjs <out> --site` writes `site/public/film/dscr.webm` (AV1, 2.6 MB), `dscr.mp4` (H.264, 3.7 MB, for browsers without AV1), the still `dscr.jpg`, and `site/src/home/film.json` (the lines and their times, as said in that same run). Nothing loads until the card nears the screen (`preload="none"`).
+- **Set aside**: "the render out of git". The home fetches nothing from another host (the site check), so the web copies live in git beside the page. The master stays out of git.
+- **Checks**: `tests/home-film.test.ts` holds the listed words to case S's figures, the ₹ with its amount, and never "architect". The site check now fails a film that plays with no Pause button in sight, or that plays at all under reduced motion.
+
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).

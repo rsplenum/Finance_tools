@@ -130,4 +130,4 @@ AG1's map, kept as the record. From AG2 (14-10-2026, D-UX-72) home is FinSight's
 | 8 | Closing | `closing` | The `stage` panel, dashes drifting in, a typed heading, an on-stage pill and a soft one. |
 | - | Foot | the new look's foot | "Loan papers, worked out."; the tools; what happens to the figures; FinSight across the page, rising a letter at a time; the year. |
 
-Not taken: the custom cursor and the smooth scroll taken over by script (heavy, and against keyboard and phone users); the film (the story is lighter and shows our own figures); Google Sans (Figtree, open, of a like round geometric feel); the language pill (one language today). The forbidden list built from this reading: `docs/DESIGN.md`, "The forbidden list".
+Not taken: the custom cursor and the smooth scroll taken over by script (heavy, and against keyboard and phone users); the film until FILM1 (now on the home: our own DSCR page filmed live, in a card, played once and resting at its end); Google Sans (Figtree, open, of a like round geometric feel); the language pill (one language today). The forbidden list built from this reading: `docs/DESIGN.md`, "The forbidden list".
