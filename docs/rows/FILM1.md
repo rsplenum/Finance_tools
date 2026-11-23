@@ -51,6 +51,32 @@ Open for Rahul's word: the pace (24 s now, against the 15 s planned), whether a 
 
 There is one large caption a beat, in plain words: "Type two figures" / "See what your business can carry" / "One tap gets your loan through". It sits in the film, because films get shared alone. On the home, the title and a line go under the card, as theirs do.
 
+## The third cut (23-11-2026), on Rahul: "crops the frame and cuts important context … without narration, the user will be left guessing … the transitions of the antigravity video are much better than ours"
+
+`scripts/film1-clip.mjs`, 52.5 s, 1080 × 1350 (4:5), 30 fps; the poster for reduced motion is the frame "Now it can carry ₹12.52 lakh". What changed and why:
+
+- **Nothing cut at the sides.** The page is filmed at phone width (400 CSS px at 2.7×), whole across, so its words are phone size on a phone. No push-in past 1.0; the answer opens pulled back to 0.72 (the tabs, Simple, the card), then comes in.
+- **A line of narration under the page**, a band in the site's ink with key figures in marigold. It opens as the title over the first question ("A new firm needs a ₹12 lakh loan. Can its profit repay it?"), shrinks into the band, and grows back into the closing title ("Loan papers, worked out." over DSCR · Estimate · Project report · CMA data). Ten lines, each held at least its characters ÷ 15 s plus 1 s; the run stops if a line is cut short, if a line says "architect", or if a figure on screen differs from the worked test.
+- **No dissolves.** Skipped question screens slide off left the way a phone form moves; long moves on the answer pull back mid-way (the camera "dips" to 0.6–0.7) so the eye keeps its place; the camera is the only thing that moves the view (the page's own scrolling is held still while filming).
+- **Every screen on film is the live page**: who, new business, profit (typed), loan (typed), rate and years (typed), "See your answer", the verdict ₹9.56 lakh and the weakest year 1.00, "Repay over longer" pressed, ₹12.52 lakh, the year chart to 2033-34 at 1.30.
+
+| Line | On screen |
+|---|---|
+| (title) A new firm needs a ₹12 lakh loan. Can its profit repay it? | The first question, dimmed |
+| It answers a few plain questions. | Who is borrowing; a new business |
+| First, its profit in a year: ₹4.5 lakh. | 450000 typed, "Reads as ₹4.5 lakh" |
+| No other loans. It asks for ₹12 lakh. | 1200000 typed |
+| At 12% a year, repaid over 5 years. | The rate, then the years |
+| Then it does the sums a bank does. | "See your answer"; the glow runs |
+| It can carry ₹9.56 lakh. Not enough. | Pulled back on the page, then the card |
+| In its weakest year, cash only just covers what is due. | Lowest year 1.00, benchmark 1.25 |
+| A way that works: repay over 7 years 7 months. | The card; "Use this" pressed |
+| Now it can carry ₹12.52 lakh. Enough. | The card, 1.63 and 1.30 |
+| Every year now has the cushion a bank looks for. | The year chart down to 2033-34 |
+| (title) Loan papers, worked out. | The page pulled back |
+
+Open for Rahul's word: the length (52 s; communication first, trimmed only on their word), 4:5 in place of the square (the band needs the room), and the words of each line.
+
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).
