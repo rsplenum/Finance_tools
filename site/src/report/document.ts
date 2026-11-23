@@ -7,6 +7,7 @@
  * figures are worked out and the rules' sources; and the declaration, signed. Built from the page's state and preview
  * only: the tables are the page's (model.ts), every figure the engine's or as typed, none computed here.
  */
+import { scheduleChart } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
@@ -237,7 +238,7 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
       sec(4, PARTS.basis, [{ kind: 'pairs', pairs: basis(s) }], true),
       (() => { let k = 0; const no = () => `5.${++k}`; return sec(5, PARTS.statements, [...(has('sales') ? tableOf(get('sales'), no()) : []), ...tableOf(get('pl'), no()), ...tableOf(get('bs'), no()), ...tableOf(get('cf'), no())]); })(),
       sec(6, PARTS.ratios, [...tableOf(get('dscr'), '6.1'), ...tableOf(get('bep'), '6.2'), ...tableOf(get('ratios'), '6.3'), ...tableOf(get('wc'), '6.4'), ...(has('worth') ? tableOf(get('worth'), '6.5') : [])]),
-      sec(7, PARTS.repayment, tableOf(get('schedule'), ''), true),
+      sec(7, PARTS.repayment, [...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []), ...tableOf(get('schedule'), '')], true),
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
         { kind: 'heading', text: 'How the figures are worked out' }, { kind: 'list', items: [...method(), ...(has('worth') ? [...WORTH.method, `${WORTH.status}.`] : [])] },

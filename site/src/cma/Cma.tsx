@@ -20,6 +20,7 @@ import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { ReadStatement } from './Read';
 import { Levels } from './Levels';
 import { W } from './words';
+import { AmountBars, Example } from '../worked/Example';
 import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
 import type { YearId } from '../../../engine/cma';
@@ -55,6 +56,12 @@ export function CmaCalculator() {
   // The answer beside the questions from 1024 px (UX8, D-UX-106); the forms, what is assumed and the downloads under both.
   // Folded on "See the answer" (UXR5, LOOP1d): the answers to a rail beside the result, or a sheet on a phone.
   const ready = !!p.view && !p.blocked && !p.needs.length, f = useFold(ready, 'result-h');
+  // The first screen's example (O2): Form I of the case the button fills, as the engine works it, while nothing is typed.
+  const shown = !c.typed && !!c.fill;
+  const ex = useMemo(() => shown ? preview(exampleState(s)).view?.tables.find((t) => t.id === 'form1') : undefined, [shown, s.startYear]);
+  const card = shown && ex && <Example id="cma" title={W.exampleTitle} action={W.example} onSee={() => c.fill?.()} testid="cma-example">
+    <AmountBars unit={W.exampleUnit} rows={ex.rows.map((r, i) => ({ key: String(i), label: r.label, n: r.n?.[0] ?? 0, text: `₹${r.values[0]}`, main: r.kind === 'total' }))} />
+  </Example>;
   // Nothing before the first question but the intro and the start line (UXR5): the years' line heads Form II.
   const top = <>
     <Section id="limit" title="The limit">
@@ -90,9 +97,10 @@ export function CmaCalculator() {
     <ReadStatement s={s} update={update} />
   </div>;
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
-    <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={<StartLine c={c} home={home} fold={f.fold}>
-      <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>}>{top}{figures}</AnswersColumn>
-    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} note={f.fold && <StartNotes c={c} home={home} />} />
+    <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={<><StartLine c={shown && card ? { ...c, fill: undefined } : c} home={home} fold={f.fold}>
+      <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>
+      {shown && <div class="mt-6 lg:hidden">{!f.wide && card}</div>}</>}>{top}{figures}</AnswersColumn>
+    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} note={<>{f.fold && <StartNotes c={c} home={home} />}{shown && <div class="mt-6 hidden lg:mt-4 lg:block">{f.wide && card}</div>}</>} />
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.view && <Forms p={p} wide={f.wide} />}

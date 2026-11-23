@@ -6,7 +6,7 @@
  * checked by report-check.ts. Nothing is returned unless both agree and the balance sheet balances.
  */
 import DATA from './data/report.json';
-import { PRESETS, amortization, isFy, loanTimeline, planStatement, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear } from './dscr';
+import { PRESETS, amortization, isFy, loanTimeline, planStatement, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear } from './dscr';
 import { fyOf, monthAfter, type HolidayInterest, type LoanTerms } from './loan';
 import { monthsOf, series } from './project';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } from './guarantee';
@@ -160,6 +160,9 @@ export interface Report {
   /** The term loan's interest over the whole loan and its first and last instalments, interest and principal together,
    * from its repayment schedule (worked twice in amortization) (OR5). */
   loanInterest: number; firstInstalment: number; lastInstalment: number;
+  /** The term loan's repayment schedule month by month, the one every figure above is drawn from, and the terms it was
+   * worked on (after a PMEGP subsidy): the page and the papers draw the loan's life from it (O2), working nothing new. */
+  debt: Amortization; loanTerms: LoanInput;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -559,5 +562,6 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     ...(plan.statement.minimum ? { lowest: plan.statement.minimum } : {}), plan,
     loanInterest: debt.totalInterest, firstInstalment: debt.months.find((m) => m.instalment === 1)?.paid ?? 0,
     lastInstalment: debt.months.find((m) => m.instalment === loan.instalments)?.paid ?? 0,
+    debt, loanTerms: loan,
   };
 }

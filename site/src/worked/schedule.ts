@@ -1,0 +1,83 @@
+/**
+ * The repayment schedule as words and rupees (the loan's life, Rahul's eighth review, point 3), shared by the DSCR and the
+ * project report (O2) so the page's picture and the papers read the same: every month, grouped by financial year with the
+ * year's totals, the loan and its whole interest, and the months the life turns on. Every figure is the engine's
+ * (`Amortization`, engine/dscr.ts); nothing is worked out here but the words.
+ */
+import type { Amortization } from '../../../engine/dscr';
+import type { Chart } from '../doc/doc';
+import { inr, rs } from '../../../engine/util';
+
+type Money<K extends string> = Record<K, string> & { n: Record<K, number> };
+/** A month and a year of the schedule: rounded rupees in words, and the engine's exact figures in `n`. */
+export type MonthView = Money<'opening' | 'interest' | 'principal' | 'paid' | 'closing'> & { ym: string; month: string; instalment?: number };
+export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[] };
+/** A month the loan's life turns on (Rahul's eighth review, point 3): its first instalment, the first month the
+ * instalment repays more of the loan than it pays in interest, the month the balance is first half the loan or less,
+ * and the last instalment. Months chosen from the engine's rows, never a figure worked out. */
+export interface ScheduleMark { kind: 'first' | 'cross' | 'half' | 'last'; ym: string; month: string }
+/** The repayment schedule: the instalment in words, the loan and its whole interest (the engine's), the months the life
+ * turns on, then each year with its months. */
+export interface ScheduleView {
+  level: string; years: ScheduleYear[];
+  loan: string; interest: string; n: { loan: number; interest: number };
+  /** Instalments in all. */
+  count: number;
+  marks: ScheduleMark[];
+}
+/** How the loan is repaid, as both tools name it. */
+export type RepaymentWay = 'emi' | 'monthly' | 'stepped' | 'quarterly';
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const monthText = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+export const monthShort = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1].slice(0, 3)} ${ym.slice(0, 4)}`;
+/** A stepped instalment's yearly rise (engine/loan.ts), as a percentage. */
+export const stepWords = (step: number) => `${+(step * 100).toFixed(1)}%`;
+const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
+
+/** Rounded rupees for the screen, with the exact figures beside them. */
+function money<K extends string>(from: Record<K, number>, keys: readonly K[]): Money<K> {
+  const words = Object.fromEntries(keys.map((k) => [k, inr(from[k])])) as Record<K, string>;
+  return { ...words, n: Object.fromEntries(keys.map((k) => [k, from[k]])) as Record<K, number> };
+}
+type MonthRow = Amortization['months'][number];
+
+/** The repayment schedule in words and rupees: every month, grouped by financial year with the year's totals. */
+export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0): ScheduleView {
+  const loan = a.months[0]?.opening ?? 0, paying = a.months.filter((m) => m.instalment);
+  const mark = (kind: ScheduleMark['kind'], m: MonthRow | undefined): ScheduleMark[] => (m ? [{ kind, ym: m.month, month: monthShort(m.month) }] : []);
+  const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
+  const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
+    .sort((x, y) => x.ym.localeCompare(y.ym));
+  return {
+    loan: inr(loan), interest: inr(a.totalInterest), n: { loan, interest: a.totalInterest },
+    count: paying.reduce((k, m) => Math.max(k, m.instalment ?? 0), 0),
+    marks,
+    level: repayment === 'emi'
+      ? `EMI ${rs(a.level, 2)} a month, interest included; banks round it up to the next rupee.`
+      : repayment === 'stepped' ? `${rs(a.level, 2)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
+      : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
+    years: a.years.map((y) => ({
+      fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const),
+      months: a.months.filter((m) => m.fy === y.fy).map((m) => ({
+        ym: m.month, month: monthShort(m.month), ...money(m, ['opening', 'interest', 'principal', 'paid', 'closing'] as const),
+        ...(m.instalment ? { instalment: m.instalment } : {}),
+      })),
+    })),
+  };
+}
+
+/**
+ * The loan's life on paper (O2, show-dont-tell "A schedule"; the papers carry the page's pictures): a row a year, what is
+ * repaid and the interest as two bars on one scale, the balance left at the year's end beside the year, each in the
+ * rupees the page's year by year shows (the papers hold no figure the page did not show). The DSCR's and the project
+ * report's papers alike, above the tables.
+ */
+export function scheduleChart(sch: ScheduleView): Chart {
+  return {
+    title: 'The loan year by year: what is repaid and the interest', unit: 'Rupees, repaid / interest',
+    names: ['Repaid', 'Interest'], tightName: '',
+    rows: sch.years.map((y) => ({ label: y.fy, values: [y.n.principal, y.n.interest] as [number, number],
+      texts: [y.principal, y.interest] as [string, string], note: `${y.closing} left` })),
+  };
+}

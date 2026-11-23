@@ -13,7 +13,8 @@ import { AS_TYPED, LEVER_IDS, makePlan, withLevers, type LeverId, type Levers } 
 import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way as WorkWay, type WayId } from '../../../engine/work';
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
-import { STEPPED, type HolidayInterest } from '../../../engine/loan';
+import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
+import { STEPPED, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { BORROWERS } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
 import { soldBy } from '../../../engine/sold-by';
@@ -584,6 +585,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
 export interface ReportPreview {
   needs: string[]; blocked?: string; view?: ReportView; short?: string; runsOut?: string; flags: string[];
   checks?: CheckRow[]; misses?: string; collateralNote?: string;
+  /** The term loan's life month by month (O2, as the DSCR's): the engine's own schedule in words. */
+  schedule?: ScheduleView;
   /** CGTMSE beside collateral (hybrid security, OR7): the part it guarantees, read back. */
   hybrid?: string;
   /** Which benchmarks are the user's, and a looser one's warning (BEN1). */
@@ -614,12 +617,20 @@ export function preview(s: ReportState): ReportPreview {
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
-    needs: open, view: viewOf(r, x), ...worthOf2(r, x), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
+    needs: open, view: viewOf(r, x), schedule: lifeOf(r), ...worthOf2(r, x), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(r.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...(collateralNote ? { collateralNote } : {}), ...(own ? { benchmarks: own } : {}), ...(hybridLine(r) ? { hybrid: hybridLine(r) } : {}),
     ...(c ? { runsOut: c.first, short: `${runsOut(c, rupees)} The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.` } : {}),
   };
+}
+
+/** The loan's life from the engine's schedule and the terms it was worked on: their way of repaying named as the page
+ *  names it, the stepped rise as the engine sets it. */
+function lifeOf(r: Report): ScheduleView {
+  const t = r.loanTerms, style = t.style ?? 'emi';
+  const way: RepaymentWay = style === 'emi' ? 'emi' : style === 'stepped' ? 'stepped' : t.frequency === 'quarterly' ? 'quarterly' : 'monthly';
+  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0);
 }
 
 /** CGTMSE beside collateral, read back from the engine's figures: the part guaranteed and the part the property backs. */

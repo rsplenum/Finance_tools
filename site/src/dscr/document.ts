@@ -8,6 +8,7 @@
  * the statement and schedule views of model.ts: every figure is the engine's, none computed here.
  * While anything is missing the document says provisional and lists it; its own facts are asked beside the download, once.
  */
+import { scheduleChart } from '../worked/schedule';
 import DSCR from '../../../engine/data/dscr.json';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { LENDER } from '../../../engine/lender';
@@ -342,6 +343,7 @@ function schedulePart(sch: ScheduleView, k: number): Part {
     name: 'Repayment schedule', section: title,
     blocks: [
       { kind: 'title', text: title, small: true },
+      { kind: 'chart', chart: scheduleChart(sch) },
       { kind: 'text', text: 'In rupees, rounded; totals use the exact figures.', small: true },
       { kind: 'heading', text: 'By year' },
       table({
