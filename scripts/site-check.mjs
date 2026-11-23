@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
-import { designChecks, FIXED_AT } from './design-checks.mjs';
+import { designChecks, FIXED_AT, openAt } from './design-checks.mjs';
 import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
@@ -2433,6 +2433,42 @@ for (const [path, pre, dl] of SAME.filter(([p]) => touched(p))) for (const width
   await page.getByTestId(`${pre}-clear-undo`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): Clear all gave no undo`));
   if (!(await page.getByTestId('example-case').isVisible())) v('UXR5 (S16): Undo did not bring back the worked example');
   await ctx.close();
+}
+
+// ANIM1 (D-UX-388): each tool's example card acts out its answer once as it comes into view, at rest by 2 s, glow and all;
+// whole at once under reduced motion and in print, since the chart is in the HTML and motion only scales it.
+const ACTS = [['/dscr/', 'dscr'], ['/project-report/', 'rep'], ['/estimate/', 'pl'], ['/cma/', 'cma']];
+const notWhole = (el) => [
+  ...[...el.querySelectorAll('[data-bar]')].filter((b) => getComputedStyle(b).transform !== 'none').map(() => 'a bar not drawn whole'),
+  ...[...el.querySelectorAll('[data-mark]')].filter((m) => getComputedStyle(m).opacity !== '1').map(() => 'a mark not shown'),
+  ...el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').map(() => 'still moving'),
+];
+for (const [path, pre] of ACTS.filter(([p]) => touched(p))) {
+  for (const width of [390, 1440]) {
+    const { ctx, page } = await openAt(browser, BASE + path, { width: { width, height: 900 } });
+    const v = (m) => violations.push(`${path} at ${width} px: ANIM1: ${m}`);
+    const card = page.getByTestId(`${pre}-intro-example`);
+    if (!(await card.count())) { v('no example card'); await ctx.close(); continue; }
+    await card.scrollIntoViewIfNeeded();
+    // The act starts as the chart comes into view, and the bars begin from nothing.
+    const acted = await card.evaluate(async (el) => {
+      const g = el.querySelector('[data-grow]');
+      for (let i = 0; g && i < 150 && !g.classList.contains('settled'); i++) await new Promise((r) => setTimeout(r, 20));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return !!g?.classList.contains('settled') && [...el.querySelectorAll('[data-bar]')].some((b) => getComputedStyle(b).transform !== 'none');
+    });
+    if (!acted) v('the example\'s chart did not act out its answer as it came into view');
+    await page.waitForTimeout(2000);
+    for (const m of [...new Set(await card.evaluate(notWhole))]) v(`2 s after the act began: ${m}`);
+    await ctx.close();
+  }
+  const rm = await openAt(browser, BASE + path, { width: { width: 390, height: 900 }, reducedMotion: 'reduce' });
+  for (const m of [...new Set(await rm.page.getByTestId(`${pre}-intro-example`).evaluate(notWhole).catch(() => ['no example card']))]) violations.push(`${path}: ANIM1 under reduced motion: ${m}`);
+  await rm.ctx.close();
+  const pr = await openAt(browser, BASE + path, { width: { width: 390, height: 900 } });
+  await pr.page.emulateMedia({ media: 'print' });
+  for (const m of [...new Set(await pr.page.getByTestId(`${pre}-intro-example`).evaluate(notWhole).catch(() => ['no example card']))]) violations.push(`${path}: ANIM1 in print: ${m}`);
+  await pr.ctx.close();
 }
 
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.

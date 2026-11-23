@@ -21,7 +21,8 @@ export function Answer({ hero, open, onTap, bar = true }: { hero: Hero; open?: F
   const top = Math.max(hero.most ?? 0, hero.asked) * 1.04 || 1, x = (n: number) => `${Math.min(100, (n / top) * 100)}%`;
   const short = hero.most !== undefined && hero.most < hero.asked;
   const btn = (id: FactId) => `cursor-pointer rounded-md underline decoration-1 decoration-dotted underline-offset-[0.2em] hover:bg-ink/6 ${open === id ? 'bg-ink/10' : ''}`;
-  return <div data-testid="hero" data-short={short ? '' : undefined}>
+  // The answer as it first lands: a moment's glow round it, then still (ANIM1, D-UX-388; global.css, data-land).
+  return <div data-testid="hero" data-land data-short={short ? '' : undefined}>
     <p class="text-lg text-ink-muted sm:text-xl">
       <button type="button" data-said="borrower" aria-expanded={open === 'borrower'} class={`${btn('borrower')} text-ink`} onClick={() => onTap('borrower')}>{hero.who}</button>{' '}{hero.lead}
     </p>

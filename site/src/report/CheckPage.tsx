@@ -235,7 +235,8 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
     {/* No "Change the benchmarks" beside the heading (Rahul's review of the check, 16-11-2026, point 2): the line under it
         says to tap one. Fine-tune's link lights the benchmarks up a moment, until one is tapped. */}
     <h3 id="benchmarks-h" class="text-title text-ink">The benchmark ratios</h3>
-    <p data-testid={p.misses ? 'rep-misses' : 'rep-verdict'} class={`mt-1 font-medium ${p.misses ? 'text-bad' : 'text-ink'}`}>{head}</p>
+    {/* The verdict as it first lands: a moment's glow round it, then still (ANIM1, D-UX-388); the line wraps its words only. */}
+    <p class="mt-1"><span data-testid={p.misses ? 'rep-misses' : 'rep-verdict'} data-land class={`inline-block font-medium ${p.misses ? 'text-bad' : 'text-ink'}`}>{head}</span></p>
     <p class={HINT}>Each bank sets its own: tap a benchmark to change it.</p>
     {p.benchmarks && <p data-testid="rep-benchmarks-note" class="mt-1 text-sm text-warn">{p.benchmarks}</p>}
     <div class="paper mt-3 overflow-hidden rounded-card">

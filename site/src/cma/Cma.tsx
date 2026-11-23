@@ -60,7 +60,7 @@ export function CmaCalculator() {
   const shown = !c.typed && !!c.fill;
   const ex = useMemo(() => shown ? preview(exampleState(s)).view?.tables.find((t) => t.id === 'form1') : undefined, [shown, s.startYear]);
   const card = shown && ex && <Example id="cma" title={W.exampleTitle} action={W.example} onSee={() => c.fill?.()} testid="cma-example">
-    <AmountBars unit={W.exampleUnit} rows={ex.rows.map((r, i) => ({ key: String(i), label: r.label, n: r.n?.[0] ?? 0, text: `₹${r.values[0]}`, main: r.kind === 'total' }))} />
+    <AmountBars grow unit={W.exampleUnit} rows={ex.rows.map((r, i) => ({ key: String(i), label: r.label, n: r.n?.[0] ?? 0, text: `₹${r.values[0]}`, main: r.kind === 'total' }))} />
   </Example>;
   // Nothing before the first question but the intro and the start line (UXR5): the years' line heads Form II.
   const top = <>
