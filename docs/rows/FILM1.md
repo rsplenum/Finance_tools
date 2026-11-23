@@ -77,6 +77,22 @@ There is one large caption a beat, in plain words: "Type two figures" / "See wha
 
 Open for Rahul's word: the length (52 s; communication first, trimmed only on their word), 4:5 in place of the square (the band needs the room), and the words of each line.
 
+## Rahul's word on the third cut (23-11-2026)
+
+- **Length**: "it can be any length as long as it takes for effective communication rooted in context." The 52 s stands; the lines are cut only when they stop telling.
+- **Shape**: Rahul left it to us. 4:5 stays: it is the tallest frame a phone feed shows whole, and the narration band needs the room under the page.
+- **Words**: the lines stand, but "the rupee symbol and rupee amount should be together". "It asks for ₹12 / lakh" broke across two lines; so did "7 / years 7 months". Every figure in a line is now set in one piece (`white-space: nowrap` on the band's figures), and the run stops if a figure or ₹ sits outside one.
+- **Fixed**: "between 2nd slide and third slide … the 2nd and 3rd slide appears twice in succession." A choice that answers a question (who borrows, a new business) moved the form on at once, a hard jump, and then the slide played the same screen sliding in again. Now the screen is held as a picture before the press, the form moves on under it, and the next screen is seen once, as it slides in (`choose`); the answer page slides in the same way after "See your answer", where it used to jump. The run stops if a slide brings back the screen that left. The studio's measure found the two jumps as cuts: 2 before, 0 after.
+- **Judged against Antigravity's films** (the yardstick in `docs/design-reference/antigravity.md`):
+
+| Measure (the studio's `measure`) | Their IDE loop | Their hero film | Our cut Rahul saw | Our cut now |
+|---|---|---|---|---|
+| Length | 12.1 s | 15.1 s | 52.5 s | 52.4 s |
+| Cuts | 0 | 2 | 2 (the doubled screens) | 0 |
+| Still frames | 78% | 71% | 65% | 64% |
+| Longest hold | 4.4 s | 2.0 s | 3.7 s | 3.7 s |
+| Colours covering 90% | 3 | 2 | 16 | 16 (the glow round the answer; calmer only on Rahul's word) |
+
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).

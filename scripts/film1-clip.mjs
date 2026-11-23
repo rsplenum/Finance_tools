@@ -78,7 +78,7 @@ section.fixed.inset-0{overflow:visible!important;bottom:auto!important;min-heigh
 #film-title{position:absolute;left:30px;right:30px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:18px;opacity:0}
 #film-title .big{font-size:38px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
 #film-title .small{font-size:19px;line-height:1.35;font-weight:500;opacity:.8}
-#film-band b{color:${GOLD};font-weight:700}
+#film-band b{color:${GOLD};font-weight:700;white-space:nowrap}
 @property --film-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes film-spin{to{--film-a:360deg}}
 #film-glow{position:fixed;left:0;right:0;top:0;height:${HP}px;z-index:2147483645;pointer-events:none;opacity:0;transition:opacity .6s ease;border:14px solid transparent;
@@ -164,8 +164,14 @@ const plain = (html) => html.replace(/<[^>]+>/g, '');
 const readFor = (html) => (plain(html).length / 15 + 1) * 1000;
 const owed = () => (said ? Math.max(0, said.need - (frames - said.at) * DT) : 0);
 const settle = () => { if (said && owed() > 1) throw new Error(`"${plain(said.html)}" was cut ${Math.round(owed())} ms short of its reading time.`); };
+/** Rahul: the rupee sign and its amount stay together. A figure in a line sits in <b>, which never wraps. */
+const whole = (html) => {
+  const loose = html.replace(/<b>[^<]*<\/b>/g, '').match(/₹|\d/);
+  if (loose) throw new Error(`"${plain(html)}": a figure sits outside <b>, so it could break across lines.`);
+};
 const say = async (html) => {
   if (/architect/i.test(html)) throw new Error('Rule 21: no line of the film says "architect".');
+  whole(html);
   settle();
   const hadLine = await p.evaluate(() => document.getElementById('film-say').textContent !== '');
   if (hadLine) {
@@ -185,6 +191,7 @@ const readOut = async () => { await hold(owed()); };
 /** The band as a full title over the page (open) or back to the band (close is the reverse), in ms. */
 const title = async (big, small, open) => {
   if (/architect/i.test(big + small)) throw new Error('Rule 21: no line of the film says "architect".');
+  whole(big);
   await p.evaluate(([big, small, open, H, BAND]) => {
     const band = document.getElementById('film-band'), t = document.getElementById('film-title'), s = document.getElementById('film-say');
     t.innerHTML = `<div class="big">${big}</div>${small ? `<div class="small">${small}</div>` : ''}`;
@@ -201,8 +208,17 @@ const title = async (big, small, open) => {
     }
   }, [big, small, open, H, BAND]);
 };
-/** A skipped run of screens, the way a phone form moves: the screen on film slides off left, the next slides in. */
+/** Which question is on screen ("3 of 11"), or the page when no question shows. */
+const where = () => p.evaluate(() => {
+  const ov = [...document.querySelectorAll('section.fixed.inset-0')].find((x) => getComputedStyle(x).display !== 'none');
+  return ov ? (ov.innerText.match(/\b\d+ of \d+\b/) ?? [ov.innerText.slice(0, 60)])[0] : 'the page';
+});
+/** A skipped run of screens, the way a phone form moves: the screen on film slides off left, the next slides in. The
+ * screen is held as a picture before `work` runs, so anything that moves the page (a press that answers the question
+ * too) happens under it; the run stops if the screen that slides in is the one that slid off (Rahul, 23-11-2026: the
+ * second and third screens showed twice, a press moved the page on, then the slide played the same screen again). */
 const swipe = async (work) => {
+  const from = await where();
   const flat = await p.evaluate(() => { for (const id of ['film-band', 'film-glow', 'film-touch']) document.getElementById(id).style.visibility = 'hidden'; })
     .then(() => p.screenshot({ type: 'png' }))
     .finally(() => p.evaluate(() => { for (const id of ['film-band', 'film-glow', 'film-touch']) document.getElementById(id).style.visibility = ''; }));
@@ -212,6 +228,8 @@ const swipe = async (work) => {
     i.onload = res; document.documentElement.append(i);
   }), `data:image/png;base64,${flat.toString('base64')}`);
   rolling = false; await work(); await step(); rolling = true;
+  const to = await where();
+  if (to === from) throw new Error(`A slide from "${from}" to the same screen: a screen would show twice.`);
   await p.evaluate(() => {
     const o = { duration: 560, easing: 'cubic-bezier(.65,0,.35,1)' };
     const i = document.getElementById('film-held');
@@ -233,6 +251,20 @@ const press = async (el) => {
   }, [x, y]);
   await step(); await step();
   await p.mouse.move(x, y); await p.mouse.down(); await step(); await step(); await p.mouse.up();
+};
+/** A choice that answers the question and moves the form on: the finger lands, then the next screen slides in. The press
+ * itself happens under the held picture, so the next screen is seen once, as it slides in. */
+const choose = async (text, next = () => fly(screen(), 1, 0, { fy: 0, dy: HP / 2 })) => {
+  const el = btn(text), r = await el.boundingBox();
+  const x = Math.min(W - 14, Math.max(14, r.x + Math.min(r.width / 2, 80))), y = r.y + r.height / 2;
+  if (y < 6 || y > HP - 6) throw new Error('A press fell outside the film: move the camera to it first.');
+  await p.evaluate(([x, y]) => {
+    const d = document.getElementById('film-touch');
+    d.style.left = `${x}px`; d.style.top = `${y}px`;
+    d.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 520, easing: 'ease-out' });
+  }, [x, y]);
+  await hold(300);
+  await swipe(async () => { await el.evaluate((e) => e.click()); await hold(500); await next(); });
 };
 /** Types the way a person does, a key every few frames. */
 const type = async (text, every = 4) => {
@@ -256,14 +288,13 @@ await title('A new firm needs a <b>₹12 lakh</b> loan.', '', false);
 await hold(500);
 await say('It answers a few plain questions.');
 await hold(700);
-await press(btn(CASE.who)); await hold(500);
-await swipe(async () => { await hold(400); });
-await hold(700);
-await press(btn(CASE.start)); await hold(400);
+await choose(CASE.who);
+await hold(900);
+await choose(CASE.start);
+await hold(300);
 await readOut();
 
 // 2. Its profit, typed key by key; the page reads it back in words.
-await swipe(async () => { await hold(500); await fly(screen(), 1, 0, { fy: 0, dy: HP / 2 }); });
 await say('First, its profit in a year: <b>₹4.5 lakh</b>.');
 await hold(400);
 await type(CASE.profit);
@@ -305,14 +336,12 @@ await swipe(async () => {
 await say('Then it does the sums a bank does.');
 await hold(900);
 await glow('work');
-await press(see);
-
-// 6. The answer: the camera starts pulled back on the whole top of the page, then comes in on the verdict. It is set
-// before the next frame, so the page never shows where the question's camera happened to point.
+// 6. The answer slides in as the next screen, the camera pulled back on the whole top of the page, then comes in on
+// the verdict. It is set under the held picture, so the page never shows where the question's camera pointed.
 const carry = p.getByText('can carry', { exact: false }).first();
-await carry.waitFor();
 const card = carry.locator('xpath=ancestor::*[.//*[contains(., "you asked for")]][1]');
-await fly(card, 0.72, 0, { fy: 0, dy: 40 }); await hold(200);
+await choose('See your answer', async () => { await carry.waitFor(); await fly(card, 0.72, 0, { fy: 0, dy: 40 }); });
+await hold(200);
 await fly(card, 1, 1500, { fy: 0.5, dy: 30 });
 await hold(900);
 await glow('still');

@@ -58,6 +58,26 @@ What makes it work: one shot, no cut, so the eye never resets; the real product,
 
 **Ours (FILM1)**: one case, 15 s, one shot: the answers go in → the engine works (the glow sweeps) → the verdict lands (the glow settles) → the paper. Our real pages small on a dark stage, one pill caption per beat, every figure from the engine for that case (rule 12), checked against its worked test; never the word "architect" (rule 21). Where we got stuck before (VID6, the "slides" film): too many cuts, figures to read, no single motion carrying the eye. Their lesson is fewer, larger moves.
 
+## The yardstick for every film of ours (Rahul, 23-11-2026: "All video work to be tested and evaluated against antigravity video")
+
+Their two films, measured with the studio's `node studio.mjs measure <file.mp4>` (rsplenum/video-studio), the files fetched into a session's scratchpad and never kept:
+
+| Film | Length | Cuts | Still frames | Longest hold | Colours covering 90% | Dark |
+|---|---|---|---|---|---|---|
+| Their IDE loop (`an-ai-ide-core.mp4`, 1350 × 1350) | 12.1 s | 0 | 78% | 4.4 s | 3 | 0% |
+| Their hero film (`hero_video.mp4`, 1920 × 1080) | 15.1 s | 2 (the logo forming) | 71% | 2.0 s | 2 | 63% |
+
+A film of ours is judged against them before Rahul sees it, every row the same way:
+1. **One shot**: 0 cuts by the measure, as their IDE loop. A cut the measure finds inside the product part is a fault (FILM1's 52 s cut had 2: a screen shown, then slid in again).
+2. **No screen twice**: the filming script stops if a slide brings back the screen that left (`swipe` in `scripts/film1-clip.mjs`).
+3. **Read on a phone**: the page filmed at phone width, whole across; the words on film no smaller than on the phone itself.
+4. **Moving or reading, never idle**: no hold longer than the line on screen needs (characters ÷ 15 s, plus 1 s); their longest is 4.4 s.
+5. **Calm colour**: theirs is two or three colours; ours keeps the glow for "working" only, so most frames stay the page's own few.
+6. **Words frame it**: a title opens and closes it; a line under the page says what happens; a figure and its ₹ never part.
+7. **Our weak points theirs has not**: rests by itself (no endless loop), a still for reduced motion, every figure checked against its worked test.
+
+The table under each film's row gives theirs and ours side by side.
+
 ## Where they are weak (we do better here, on purpose)
 
 - Reduced motion is not honoured. Ours: everything still under reduced motion, the page whole without motion.
