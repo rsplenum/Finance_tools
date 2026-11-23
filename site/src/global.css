@@ -310,10 +310,23 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
 .js [data-settle] [data-tick] { transform: scaleX(0); transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 70ms + 0.55s); }
 .js [data-settle].settled [data-tick] { transform: none; }
 .js [data-settle][data-grow] { opacity: 1; transform: none; }
-.js [data-grow] [data-bar] { transform: scaleX(0); transform-origin: left; transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 90ms), width 0.3s ease-out; }
+/* A chart may set its own timing (ANIM1, D-UX-388: an example acts out its answer once): `--t` each bar's run, `--d` its
+   start, `--late` when a year below its level takes its colour; `data-up` grows a column from its base. */
+.js [data-grow] [data-bar] { transform: scaleX(0); transform-origin: left; transition: transform var(--t, 0.9s) cubic-bezier(0.22, 1, 0.36, 1) var(--d, calc(var(--i, 0) * 90ms)), width 0.3s ease-out, background-color 0.4s ease-out var(--late, 0s); }
+.js [data-grow] [data-bar][data-up] { transform: scaleY(0); transform-origin: bottom; }
 .js [data-grow].settled [data-bar] { transform: none; }
-.js [data-grow] [data-mark] { opacity: 0; scale: 1 0; transition: opacity 0.3s ease-out calc(var(--i, 0) * 90ms + 0.3s), scale 0.4s cubic-bezier(0.3, 1.45, 0.55, 1) calc(var(--i, 0) * 90ms + 0.3s); }
+.js [data-grow] [data-mark] { opacity: 0; scale: 1 0; transition: opacity 0.3s ease-out var(--d, calc(var(--i, 0) * 90ms + 0.3s)), scale 0.4s cubic-bezier(0.22, 1, 0.36, 1) var(--d, calc(var(--i, 0) * 90ms + 0.3s)); }
 .js [data-grow].settled [data-mark] { opacity: 1; scale: 1; }
+/* A year below its level grows in the calm colours and settles last, in its own. */
+@media screen {
+  .js [data-grow]:not(.settled) [data-late] { background-color: color-mix(in oklab, var(--ink) 30%, transparent); }
+  .js [data-grow]:not(.settled) [data-late][data-solid] { background-color: var(--ink); }
+}
+/* Print and a page saved mid-act see every chart whole. */
+@media print {
+  .js [data-grow] [data-bar] { transform: none !important; transition: none !important; }
+  .js [data-grow] [data-mark] { opacity: 1 !important; scale: 1 !important; transition: none !important; }
+}
 [data-header] { transition: transform 0.25s ease-out; }
 [data-header][data-away]:not(:focus-within) { transform: translateY(-100%); }
 /* The CMA's strip of years (UX9b) follows the top bar up when it hides, so no row scrolls above it; a box tabbed to, either
@@ -813,7 +826,24 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 [data-aura] { position: relative; isolation: isolate; background: transparent; }
 /* The card's own surface sits on its own layer, so the light stays behind it and never tints the figures. */
 [data-aura]::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--surface); pointer-events: none; }
-[data-aura]::before { content: ''; position: absolute; inset: -0.75rem; z-index: -2; border-radius: calc(var(--radius-panel, 1.5rem) + 0.75rem); filter: blur(22px); opacity: 0.6; pointer-events: none;
+[data-aura] { --aura-o: 0.6; }
+.dark [data-aura] { --aura-o: 0.32; }
+[data-aura]::before { content: ''; position: absolute; inset: -0.75rem; z-index: -2; border-radius: calc(var(--radius-panel, 1.5rem) + 0.75rem); filter: blur(22px); opacity: var(--aura-o); pointer-events: none;
   background: conic-gradient(from 200deg, color-mix(in oklch, var(--spark-1) 55%, transparent), color-mix(in oklch, var(--marigold) 60%, transparent), color-mix(in oklch, var(--margin) 40%, transparent), color-mix(in oklch, var(--spark-1) 55%, transparent)); }
-.dark [data-aura]::before { opacity: 0.32; }
 @media print { [data-aura]::before { display: none; } }
+/* The glow means one thing (D-UX-388): the engine has just answered. Under a card whose chart acts (ANIM1) it waits dim,
+   brightens as the last mark lands and settles still by 1.5 s; without motion it simply stands at rest. */
+.js [data-aura]:has([data-grow]:not(.settled))::before { opacity: calc(var(--aura-o) * 0.35); }
+.js [data-aura]:has([data-grow].settled)::before { animation: aura-land 1.5s ease-out; }
+@keyframes aura-land { 0%, 50% { opacity: calc(var(--aura-o) * 0.35); } 75% { opacity: calc(var(--aura-o) * 1.55); } 100% { opacity: var(--aura-o); } }
+/* A verdict as it lands (ANIM1): the same light round its edge, never under its words (an outer shadow paints only
+   outside the box, so no figure loses contrast), bright for a moment once it first comes into view, then still and
+   faint. Never on a question; never printed. */
+[data-land] { position: relative; isolation: isolate; --land-o: 0.45; }
+.dark [data-land] { --land-o: 0.35; }
+[data-land]::before { content: ''; position: absolute; inset: -0.5rem -0.75rem; z-index: -1; border-radius: 1rem; pointer-events: none; opacity: var(--land-o);
+  box-shadow: -18px 10px 32px -6px color-mix(in oklch, var(--spark-1) 70%, transparent), 18px -10px 32px -6px color-mix(in oklch, var(--marigold) 75%, transparent), 0 14px 36px -10px color-mix(in oklch, var(--margin) 50%, transparent); }
+.js [data-land]:not([data-landed])::before { opacity: 0; }
+.js [data-land][data-landed]::before { animation: land 1.5s ease-out; }
+@keyframes land { 0% { opacity: 0; } 35% { opacity: calc(var(--land-o) * 2.2); } 100% { opacity: var(--land-o); } }
+@media print { [data-land]::before { display: none; } }

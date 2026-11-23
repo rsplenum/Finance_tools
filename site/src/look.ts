@@ -22,15 +22,27 @@ function settling() {
     for (const e of es) if (e.isIntersecting) { e.target.classList.add('settled'); io.unobserve(e.target); }
   }, { rootMargin: '0px 0px -8% 0px' });
   // A chart that grows (data-grow) waits until it is well into view, its top past the lower 40% of the screen, so its
-  // bars grow where they are read, never while scrolled past below (PAPER1e, point 9).
+  // bars grow where they are read, never while scrolled past below (PAPER1e, point 9); or until it stands whole in
+  // view, so a first screen's example low on a wide screen acts without a scroll (ANIM1).
   const grow = new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) { e.target.classList.add('settled'); grow.unobserve(e.target); }
-  }, { rootMargin: '0px 0px -40% 0px' });
+    for (const e of es) {
+      if (!e.isIntersecting || (e.intersectionRatio < 0.98 && e.boundingClientRect.top > innerHeight * 0.6)) continue;
+      e.target.classList.add('settled'); grow.unobserve(e.target);
+    }
+  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
   const see = (el: Element) => (el.matches('[data-grow]') ? grow : io).observe(el);
   const watch = (root: ParentNode) => root.querySelectorAll('[data-settle]:not(.settled)').forEach(see);
   watch(document);
   // A tool page renders its result after load: what it adds is watched as it comes.
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element) { if (n.matches('[data-settle]')) see(n); watch(n); } })
+    .observe(document.body, { childList: true, subtree: true });
+  // A verdict lands (ANIM1, `data-land`): its glow brightens once as it first comes into view, then stays still.
+  const land = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) { (e.target as HTMLElement).dataset.landed = ''; land.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -15% 0px' });
+  const landing = (root: ParentNode) => root.querySelectorAll('[data-land]:not([data-landed])').forEach((el) => land.observe(el));
+  landing(document);
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element) { if (n.matches('[data-land]:not([data-landed])')) land.observe(n); landing(n); } })
     .observe(document.body, { childList: true, subtree: true });
   document.addEventListener('focusin', (e) => {
     const r = (e.target as Element).closest?.<HTMLElement>('[data-settle]:not(.settled)');
