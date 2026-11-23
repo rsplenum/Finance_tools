@@ -4,16 +4,15 @@
  * D-UX-115): its sections, each saying what no other does. The hero: what the site gives, its two buttons and, under
  * them, how it works (How.astro: your answers, worked out on this device with nothing sent, four papers for the lender). The film
  * (Film.astro, FILM1): one new firm's loan worked out on the live DSCR page, in a card with its title and words. The tools: each of the four
- * once, in one block with its name, what it gives, for whom, its five-beat scene in look C (Scene.astro; HOME1d, HOME1e,
- * D-UX-141), every figure the engine's and every document line the tool's own document's, from site/src/home/story.ts, and one button that opens it with that case. The closing desk, with one button. The motion
+ * once, in one block with its name, what it gives, for whom and one button that opens it with that case. Their five-beat scenes
+ * (Scene.astro, HOME1d, HOME1e, D-UX-141) left the home on Rahul's word (23-11-2026) until each tool's film (FILM2 to FILM4, HOME2) takes their place. The closing desk, with one button. The motion
  * (site/src/home/home.ts, docs/archive/DESIGN-MOTION.md) runs once, stops within 13 s (D-UX-125), and without scripts or under reduced motion
  * the page stands finished. What a page must never do (move on, hide content, fetch from another host) is held by scripts/forbidden-checks.mjs.
  */
 import Base from '../Base.astro';
 import Film from '../home/Film.astro';
 import How from '../home/How.astro';
-import Scene from '../home/Scene.astro';
-import { INTROS, SCENES } from '../home/story';
+import { INTROS } from '../home/story';
 
 const WRAP = 'mx-auto max-w-7xl px-4 sm:px-8';
 const INK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 py-2.5 text-center text-balance font-medium text-canvas hover:bg-ink/85';
@@ -48,7 +47,6 @@ const DESK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-o
           </div>
           <div class="lg:col-span-2 lg:justify-self-end"><a href={i.go.href} class={INK}>{i.go.text}</a></div>
         </div>
-        <Scene scene={SCENES[i.id]} />
       </article>
     ))}
   </section>
