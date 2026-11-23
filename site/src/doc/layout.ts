@@ -526,29 +526,37 @@ function mark(L: Layout, cx: number, cy: number, r: number, ok: boolean) {
  * answer (a mark and its word) and the benchmark. A tile that falls short is on the warning tint, under an amber edge.
  */
 function tests(L: Layout, title: string, targetName: string, items: Test[], said?: string) {
-  const gap = 8, n = Math.max(1, items.length), w = (WIDTH - gap * (n - 1)) / n, pad = 9;
-  const subs = items.map((t) => (t.sub ? wrap(t.sub, 'R', 7.5, w - 2 * pad) : [])), subH = 9.5 * Math.max(0, ...subs.map((x) => x.length));
-  const h = pad + 10 + subH + 25 + 15 + pad - 2, saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
+  // Four tiles to a row at most (the project report tests eight ratios, O2c), all rows on the same columns.
+  const gap = 8, cols = Math.min(4, Math.max(1, items.length)), w = (WIDTH - gap * (cols - 1)) / cols, pad = 9;
+  const saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
   L.y -= 10;
-  L.room(19 + h + saidLines.length * LH + 6);
-  L.text(LEFT, L.y - 11, title, 'B', 11);
-  L.y -= 19;
-  items.forEach((t, i) => {
-    const x = LEFT + i * (w + gap), top = L.y;
-    if (t.ok) L.shade(x, top, w, h);
-    else L.ops.push(`1 0.96 0.86 rg 0.85 0.62 0.2 RG 0.8 w ${num(x)} ${num(top - h)} ${num(w)} ${num(h)} re B`);
-    let y = top - pad - 8;
-    L.text(x + pad, y, wrap(t.label, 'B', 8.5, w - 2 * pad)[0], 'B', 8.5, MUTED);
-    subs[i].forEach((line, k) => L.text(x + pad, y - 10 - k * 9.5, line, 'R', 7.5, MUTED));
-    y -= 10 + subH + 20;
-    L.text(x + pad, y, t.value, 'B', 20);
-    y -= 17;
-    mark(L, x + pad + 5.5, y + 3, 5.5, t.ok);
-    L.text(x + pad + 15, y, t.word, 'B', 9.5, t.ok ? GOOD : BAD);
-    const against = `${targetName} ${t.target}`, wx = x + pad + 15 + textWidth(t.word, 'B', 9.5) + 8;
-    if (wx + textWidth(against, 'R', 8.5) <= x + w - pad) L.text(wx, y, against, 'R', 8.5, MUTED);
-  });
-  L.y -= h + 6;
+  for (let r = 0; r * cols < items.length; r++) {
+    const row = items.slice(r * cols, (r + 1) * cols);
+    const labels = row.map((t) => wrap(t.label, 'B', 8.5, w - 2 * pad).slice(0, 2)), labH = 10 * Math.max(1, ...labels.map((x) => x.length));
+    const subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', 7.5, w - 2 * pad) : [])), subH = 9.5 * Math.max(0, ...subs.map((x) => x.length));
+    // The benchmark beside the answer where it fits, else on a line of its own under it, the row alike.
+    const beside = (t: Test) => pad + 15 + textWidth(t.word, 'B', 9.5) + 8 + textWidth(`${targetName} ${t.target}`, 'R', 8.5) <= w - pad, under = !row.every(beside);
+    const h = pad + labH + subH + 25 + 15 + (under ? 11 : 0) + pad - 2, last = (r + 1) * cols >= items.length;
+    L.room((r ? 0 : 19) + h + (last ? saidLines.length * LH : 0) + 6);
+    if (!r) { L.text(LEFT, L.y - 11, title, 'B', 11); L.y -= 19; }
+    row.forEach((t, i) => {
+      const x = LEFT + i * (w + gap), top = L.y;
+      if (t.ok) L.shade(x, top, w, h);
+      else L.ops.push(`1 0.96 0.86 rg 0.85 0.62 0.2 RG 0.8 w ${num(x)} ${num(top - h)} ${num(w)} ${num(h)} re B`);
+      let y = top - pad - 8;
+      labels[i].forEach((line, k) => L.text(x + pad, y - k * 10, line, 'B', 8.5, MUTED));
+      subs[i].forEach((line, k) => L.text(x + pad, y - 10 * labels[i].length - k * 9.5, line, 'R', 7.5, MUTED));
+      y -= labH + subH + 20;
+      L.text(x + pad, y, t.value, 'B', 20);
+      y -= 17;
+      mark(L, x + pad + 5.5, y + 3, 5.5, t.ok);
+      L.text(x + pad + 15, y, t.word, 'B', 9.5, t.ok ? GOOD : BAD);
+      const against = `${targetName} ${t.target}`;
+      if (!under) L.text(x + pad + 15 + textWidth(t.word, 'B', 9.5) + 8, y, against, 'R', 8.5, MUTED);
+      else L.text(x + pad, y - 12, wrap(against, 'R', 8.5, w - 2 * pad)[0], 'R', 8.5, MUTED);
+    });
+    L.y -= h + 6;
+  }
   if (saidLines.length) L.lines(saidLines, LEFT, SIZE, 'R', INK);
   L.y -= 2;
 }

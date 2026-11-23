@@ -17,7 +17,9 @@ import { WORTH } from '../../../engine/worth';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
-import type { Block, Cell, Doc, Table } from '../doc/doc';
+import type { Block, Cell, Chart, Doc, Table, Test } from '../doc/doc';
+import { levelFor } from '../../../engine/ratios';
+import { levelsOf } from '../board-model';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { printable } from '../doc/face';
@@ -197,6 +199,43 @@ export function draftDoc(s: ReportState, p: ReportPreview, today: string): Doc {
 /** The paper the page shows beside the questions: the report itself once it has figures, its draft until then. */
 export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc => reportDoc(s, p, today) ?? draftDoc(s, p, today);
 
+/**
+ * Section 1's pictures (O2c, show-dont-tell; the DSCR paper's own forms): each ratio tested against its benchmark, as the
+ * engine says (`p.checks`), and the years' cash for the loan against what is due, from the DSCR table the engine fills,
+ * where the cash must reach for the lowest-year benchmark marked. Nothing worked out here.
+ */
+function testsOf(p: ReportPreview): Block | undefined {
+  const items: Test[] = (p.checks ?? []).filter((c) => c.verdict !== 'wait' && c.value).map((c) => {
+    const rest = c.worst.slice((c.value as string).length).trim();
+    return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: c.level, ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : 'Falls short' };
+  });
+  return items.length ? { kind: 'tests', title: 'Each ratio against its benchmark', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.misses ? { said: p.misses } : {}) } : undefined;
+}
+function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
+  const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
+  const a = row('Cash available (A)'), b = row('Debt service (B)'), d = row('DSCR (A ÷ B)');
+  if (!t || !a?.n || !b?.n || !d?.n) return undefined;
+  const level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks));
+  const rows = t.columns.filter((c) => c !== 'Total').flatMap((fy, i): Chart['rows'] => {
+    const cash = a.n![i], due = b.n![i], x = d.n![i];
+    if (cash === undefined || due === undefined) return [];
+    return [{ label: fy, values: [cash, due], texts: [a.values[i], b.values[i]], ...(due > 0 && x !== undefined && Number.isFinite(x) && x < level ? { tight: true } : {}),
+      ...(due ? {} : { note: 'nothing due' }), ...(due > 0 && d.values[i] && d.values[i] !== '—' ? { ratio: d.values[i] } : {}) }];
+  });
+  return rows.length ? { kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: 'Rupees, cash / due', names: ['Cash available', 'Debt service'],
+    tightName: 'below the benchmark', scale: 100000, decimals: 2, level, levelName: `Cash needed for ${level.toFixed(2)}`, rows } : undefined;
+}
+/** Section 3's picture: who pays for the project, a bar a source on one scale, the promoters' share named (the page's bar). */
+function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
+  const t = v.tables.find((x) => x.id === 'finance'), end = t ? t.rows.findIndex((r) => r.kind === 'total') : -1;
+  const rows = (t?.rows ?? []).slice(0, end < 0 ? undefined : end).filter((r) => (r.n?.[0] ?? 0) > 0.005);
+  const own = rows.find((r) => r.label.startsWith('Promoters'));
+  if (rows.length < 2 || !own) return undefined;
+  const pct = own.label.match(/\(([\d.]+%)\)/)?.[1];
+  return { kind: 'limits', drawn: true, limits: { title: 'Who pays for the project', unit: 'Rupees', setsName: pct ? `${pct} of the cost` : 'Your own',
+    rows: rows.map((r) => ({ label: r.label.replace(/ \([\d.]+%\)$/, '').replace(/:.*$/, ''), value: r.n?.[0] ?? 0, text: r.values[0], ...(r === own ? { sets: true } : {}) })) } };
+}
+
 export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
@@ -226,6 +265,8 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
         ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
         ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
         { kind: 'figures', items: v.key.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) },
+        ...(testsOf(p) ? [testsOf(p) as Block] : []),
+        ...(coverChart(s, p) ? [{ kind: 'chart', chart: coverChart(s, p) } as Block] : []),
         { kind: 'heading', text: '1.1 The proposal' },
         { kind: 'pairs', pairs: [...(promoters ? [[promoters.label, `₹${promoters.values[0]}`] as [string, string]] : []), ...proposal(s)] },
         ...tableOf(glance, '1.2'),
@@ -234,7 +275,7 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
         { kind: 'pairs', pairs: businessPairs(s) },
         ...words.flatMap(([label, text], i): Block[] => [{ kind: 'heading', text: `2.${i + 1} ${label}` }, { kind: 'text', text }]),
       ], true),
-      sec(3, PARTS.cost, [...tableOf(get('cost'), '3.1'), ...tableOf(get('finance'), '3.2'), ...(has('collateral') ? tableOf(get('collateral'), '3.3') : [])]),
+      sec(3, PARTS.cost, [...(whoPays(v) ? [whoPays(v) as Block] : []), ...tableOf(get('cost'), '3.1'), ...tableOf(get('finance'), '3.2'), ...(has('collateral') ? tableOf(get('collateral'), '3.3') : [])]),
       sec(4, PARTS.basis, [{ kind: 'pairs', pairs: basis(s) }], true),
       (() => { let k = 0; const no = () => `5.${++k}`; return sec(5, PARTS.statements, [...(has('sales') ? tableOf(get('sales'), no()) : []), ...tableOf(get('pl'), no()), ...tableOf(get('bs'), no()), ...tableOf(get('cf'), no())]); })(),
       sec(6, PARTS.ratios, [...tableOf(get('dscr'), '6.1'), ...tableOf(get('bep'), '6.2'), ...tableOf(get('ratios'), '6.3'), ...tableOf(get('wc'), '6.4'), ...(has('worth') ? tableOf(get('worth'), '6.5') : [])]),

@@ -60,10 +60,10 @@ function InPick({ k, update, done }: { k: Pick; update: Update; done: (keep: boo
 }
 
 /** One line of the summary: its words and figure; a figure that can change is a button, and tapped turns into its boxes. */
-function Line({ l, update, open, setOpen }: { l: SumLine; update: Update; open: boolean; setOpen: (id?: string) => void }) {
+function Line({ l, update, open, setOpen, swatch }: { l: SumLine; update: Update; open: boolean; setOpen: (id?: string) => void; swatch?: string }) {
   const close = () => setOpen(undefined);
   return <div data-testid={`rep-sum-${l.id}`} class="sum-line" data-total={l.total || undefined} data-open={open || undefined} data-pencil={l.pencil || undefined}>
-    <span class="sum-label">{l.label}{l.pencil && <span class="sum-pencil" title="Still the example’s"> ✎<span class="sr-only"> in pencil, still the example’s</span></span>}</span>
+    <span class="sum-label">{swatch && <span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-[2px] align-baseline ring-1 ring-ink/20 ring-inset ${swatch}`} />}{l.label}{l.pencil && <span class="sum-pencil" title="Still the example’s"> ✎<span class="sr-only"> in pencil, still the example’s</span></span>}</span>
     <span class="sr-only">: </span>
     {l.edit && !open && <button type="button" class="sum-value sum-edit" aria-label={`${l.label}: ${l.value}. Change it`} onClick={() => setOpen(l.id)}>{l.value}</button>}
     {(!l.edit || open) && <span class={`sum-value ${l.worked ? 'sum-worked' : ''}`}>{l.value}</span>}
@@ -72,6 +72,30 @@ function Line({ l, update, open, setOpen }: { l: SumLine; update: Update; open: 
       {l.edit.boxes && <div class="sum-boxes">{l.edit.boxes.map((b, i) => <InBox key={b.key} b={b} same={l.label} update={update} first={i === 0 && !l.edit?.pick} done={i === (l.edit?.boxes?.length ?? 1) - 1 ? close : () => {}} />)}</div>}
       <button type="button" data-testid="sum-done" class={`mt-2 ${BUTTON}`} onClick={close}>Done</button>
     </div>}
+  </div>;
+}
+
+/**
+ * Who pays for the project (O2c, show-dont-tell): the means of finance as one bar, a part for each source, the engine's
+ * amounts as its lengths; each line below carries its part's swatch, so the lines are the key and nothing is said twice.
+ * The borrower's own money darkest, the bank's lightest.
+ */
+const TONES: [RegExp, string][] = [[/^Promoters/, 'bg-ink'], [/own earnings$/, 'bg-ink/75'], [/^(PMEGP|Capital subsidy)/, 'bg-ink/50'],
+  [/^Unsecured/, 'bg-ink/35'], [/^Term loan/, 'bg-ink/20'], [/added to the term loan$/, 'bg-ink/10']];
+export function payersOf(p: ReportPreview): { label: string; n: number; tone: string }[] {
+  const t = p.view?.tables.find((x) => x.id === 'finance');
+  if (!t) return [];
+  const total = t.rows.findIndex((r) => r.kind === 'total');
+  return t.rows.slice(0, total < 0 ? undefined : total).flatMap((r) => {
+    const tone = TONES.find(([re]) => re.test(r.label))?.[1], n = r.n?.[0];
+    return tone && n !== undefined && n > 0.005 ? [{ label: r.label, n, tone }] : [];
+  });
+}
+function WhoPays({ parts }: { parts: { label: string; n: number; tone: string }[] }) {
+  if (parts.length < 2) return null;
+  return <div data-testid="rep-who-pays" role="img" aria-label={`Who pays for the project: ${parts.map((x) => x.label.replace(/ \(.*\)$/, '')).join(', ')}, shown as one bar`}
+    class="mt-1 mb-2 flex h-4 gap-0.5 overflow-hidden rounded-[3px]">
+    {parts.map((x) => <span key={x.label} class={`h-full min-w-1 ring-1 ring-ink/20 ring-inset ${x.tone}`} style={{ flex: `${x.n} 1 0` }} />)}
   </div>;
 }
 
@@ -86,7 +110,7 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
   s: ReportState; p: ReportPreview; update: Update; state: 'open' | 'lapsed' | 'done'; assumed: Assumption[];
   open?: string; setOpen: (id?: string) => void; live: preact.ComponentChildren; scheme: preact.ComponentChildren; toStep: (to: string) => (e: Event) => void;
 }) {
-  const secs = summaryOf(s, p), root = useRef<HTMLDivElement>(null);
+  const secs = summaryOf(s, p), root = useRef<HTMLDivElement>(null), parts = payersOf(p);
   // A tap outside the line being changed finishes it (its box commits as it loses the focus).
   useEffect(() => {
     if (!open) return;
@@ -103,7 +127,8 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
         {pencil && <span data-testid={`rep-pencil-${g.id}`} class="sum-pencil-tag">✎ In pencil</span>}
         <a href={`#${g.to}`} onClick={toStep(g.to)} aria-label={`All of it: ${g.title}, in its step`} class={`ml-auto inline-flex min-h-6 items-center px-1 text-xs ${MUTED} underline underline-offset-4`}>All of it</a>
       </div>
-      {g.lines.map((l) => <Line key={l.id} l={l} update={update} open={open === l.id} setOpen={setOpen} />)}
+      {g.id === 'finance' && <WhoPays parts={parts} />}
+      {g.lines.map((l) => <Line key={l.id} l={l} update={update} open={open === l.id} setOpen={setOpen} swatch={g.id === 'finance' ? parts.find((x) => x.label === l.label)?.tone : undefined} />)}
       {g.id === 'business' && scheme}
     </section>;
   };
