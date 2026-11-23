@@ -3,3 +3,144 @@
 The row: `docs/HANDOFF.md`. Written 23-11-2026.
 
 **The 15 s intro film, one shot of one case** (D-UX-388; the file's "product intro film" section). Where the "slides" films stuck (VID3c, VID6): many cuts and figures to read. Theirs: one shot, the real product small on a dark stage, one pill caption per beat, no narration, a result and then scale. Ours, five beats in one camera move: (1) a borrower's seven answers go into the DSCR (small, fast); (2) the engine works: the glow sweeps the panel; (3) the verdict lands, the glow settles, the year chart draws (ANIM1's motion); (4) the paper comes off the page; (5) the same case across the four tools, each answer landing. Recorded with Playwright from the live pages (no mock-up), one fictional case from the tests (rule 15), every figure the engine's, checked against its worked test (rule 12); never "architect" (rule 21); silent; captions in plain words, held long enough to read twice. Plan first: a beat sheet with seconds, then a contact sheet of 15 frames for Rahul's yes, then the render (out of git, as VID6b's). Where it plays: the home's `story` slot only if Rahul prefers it to the built story; a still poster under reduced motion
+
+
+## Rahul's note on the first plan (23-11-2026): rejected, "a slideshow"
+
+"I didn't ask for a slideshow … screenshot in the video with so much empty space … shown on phone and the viewer won't be able to make out anything." Rahul's reference: a phone recording of antigravity.google's SDK film (`docs/lessons/rahul.md`, "A film is the product moving"). The plan below is kept for its case, figures, checks and traps, which stand; its stage, camera and stills do not.
+
+**The redo, recommended:**
+- **Frame**: a near-square card (1080 × 1080), the product filling it; no dark stage around a small page. The film plays in a card on the home and reads at 360 px wide.
+- **Camera**: one part at a time, close. Open on the profit box with ₹4,50,000 being typed, large; pull back to the answer card as "See your answer" goes in, the glow running round it; close on "₹9.56 lakh" and the 1.00; the press on "Repay over longer"; the figure turns to ₹12.52 lakh and the year chart draws, cropped to the chart. Moving every second, eased, no cuts.
+- **Recorded as motion**: Playwright video (or a screencast at device scale 2) of the live page in one run, the camera a crop and zoom over that recording in ffmpeg; no stills.
+- **Shown to Rahul as a rough clip** (a 10 to 15 s MP4 or WebM on Rahul's page), never a contact sheet.
+- **Scope**: one tool, one case, one loop, as theirs. The paper and the four tools drop out of this film (each tool's card can get its own later); Rahul can put them back.
+
+## The rough clip (23-11-2026): made, waiting on Rahul's word
+
+`scripts/film1-clip.mjs` films the live DSCR at 1080 × 1080 and 30 fps, 24 s. Rahul on the first cut (18 s, nine question screens in five seconds): "too fast … from one screen to another it is too fast to make any sense at all." So three question screens are shown, each held to read, with soft fades between them. The other answers go in off film:
+
+| Beat | Time | On screen |
+|---|---|---|
+| 1 | 0–4 s | Close (2.4×) on the profit box; ₹450000 typed key by key; "Reads as ₹4.5 lakh" held |
+| 2 | 4–8 s | Fade to the loan box; ₹1200000 typed; "Reads as ₹12 lakh" held |
+| 3 | 8–13 s | Fade to "See your answer"; the press; the edge glow sweeps while the engine answers; ₹9.56 lakh, 1.24 and 1.00 held about 3 s |
+| 4 | 13–18 s | The camera glides to "5 years → 7 years 7 months"; the press on "Use this"; a fade to ₹12.52 lakh, 1.63 and 1.30, held |
+| 5 | 18–24 s | The year chart draws; the camera drifts down it to 2033-34 at 1.30 |
+
+How it is filmed: the studio's way (video-studio `lib/render.mjs`). The page's clock is paused, and each frame moves it 1/30 s along with every Web Animation (the camera, the glow, the page's own motion), then takes one 1080 px shot. A real-time recording dropped frames and put the 540 px page in one corner. The camera is an eased CSS transform on whichever layer is showing (Simple's questions are their own full-screen layer). A ring shows each press. There is no caption in the film: Antigravity's title is page text under the card, and ours goes the same way. The run stops if any figure on screen differs from the worked test.
+
+    npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1-clip.mjs <out-dir>
+
+Open for Rahul's word: the pace (24 s now, against the 15 s planned), whether a one-line caption goes under the card on the home, and the loop.
+
+## Self-check against the reference (23-11-2026), after Rahul: "It should be communicative otherwise it loses its purpose"
+
+| What makes theirs work | Theirs | Our 24 s cut |
+|---|---|---|
+| One idea | Type a word, the whole file writes itself | Five beats: profit, loan, verdict, fix, year chart |
+| The story reads without reading the detail | A few letters turn into a full file: the shape tells it | The viewer must read labels and know what a DSCR is |
+| Words frame it | Title and a line under the card say what it is | None, in the film or under it |
+| Length | 17 s, two moves, loops | 24 s, three fades |
+| Close and legible, continuous, the glow means "working" | Yes | Yes |
+
+**The redo, recommended**: one idea, "how much loan can your business carry, and the one tap that gets it through", in three beats of about 5 s each, 15 s, looping:
+1. Two figures typed: the profit, then the loan asked for.
+2. The verdict as a picture: ₹9.56 lakh, and the bar falling short of the ₹12 lakh asked for, in red, close.
+3. One tap: the bar fills past ₹12 lakh and the figure turns to ₹12.52 lakh; pull back with the glow stilling. The year chart drops out.
+
+There is one large caption a beat, in plain words: "Type two figures" / "See what your business can carry" / "One tap gets your loan through". It sits in the film, because films get shared alone. On the home, the title and a line go under the card, as theirs do.
+
+## The third cut (23-11-2026), on Rahul: "crops the frame and cuts important context … without narration, the user will be left guessing … the transitions of the antigravity video are much better than ours"
+
+`scripts/film1-clip.mjs`, 52.5 s, 1080 × 1350 (4:5), 30 fps; the poster for reduced motion is the frame "Now it can carry ₹12.52 lakh". What changed and why:
+
+- **Nothing cut at the sides.** The page is filmed at phone width (400 CSS px at 2.7×), whole across, so its words are phone size on a phone. No push-in past 1.0; the answer opens pulled back to 0.72 (the tabs, Simple, the card), then comes in.
+- **A line of narration under the page**, a band in the site's ink with key figures in marigold. It opens as the title over the first question ("A new firm needs a ₹12 lakh loan. Can its profit repay it?"), shrinks into the band, and grows back into the closing title ("Loan papers, worked out." over DSCR · Estimate · Project report · CMA data). Ten lines, each held at least its characters ÷ 15 s plus 1 s; the run stops if a line is cut short, if a line says "architect", or if a figure on screen differs from the worked test.
+- **No dissolves.** Skipped question screens slide off left the way a phone form moves; long moves on the answer pull back mid-way (the camera "dips" to 0.6–0.7) so the eye keeps its place; the camera is the only thing that moves the view (the page's own scrolling is held still while filming).
+- **Every screen on film is the live page**: who, new business, profit (typed), loan (typed), rate and years (typed), "See your answer", the verdict ₹9.56 lakh and the weakest year 1.00, "Repay over longer" pressed, ₹12.52 lakh, the year chart to 2033-34 at 1.30.
+
+| Line | On screen |
+|---|---|
+| (title) A new firm needs a ₹12 lakh loan. Can its profit repay it? | The first question, dimmed |
+| It answers a few plain questions. | Who is borrowing; a new business |
+| First, its profit in a year: ₹4.5 lakh. | 450000 typed, "Reads as ₹4.5 lakh" |
+| No other loans. It asks for ₹12 lakh. | 1200000 typed |
+| At 12% a year, repaid over 5 years. | The rate, then the years |
+| Then it does the sums a bank does. | "See your answer"; the glow runs |
+| It can carry ₹9.56 lakh. Not enough. | Pulled back on the page, then the card |
+| In its weakest year, cash only just covers what is due. | Lowest year 1.00, benchmark 1.25 |
+| A way that works: repay over 7 years 7 months. | The card; "Use this" pressed |
+| Now it can carry ₹12.52 lakh. Enough. | The card, 1.63 and 1.30 |
+| Every year now has the cushion a bank looks for. | The year chart down to 2033-34 |
+| (title) Loan papers, worked out. | The page pulled back |
+
+Open for Rahul's word: the length (52 s; communication first, trimmed only on their word), 4:5 in place of the square (the band needs the room), and the words of each line.
+
+## Rahul's word on the third cut (23-11-2026)
+
+- **Length**: "it can be any length as long as it takes for effective communication rooted in context." The 52 s stands; the lines are cut only when they stop telling.
+- **Shape**: Rahul left it to us. 4:5 stays: it is the tallest frame a phone feed shows whole, and the narration band needs the room under the page.
+- **Words**: the lines stand, but "the rupee symbol and rupee amount should be together". "It asks for ₹12 / lakh" broke across two lines; so did "7 / years 7 months". Every figure in a line is now set in one piece (`white-space: nowrap` on the band's figures), and the run stops if a figure or ₹ sits outside one.
+- **Fixed**: "between 2nd slide and third slide … the 2nd and 3rd slide appears twice in succession." A choice that answers a question (who borrows, a new business) moved the form on at once, a hard jump, and then the slide played the same screen sliding in again. Now the screen is held as a picture before the press, the form moves on under it, and the next screen is seen once, as it slides in (`choose`); the answer page slides in the same way after "See your answer", where it used to jump. The run stops if a slide brings back the screen that left. The studio's measure found the two jumps as cuts: 2 before, 0 after.
+- **Judged against Antigravity's films** (the yardstick in `docs/design-reference/antigravity.md`):
+
+| Measure (the studio's `measure`) | Their IDE loop | Their hero film | Our cut Rahul saw | Our cut now |
+|---|---|---|---|---|
+| Length | 12.1 s | 15.1 s | 52.5 s | 52.4 s |
+| Cuts | 0 | 2 | 2 (the doubled screens) | 0 |
+| Still frames | 78% | 71% | 65% | 64% |
+| Longest hold | 4.4 s | 2.0 s | 3.7 s | 3.7 s |
+| Colours covering 90% | 3 | 2 | 16 | 16 (the glow round the answer; calmer only on Rahul's word) |
+
+## On the home (23-11-2026): finished
+
+The accepted cut, set in a card on the home between the opening and the four tools (`site/src/home/Film.astro`, `film.ts`):
+
+- **The card**: the film at 4:5, at most 26 rem wide (the width of a phone's screen on a desktop too), with its title "One loan, worked out" and one line under it, as Antigravity's. A "Read the film's words" list under it gives the twelve lines with their times (a screen reader, or anyone who would rather read; WCAG 1.2.1), and "Try it with your figures" opens the DSCR.
+- **The motion**: plays once, muted, when half the card is in view; pauses when scrolled away and goes on when back; rests on its closing title with "Play again" (no endless loop). One button, Play or Pause, beside the title (WCAG 2.2.2). Under reduced motion only the still shows (the answer after the fix, ₹12.52 lakh) until the button is pressed. Without script, the browser's own controls.
+- **The files**: `node scripts/film1-clip.mjs <out> --site` writes `site/public/film/dscr.webm` (AV1, 2.6 MB), `dscr.mp4` (H.264, 3.7 MB, for browsers without AV1), the still `dscr.jpg`, and `site/src/home/film.json` (the lines and their times, as said in that same run). Nothing loads until the card nears the screen (`preload="none"`).
+- **Set aside**: "the render out of git". The home fetches nothing from another host (the site check), so the web copies live in git beside the page. The master stays out of git.
+- **Checks**: `tests/home-film.test.ts` holds the listed words to case S's figures, the ₹ with its amount, and never "architect". The site check now fails a film that plays with no Pause button in sight, or that plays at all under reduced motion.
+
+## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
+
+One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).
+
+| Beat | Seconds | Caption (held ≥ 2 × characters ÷ 15 s) | What the camera sees |
+|---|---|---|---|
+| 1 | 0.0 – 2.8 | A few plain answers | The DSCR's questions, small, the answers going in fast (who, new business, profit, loan, rate, years, when). Zoom 0.56 → 0.64 |
+| 2 | 2.8 – 5.1 | It does the sums | "See your answer" pressed; the glow sweeps once round the panel (the conic glow of `[data-aura]`) |
+| 3 | 5.1 – 9.0 | It finds the way to pass | The verdict lands: can carry about ₹9.56 lakh of ₹12 lakh; average 1.24, lowest 1.00 in 2030-31. The glow settles. One press on "Repay over longer: 7 years 7 months" and it passes: ₹12.52 lakh, 1.63 and 1.30. The year chart draws (ANIM1's motion), 2.74 … 1.30 in 2033-34 |
+| 4 | 9.0 – 11.8 | A paper for the bank | The page dims; the real PDF's first page (borrower "Asha Traders", lender "Example Bank, Pune") lifts off it and grows |
+| 5 | 11.8 – 15.0 | Loan papers, worked out. | The paper takes the first place; the estimate, the project report and the CMA example cards land beside it one after another, each acting out its answer. Rests at 15.0 s: this last frame is the poster |
+
+Under reduced motion the poster (frame 15) shows, still. Silent. Never "architect" (the script throws if a card says it).
+
+**The figures, each with its second computation** (rule 12, 15). The script `scripts/film1.mjs` fails unless the live page says every one; independent Python checks, this session:
+
+| On screen | The engine's page | Second computation |
+|---|---|---|
+| EMI over 60 | ₹26,693.34 | 26,693.3372 |
+| Interest over 60 | ₹4,01,600 | 4,01,600.23 |
+| Can carry | ₹9.56 lakh (borrow ₹9,55,644) | 9,55,644.87 at the lowest year's 1.25 |
+| Average, lowest | 1.24, 1.00 in 2030-31 | 3,21,236 ÷ 3,20,320 = 1.00 (the test's sums) |
+| The fix | 7 years 7 months (91 instalments) | the test's "+31 instalments" |
+| EMI over 91 | ₹20,145.98 | 20,145.9814 |
+| Interest over 91 | ₹6,33,284 | 6,33,284.31 |
+| Can carry after | ₹12.52 lakh | 12,51,722.34 |
+| Average, lowest after | 1.63, 1.30 in 2033-34 | 3,14,983 ÷ 2,41,752 = 1.30; years 2.744, 1.451 … 1.303, 15.37 |
+| The paper | Asha Traders, 1.30, 1.63 | read back by `pdftotext` from the downloaded PDF |
+
+The other three cards are each their own worked case (the 2BHK in Pune, the snack maker, the electrical trader), checked by ANIM1's tests. Until CASE1 makes one case run through all four tools, beat 5 never claims "the same case": the caption names the product, not the case.
+
+**For Rahul's yes** (the contact sheet: the link in `docs/HANDOFF.md`'s FILM1 row):
+1. Beat 3 shows a miss, then one press that makes it pass. Recommended: it is the product's best moment and Simple cannot type 91 instalments directly.
+2. Beat 5: case S's paper plus the three tools' own examples, until CASE1.
+3. The end line is the site's own "Loan papers, worked out."; the name is not chosen yet.
+
+**The render, after the yes** (out of git, as VID6b's): `scripts/film1.mjs` is the beat sheet as code. Record each state with Playwright's `recordVideo` at 1440×900, place it on the 1920×1080 stage by the same camera (zoom and focus point per frame, eased between), compose with ffmpeg at 30 fps, H.264 and a WebM; the poster is frame 15 as AVIF and JPEG. Then the home's `story` slot only if Rahul prefers it to the built story.
+
+**Traps met** (also in `docs/GOTCHAS.md`): Playwright's `setFixedTime` freezes the typed headings blank, use `clock.install`; Simple's buttons are found by `main button:visible` with `hasText`, not by role name; three "Use this" buttons, so the fix is `getByTestId('use-longer')`; a shot taken under 900 ms after scrolling to "Year by year" catches its heading half typed; the script must live in `scripts/` (ESM resolution) and launch Chromium from `CHROMIUM_PATH`.
+
+Run: `CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1.mjs <out>` after `npm run build`; it writes 15 frames, `frames.json` and the shots, and fails if any figure on screen differs from the worked test.

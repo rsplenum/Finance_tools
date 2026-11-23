@@ -1,0 +1,68 @@
+---
+/**
+ * The intro film on the home (FILM1, D-UX-388; docs/rows/FILM1.md): the live DSCR page filmed at phone width, one new
+ * firm's loan worked out, a line of words under the page at each step (scripts/film1-clip.mjs --site writes the files
+ * and film.json). As Antigravity's: a card with the product in it, its title and one line under it. Ours rests at its
+ * end on "Loan papers, worked out." (no endless loop) with "Play again", has a pause button while it plays (WCAG 2.2.2),
+ * and under reduced motion shows only its still (the answer after the fix) until it is asked to play. Its words are
+ * also text under the card, for a screen reader and for anyone who would rather read (WCAG 1.2.1). Without script the
+ * browser's own controls show. film.ts plays it once, muted, when it first comes into view.
+ */
+import film from './film.json';
+
+const mins = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+---
+<section data-ag="film" aria-labelledby="film-title" class="mx-auto max-w-7xl px-4 pb-16 sm:px-8 sm:pb-24">
+  <div data-film class="mx-auto w-full max-w-[26rem]">
+    <div class="overflow-hidden rounded-panel bg-desk shadow-paper ring-1 ring-ink/10">
+      <video
+        id="film-video"
+        data-film-video
+        controls
+        muted
+        playsinline
+        preload="none"
+        width={film.width}
+        height={film.height}
+        poster="/film/dscr.jpg"
+        aria-describedby="film-line"
+        class="block aspect-[4/5] h-auto w-full"
+      >
+        <source src="/film/dscr.webm" type='video/webm; codecs="av01.0.08M.08"' />
+        <source src="/film/dscr.mp4" type="video/mp4" />
+      </video>
+    </div>
+    <div class="mt-6 flex items-start justify-between gap-4">
+      <div>
+        <h2 id="film-title" class="text-balance text-2xl font-semibold text-ink">One loan, worked out</h2>
+        <p id="film-line" class="mt-2 text-pretty text-ink-muted">
+          A new firm asks for a loan. The DSCR tool shows how much its profit can carry, and one change that gets the loan
+          through. Silent, {mins(film.seconds)}.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-film-button
+        hidden
+        aria-controls="film-video"
+        class="inline-flex min-h-11 flex-none items-center gap-2 rounded-full bg-ink/5 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/10"
+      >
+        <svg data-film-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
+        <svg data-film-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
+        <span data-film-label>Play</span>
+      </button>
+    </div>
+    <details class="mt-4 text-ink-muted">
+      <summary class="min-h-11 cursor-pointer py-2.5 font-medium text-ink">Read the film's words</summary>
+      <ol class="mt-2 space-y-1.5 pl-1">
+        {film.lines.map((l) => (
+          <li class="flex gap-3">
+            <span class="w-9 flex-none tabular-nums">{mins(l.at)}</span>
+            <span class="text-pretty">{l.text}{l.sub ? ` ${l.sub}` : ''}</span>
+          </li>
+        ))}
+      </ol>
+    </details>
+    <a href="/dscr/" class="mt-4 inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">Try it with your figures</a>
+  </div>
+</section>
