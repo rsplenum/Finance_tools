@@ -32,12 +32,12 @@ Walk every page, both modes, every step and state, and the papers. Mark any bloc
 | How a year adds up | A card a year, swiped, a bridge bar per line | `YearCard` in `dscr/Calculator.tsx` |
 | What is missing | A count and chips that open their box | `Needs` in `dscr/Worked.tsx` |
 | A case of facts | Cards, each figure tappable, opening one sheet | `dscr/Case.tsx`, `worked/Sheet.tsx` |
-| A schedule | A bar a year (left, repaid, interest); months on tap | `Schedule` in `dscr/Calculator.tsx` |
+| A schedule | A bar a year (left, repaid, interest); months on tap. On paper, a row a year, repaid and interest as two bars, the balance beside the year, above the tables | `Schedule` in `dscr/Schedule.tsx` (the DSCR and the project report's check, from `scheduleView` in `worked/schedule.ts`); `scheduleChart` there for both papers |
 | A choice between methods | Each option's parts drawn, this case's result under each | `Methods` in `dscr/Calculator.tsx` |
 | A range to try | One line to drag, the result live beside it | the shortest repayment |
 | Stresses (sales, costs, rate) | Each case with its break point and a bar of the room | `engine/what-if.ts` on the report |
 | Where a figure comes from | The borrower's own paper, the line marked | `AskHelp` in `dscr/AskHelp.tsx` |
-| A first screen | A ring of coloured dashes round the heading that gathers in 2 s, leans to the pointer, turns with a scroll and rests by 5 s, never over words; at rest under reduced motion; beside the words, a picture of the answer the tool gives (the DSCR's example years) | `halo` in `site/src/field.ts` (every tool, via `ToolHead.astro` or `Field` in `dscr/Worked.tsx`); home's settling rows are `field` there too |
+| A first screen | Beside the words, a picture of the answer the tool gives, from its own fictional case, with the one action that opens it worked out; shown only while nothing is typed, and it stands still. Life is the shared layer's alone: the words writing themselves (`write.ts`), a soft glow under the picture (`data-aura`) and the faint speck sky (`sky.ts`) | `Example` in `worked/Example.tsx`: the DSCR's and the project report's years (`YearChart`), the estimate's five levels (`LevelColumns`), the CMA's limit against today's (`AmountBars`). Its wrappers stand on server and client alike; only the card moves (GOTCHAS, hydration) |
 
 Words: a few, in the user's world ("benchmark", "balance", "debt service"); name a year only when it fails; one heading must read right alone. The papers carry the same pictures as the page.
 

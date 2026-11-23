@@ -11,6 +11,7 @@ import { isoDate } from '../download';
 import { focusBox, goTo, Tick, useHomeCase } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { useWorkedKept, over } from '../worked/kept';
+import { Example } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { Fold, MAIN, openFold, QUIET, Reading } from '../worked/parts';
 import { Answer, CaseCard, Rupee } from './Case';
@@ -626,12 +627,9 @@ function ExampleYears({ now, onSee }: { now: string; onSee: () => void }) {
       spoken: `${b.fy}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}` };
   });
   if (!rows.length) return null;
-  return <aside data-testid="intro-example" data-aura aria-labelledby="intro-example-title" class="mt-12 rounded-panel border border-line bg-surface p-5 sm:p-6 lg:mt-0">
-    <p class="caps text-ink-muted">{N.intro.exampleKind}</p>
-    <h2 id="intro-example-title" class="mt-1 font-heading text-lg font-semibold text-ink text-balance">{N.intro.exampleTitle}</h2>
-    <div class="mt-4"><YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={N.chart.names} rows={rows} /></div>
-    <div class="mt-3 -ml-3"><button type="button" data-testid="see-example" class={QUIET} onClick={onSee}>{N.intro.example}</button></div>
-  </aside>;
+  return <Example id="dscr" kind={N.intro.exampleKind} title={N.intro.exampleTitle} action={N.intro.example} onSee={onSee} testid="see-example" class="mt-12 lg:mt-0">
+    <YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={N.chart.names} rows={rows} />
+  </Example>;
 }
 
 function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {

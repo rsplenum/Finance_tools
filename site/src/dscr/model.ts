@@ -23,6 +23,8 @@ import { parseAmount, parseMonth } from '../../../engine/parse';
 import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
+import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
+export { monthShort, monthText, type MonthView, type ScheduleMark, type ScheduleView, type ScheduleYear } from '../worked/schedule';
 
 export type Source = 'own' | 'plan';
 /** A preset's id from the data file, or 'choose' to answer the four choices one by one. */
@@ -685,24 +687,6 @@ export interface Line {
  * total A ÷ total B: a Total column of the years counted (`sub` says so when a year is not counted).
  */
 export interface StatementView { years: string[]; counted: boolean[]; lines: Line[]; total?: { sub?: string } }
-type Money<K extends string> = Record<K, string> & { n: Record<K, number> };
-/** A month and a year of the schedule: rounded rupees in words, and the engine's exact figures in `n`. */
-export type MonthView = Money<'opening' | 'interest' | 'principal' | 'paid' | 'closing'> & { ym: string; month: string; instalment?: number };
-export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[] };
-/** A month the loan's life turns on (Rahul's eighth review, point 3): its first instalment, the first month the
- * instalment repays more of the loan than it pays in interest, the month the balance is first half the loan or less,
- * and the last instalment. Months chosen from the engine's rows, never a figure worked out. */
-export interface ScheduleMark { kind: 'first' | 'cross' | 'half' | 'last'; ym: string; month: string }
-/** The repayment schedule: the instalment in words, the loan and its whole interest (the engine's), the months the life
- * turns on, then each year with its months. */
-export interface ScheduleView {
-  level: string; years: ScheduleYear[];
-  loan: string; interest: string; n: { loan: number; interest: number };
-  /** Instalments in all. */
-  count: number;
-  marks: ScheduleMark[];
-}
-
 export interface Preview {
   /** The start questions are answered, so the figures can be asked. */
   started: boolean;
@@ -804,9 +788,6 @@ export interface LenderView {
   wcWorked?: string;
 }
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const monthText = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
-export const monthShort = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1].slice(0, 3)} ${ym.slice(0, 4)}`;
 const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -1025,40 +1006,6 @@ function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, pa
 }
 
 const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
-
-/** Rounded rupees for the screen, with the exact figures beside them. */
-function money<K extends string>(from: Record<K, number>, keys: readonly K[]): Money<K> {
-  const words = Object.fromEntries(keys.map((k) => [k, inr(from[k])])) as Record<K, string>;
-  return { ...words, n: Object.fromEntries(keys.map((k) => [k, from[k]])) as Record<K, number> };
-}
-
-type MonthRowLike = Amortization['months'][number];
-/** A stepped instalment's yearly rise (engine/loan.ts), as a percentage. */
-const stepWords = (step: number) => `${+(step * 100).toFixed(1)}%`;
-/** The repayment schedule in words and rupees: every month, grouped by financial year with the year's totals. */
-function scheduleView(a: Amortization, repayment?: Repayment, step = 0): ScheduleView {
-  const loan = a.months[0]?.opening ?? 0, paying = a.months.filter((m) => m.instalment);
-  const mark = (kind: ScheduleMark['kind'], m: MonthRowLike | undefined): ScheduleMark[] => (m ? [{ kind, ym: m.month, month: monthShort(m.month) }] : []);
-  const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
-  const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
-    .sort((x, y) => x.ym.localeCompare(y.ym));
-  return {
-    loan: inr(loan), interest: inr(a.totalInterest), n: { loan, interest: a.totalInterest },
-    count: paying.reduce((k, m) => Math.max(k, m.instalment ?? 0), 0),
-    marks,
-    level: repayment === 'emi'
-      ? `EMI ${rs(a.level, 2)} a month, interest included; banks round it up to the next rupee.`
-      : repayment === 'stepped' ? `${rs(a.level, 2)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
-      : `Principal ${rupees(a.level)} a ${repayment === 'quarterly' ? 'quarter' : 'month'}, and interest on the balance every month.`,
-    years: a.years.map((y) => ({
-      fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const),
-      months: a.months.filter((m) => m.fy === y.fy).map((m) => ({
-        ym: m.month, month: monthShort(m.month), ...money(m, ['opening', 'interest', 'principal', 'paid', 'closing'] as const),
-        ...(m.instalment ? { instalment: m.instalment } : {}),
-      })),
-    })),
-  };
-}
 
 export function preview(s: State): Preview {
   const p: Preview = { started: false, needs: startNeeds(s), assumed: [], notes: [] };

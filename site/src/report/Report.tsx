@@ -21,7 +21,10 @@ import { REPORT_HOME } from './home-case';
 import { reportExample } from './example';
 import { DOOR, doorProblem, doorReads, doorState, type DoorFacts, type DoorId } from './door';
 import { Ask, type AskQuestion } from '../worked/Ask';
-import { MAIN, QUIET } from '../worked/parts';
+import { MAIN } from '../worked/parts';
+import { Example } from '../worked/Example';
+import { Schedule } from '../dscr/Schedule';
+import { YearChart, type YearRow } from '../worked/YearChart';
 import { PlanLever } from '../Board';
 import { inSentence, listed } from '../board-model';
 import { printable } from '../doc/face';
@@ -664,9 +667,36 @@ function Door({ start, example }: { start: () => void; example?: () => void }) {
     <p class={`mt-1.5 ${MUTED}`}>Five questions, about a minute. The rest starts from a worked example, marked for you to make your own.</p>
     <div class="mt-4 flex flex-wrap items-center gap-3">
       <button type="button" data-testid="rep-door-start" class={MAIN} onClick={start}>Start: five questions</button>
-      {example && <button type="button" data-testid="rep-example" class={QUIET} onClick={example}>See the worked example</button>}
     </div>
+    {example && <ExampleYears onSee={example} />}
   </div>;
+}
+
+const EXAMPLE_WORDS = {
+  title: 'A snack maker’s term loan: its cash against the repayments, year by year',
+  action: 'See this example worked out',
+  names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
+};
+/** The door's example (O2, as the DSCR's first screen): the worked example's years as the engine reads them, cash for the
+ *  loan against the repayments due, the DSCR's lowest level marked. Its button opens the example; no second link. */
+function ExampleYears({ onSee }: { onSee: () => void }) {
+  const p = useMemo(() => preview(reportExample()), []);
+  const t = p.view?.tables.find((x) => x.id === 'dscr');
+  const row = (label: string) => t?.rows.find((r) => r.label === label);
+  const a = row('Cash available (A)'), b = row('Debt service (B)'), d = row('DSCR (A ÷ B)');
+  const level = p.checks?.find((k) => k.id === 'dscrLowest')?.level.split(' ')[0], levelN = Number(level);
+  const lakh = (n: number) => (n / 1e5).toFixed(2);
+  const rows: YearRow[] = (t && a?.n && b?.n ? t.columns.filter((c) => c !== 'Total') : []).flatMap((fy, i) => {
+    const cash = a?.n?.[i], due = b?.n?.[i];
+    if (cash === undefined || due === undefined || due <= 0) return [];
+    const ratio = d?.values[i], below = Number.isFinite(levelN) && d?.n?.[i] !== undefined && (d.n[i] as number) < levelN;
+    return [{ key: fy, label: fy, cash, due, cashText: lakh(cash), dueText: lakh(due), ratio, below,
+      spoken: `${fy}: cash available ₹${lakh(cash)} lakh, repayments due ₹${lakh(due)} lakh${ratio ? `, DSCR ${ratio}` : ''}` }];
+  });
+  if (!rows.length) return null;
+  return <Example id="rep" title={EXAMPLE_WORDS.title} action={EXAMPLE_WORDS.action} onSee={onSee} testid="rep-example" class="mt-8">
+    <YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={EXAMPLE_WORDS.names} rows={rows} />
+  </Example>;
 }
 const ASK_WORDS = { next: 'Next', done: 'Done', last: 'See what it carries', back: 'Back', none: 'None', step: (i: number, n: number) => `Question ${i} of ${n}`, reads: (t: string) => `Reads as ${t}` };
 const DOOR_ASK: Record<DoorId, Omit<AskQuestion, 'id' | 'value'>> = {
@@ -810,6 +840,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
       {figures && p.checks && <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} />}
       {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} />}
       {figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />}
+      {/* The loan's life (O2), as the DSCR draws it: what it costs, the balance falling, each payment's split, the years. */}
+      {figures && p.schedule && <div id="loan-life"><Schedule sch={p.schedule} /></div>}
       {children}
     </div>
   </section>;
