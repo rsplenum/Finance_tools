@@ -1369,7 +1369,8 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // assumptions, and the sewer in place of the septic tank, each read in What changed.
   if (await page.getByTestId('pl-stages').evaluate((d) => d.open)) v('the stages are open on load');
   await page.getByTestId('pl-stages').locator('summary').click();
-  const cells = async (id) => (await page.getByTestId(id).locator('th, td').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+  // A stage's name, amount, share and share by its end, as drawn beside its bar (O2).
+  const cells = async (id) => (await page.getByTestId(id).locator('[data-cell]').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
   const slab2 = await cells('pl-stage-slab-2'), last = await cells('pl-stage-outside');
   if (!slab2[0].startsWith('First floor roof slab') || !/^[\d,]+$/.test(slab2[1]) || !/^\d+\.\d%$/.test(slab2[2]) || !/^\d+\.\d%$/.test(slab2[3])) v(`the second slab's stage reads ${slab2.join(' | ')}`);
   if (!last[0].startsWith('Outside works and water') || last[3] !== '100.0%') v(`the last stage reads ${last.join(' | ')} (want the outside works and water, 100.0% by then)`);

@@ -30,7 +30,7 @@ import {
   withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit,
   type AreaUnit, type PlanFacts, type PlanState, groupKey,
 } from './plan-state';
-import type { DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
+import type { CompareCell, DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
 import { previewOf, useWork, WORKING, type Work } from './plan-work';
 import type { Bhk, ExtraKind, Level } from '../../../engine/architect';
 
@@ -475,51 +475,107 @@ function Drawer({ s, l, d, groups, setGroup, update }: { s: PlanState; l: LineVi
   </div>;
 }
 
-/** Compare (A8): each section that is on, and the total, at the five levels as a package; the estimate's own level marked. */
+/**
+ * Compare (A8; O2: a table of 65 figures became a picture). Each section that changes with the level is a row: its five
+ * package amounts as dots on one scale shared by every row, the span from the least to the most drawn, the estimate's own level
+ * in ink, with the least and the most at the ends. Rows run from the widest span, so where the level matters most
+ * reads first; the sections the same at every level share one line. Every figure is still in the table one tap below.
+ */
+type CompareRow = PlanView['compare']['rows'][number];
 function Compare({ v }: { v: PlanView }) {
-  const cell = (c: PlanView['compare']['totals'][number], name: string, i: number) => <td key={i} aria-label={`${name}, ${LEVEL_NAMES[i]}: ₹${c.full}${c.mine ? ', your level' : ''}`}
+  const moves = (r: CompareRow) => { const ns = r.cells.map((c) => c.n); return Math.max(...ns) - Math.min(...ns); };
+  const rows = v.compare.rows.filter((r) => moves(r) >= 1).sort((a, b) => moves(b) - moves(a));
+  const same = v.compare.rows.filter((r) => moves(r) < 1);
+  const top = Math.max(1, ...v.compare.rows.flatMap((r) => r.cells.map((c) => c.n)));
+  const at = (n: number) => `${((n / top) * 100).toFixed(2)}%`;
+  const cell = (c: CompareCell, name: string, i: number) => <td key={i} aria-label={`${name}, ${LEVEL_NAMES[i]}: ₹${c.full}${c.mine ? ', your level' : ''}`}
     class={`px-1 py-1 text-right ${c.mine ? 'rounded-control bg-surface font-semibold' : ''}`}>{c.text}</td>;
   return <details data-testid="pl-compare" class="mt-3">
     <summary class={SUMMARY}>Compare the five levels, section by section</summary>
-    <div class="mt-2 overflow-x-auto">
-      <table class={`w-full text-sm tabular-nums ${INK}`}>
-        <caption class={`text-left text-sm ${MUTED}`}>Each section at each level as a package, in ₹ lakh; yours marked.</caption>
-        <thead><tr class={MUTED}><th scope="col" class="py-1 pr-1 text-left font-normal">Section</th>{LEVEL_NAMES.map((n) => <th key={n} scope="col" class="px-1 py-1 text-right font-normal">{n}</th>)}</tr></thead>
-        <tbody class="divide-y divide-line">
-          {v.compare.rows.map((r) => <tr key={r.id} data-testid={`pl-compare-${r.id}`}>
-            <th scope="row" class="py-1 pr-1 text-left font-normal">{r.name}{r.yours && <span class={`block text-sm ${MUTED}`}>{r.yours}</span>}</th>
-            {r.cells.map((c, i) => cell(c, r.name, i))}
-          </tr>)}
-          <tr data-testid="pl-compare-total" class="font-semibold">
-            <th scope="row" class="py-1 pr-1 text-left">Total{v.compare.yours && <span class={`block text-sm font-normal ${MUTED}`}>{v.compare.yours}</span>}</th>
-            {v.compare.totals.map((c, i) => cell(c, 'Total', i))}
-          </tr>
-        </tbody>
-      </table>
+    <div class="@container mt-2">
+      <p class={`flex flex-wrap items-center gap-x-3 text-sm ${MUTED}`}>
+        <span>Where the level matters most first, in ₹ lakh, the least and the most at the ends</span>
+        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />your level</span>
+      </p>
+      {/* A picture of the table below, so hidden from screen readers, which read the table. */}
+      <ul aria-hidden="true" data-testid="pl-compare-picture" class="mt-2 grid gap-x-10 @min-[44rem]:grid-cols-2">
+        {rows.map((r) => {
+          const ns = r.cells.map((c) => c.n), lo = Math.min(...ns), hi = Math.max(...ns), mine = r.cells.find((c) => c.mine);
+          return <li key={r.id} class="border-b border-line py-2">
+            <p class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}>
+              <span class="min-w-0">{r.name}{r.yours && <span class={`ml-1.5 ${MUTED}`}>{r.yours}</span>}</span>
+              {mine && <span class="shrink-0 font-semibold tabular-nums">{mine.text}</span>}
+            </p>
+            <div class={`mt-1 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 text-xs tabular-nums ${MUTED}`}>
+              <span>{lakhOf(r.cells, lo)}</span>
+              <span class="relative h-3">
+                <span class="absolute inset-x-0 top-1/2 h-px bg-line" />
+                <span class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink/15" style={{ left: at(lo), width: `${(((hi - lo) / top) * 100).toFixed(2)}%` }} />
+                {r.cells.map((c, i) => <span key={i} class={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${c.mine ? 'z-10 size-2.5 bg-ink ring-2 ring-canvas' : 'size-1.5 bg-ink/40'}`} style={{ left: at(c.n) }} />)}
+              </span>
+              <span class="text-right">{lakhOf(r.cells, hi)}</span>
+            </div>
+          </li>;
+        })}
+      </ul>
+      {same.length > 0 && <p data-testid="pl-compare-same" class={`mt-2 text-sm ${INK}`}><span class={MUTED}>The same at every level:</span> {same.map((r, i) => <Fragment key={r.id}>{i ? ' · ' : ''}{r.name} <span class="whitespace-nowrap tabular-nums">{r.cells[0].text}</span></Fragment>)}</p>}
+      <details class="mt-3">
+        <summary class={SUMMARY}>Every figure, as a table</summary>
+        <div class="mt-2 overflow-x-auto">
+          <table class={`w-full text-sm tabular-nums ${INK}`}>
+            <caption class={`text-left text-sm ${MUTED}`}>Each section at each level as a package, in ₹ lakh; yours marked.</caption>
+            <thead><tr class={MUTED}><th scope="col" class="py-1 pr-1 text-left font-normal">Section</th>{LEVEL_NAMES.map((n) => <th key={n} scope="col" class="px-1 py-1 text-right font-normal">{n}</th>)}</tr></thead>
+            <tbody class="divide-y divide-line">
+              {v.compare.rows.map((r) => <tr key={r.id} data-testid={`pl-compare-${r.id}`}>
+                <th scope="row" class="py-1 pr-1 text-left font-normal">{r.name}{r.yours && <span class={`block text-sm ${MUTED}`}>{r.yours}</span>}</th>
+                {r.cells.map((c, i) => cell(c, r.name, i))}
+              </tr>)}
+              <tr data-testid="pl-compare-total" class="font-semibold">
+                <th scope="row" class="py-1 pr-1 text-left">Total{v.compare.yours && <span class={`block text-sm font-normal ${MUTED}`}>{v.compare.yours}</span>}</th>
+                {v.compare.totals.map((c, i) => cell(c, 'Total', i))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </details>;
 }
+/** The text of the cell holding n (the engine's own lakh figure, never one worked here). */
+const lakhOf = (cells: CompareCell[], n: number) => cells.find((c) => c.n === n)?.text ?? '';
 
-/** A new house's stages for a construction loan (E5), or an extension's (E5b): what each stage covers, its amount, its share and the share by its end. */
+/**
+ * A new house's stages for a construction loan (E5), or an extension's (E5b), as the money goes out (O2): a bar a stage on
+ * one scale of the whole, the stages before it pale and its own in ink, so the bars climb to the total; its amount, its
+ * share and the share by its end beside it, and what it covers.
+ */
 function Stages({ v }: { v: PlanView }) {
   const st = v.stages ?? [];
+  let before = 0;
   return <details data-testid="pl-stages" class="mt-2">
     <summary class={SUMMARY}>Stages for {v.loan === 'extension' ? 'an extension' : 'a construction'} loan</summary>
-    <div class="mt-2 overflow-x-auto">
-      <table class={`w-full text-sm tabular-nums ${INK}`}>
-        <caption class={`text-left text-sm ${MUTED}`}>The structure split by published shares; the rest from the estimate's own items. For planning a loan's payments, not a lender's own schedule.</caption>
-        <thead><tr class={MUTED}><th scope="col" class="py-1 pr-1 text-left font-normal">Stage</th><th scope="col" class="px-1 py-1 text-right font-normal">₹</th>
-          <th scope="col" class="px-1 py-1 text-right font-normal">Share</th><th scope="col" class="px-1 py-1 text-right font-normal">By then</th></tr></thead>
-        <tbody class="divide-y divide-line">
-          {st.map((x) => <tr key={x.id} data-testid={`pl-stage-${x.id}`}>
-            <th scope="row" class="py-1 pr-1 text-left font-normal">{x.name}<span class={`block text-sm ${MUTED}`}>{x.what}</span></th>
-            <td class="px-1 py-1 text-right">{x.amount}</td><td class="px-1 py-1 text-right">{x.share}</td><td class="px-1 py-1 text-right">{x.upTo}</td>
-          </tr>)}
-          <tr data-testid="pl-stages-total" class="font-semibold">
-            <th scope="row" class="py-1 pr-1 text-left">Total</th><td class="px-1 py-1 text-right">{v.total}</td><td class="px-1 py-1 text-right">100%</td><td />
-          </tr>
-        </tbody>
-      </table>
+    <div class="@container mt-2">
+      <p class={`text-sm ${MUTED}`}>The structure split by published shares; the rest from the estimate's own items. For planning a loan's payments, not a lender's own schedule.</p>
+      <ol class="mt-2 divide-y divide-line border-y border-line">
+        {st.map((x) => {
+          const from = before; before += x.part;
+          return <li key={x.id} data-testid={`pl-stage-${x.id}`} class="grid gap-x-6 gap-y-1 py-2.5 @min-[40rem]:grid-cols-[16rem_1fr]">
+            <p class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span data-cell class="font-medium">{x.name}</span>
+              <span class="shrink-0 tabular-nums @min-[40rem]:hidden">₹{x.amount}</span></p>
+            <div class="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[40rem]:self-center">
+              <p class={`hidden items-baseline justify-between gap-3 text-sm tabular-nums @min-[40rem]:flex ${INK}`}><span>₹<span data-cell>{x.amount}</span></span>
+                <span class={MUTED}><span data-cell>{x.share}</span> · <span data-cell>{x.upTo}</span> by its end</span></p>
+              <span aria-hidden="true" class="relative mt-1 block h-2 overflow-hidden rounded-full bg-line/60">
+                <span class="absolute inset-y-0 left-0 bg-ink/20" style={{ width: `${(from * 100).toFixed(2)}%` }} />
+                <span class="absolute inset-y-0 bg-ink" style={{ left: `${(from * 100).toFixed(2)}%`, width: `${(x.part * 100).toFixed(2)}%` }} />
+              </span>
+              <p class={`mt-1 text-xs tabular-nums @min-[40rem]:hidden ${MUTED}`}>{x.share} of the total · {x.upTo} by its end</p>
+            </div>
+            <p class={`text-sm ${MUTED}`}>{x.what}</p>
+          </li>;
+        })}
+      </ol>
+      <p data-testid="pl-stages-total" class={`mt-2 flex justify-between text-sm font-semibold tabular-nums ${INK}`}><span>Total</span><span>₹{v.total}</span></p>
     </div>
   </details>;
 }
