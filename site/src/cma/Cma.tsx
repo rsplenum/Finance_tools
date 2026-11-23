@@ -27,7 +27,7 @@ import type { YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
   ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, statusText, subtotals, tidyAmount,
-  type CmaFacts, type CmaPreview, type CmaState, type ViewTable,
+  type CmaFacts, type CmaPreview, type CmaState, type FundingYear, type ViewTable,
 } from './model';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
@@ -262,11 +262,18 @@ function Result({ s, p, update, use, used, undo, keep, fold, note }: { s: CmaSta
         text={lv.misses ?? `${verdictWords('benchmark', lv.checks.length, 0, count('wait'))}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}
         go={p.needs.length ? { to: 'cma-figures', what: p.needs[0] } : undefined}>
-        {p.needs.length > 0 && <ul data-testid="cma-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">
-          {p.needs.slice(0, 8).map((n) => <li key={n}>{n}</li>)}{p.needs.length > 8 && <li>and {p.needs.length - 8} more</li>}</ul>}
+        {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
+        {p.needs.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
+          {p.needs.slice(0, 8).map((n) => <li key={n} title={n} class={CHIP}><span aria-hidden="true">{chipOf(n)}</span><span class="sr-only">{n}</span></li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
       </Counter>
       {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
-      <dl class="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+      {/* Worked out: the limit against the borrowing planned and today's, on one scale (O2b), then the current ratio. */}
+      {v && !p.blocked ? <div class="mt-4">
+        <AmountBars unit={v.key[0]?.note ? `The limit is ${v.key[0].note}.` : ''} rows={v.limits.map((l, i) => ({ ...l, testid: i === 0 ? 'cma-key-0' : l.key === 'today' ? 'cma-key-1' : undefined }))} />
+        <p class="mt-4 flex items-baseline justify-between gap-3"><span class={`text-sm ${MUTED}`}>{v.key[2]?.label}</span>
+          <span data-testid="cma-key-2" class="figure text-xl text-ink">{v.key[2]?.value}</span></p>
+      </div>
+      : <dl class="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         {/* Folded, from 1024 px the rail beside gives today's limit: it is not said twice (D-UX-237). */}
         {(v?.key ?? outline.map((label) => ({ label, value: undefined, note: undefined }))).map((k, i) => <div key={k.label} class={fold && i === 1 ? 'lg:hidden' : undefined}>
           <dt class={`text-sm ${MUTED}`}>{k.label}</dt>
@@ -274,7 +281,7 @@ function Result({ s, p, update, use, used, undo, keep, fold, note }: { s: CmaSta
             : <Dash what={k.label} to={i === 1 ? 'fld-cma-existing' : 'cma-figures'} />)}</dd>
           {k.note && <dd class={`text-sm ${MUTED}`}>{k.note}</dd>}
         </div>)}
-      </dl>
+      </dl>}
       {v && !p.blocked && <p class="mt-3"><a href="#download" data-testid="cma-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>}
     </div>
     {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 rounded-control border-l-4 border-ink bg-surface p-3">
@@ -289,12 +296,57 @@ function Result({ s, p, update, use, used, undo, keep, fold, note }: { s: CmaSta
   </section></div>;
 }
 
+/** A need as a chip: the year without its kind, the count without "the first …", a bracket left off; the full words stay for screen readers and on hover. */
+const chipOf = (n: string) => n.replace(/ \((?:audited|estimate|projection)\)/, '').replace(/, the first .*$/, '').replace(/ \([^()]*\)$/, '');
+const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
+
+/**
+ * How each year's working-capital gap is met, before the forms (O2b, show-dont-tell: a picture before a table): a bar a
+ * year, the borrower's own part (the net working capital) in ink and the bank's borrowing after it, the gap at the end;
+ * on the turnover years, a marigold tick where the margin the borrower should bring reaches, so a short margin shows as
+ * ink that stops before the tick. Audited years are muted. Every figure is the engine's; only the lengths are drawn here.
+ */
+function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
+  if (!years.length) return null;
+  const top = Math.max(1, ...years.map((y) => Math.max(y.gap, y.bank + Math.max(0, y.nwc), y.margin ?? 0)));
+  const at = (n: number) => `${((Math.max(0, n) / top) * 100).toFixed(2)}%`;
+  const margin = years.some((y) => y.margin !== undefined);
+  return <figure data-testid="cma-funding" class="m-0 mt-10 max-w-3xl">
+    <h3 class="text-title text-ink">How the working-capital gap is met</h3>
+    <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>The gap is the current assets less the current liabilities other than the bank. You meet part of it, the net working capital; the bank lends the rest.</p>
+    <p aria-hidden="true" class={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm ${MUTED}`}>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />Yours</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink/25" />The bank’s</span>
+      {margin && <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The {pct}% margin you should bring</span>}
+    </p>
+    <ol class="mt-3 space-y-4">
+      {years.map((y) => {
+        const old = y.kind === 'audited', own = Math.max(0, y.nwc);
+        return <li key={y.year}>
+          <p class="flex items-baseline justify-between gap-3 text-sm">
+            <span class={old ? MUTED : 'font-medium text-ink'}>{y.year}</span>
+            <span class="figure whitespace-nowrap text-ink">Gap ₹{y.texts.gap}</span>
+          </p>
+          <div aria-hidden="true" class={`relative mt-1 h-3 rounded-full bg-ink/6${old ? ' opacity-60' : ''}`}>
+            <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink" style={{ width: at(own) }} />
+            <div class="absolute inset-y-0 rounded-r-full bg-ink/25" style={{ left: at(own), width: at(y.bank) }} />
+            {y.margin !== undefined && <div class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(y.margin) }} />}
+          </div>
+          <p class={`mt-1 text-sm tabular-nums ${MUTED}`}>Yours ₹{y.texts.nwc} · the bank’s ₹{y.texts.bank}
+            {y.texts.margin && <span class={y.short ? 'text-warn' : undefined}> · the {pct}% margin ₹{y.texts.margin}{y.short ? ', short' : ', met'}</span>}</p>
+        </li>;
+      })}
+    </ol>
+  </figure>;
+}
+
 /** The forms under the answer, full width from 1024 px: what to look at, then Forms I to VI and the ratios. */
 function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
   const v = p.view;
   if (!v) return null;
   return <section id="cma-forms" aria-label="Forms I to VI">
-    {v.flags.length > 0 && <div class="mt-10">
+    <Funding years={v.funding} pct={v.marginPct} />
+    {v.flags.length > 0 && <div class="mt-8">
       <h3 class="text-title text-ink">To look at</h3>
       <ul data-testid="cma-flags" class="mt-1 max-w-prose list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{v.flags.map((f) => <li key={f}>{f}</li>)}</ul>
     </div>}

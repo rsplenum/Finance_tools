@@ -1263,7 +1263,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await page.getByTestId('pl-strip-3').click();
   // Compare (A8): closed under the strip; each section on and the total at the five levels, the package's level marked.
   if (await page.getByTestId('pl-compare').evaluate((d) => d.open)) v('Compare is open on load');
-  await page.getByTestId('pl-compare').locator('summary').click();
+  await page.getByTestId('pl-compare').locator(':scope > summary').click();
   const compared = await page.locator('[data-testid^="pl-compare-"] td').count(), marked = await page.locator('[data-testid="pl-compare-total"] td[aria-label$="your level"]').count();
   if (compared < 40 || marked !== 1 || !((await page.locator('[data-testid="pl-compare-total"] td').nth(2).getAttribute('aria-label')) ?? '').startsWith('Total, Premium: ₹'))
     v(`Compare shows ${compared} amounts with ${marked} total marked`);
@@ -1368,8 +1368,9 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   // E5: the stages for a construction loan, closed under the strip, adding up to the total; the plot changed in the
   // assumptions, and the sewer in place of the septic tank, each read in What changed.
   if (await page.getByTestId('pl-stages').evaluate((d) => d.open)) v('the stages are open on load');
-  await page.getByTestId('pl-stages').locator('summary').click();
-  const cells = async (id) => (await page.getByTestId(id).locator('th, td').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
+  await page.getByTestId('pl-stages').locator(':scope > summary').click();
+  // A stage's name, amount, share and share by its end, as drawn beside its bar (O2).
+  const cells = async (id) => (await page.getByTestId(id).locator('[data-cell]').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
   const slab2 = await cells('pl-stage-slab-2'), last = await cells('pl-stage-outside');
   if (!slab2[0].startsWith('First floor roof slab') || !/^[\d,]+$/.test(slab2[1]) || !/^\d+\.\d%$/.test(slab2[2]) || !/^\d+\.\d%$/.test(slab2[3])) v(`the second slab's stage reads ${slab2.join(' | ')}`);
   if (!last[0].startsWith('Outside works and water') || last[3] !== '100.0%') v(`the last stage reads ${last.join(' | ')} (want the outside works and water, 100.0% by then)`);

@@ -109,7 +109,7 @@ export interface CompareView { rows: { id: string; name: string; cells: CompareC
 /** What changed (A8): the last change and what it did to the total, and the items it brought in. */
 export interface ChangeView { text: string; n: number; items: string }
 /** A new house's stage for a construction loan (E5): its amount, its share of the total and the share paid by its end. */
-export interface StageView { id: string; name: string; what: string; amount: string; n: number; share: string; upTo: string }
+export interface StageView { id: string; name: string; what: string; amount: string; n: number; share: string; upTo: string; /** Its share of the total and the share by its end, 0 to 1, for its bar. */ part: number; by: number }
 /** A new house's plot for its fields (E5): the sides as typed and the planned ones, in the page's unit; why a typed size is not used yet. */
 export interface PlotView { l: string; b: string; planned: { l: string; b: string }; own: boolean; bad?: string }
 export interface PlanView {
@@ -296,7 +296,7 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 /** The stages in words: each one's share of the total, and the share paid by its end. */
 function stageViews(st: Stage[]): StageView[] {
   let upTo = 0;
-  return st.map((x) => { upTo += x.share; return { id: x.id, name: x.name, what: x.what, amount: rupees(x.amount), n: x.amount, share: pct(x.share), upTo: pct(upTo) }; });
+  return st.map((x) => { upTo += x.share; return { id: x.id, name: x.name, what: x.what, amount: rupees(x.amount), n: x.amount, share: pct(x.share), upTo: pct(upTo), part: x.share, by: upTo }; });
 }
 /** The plot's fields: as typed, the planned sides for the placeholders, and why a typed size is not used yet. */
 function plotView(s: PlanState, h: House): PlotView {

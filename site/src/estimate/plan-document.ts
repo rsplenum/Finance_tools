@@ -5,7 +5,7 @@
  * the estimate assumes, one line each. Annexes are numbered in order with no gap (D-DOC-09). Built from the page's state and preview only: every figure
  * is the engine's, and none is computed here. The flags, the five-level strip, the change from the package and the sources stay on the page.
  */
-import type { Block, Cell, Doc, Figure, Table } from '../doc/doc';
+import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { printable } from '../doc/face';
@@ -135,6 +135,12 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
         { kind: 'text' as const, text: v.loan === 'extension'
           ? 'For planning an extension loan\'s payments: the old terrace taken up first, from the estimate\'s own items; then the structure split by published shares of a house\'s cost, without the foundation (the frame and slabs alike for each new floor, the walls and plaster); the finishing and the overhead tank from the estimate\'s own items. Not a lender\'s own schedule.'
           : 'For planning a construction loan\'s payments: the structure split by published shares of a house\'s cost (foundation and plinth, the frame and slabs alike for each floor, the walls and plaster); the finishing, the outside works and the water from the estimate\'s own items. Not a lender\'s own schedule.', small: true },
+        // The same picture as the page (O2): each stage's share and the share paid by its end, climbing to the whole.
+        { kind: 'chart' as const, chart: <Chart>{
+          title: 'How the money goes out, stage by stage', unit: 'Per cent of the total, this stage / paid by its end',
+          names: ['This stage', 'Paid by its end'], tightName: '', decimals: 1,
+          rows: (v.stages ?? []).map((x) => ({ label: x.name, values: [x.part * 100, x.by * 100] as [number, number], texts: [x.share, x.upTo] as [string, string] })),
+        } },
         { kind: 'table' as const, table: stages },
         { kind: 'list' as const, items: (v.stages ?? []).map((x) => `${x.name}: ${x.what}.`), small: true },
       ] }] : []),
