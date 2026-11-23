@@ -1,8 +1,9 @@
 /**
  * Words that write themselves (D-8 point 2, after antigravity.google as Rahul filmed it on 23-11-2026: "it's not dash, it's
- * very subtle"). As a heading comes into view it is typed out behind a thin caret, the last few letters still settling in
- * a lighter ink, and the line under it follows; the caret blinks twice and goes. Every page in the new look runs it
- * (look.ts), so it reaches every tool, step, result and paper preview, those a page adds later too.
+ * very subtle"). As a heading comes into view it is typed out behind a thin caret, each letter in full ink the moment it
+ * is typed, as theirs is (a lighter tail behind the caret read as a wave of grey: Rahul's side-by-side film, 23-11-2026),
+ * and the line under it follows; the caret blinks twice and goes. Every page in the new look runs it (look.ts), so it
+ * reaches every tool, step, result and paper preview, those a page adds later too.
  *
  * It never touches the page's text: the words stay in the page whole, for a screen reader, a search and Preact, which owns
  * most of them; only their ink is held back through the CSS Custom Highlight API (`::highlight(unwritten)` in global.css).
@@ -12,7 +13,6 @@
  */
 const PICK = 'main h1, main h2, main h3, main [data-write]';
 const SKIP = '[data-nowrite], nav, footer, svg, button, label, summary, dialog, [aria-hidden="true"], .sr-only, input, select, textarea';
-const FRESH = 7;
 
 interface Pen { el: HTMLElement; texts: Text[]; total: number; dur: number; start: number; done: boolean }
 
@@ -20,9 +20,9 @@ export function write() {
   const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
   const Hl = (globalThis as unknown as { Highlight?: new (...r: Range[]) => Set<Range> }).Highlight;
   if (!reg || !Hl) return;
-  const unwritten = new Hl(), fresh = new Hl();
-  reg.set('unwritten', unwritten); reg.set('fresh', fresh);
-  const pens = new Map<Element, Pen>(), held = new Map<Pen, Range>(), tails = new Map<Pen, Range>(), carets = new Map<Pen, HTMLElement>();
+  const unwritten = new Hl();
+  reg.set('unwritten', unwritten);
+  const pens = new Map<Element, Pen>(), held = new Map<Pen, Range>(), carets = new Map<Pen, HTMLElement>();
   let busyUntil = 0, frame = 0;
 
   const textsOf = (el: Element) => {
@@ -49,18 +49,17 @@ export function write() {
   };
   const release = (p: Pen) => {
     p.done = true;
-    const h = held.get(p), t = tails.get(p);
-    if (h) unwritten.delete(h); if (t) fresh.delete(t);
-    held.delete(p); tails.delete(p);
+    const h = held.get(p);
+    if (h) unwritten.delete(h);
+    held.delete(p);
     const c = carets.get(p);
     if (c) { c.classList.add('caret-rest'); setTimeout(() => c.remove(), 1300); carets.delete(p); }
   };
   const hold = (p: Pen, k: number) => {
-    const old = held.get(p), oldT = tails.get(p);
-    if (old) unwritten.delete(old); if (oldT) fresh.delete(oldT);
-    const r = span(p, k, p.total), t = span(p, Math.max(0, k - FRESH), k);
+    const old = held.get(p);
+    if (old) unwritten.delete(old);
+    const r = span(p, k, p.total);
     if (r) { unwritten.add(r); held.set(p, r); }
-    if (t && k > 0) { fresh.add(t); tails.set(p, t); }
     // The caret stands just after the last letter written.
     let c = carets.get(p);
     // After a space it waits at the word before, so it never jumps to the start of the next line early.

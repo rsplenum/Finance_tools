@@ -810,16 +810,15 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .js .life.settled .life-pay { transform: none; }
 
 /* Words that write themselves (write.ts, D-8 point 2, after antigravity.google): the letters not yet written are held
-   back, the last few settle in a lighter ink, a thin caret leads and blinks twice when the line is done. Printing shows all. */
+   back and each shows in full ink as it is typed (no lighter tail), a thin caret leads and blinks twice when the line is done. Printing shows all. */
 ::highlight(unwritten) { color: transparent; }
-::highlight(fresh) { color: color-mix(in oklch, var(--ink-muted) 60%, transparent); }
 .caret { position: absolute; z-index: 30; width: 2px; border-radius: 1px; pointer-events: none; opacity: 0.9;
   background: linear-gradient(to bottom, var(--spark-1), var(--marigold) 55%, var(--margin)); }
 /* The sky (sky.ts) is drawn behind everything and never printed. */
 @media print { [data-sky] { display: none; } }
 .caret.caret-rest { animation: caret-blink 1.2s steps(1, end) forwards; }
 @keyframes caret-blink { 0%, 50% { opacity: 0.8; } 25%, 75%, 100% { opacity: 0; } }
-@media print { ::highlight(unwritten), ::highlight(fresh) { color: inherit; } .caret { display: none; } }
+@media print { ::highlight(unwritten) { color: inherit; } .caret { display: none; } }
 
 /* A picture of the work on a soft light (antigravity's product shots): a blurred wash of the three new-look colours just
    behind the card's edge, still, never over its figures. */
