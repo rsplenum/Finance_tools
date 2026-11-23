@@ -74,7 +74,15 @@ function rowsOf<T>(items: T[]) {
 }
 const label = (id: HeadId) => (HEADS.find((h) => h.id === id) as { label: string }).label;
 
-export interface CmaView { tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[] }
+/**
+ * How a year's working-capital gap is met (O2b, show-dont-tell): the borrower's own part, the net working capital, and
+ * the bank's, its borrowing for working capital; for the turnover years, the margin the borrower should bring (5% of the turnover, engine/data/cma.json). The
+ * engine's figures as they stand in Form IV and Form V: nothing is worked out here but the gap, their sum, as Form IV.
+ */
+export interface FundingYear { year: string; kind: YearKind; gap: number; nwc: number; bank: number; margin?: number; texts: { gap: string; nwc: string; bank: string; margin?: string }; short: boolean }
+/** Form I as amounts on one scale: the limit worked out, the borrowing planned and the limit today. */
+export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
+export interface CmaView { tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[] }
 
 export function viewOf(r: Cma, quasi: boolean): CmaView {
   const ys = r.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
@@ -189,6 +197,17 @@ export function viewOf(r: Cma, quasi: boolean): CmaView {
       { label: `Current ratio, ${last.fy}`, value: ratio(last.currentRatio) },
     ],
     flags: r.flags.map((x) => x.text),
+    funding: ys.map((y) => {
+      const gap = y.currentAssets - y.currentLiabilities + y.f.bankWc, t = r.turnover.find((x) => x.fy === y.fy);
+      return { year: yearName(y.fy, y.kind), kind: y.kind, gap, nwc: y.nwc, bank: y.f.bankWc, ...(t ? { margin: t.margin } : {}), short: !!t && t.short > 0,
+        texts: { gap: inr(gap), nwc: inr(y.nwc), bank: inr(y.f.bankWc), ...(t ? { margin: inr(t.margin) } : {}) } };
+    }),
+    marginPct: TURNOVER.marginPct,
+    limits: [
+      { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },
+      { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: `₹${inr(r.proposed)}` },
+      { key: 'today', label: 'The limit you have today', n: r.existingLimit, text: `₹${inr(r.existingLimit)}` },
+    ],
   };
 }
 

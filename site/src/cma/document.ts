@@ -4,7 +4,7 @@
  * Excel copy holds every figure as a number, never a formula (D-DOC-21). Built from the page's state and preview only:
  * the tables are the page's (model.ts), every figure the engine's.
  */
-import type { Block, Cell, Doc, Table } from '../doc/doc';
+import type { Block, Cell, Chart, Doc, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { printable } from '../doc/face';
@@ -12,7 +12,7 @@ import { SITE_NAME } from '../site';
 import { sureLower, type Marked } from '../../../engine/sure';
 import CMA_FILE from '../../../engine/data/cma.json';
 import RATIOS_FILE from '../../../engine/data/ratios.json';
-import { ASSUMPTIONS, statusText, type CmaFacts, type CmaPreview, type CmaState, type ViewTable } from './model';
+import { ASSUMPTIONS, statusText, type CmaFacts, type CmaPreview, type CmaState, type CmaView, type ViewTable } from './model';
 
 export function docNeeds(f: CmaFacts): string[] {
   const needs: string[] = [];
@@ -50,6 +50,13 @@ function tableOf(v: ViewTable): Block[] {
   return [{ kind: 'heading', text: v.title }, { kind: 'table', table: t }];
 }
 
+/** How each year's working-capital gap is met, as on the page (O2b): the borrower's own part and the bank's, a row a year. */
+const fundingChart = (v: CmaView): Block => ({ kind: 'chart', chart: <Chart>{
+  title: 'How the working-capital gap is met', unit: 'Rupees, your own part (the net working capital) and the bank’s borrowing',
+  names: ['Yours', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`, scale: 100000, decimals: 2,
+  rows: v.funding.map((y) => ({ label: y.year, values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
+} });
+
 export function cmaDoc(s: CmaState, p: CmaPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
@@ -61,7 +68,11 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string): Doc | undefin
     { kind: 'title', text: name || 'CMA data', sub: `Credit monitoring arrangement data, ${v.years[0]} to ${v.years[v.years.length - 1]}` },
     { kind: 'facts', lines: facts },
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
-    { kind: 'figures', items: v.key },
+    // The limit against the borrowing planned and today's, drawn on one scale as on the page (O2b); the current ratio beside.
+    { kind: 'limits', limits: { title: 'The limit, against the borrowing planned and the limit today', unit: 'Rupees', setsName: 'The answer',
+      rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), ...(l.main ? { sets: true } : {}) })) } },
+    ...(v.key[0]?.note ? [{ kind: 'text', text: `The limit is ${v.key[0].note}.`, small: true } as Block] : []),
+    ...(v.key[2] ? [{ kind: 'figures', items: [v.key[2]] } as Block] : []),
     ...table('form1'),
     ...(v.flags.length ? [{ kind: 'box', title: 'To look at', items: v.flags } as Block] : []),
     { kind: 'signature', lines: [`For ${name || 'the business'}`, '', 'Authorised signatory', 'Date:', 'Place:'] },
@@ -77,7 +88,7 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string): Doc | undefin
     parts: [
       { name: 'Summary', blocks: first },
       { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
-      { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, ...table('form4'), ...table('form5'), ...table('form6')] },
+      { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: ASSUMPTIONS.map((a) => `${a.what}: ${a.shown}. ${a.why}.`) },
         // How sure the rules are (D-DATA-25, TRUST1): a mark never changes a figure.

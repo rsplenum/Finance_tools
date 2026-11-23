@@ -19,13 +19,13 @@ export function Example(p: { id: string; title: string; action: string; onSee: (
 
 /** Amounts side by side on one scale (the CMA's limit against today's and the borrowing planned): one bar each, its figure
  *  at the end, the one that is the answer in ink. Nothing worked out here but each bar's share of the longest. */
-export function AmountBars(p: { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean }[] }) {
+export function AmountBars(p: { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean; testid?: string }[] }) {
   const top = Math.max(1, ...p.rows.map((r) => r.n));
   return <figure class="m-0">
     <ul class="space-y-3">
       {p.rows.map((r) => <li key={r.key}>
         <p class="flex items-baseline justify-between gap-3 text-sm"><span class={r.main ? 'font-semibold text-ink' : 'text-ink-muted'}>{r.label}</span>
-          <span class={`figure whitespace-nowrap ${r.main ? 'text-xl text-ink' : 'text-base text-ink-muted'}`}>{r.text}</span></p>
+          <span data-testid={r.testid} class={`figure whitespace-nowrap ${r.main ? 'text-xl text-ink' : 'text-base text-ink-muted'}`}>{r.text}</span></p>
         <div aria-hidden="true" class="mt-1 h-2.5 rounded-full bg-ink/6">
           <div class={`h-full rounded-full ${r.main ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: `${Math.max(2, (r.n / top) * 100).toFixed(1)}%` }} />
         </div>
