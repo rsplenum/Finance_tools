@@ -92,7 +92,8 @@ export type Block =
   | { kind: 'chart'; chart: Chart }
   /** Tests against benchmarks, side by side, and `said`, the answer in one line under them. */
   | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string }
-  | { kind: 'limits'; limits: Limits }
+  /** `drawn`: a picture of a table that follows it, drawn in the PDF only; the Word and Excel copies keep the table alone. */
+  | { kind: 'limits'; limits: Limits; drawn?: boolean }
   | { kind: 'signature'; lines: string[] };
 
 /** A part is a sheet in the Excel copy, and starts a new page in the PDF and the Word copy: the three files read alike. */
@@ -134,6 +135,7 @@ export function plainOf(b: Block): Block[] {
     rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.word }] })),
   } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])];
   if (b.kind === 'limits') {
+    if (b.drawn) return [];
     const l = b.limits, several = l.rows.length > 1;
     return [{ kind: 'heading', text: l.title }, { kind: 'table', table: {
       unit: l.unit, columns: [{ label: 'Limit', wrap: 1 }, { label: 'Largest loan' }, ...(several ? [{ label: '', wrap: 0.4 }] : [])],

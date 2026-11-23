@@ -22,7 +22,7 @@ import { reportExample } from './example';
 import { DOOR, doorProblem, doorReads, doorState, type DoorFacts, type DoorId } from './door';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { MAIN } from '../worked/parts';
-import { Example } from '../worked/Example';
+import { AmountBars, Example } from '../worked/Example';
 import { Schedule } from '../dscr/Schedule';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { PlanLever } from '../Board';
@@ -42,7 +42,7 @@ import { pencilCount } from './check';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_CHOICES, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, repaymentView, wcByOf, withMode, workedLine, type Mode,
+  COST_HEADS, MODE_CHOICES, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   checkKey, carryView, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
@@ -222,7 +222,7 @@ export function ReportCalculator() {
   const home = useHomeCase(setS, () => REPORT_HOME);
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
-  const period = useMemo(() => periodLine(s), [s]);
+  const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
   const simple = s.mode === 'simple', blank = { ...EMPTY, mode: s.mode };
   const typed = JSON.stringify(s) !== JSON.stringify(blank);
   useKept('report', s, setS, blank, true);
@@ -311,7 +311,7 @@ export function ReportCalculator() {
       <span>{label}{hint && <span class={`block text-sm ${MUTED}`}>{hint}</span>}</span>
     </label>;
   const g = guaranteeOf(s);
-  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), changed = changedOf(s), worked = workedLine(s);
+  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), changed = changedOf(s), worked = workedLine(s), wbars = workedBars(s);
   const sum = (testid: string, text: string) => <p data-testid={testid} class="mt-2 self-end text-ink @md:col-span-1">{text}</p>;
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
   const collateralBox = () => amount('fld-collateral', 'Collateral: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project's assets. ${COLLATERAL_HINT}`);
@@ -493,8 +493,7 @@ export function ReportCalculator() {
           {percent('fld-tl-instalments', 'Number of instalments', s.loan.instalments, (x, instalments) => ({ ...x, loan: { ...x.loan, instalments } }))}
         </>}
       </div>
-      {period && <p data-testid="rep-period" class="mt-2 text-sm text-ink">{period.text}{period.checks.map((c) =>
-        <span key={c.text} class={c.within ? '' : 'text-bad'}> {c.text}</span>)}</p>}
+      {period && parts && <PeriodStrip parts={parts} checks={period.checks} />}
       {!simple && <Choice name="fld-tl-repayment" legend="How it is repaid" options={REPAYMENT_CHOICES} value={s.loan.repayment}
         onChange={(repayment) => update((x) => ({ ...x, loan: { ...x.loan, repayment } }))} />}
       {!simple && <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest}
@@ -523,7 +522,10 @@ export function ReportCalculator() {
           <Group id="wc" title="Working capital">
       <Choice name="fld-wcBy" legend="The working-capital limit (cash credit)" options={WC_CHOICES} value={by} columns
         onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
-      {worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
+      {wbars ? <div data-testid="rep-worked" class="mt-3 max-w-md">
+        <p class="sr-only">{worked}</p>
+        <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
+      </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {(simple ? by === 'typed' : by !== 'worked' && by !== 'none') && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
         {!simple && <>
@@ -1201,4 +1203,30 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {sample}
     </div>
   </Group>;
+}
+
+/**
+ * The loan period as one strip (O2c, show-dont-tell): the holiday, then the instalments, on a scale of months, and a
+ * marigold tick at the longest lenders commonly allow a small business; each part named under it, the limits read after.
+ * The months are the engine's (engine/repayment.ts); only their share of the strip is worked here.
+ */
+function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeof periodParts>>; checks: { text: string; within: boolean }[] }) {
+  const top = Math.max(q.months, q.most) * 1.04, at = (m: number) => `${((m / top) * 100).toFixed(2)}%`;
+  return <figure data-testid="rep-period" class="m-0 mt-3 max-w-xl text-sm text-ink">
+    <p class="flex items-baseline justify-between gap-3"><span class="text-ink-muted">Loan period</span><span class="figure text-base">{q.inAll}</span></p>
+    <div aria-hidden="true" class="relative mt-1 h-3">
+      <div class="absolute inset-y-0 left-0 rounded-sm bg-ink/6" style={{ width: at(q.most) }} />
+      <div class="absolute inset-y-0 left-0 flex gap-0.5" style={{ width: at(q.months) }}>
+        {q.holiday > 0 && <span class="h-full rounded-l-sm bg-ink/25" style={{ flex: `${q.holiday} 1 0` }} />}
+        <span class={`h-full rounded-r-sm bg-ink ${q.holiday > 0 ? '' : 'rounded-l-sm'}`} style={{ flex: `${q.repayment} 1 0` }} />
+      </div>
+      <span class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(q.most) }} />
+    </div>
+    <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+      {q.holiday > 0 && <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink/25" />Holiday {q.holidayText}</span>}
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink" />{q.repaid} of instalments</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The longest lenders commonly allow</span>
+    </p>
+    {checks.map((c) => <p key={c.text} class={`mt-1 ${c.within ? 'text-ink-muted' : 'text-bad'}`}>{c.within ? '' : '✗ '}{c.text}</p>)}
+  </figure>;
 }

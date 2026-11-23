@@ -7,7 +7,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 | # | Point | Status | Reaches |
 |---|---|---|---|
 | O1 | "Ugly and boring and bland … antigravity.google looks alive, ours looks dead" (D-1, point 9) | **Done 22-11-2026 (PR #225, D-UX-385)**: every tool's first screen has a turning ring of dashes after antigravity.google (`halo` in `site/src/field.ts`); the DSCR's shows the example's years beside the words | Every tool's first screen, DSCR, project report, estimate, CMA; the figures still the engine's (show) |
-| O2 | "Effective communication through a harmonious use of text and graphics", in D-1 to D-5 and all four PR reviews, each fixed only where pointed | Open as a class: no sweep over the blocks no one pointed at, nor the other three tools | Every block on every page and paper (show, its sweep) |
+| O2 | "Effective communication through a harmonious use of text and graphics", in D-1 to D-5 and all four PR reviews, each fixed only where pointed | **Swept 23-11-2026 (O2, O2b, O2c on this branch's PR and #227)**: every tool's first screen, the loan's life, the estimate's Compare and Stages, the CMA's limit, needs and funding, the report's who pays, loan period and limit, and their papers; the DSCR was already drawn. Done when Rahul says it is better | Every block on every page and paper (show, its sweep) |
 | O3 | D-1 points 1 and 3, running loans by their terms with their interest added back, never carried to the project report | Open: `engine/report.ts` `existingEmis` is one flat yearly lump; planned in `docs/HANDOFF.md` | Every engine that sizes a loan (maths) |
 
 ## DSCR

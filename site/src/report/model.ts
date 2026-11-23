@@ -221,6 +221,17 @@ export const SECURITY_CHOICES: { value: Security; label: string; hint?: string }
   { value: 'hybrid', label: 'Property for part, CGTMSE for the rest', hint: 'CGTMSE guarantees what the property does not back; its fee is on that part only' },
   { value: 'cgtmse', label: 'A CGTMSE guarantee', hint: 'Its fee goes into the projections as a finance cost' }, { value: 'neither', label: 'Neither' }];
 export { COST_HEADS };
+/** The limit worked out as two bars (O2c): the two figures it is the lower of, the lower in ink as the answer; the engine's
+ * figures (engine/report.ts), none worked out here. */
+export function workedBars(s: ReportState): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean }[] } | undefined {
+  if (wcByOf(s) !== 'worked') return undefined;
+  const w = workedLimit(inputOf(s));
+  if (!w) return undefined;
+  const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL, needLow = w.limit === w.need;
+  return { unit: 'The limit is the lower of the two.', rows: [
+    { key: 'need', label: `${share}% of stock and debtors, less creditors`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
+    { key: 'turnover', label: `${bank}% of a full first year’s sales`, n: w.turnover, text: `₹${inr(w.turnover)}`, main: !needLow }] };
+}
 /** The limit worked out, in words with the two figures it is the lower of (D-UX-112); figures from engine/report.ts. */
 export function workedLine(s: ReportState): string | undefined {
   if (wcByOf(s) !== 'worked') return undefined;
@@ -654,6 +665,16 @@ export function periodLine(s: ReportState): { text: string; checks: { text: stri
       : `Longer than the ${l.most} months lenders commonly allow a small business: a shorter holiday or repayment brings it within.` }));
   // The scheme's own limit first.
   return { text, checks: [...checks.filter((_, k) => p.limits[k].by === 'pmegp'), ...checks.filter((_, k) => p.limits[k].by !== 'pmegp')] };
+}
+
+/** The loan period as a strip (O2c): the holiday and the instalments in months, and the longest lenders commonly allow
+ * a small business, from engine/repayment.ts; with each part in words. */
+export function periodParts(s: ReportState): { holiday: number; repayment: number; months: number; most: number; inAll: string; holidayText: string; repaid: string } | undefined {
+  const p = periodOf(inputOf(s));
+  if (!p) return undefined;
+  const most = p.limits.find((l) => l.by === 'msme')?.most ?? p.months;
+  return { holiday: p.holiday, repayment: p.repayment, months: p.months, most, inAll: `${years(p.months, 12)} in all`,
+    holidayText: p.holiday ? `${p.holiday} month${p.holiday === 1 ? '' : 's'}` : 'none', repaid: years(p.repayment, 12) };
 }
 
 /** A way to repay as the comparison shows it: the engine's figures in words, none worked out here. `lines`: the ratios in
