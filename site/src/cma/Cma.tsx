@@ -322,12 +322,12 @@ function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
     <ol class="mt-3 space-y-4">
       {years.map((y) => {
         const old = y.kind === 'audited', own = Math.max(0, y.nwc);
-        return <li key={y.year} class={old ? 'opacity-70' : undefined}>
+        return <li key={y.year}>
           <p class="flex items-baseline justify-between gap-3 text-sm">
             <span class={old ? MUTED : 'font-medium text-ink'}>{y.year}</span>
             <span class="figure whitespace-nowrap text-ink">Gap ₹{y.texts.gap}</span>
           </p>
-          <div aria-hidden="true" class="relative mt-1 h-3 rounded-full bg-ink/6">
+          <div aria-hidden="true" class={`relative mt-1 h-3 rounded-full bg-ink/6${old ? ' opacity-60' : ''}`}>
             <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink" style={{ width: at(own) }} />
             <div class="absolute inset-y-0 rounded-r-full bg-ink/25" style={{ left: at(own), width: at(y.bank) }} />
             {y.margin !== undefined && <div class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(y.margin) }} />}
