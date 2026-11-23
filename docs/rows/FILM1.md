@@ -3,3 +3,46 @@
 The row: `docs/HANDOFF.md`. Written 23-11-2026.
 
 **The 15 s intro film, one shot of one case** (D-UX-388; the file's "product intro film" section). Where the "slides" films stuck (VID3c, VID6): many cuts and figures to read. Theirs: one shot, the real product small on a dark stage, one pill caption per beat, no narration, a result and then scale. Ours, five beats in one camera move: (1) a borrower's seven answers go into the DSCR (small, fast); (2) the engine works: the glow sweeps the panel; (3) the verdict lands, the glow settles, the year chart draws (ANIM1's motion); (4) the paper comes off the page; (5) the same case across the four tools, each answer landing. Recorded with Playwright from the live pages (no mock-up), one fictional case from the tests (rule 15), every figure the engine's, checked against its worked test (rule 12); never "architect" (rule 21); silent; captions in plain words, held long enough to read twice. Plan first: a beat sheet with seconds, then a contact sheet of 15 frames for Rahul's yes, then the render (out of git, as VID6b's). Where it plays: the home's `story` slot only if Rahul prefers it to the built story; a still poster under reduced motion
+
+
+## The beat sheet (23-11-2026, for Rahul's yes)
+
+One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).
+
+| Beat | Seconds | Caption (held ≥ 2 × characters ÷ 15 s) | What the camera sees |
+|---|---|---|---|
+| 1 | 0.0 – 2.8 | A few plain answers | The DSCR's questions, small, the answers going in fast (who, new business, profit, loan, rate, years, when). Zoom 0.56 → 0.64 |
+| 2 | 2.8 – 5.1 | It does the sums | "See your answer" pressed; the glow sweeps once round the panel (the conic glow of `[data-aura]`) |
+| 3 | 5.1 – 9.0 | It finds the way to pass | The verdict lands: can carry about ₹9.56 lakh of ₹12 lakh; average 1.24, lowest 1.00 in 2030-31. The glow settles. One press on "Repay over longer: 7 years 7 months" and it passes: ₹12.52 lakh, 1.63 and 1.30. The year chart draws (ANIM1's motion), 2.74 … 1.30 in 2033-34 |
+| 4 | 9.0 – 11.8 | A paper for the bank | The page dims; the real PDF's first page (borrower "Asha Traders", lender "Example Bank, Pune") lifts off it and grows |
+| 5 | 11.8 – 15.0 | Loan papers, worked out. | The paper takes the first place; the estimate, the project report and the CMA example cards land beside it one after another, each acting out its answer. Rests at 15.0 s: this last frame is the poster |
+
+Under reduced motion the poster (frame 15) shows, still. Silent. Never "architect" (the script throws if a card says it).
+
+**The figures, each with its second computation** (rule 12, 15). The script `scripts/film1.mjs` fails unless the live page says every one; independent Python checks, this session:
+
+| On screen | The engine's page | Second computation |
+|---|---|---|
+| EMI over 60 | ₹26,693.34 | 26,693.3372 |
+| Interest over 60 | ₹4,01,600 | 4,01,600.23 |
+| Can carry | ₹9.56 lakh (borrow ₹9,55,644) | 9,55,644.87 at the lowest year's 1.25 |
+| Average, lowest | 1.24, 1.00 in 2030-31 | 3,21,236 ÷ 3,20,320 = 1.00 (the test's sums) |
+| The fix | 7 years 7 months (91 instalments) | the test's "+31 instalments" |
+| EMI over 91 | ₹20,145.98 | 20,145.9814 |
+| Interest over 91 | ₹6,33,284 | 6,33,284.31 |
+| Can carry after | ₹12.52 lakh | 12,51,722.34 |
+| Average, lowest after | 1.63, 1.30 in 2033-34 | 3,14,983 ÷ 2,41,752 = 1.30; years 2.744, 1.451 … 1.303, 15.37 |
+| The paper | Asha Traders, 1.30, 1.63 | read back by `pdftotext` from the downloaded PDF |
+
+The other three cards are each their own worked case (the 2BHK in Pune, the snack maker, the electrical trader), checked by ANIM1's tests. Until CASE1 makes one case run through all four tools, beat 5 never claims "the same case": the caption names the product, not the case.
+
+**For Rahul's yes** (the contact sheet: the link in `docs/HANDOFF.md`'s FILM1 row):
+1. Beat 3 shows a miss, then one press that makes it pass. Recommended: it is the product's best moment and Simple cannot type 91 instalments directly.
+2. Beat 5: case S's paper plus the three tools' own examples, until CASE1.
+3. The end line is the site's own "Loan papers, worked out."; the name is not chosen yet.
+
+**The render, after the yes** (out of git, as VID6b's): `scripts/film1.mjs` is the beat sheet as code. Record each state with Playwright's `recordVideo` at 1440×900, place it on the 1920×1080 stage by the same camera (zoom and focus point per frame, eased between), compose with ffmpeg at 30 fps, H.264 and a WebM; the poster is frame 15 as AVIF and JPEG. Then the home's `story` slot only if Rahul prefers it to the built story.
+
+**Traps met** (also in `docs/GOTCHAS.md`): Playwright's `setFixedTime` freezes the typed headings blank, use `clock.install`; Simple's buttons are found by `main button:visible` with `hasText`, not by role name; three "Use this" buttons, so the fix is `getByTestId('use-longer')`; a shot taken under 900 ms after scrolling to "Year by year" catches its heading half typed; the script must live in `scripts/` (ESM resolution) and launch Chromium from `CHROMIUM_PATH`.
+
+Run: `CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1.mjs <out>` after `npm run build`; it writes 15 frames, `frames.json` and the shots, and fails if any figure on screen differs from the worked test.
