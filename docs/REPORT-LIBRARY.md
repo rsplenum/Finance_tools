@@ -422,9 +422,9 @@ Rule `ch.close`.
 | Part | Words |
 |---|---|
 | `is.title` | What this report is |
-| `is` | [one?The proprietor’s\|The partners’] own project report, made using FinSight. FinSight works out every figure from the facts [one?{who}\|the partners] gave; the words are [one?{who}’s\|the partners’] own or chosen for them, and confirmed by them. |
+| `is` | [one?The proprietor’s\|The partners’] own project report, made using Arthaganit. Arthaganit works out every figure from the facts [one?{who}\|the partners] gave; the words are [one?{who}’s\|the partners’] own or chosen for them, and confirmed by them. |
 | `not.title` | What it is not |
-| `not` | Not an opinion on the loan, a valuation, an audit or an independent study. Facts given as [one?{who}’s\|the partners’] own estimate are not checked by FinSight. The lender decides. |
+| `not` | Not an opinion on the loan, a valuation, an audit or an independent study. Facts given as [one?{who}’s\|the partners’] own estimate are not checked by Arthaganit. The lender decides. |
 
 #### `declaration` version 2
 
@@ -491,7 +491,7 @@ Rule `cover`.
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
 | `specimen` | Specimen · a fictional business |
-| `foot` | Prepared by [one?the proprietor\|the partners]. Made using FinSight |
+| `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit |
 
 #### `contents` version 3
 
@@ -615,7 +615,7 @@ Rule `ch.timeline`; only when `beforeSales`.
 | Part | Words |
 |---|---|
 | `title` | {mor} months from the first draw of the loan to the first sale |
-| `note` | The loan’s dates are worked out by FinSight; the steps between are [one?{who}’s\|the partners’] plan. |
+| `note` | The loan’s dates are worked out by Arthaganit; the steps between are [one?{who}’s\|the partners’] plan. |
 | `head.when` | When |
 | `head.what` | What happens |
 | `drawn` | Loan first drawn |
@@ -651,7 +651,7 @@ Rule `ch.cost`.
 | `subsidy` | Capital subsidy |
 | `unsecured` | Unsecured loans |
 | `own` | [one?The proprietor’s\|The partners’] own figure |
-| `worked` | Worked out by FinSight |
+| `worked` | Worked out by Arthaganit |
 | `total` | Cost of the project, and the money that meets it |
 
 #### `cost.loan` version 2
