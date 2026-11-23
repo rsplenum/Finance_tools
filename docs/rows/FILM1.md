@@ -34,6 +34,23 @@ How it is filmed: the studio's way (video-studio `lib/render.mjs`). The page's c
 
 Open for Rahul's word: the pace (24 s now, against the 15 s planned), whether a one-line caption goes under the card on the home, and the loop.
 
+## Self-check against the reference (23-11-2026), after Rahul: "It should be communicative otherwise it loses its purpose"
+
+| What makes theirs work | Theirs | Our 24 s cut |
+|---|---|---|
+| One idea | Type a word, the whole file writes itself | Five beats: profit, loan, verdict, fix, year chart |
+| The story reads without reading the detail | A few letters turn into a full file: the shape tells it | The viewer must read labels and know what a DSCR is |
+| Words frame it | Title and a line under the card say what it is | None, in the film or under it |
+| Length | 17 s, two moves, loops | 24 s, three fades |
+| Close and legible, continuous, the glow means "working" | Yes | Yes |
+
+**The redo, recommended**: one idea, "how much loan can your business carry, and the one tap that gets it through", in three beats of about 5 s each, 15 s, looping:
+1. Two figures typed: the profit, then the loan asked for.
+2. The verdict as a picture: ₹9.56 lakh, and the bar falling short of the ₹12 lakh asked for, in red, close.
+3. One tap: the bar fills past ₹12 lakh and the figure turns to ₹12.52 lakh; pull back with the glow stilling. The year chart drops out.
+
+There is one large caption a beat, in plain words: "Type two figures" / "See what your business can carry" / "One tap gets your loan through". It sits in the film, because films get shared alone. On the home, the title and a line go under the card, as theirs do.
+
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).
