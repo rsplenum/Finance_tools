@@ -1,5 +1,5 @@
 # Cloudflare Pages response headers.
-# noindex until launch on the real domain (docs/HANDOFF.md); pages.dev copies must never be indexed.
+# noindex until the lawyer's word (LEGAL2) on arthaganit.com; pages.dev copies must never be indexed.
 /*
   X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
