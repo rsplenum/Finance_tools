@@ -4,7 +4,7 @@ A reference for the look as it stands today: the principles earlier pages were b
 
 The look is FinSight's own (D-UX-72, `docs/design-reference/finsight.md`; how it landed on each page before the builder: `docs/archive/DESIGN-SITE.md`), on every page (`look="new"` in `site/src/Base.astro`, listed in `NEW_LOOK`).
 
-**Reference sites** (the owner's matrix, `docs/design-inputs/cognitive-matrix.md`): GOV.UK (forms, errors), Our World in Data (chart labels), Linear (speed), Stripe's docs (an explanation beside its subject), ciechanow.ski (a control beside its effect). Borrow patterns, never looks.
+**The go-to reference** for the look, motion, the intro film and UI/UX: antigravity.google, read for what each effect says and where it belongs, then adapted to our reader (D-UX-388, `docs/design-reference/antigravity.md`). **Other reference sites** (the owner's matrix, `docs/design-inputs/cognitive-matrix.md`): GOV.UK (forms, errors), Our World in Data (chart labels), Linear (speed), Stripe's docs (an explanation beside its subject), ciechanow.ski (a control beside its effect). Borrow patterns, never looks.
 
 ## Principles
 Each: the friction it removes; its evidence.

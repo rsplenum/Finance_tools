@@ -102,6 +102,13 @@ Rahul's eighth review (D-8): "Working on mobile view doesn't mean I will ask for
 - The desktop's room is for the same idea larger (the year card with its chart beside the words), not for a different, older one.
 - "Every page" means every page: a look or motion Rahul asks for goes in the shared layer (`look.ts`), never in one page's code.
 
+## A reference read for its reasons (23-11-2026)
+
+Rahul, after the study of antigravity.google: "so that we don't make the mistake of wearing like head jewellery on hand, so that we know what effect is meant for what purpose by them. We will not be bounded by that instead we will review their choices and create something of our own." And: "Don't take anything at face value, we have to adapt everything to our peculiar use cases. Context is everything." Their film work: "We were stuck there. We can learn."
+
+- Before taking an effect, say what it means and where they wear it; then where it goes on us, and why our context differs (`docs/design-reference/antigravity.md`, the jewellery map).
+- The glow had been under the example card only, and Rahul read its absence on a working step as a fault: an effect must carry one meaning everywhere, so a reader can tell where it should be.
+
 ## The one lesson under all of these
 
 Nine times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.

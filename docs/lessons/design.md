@@ -49,6 +49,7 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 - Motion is there when it shows something: a cause, a change, a feeling that fits. Judge it by smoothness on a cheap phone, not by kilobytes. (D-UX-122, D-UX-166)
 - An effect stays if the viewer would miss it, not merely notice it. (D-UX-330)
 - In dark mode a result is a dark sheet, never a white block: Rahul read white paper in dark mode as a fault. (D-UX-91)
+- A reference's effect is read for what it says and where it is worn before it is taken ("head jewellery on the hand", Rahul, 23-11-2026). antigravity.google is the go-to reference (D-UX-388), but each effect is mapped to its meaning and its place in `docs/design-reference/antigravity.md` and adapted to a reader who is anxious about money, often on a phone: spectacle on first screens and endings, quiet on working steps, every motion meaning one thing, resting by 5 s, still under reduced motion. Where the reference is weak (reduced motion, blank typed text, endless loops), we do better on purpose.
 - The look as built on one day (pill shapes, one shadow, section padding, a byte cap) is a record, not a law. Several of those "rules" had to be bent by decision before a look Rahul chose could ship. (D-UX-119, D-UX-120, D-UX-128)
 
 ## Accessibility (these are checked, because a user is stopped when they fail)
