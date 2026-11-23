@@ -6,8 +6,8 @@ import sitemap from './sitemap.mjs';
 
 export default defineConfig({
   output: 'static',
-  // The address the site map names (MAP1); LAUNCH changes it to the site's own domain.
-  site: 'https://finance-tools-9if.pages.dev',
+  // The site's own domain (LAUNCH, D-BIZ-31): the site map and og:url name it.
+  site: 'https://arthaganit.com',
   integrations: [preact(), sitemap()],
   vite: { plugins: [tailwindcss()] },
 });

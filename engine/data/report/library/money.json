@@ -9,7 +9,7 @@
       "id": "picture.timeline", "v": 1, "rule": "ch.timeline", "when": ["beforeSales"],
       "parts": {
         "title": "{mor} months from the first draw of the loan to the first sale",
-        "note": "The loan’s dates are worked out by FinSight; the steps between are [one?{who}’s|the partners’] plan.",
+        "note": "The loan’s dates are worked out by Arthaganit; the steps between are [one?{who}’s|the partners’] plan.",
         "head.when": "When",
         "head.what": "What happens",
         "drawn": "Loan first drawn",
@@ -45,7 +45,7 @@
         "subsidy": "Capital subsidy",
         "unsecured": "Unsecured loans",
         "own": "[one?The proprietor’s|The partners’] own figure",
-        "worked": "Worked out by FinSight",
+        "worked": "Worked out by Arthaganit",
         "total": "Cost of the project, and the money that meets it"
       }
     },

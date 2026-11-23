@@ -36,7 +36,7 @@
     "GEMINI_READ_THINKING": "medium",
     "GEMINI_DRAFT_MODEL": "gemini-4-carbon",
     "GEMINI_DRAFT_THINKING": "low",
-    "READ_ORIGINS": "https://finance-tools-9if.pages.dev,.finance-tools-9if.pages.dev"
+    "READ_ORIGINS": "https://arthaganit.com,https://www.arthaganit.com,https://finance-tools-9if.pages.dev,.finance-tools-9if.pages.dev"
   },
   // SEC1 (D-TECH-54): batches to POST /e per address, held in Cloudflare's memory for the period, nothing stored. The
   // site sends a batch each 20 seconds, when it is full, or when the page is left, so 60 a minute leaves room for a busy

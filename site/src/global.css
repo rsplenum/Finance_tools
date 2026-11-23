@@ -661,7 +661,7 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
   .assumed[open]::details-content { block-size: auto; }
 }
 
-/* The wordmark's lead word (Project FinSight, 13-11-2026): small caps above the large name, aligned to its first letter. */
+/* The wordmark's lead word, for a name of more than one word (13-11-2026): small caps above the large name, aligned to its first letter. */
 .wordmark-lead { display: block; margin-bottom: -0.15em; padding-left: 0.06em; font-size: max(0.875rem, 0.16em); letter-spacing: 0.32em; text-transform: uppercase; color: var(--color-ink-muted); line-height: 1.2; }
 
 /* The answer bar's verdict (Rahul's review of the check, 16-11-2026, point 6): a tick, a cross or a dot in a tinted ring,

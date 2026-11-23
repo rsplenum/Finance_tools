@@ -107,7 +107,7 @@ describe('the project report to download', () => {
     expect(lines).toContain('Total cost of the project | 37,86,301');
     expect(lines).toContain('Amounts in rupees; DSCR in times');
     expect(lines).toContain('For Asha Packaging');
-    expect(text).not.toMatch(/FinSight|website|this page|tick|click/i);
+    expect(text).not.toMatch(/FinSight|Arthaganit|website|this page|tick|click/i);
     expect(doc.parts.map((x) => x.name)).toEqual(['Cover', '1 At a glance', '2 Business', '3 Cost and finance', '4 Basis', '5 Statements', '6 DSCR and ratios', '7 Repayment', 'Annex', 'Declaration']);
     expect(docStatus(R, p)).toBe('All questions answered');
     expect(fileName(R, p, 'pdf')).toBe('Project report - Asha Packaging.pdf');

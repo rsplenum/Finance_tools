@@ -16,7 +16,7 @@ interface Props { name?: string; description: string; look?: 'new' }
 const { name, description, look } = Astro.props;
 const fresh = look === 'new';
 const here = Astro.url.pathname;
-// The wordmark: the name's last word large, the words before it a small line above (Project FinSight, 13-11-2026).
+// The wordmark: the name's last word large, the words before it, if any, a small line above (13-11-2026; Arthaganit is one word, D-BIZ-31).
 const words = SITE_NAME.split(' '), mark = words.pop() ?? SITE_NAME, lead = words.join(' ');
 // The menu marks the page it is on (UX9, review finding 12).
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);
@@ -34,8 +34,9 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <meta name="color-scheme" content="light dark" />
     <title>{pageTitle(name)}</title>
     <meta name="description" content={description} />
-    <!-- A shared link (WhatsApp, a message) shows the title and the line under it (REV1); og:url waits on the domain. -->
+    <!-- A shared link (WhatsApp, a message) shows the title and the line under it (REV1); og:url names the page on the site's domain (LAUNCH). -->
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(here, Astro.site).href} />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={pageTitle(name)} />
     <meta property="og:description" content={description} />
