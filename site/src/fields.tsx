@@ -498,7 +498,10 @@ export const HomeCaseNote = ({ on }: { on: boolean }) => on ? (
 export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () => T, example?: () => T, also?: () => void) {
   const [cleared, setCleared] = useState<{ s: T; filled: boolean }>(), [filled, setFilled] = useState(false);
   const typed = JSON.stringify(s) !== JSON.stringify(blank());
-  useEffect(() => { if (typed) setCleared(undefined); }, [typed]);
+  // A figure typed after Clear all drops its Undo, decided as the page draws. Never an effect: the one the worked example
+  // queued ran after a quick Clear all (Preact runs it before the next draw) and took the new Undo with it (S16).
+  const wasTyped = useRef(typed);
+  if (wasTyped.current !== typed) { wasTyped.current = typed; if (typed && cleared) setCleared(undefined); }
   const focus = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-${id}"]`)?.focus());
   return {
     pre, typed, filled: filled && typed, undoable: !!cleared && !typed,
