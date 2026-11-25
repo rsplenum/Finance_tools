@@ -1004,6 +1004,106 @@ if (touched('/dscr/')) {
   if (await page.getByTestId('size-security').count() !== 1) v('a loan sized on the audited years: the security not asked');
   await ctx.close();
 }
+// DSCR7 (Rahul's review of 25-11-2026): the seven points walked as a borrower would, on a phone and a computer, so none
+// comes back. A firm with three audited years (FY 2023-24 to 2025-26, the latest BOOKS_R), ₹10 lakh at 12% over 5 years
+// with a 12-month holiday, interest paid, drawn November 2026; no running loan entered. Worked by hand: FY 2025-26's cash
+// 10 − 2.5 + 3 + 1.5 = ₹12 lakh against 1.5 + 4 = ₹5.5 lakh in the books, actual 2.18; the new loan's fullest twelve
+// months are 12 EMIs of ₹26,333.84 (P·r ÷ (1 − (1 + r)^−48)) = ₹3,16,006, so pro forma 12 ÷ 8.66006 = 1.39; FY 2023-24's
+// pro forma 10.9 ÷ 8.86006 = 1.23, below 1.25 (tests/dscr-proforma.test.ts works the rule twice).
+const DSCR7_YEARS = [BOOKS_R, '9 L|2 L|3 L|1.6 L|50,000|4 L', '8 L|1.8 L|3 L|1.7 L|50,000|4 L'];
+for (const [w, h] of [[390, 844], [1440, 900]]) {
+  if (!touched('/dscr/')) break;
+  const { ctx, page, v: v0 } = await open('/dscr/', { scheme: 'light', at: NOV });
+  const v = (m) => v0(`DSCR7 at ${w} px: ${m}`);
+  await page.setViewportSize({ width: w, height: h });
+  await page.getByTestId('start').click();
+  await answer(page, 'borrower', 'firm');
+  await answer(page, 'fy', '');
+  await page.locator('[data-testid="ask"][data-step="sizing"]').waitFor();
+  await page.getByTestId('size-yes').click();
+  await page.locator('#size-value').fill('80 L');
+  await page.locator('#size-ltv').fill('60');
+  await page.getByTestId('ask-next').click();
+  // Point 4: the year pills follow the deck as it is swiped, and a pill brings its card.
+  await page.locator('[data-testid="ask"][data-step="books"]').waitFor();
+  const pills = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="size-tab-"]')].map((b) => b.getAttribute('aria-selected')).join(' '));
+  if (await pills() !== 'true false false') v(`the audited years' pills open on ${await pills()}, not the latest year`);
+  await page.getByTestId('size-deck').evaluate((d) => d.scrollTo({ left: d.scrollWidth }));
+  await page.waitForFunction(() => document.querySelector('[data-testid="size-tab-2"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 3000 })
+    .catch(() => v('point 4: the pills do not follow the deck swiped to its last year'));
+  await page.getByTestId('size-tab-1').click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="size-deck"]')?.getAttribute('data-at') === '1', null, { timeout: 3000 })
+    .catch(() => v('point 4: a pill does not bring its card'));
+  for (const [i, year] of DSCR7_YEARS.entries()) for (const [k, t] of year.split('|').entries()) await page.getByTestId(`size-${i}-${BOOK_KEYS[k]}`).fill(t);
+  await page.getByTestId('ask-next').click();
+  await answer(page, 'ahead', 'growth 0');
+  await answerAll(page, { amount: '10 L', rate: '12', years: '5 12 paid' });
+  await page.waitForTimeout(400);
+  // Point 7: the walk ends in Simple, at the answer.
+  if (await page.getByTestId('report').getAttribute('data-mode') !== 'simple') v('point 7: the walk ends outside Simple');
+  const top = await page.evaluate(() => document.querySelector('[data-testid="report"] [data-answer]')?.getBoundingClientRect().top ?? -999);
+  if (top < 0 || top > 220) v(`point 7: the answer lands ${Math.round(top)} px from the top of the screen`);
+  // Points 1 and 3: one year by year, the past years first, each pro forma with its actual; then the years ahead, projected.
+  const rows = await page.evaluate(() => [...document.querySelectorAll('[data-testid="years-band"] [data-testid^="yearbar-"]')].map((r) => r.getAttribute('aria-label')));
+  const want = ['2023-24, pro forma · actual 1.91', '2024-25, pro forma · actual 2.07', '2025-26, pro forma · actual 2.18'];
+  if (rows.slice(0, 3).map((r) => r?.split(':')[0]).join('|') !== want.join('|')) v(`points 1 and 3: the year by year opens on ${rows.slice(0, 3).join(' | ')}`);
+  if (!/DSCR 1\.39$/.test(rows[2] ?? '')) v(`point 1: FY 2025-26 pro forma reads "${rows[2]}", want DSCR 1.39`);
+  if (!/DSCR 1\.23, below 1\.25$/.test(rows[0] ?? '')) v(`point 1: FY 2023-24 pro forma reads "${rows[0]}", want DSCR 1.23, below 1.25`);
+  if (!rows.slice(3).length || !rows.slice(3).every((r) => /^20\d\d-\d\d, projected/.test(r ?? ''))) v(`point 3: the years ahead are not each marked projected: ${rows.slice(3).join(' | ')}`);
+  // Point 5: the years named, never "your figures start in".
+  await expectText(page, v, 'years-run', /^Your DSCR runs from FY 2023-24, from your books\. The loan is drawn in FY 2026-27; repayment starts in FY 2027-28 after a 12-month holiday/, 'point 5');
+  if (await page.getByText(/your figures start in/i).count()) v('point 5: "your figures start in" still shows');
+  // Point 6: the running loans in the books against those entered, said once.
+  await expectText(page, v, 'years-reconcile', /^Your books for FY 2025-26 show ₹5,50,000 paid on term loans \(interest ₹1,50,000, principal ₹4,00,000\)\. No running loan is entered/, 'point 6');
+  // Point 2: every Change under "We filled in the rest" opens in place, and Simple stays Simple.
+  const links = await page.locator('[data-testid^="assumed-"] .terms-why a').count();
+  if (links) v(`point 2: ${links} of "We filled in the rest" change somewhere else, not in place`);
+  const first = page.locator('[data-testid="dscr-assumed"] [data-testid^="change-"]').first(), id = (await first.getAttribute('data-testid'))?.slice(7);
+  await page.locator(`[data-testid="assumed-${id}"] summary`).click();
+  await first.click();
+  if (!await page.getByTestId(`in-place-${id}`).count()) v(`point 2: Change on ${id} does not open in place`);
+  if (await page.getByTestId('report').getAttribute('data-mode') !== 'simple') v(`point 2: Change on ${id} leaves Simple`);
+  await page.getByTestId(`done-${id}`).click();
+  // Point 7: back from the questions, the report is where it was.
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight / 2 }));
+  const y = await page.evaluate(() => scrollY);
+  await page.getByTestId('change-answers').evaluate((b) => b.click());
+  await page.getByTestId('ask-back').click();
+  await page.getByTestId('report').waitFor();
+  await page.waitForTimeout(200);
+  const back = await page.evaluate(() => scrollY);
+  if (Math.abs(back - y) > 40) v(`point 7: Back puts the report at ${Math.round(back)} px, it was at ${Math.round(y)} px`);
+  if (await page.getByTestId('report').getAttribute('data-mode') !== 'simple') v('point 7: Back leaves Simple');
+  // Point 4: the cards swipe, by a drag and by two fingers on a trackpad, and the year pills follow.
+  await openFold(page, 'working');
+  const card = page.locator('[data-testid="year-by-year"] [data-card]:not([hidden])');
+  const pressed = () => page.locator('[data-testid="year-wheel"] [aria-pressed="true"]').getAttribute('data-key');
+  if (await pressed() !== 'total') v(`point 4: the year by year opens on ${await pressed()}, not all years`);
+  const box = await card.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + 45, { steps: 6 });
+  await page.mouse.up();
+  if (await pressed() !== '2031-32') v(`point 4: a swipe to the right shows ${await pressed()}, not the year before all years`);
+  await page.mouse.move(box.x + box.width / 2, box.y + 40);
+  await page.mouse.wheel(90, 0);
+  await page.waitForTimeout(100);
+  if (await pressed() !== 'total') v(`point 4: two fingers to the left show ${await pressed()}, not all years again`);
+  // Point 1 in the working: the past year's card, actual, with its pro forma box from the engine.
+  await page.locator('[data-testid="year-wheel"] [data-key="2025-26"]').click();
+  if (await page.getByTestId('card-2025-26').getAttribute('data-kind') !== 'past') v('point 3: FY 2025-26 is not in the same strip, marked past');
+  await expectText(page, v, page.locator('[data-testid="proforma-2025-26"] [data-line="proforma"]'), '1.39', 'point 1, FY 2025-26 in the working');
+  await expectText(page, v, 'dscr-reconcile', /^Your books for FY 2025-26 show ₹5,50,000/, 'point 6, in the working');
+  // Point 7 and 5 in Professional: a step indicator that stays in sight, and the years named in place of the start question.
+  await page.getByTestId('mode-pro').click();
+  await page.getByTestId('step-now').waitFor({ timeout: 3000 }).catch(() => v('point 7: Professional shows no step indicator'));
+  await page.evaluate(() => scrollBy(0, 1200));
+  await page.waitForTimeout(150);
+  const at = await page.getByTestId('step-now').boundingBox();
+  if (!at || at.y < -1 || at.y > h) v('point 7: the step indicator leaves the screen on scrolling');
+  if (await page.getByTestId('dscr-run').count() && !/^Your DSCR runs from FY 2023-24/.test((await page.getByTestId('dscr-run-line').textContent()) ?? '')) v('point 5: Professional does not name the years');
+  await ctx.close();
+}
 const CASE_S = { borrower: 'firm', fy: 'new', profit: '4.5 L', growth: '0', amount: '12 L', rate: '12', years: '5' };
 // The professional way in (Rahul, 21-11-2026: "the simple and professional mode has become same"): straight to every
 // field, the example's in them and marked, with the answer kept in sight on a phone; no question is put. Simple puts the

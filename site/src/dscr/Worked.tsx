@@ -23,12 +23,12 @@ import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
 import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
-  applyOption, barsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
+  applyOption, barsOf, pastBarsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
   type Case, type FactId, type OptionCard,
 } from './worked';
-import { amountOf } from './model';
+import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
@@ -136,8 +136,12 @@ export function DscrWorked() {
   const update: Update = (f) => { remember(c, true); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
   // A change from a button on the report: one change, undone in one step.
   const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
+  // DSCR7, point 7: where the report was left. Back, or one answer changed, returns to that very place; the last answer
+  // of the walk lands at the top of the answer itself.
+  const placeY = useRef<number | undefined>(undefined), land = useRef<'kept' | 'answer' | undefined>(undefined);
   const ask = (i: number, from: 'intro' | 'report', single = false) => {
     if (from === 'report' && !single) remember(c);
+    if (view.at === 'report') placeY.current = scrollY;
     setView({ at: 'ask', i, from, single });
   };
   // Simple walks the questions; Professional opens on the whole form (Rahul, 21-11-2026: the two had become the same).
@@ -150,7 +154,7 @@ export function DscrWorked() {
     const next = write(c);
     setC(next);
     setUsed(undefined);
-    if (view.single || i + 1 >= walkOf(next.s).length) setView({ at: 'report' });
+    if (view.single || i + 1 >= walkOf(next.s).length) { land.current = view.single ? 'kept' : 'answer'; setView({ at: 'report' }); }
     else setView({ ...view, i: i + 1 });
   };
   const answer = (i: number, t: string, parts?: string[]) => {
@@ -170,9 +174,9 @@ export function DscrWorked() {
   const now = thisMonth();
   const back = () => {
     if (view.at !== 'ask') return;
-    if (view.single) setView({ at: 'report' });
+    if (view.single) { land.current = 'kept'; setView({ at: 'report' }); }
     else if (view.i > 0) setView({ ...view, i: view.i - 1 });
-    else setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' });
+    else { land.current = view.from === 'report' ? 'kept' : undefined; setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' }); }
   };
   const use = (o: OptionCard) => { remember(c); setUsed({ title: o.title }); setC(applyOption(c, o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(exampleCase(thisMonth())); setView({ at: 'intro' }); };
@@ -187,6 +191,13 @@ export function DscrWorked() {
   // at the top of the form, once the form is drawn.
   const [goal, setGoal] = useState<string>();
   const toPro = (where = '') => { setMode('pro'); setGoal(where); };
+  // DSCR7, point 7: in Simple, what is still needed opens its own question, one at a time, and comes back to the report
+  // in Simple; only a need no question asks goes to its box in Professional.
+  const toNeed = (where = '') => {
+    if (mode === 'pro') { toPro(where); return; }
+    const i = walkOf(c.s).findIndex((id) => !c.mine.includes(id));
+    if (i >= 0) ask(i, 'report', true); else toPro(where);
+  };
   // The step of the form in hand: the year-by-year waits for the last (Rahul, 21-11-2026, point 1).
   const [proAt, setProAt] = useState({ i: 0, n: 1 });
   useEffect(() => {
@@ -202,10 +213,17 @@ export function DscrWorked() {
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    if (view.at === 'ask') return;
-    scrollTo({ top: 0 });
+    // A question opens at its top, wherever the report was scrolled to (DSCR7, point 7: it opened at the old place).
+    if (view.at === 'ask') { scrollTo({ top: 0 }); return; }
+    const how = land.current, y = placeY.current;
+    land.current = undefined;
     heading.current?.focus({ preventScroll: true });
-  }, [view.at]);
+    if (view.at === 'report' && how === 'kept' && y !== undefined) { scrollTo({ top: y }); return; }
+    placeY.current = undefined;
+    const answer = view.at === 'report' && how === 'answer' ? document.querySelector<HTMLElement>('[data-testid="report"] [data-answer], [data-testid="todo"]') : null;
+    if (answer) answer.scrollIntoView({ block: 'start' });
+    else scrollTo({ top: 0 });
+  }, [view]);
 
   if (view.at === 'ask') {
     const walk = walkOf(c.s), id = walk[view.i];
@@ -276,11 +294,20 @@ export function DscrWorked() {
   const proLast = proAt.i >= proAt.n - 1;
   // One picture of the years (point 5): each year's cash and dues on one scale with its DSCR at the row's end.
   const markOfYear = new Map((p.marks ?? []).map((m) => [m.fy, m]));
-  const years: YearRow[] = barsOf(p).map((b) => {
-    const m = markOfYear.get(b.fy), below = !!m && m.counted && !m.meets;
-    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below, note: b.part ? N.years.part : undefined,
-      spoken: `${b.fy}${b.part ? `, ${N.years.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
+  // The past years first, in the same bars (DSCR7, point 3): each marked pro forma with its actual beside; then the years
+  // ahead, marked projected once past years stand above them.
+  const pastRows: YearRow[] = pastBarsOf(p).map((b) => {
+    const below = b.meets === false, note = [W.yearKind.proForma, b.actual && `${W.yearKind.actual} ${b.actual}`].filter(Boolean).join(' · ');
+    return { key: `past-${b.fy}`, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: b.ratio, below, note,
+      spoken: `${b.fy}, ${note}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh, DSCR ${b.ratio}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
   });
+  const run = runOf(c.s, yearsOf(c.s));
+  const years: YearRow[] = [...pastRows, ...barsOf(p).map((b) => {
+    const m = markOfYear.get(b.fy), below = !!m && m.counted && !m.meets;
+    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below,
+      note: [pastRows.length && W.yearKind.projected, b.part && N.years.part].filter(Boolean).join(' · ') || undefined,
+      spoken: `${b.fy}${pastRows.length ? `, ${W.yearKind.projected}` : ''}${b.part ? `, ${N.years.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
+  })];
   const barsShown = whole && years.length > 0;
   // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
   // On the audited walk a base figure opens the books, the growth the year ahead (REV7): they are never asked alone there.
@@ -301,8 +328,8 @@ export function DscrWorked() {
       base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />
   </section>;
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
-  const answerShown = waiting ? <Needs c={c} p={p} go={toPro} /> : <>
-    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toPro} /> : told}
+  const answerShown = waiting ? <Needs c={c} p={p} go={toNeed} /> : <>
+    {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toNeed} /> : told}
     <Tiles p={p} c={c} />
     <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
     {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={years} /></div></div>}
@@ -369,7 +396,7 @@ export function DscrWorked() {
       : <div key="simple" class="mt-6 sm:mt-10">
         <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
           <div>
-            {waiting ? <Needs c={c} p={p} go={toPro} /> : <>
+            {waiting ? <Needs c={c} p={p} go={toNeed} /> : <>
               {told}
               <Figures p={p} c={c} />
               <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
@@ -379,6 +406,9 @@ export function DscrWorked() {
         </div>
         {barsShown && <section data-testid="years-band" aria-labelledby="years-title" class="band-desk mt-14 py-12 sm:mt-20 sm:py-16">
           <h2 id="years-title" data-settle data-whole class="text-section text-ink">{N.years.band}</h2>
+          {run && <p data-testid="years-run" class="mt-3 max-w-3xl text-base text-ink-muted">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
+          {pastRows.length > 0 && <p class="mt-2 max-w-3xl text-sm text-ink-muted">{W.kindLead}</p>}
+          {p.past?.reconcile && <p data-testid="years-reconcile" class="mt-2 max-w-3xl text-sm text-ink">{p.past.reconcile}</p>}
           <div class="mt-8 max-w-3xl sm:mt-10"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={years} /></div>
         </section>}
         {whole && lenderShown('h2')}
@@ -521,11 +551,11 @@ function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="mb-1 text-base text-ink">{statusText(p)}</p>
     {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
     {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
-    {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
+    <StatementTable st={p.statement} parts={p.partYears} past={p.past} />
+    <PastTable p={p} />
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-    <PastTable p={p} />
     {p.schedule && <Schedule sch={p.schedule} />}
   </div>;
 }

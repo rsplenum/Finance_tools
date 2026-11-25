@@ -293,6 +293,19 @@ export function barsOf(p: Preview): Bar[] {
   }));
 }
 
+/** The audited years before the projected ones in the same bars (DSCR7, point 3): each year's cash as in the books against
+ * its debt service with the new loan's fullest twelve months added, so its DSCR is the pro forma one, the actual beside it.
+ * Every figure the engine's (engine/past-size.ts proFormaPast); only the lakh text is set here. */
+export interface PastBar extends Bar { ratio: string; actual?: string; meets?: boolean }
+export function pastBarsOf(p: Preview): PastBar[] {
+  const pf = p.past?.proForma;
+  if (!pf) return [];
+  return Object.entries(pf.years).map(([fy, y]) => ({
+    fy, cash: y.availableN, service: y.withN, cashText: inLakh(y.availableN), serviceText: inLakh(y.withN), tight: false, counted: true,
+    ratio: y.proForma, ...(y.actual ? { actual: y.actual } : {}), ...(y.meets !== undefined ? { meets: y.meets } : {}),
+  }));
+}
+
 /** A whole option that works (D-UX-346), as was → becomes; applied in one tap. */
 export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string }
 export function optionsFor(s: State, p: Preview): OptionCard[] {

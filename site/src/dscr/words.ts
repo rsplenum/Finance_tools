@@ -11,7 +11,13 @@ export const W = {
   },
   // The year the figures start in, as a picture of the years (Rahul, 21-11-2026, point 4: never "No instalment falls in …").
   start: {
-    legend: 'Your figures start in', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
+    legend: 'Your figures start in',
+    // DSCR7, point 5: a business with audited years is never asked where its figures start (Rahul, 25-11-2026).
+    runLegend: 'The years of your DSCR',
+    run: (first: string, drawn: string, repay: string, holiday: number) =>
+      `Your DSCR runs from FY ${first}, from your books. The loan is drawn in FY ${drawn}; repayment starts in FY ${repay}`
+      + `${holiday > 0 ? ` after a ${holiday}-month holiday (moratorium)` : ''}.`,
+    books: 'From your books', drawn: 'Loan drawn', repay: 'Repayment starts', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
     cost: 'Interest from the project cost',
   },
   kind: 'A statement for your lender',
@@ -40,6 +46,24 @@ export const W = {
   interest: 'Interest over the whole loan',
   yearByYear: 'Year by year',
   pastYears: 'Past years, from the books',
+  // DSCR7, point 3: one year by year, each year marked where its figures come from (D-POL-23 for the pro forma).
+  yearKind: { actual: 'actual', proForma: 'pro forma', projected: 'projected' },
+  kindLead: 'Past years from your books: actual, and pro forma with the new loan’s instalments added. Then the years ahead, projected.',
+  actualCard: 'Actual, from your books',
+  proForma: {
+    head: 'Pro forma: this year with the new loan',
+    available: 'Cash available (A), as in the books',
+    service: 'Debt service in the books',
+    added: 'Add: the new loan, its fullest twelve months',
+    parts: (i: string, p: string) => `interest ${i}, principal ${p}`,
+    with: 'Debt service with the new loan (B)',
+    dscr: 'DSCR pro forma (A ÷ B)',
+    actual: (a: string) => `Actual DSCR, from the books: ${a}`,
+    line: (yearly: string, i: string, pr: string, avg: string, low: string, fy: string, act?: string) =>
+      `Pro forma, with the new loan’s fullest twelve months (${yearly}: interest ${i}, principal ${pr}) added to each past year’s debt service: `
+      + `average ${avg}${act ? ` (actual ${act})` : ''}, lowest ${low} in ${fy}. The cash available stays as booked, with no tax saved on the new interest, so it errs low. `
+      + 'Running loans count only as the books show them.',
+  },
   otherChecks: 'The bank’s other checks',
   worse: 'If things go worse',
   worseLine: 'Banks also try your figures with a lower sales price and higher costs. These checks never change your answer above.',

@@ -5,6 +5,7 @@
  * reads its terms, to check against the statement. Months are picked, never typed. Figures: the engine's, by way of worked.ts.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCentred, useSwipe } from '../worked/swipe';
 import { monthsFrom } from '../../../engine/loan';
 import { rs } from '../../../engine/util';
 import { MAIN, QUIET } from '../worked/parts';
@@ -309,10 +310,18 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
     requestAnimationFrame(() => document.querySelector('[data-testid="books"] [aria-invalid="true"]')?.scrollIntoView({ block: 'center', inline: 'center' }));
   };
   const deck = useRef<HTMLDivElement>(null);
-  const toCard = (i: number) => deck.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  // DSCR7, point 4: the pills follow the deck as it is swiped, and a tap on a pill swipes the deck to its card.
+  const centred = useCentred(deck, fys.length);
+  const toCard = (i: number) => {
+    const el = deck.current, c = el?.children[i] as HTMLElement | undefined;
+    if (!el || !c) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? 'auto' : 'smooth' });
+  };
+  const swipe = useSwipe((by) => toCard(Math.min(fys.length - 1, Math.max(0, centred + by))), true);
   const full = (i: number) => SIZING_KEYS.every((k) => a.years[i][k].trim() !== '');
   const base = booksBase(a, fys[0] ?? '');
-  const card = (fy: string, i: number) => <section key={fy} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`}
+  const card = (fy: string, i: number) => <section key={fy} id={`size-${i}`} data-testid={`size-${i}`} aria-labelledby={`size-${i}-h`}
     class={`grid content-start gap-3 rounded-card border border-line bg-surface p-4 ${many ? 'w-[85%] max-w-sm shrink-0 snap-center' : ''}`}>
     <h2 id={`size-${i}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">{S.year(fy, i === 0)}{many && <span class="text-sm font-normal text-ink-muted">{i + 1} / {fys.length}</span>}</h2>
     <div class="grid gap-x-3 sm:grid-cols-2">
@@ -329,11 +338,11 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
     <p class="text-sm text-ink-muted">{many ? S.lead : S.leadOne}</p>
     {many ? <>
       <div role="tablist" aria-label={S.deck} class="flex gap-2">
-        {fys.map((fy, i) => <button key={fy} type="button" role="tab" data-testid={`size-tab-${i}`} onClick={() => toCard(i)}
-          class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm tabular-nums ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+        {fys.map((fy, i) => <button key={fy} type="button" role="tab" data-testid={`size-tab-${i}`} aria-selected={centred === i} aria-controls={`size-${i}`} onClick={() => toCard(i)}
+          class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm tabular-nums ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'} ${centred === i ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}`}>
           {full(i) && <span aria-hidden="true">✓</span>}{fy}</button>)}
       </div>
-      <div ref={deck} data-testid="size-deck" class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">
+      <div ref={deck} data-testid="size-deck" data-at={centred} {...swipe} class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">
         {fys.map(card)}
       </div>
     </> : fys.map(card)}

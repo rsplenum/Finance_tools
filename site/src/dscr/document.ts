@@ -21,11 +21,11 @@ import { printable } from '../doc/face';
 import { SITE_NAME } from '../site';
 import {
   BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
-  targetOf, tenureText, tidyAmount, yearsOf, estimateFy, growthOf, pctText,
+  targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText,
   type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
-import { barsOf } from './worked';
-import { N } from './words';
+import { barsOf, pastBarsOf } from './worked';
+import { N, W } from './words';
 import { rs } from '../../../engine/util';
 
 /** What the document needs that the page does not ask: the borrower's name and the lender, in letters the PDF prints. */
@@ -166,11 +166,14 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
     kind: 'cover', title: 'Year by year: cash for the loan, what is due, and the DSCR', unit: '₹ lakh, cash / due',
     names: ['Cash available', plan ? 'Due' : 'Debt service'], tightName: 'below the benchmark', scale: 100000, decimals: 2,
     ...(level !== undefined && Number.isFinite(level) && levelText ? { level, levelName: `Cash needed for ${levelText}` } : {}),
-    rows: bars.map((b) => {
+    // The audited years first, each pro forma with its actual beside (DSCR7, points 1 and 3, as the page draws them).
+    rows: [...pastBarsOf(p).map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
+      ...(b.meets === false ? { tight: true } : {}), note: [W.yearKind.proForma, b.actual && `${W.yearKind.actual} ${b.actual}`].filter(Boolean).join(', '), ratio: b.ratio })),
+    ...bars.map((b) => {
       const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
       return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
         ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}) };
-    }),
+    })],
   };
 }
 
@@ -512,7 +515,10 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
   const past = p.past?.statement ? p.past : undefined;
   if (past?.statement) {
     blocks.push({ kind: 'heading', text: 'Past years, from the books' }, { kind: 'table', table: statementTable(past.statement, past.parts) });
-    const said = [past.line, past.split, past.notCounted, ...past.notes].filter((x): x is string => !!x);
+    const pf = past.proForma, run = runOf(s, yearsOf(s));
+    const said = [run && W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday), past.line,
+      pf && W.proForma.line(pf.yearly, pf.interest, pf.principal, pf.average, pf.lowest, pf.lowestYear, pf.averageActual), past.reconcile,
+      past.split, past.notCounted, ...past.notes].filter((x): x is string => !!x);
     if (said.length) blocks.push({ kind: 'list', items: said, small: true });
     blocks.push({ kind: 'heading', text: 'Projected years' });
   }
