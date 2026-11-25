@@ -1079,12 +1079,15 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   const card = page.locator('[data-testid="year-by-year"] [data-card]:not([hidden])');
   const pressed = () => page.locator('[data-testid="year-wheel"] [aria-pressed="true"]').getAttribute('data-key');
   if (await pressed() !== 'total') v(`point 4: the year by year opens on ${await pressed()}, not all years`);
-  const box = await card.boundingBox();
+  // A gesture aims at the card where it is now: picking a year can move the page.
+  const aim = async () => { await card.scrollIntoViewIfNeeded(); return card.boundingBox(); };
+  let box = await aim();
   await page.mouse.move(box.x + box.width * 0.2, box.y + 40);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.8, box.y + 45, { steps: 6 });
   await page.mouse.up();
   if (await pressed() !== '2031-32') v(`point 4: a swipe to the right shows ${await pressed()}, not the year before all years`);
+  box = await aim();
   await page.mouse.move(box.x + box.width / 2, box.y + 40);
   await page.mouse.wheel(90, 0);
   await page.waitForTimeout(100);

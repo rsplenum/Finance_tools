@@ -60,6 +60,10 @@ export function useCentred(deck: MutableRef<HTMLElement | null>, count: number):
     let frame = 0;
     const land = () => {
       frame = 0;
+      // At either end the end card counts, though a wide deck cannot bring it to the middle (DSCR7 at 1440 px: scrolled to
+      // the end, the card nearest the middle was the year before the last).
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) { setAt(el.children.length - 1); return; }
+      if (el.scrollLeft <= 2) { setAt(0); return; }
       const mid = el.scrollLeft + el.clientWidth / 2;
       let best = 0, gap = Infinity;
       [...el.children].forEach((c, i) => {
