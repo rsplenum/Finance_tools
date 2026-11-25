@@ -344,7 +344,7 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
           class={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm tabular-nums ${full(i) ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'} ${centred === i ? 'ring-2 ring-ink ring-offset-2 ring-offset-canvas' : ''}`}>
           {full(i) && <span aria-hidden="true">✓</span>}{fy}</button>)}
       </div>
-      <div ref={deck} data-testid="size-deck" data-at={centred} {...swipe} class="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">
+      <div ref={deck} data-testid="size-deck" data-at={centred} {...swipe} class="relative -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none]">
         {fys.map(card)}
       </div>
     </> : fys.map(card)}
