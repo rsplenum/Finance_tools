@@ -2434,6 +2434,17 @@ for (const [path, pre, dl] of SAME.filter(([p]) => touched(p))) for (const width
   await page.getByTestId(`${pre}-clear`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): no ${pre}-clear to tap`));
   await page.getByTestId(`${pre}-clear-undo`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): Clear all gave no undo`));
   if (!(await page.getByTestId('example-case').isVisible())) v('UXR5 (S16): Undo did not bring back the worked example');
+  // A quick tap (S16): Clear all, Undo and Clear all again before the page has painted between them, so any work queued
+  // after paint runs last. An effect that dropped the Undo once a figure was typed took the new Undo with it, about one
+  // run in twelve when the check tapped at its own pace; this order makes it every time.
+  const quickUndo = await page.evaluate(async (p) => {
+    const tap = (id) => document.querySelector(`[data-testid="${p}-${id}"]`)?.click();
+    const settle = async () => { for (let i = 0; i < 3; i++) await Promise.resolve(); };
+    tap('clear'); await settle(); tap('clear-undo'); await settle(); tap('clear'); await settle();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50))));
+    return !!document.querySelector(`[data-testid="${p}-clear-undo"]`);
+  }, pre);
+  if (!quickUndo) v('UXR5 (S16): a quick Clear all, Undo, Clear all lost the Undo');
   await ctx.close();
 }
 

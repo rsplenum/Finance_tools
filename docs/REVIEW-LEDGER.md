@@ -9,6 +9,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O1 | "Ugly and boring and bland … antigravity.google looks alive, ours looks dead" (D-1, point 9) | **Done 22-11-2026 (PR #225, D-UX-385)**: every tool's first screen has a turning ring of dashes after antigravity.google (`halo` in `site/src/field.ts`); the DSCR's shows the example's years beside the words | Every tool's first screen, DSCR, project report, estimate, CMA; the figures still the engine's (show) |
 | O2 | "Effective communication through a harmonious use of text and graphics", in D-1 to D-5 and all four PR reviews, each fixed only where pointed | **Swept 23-11-2026 (O2, O2b, O2c on this branch's PR and #227)**: every tool's first screen, the loan's life, the estimate's Compare and Stages, the CMA's limit, needs and funding, the report's who pays, loan period and limit, and their papers; the DSCR was already drawn. Done when Rahul says it is better | Every block on every page and paper (show, its sweep) |
 | O3 | D-1 points 1 and 3, running loans by their terms with their interest added back, never carried to the project report | Open: `engine/report.ts` `existingEmis` is one flat yearly lump; planned in `docs/HANDOFF.md` | Every engine that sizes a loan (maths) |
+| O4 | "Historical DSCR omits proposed loan servicing" (D-9, 25-11-2026, point 1): FY24 to FY26 leave out the new loan; a past-years-only look must work too | Open: row DSCR7 (`docs/rows/DSCR7.md`); the actual-versus-pro-forma rule is Rahul's to settle | Every engine that sizes a loan (maths) |
+| O5 | "Existing loan repayment changes navigate elsewhere" (D-9, point 2), again after the report's "change in place" | Open: DSCR7 | Every edit on all four tools (flow) |
+| O6 | "Historical and projected DSCR separated" (D-9, point 3) | Open: DSCR7 | Every year-by-year answer (show) |
+| O7 | "Cards don't support horizontal swiping" (D-9, point 4): pills and cards in step | Open: DSCR7 | Every year strip on all four tools (flow) |
+| O8 | "Loan disbursement year ignores historical selection" (D-9, point 5): defaults to FY26-27 | Open: DSCR7 | Every inferred value (rule 14) |
+| O9 | "Existing loan servicing potentially counted twice" (D-9, point 6): inside past statements and as entered | Open: DSCR7 | Every engine that sizes a loan (maths) |
+| O10 | "Simple mode suddenly opens professional mode" (D-9, point 7): scroll lost, "See the answer" lands oddly, no lasting step indicator | Open: DSCR7 | Every move between steps and modes (flow) |
 
 ## DSCR
 
