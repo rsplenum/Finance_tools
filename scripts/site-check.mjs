@@ -1028,9 +1028,12 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   await page.locator('[data-testid="ask"][data-step="books"]').waitFor();
   const pills = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="size-tab-"]')].map((b) => b.getAttribute('aria-selected')).join(' '));
   if (await pills() !== 'true false false') v(`the audited years' pills open on ${await pills()}, not the latest year`);
-  await page.getByTestId('size-deck').evaluate((d) => d.scrollTo({ left: d.scrollWidth }));
-  await page.waitForFunction(() => document.querySelector('[data-testid="size-tab-2"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 3000 })
-    .catch(() => v('point 4: the pills do not follow the deck swiped to its last year'));
+  // A deck that fits whole (three cards side by side on a desktop) has nothing to swipe; the pills still pick the card.
+  if (await page.getByTestId('size-deck').evaluate((d) => d.scrollWidth > d.clientWidth + 2)) {
+    await page.getByTestId('size-deck').evaluate((d) => d.scrollTo({ left: d.scrollWidth }));
+    await page.waitForFunction(() => document.querySelector('[data-testid="size-tab-2"]')?.getAttribute('aria-selected') === 'true', null, { timeout: 3000 })
+      .catch(() => v('point 4: the pills do not follow the deck swiped to its last year'));
+  } else if (w < 1000) v('point 4: the audited years do not swipe on a phone');
   await page.getByTestId('size-tab-1').click();
   await page.waitForFunction(() => document.querySelector('[data-testid="size-deck"]')?.getAttribute('data-at') === '1', null, { timeout: 3000 })
     .catch(() => v('point 4: a pill does not bring its card'));
@@ -1080,7 +1083,9 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   const pressed = () => page.locator('[data-testid="year-wheel"] [aria-pressed="true"]').getAttribute('data-key');
   if (await pressed() !== 'total') v(`point 4: the year by year opens on ${await pressed()}, not all years`);
   // A gesture aims at the card where it is now: picking a year can move the page.
-  const aim = async () => { await card.scrollIntoViewIfNeeded(); return card.boundingBox(); };
+  // It waits for the page to stop moving first (a year picked scrolls its pill into view, smoothly).
+  const still = () => page.evaluate(() => new Promise((done) => { let y = -1, n = 0; const f = () => { n = scrollY === y ? n + 1 : 0; y = scrollY; if (n > 8) done(); else requestAnimationFrame(f); }; f(); }));
+  const aim = async () => { await still(); await card.scrollIntoViewIfNeeded(); await still(); return card.boundingBox(); };
   let box = await aim();
   await page.mouse.move(box.x + box.width * 0.2, box.y + 40);
   await page.mouse.down();

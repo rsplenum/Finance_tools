@@ -311,10 +311,12 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
   };
   const deck = useRef<HTMLDivElement>(null);
   // DSCR7, point 4: the pills follow the deck as it is swiped, and a tap on a pill swipes the deck to its card.
-  const centred = useCentred(deck, fys.length);
+  const [centred, pick] = useCentred(deck, fys.length);
   const toCard = (i: number) => {
     const el = deck.current, c = el?.children[i] as HTMLElement | undefined;
     if (!el || !c) return;
+    // A deck that fits whole has nothing to scroll: the pill picks its card and the first box takes the focus.
+    if (el.scrollWidth <= el.clientWidth + 2) { pick(i); c.querySelector<HTMLInputElement>('input')?.focus(); return; }
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? 'auto' : 'smooth' });
   };

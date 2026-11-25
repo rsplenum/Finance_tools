@@ -51,8 +51,9 @@ export function useSwipe(step: (by: 1 | -1) => void, scrolls = false) {
   };
 }
 
-/** The card of a scroll-snap deck nearest its middle; follows the deck as it scrolls. */
-export function useCentred(deck: MutableRef<HTMLElement | null>, count: number): number {
+/** The card of a scroll-snap deck nearest its middle, following the deck as it scrolls; and a setter for a deck that fits
+ * whole (nothing to scroll), where a tap on a pill picks the card. */
+export function useCentred(deck: MutableRef<HTMLElement | null>, count: number): [number, (i: number) => void] {
   const [at, setAt] = useState(0);
   useEffect(() => {
     const el = deck.current;
@@ -62,6 +63,7 @@ export function useCentred(deck: MutableRef<HTMLElement | null>, count: number):
       frame = 0;
       // At either end the end card counts, though a wide deck cannot bring it to the middle (DSCR7 at 1440 px: scrolled to
       // the end, the card nearest the middle was the year before the last).
+      if (el.scrollWidth <= el.clientWidth + 2) return;
       if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) { setAt(el.children.length - 1); return; }
       if (el.scrollLeft <= 2) { setAt(0); return; }
       const mid = el.scrollLeft + el.clientWidth / 2;
@@ -76,5 +78,5 @@ export function useCentred(deck: MutableRef<HTMLElement | null>, count: number):
     el.addEventListener('scroll', on, { passive: true });
     return () => { el.removeEventListener('scroll', on); if (frame) cancelAnimationFrame(frame); };
   }, [count]);
-  return Math.min(at, Math.max(0, count - 1));
+  return [Math.min(at, Math.max(0, count - 1)), setAt];
 }
