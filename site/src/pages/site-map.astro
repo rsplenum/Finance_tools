@@ -9,9 +9,7 @@ import { POLICIES, READY, SITE_NAME } from '../site';
 
 const groups = [
   { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data in the format lenders expect.' }] },
-  { h: 'Tools', links: [...READY.map((t) => ({ href: t.href, name: t.name, line: t.what })),
-    // Built ahead of its flip to Ready in site.ts (ELIG1 waits on HOME3); drops itself once it is Ready.
-    ...(READY.some((t) => t.href === '/eligibility/') ? [] : [{ href: '/eligibility/', name: 'Loan eligibility', line: 'The largest loan your income carries, from every kind of income.' }])] },
+  { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
   { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for two fictional businesses, as a clean copy and a marked copy.' }] },
 ];
