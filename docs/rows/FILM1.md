@@ -103,6 +103,10 @@ The accepted cut, set in a card on the home between the opening and the four too
 - **Set aside**: "the render out of git". The home fetches nothing from another host (the site check), so the web copies live in git beside the page. The master stays out of git.
 - **Checks**: `tests/home-film.test.ts` holds the listed words to case S's figures, the ₹ with its amount, and never "architect". The site check now fails a film that plays with no Pause button in sight, or that plays at all under reduced motion.
 
+## D-POL-25 (26-11-2026): the film still shows the old rule
+
+Case S now carries ₹9.11 lakh (was ₹9.56 lakh), and the shortest repayment that works is 7 years 10 months, 94 EMIs of ₹19,751.65 (was 7 years 7 months); 8 years gives 1.60, 1.53 without 2034-35, lowest 1.36. The film and its still, `site/src/home/film.json`, `CASE_S` in `tests/home-film.test.ts` and the lists of figures in `scripts/film1.mjs` and `scripts/film1-clip.mjs` all still hold the old figures: they agree with one another, not with the page. FILM1c's retake changes them in one run. Better still, let `tests/home-film.test.ts` take case S's figures from the engine, so the film can never fall behind the page again.
+
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)
 
 One case: **case S** of `tests/home-story.test.ts` and `tests/dscr-plan.test.ts`, a new partnership firm, profit before interest, depreciation and tax ₹4,50,000 a year with no growth, asking ₹12 lakh at 12% over 5 years, drawn October 2026, by EMI. It answers Simple's eleven new-business questions (D-UX-384) exactly as the test types them. One camera move on a dark stage (`--desk`), the page in the light theme, small; one pill caption at the foot, each held at least twice its characters ÷ 15 s (needs 2.5, 2.1, 3.2, 2.7 and 3.2 s; gets 2.8, 2.3, 3.9, 2.8 and 3.2, then rests).

@@ -24,6 +24,7 @@ import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
 import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
+import { N } from './words';
 export { monthShort, monthText, type MonthView, type ScheduleMark, type ScheduleView, type ScheduleYear } from '../worked/schedule';
 
 export type Source = 'own' | 'plan';
@@ -787,7 +788,8 @@ export interface ProFormaView {
 }
 
 /** One target in the verdict's picture: its figure (`value`, `text`) against the level (`target`, `targetText`). */
-export interface TargetRow { id: 'minimum' | 'average'; fy?: string; value: number; text: string; target: number; targetText: string; ok: boolean }
+/** `without`: the average without a last part year (D-POL-25); `ok` then holds only when both meet the benchmark. */
+export interface TargetRow { id: 'minimum' | 'average'; fy?: string; value: number; text: string; target: number; targetText: string; ok: boolean; without?: { fy: string; value: number; text: string } }
 
 /** A DSCR line beside the borrower's: average and lowest year, `below` under 1.00 (the cash does not cover the debt service). */
 export interface LenderLine {
@@ -860,7 +862,7 @@ export function groupNeeds(needs: string[], years: string[], labels: string[] = 
 }
 
 const limitedBy = (l: Limit) =>
-  l.kind === 'minimum' ? 'the lowest year' : l.kind === 'average' ? 'the average' : `cash available in ${l.fy}`;
+  l.kind === 'minimum' ? 'the lowest year' : l.kind === 'average' ? (l.part ? N.tiles.without('the average', l.part) : 'the average') : `cash available in ${l.fy}`;
 
 /** Whether the statement meets the benchmark and, if not, what falls short: the lowest year, the average, or both. */
 function verdictOf(st: Statement, t: Target): Preview['verdict'] {
@@ -874,9 +876,10 @@ function verdictOf(st: Statement, t: Target): Preview['verdict'] {
       row: { id: 'minimum', fy: st.minimum.fy, value: st.minimum.dscr, text, target: t.minimum, targetText: targetText(t.minimum), ok } });
   }
   if (t.average !== undefined) {
-    const ok = !shortfall(st, { average: t.average }), text = ratioText(st.average, t.average);
-    parts.push({ ok, text: `the average is ${text} against ${targetText(t.average)}`,
-      row: { id: 'average', value: st.average, text, target: t.average, targetText: targetText(t.average), ok } });
+    const ok = !shortfall(st, { average: t.average }), text = ratioText(st.average, t.average), w = st.without;
+    const without = w ? { fy: w.fy, value: w.average, text: ratioText(w.average, t.average) } : undefined;
+    parts.push({ ok, text: `the average is ${text} against ${targetText(t.average)}${without ? `, ${(st.average ?? 0) >= t.average && w!.average < t.average ? 'but' : 'and'} ${N.tiles.without(without.text, without.fy)}` : ''}`,
+      row: { id: 'average', value: st.average, text, target: t.average, targetText: targetText(t.average), ok, ...(without ? { without } : {}) } });
   }
   const short = parts.filter((p) => !p.ok), rows = parts.map((p) => p.row);
   const head = verdictWords('benchmark', parts.length, short.length);

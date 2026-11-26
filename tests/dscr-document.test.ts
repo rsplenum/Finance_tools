@@ -113,25 +113,28 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       // average 1.16 < 1.50, so both fall short.
       'The benchmarks tested',
       'Any one year (lowest year, 2027-28): 0.84 Benchmark 1.25 Falls short',
-      'On average (total cash available ÷ total debt service): 1.16 Benchmark 1.50 Falls short',
+      'On average (total cash available ÷ total debt service; 0.98 without 2029-30, the last part year): 1.16 Benchmark 1.50 Falls short',
       // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR at the row's end, every
       // counted year below the benchmark marked. By hand: 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
       'Year by year: cash for the loan, what is due, and the DSCR', '₹ lakh, cash / due', 'Cash available | Due',
       '2026-27 (below the benchmark, part year, 2 of 4 instalments): 4.00 | 3.41 | DSCR 1.17', '2027-28 (below the benchmark): 4.23 | 5.02 | DSCR 0.84',
       '2028-29 (below the benchmark): 4.45 | 4.54 | DSCR 0.98', '2029-30 (part year, 2 of 4 instalments): 4.73 | 2.09 | DSCR 2.26',
       // Rahul's point 14: how much debt it can service, the one limit, against what is asked.
-      'How much debt it can service', 'Largest loan, ₹', 'The years ahead: ₹7,87,273', 'You apply for ₹12,00,000',
+      'How much debt it can service', 'Largest loan, ₹', 'The years ahead: ₹7,61,539', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.',
     ]);
     expect(p.one!.limits).toHaveLength(1);
     // The engine's limit (tests/dscr.test.ts holds its second computation); the document only writes it in rupees.
-    expect(p.one!.limits[0].amount).toBe(787273);
-    // A second computation: the same case worked again with the loan set at ₹7,87,273 meets a benchmark at the line
-    // (to the paisa of the ratio's second decimal), and ₹10,000 more falls short of it.
+    // By hand: cash available less 31.2% of the loan's interest is 3,56,400, 3,90,800 and 4,28,640 before 2029-30, the
+    // last part year (D-POL-25); at k × ₹12 lakh, (11,75,840 + 0.312 × 2,97,000 k) ÷ 12,97,000 k ≥ 1.50 gives
+    // k ≤ 11,75,840 ÷ 18,52,836, ₹7,61,539. The lowest year alone would allow ₹7,87,273; the average without binds.
+    expect(p.one!.limits[0].amount).toBe(761539);
+    // A second computation: the same case worked again with the loan set at ₹7,61,539 meets the average without 2029-30
+    // at the line (to the second decimal), and ₹10,000 more falls short of it.
     const at = (amount: string) => preview({ ...A2, loan: { ...A2.loan, amount } }).verdict!.rows!;
-    expect(at('7,87,273').every((r) => r.ok)).toBe(true);
-    expect(at('7,87,273').some((r) => r.value.toFixed(2) === r.target.toFixed(2))).toBe(true);
-    expect(at('7,97,273').some((r) => !r.ok)).toBe(true);
+    expect(at('7,61,539').every((r) => r.ok)).toBe(true);
+    expect(at('7,61,539').find((r) => r.id === 'average')?.without?.text).toBe('1.50');
+    expect(at('7,71,539').some((r) => !r.ok)).toBe(true);
     // The chapters, each a credit question (SPEC4).
     const contents = lines.indexOf('The questions this statement answers');
     expect(lines.slice(contents + 1, contents + 4)).toEqual(['1. Can the business repay the loan?', '2. Where the figures come from', '3. How the loan is repaid']);
@@ -226,8 +229,8 @@ describe('the PDF, read back by pdf.js', () => {
     ]);
     // The benchmarks tested, two tiles side by side, each with its answer.
     const tests = first.indexOf('The benchmarks tested');
-    expect(first.slice(tests, tests + 5)).toEqual(['The benchmarks tested', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt service',
-      '0.84 1.16', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50']);
+    expect(first.slice(tests, tests + 6)).toEqual(['The benchmarks tested', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt service; 0.98 without 2029-30, the',
+      'last part year', '0.84 1.16', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50']);
     // Each year's cash / due and its DSCR, the marigold mark named once in the key, the years below the benchmark named.
     const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due');
     // A long note wraps under its year, never cut (F-1 point 1).
@@ -235,7 +238,7 @@ describe('the PDF, read back by pdf.js', () => {
       '2026-27', '4.00 / 3.41 1.17', 'below the benchmark, part year, 2 of 4', 'instalments', '2027-28', '4.23 / 5.02 0.84', 'below the benchmark',
       '2028-29', '4.45 / 4.54 0.98', 'below the benchmark', '2029-30', '4.73 / 2.09 2.26', 'part year, 2 of 4 instalments']);
     // How much debt it can service: the one limit, and the amount asked marked against it.
-    expect(first.slice(pic + 15, pic + 20)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,87,273', 'You apply for ₹12,00,000',
+    expect(first.slice(pic + 15, pic + 20)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,61,539', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.']);
     expect(first.filter((l) => /^\d\. /.test(l)).map((l) => l.replace(/[ .]+(\d+)$/, ' … $1'))).toEqual(['1. Can the business repay the loan? … 2', '2. Where the figures come from … 3', '3. How the loan is repaid … 4']);
     const second = pages[1].split('\n');
@@ -372,9 +375,9 @@ describe('the Word copy, read back by mammoth', () => {
       'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender | Example Bank, Pune branch | Prepared on | 30-09-2026',
       'Loan asked | ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter', 'Status | Complete',
       'The benchmarks tested', 'Tested | DSCR | Benchmark | Answer',
-      'Any one year, lowest year, 2027-28 | 0.84 | 1.25 | Falls short', 'On average, total cash available ÷ total debt service | 1.16 | 1.50 | Falls short',
+      'Any one year, lowest year, 2027-28 | 0.84 | 1.25 | Falls short', 'On average, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | 1.50 | Falls short',
       'In amber: 2026-27, 2027-28 and 2028-29, below the benchmark.',
-      'How much debt it can service', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,87,273', 'You apply for ₹12,00,000',
+      'How much debt it can service', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.',
       'The questions this statement answers', '1. Can the business repay the loan? 2', '2. Where the figures come from 3', '3. How the loan is repaid 4',
     ]);
@@ -617,27 +620,30 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   it('in the text, before the contents', () => {
     const contents = lines.indexOf('The questions this statement answers');
     for (const l of [...said, 'Any one year (lowest year, 2027-28): 1.16 Benchmark 1.25 Falls short',
-      'On average (total cash available ÷ total debt service): 1.45 Benchmark 1.50 Falls short', 'The years ahead: ₹11,11,295']) {
+      'On average (total cash available ÷ total debt service; 1.23 without 2029-30, the last part year): 1.45 Benchmark 1.50 Falls short',
+      'The years ahead: ₹9,76,352']) {
       expect(lines.indexOf(l)).toBeGreaterThan(0);
       expect(lines.indexOf(l)).toBeLessThan(contents);
     }
-    // A second computation of the limit: the loan at ₹11,11,295 meets both benchmarks, one at the line; ₹10,000 more does not.
+    // The limit is case A's average without 2029-30, the last part year (D-POL-25), worked by hand in tests/dscr.test.ts:
+    // ₹9,76,352, below the lowest year's ₹11,11,295. A second computation: the loan at ₹9,76,352 meets both benchmarks,
+    // the average without 2029-30 at the line; ₹10,000 more does not.
     const at = (amount: string) => preview({ ...s, loan: { ...s.loan, amount } }).verdict!.rows!;
-    expect(p.one!.amount).toBe(1111295);
-    expect(at('11,11,295').every((r) => r.ok)).toBe(true);
-    expect(at('11,11,295').some((r) => r.value.toFixed(2) === r.target.toFixed(2))).toBe(true);
-    expect(at('11,21,295').some((r) => !r.ok)).toBe(true);
+    expect(p.one!.amount).toBe(976352);
+    expect(at('9,76,352').every((r) => r.ok)).toBe(true);
+    expect(at('9,76,352').find((r) => r.id === 'average')?.without?.text).toBe('1.50');
+    expect(at('9,86,352').some((r) => !r.ok)).toBe(true);
   });
   it('on page 1 of the PDF, in the Word copy, and in the Excel copy as exact figures with no formula', async () => {
     const first = (await pdfPages(pdfOf(doc, MADE)))[0], word = (await docxLines(docxOf(doc, MADE))).lines;
-    for (const t of [...said, '1.16 1.45', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '₹11,11,295']) expect(first).toContain(t);
-    for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | 1.25 | Falls short', 'The years ahead | ₹11,11,295']) expect(word).toContain(t);
+    for (const t of [...said, '1.16 1.45', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '₹9,76,352']) expect(first).toContain(t);
+    for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | 1.25 | Falls short', 'The years ahead | ₹9,76,352']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), glance = sheetOf(await workbook(bytes), 'At a glance');
     expect(await formulaParts(bytes)).toEqual([]);
     expect(rowOf(glance, 'Tested')).toEqual(['Tested', 'DSCR', 'Benchmark', 'Answer']);
     const one = rowOf(glance, 'Any one year, lowest year, 2027-28')!;
     expect(one[1]).toBeCloseTo(5_83_000 / 5_02_000, 9);
     expect(one.slice(2)).toEqual([1.25, 'Falls short']);
-    expect(rowOf(glance, 'The years ahead')?.slice(0, 2)).toEqual(['The years ahead', 1111295]);
+    expect(rowOf(glance, 'The years ahead')?.slice(0, 2)).toEqual(['The years ahead', 976352]);
   });
 });

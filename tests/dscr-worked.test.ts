@@ -50,20 +50,24 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     expect((sumA / sumB).toFixed(2)).toBe(p.average);
     expect(p.average).toBe('1.83');
   });
-  it('the largest loan it carries, solved directly: about ₹14.39 lakh', () => {
+  it('the largest loan it carries, solved directly: about ₹13.69 lakh', () => {
     // Per rupee of loan a year's interest i and debt service s; cash = 0.688 × profit + 0.312 × interest. The lowest
-    // year's level 1.25 and the average's 1.50 each give a loan; the smaller holds.
+    // year's level 1.25 and the average's 1.50 each give a loan, the average twice: over every year (₹14.80 lakh) and
+    // without 2031-32, the last part year of 7 EMIs (D-POL-25), which binds; the smallest holds.
     const per = h.years.map((x) => ({ i: x.i / 1200000, s: (x.i + x.p) / 1200000 }));
     const each = per.map((x, y) => ((1 - TAX) * profitIn(y)) / (1.25 * x.s - TAX * x.i));
     const sum = (f: (x: { i: number; s: number }, y: number) => number) => per.reduce((t, x, y) => t + f(x, y), 0);
     const avg = ((1 - TAX) * sum((_, y) => profitIn(y))) / (1.5 * sum((x) => x.s) - TAX * sum((x) => x.i));
-    const most = Math.min(...each, avg);
+    const butLast = (f: (x: { i: number; s: number }, y: number) => number) => sum((x, y) => (y < per.length - 1 ? f(x, y) : 0));
+    const without = ((1 - TAX) * butLast((_, y) => profitIn(y))) / (1.5 * butLast((x) => x.s) - TAX * butLast((x) => x.i));
+    const most = Math.min(...each, avg, without);
+    expect(most).toBe(without);
     expect(Math.abs(p.largest!.amount! - most)).toBeLessThan(50);
     const r = readingOf(c, p);
     // The answer drawn (Rahul's fifth review, point 2): the one figure large, the amount asked beside it.
-    expect(r.hero).toMatchObject({ figure: '₹14.39 lakh' });
+    expect(r.hero).toMatchObject({ figure: '₹13.69 lakh' });
     expect({ ...r, hero: undefined }).toEqual({
-      hero: undefined, state: 'carries', text: 'The example firm can carry up to about ₹14.39 lakh, more than the ₹12 lakh asked.',
+      hero: undefined, state: 'carries', text: 'The example firm can carry up to about ₹13.69 lakh, more than the ₹12 lakh asked.',
       banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });
@@ -112,16 +116,18 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
   it('the reading gives the loan it carries beside the one asked', () => {
     const r = readingOf(s, ps);
     expect(r.state).toBe('short');
-    expect(r.text).toBe('The example firm can carry about ₹9.56 lakh of the ₹12 lakh asked.');
+    // The average without 2031-32, the last part year, binds: ₹9,11,229 (tests/dscr-plan.test.ts, worked by hand).
+    expect(r.text).toBe('The example firm can carry about ₹9.11 lakh of the ₹12 lakh asked.');
   });
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);
     expect(o.map((x) => x.id)).toEqual(['longer', 'own', 'mix']);
     // Whole years, as banks write a tenure (F-1 point 6): 8 years, EMI 19,503.41 by closed form; the shortest that works,
-    // 91 EMIs, beside it: EMI 20,145.98, its interest 6,33,284.31 against 6,72,327.33, ₹39,043 less (closed form).
+    // 94 EMIs (93 miss the average without 2034-35, D-POL-25), beside it: EMI 19,751.65, its interest 6,56,655.35 against
+    // 6,72,327.33, ₹15,672 less (closed form).
     expect(o[0].rows.find((x) => x.label === 'Repay over')).toEqual({ label: 'Repay over', was: '5 years', now: '8 years' });
-    expect(o[0].least?.line).toBe('Shortest that works: 7 years 7 months at ₹20,145.98 a month, ₹39,043 less interest. Banks write a tenure in whole years.');
-    expect(o[0].least?.terms.instalments).toBe(91);
+    expect(o[0].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,751.65 a month, ₹15,672 less interest. Banks write a tenure in whole years.');
+    expect(o[0].least?.terms.instalments).toBe(94);
     expect(nextOf(s, readingOf(s, ps), o.length)).toEqual({ kind: 'options', label: 'See ways to make it work' });
     for (const x of o) {
       const after = applyOption(s, x), pa = previewOf(after.s);

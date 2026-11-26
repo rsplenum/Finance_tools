@@ -6,7 +6,7 @@
  * Every trial runs the whole statement (`planStatement`, worked twice).
  */
 import {
-  loanTimeline, maxLoanAmount, planStatement, shortfall,
+  loanTimeline, maxLoanAmount, planStatement, shortfall, testedAverage,
   type Blocked, type Definition, type Needs, type Plan, type ProjectionYear, type Statement, type Target,
 } from './dscr';
 import { PERIOD_MONTHS, termMonths, type LoanTerms } from './loan';
@@ -43,7 +43,7 @@ const meets = (r: Plan | Needs | Blocked, t: Target) => 'statement' in r && !sho
 export function nearness(s: Statement, t: Target): number {
   if (s.rows.some((r) => r.counted && r.available <= 0)) return -Infinity;
   return Math.min(t.minimum === undefined ? Infinity : (s.minimum?.dscr ?? -Infinity) / t.minimum,
-    t.average === undefined ? Infinity : (s.average ?? -Infinity) / t.average);
+    t.average === undefined ? Infinity : (testedAverage(s) ?? -Infinity) / t.average);
 }
 
 /**

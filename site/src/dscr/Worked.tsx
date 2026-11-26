@@ -475,6 +475,7 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
   const ok = (id: TargetRow['id']) => p.verdict?.rows?.some((r) => r.id === id && r.ok) === true;
   const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
+  const w = p.verdict?.rows?.find((x) => x.id === 'average')?.without;
   const big = (id: string, text: string | undefined, met: boolean) => <span class="relative mt-1 inline-block pb-3">
     <span data-testid={id} class="figure block text-hero text-ink">{text ?? '—'}</span>
     {met && text && <span data-tick aria-hidden="true" class="absolute inset-x-0 bottom-0 h-1.5 origin-left rounded-full bg-marigold" />}
@@ -483,7 +484,8 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
   return <dl data-testid="tiles" class="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-12">
     <div data-settle data-whole style={{ '--i': 0 }}><dt class="text-base text-ink-muted">{N.tiles.average}</dt>
       <dd>{big('dscr-average', p.average, ok('average'))}
-        {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
+        {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}
+        {w && <span data-testid="dscr-average-without" class="mt-1 block text-sm text-ink-muted">{N.tiles.without(w.text, w.fy)}</span>}</dd></div>
     <div data-settle data-whole style={{ '--i': 1 }}><dt class="text-base text-ink-muted">{N.tiles.lowest}</dt>
       <dd>{big('dscr-lowest', p.lowest, ok('minimum'))}
         <span class="mt-1 block text-base text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}

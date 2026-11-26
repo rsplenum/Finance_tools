@@ -82,6 +82,13 @@
       "sure": "cross-checked"
     }
   ],
+  "lastPartYear": {
+    "rule": "both",
+    "text": "A benchmark for the average is met only when the average meets it both with and without a last part year (the loans' final instalments falling in fewer than a year's): that year sets a whole year's cash against part of a year's instalments, so it can carry the average past a benchmark the other years miss. The average shown is the usual one, by totals over the years counted, as a bank works it from the table; the one without the last part year is said beside it.",
+    "source": "The owner, a practising lender, 26-11-2026 (D-POL-25), on case S meeting 1.50 at 7 years 7 months only through a last year of one instalment: \"benchmark must be met\"",
+    "date": "2026-11-26",
+    "sure": "illustrative"
+  },
   "benchmarks": [
     {
       "what": "Average DSCR",

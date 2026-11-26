@@ -450,6 +450,7 @@ export const N = {
   tiles: {
     average: 'DSCR, average', lowest: 'Lowest year', emi: 'EMI a month', interest: 'Interest, whole loan',
     against: (t: string) => `Benchmark ${t}`, inYear: (fy: string) => `in ${fy}`, years: (n: number) => `over ${n} years`,
+    without: (avg: string, fy: string) => `${avg} without ${fy}, the last part year`,
   },
   years: { band: 'Year by year', title: 'DSCR by year', line: (t: string) => `Line: ${t}, the least a year should reach`, below: 'below', part: 'part year',
     partLine: 'A part year counts the whole year’s cash against only the instalments that fall in it, so its DSCR can run high.',

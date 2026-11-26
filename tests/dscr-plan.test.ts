@@ -6,18 +6,19 @@
  * - Each year's cash available is P − 0.312 (P − I) for profit P and the loan's interest I in it; its service the EMIs in
  *   it (6 in 2026-27, 12 a year to 2030-31, 6 in 2031-32). EMI 26,693.3372.
  * - As typed: average 19,82,899.27 ÷ 16,01,600.23 = 1.238074; lowest 1.002861 in 2030-31 (interest 37,296.14, service
- *   3,20,320.05). Short of cash: 1.2 × 3,20,320.05 − 3,21,236.40 = 63,147.66 in 2030-31; 1.5 × 16,01,600.23 −
+ *   3,20,320.05). 2031-32 is the last part year, 6 EMIs; the average without it 1.159671 (D-POL-25: both must meet). Short of cash: 1.2 × 3,20,320.05 − 3,21,236.40 = 63,147.66 in 2030-31; 1.5 × 16,01,600.23 −
  *   19,82,899.27 = 4,19,501.08 over the loan.
- * - The loan alone (interest and service per rupee lent): the average binds, L ≤ 6 × 0.688 P ÷ (1.5 ΣS − 0.312 ΣI) =
- *   9,78,928.88, so ₹9,78,928, a cut of 2,21,072 (the lowest year's bound is 9,96,706.46).
- * - The profit alone: the average binds, P ≥ (1.5 ΣS − 0.312 ΣI) ÷ (6 × 0.688) = 5,51,623.32, so 1,01,624 more (the
- *   lowest year's bound is 5,41,784.39).
- * - The repayment alone: 80 EMIs meet (lowest 1.205230, average 1.514052); 79 miss the lowest (1.192663).
- * - With the borrower able to bring ₹1,00,000: the loan 11,00,000, then 70 EMIs (lowest 1.207466, average 1.500407);
- *   69 miss the lowest (1.192966).
- * - At ₹2,50,000 of profit: no repayment within 180 months meets; the nearest, min(lowest ÷ 1.20, average ÷ 1.50), is
- *   175 EMIs (0.830485: the last year then holds one EMI against a whole year's cash, which lifts the average), and
- *   there the average binds: P ≥ 3,08,817.86, so 58,818 more.
+ * - The loan alone (interest and service per rupee lent): the average without 2031-32 binds, over the five years
+ *   2026-27 to 2030-31, L ≤ 5 × 0.688 P ÷ (1.5 ΣS − 0.312 ΣI) = 9,11,229.50, so ₹9,11,229, a cut of 2,88,771 (the
+ *   average with it allows 9,78,928.88, the lowest year 9,96,706.46).
+ * - The profit alone: the average without 2031-32 binds, P ≥ (1.5 ΣS − 0.312 ΣI) ÷ (5 × 0.688) = 5,92,605.92, so
+ *   1,42,606 more (the lowest year's bound is 5,41,784.39).
+ * - The repayment alone: 94 EMIs meet (average 1.611110, 1.508213 without 2034-35, lowest 1.337006); 93 miss the average
+ *   without 2034-35 (1.497241). Before D-POL-25, 80 met, on the weight of a last year of one or a few EMIs.
+ * - With the borrower able to bring ₹1,00,000: the loan 11,00,000, then 81 EMIs (average 1.637056, 1.500113 without
+ *   2033-34, lowest 1.325828); 80 miss the average without 2033-34 (1.486736).
+ * - At ₹2,50,000 of profit: no repayment within 180 months meets; the nearest, min(lowest ÷ 1.20, the lesser average
+ *   ÷ 1.50), is 180 EMIs (0.801691), and there the average without 2041-42 binds: P ≥ 3,22,232, so 72,232 more.
  */
 import { describe, it, expect } from 'vitest';
 import { fyRange, type Definition, type Plan, type ProjectionYear } from '../engine/dscr';
@@ -53,45 +54,47 @@ describe('each lever alone', () => {
   const v = dscrViable(CASE_S) as DscrViability;
   it('the loan, the repayment and the profit, as worked by hand', () => {
     expect(v.meets).toBe(false);
-    expect([v.cut.needed, v.more.needed, v.profit.needed]).toEqual([221072, 20, 101624]);
+    expect([v.cut.needed, v.more.needed, v.profit.needed]).toEqual([288771, 34, 142606]);
   });
   it('a rupee, an EMI or a rupee less misses', () => {
-    const ok = (l: Partial<typeof DSCR_AS_TYPED>) => { const s = at(CASE_S, l); return s.average! >= 1.5 && s.minimum!.dscr >= 1.2; };
-    expect([ok({ cut: 221072 }), ok({ cut: 221071 })]).toEqual([true, false]);
-    expect([ok({ more: 20 }), ok({ more: 19 })]).toEqual([true, false]);
-    expect([ok({ profit: 101624 }), ok({ profit: 101623 })]).toEqual([true, false]);
-    expect(at(CASE_S, { more: 20 }).minimum?.dscr).toBeCloseTo(1.205230, 6);
-    expect(at(CASE_S, { more: 19 }).minimum?.dscr).toBeCloseTo(1.192663, 6);
+    const ok = (l: Partial<typeof DSCR_AS_TYPED>) => {
+      const s = at(CASE_S, l); return s.average! >= 1.5 && (s.without?.average ?? 1.5) >= 1.5 && s.minimum!.dscr >= 1.2;
+    };
+    expect([ok({ cut: 288771 }), ok({ cut: 288770 })]).toEqual([true, false]);
+    expect([ok({ more: 34 }), ok({ more: 33 })]).toEqual([true, false]);
+    expect([ok({ profit: 142606 }), ok({ profit: 142605 })]).toEqual([true, false]);
+    const [m34, m33] = [at(CASE_S, { more: 34 }), at(CASE_S, { more: 33 })];
+    expect([m34.average, m34.without?.average, m34.minimum?.dscr, m33.without?.average].map((x) => x?.toFixed(6))).toEqual(['1.611110', '1.508213', '1.337006', '1.497241']);
+    expect([m34.without?.fy, at(CASE_S, {}).without?.fy, at(CASE_S, {}).without?.average.toFixed(6)]).toEqual(['2034-35', '2031-32', '1.159671']);
   });
   it('the longer repayment brings its later years in; the profit moves every year in proportion', () => {
-    expect(withDscrLevers(CASE_S, { ...DSCR_AS_TYPED, more: 20 }).proj.map((y) => y.fy).at(-1)).toBe('2033-34');
-    expect(withDscrLevers(CASE_S, { ...DSCR_AS_TYPED, profit: 101624 }).proj.map((y) => y.pbdit)).toEqual(Array(6).fill(551624));
+    expect(withDscrLevers(CASE_S, { ...DSCR_AS_TYPED, more: 34 }).proj.map((y) => y.fy).at(-1)).toBe('2034-35');
+    expect(withDscrLevers(CASE_S, { ...DSCR_AS_TYPED, profit: 142606 }).proj.map((y) => y.pbdit)).toEqual(Array(6).fill(592606));
   });
 });
 
 describe('the levers together, in the owner’s order', () => {
-  it('without the most the borrower can bring: the loan stays, 20 more EMIs, no profit needed', () => {
+  it('without the most the borrower can bring: the loan stays, 34 more EMIs, no profit needed', () => {
     const p = makeDscrPlan(CASE_S) as DscrPlan;
-    expect([p.levers, p.works, p.atLimit]).toEqual([{ cut: 0, more: 20, profit: 0 }, true, []]);
+    expect([p.levers, p.works, p.atLimit]).toEqual([{ cut: 0, more: 34, profit: 0 }, true, []]);
   });
-  it('with ₹1,00,000 from the borrower: all of it off the loan, then 10 more EMIs', () => {
-    const p = makeDscrPlan(CASE_S, { most: 100000 }) as DscrPlan;
-    expect([p.levers, p.works, p.atLimit]).toEqual([{ cut: 100000, more: 10, profit: 0 }, true, ['cut']]);
-    expect(p.plan.statement.minimum?.dscr).toBeCloseTo(1.207466, 6);
-    expect(p.plan.statement.average).toBeCloseTo(1.500407, 6);
-    expect(at(CASE_S, { cut: 100000, more: 9 }).minimum?.dscr).toBeCloseTo(1.192966, 6);
+  it('with ₹1,00,000 from the borrower: all of it off the loan, then 21 more EMIs', () => {
+    const p = makeDscrPlan(CASE_S, { most: 100000 }) as DscrPlan, s = p.plan.statement;
+    expect([p.levers, p.works, p.atLimit]).toEqual([{ cut: 100000, more: 21, profit: 0 }, true, ['cut']]);
+    expect([s.average, s.without?.average, s.minimum?.dscr].map((x) => x?.toFixed(6))).toEqual(['1.637056', '1.500113', '1.325828']);
+    expect(at(CASE_S, { cut: 100000, more: 20 }).without?.average).toBeCloseTo(1.486736, 6);
   });
   it('with ₹3,00,000 from the borrower: the cut the target needs, no more', () => {
-    expect((makeDscrPlan(CASE_S, { most: 300000 }) as DscrPlan).levers).toEqual({ cut: 221072, more: 0, profit: 0 });
+    expect((makeDscrPlan(CASE_S, { most: 300000 }) as DscrPlan).levers).toEqual({ cut: 288771, more: 0, profit: 0 });
   });
   it('at ₹2,50,000 of profit: the nearest repayment, then the profit for the rest', () => {
     const weak = { ...CASE_S, proj: proj(250000) }, v = dscrViable(weak) as DscrViability, p = makeDscrPlan(weak) as DscrPlan;
     expect(v.more.none).toBe('Even 120 more instalments, the whole term 180 months, miss the target.');
-    expect([p.levers, p.works, p.atLimit]).toEqual([{ cut: 0, more: 115, profit: 58818 }, true, []]);
-    expect(at(weak, { more: 115, profit: 58817 }).average).toBeLessThan(1.5);
+    expect([p.levers, p.works]).toEqual([{ cut: 0, more: 120, profit: 72232 }, true]);
+    expect(at(weak, { more: 120, profit: 72231 }).without?.average).toBeLessThan(1.5);
   });
   it('a lever the borrower holds stays where they set it', () => {
     const p = makeDscrPlan(CASE_S, { held: { more: 0 } }) as DscrPlan;
-    expect(p.levers).toEqual({ cut: 0, more: 0, profit: 101624 });
+    expect(p.levers).toEqual({ cut: 0, more: 0, profit: 142606 });
   });
 });
