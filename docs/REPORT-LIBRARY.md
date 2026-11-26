@@ -649,6 +649,8 @@ Rule `ch.cost`.
 | `promoter.note` | {promoter.pct} of the cost |
 | `loan` | Term loan from the bank |
 | `loan.note` | Repaid in {n} [monthly?monthly\|quarterly] instalments |
+| `earnings` | The business’s own earnings |
+| `earnings.note` | The interest before the first sale, paid from today’s business |
 | `subsidy` | Capital subsidy |
 | `unsecured` | Unsecured loans |
 | `own` | [one?The proprietor’s\|The partners’] own figure |
@@ -697,6 +699,8 @@ Rule `ch.sales`.
 | `fixed` | Fixed costs: staff, rent, upkeep |
 | `pbdit` | Earnings before interest, depreciation and tax |
 | `tlInterest` | Interest on the term loan |
+| `tlInterestNew` | Interest on the new term loan |
+| `tlInterestRunning` | Interest on loans already running |
 | `wcInterest` | Interest on the working-capital limit |
 | `guaranteeFee` | Guarantee fee |
 | `depreciation` | Depreciation |
@@ -768,10 +772,14 @@ Rule `ch.repay`.
 | `depreciation` | add back depreciation, which is not paid out |
 | `preliminary` | add back preliminary expenses written off, which are not paid out |
 | `tlInterest` | add back interest on the term loan |
+| `tlInterestNew` | add back interest on the new term loan |
+| `tlInterestRunning` | add back interest on loans already running |
 | `other` | add back the rest, as the lender counts it |
 | `available` | Cash left to pay the loan |
 | `interest` | Interest on the term loan |
 | `principal` | Instalments of the loan |
+| `principalNew` | Instalments of the new loan |
+| `principalRunning` | Instalments of loans already running |
 | `service` | Owed to the bank in the year |
 
 #### `lede.cases` version 1

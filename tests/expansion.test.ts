@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { projectReport, reportNeeds, workedLimit, type Report, type ReportInput } from '../engine/report';
 import { CASE_R } from './report.test';
 
-const LINE: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6 };
+const LINE: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6, running: [] };
 const e = projectReport(LINE) as Report, y1 = e.years[0];
 const rs = (x: number) => Math.round(x * 100) / 100;
 
@@ -55,7 +55,7 @@ describe('an expansion with no sales today is a new business by its drivers', ()
   // With one use for every year the line is full from the start, so its price grows from the second year, as a new
   // business's; sales from the first month, so the fixed costs are whole either way.
   const drivers: ReportInput = { ...CASE_R, salesBy: 'drivers', sales: undefined, salesGrowthPct: undefined, capacity: 500000, price: 25, utilisationPct: [80], priceGrowthPct: 5 };
-  const a = projectReport(drivers) as Report, b = projectReport({ ...drivers, salesBy: 'expansion', sales: 0, salesGrowthPct: 0 }) as Report;
+  const a = projectReport(drivers) as Report, b = projectReport({ ...drivers, salesBy: 'expansion', sales: 0, salesGrowthPct: 0, running: [] }) as Report;
   it('gives the same years', () => {
     for (const k of ['sales', 'pbdit', 'pat', 'cash', 'dscr'] as const) expect(b.years.map((y) => y[k])).toEqual(a.years.map((y) => y[k]));
     expect(b.projectCost).toBe(a.projectCost);
