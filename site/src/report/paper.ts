@@ -31,6 +31,8 @@ export interface PaperMeta {
   toWrite?: string[];
   /** The borrower's own words, as ticked on the page, printed after chapter 2 under their own headings. */
   words?: [string, string][];
+  /** What this paper was made from, under the version line on every page (REC1): the answers' fingerprint and the edition. */
+  record?: string;
 }
 
 /** A run of the tree's words as plain text; a break inside a cell or a line reads as a middle dot. */
@@ -157,7 +159,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     ],
   };
   return {
-    title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
+    title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date, meta.record].filter(Boolean).join(' · '),
     ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator,
     workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annex A hold the exact figures in whole rupees. There are no formulas.',
     parts: [
