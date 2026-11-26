@@ -782,7 +782,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   // Make it work (OR11d) runs the report a few hundred times (a quarter to a third of a second), so it is worked after the
   // figures rest and paint, and shown only on the figures it was worked on.
   const ask = mendable(p);
-  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '' }), [s]);
+  // The paper's facts and words are no input of the figures (Q1): typing the business's name never reworks them.
+  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined }), [s]);
   const [work, setWork] = useState<{ on: string; w: WorkView | undefined }>();
   useEffect(() => {
     if (!ask) return;
@@ -791,7 +792,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   }, [wbase, ask]);
   const w = ask && work?.on === wbase ? work.w : undefined;
   // The ways to repay compared (OR5): three runs of the report, worked with the figures.
-  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '' }), [s]);
+  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined }), [s]);
   const ways = useMemo(() => (p.view ? repaymentView(s) : undefined), [base, !!p.view]);
   // One of them stands among the ways to make it work only when the whole report then works: the engine's own run says so.
   const repay = useMemo(() => {
