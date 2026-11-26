@@ -46,7 +46,6 @@
         { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: a row a year" },
         { "file": "site/src/worked/YearChart.tsx", "kind": "part", "where": "the part: the chart" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the chart" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes: the chart" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes: the statement table's year cards", "at": "StatementTable, YearCard, YearWheel" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
@@ -211,7 +210,6 @@
         { "file": "site/src/MakeItWork.tsx", "kind": "copy", "where": "Make it work (old DSCR board)" },
         { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
         { "file": "site/src/worked/Sheet.tsx", "kind": "copy", "where": "the sheet: DSCR" },
-        { "file": "site/src/worked/Example.tsx", "kind": "copy", "where": "the example beside each tool" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts: DSCR, project report" },
         { "file": "site/src/pages/index.astro", "kind": "copy", "where": "home" },
         { "file": "site/src/home/Papers.astro", "kind": "copy", "where": "home: the sample papers" },
@@ -230,7 +228,6 @@
         { "file": "site/src/Base.astro", "kind": "shared", "where": "every page" },
         { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: the case card" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "shared", "where": "the schedule, DSCR and project report" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/worked/Example.tsx", "kind": "shared", "where": "the example beside each tool" },
         { "file": "site/src/worked/Levels.tsx", "kind": "shared", "where": "the benchmark bars on paper" },
@@ -357,8 +354,7 @@
         { "file": "site/src/worked/Steps.tsx", "kind": "part", "where": "the part: named steps" },
         { "file": "site/src/worked/Ask.tsx", "kind": "part", "where": "the part: one question a screen" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert", "at": "Professionals" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" }
+        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" }
       ] },
     { "id": "stresses", "name": "If things go worse", "what": "The stresses and What if, each opening in place with its break point, shown only once every benchmark is met. The stresses' maths is loan-cash-model's.",
       "raised": ["PR-2 4", "PR-3 3", "D-5 8", "D-6 6", "PR-5 18"],
@@ -389,8 +385,7 @@
         { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the area read back" },
         { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own line" }
+        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" }
       ] }
   ],
   "figures": {

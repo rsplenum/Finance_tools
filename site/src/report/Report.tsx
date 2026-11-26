@@ -14,17 +14,11 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useHomeCase, useStart, StartLine, MoreOptions, useKept } from '../fields';
+import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
-import { REPORT_HOME } from './home-case';
-import { reportExample } from './example';
-import { DOOR, doorProblem, doorReads, doorState, type DoorFacts, type DoorId } from './door';
-import { Ask, type AskQuestion } from '../worked/Ask';
-import { MAIN } from '../worked/parts';
-import { AmountBars, Example } from '../worked/Example';
+import { AmountBars } from '../worked/Example';
 import { Schedule } from '../dscr/Schedule';
-import { YearChart, type YearRow } from '../worked/YearChart';
 import { PlanLever } from '../Board';
 import { inSentence, listed } from '../board-model';
 import { printable } from '../doc/face';
@@ -39,7 +33,7 @@ import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
 import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
 import type { CheckState } from '../CheckStep';
-import { pencilCount } from './check';
+import { withoutPencil } from './example';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
@@ -220,13 +214,12 @@ const saveMode = (m: Mode) => { try { localStorage.setItem(MODE_KEY, m); } catch
 export function ReportCalculator() {
   const [s, setS] = useState<ReportState>({ ...EMPTY, mode: 'simple' });
   useEffect(() => { if (savedMode() === 'expert') setS((x) => withMode(x, 'expert')); }, []);
-  const home = useHomeCase(setS, () => REPORT_HOME);
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
   const simple = s.mode === 'simple', blank = { ...EMPTY, mode: s.mode };
   const typed = JSON.stringify(s) !== JSON.stringify(blank);
-  useKept('report', s, setS, blank, true);
+  useKept('report', s, setS, blank, true, withoutPencil);
   const toMode = (m: Mode) => { saveMode(m); update((x) => withMode(x, m)); };
   // The mode sits in More options (UXR5b, S12): open while expert, and never shut under the hand that picks Simple.
   const [more, setMore] = useState(!simple);
@@ -270,23 +263,10 @@ export function ReportCalculator() {
     t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     t?.focus({ preventScroll: true });
   };
-  const confirm = () => { setChecked(key); setSeen(true); if (s.pencil) update((x) => ({ ...x, pencil: undefined })); focusNext('#download-h'); };
+  const confirm = () => { setChecked(key); setSeen(true); focusNext('#download-h'); };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed([]); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
-  const c = useStart('rep', s, setS, () => blank, () => reportExample(), () => { setUsed([]); setChecked(undefined); setSeen(false); });
-  // The front door (NEW2b): on a page with nothing typed, five questions one a screen, then the check with the largest loan
-  // the cash carries; the rest stands on the example in pencil (door.ts). The steps stay below it, for whoever goes straight in.
-  const door = !typed && !home && !c.undoable;
-  const [asking, setAsking] = useState<number>(), [facts, setFacts] = useState<DoorFacts>({});
-  const walk = () => { setFacts({}); setAsking(0); };
-  const answered = (id: DoorId, t: string) => {
-    const f = { ...facts, [id]: t.trim() }, i = (asking ?? 0) + 1;
-    setFacts(f);
-    if (i < DOOR.length) { setAsking(i); return; }
-    setAsking(undefined); setS(doorState(f)); setUsed([]); setChecked(undefined); setSeen(false);
-    // The answer comes first: the check's heading at the top of the screen, the largest loan under it.
-    requestAnimationFrame(() => { go('check'); requestAnimationFrame(() => document.getElementById('step-check-h')?.scrollIntoView({ block: 'start' })); });
-  };
+  const c = useStart('rep', s, setS, () => blank, () => { setUsed([]); setChecked(undefined); setSeen(false); });
   // The security cover's row links to the collateral field (review finding 4); in simple mode, property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); requestAnimationFrame(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
   // A missing figure's link: to its box, in expert mode when only it has one.
@@ -351,9 +331,8 @@ export function ReportCalculator() {
     o.observe(bar);
     return () => { o.disconnect(); html.style.removeProperty('--builder-bar-h'); };
   }, []);
-  // The step last open comes back with the answers saved on this device; home's case opens on its answer.
-  useEffect(() => { const t = savedStep(); if (t && !home) flip(t, false); }, []);
-  useEffect(() => { if (home) flip('check', false); }, [home]);
+  // The step last open comes back with the answers saved on this device.
+  useEffect(() => { const t = savedStep(); if (t) flip(t, false); }, []);
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
   const [today, setToday] = useState(''), [wide, setWide] = useState(true), [large, setLarge] = useState(false);
   // The sheet over the page holds the companion (a phone's "See the report") or the paper itself ("Open the full report").
@@ -395,7 +374,7 @@ export function ReportCalculator() {
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} counts={fixNote?.on === used ? fixNote.text : undefined} undo={undo}
     keep={() => setUsed([])} answer={answer} toBox={toBox} ok={ok} beside={wide} />;
   const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet={!wide}
-    check={wide && step === 'check' ? { answer: answerEl, parts: figures ? partsOf(s, p) : undefined } : undefined} />;
+    check={wide && step === 'check' ? { answer: answerEl, parts: figures ? partsOf(p) : undefined } : undefined} />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
   const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
   const left = leftOf(s, p), at = STEPS.findIndex(([id]) => id === step), back = STEPS[at - 1], next = STEPS[at + 1];
@@ -407,13 +386,10 @@ export function ReportCalculator() {
       {body}
     </section>;
   };
-  const id = asking === undefined ? undefined : DOOR[asking];
-  return <>{id && <Ask q={doorQuestion(id, facts)} at={(asking ?? 0) + 1} of={DOOR.length} words={ASK_WORDS}
-    problem={(t) => doorProblem(id, t, facts)} reads={(t) => doorReads(id, t, facts)} onAnswer={(t) => answered(id, t)}
-    onBack={() => setAsking(asking ? asking - 1 : undefined)} />}
+  return <>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
-      {door ? <Door start={walk} example={c.fill} /> : <StartLine c={c} home={home} />}
+      <StartLine c={c} />
       <nav aria-label="Steps" data-steps class="mt-4">
         <ol class="steps" style={{ '--n': STEPS.length, '--i': at }}>{STEPS.map(([id, , name], i) => {
           const open = figures || p.needs.length ? left[id] : 0, done = id === 'check' ? ok : id === 'words' ? wordsTrue(s.words) && !left.words : typed && !p.blocked && !left[id];
@@ -662,54 +638,6 @@ export function ReportCalculator() {
   </div></>;
 }
 
-/** The front door (NEW2b): the question the report answers first, and the two ways in. */
-function Door({ start, example }: { start: () => void; example?: () => void }) {
-  return <div data-testid="rep-door" class="mt-2">
-    <h2 class="font-display text-[1.5rem] leading-[1.2] font-semibold text-ink text-balance">How much loan can your project carry?</h2>
-    <p class={`mt-1.5 ${MUTED}`}>Five questions, about a minute. The rest starts from a worked example, marked for you to make your own.</p>
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <button type="button" data-testid="rep-door-start" class={MAIN} onClick={start}>Start: five questions</button>
-    </div>
-    {example && <ExampleYears onSee={example} />}
-  </div>;
-}
-
-const EXAMPLE_WORDS = {
-  title: 'A snack maker’s term loan: its cash against the repayments, year by year',
-  action: 'See this example worked out',
-  names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
-};
-/** The door's example (O2, as the DSCR's first screen): the worked example's years as the engine reads them, cash for the
- *  loan against the repayments due, the DSCR's lowest level marked. Its button opens the example; no second link. */
-function ExampleYears({ onSee }: { onSee: () => void }) {
-  const p = useMemo(() => preview(reportExample()), []);
-  const t = p.view?.tables.find((x) => x.id === 'dscr');
-  const row = (label: string) => t?.rows.find((r) => r.label === label);
-  const a = row('Cash available (A)'), b = row('Debt service (B)'), d = row('DSCR (A ÷ B)');
-  const level = p.checks?.find((k) => k.id === 'dscrLowest')?.level.split(' ')[0], levelN = Number(level);
-  const lakh = (n: number) => (n / 1e5).toFixed(2);
-  const rows: YearRow[] = (t && a?.n && b?.n ? t.columns.filter((c) => c !== 'Total') : []).flatMap((fy, i) => {
-    const cash = a?.n?.[i], due = b?.n?.[i];
-    if (cash === undefined || due === undefined || due <= 0) return [];
-    const ratio = d?.values[i], below = Number.isFinite(levelN) && d?.n?.[i] !== undefined && (d.n[i] as number) < levelN;
-    return [{ key: fy, label: fy, cash, due, cashText: lakh(cash), dueText: lakh(due), ratio, below,
-      spoken: `${fy}: cash available ₹${lakh(cash)} lakh, repayments due ₹${lakh(due)} lakh${ratio ? `, DSCR ${ratio}` : ''}` }];
-  });
-  if (!rows.length) return null;
-  return <Example id="rep" title={EXAMPLE_WORDS.title} action={EXAMPLE_WORDS.action} onSee={onSee} testid="rep-example" class="mt-8">
-    <YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={EXAMPLE_WORDS.names} rows={rows} />
-  </Example>;
-}
-const ASK_WORDS = { next: 'Next', done: 'Done', last: 'See what it carries', back: 'Back', none: 'None', step: (i: number, n: number) => `Question ${i} of ${n}`, reads: (t: string) => `Reads as ${t}` };
-const DOOR_ASK: Record<DoorId, Omit<AskQuestion, 'id' | 'value'>> = {
-  what: { question: 'What does the business make or sell?', hint: 'In a few words, like “Packaged atta” or “Tailoring”.', inputMode: 'text' },
-  cost: { question: 'What will the project cost?', hint: 'The building or shed, the machines and the equipment. Not the working capital.', unit: '₹' },
-  loan: { question: 'How much loan will you ask for?', hint: 'The term loan for the project; you bring the rest.', unit: '₹' },
-  sales: { question: 'What will you sell in a year, running full?', hint: 'At full use of the machines and today’s prices. The first year counts 60% of it.', unit: '₹' },
-  left: { question: 'What is left of that in a year, after running costs?', hint: 'Sales less materials, wages, power, rent and the like; before interest, depreciation and tax.', unit: '₹' },
-};
-const doorQuestion = (id: DoorId, f: DoorFacts): AskQuestion => ({ id, value: f[id] ?? '', ...DOOR_ASK[id] });
-
 const head = (label: string, key: string | number) => <p key={key} class={`pt-2 text-xs font-semibold tracking-wide uppercase ${MUTED}`}>{label}</p>;
 const line = (label: string, value: string | undefined, kind: ViewRow['kind'], key: string | number) =>
   <p key={key} class={`flex justify-between gap-3 py-0.5 text-ink ${kind ? 'font-semibold' : ''}`}><span>{label}</span><span class="text-right tabular-nums">{value}</span></p>;
@@ -850,11 +778,10 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   </section>;
 }
 
-/** The check page's parts as links, under the answer in the "Your report" panel on a desktop: what is in pencil marked. */
-function partsOf(s: ReportState, p: ReportPreview) {
-  const pencils = pencilCount(s);
+/** The check page's parts as links, under the answer in the "Your report" panel on a desktop. */
+function partsOf(p: ReportPreview) {
   return [
-    { id: 'check', label: 'Your figures', ...(pencils ? { mark: `✎ ${pencils}` } : {}) }, { id: 'benchmarks', label: 'The benchmark ratios' }, { id: 'what-if', label: 'What if' },
+    { id: 'check', label: 'Your figures' }, { id: 'benchmarks', label: 'The benchmark ratios' }, { id: 'what-if', label: 'What if' },
     ...(mendable(p) ? [{ id: 'make-it-work', label: W.work }] : []), { id: 'fine-tune', label: W.tune }, { id: 'download', label: 'Download' },
   ];
 }
@@ -870,7 +797,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   beside: boolean;
 }) {
   const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(s.doc, s.words) : [];
-  const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p), pencils = pencilCount(s);
+  const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
   const pending = s.pending ? PENDING[s.pending] : undefined;
   return <>
       {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 rounded-control border-l-4 border-ink bg-surface p-3">
@@ -903,8 +830,6 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
           {figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
         </div>}
         {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
-        {figures && pencils > 0 && <p data-testid="rep-pencil" class={`mt-2 text-sm ${MUTED}`}>
-          <a href="#check" class="text-link underline underline-offset-4">{pencils === 1 ? '1 figure is' : `${pencils} figures are`} still the example’s</a>: marked ✎ in your figures{beside ? '' : ' below'}.</p>}
         {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
         {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={v ? docStatus(s, p) : statusText(p)} rule={!verdict} answer={!verdict}
           class={verdict ? 'mt-3' : ''} plain={!!verdict} go={goOf(s, p, toBox, ok)}>

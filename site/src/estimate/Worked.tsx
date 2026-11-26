@@ -8,14 +8,13 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Ask, type AskQuestion } from '../worked/Ask';
-import { Example, AmountBars } from '../worked/Example';
+import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, openFold, type FactShown } from '../worked/parts';
 import { Sheet } from '../worked/Sheet';
-import { useHomeCase, useKept } from '../fields';
+import { useKept } from '../fields';
 import { inr } from '../../../engine/util';
 import { E } from './worked-words';
-import { ESTIMATE_HOME } from './home-case';
-import { PlanEstimate, PlanDownload, type EstimateExample } from './PlanEstimate';
+import { PlanEstimate, PlanDownload } from './PlanEstimate';
 import {
   BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, PART_CHOICES, WORK_CHOICES, areaLabel, builds, floorsQuestion, plainOf,
   withBhk, withKind, withLevel, withPart, type PlanState,
@@ -66,9 +65,8 @@ function answerOf(s: PlanState, id: Id, t: string): PlanState {
 }
 
 /** The answers as one sentence, each figure a button that asks its question again. */
-function factsOf(s: PlanState, example: boolean): FactShown[] {
-  const kind = example ? 'example' : 'ink';
-  const f = (id: Id, text: string, before = '', after = ''): FactShown => ({ id, kind, text, before, after, spoken: `${text}${example ? ', the example’s' : ''}. Change` });
+function factsOf(s: PlanState): FactShown[] {
+  const f = (id: Id, text: string, before = '', after = ''): FactShown => ({ id, kind: 'ink', text, before, after, spoken: `${text}. Change` });
   const area = plainOf(s.area), areaText = typeof area === 'number' ? `${inr(area)} ${unitWord(s)}` : s.area;
   const floors = builds(s.kind) ? floorsQuestion(s.kind).options.find((o) => o.value === String(s.floors))?.label ?? '' : '';
   return [
@@ -83,23 +81,21 @@ function factsOf(s: PlanState, example: boolean): FactShown[] {
 
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
-export function EstimateWorked({ example }: { example?: EstimateExample }) {
+export function EstimateWorked() {
   const [s, setS] = useState<PlanState>(EMPTY_PLAN);
   const [view, setView] = useState<View>({ at: 'intro' });
   const [past, setPast] = useState<PlanState[]>([]);
-  const [cleared, setCleared] = useState<{ s: PlanState; example: boolean }>();
-  const [isExample, setExample] = useState(false);
-  const home = useHomeCase((x: PlanState) => { setS(x); setExample(true); setView({ at: 'report' }); }, () => ESTIMATE_HOME);
+  const [cleared, setCleared] = useState<{ s: PlanState }>();
   useKept('plan', s, setS, EMPTY_PLAN);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // A draft kept for the tab, whole: it opens on its reading, never on the questions again.
   const woke = useRef(false);
   useEffect(() => {
-    if (woke.current || view.at !== 'intro' || home) return;
+    if (woke.current || view.at !== 'intro') return;
     // Whole, on its reading; partly answered, on the full page where every answer shows in its box.
     if (JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN)) { woke.current = true; setView({ at: p.needs.length ? 'pro' : 'report' }); }
   }, [s, p.needs.length]);
-  const change = (next: PlanState) => { if (next === s) return; setPast((x) => [...x.slice(-19), s]); setS(next); setExample(false); };
+  const change = (next: PlanState) => { if (next === s) return; setPast((x) => [...x.slice(-19), s]); setS(next); };
   const walk = walkOf(s);
 
   if (view.at === 'ask') {
@@ -124,8 +120,7 @@ export function EstimateWorked({ example }: { example?: EstimateExample }) {
     const first = walk.findIndex((id) => questionOf(s, id).value === '');
     setView(first < 0 && !p.needs.length ? { at: 'report' } : { at: 'ask', i: Math.max(0, first) });
   };
-  const seeExample = () => { setPast((x) => [...x, s]); setS(ESTIMATE_HOME); setExample(true); setView({ at: 'report' }); };
-  const startOver = () => { setCleared({ s, example: isExample }); setPast([]); setS(EMPTY_PLAN); setExample(false); setView({ at: 'intro' }); };
+  const startOver = () => { setCleared({ s }); setPast([]); setS(EMPTY_PLAN); setView({ at: 'intro' }); };
   const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setS(last); };
   const way = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
 
@@ -142,12 +137,8 @@ export function EstimateWorked({ example }: { example?: EstimateExample }) {
               <span class="text-lg font-semibold">{E.pro}</span><span class="mt-0.5 text-base text-ink-muted">{E.proLine}</span></button>
           </div>
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
-            <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setExample(cleared.example); setCleared(undefined); setView({ at: 'report' }); }}>{E.undo}</button></p>}
+            <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setCleared(undefined); setView({ at: 'report' }); }}>{E.undo}</button></p>}
         </div>
-        {example && <Example id="pl" kind={E.exampleKind} title={example.title} action={E.example} onSee={seeExample} testid="pl-example" class="mt-12 lg:mt-0">
-          <AmountBars unit="₹ lakh" grow rows={example.strip.map((x) => ({ key: String(x.level), label: x.name, n: x.n, text: x.total, main: x.current }))} />
-          <p class="mt-3 text-sm text-ink-muted">{example.line}</p>
-        </Example>}
       </div>
       <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{E.kept}</p>
     </section>;
@@ -166,30 +157,28 @@ export function EstimateWorked({ example }: { example?: EstimateExample }) {
   </div>;
 
   if (view.at === 'pro') {
-    return <div data-testid="pro">{bar}<div class="mt-6"><PlanEstimate state={s} onState={(f) => { setExample(false); setS(f); }} /></div></div>;
+    return <div data-testid="pro">{bar}<div class="mt-6"><PlanEstimate state={s} onState={(f) => setS(f)} /></div></div>;
   }
 
   return <div data-testid="report">
     {bar}
-    {isExample && <p data-testid="example-case" class="mt-4 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{E.example1}</span>{home ? <span data-testid="home-case">{E.exampleMark}</span> : E.exampleMark}</p>}
-    {!v ? <p data-testid="reading-wait" role="status" class="mt-8 text-lg text-ink-muted">{p.blocked ?? E.wait}</p> : <Report s={s} v={v} p={p} isExample={isExample}
-      ask={(id) => setView({ at: 'ask', i: Math.max(0, walkOf(s).indexOf(id as Id)), single: true })} change={change} toPro={() => setView({ at: 'pro' })}
-      yours={() => { setExample(false); setView({ at: 'ask', i: 0 }); }} />}
+    {!v ? <p data-testid="reading-wait" role="status" class="mt-8 text-lg text-ink-muted">{p.blocked ?? E.wait}</p> : <Report s={s} v={v} p={p}
+      ask={(id) => setView({ at: 'ask', i: Math.max(0, walkOf(s).indexOf(id as Id)), single: true })} change={change} toPro={() => setView({ at: 'pro' })} />}
   </div>;
 }
 
 type Preview = ReturnType<typeof previewOf>;
 type PlanView = NonNullable<Preview['view']>;
 
-function Report({ s, v, p, isExample, ask, change, toPro, yours }: {
-  s: PlanState; v: PlanView; p: Preview; isExample: boolean; ask: (id: string) => void; change: (s: PlanState) => void; toPro: () => void; yours: () => void;
+function Report({ s, v, p, ask, change, toPro }: {
+  s: PlanState; v: PlanView; p: Preview; ask: (id: string) => void; change: (s: PlanState) => void; toPro: () => void;
 }) {
   const [budget, setBudget] = useState(false);
   const rows = [...v.bar].sort((a, b) => b.n - a.n).map((b) => ({ key: b.id, label: b.name, n: b.n, text: inr(b.n / 1e5, 2) }));
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
     <div>
       <div class="mt-6">
-        <Reading state="carries" pencil={isExample} text={<>{`${E.reading(`A ${v.level} ${nounOf(s)}`, '')[0]}`}<span data-testid="reading-total" class="whitespace-nowrap">{v.headline}</span></>}
+        <Reading state="carries" pencil={false} text={<>{`${E.reading(`A ${v.level} ${nounOf(s)}`, '')[0]}`}<span data-testid="reading-total" class="whitespace-nowrap">{v.headline}</span></>}
           banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
         <p data-testid="est-rates" class="mt-1 text-sm text-ink-muted">{v.ratesLine}</p>
       </div>
@@ -200,12 +189,10 @@ function Report({ s, v, p, isExample, ask, change, toPro, yours }: {
     </div>
     <div class="mt-8 lg:mt-6">
       <div class="flex flex-wrap items-center gap-2">
-        {isExample
-          ? <button type="button" data-testid="yours" class={MAIN} onClick={yours}>{E.yours}</button>
-          : <button type="button" data-testid="to-download" class={MAIN} onClick={() => openFold('est-download')}>{E.download}</button>}
+        <button type="button" data-testid="to-download" class={MAIN} onClick={() => openFold('est-download')}>{E.download}</button>
         <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
       </div>
-      <div class="mt-8"><FactLine facts={factsOf(s, isExample)} label={E.facts} onTap={ask} /></div>
+      <div class="mt-8"><FactLine facts={factsOf(s)} label={E.facts} onTap={ask} /></div>
       <div class="mt-2 -ml-3"><button type="button" data-testid="to-pro" class={QUIET} onClick={toPro}>{E.every}</button></div>
     </div>
     <div class="mt-10 lg:col-span-2">
