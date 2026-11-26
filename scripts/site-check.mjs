@@ -1173,6 +1173,7 @@ if (touched('/dscr/')) {
   // across): five named steps on a rail, one shown at a time; Next names the next step, moves the rail and takes the focus
   // to it; the bar at the foot keeps the DSCR in sight; a Change link to a box in another step opens that step at the box.
   const steps = page.getByTestId('steps'), now = () => steps.getAttribute('data-step-now');
+  await page.getByTestId('step-how').click(); // case A′ was typed across the steps; the walk starts at the first
   if (await page.locator('[data-step-panel]:not([hidden])').count() !== 1) v('Professional: not one step shown at a time');
   if (await page.locator('[data-steps] button').count() !== 5) v('Professional: not five steps for a projection');
   if ((await page.getByTestId('next-how').innerText()).replace(/\s*→\s*$/, '').trim() !== 'Next: Loan') v('Professional: Next does not name the next step');
