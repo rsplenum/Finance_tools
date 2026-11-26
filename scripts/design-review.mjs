@@ -10,7 +10,7 @@
  * Run after `npm run build`.
  */
 import { mkdir } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 import { lostFocus, measure, openAt, STATES } from './design-checks.mjs';
 
@@ -48,7 +48,7 @@ function firstScreen() {
   if (newest > built) console.log('WARNING: site/dist is older than site/src: run `npm run build` first, or this review measures the old pages.');
 }
 const { BASE, server } = await serveDist();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launch();
 
 if (tokens) {
   // Each pair a reader meets: text on its ground, a field's edge, the focus ring, the accent and the text on it.

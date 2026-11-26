@@ -262,7 +262,7 @@ export function readingOf(c: Case, p: Preview): Reading {
   const who = c.mine.length || s.source !== 'plan' ? N.reading.yours : N.reading.example(noun);
   const t = s.target, banker = p.average && p.lowest
     ? N.reading.banker(p.average, p.lowest, p.verdict.rows?.some((r) => r.id === 'minimum' && !r.ok) ? p.lowestYear ?? '' : '', t.average.trim() && t.minimum.trim() ? [t.average, t.minimum] : undefined) : undefined;
-  // The figure as said (about ₹14.39 lakh): its "about" goes with the words before it, the figure stands alone.
+  // The figure as said (about ₹13.69 lakh): its "about" goes with the words before it, the figure stands alone.
   const said = (n: number) => { const t = lakhCrore(n); return t.startsWith('about ') ? { lead: ' about', figure: t.slice(6) } : { lead: '', figure: t }; };
   if (p.verdict.meets && !(p.one && p.one.limits.length > 1 && p.one.amount < asked)) {
     if (most && most > asked) {

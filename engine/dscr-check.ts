@@ -12,7 +12,7 @@ import type { Borrower } from './tax';
 
 export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; tax?: number; interestRunning?: number; principalRunning?: number }
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
-export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number } }
+export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number }; without?: { fy: string; average: number } }
 
 function fyLabel(ym: string, k: number): string {
   const [y, m] = ym.split('-').map(Number);
@@ -107,7 +107,7 @@ export function scheduleCheck(t: LoanTerms): YearDebt[] {
   return out;
 }
 
-function summarise(rows: CheckRow[], def: Definition): CheckResult {
+function summarise(rows: CheckRow[], def: Definition, part?: string): CheckResult {
   const used = rows.filter((x) => x.counted);
   if (!used.length) return { rows };
   const total = { available: 0, service: 0, pbt: 0, tax: 0 };
@@ -115,6 +115,13 @@ function summarise(rows: CheckRow[], def: Definition): CheckResult {
   const average = def.average === 'totals' ? total.available / total.service : used.reduce((s, x) => s + (x.dscr as number), 0) / used.length;
   let minimum = { dscr: used[0].dscr as number, fy: used[0].fy };
   for (const x of used) if ((x.dscr as number) < minimum.dscr) minimum = { dscr: x.dscr as number, fy: x.fy };
+  // The average without a last part year (D-POL-25), a second way: the whole average's sums less that year's.
+  const end = used[used.length - 1];
+  if (part && DSCR.lastPartYear.rule === 'both' && end.fy === part && used.length > 1) {
+    const without = def.average === 'totals' ? (total.available - end.available) / (total.service - end.service)
+      : (used.reduce((s, x) => s + (x.dscr as number), 0) - (end.dscr as number)) / (used.length - 1);
+    return { rows, average, minimum, total, without: { fy: part, average: without } };
+  }
   return { rows, average, minimum, total };
 }
 
@@ -168,7 +175,8 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     }
     return (fy: string) => by.get(fy) ?? { interest: 0, principal: 0, added: 0 };
   };
-  const fresh = yearOf([{ ...loan, alongside: undefined }, ...(loan.alongside?.loans ?? [])]), old = yearOf(runningCheck(loan.alongside?.running ?? []));
+  const loans = [{ ...loan, alongside: undefined }, ...(loan.alongside?.loans ?? [])], running = runningCheck(loan.alongside?.running ?? []);
+  const fresh = yearOf(loans), old = yearOf(running);
   return summarise(proj.map((y) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
     const fromCost = y.interestFromCost === undefined ? 0 : y.interestFromCost, addedFromCost = y.addedFromCost === undefined ? 0 : y.addedFromCost;
@@ -190,7 +198,24 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
       ...row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def), pbt: profitBeforeTax, tax,
       interestRunning: interestRunning - o.added, principalRunning,
     };
-  }), def);
+  }), def, partYearCheck([...loans, ...running], proj));
+}
+
+/**
+ * The year the loans' last instalments fall in when it is a part year, a second way (D-POL-25): each loan's last
+ * instalment month by Date arithmetic, its instalments in that year in closed form (the months since April ÷ the period,
+ * plus one, at most all of them); a part year when every loan paying there pays fewer than a year's and no existing EMIs
+ * or other loans' principal fall in it.
+ */
+function partYearCheck(loans: LoanTerms[], proj: ProjectionYear[]): string | undefined {
+  const ends = loans.map((t) => {
+    const p = t.frequency === 'quarterly' ? 3 : 1, k = t.moratoriumMonths + t.instalments * p - 1;
+    const [y, m] = t.disbursed.split('-').map(Number), month = new Date(Date.UTC(y, m - 1 + k, 1)).getUTCMonth() + 1;
+    return { fy: fyLabel(t.disbursed, k), n: Math.min(t.instalments, Math.floor(((month + 8) % 12) / p) + 1), full: 12 / p };
+  });
+  const fy = ends.reduce((a, x) => (x.fy > a ? x.fy : a), ''), y = proj.find((x) => x.fy === fy);
+  if (!y || (y.existingEmis ?? 0) !== 0 || (y.otherLoansPrincipal ?? 0) !== 0) return undefined;
+  return ends.filter((x) => x.fy === fy).every((x) => x.n < x.full) ? fy : undefined;
 }
 
 /**

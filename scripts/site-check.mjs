@@ -10,13 +10,13 @@
  * Then the design checks (scripts/design-checks.mjs: axe, contrast, focus, target sizes, Tab reach, 320 px, reduced
  * motion) and what a page must never do (scripts/forbidden-checks.mjs). The look is no part of this check: `npm run look`
  * (scripts/look-report.mjs) prints it and never fails.
- * Run after `npm run build`. CHROMIUM_PATH overrides the browser Playwright would use. `--quick` (D-TECH-63) opens only
+ * Run after `npm run build`. The browser comes from scripts/browser.mjs (no variable needed). `--quick` (D-TECH-63) opens only
  * the pages this branch's change touches (scripts/site-pages.mjs), and the motion checks only when home is one.
  */
 import { readFile, readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { designChecks, FIXED_AT, openAt } from './design-checks.mjs';
@@ -111,7 +111,7 @@ for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsW
     if (!/<a href="\/site-map\/"[^>]*data-site-map/.test(foot)) violations.push(`/${f}: the footer does not link the site map (MAP1)`);
   }
 }
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launch();
 
 /** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files. */
 async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent } = {}) {
@@ -505,12 +505,12 @@ if (touched('/dscr/')) {
   // Room to move sits with the ways that work, said once: the most it carries and the year that sets it, a tap away;
   // the shortest repayment only where no way that works already offers a longer term.
   // What sets the largest loan, never the year at it (PAPER1e, point 3: "don't name the tightest year").
-  await expectText(page, v, 'dscr-largest', /set by the lowest year:?$/, 'case A with the examples');
-  await expectFigures(page, v, 'use-amount', '11,11,295', 'case A with the examples');
+  await expectText(page, v, 'dscr-largest', /set by the average without 2029-30, the last part year:?$/, 'case A with the examples');
+  await expectFigures(page, v, 'use-amount', '9,76,352', 'case A with the examples');
   if (await page.getByTestId('option-longer').count()) { if (await page.getByTestId('dscr-fewest').count()) v('case A: the shortest repayment is said twice, in the ways that work and under them'); }
   else await expectFigures(page, v, 'dscr-fewest', '14 2029-30', 'case A with the examples');
-  // The reading on the first screen: the loan it carries (11,11,295, about ₹11.11 lakh) beside the one asked, then the banker's terms.
-  await expectFigures(page, v, 'reading', '11.11lakh 12lakh …', 'case A with the examples');
+  // The reading on the first screen: the loan it carries (9,76,352, about ₹9.76 lakh: the average without 2029-30, the last part year, sets it, D-POL-25) beside the one asked, then the banker's terms.
+  await expectFigures(page, v, 'reading', '9.76lakh 12lakh …', 'case A with the examples');
 
   // The sum is drawn the same on every screen, without a sideways scroll either way.
   await layout(page, v, 'case A filled, a schedule year open, 390 px');
@@ -538,9 +538,9 @@ if (touched('/dscr/')) {
     use.click();
     setTimeout(() => ok(document.querySelector('#fld-loanAmount').value));
   }));
-  if (filled !== '11,11,295') v(`"Use ₹11,11,295" shows "${filled}" in the loan amount until the next paint`);
-  await expectFigures(page, v, 'amount-read', '11,11,295', 'after taking the largest loan');
-  await expectFigures(page, v, 'tiles', '1.56 1.50 1.25 1.25 …', 'after taking the largest loan');
+  if (filled !== '9,76,352') v(`"Use ₹9,76,352" shows "${filled}" in the loan amount until the next paint`);
+  await expectFigures(page, v, 'amount-read', '9,76,352', 'after taking the largest loan');
+  await expectFigures(page, v, 'tiles', '1.77 1.50 1.42 1.25 …', 'after taking the largest loan');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('after taking the largest loan: the reading does not say it carries the loan');
   if (await page.getByTestId('use-amount').count()) v('the largest loan is still offered after it was taken');
 
@@ -871,7 +871,7 @@ if (touched('/dscr/')) {
   if (top.mains !== 1) v(`${top.mains} main buttons on the report, not one`);
   await expectText(page, v, 'mark', /^Example /, 'the example marked');
   // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts.
-  await expectFigures(page, v, 'reading', '14.39lakh 12lakh …', 'the example');
+  await expectFigures(page, v, 'reading', '13.69lakh 12lakh …', 'the example');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'ask') v('the example: the next step is not "Answer the 8 questions"');
   if (!(await page.getByTestId('years-chart').isVisible())) v('the example: no DSCR by year');
   await openFold(page, 'paper');
@@ -959,8 +959,8 @@ if (touched('/dscr/')) {
 // tests/dscr-plan.test.ts, drawn in October 2026 as there (a firm, ₹4,50,000 this year with no growth; ₹12,00,000 at 12% over 5 years; the targets
 // 1.50 and 1.25), in the dark. The reading gives the loan it carries beside the one asked; the ways that work stand under
 // it with no tap, each as was → becomes; repaying over longer is whole years, as banks write a tenure (F-1 point 6):
-// 8 years, 96 EMIs of ₹19,503.41 (P·r ÷ (1 − (1 + r)^−n)), the shortest that works beside it, 7 years 7 months, 91 EMIs
-// of ₹20,145.98, ₹39,043 less interest. Used, each meets; Undo, beside it and on top of the report, puts the loan back.
+// 8 years, 96 EMIs of ₹19,503.41 (P·r ÷ (1 − (1 + r)^−n)), the shortest that works beside it, 7 years 10 months, 94 EMIs
+// of ₹19,751.65, ₹15,672 less interest (the average met with and without the last part year, D-POL-25). Used, each meets; Undo, beside it and on top of the report, puts the loan back.
 // The audited years are the base, the years ahead always asked (REV7, Rahul's seventh review, 22-11-2026). Case R of
 // tests/dscr-rev7.test.ts: FY 2025-26's six lines give a base of 15,00,000 (worked twice there); an estimate of 16,50,000
 // implies 10% a year. The base is shown under the lines and never asked again; a loss offers only the growth; a loan also
@@ -1170,14 +1170,14 @@ if (touched('/dscr/')) {
   await page.getByTestId('start').click();
   await layout(page, v, 'a question, dark, 375 px');
   await answerAll(page, CASE_S);
-  await expectFigures(page, v, 'reading', '9.56lakh 12lakh …', 'case S');
+  await expectFigures(page, v, 'reading', '9.11lakh 12lakh …', 'case S');
   for (const id of ['longer', 'own', 'mix']) if (!(await page.getByTestId(`option-${id}`).isVisible())) v(`case S: no option ${id} under the reading`);
   await expectFigures(page, v, 'option-longer', '5 8 12,00,000 … 19,503.41 …', 'case S, repay over longer');
-  await expectFigures(page, v, 'least-longer', '7 7 20,145.98 39,043', 'case S, the shortest that works beside it');
+  await expectFigures(page, v, 'least-longer', '7 10 19,751.65 15,672', 'case S, the shortest that works beside it');
   await layout(page, v, 'case S, the ways that work, dark, 375 px');
   await page.getByTestId('use-longer-least').click();
-  await expectText(page, v, 'used', /^Used: Repay over longer, 7 years 7 months\./, 'case S, the shortest used');
-  await expectFigures(page, v, 'dscr-instalment', '20,145.98', 'case S, the shortest used');
+  await expectText(page, v, 'used', /^Used: Repay over longer, 7 years 10 months\./, 'case S, the shortest used');
+  await expectFigures(page, v, 'dscr-instalment', '19,751.65', 'case S, the shortest used');
   await page.getByTestId('undo').click();
   await page.getByTestId('use-longer').click();
   await expectText(page, v, 'used', /^Used: Repay over longer\./, 'case S, repay over longer used');
@@ -1185,13 +1185,13 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'dscr-instalment', '19,503.41', 'case S, repay over longer used');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('case S, repay over longer used: the reading does not say it carries the loan');
   await page.getByTestId('undo').click();
-  await expectFigures(page, v, 'reading', '9.56lakh 12lakh …', 'case S, undone');
+  await expectFigures(page, v, 'reading', '9.11lakh 12lakh …', 'case S, undone');
   if (!(await page.getByTestId('option-longer').isVisible())) v('case S: Undo does not bring back the ways that work');
   // One answer changed from the report's sentence, then undone from the top of the report.
   await typeFact(page, 'amount', '9 L');
   await expectFigures(page, v, 'reading', '… 9lakh …', 'case S, the loan changed to 9 lakh');
   await page.getByTestId('report-undo').click();
-  await expectFigures(page, v, 'reading', '9.56lakh 12lakh …', 'case S, the change undone');
+  await expectFigures(page, v, 'reading', '9.11lakh 12lakh …', 'case S, the change undone');
   await ctx.close();
 }
 

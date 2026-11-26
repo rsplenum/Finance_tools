@@ -70,7 +70,9 @@ function meets(s: Statement, t: Target): boolean {
   const used = s.rows.filter((x) => x.counted);
   if (!used.length || used.some((x) => x.available <= 0)) return false;
   if (t.minimum !== undefined && !(s.minimum && s.minimum.dscr >= t.minimum)) return false;
-  return t.average === undefined || (s.average !== undefined && s.average >= t.average);
+  // The average must meet the benchmark with and without a last part year (D-POL-25); the statement's second way checks
+  // that figure (engine/dscr-check.ts), this checks the solvers keep to it.
+  return t.average === undefined || (s.average !== undefined && s.average >= t.average && (s.without === undefined || s.without.average >= t.average));
 }
 
 function runSeed(seed: number): { cases: number; violations: string[]; seen: Record<string, number> } {

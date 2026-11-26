@@ -501,7 +501,7 @@ body.sheet{display:grid;grid-template-columns:repeat(6,210mm);gap:6mm;padding:6m
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const { chromium } = require(path.join(root, 'node_modules/playwright'));
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (require('fs').existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--no-sandbox'] });
   const report = {};
   for (const id of ['snacks', 'laundry']) for (const marked of [true, false]) {
     const r = build(id, marked), name = `spec3-${id}${marked ? '-marked' : ''}`;

@@ -36,6 +36,8 @@ Everything else (the look, the wording, the order of sections, a count of words)
 
 ## Running them
 
+- **Find every copy before changing a figure, not by failing checks** (Rahul, 26-11-2026, D-TECH-117). D-POL-25 moved case S's figures; old ones sat typed in the site check and the film scripts, found by two failed site-check runs. Grep the whole repo, `scripts/` included, for every form of each figure (`9.11 lakh`, `9.11lakh`, `9,11,`, months, "years months"), change every copy at once, run the checks once. MAP1 makes this a map.
+- **The browser comes from `scripts/browser.mjs`**, never a variable typed at the run: a missing browser costs a whole site-check run.
 - `npm run verify -- --quick` between steps; CI's full run decides. Run it once, in the background, with its output to a file. Never two runs chained in one call.
 - Test the engine by its tests before a browser opens; let one script walk a page and print only what is needed. (D-UX-349)
 - The traps of each check script are in `docs/GOTCHAS.md`: grep the script's name.

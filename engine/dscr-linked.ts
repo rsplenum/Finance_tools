@@ -133,7 +133,7 @@ const easier: Record<LinkId, 1 | -1> = { instalments: 1, amount: -1, ratePct: -1
  * Where a slider let go at a set that does not work stops: among `values` (the slider's stops), the nearest to `t[moving]`
  * at which `follow` works, on a tie the side that makes room; undefined when none does. Every candidate is tried in full,
  * nearest first, since room does not grow one way: a longer repayment can miss the average where a shorter one met it,
- * as the last part-year's weight changes (case S meets at 80 to 82 EMIs, misses at 83 to 90, meets from 91).
+ * as the last year's weight changes (case S at ₹11.7 lakh meets at 88 and 89 EMIs, misses at 90, meets from 91).
  */
 export function stopAt(c: DscrCase, b: LinkBounds, t: LinkTerms, moving: LinkId, values: number[], homes: Homes = {}, prefer?: Follower): number | undefined {
   const at = t[moving], far = (v: number) => Math.abs(v - at);

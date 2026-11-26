@@ -45,7 +45,7 @@ describe('the DSCR as typed', () => {
       ['2026-27 2.07', '2027-28 1.09', '2028-29 1.06', '2029-30 1.03', '2030-31 1.00', '2031-32 1.94']));
   it('misses both levels, as worked by hand', () => {
     expect([STORY_TYPED.average, STORY_TYPED.lowest, STORY_TYPED.lowestYear, STORY_TYPED.meets]).toEqual(['1.24', '1.00', '2030-31', false]);
-    expect(STORY_TYPED.verdict).toBe('Misses 2 of 2 benchmarks: the lowest year, 2030-31, is 1.00 against 1.25; the average is 1.24 against 1.50.');
+    expect(STORY_TYPED.verdict).toBe('Misses 2 of 2 benchmarks: the lowest year, 2030-31, is 1.00 against 1.25; the average is 1.24 against 1.50, and 1.16 without 2031-32, the last part year.');
     expect(Math.min(...STORY_TYPED.years.map((y) => y.n))).toBeCloseTo(1.002861, 6);
   });
   it('the second computation agrees', () => {
@@ -58,15 +58,18 @@ describe('the DSCR as typed', () => {
 });
 
 describe('the DSCR with the longer repayment', () => {
-  it('31 more EMIs, in the engine words of Make it viable', () => {
-    expect(STORY_FIX.move).toBe('+31 instalments');
-    expect(STORY_FIX.text).toBe('91 monthly instalments, 7 years 7 months in all, meet the benchmark, if the lender agrees (at most 180 months).');
+  it('34 more EMIs, in the engine words of Make it viable', () => {
+    expect(STORY_FIX.move).toBe('+34 instalments');
+    expect(STORY_FIX.text).toBe('94 monthly instalments, 7 years 10 months in all, meet the benchmark, if the lender agrees (at most 180 months).');
   });
   it('meets both levels, as worked by hand and by the second computation', () => {
-    expect([STORY_LONGER.average, STORY_LONGER.lowest, STORY_LONGER.lowestYear, STORY_LONGER.meets]).toEqual(['1.63', '1.30', '2033-34', true]);
+    expect([STORY_LONGER.average, STORY_LONGER.lowest, STORY_LONGER.lowestYear, STORY_LONGER.meets]).toEqual(['1.61', '1.34', '2033-34', true]);
+    // By hand (Python, this session): average 1.611110 by totals, 1.508213 without 2034-35, its 4 instalments a last part
+    // year (D-POL-25); at 93 that one is 1.497241, below 1.50, so 94 is the fewest.
     const k = check(STORY_FIXED);
-    expect(k.average).toBeCloseTo(1.627672, 6);
-    expect([k.minimum?.dscr.toFixed(6), k.minimum?.fy]).toEqual(['1.302918', '2033-34']);
+    expect(k.average).toBeCloseTo(1.611110, 6);
+    expect([k.without?.fy, k.without?.average.toFixed(6)]).toEqual(['2034-35', '1.508213']);
+    expect([k.minimum?.dscr.toFixed(6), k.minimum?.fy]).toEqual(['1.337006', '2033-34']);
   });
 });
 
@@ -76,13 +79,13 @@ const sum = (x: { lead: string; result: string }) => `${x.lead}${x.result}`;
 
 describe('the DSCR scene', () => {
   const s = DSCR_SCENE;
-  it('the seven inputs of the front door (D-UX-10) in lakh (NUM1), the term changed to 91, and the target', () => {
+  it('the seven inputs of the front door (D-UX-10) in lakh (NUM1), the term changed to 94, and the target', () => {
     expect(s.inputs.map((i) => i.v)).toEqual(['A firm', '₹4.5 lakh', '0%', 'None', '₹12 lakh', '12%', '60 instalments']);
-    expect(s.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['91 instalments']);
-    expect([s.level.text, s.level.label, s.hub.from, s.hub.to]).toEqual(['1.25', 'target 1.25', '60', '91']);
+    expect(s.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['94 instalments']);
+    expect([s.level.text, s.level.label, s.hub.from, s.hub.to]).toEqual(['1.25', 'target 1.25', '60', '94']);
   });
   it('the weakest year before and after, as worked by hand', () => {
-    expect([sum(s.sum.typed), sum(s.sum.fixed)]).toEqual(['3,21,236 ÷ 3,20,320 = 1.00', '3,14,983 ÷ 2,41,752 = 1.30']);
+    expect([sum(s.sum.typed), sum(s.sum.fixed)]).toEqual(['3,21,236 ÷ 3,20,320 = 1.00', '3,16,897 ÷ 2,37,020 = 1.34']);
     expect([s.sum.typed.head, s.sum.fixed.head]).toEqual(['2030-31: cash available ÷ debt service', '2033-34: cash available ÷ debt service']);
     expect([s.rows[s.weakest.typed].label, s.rows[s.weakest.fixed].label]).toEqual(['2030-31', '2033-34']);
     expect(s.rows.map((y) => y.typed?.text ?? '')).toEqual(['2.07', '1.09', '1.06', '1.03', '1.00', '1.94', '', '', '']);
@@ -97,14 +100,14 @@ describe('the DSCR scene', () => {
       return [pbt - 0.312 * pbt + interest, interest + principal];
     };
     const sums = [s.sum.typed, s.sum.fixed].map((x) => sumOf(sum(x)));
-    for (const [k, want] of [year(60, 42), year(91, 78)].entries()) sums[k].forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(0.5));
+    for (const [k, want] of [year(60, 42), year(94, 78)].entries()) sums[k].forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(0.5));
     expect((year(60, 42)[0] / year(60, 42)[1]).toFixed(6)).toBe('1.002861');
-    expect((year(91, 78)[0] / year(91, 78)[1]).toFixed(6)).toBe('1.302918');
+    expect((year(94, 78)[0] / year(94, 78)[1]).toFixed(6)).toBe('1.337006');
   });
   it('the statement beat: verdict, both computations, the basis, every instalment, the signature lines', () => {
-    expect(s.statement.verdict).toBe('Meets both benchmarks: the lowest year is 1.30 against 1.25; the average is 1.63 against 1.50.');
+    expect(s.statement.verdict).toBe('Meets both benchmarks: the lowest year is 1.34 against 1.25; the average is 1.61 against 1.50, and 1.51 without 2034-35, the last part year.');
     expect(s.statement.lines.map((l) => l.head)).toEqual(['Worked out twice', 'Every instalment', 'Ready to sign']);
-    expect(s.statement.lines.map((l) => l.text).join(' ')).toMatch(/difference 0\.00\..*all 91 months\./);
+    expect(s.statement.lines.map((l) => l.text).join(' ')).toMatch(/difference 0\.00\..*all 94 months\./);
     expect(s.statement.lines.map((l) => l.text).join(' ')).not.toMatch(/dated/i);
     expect(s.statement.files).toEqual(['PDF', 'Excel', 'Word']);
   });
@@ -114,7 +117,7 @@ describe('the DSCR scene', () => {
     expect(s.beats.map((b) => b.name)).toEqual(['The bank\'s question', 'Eleven answers', 'Every year worked out', 'The change that passes', 'The statement for the lender']);
     expect(s.inputsLabel).toBe('A few of the eleven answers');
     expect(s.beats[2].caption).toContain('2030-31, is 1.00 against the target 1.25');
-    expect(s.beats[3].caption).toContain('the weakest, 2033-34, is 1.30');
+    expect(s.beats[3].caption).toContain('the weakest, 2033-34, is 1.34');
   });
 });
 
@@ -238,8 +241,8 @@ describe('the six tools', () => {
 
 describe("the films' change tag (D-UX-282)", () => {
   it('is the engine\'s own string for the DSCR and the report, and none for the CMA and the estimate', () => {
-    // A second computation: the DSCR's change is 91 − 60 = 31 more instalments, the report's 82,11,000 ÷ 70,00,000 − 1 = 17.3%.
-    expect(CHANGE_TAG.dscr).toBe(`+${91 - 60} instalments`);
+    // A second computation: the DSCR's change is 94 − 60 = 34 more instalments, the report's 82,11,000 ÷ 70,00,000 − 1 = 17.3%.
+    expect(CHANGE_TAG.dscr).toBe(`+${94 - 60} instalments`);
     expect(CHANGE_TAG.dscr).toBe(STORY_FIX.move);
     expect(CHANGE_TAG.report).toBe(`+${((8211000 / 7000000 - 1) * 100).toFixed(1)}%`);
     expect(CHANGE_TAG.report).toBe(REPORT_FIX.move);

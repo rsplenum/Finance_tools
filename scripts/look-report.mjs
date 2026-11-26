@@ -10,7 +10,7 @@
  * on the page, the words shown with it, how many screens under it the download stands and what stands before the first
  * question; home's weight as it loads; and home's scenes on two phones, held at every shot of every beat.
  */
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 import { openAt, STATES } from './design-checks.mjs';
 import { builtPages, loadTable } from './load-measure.mjs';
@@ -88,7 +88,7 @@ const say = (line) => console.log(line);
 async function main() {
   const args = process.argv.slice(2), only = args.filter((a) => a.startsWith('/'));
   const { BASE, server } = await serveDist();
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const browser = await launch();
   const pages = (await builtPages()).filter((p) => !only.length || only.includes(p));
   say('The look: for reading, never a gate.\n');
   say(await loadTable({ browser, BASE, pages, text: args.includes('--text') }));

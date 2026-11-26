@@ -14,14 +14,14 @@
  * thing that moves the view (the page's own scrolling is held still while filming). The run stops unless every figure on
  * screen agrees with the worked test (rules 12, 15) and no line says "architect" (rule 21).
  *
- *   npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1-clip.mjs <out-dir> [--site]
+ *   npm run build && node scripts/film1-clip.mjs <out-dir> [--site]
  *
  * Out of git: <out-dir>/film1-clip.mp4 (1080 × 1350, 30 fps), <out-dir>/poster.jpg (the still for reduced motion).
  * With --site it also writes what the home's film card serves (Film.astro): site/public/film/dscr.webm (AV1) and
  * dscr.mp4 (H.264, for browsers without AV1), the still dscr.jpg, and site/src/home/film.json, the film's lines with
  * their times, which the card lists as text. These are in git: the home fetches nothing from another host.
  */
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { serveDist } from './serve-dist.mjs';
@@ -35,16 +35,16 @@ const CASE = { who: 'Partnership firm or LLP', start: 'A new business', profit: 
 const MUST = {
   profit: ['₹4.5 lakh'],
   amount: ['₹12 lakh'],
-  typed: ['₹9.56 lakh', '1.24', '1.00', '2030-31', '7 years 7 months'],
-  fixed: ['₹12.52 lakh', '1.63', '1.30'],
-  years: ['2033-34', '1.30'],
+  typed: ['₹9.11 lakh', '1.24', '1.00', '2030-31', '8 years'],
+  fixed: ['₹12.26 lakh', '1.60', '1.36'],
+  years: ['2033-34', '1.36'],
 };
 const W = 400, H = 500, BAND = 104, HP = H - BAND; // CSS px: the page shows above the narration band
 const DPR = 1080 / W, FPS = 30, DT = 1000 / FPS;
 const INK = 'oklch(0.255 0.06 268)', GOLD = 'oklch(0.84 0.14 78)';
 
 const { BASE, server } = await serveDist();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, colorScheme: 'light' });
 const p = await ctx.newPage();
 const errors = [];
@@ -355,7 +355,7 @@ await hold(900);
 await glow('still');
 await must(MUST.typed, 'Case S as typed');
 await readOut();
-await say('It can carry <b>₹9.56 lakh</b>. Not enough.');
+await say('It can carry <b>₹9.11 lakh</b>. Not enough.');
 await readOut();
 const lowest = p.locator('main').getByText('Lowest year', { exact: true }).first();
 await fly(lowest, 1, 1300, { fx: 0, dy: 20 });
@@ -366,7 +366,7 @@ await readOut();
 const use = p.getByTestId('use-longer');
 const way = p.locator('main').getByText('Repay over longer', { exact: true }).first();
 await fly(way, 1, 1400, { dy: HP / 2 - 40 });
-await say('A way that works: repay over <b>7 years 7 months</b>.');
+await say('A way that works: repay over <b>8 years</b>.');
 await hold(1200);
 await readOut();
 await glow('work');
@@ -376,8 +376,8 @@ await press(use); await hold(400);
 await fly(card, 1, 1600, { fy: 0.5, dy: 30, dip: 0.28 });
 await hold(1700);
 await glow('still');
-await must(MUST.fixed, 'Case S over 7 years 7 months');
-await say('Now it can carry <b>₹12.52 lakh</b>. Enough.');
+await must(MUST.fixed, 'Case S over 8 years');
+await say('Now it can carry <b>₹12.26 lakh</b>. Enough.');
 await hold(1200);
 const poster = last;
 await readOut();

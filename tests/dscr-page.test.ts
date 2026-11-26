@@ -8,6 +8,7 @@ import {
   withFrontNeeds, withSource, withTaxRate, yearsOf, frontDoor,
   type Preview, type State,
 } from '../site/src/dscr/model';
+import { N } from '../site/src/dscr/words';
 
 // Case A entered the way a user would: a "None" for other non-cash charges and other term loans, and one figure for
 // working-capital interest and the tax rate, each answered once for every year.
@@ -69,22 +70,33 @@ describe('fictional case A from the loan terms', () => {
   it('says what limits the result and offers the loan that meets the benchmark', () => {
     const p = preview({ ...CASE_A, target: TARGETS });
     expect(p.needs).toEqual([]);
-    expect(p.verdict).toMatchObject({ meets: false, missed: 2, text: 'Misses 2 of 2 benchmarks: the lowest year, 2027-28, is 1.16 against 1.20; the average is 1.45 against 1.50.',
-      head: 'Misses 2 of 2 benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.16', target: 1.2, targetText: '1.20', ok: false }, { id: 'average', text: '1.45', target: 1.5, targetText: '1.50', ok: false }] });
-    expect(p.largest).toEqual({ text: 'The largest loan your business can repay is ₹11,59,646. You asked ₹12,00,000. What sets it: the lowest year.', amount: 1159646,
-      most: 1159646, asked: 1200000, limit: 'the lowest year' });
+    expect(p.verdict).toMatchObject({ meets: false, missed: 2, text: 'Misses 2 of 2 benchmarks: the lowest year, 2027-28, is 1.16 against 1.20; the average is 1.45 against 1.50, and 1.23 without 2029-30, the last part year.',
+      head: 'Misses 2 of 2 benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.16', target: 1.2, targetText: '1.20', ok: false },
+        { id: 'average', text: '1.45', target: 1.5, targetText: '1.50', ok: false, without: { fy: '2029-30', text: '1.23' } }] });
+    // 2029-30 has 2 of 4 quarterly instalments, a last part year (D-POL-25): without it, 15,96,750 ÷ 12,97,000 = 1.2311, and
+    // the largest loan is the one that average sets, ₹9,76,352 (tests/dscr.test.ts, worked by hand), below the lowest
+    // year's ₹11,59,646.
+    const without = N.tiles.without('the average', '2029-30');
+    expect(p.largest).toEqual({ text: `The largest loan your business can repay is ₹9,76,352. You asked ₹12,00,000. What sets it: ${without}.`, amount: 976352,
+      most: 976352, asked: 1200000, limit: without });
     // More instalments add interest, which pulls the average further below 1.50 within these four years.
     expect(p.fewest).toEqual({ text: 'Even 14 instalments, the most the projections cover (to 2029-30), miss the target: the average is below the target. Add later years to try a longer repayment.' });
     expect(barText(p)).toBe('Average 1.45 · lowest 1.16 in 2027-28 · does not work yet: 2 ratios short · all questions answered');
   });
   it('meets the benchmark at the largest loan, with nothing more to offer', () => {
-    const p = preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '11,59,646' }, target: TARGETS });
-    expect(p.verdict).toMatchObject({ meets: true, missed: 0, text: 'Meets both benchmarks: the lowest year is 1.20 against 1.20; the average is 1.50 against 1.50.',
-      head: 'Meets both benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.20', ok: true }, { id: 'average', text: '1.50', ok: true }] });
-    expect(p.largest).toEqual({ text: 'The largest loan your business can repay is ₹11,59,646. You asked ₹11,59,646. What sets it: the lowest year.',
-      most: 1159646, asked: 1159646, limit: 'the lowest year' });
+    // At k = 15,22,500 ÷ 18,71,250 of ₹12 lakh: 2027-28 (5,57,500 + 25,500 k) ÷ 5,02,000 k = 1.4157; the average
+    // (21,10,000 + 76,500 k) ÷ 15,06,000 k = 1.7728; without 2029-30, 1.50 (by hand). At ₹11,59,646 the lowest year
+    // meets 1.20 but the average without 2029-30 is 1.27: it misses.
+    const p = preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '9,76,352' }, target: TARGETS });
+    expect(p.verdict).toMatchObject({ meets: true, missed: 0, text: 'Meets both benchmarks: the lowest year is 1.42 against 1.20; the average is 1.77 against 1.50, and 1.50 without 2029-30, the last part year.',
+      head: 'Meets both benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.42', ok: true }, { id: 'average', text: '1.77', ok: true, without: { fy: '2029-30', text: '1.50' } }] });
+    const without = N.tiles.without('the average', '2029-30');
+    expect(p.largest).toEqual({ text: `The largest loan your business can repay is ₹9,76,352. You asked ₹9,76,352. What sets it: ${without}.`,
+      most: 976352, asked: 976352, limit: without });
+    expect(preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '11,59,646' }, target: TARGETS }).verdict?.text)
+      .toBe('Misses 1 of 2 benchmarks: the average is 1.50 against 1.50, but 1.27 without 2029-30, the last part year.');
     // The whole tenure, the holiday inside it (DSCR row C, point 6): 6 months + 12 quarters × 3 = 42 months.
-    expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹11,59,646: a tenure of 42 months: 12 quarterly instalments after the 6-month holiday.', fewest: 12, now: 12, per: 4, tenure: 42 });
+    expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹9,76,352: a tenure of 42 months: 12 quarterly instalments after the 6-month holiday.', fewest: 12, now: 12, per: 4, tenure: 42 });
   });
   it('offers the fewest instalments for a lowest-year target alone: 13', () => {
     const p = preview({ ...CASE_A, target: { average: '', minimum: '1.2' } });
@@ -102,7 +114,7 @@ describe('fictional case A from the loan terms', () => {
   it('finds the largest loan before the amount is typed', () => {
     const p = preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '' }, target: TARGETS });
     expect(p.needs).toEqual(['Loan amount']);
-    expect(p.largest?.amount).toBe(1159646);
+    expect(p.largest?.amount).toBe(976352);
     expect(p.fewest).toBeUndefined();
   });
 });

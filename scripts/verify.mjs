@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process';
 
 const checks = [
+  ['browser', 'node scripts/browser.mjs'],
   ['tests', 'npm test'],
   ['typecheck', 'npm run typecheck'],
   ['build', 'npm run build'],
@@ -25,7 +26,9 @@ const checks = [
 ];
 
 let failed = 0;
+let noBrowser = false;
 for (const [name, cmd] of checks) {
+  if (noBrowser && name.startsWith('site check')) { console.log(`SKIP ${name}: no browser (see the browser line)`); failed++; continue; }
   const start = Date.now();
   const r = spawnSync(cmd, { shell: true, encoding: 'utf8', maxBuffer: 1 << 28 });
   const out = `${r.stdout}${r.stderr}`.replace(/\x1b\[[0-9;]*m/g, '');
@@ -34,6 +37,7 @@ for (const [name, cmd] of checks) {
   console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${name} (exit ${r.status ?? r.signal}, ${secs} s)${counts.length ? `: ${counts.join(' | ')}` : ''}`);
   if (r.status !== 0) {
     failed++;
+    if (name === 'browser') noBrowser = true;
     console.log(out.trimEnd().split('\n').slice(-30).join('\n'));
   }
 }

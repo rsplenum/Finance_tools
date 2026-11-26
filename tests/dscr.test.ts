@@ -37,8 +37,10 @@ describe('fictional case A, common definition', () => {
       ['2028-29', 603500, 454000, '1.3293'],
       ['2029-30', 589750, 209000, '2.8218'],
     ]);
-    // 21,86,500 / 15,06,000 = 1.4519
+    // 21,86,500 / 15,06,000 = 1.4519. 2029-30 is the last part year (2 of 4 quarterly instalments): without it
+    // (4,10,250 + 5,83,000 + 6,03,500) / (3,41,000 + 5,02,000 + 4,54,000) = 15,96,750 / 12,97,000 = 1.2311 (D-POL-25).
     expect(s.average?.toFixed(4)).toBe('1.4519');
+    expect([s.without?.fy, s.without?.average.toFixed(4)]).toEqual(['2029-30', '1.2311']);
     expect(s.minimum?.fy).toBe('2027-28');
   });
   // The Total column, by hand: profit before interest, depreciation and tax 5,00,000 + 7,50,000 + 8,00,000 + 8,00,000 =
@@ -71,15 +73,17 @@ describe('fictional case A, common definition', () => {
 describe('the loan that meets a target (fictional case A)', () => {
   // Every schedule figure scales with the loan: at k × 12 lakh, cash available in a year = 0.75 × (PBDIT − 50,000)
   // + 0.25 × depreciation + 0.25 × k × interest, and debt service = k × (interest + principal).
-  // Average: (21,10,000 + 76,500 k) / (15,06,000 k) ≥ 1.5  →  k ≤ 21,10,000 / 21,82,500  →  ₹11,60,137.
+  // Average: (21,10,000 + 76,500 k) / (15,06,000 k) ≥ 1.5  →  k ≤ 21,10,000 / 21,82,500  →  ₹11,60,137. Without 2029-30,
+  // the last part year, over the three years before it (D-POL-25): (15,22,500 + 74,250 k) / (12,97,000 k) ≥ 1.5  →
+  // k ≤ 15,22,500 / 18,71,250  →  ₹9,76,352, the one that binds.
   // 2027-28: (5,57,500 + 25,500 k) / (5,02,000 k) ≥ 1.2  →  k ≤ 5,57,500 / 5,76,900  →  ₹11,59,646.
   const { amount: _, ...terms } = LOAN;
   it('average of 1.50', () => {
-    expect(maxLoanAmount(CASE_A, terms, COMMON, { average: 1.5 })).toMatchObject({ amount: 1160137, limitedBy: { kind: 'average' } });
+    expect(maxLoanAmount(CASE_A, terms, COMMON, { average: 1.5 })).toMatchObject({ amount: 976352, limitedBy: { kind: 'average', part: '2029-30' } });
   });
   it('lowest year of 1.20, and both together', () => {
     expect(maxLoanAmount(CASE_A, terms, COMMON, { minimum: 1.2 })).toMatchObject({ amount: 1159646, limitedBy: { kind: 'minimum', fy: '2027-28' } });
-    expect(maxLoanAmount(CASE_A, terms, COMMON, { average: 1.5, minimum: 1.2 })).toMatchObject({ amount: 1159646 });
+    expect(maxLoanAmount(CASE_A, terms, COMMON, { average: 1.5, minimum: 1.2 })).toMatchObject({ amount: 976352 });
   });
   it('fewest instalments for a lowest year of 1.20: 13 (12 give 1.1614)', () => {
     // 13 quarterly instalments of 92,307.69: 2027-28 interest 1,05,230.77 and principal 3,69,230.77, so
