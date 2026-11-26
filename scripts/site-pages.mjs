@@ -32,6 +32,8 @@ const NONE = [
   /^worker\/(?!src\/event-shape\.ts$)/,
   /^scripts\/(verify|ship|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
 ];
+/** Whether the build or the site check reads a file: verify keeps their pass across a change only to files they never read. */
+export const readBySite = (f) => !NONE.some((r) => r.test(f));
 
 /** The pages among `all` that `files` touch; `all` itself when any file is shared or unknown. */
 export function pagesFor(files, all) {
@@ -47,9 +49,10 @@ export function pagesFor(files, all) {
 }
 
 /** The files this branch changes against origin/main, committed or not; null when that base is not here. CHANGED_FILES
- * (comma-separated) stands in for them, to try the mapping. */
+ * (comma-separated, empty for none) stands in for them: to try the mapping, and for verify --failed, the files changed
+ * since the last run. */
 export function changedFiles() {
-  if (process.env.CHANGED_FILES) return process.env.CHANGED_FILES.split(',');
+  if (process.env.CHANGED_FILES !== undefined) return process.env.CHANGED_FILES.split(',').filter(Boolean);
   const git = (args) => spawnSync('git', args, { encoding: 'utf8' });
   const base = git(['merge-base', 'HEAD', 'origin/main']);
   if (base.status !== 0) return null;
@@ -113,6 +116,8 @@ function selfTest() {
   run(all, ['/dscr/ (light): the average reads 1.44', '/cma/ at 390 px: ANIM1: still moves', 'design: /dscr/ 320 px: scrolls sideways']);
   check('a last run with two failed pages reruns just those two', open(), ['/cma/', '/dscr/']);
   check('with --quick, the pages of either', open({ quick: true, files: ['site/src/pages/estimate.astro'] }), ['/cma/', '/dscr/', '/estimate/']);
+  check('with --quick and no file changed, the failed pages alone', open({ quick: true, files: [] }), ['/cma/', '/dscr/']);
+  check('what the site never reads, and what it does', ['docs/HANDOFF.md', 'docs/TRADEMARKS.md', 'tests/x.test.ts', 'tests/fixtures/a.ts', 'site/src/x.ts'].map(readBySite), [false, true, false, true, true]);
   check('/ is its own page, never the start of every path', [pageOf('/ (dark): no h1', all), pageOf('/dscr/: x', all), pageOf('/404.html: x', all), pageOf('/cma/?case=home (dark): x', all)], ['/', '/dscr/', '/404.html', '/cma/']);
   run(['/dscr/'], []);
   check('a fix on one page keeps the other failing page', open(), ['/cma/']);

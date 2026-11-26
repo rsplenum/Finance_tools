@@ -133,6 +133,45 @@ Done in one run of `node scripts/film1-clip.mjs <out> --site`, which rewrote the
 | Can carry, 8 years | ₹12.26 lakh (₹12,25,916) | worked again in Python this session: 12,25,916 |
 | Average, without the last part year, lowest | 1.60, 1.53, 1.36 | the same Python run |
 
+## FILM1d (planned, 26-11-2026): the film made with video-studio
+
+Rahul's notes on FILM1c, each a row of F-1 in `docs/REVIEW-LEDGER.md` (points 11 to 15), in his words:
+- 11: "The make it work section needs to be discussed more in the video and we should use video studio tool we made." "The video should not look like a slide show."
+- 12: "Show that we offer simple and professional mode also and how it caters to professionals also."
+- 13: "All the cool graphics we have used in the dscr module should be shown in the video."
+- 14: "If a frame is shown, make sure there is nothing important that is cropped. As it looks bad when you see part of something."
+- 15: "Don't worry about video length." "Focus on quality and sophistication."
+- Meanwhile: "Keep the new work and put it up on the site." FILM1c is the home's film until FILM1d replaces it.
+
+**How**: in a fresh session with `rsplenum/video-studio` attached, its creative department first (three concepts from makers who never see each other, a reviewer, then the story, boards and an animatic for Rahul's word), production only after. Case S, every figure from the map (`say()`, `scripts/figures.mjs`), the real page and the real paper, never "architect" (rule 21). FILM1c's checks still hold (`scripts/film1-clip.mjs`): a figure shows only once whole, the counter 1 to 11, the paper read back, the close.
+
+**The heart, making the loan work** (point 11): it misses (weakest year 1.00 against 1.25); why, as the target's two levels; the ways that work with the price of each (8 whole years: ₹2,70,727 more interest; the shortest, 7 years 10 months); which to pick and why; what the bank then sees.
+
+**Both ways in** (point 12): Simple, eleven plain questions to an answer; Professional, the same case opened by a professional: every field in guided steps, the lender's four checks each a fold, what was assumed and its Change, the past audited years, the statement and the year by year, the Excel and Word copies to work on.
+
+**Every DSCR graphic on film** (point 13; each part's file, so the maker can find it):
+
+| Graphic | Where |
+|---|---|
+| The answer: who, the one figure large, the bar of what the business carries against the ask | `site/src/dscr/Case.tsx` (`Answer`) |
+| "Reads as ₹12 lakh" under each figure as it is typed | `site/src/worked/Ask.tsx`, its words in `site/src/dscr/words.ts` |
+| The year by year: cash for the loan against what falls due, one rupee scale, the tightest year marked, the part years muted | `site/src/worked/YearChart.tsx`, `Bars.tsx` |
+| The ratio by year against the bank's line, a year below it told three ways | `site/src/worked/Levels.tsx`, `level-scale.ts` |
+| Why it does not work yet: the target's two levels as bars | `site/src/dscr/Levels.tsx` |
+| Make it work: the ready plans with their cost, the linked sliders, "See round N" | `site/src/dscr/MakeItWork.tsx`, `site/src/MakeItWork.tsx` |
+| The pictures beside the answer: met or missed, the room to move and its grid of instalments | `site/src/dscr/Pictures.tsx` |
+| What we filled in, as a term sheet, each line with Change | `site/src/dscr/Worked.tsx` |
+| The schedule as the loan's life: the loan and the whole interest as one bar, the years on one axis | `site/src/dscr/Schedule.tsx`, `site/src/worked/schedule.ts` |
+| One question at a time in a sheet that rides the keyboard; the steps with the live answer at the foot | `site/src/worked/Sheet.tsx`, `Steps.tsx` |
+| The swipe between cards | `site/src/worked/swipe.ts` |
+| The paper: page 1 one picture, the chapters as the lender's questions | `site/src/dscr/document.ts`, `site/src/doc/layout.ts` |
+
+Read each part before boarding it; this list is a start, not the set (rule 16): a graphic found on the page and missing here goes on film too.
+
+**No part of anything** (point 14, a class for every film): a frame shows a figure, a chart, a card, a sheet or a word whole, or not at all. The rig checks it on every frame, as the site's `clipSweep` does on a page: each marked box whole inside the frame, or the run stops.
+
+**Length and finish** (point 15): no cap on the tool's film; the 30-second silent hero stays HERO1's (D-UX-390). Judged on quality against the yardstick (`docs/design-reference/antigravity.md`).
+
 ## FILM2 to FILM4: the kit first (moved from the handoff, 26-11-2026)
 **Set aside by Rahul, 26-11-2026** (F-1 point 11): no kit in this repo; each film is made with `rsplenum/video-studio`, its creative department first, as FILM1d. What FILM1c's script checks (figures whole before they show, every question on film, the paper read back, the close) moves with it.
 

@@ -1,12 +1,15 @@
 /**
  * `npm run ship -- "<message>"` (SHIP1): the end of every change in one command, never left to memory (CLAUDE.md 18).
- *   1. `npm run verify -- --quick`; on a failure it stops and prints only the failing lines.
+ *   1. `npm run verify -- --quick`: the instant checks first, and a check that passed on the same files is skipped and
+ *      named (D-TECH-118); on a failure it stops and prints only the failing lines. `npm run ship -- --failed "<message>"`
+ *      reruns only what failed (verify's `--failed`).
  *   2. Commits only the files the change touched: tracked changes, and new files under a folder the repo already
  *      tracks; never `git add -A`, never `.env`, `.dev.vars`, a key, scratch or `.claude/settings.local.json`. The
  *      message is taken whole, so the session gives its own attribution lines.
  *   3. Pushes the branch (never main, never forced), retrying a network error 4 times after 2, 4, 8 and 16 s; a push
  *      the remote rejects (it holds commits this branch lacks) stops with one line.
- *   4. Prints one line: the commit, the branch, and "open the draft PR" (GitHub's tools open it; this script cannot).
+ *   4. Prints one line: the commit, the branch, "open the draft PR" (GitHub's tools open it; this script cannot), and
+ *      the checks it skipped, passed on these files.
  *   --self-test  its cases in a planted repo, run by `npm run verify`.
  */
 import { spawnSync } from 'node:child_process';
@@ -52,8 +55,11 @@ export function pushWithRetries(cwd, branch, { push = (b) => gitIn(cwd)('push', 
   }
 }
 
+/** The flags and the message: `--failed` anywhere, the rest taken whole as the message. */
+export const parseArgs = (args) => ({ failed: args.includes('--failed'), message: args.filter((a) => a !== '--failed').join(' ') });
+
 /** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
-export function ship({ cwd = ROOT, message, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick'], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+export function ship({ cwd = ROOT, message, failed = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : [])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
@@ -61,13 +67,15 @@ export function ship({ cwd = ROOT, message, verify = () => spawnSync('npm', ['ru
   if (/^(main|master)$/.test(branch)) return { code: 1, out: `ship: never from ${branch}; make the row's branch first (Rahul says "merge")` };
 
   const v = verify();
+  const said = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, ''));
   if (v.status !== 0) {
-    const failing = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, '')).filter((l) => !/^ok  /.test(l) && !/^> /.test(l));
+    const failing = said.filter((l) => !/^(ok  |skip |> )/.test(l));
     return { code: 1, out: [...failing, 'ship: stopped on the checks above; nothing committed'].join('\n') };
   }
 
   const { files, left } = touchedFiles(cwd);
-  const note = left.length ? ` (left out: ${left.join(', ')})` : '';
+  const kept = said.filter((l) => l.startsWith('skip ')).map((l) => l.slice(5).split(':')[0]);
+  const note = `${kept.length ? `; skipped, passed on these files: ${kept.join(', ')}` : ''}${left.length ? ` (left out: ${left.join(', ')})` : ''}`;
   let made = '';
   if (files.length) {
     const add = git('add', '--', ...files);
@@ -78,7 +86,7 @@ export function ship({ cwd = ROOT, message, verify = () => spawnSync('npm', ['ru
   }
   const upstream = git('rev-parse', '--verify', '-q', `origin/${branch}`).status === 0;
   const ahead = upstream ? Number(git('rev-list', '--count', `origin/${branch}..HEAD`).stdout.trim()) : 1;
-  if (!made && !ahead) return { code: 0, out: `ship: nothing to commit or push on ${branch}${note}` };
+  if (!made && !ahead) return { code: 0, out: `ship: nothing to commit or push on ${branch}${left.length ? ` (left out: ${left.join(', ')})` : ''}` };
 
   const p = pushWithRetries(cwd, branch, { push, wait });
   const head = made || git('rev-parse', '--short', 'HEAD').stdout.trim();
@@ -127,6 +135,11 @@ function selfTest() {
   waits.length = 0;
   const down = ship({ cwd: work, message: 'R1: more', verify: pass, push: () => ({ status: 128, stdout: '', stderr: 'error: RPC failed; curl 56 Recv failure: Connection reset by peer\n' }), wait });
   check('the network down: nothing to push stops at once', [down.code, down.out.startsWith('ship: nothing to commit or push')], [0, true]);
+  put(work, 'docs/a.md', 'a doc fixed\n');
+  const remembered = () => ({ status: 0, stdout: 'ok   doc sizes (exit 0, 0 s)\nskip build: passed on these files; changed since, none it reads: docs/a.md\nskip site check --quick: passed on these files; changed since, none it reads: docs/a.md\n', stderr: '' });
+  const again = ship({ cwd: work, message: 'R1: a doc fixed', verify: remembered, push: (b) => run(work, 'push', '-q', '-u', 'origin', b), wait });
+  check('it names the checks it skipped, passed on these files', [again.code, again.out.split(': open the draft PR')[1].split(' (left out')[0]], [0, '; skipped, passed on these files: build, site check --quick']);
+  check('--failed anywhere is a flag, the rest the message', [parseArgs(['--failed', 'R1: x', 'y']), parseArgs(['R1: --failed-ish'])], [{ failed: true, message: 'R1: x y' }, { failed: false, message: 'R1: --failed-ish' }]);
   put(work, 'site/b.ts', 'again\n');
   const gaveUp = ship({ cwd: work, message: 'R1: more', verify: pass, push: () => ({ status: 128, stdout: '', stderr: 'error: RPC failed; curl 56 Recv failure: Connection reset by peer\n' }), wait });
   check('the network down: 5 tries over 2, 4, 8, 16 s, then one line', [gaveUp.code, waits, /^committed \w+ on row1-thing; push failed on the network 5 times/.test(gaveUp.out)], [1, [2, 4, 8, 16], true]);
@@ -154,7 +167,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const args = process.argv.slice(2);
   if (args.includes('--self-test')) process.exitCode = selfTest() ? 1 : 0;
   else {
-    const { code, out } = ship({ message: args.join(' ') });
+    const { code, out } = ship(parseArgs(args));
     console.log(out);
     process.exitCode = code;
   }
