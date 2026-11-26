@@ -35,9 +35,9 @@ Each section of their home (`docs/design-reference/antigravity.md`, AG1) scored 
 | Their section | Ours now | 390 px | 1440 px | What is left |
 |---|---|---|---|---|
 | Top bar | Name, the tools, theme; no pill to one tool, no stale notice | 4 | 4 | |
-| Hero | "Know your loan before the bank does", free said plainly, a privacy line that is true, a quick row of the six (two "soon") | 4 | 4 | |
+| Hero | "Know your loan before the bank does", then the vision's three verbs, "Understand your business. Plan your finances. Prepare for funding.", free said plainly and for whom, a privacy line that is true, a quick row of the six (two "soon") | 4 | 4 | |
 | Film | The stage held for HERO1: the four sample papers' first pages on the ink desk, fanned on a desktop, two by two on a phone, each opening its PDF | 3 | 3 | The film itself (HERO1); the papers leave when it comes |
-| Statement | "Free tools for borrowers and their accountants" in the hero | 3 | 3 | |
+| Statement | "Free tools for entrepreneurs, accountants and families building a home" in the hero | 3 | 3 | |
 | Features | A row per tool: what it gives, for whom, "Open", the sample PDF, and its picture: the DSCR's film on a tinted stage (4:5, loads on tap, its tool named above it), the others a page from inside their sample | 4 | 4 | FILM2 to FILM4 replace the pages |
 | Uses | The sample papers, real PDFs | 4 | 4 | |
 | Two ways in | For your business, For your home, For any loan (the two coming) | 4 | 4 | |
@@ -46,3 +46,5 @@ Each section of their home (`docs/design-reference/antigravity.md`, AG1) scored 
 | Foot | Products (the six), Privacy, Terms, Not advice, Contact; Refunds out until PAY1; no social links (none exist, D-BIZ-33); the tagline "Loan papers, ready for the lender." | 4 | 4 | About when the page exists |
 
 Set aside, said once: H-1 point 14 named two groups; the two coming tools fit neither, so a third, For any loan, holds them. The film's closing card still reads "Loan papers, worked out." (`site/src/home/film.json`, the film's own words); FILM1b retakes the end (F-1 point 2).
+
+The hero's words against the vision's (Rahul, 26-11-2026: "compare both hero wordings and keep whichever is better suited"): the headline stays, as it says what the site does in five words, where "Make better financial decisions" fits any money site and leans towards advice (the site says it is not advice). The vision's three verbs take the line under it; they name the three groups of tools. "Intelligence" stays out: no AI works out a figure here (CLAUDE.md 12). "Financial professionals" becomes accountants, since bank staff are not customers (PROJECT.md). And families building a home are named, for the estimate.

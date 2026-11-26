@@ -2,7 +2,8 @@
 /**
  * The home (HOME2, docs/rows/HOME2.md; H-1 in docs/REVIEW-LEDGER.md), rebuilt from the reference result
  * (docs/design-reference/antigravity.md) in FinSight's look, each section saying what no other does (D-UX-114):
- * - The hero: a still headline (no typing, H-1 16), that the tools are free and what stays on the device, said truly
+ * - The hero: a still headline (no typing, H-1 16), the three things the tools help with (from the vision), that they are
+ *   free and for whom, and what stays on the device, said truly
  *   (the step counts are named when they are on, H-1 7), and a quick row of all six tools (D-BIZ-32), the two still to be
  *   built named as coming.
  * - The stage, held for the 30-second hero film (HERO1, D-UX-390): until it is made, the four sample papers lie on the
@@ -36,11 +37,12 @@ const isSample = (id: string): id is SampleId => id in S;
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: DSCR statements, project reports, CMA data and construction estimates, in the format lenders expect.">
   <section data-ag="hero">
-    <div class={`${WRAP} flex flex-col items-center pt-14 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28`}>
+    {/* Still: the shared layer's typing (write.ts) skips the hero, so the headline and its line stand at once (H-1 16). */}
+    <div data-nowrite class={`${WRAP} flex flex-col items-center pt-14 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28`}>
       <h1 class="max-w-4xl text-balance text-hero text-ink">Know your loan before the bank does</h1>
-      <p data-answer class="mt-6 max-w-2xl text-pretty text-lead text-ink">Free tools for borrowers and their accountants: the figures a lender checks, and the papers to hand over.</p>
+      <p data-answer class="mt-6 max-w-2xl text-pretty text-lead text-ink">Understand your business. Plan your finances. Prepare for funding.</p>
       <p data-privacy-line class="mt-3 max-w-2xl text-pretty text-ink-muted">
-        No sign-up. The figures you type stay in your browser{COUNTING ? '; we count only which steps are used, never what you type' : ''}.{' '}
+        Free tools for entrepreneurs, accountants and families building a home. No sign-up: the figures you type stay in your browser{COUNTING ? '; we count only which steps are used, never what you type' : ''}.{' '}
         <a href="/privacy/" class="inline-flex min-h-6 items-center font-medium whitespace-nowrap text-ink underline underline-offset-4">How we handle them</a>
       </p>
       <nav aria-label="The six tools" data-quick class="mt-10 w-full">
@@ -55,7 +57,7 @@ const isSample = (id: string): id is SampleId => id in S;
 
   {/* HERO1's place (D-UX-390). */}
   <section data-ag="stage" data-hero-stage aria-labelledby="stage-title" class={`${WRAP} pb-16 sm:pb-24`}>
-    <div class="stage relative isolate overflow-hidden rounded-panel bg-desk px-4 pt-8 pb-6 sm:px-10 sm:pt-12 lg:flex lg:aspect-[16/9] lg:flex-col lg:justify-center lg:px-14 lg:py-10">
+    <div class="stage relative isolate overflow-hidden rounded-panel bg-desk [--focus:var(--marigold)] px-4 pt-8 pb-6 sm:px-10 sm:pt-12 lg:flex lg:aspect-[16/9] lg:flex-col lg:justify-center lg:px-14 lg:py-10">
       <h2 id="stage-title" class="text-center text-title text-on-desk">What you hand the lender</h2>
       <ul class="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:mt-10 lg:flex lg:items-start lg:justify-center lg:gap-0">
         {STAGE.map((id, k) => (
