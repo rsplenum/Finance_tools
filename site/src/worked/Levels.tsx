@@ -27,7 +27,7 @@ export function Levels(p: { title: string; level: number; lineName: string; belo
     </figcaption>
     <ul class="mt-2 space-y-1.5">
       {p.rows.map((r) => <li key={r.key} data-testid={`level-${r.key}`} aria-label={r.spoken} title={r.spoken}
-        class="grid grid-cols-[4.75rem_minmax(0,1fr)_3.5rem] items-center gap-x-2 rounded-control hover:bg-ink/4">
+        class="grid grid-cols-[calc(var(--spacing)*19)_minmax(0,1fr)_calc(var(--spacing)*14)] items-center gap-x-2 rounded-control hover:bg-ink/4">
         <span aria-hidden="true" class="text-sm leading-tight text-ink tabular-nums">{r.label}{r.note && <span class="block text-ink-muted">{r.note}</span>}</span>
         <span aria-hidden="true" class="relative h-6">
           <span class={`absolute inset-y-1 left-0 overflow-hidden rounded-r-[4px] motion-safe:transition-[width] motion-safe:duration-300 ${r.below ? 'bg-bad' : 'bg-accent'}`} style={{ width: at(r.n) }}>{broken(r.n) && <Break />}</span>
@@ -55,7 +55,7 @@ export function LevelBand(p: { level: number; lineName: string; belowLine?: stri
     </figcaption>
     <ul class="mt-4">
       {p.rows.map((r, i) => <li key={r.key} data-testid={`level-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
-        class="grid grid-cols-[5rem_minmax(0,1fr)_4.5rem] items-stretch gap-x-3">
+        class="grid grid-cols-[calc(var(--spacing)*20)_minmax(0,1fr)_calc(var(--spacing)*18)] items-stretch gap-x-3">
         <span aria-hidden="true" class="self-center py-1.5 text-base leading-tight text-ink tabular-nums">{r.label}{r.note && <span class="block text-sm text-ink-muted">{r.note}</span>}</span>
         <span aria-hidden="true" class="relative min-h-11">
           <span data-bar class={`absolute inset-y-2.5 left-0 overflow-hidden rounded-r-md ${r.below ? 'bg-bad' : 'bg-ink'}`} style={{ width: at(r.n) }}>{broken(r.n) && <Break />}</span>

@@ -1,5 +1,5 @@
 {
-  "seconds": 52.4,
+  "seconds": 81.1,
   "width": 1080,
   "height": 1350,
   "lines": [
@@ -9,48 +9,68 @@
     },
     {
       "at": 3.7,
-      "text": "It answers a few plain questions."
+      "text": "It answers eleven plain questions."
     },
     {
       "at": 7.6,
       "text": "First, its profit in a year: ₹4.5 lakh."
     },
     {
-      "at": 12.1,
-      "text": "No other loans. It asks for ₹12 lakh."
+      "at": 12.4,
+      "text": "Sales stay flat. No other interest, no depreciation, no running loans."
     },
     {
-      "at": 16.4,
-      "text": "At 12% a year, repaid over 5 years."
+      "at": 18.3,
+      "text": "It asks for ₹12 lakh."
     },
     {
-      "at": 20.5,
+      "at": 22.5,
+      "text": "At 12% a year, over 5 years."
+    },
+    {
+      "at": 28.8,
+      "text": "Drawn in October 2026, repaid in monthly EMIs."
+    },
+    {
+      "at": 33.1,
       "text": "Then it does the sums a bank does."
     },
     {
-      "at": 24,
-      "text": "It can carry ₹9.56 lakh. Not enough."
+      "at": 36.6,
+      "text": "It can carry ₹9.11 lakh. Not enough."
     },
     {
-      "at": 27.7,
+      "at": 40.2,
       "text": "In its weakest year, cash only just covers what is due."
     },
     {
-      "at": 32.6,
-      "text": "A way that works: repay over 7 years 7 months."
+      "at": 45.1,
+      "text": "A way that works: repay over 8 years."
     },
     {
-      "at": 39.1,
-      "text": "Now it can carry ₹12.52 lakh. Enough."
+      "at": 51.8,
+      "text": "Now it can carry ₹12.26 lakh. Enough."
     },
     {
-      "at": 44,
+      "at": 56.7,
       "text": "Every year now has the cushion a bank looks for."
     },
     {
-      "at": 49,
-      "text": "Loan papers, worked out.",
-      "sub": "DSCR · Estimate · Project report · CMA data"
+      "at": 61.7,
+      "text": "Then the paper to hand the bank."
+    },
+    {
+      "at": 67.7,
+      "text": "The statement as a PDF, for Asha Traders."
+    },
+    {
+      "at": 71.7,
+      "text": "Lowest year 1.36, average 1.60: both pass."
+    },
+    {
+      "at": 75.9,
+      "text": "Arthaganit. Loan papers, worked out.",
+      "sub": "DSCR · Estimate · Project report · CMA data; soon, Loan eligibility · Repayment schedule. arthaganit.com"
     }
   ]
 }

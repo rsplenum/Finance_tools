@@ -7,7 +7,8 @@
  * (`expectFigures`). The three files are downloaded and read back (scripts/read-doc.mjs); the notices, the privacy
  * lines, Undo and reload hold; and no default path asks more fields than Rahul listed (`asked`, and every page's count
  * as it loads in scripts/load-baseline.json: CLAUDE.md rule 17).
- * Then the design checks (scripts/design-checks.mjs: axe, contrast, focus, target sizes, Tab reach, 320 px, reduced
+ * Then the design checks (scripts/design-checks.mjs: axe, contrast, focus, target sizes, Tab reach, 320 px, every tool
+ * state with no word cut from 360 to 1440 px (F-1 point 1), reduced
  * motion) and what a page must never do (scripts/forbidden-checks.mjs). The look is no part of this check: `npm run look`
  * (scripts/look-report.mjs) prints it and never fails.
  * Run after `npm run build`. The browser comes from scripts/browser.mjs (no variable needed). `--quick` (D-TECH-63) opens only
@@ -20,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { launch } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
-import { designChecks, FIXED_AT, openAt } from './design-checks.mjs';
+import { clipSweep, CLIP_WIDTHS, designChecks, FIXED_AT, openAt } from './design-checks.mjs';
 import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
@@ -2634,6 +2635,8 @@ for (const [path, pre] of ACTS.filter(([p]) => touched(p))) {
 
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.
 const design = await designChecks({ browser, BASE, pages, violations });
+// F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
+const clips = await clipSweep({ browser, BASE, pages, violations });
 const asks = await questionsCheck({ browser, BASE, pages, violations });
 const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: touched('/'), violations });
 await browser.close();
@@ -2641,7 +2644,7 @@ server.close();
 const left = endRun({ before: lastRun, checked: pages, all: built, violations });
 console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${violations.length} violations${quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
 if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);
-console.log(`design checks: ${design.lines} findings; questions as each page loads: ${asks.pages} pages within scripts/load-baseline.json; ${forbidden.weight ? `home weighs ${forbidden.weight} KB as it loads` : 'no motion check (home not touched)'}`);
+console.log(`design checks: ${design.lines} findings; words whole in ${clips.looks} looks at ${CLIP_WIDTHS.join(', ')} px; questions as each page loads: ${asks.pages} pages within scripts/load-baseline.json; ${forbidden.weight ? `home weighs ${forbidden.weight} KB as it loads` : 'no motion check (home not touched)'}`);
 console.log(`downloads on a slow phone (CPU ×4): ${timings.length} timed, slowest ${Math.max(0, ...timings.map((t) => t[1]))} ms (cap ${SLOW_MS} ms)`);
 for (const x of violations) console.log(`  - ${x}`);
 // In CI each violation is also an annotation, readable where the job's log is not (UX4).

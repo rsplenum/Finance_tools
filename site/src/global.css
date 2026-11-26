@@ -396,6 +396,9 @@ html:has([data-header][data-away]:not(:focus-within)) [data-years-strip] { top: 
 .sheet-run strong { color: var(--ink); }
 .sheet-foot { margin: 2.4em 0 0; border-top: 1px solid var(--line); border-bottom: 0; padding: 0.6em 0 0; }
 .sheet-fresh { border-radius: 0.2em; }
+/* The page's charts on a sheet (Bars, Levels: Paper.tsx) take the sheet's type, in the PDF's shares (doc/layout.ts:
+   figures 7.5 to 8.5 pt on a 9.5 pt page), never the page's own size: a thumbnail spilled them (F-1 point 1). */
+.sheet figure { --spacing: 0.25em; --text-xs: 0.75em; --text-sm: 0.875em; --text-base: 1em; --text-lg: 1.125em; --text-xl: 1.25em; }
 /* On dark paper the highlighter is thinner, so the muted words on it keep their contrast while it fades. */
 .dark .sheet { --fresh: color-mix(in oklab, var(--marigold) 20%, transparent); }
 .sheet-muted { font-size: 0.9em; color: var(--ink-muted); }
@@ -557,7 +560,8 @@ html:has([data-header][data-away]:not(:focus-within)) [data-years-strip] { top: 
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
 .thumbs .sheets { display: contents; }
 .thumbs .sheet { overflow: hidden; }
-.thumbs .sheet-in { max-height: 141.4cqw; overflow: hidden; }
+/* A thumbnail is a page's top: its foot fades, so a page that runs on never shows a line sliced in half (F-1 point 1). */
+.thumbs .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
 .thumbs .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
 .thumbs .sheet-locked .sheet-ghost span { height: 2.6cqw; }
 .thumbs .sheet-lock { display: none; }
