@@ -78,6 +78,7 @@
       "places": [
         { "file": "site/src/Downloads.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/download.ts", "kind": "part", "where": "the part: the files made in the tap" },
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility, under the answer; shown once an income is given, provisional marked on the paper" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, both modes", "at": "DownloadSection" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the gate" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
@@ -170,6 +171,7 @@
       "places": [
         { "file": "site/src/write.ts", "kind": "part", "where": "every page: headings and their lines write themselves" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "copy", "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads" },
         { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
         { "file": "site/src/pages/cma.astro", "kind": "shared", "where": "CMA: the page head" },
         { "file": "site/src/pages/estimate.astro", "kind": "shared", "where": "estimate: the page head" },

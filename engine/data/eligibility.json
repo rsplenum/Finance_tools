@@ -1,0 +1,43 @@
+{
+  "title": "Loan eligibility from income: the levels a lender reads",
+  "date": "2026-11-26",
+  "sure": "illustrative",
+  "reviewBy": "2027-05-26",
+  "status": "ELIG1 (D-BIZ-32). Planning levels set by Claude for Rahul's review, on the careful side of what Indian lenders commonly publish for retail loans; no value is a lender's policy and none is from Rahul's employer bank (rules 19, 20; D-BIZ-02). Every value is unverified until Rahul or a published lender policy confirms it. Each lender sets its own.",
+  "source": "Market practice as Indian banks and housing finance companies describe it in their public eligibility pages and calculators (fixed obligations to income ratio, income counted by kind, age at the loan's end); not yet checked page by page",
+  "unverified": true,
+  "foir": {
+    "what": "The share of the income a lender counts that may go to all EMIs together (FOIR), by that income a month",
+    "why": "Lenders allow a larger share as income rises, since more is left to live on",
+    "bands": [
+      { "upTo": 30000, "pct": 40 },
+      { "upTo": 75000, "pct": 50 },
+      { "upTo": 150000, "pct": 55 },
+      { "pct": 60 }
+    ]
+  },
+  "incomes": [
+    { "id": "salary", "label": "Salary", "period": "month", "share": 100, "hint": "Take-home a month, after tax and PF, with fixed allowances", "why": "Fixed salary on the salary slip is counted in full", "age": "salaried" },
+    { "id": "variable", "label": "Bonus, incentives, variable pay", "period": "year", "share": 50, "hint": "What the last year paid, from Form 16", "why": "It may not come again, so lenders count about half", "age": "salaried" },
+    { "id": "business", "label": "Business or profession", "period": "year", "share": 100, "hint": "Profit after tax from the last return, with depreciation added back", "why": "The return is the proof; depreciation is not cash spent", "age": "self" },
+    { "id": "rent", "label": "Rent", "period": "month", "share": 60, "hint": "Rent received a month, on a registered agreement", "why": "A house can stand empty and needs upkeep, so lenders count part", "age": "self" },
+    { "id": "pension", "label": "Pension", "period": "month", "share": 100, "hint": "Pension credited a month", "why": "A pension is paid for life, so it is counted in full", "age": "pension" },
+    { "id": "farm", "label": "Farm income", "period": "year", "share": 50, "hint": "A year's farm income, as the return or land records show it", "why": "Crops and prices vary year to year, so lenders count about half", "age": "self" },
+    { "id": "interest", "label": "Interest and dividends", "period": "year", "share": 50, "hint": "A year's interest and dividends, from the return", "why": "It moves with rates and markets, and the savings behind it can be spent", "age": "self" },
+    { "id": "coborrower", "label": "A co-borrower's income", "period": "month", "share": 100, "hint": "The co-borrower's take-home a month (spouse, parent, child)", "why": "A co-borrower repays with you, so lenders add their income", "age": "salaried" },
+    { "id": "other", "label": "Other income", "period": "month", "share": 50, "hint": "Overtime, income from abroad and the like, a month", "why": "Lenders count about half of income that is not fixed or not proven by a return", "age": "self" }
+  ],
+  "loans": [
+    { "id": "home", "label": "Home loan", "maxYears": 30, "why": "Home loans run up to 30 years" },
+    { "id": "property", "label": "Loan against property", "maxYears": 15, "why": "Loans against property run up to 15 years" },
+    { "id": "vehicle", "label": "Car or vehicle loan", "maxYears": 7, "why": "Vehicle loans run up to 7 years" },
+    { "id": "personal", "label": "Personal loan", "maxYears": 5, "why": "Personal loans run up to 5 years" }
+  ],
+  "ageAtEnd": {
+    "what": "The oldest a borrower may be when the loan ends, by where most of the income counted comes from",
+    "salaried": { "age": 60, "why": "Salary stops at retirement, usually at 60" },
+    "self": { "age": 65, "why": "Income from a business, rent or savings is taken to 65" },
+    "pension": { "age": 70, "why": "A pension runs for life; lenders take it to 70" }
+  },
+  "round": { "to": 1000, "why": "The largest loan is rounded down to the thousand, so its EMI stays inside the room" }
+}

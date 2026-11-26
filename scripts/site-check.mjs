@@ -2633,6 +2633,25 @@ for (const [path, pre] of ACTS.filter(([p]) => touched(p))) {
   await pr.ctx.close();
 }
 
+// Loan eligibility (ELIG1, D-BIZ-32), fictional case E1 worked outside the engine in tests/eligibility.test.ts: take-home
+// 80,000 and rent 20,000 a month, running EMIs 8,000, age 35, a home loan at 8.5%: 92,000 counted, 55% FOIR, 25 years to
+// age 60, the largest loan 52,90,000 at an EMI of 42,597. The default path with one income line asks eight fields: the
+// loan, the income's kind and amount, running EMIs, age, rate, tenure and the loan wanted (rule 17).
+if (touched('/eligibility/')) {
+  const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
+  await ceiling(page, v, 8, 'the eligibility with one income line', '#elig-questions');
+  if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
+  await page.locator('label[for="fld-loan-home"]').click();
+  await page.selectOption('#fld-kind-0', 'salary');
+  await page.fill('#fld-amount-0', '80000'); await page.press('#fld-amount-0', 'Tab');
+  await page.getByTestId('elig-add').click();
+  await page.selectOption('#fld-kind-1', 'rent');
+  await page.fill('#fld-amount-1', '20000'); await page.press('#fld-amount-1', 'Tab');
+  for (const [id, t] of [['fld-running', '8000'], ['fld-age', '35'], ['fld-rate', '8.5']]) { await page.fill(`#${id}`, t); await page.press(`#${id}`, 'Tab'); }
+  await expectFigures(page, v, 'elig-largest-line', '52,90,000 42,597 25 8.5%', 'case E1');
+  await ctx.close();
+}
+
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.
 const design = await designChecks({ browser, BASE, pages, violations });
 // F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
