@@ -9,7 +9,7 @@ Rahul's most repeated ask, across eleven reviews of both tools: *"use simple but
 
 ## 1. Find what needs it (do this sweep, not a spot fix)
 
-Walk every page, both modes, every step and state, and the papers. Mark any block that is:
+Start from the map, `docs/TWINS.md`: each repeated part's row names every place it shows, screen, mode and paper, shared or a copy. Then walk every page, both modes, every step and state, and the papers. Mark any block that is:
 
 - a sentence holding **two or more figures or years** ("A company making 9.73 Cr … growing 5% … 2 loans running")
 - a **list of missing things** as prose ("still needed from the books …")

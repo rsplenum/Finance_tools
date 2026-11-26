@@ -14,6 +14,7 @@
     "check:site": "node scripts/site-check.mjs",
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "rules-doc": "node scripts/rules-doc.mjs",
+    "twins": "node scripts/twins.mjs",
     "pack-skills": "node portable/pack.mjs",
     "cost": "node .claude/skills/lessons/scripts/session-cost.mjs",
     "verify": "node scripts/verify.mjs",
