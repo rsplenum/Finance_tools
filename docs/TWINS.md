@@ -20,13 +20,13 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
 | 7 | [Motion](#motion) | 5 | 8 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
 | 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
-| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 22 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
+| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 21 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
 | 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
 | 11 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
 | 12 | [What is still needed](#what-is-still-needed) | 3 | 9 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
 | 13 | [The running summary](#the-running-summary) | 3 | 4 | The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use. |
 | 14 | [Carry on or start fresh](#carry-on-or-start-fresh) | 2 | 3 | The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`. |
-| 15 | [Reads as ₹12 lakh](#reads-as-12-lakh) | 1 | 3 | The project report writes its own "Reads as": use AmountField. |
+| 15 | [Reads as ₹12 lakh](#reads-as-12-lakh) | 1 | 2 | The project report writes its own "Reads as": use AmountField. |
 
 ## The parts
 
@@ -34,7 +34,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 |---|---|---|---|
 | [The verdict](#the-verdict) | 11 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 14 | 9 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
-| [The year by year](#the-year-by-year) | 12 | 9 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
+| [The year by year](#the-year-by-year) | 11 | 9 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
 | [The repayment schedule](#the-repayment-schedule) | 17 | 6 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
 | [The download and its gate](#the-download-and-its-gate) | 10 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 5 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
@@ -42,18 +42,18 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [More options](#more-options) | 9 | 3 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 34 | 22 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
-| [Motion](#motion) | 19 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 33 | 21 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 20 | 9 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
 | [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
 | [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
-| [Steps and the step bar](#steps-and-the-step-bar) | 6 | 0 | D-9 7, PR-5 2 |
+| [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
 | [Check and confirm](#check-and-confirm) | 3 | 0 | PR-2 9, PR-5 3, PR-5 4, PR-5 10 |
-| [Reads as ₹12 lakh](#reads-as-12-lakh) | 5 | 3 | F-1 9 |
+| [Reads as ₹12 lakh](#reads-as-12-lakh) | 4 | 2 | F-1 9 |
 
 ## The verdict
 
@@ -113,7 +113,6 @@ Raised in: D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7.
 | repayment schedule paper: a row a year | `site/src/schedule/document.ts` | copy |
 | the part: the chart | `site/src/worked/YearChart.tsx` | the part |
 | DSCR, both modes: the chart | `site/src/dscr/Worked.tsx` | shared |
-| project report, both modes: the chart | `site/src/report/Report.tsx` | shared |
 | DSCR, both modes: the statement table's year cards | `site/src/dscr/Calculator.tsx` (StatementTable, YearCard, YearWheel) | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
 | project report: the words | `site/src/report/words.ts` | copy |
@@ -320,7 +319,6 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 | Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | the sheet: DSCR | `site/src/worked/Sheet.tsx` | copy |
-| the example beside each tool | `site/src/worked/Example.tsx` | copy |
 | the worked pages' parts: DSCR, project report | `site/src/worked/parts.tsx` | copy |
 | home | `site/src/pages/index.astro` | copy |
 | home: the sample papers | `site/src/home/Papers.astro` | copy |
@@ -344,7 +342,6 @@ Raised in: D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15.
 | every page | `site/src/Base.astro` | shared |
 | DSCR: the case card | `site/src/dscr/Case.tsx` | shared |
 | the schedule, DSCR and project report | `site/src/dscr/Schedule.tsx` | shared |
-| estimate: the plan | `site/src/estimate/PlanEstimate.tsx` | shared |
 | project report: the result | `site/src/report/CheckPage.tsx` | shared |
 | the example beside each tool | `site/src/worked/Example.tsx` | shared |
 | the benchmark bars on paper | `site/src/worked/Levels.tsx` | shared |
@@ -510,7 +507,6 @@ Raised in: D-9 7, PR-5 2.
 | the part: one question a screen | `site/src/worked/Ask.tsx` | the part |
 | DSCR Expert | `site/src/dscr/Calculator.tsx` (Professionals) | shared |
 | DSCR Simple | `site/src/dscr/Worked.tsx` | shared |
-| project report | `site/src/report/Report.tsx` | shared |
 
 Signatures: `<Steps\b`, `function Steps\b`, `<Ask\b`, `function Ask\b`.
 
@@ -558,6 +554,5 @@ Raised in: F-1 9.
 | the part | `site/src/AmountField.tsx` | the part |
 | DSCR Expert: the loan step | `site/src/dscr/Calculator.tsx` (Loan) | shared |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
-| project report: its own line | `site/src/report/Report.tsx` | copy |
 
 Signatures: `\bAmountField\b`, `Reads as`, `\bamountWords\b`.

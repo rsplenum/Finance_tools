@@ -128,9 +128,16 @@ for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsW
   }
 }
 const browser = await launch();
+/** The worked cases as saved drafts (EMPTY1), held to the cases by tests/drafts.test.ts: [key, on the device, draft]. */
+const SEEDS = JSON.parse(await readFile(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8'));
+const DRAFTS = Object.fromEntries(Object.entries(SEEDS).map(([name, d]) => {
+  const [tool, device] = name.startsWith('report') ? ['report', true] : name.startsWith('estimate') ? ['plan', false] : name.startsWith('schedule') ? ['schedule', false] : ['cma', false];
+  return [name, [`draft:${tool}:v1`, device, JSON.stringify(d)]];
+}));
 
-/** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files. */
-async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent } = {}) {
+/** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files;
+ * `draft` names a worked case in tests/fixtures/drafts.json, put back as the user's saved draft (every tool opens empty, EMPTY1). */
+async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent, draft } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, userAgent });
   // Interaction data (UD1): `events` collects each batch the page sends, as the live Worker would get it.
   if (events) {
@@ -139,6 +146,7 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   }
   if (stored) await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('app-theme', v); sessionStorage.setItem('seeded', '1'); } }, stored);
   if (blockScripts) await ctx.route('**/*.js', (r) => r.abort());
+  if (draft) await ctx.addInitScript(([key, device, d]) => { if (!sessionStorage.getItem('drafted')) { (device ? localStorage : sessionStorage).setItem(key, d); sessionStorage.setItem('drafted', '1'); } }, DRAFTS[draft]);
   const page = await ctx.newPage();
   // A fixed day, so the front door's "this month" (October 2026) and the documents' dates never depend on when this runs.
   await page.clock.setFixedTime(new Date(at));
@@ -321,10 +329,10 @@ const openFold = async (page, id) => {
   const d = page.locator(`#${id}`);
   if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
 };
-/** The DSCR (NEW1b) opens on what DSCR is and Start; See an example opens the report on a marked example. */
+/** The DSCR (NEW1b) opens empty on what DSCR is and Start (EMPTY1); Professional opens the report on its empty form. */
 const toReport = async (page) => {
   await page.locator('[data-testid="intro"], [data-testid="report"]').first().waitFor();
-  if (await page.getByTestId('intro').count()) await page.getByTestId('see-example').click();
+  if (await page.getByTestId('intro').count()) await page.getByTestId('start-pro').click();
   await page.getByTestId('report').waitFor();
 };
 /** Its detailed checks start from Professional mode's form emptied (the stated assumptions kept, as the old page opened),
@@ -333,7 +341,7 @@ const fromBlank = async (page) => {
   await toReport(page);
   await page.getByTestId('mode-pro').click();
   for (const id of ['working', 'paper']) await openFold(page, id);
-  await page.getByTestId('dscr-clear').click();
+  if (await page.getByTestId('dscr-clear').count()) await page.getByTestId('dscr-clear').click();
 };
 /** The audited year's lines as the books card asks them (site/src/dscr/worked.ts SIZING_KEYS). */
 const BOOK_KEYS = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'];
@@ -862,8 +870,7 @@ if (touched('/dscr/')) {
 }
 
 // The DSCR (NEW1b, Rahul's review of 12-11-2026) on a 375 × 667 phone in November 2026, the month of
-// tests/dscr-worked.test.ts. It opens on what DSCR is and Start, with no field; See an example opens the report, marked,
-// every fold closed, the paper's files marked Example. Then the questions, one a screen with one field each (D-UX-10: at
+// tests/dscr-worked.test.ts. It opens on what DSCR is and Start, with no field and no example (EMPTY1). Then the questions, one a screen with one field each (D-UX-10: at
 // most 12 questions since Rahul raised it on 22-11-2026, and at most 12 facts in the report's sentence). A textbook EMI: ₹10,00,000 at 12% for one year is
 // ₹88,848.79 a month; 12 of them less the loan is ₹66,185 of interest. The loan drawn in November: 2026-27 holds
 // five of its twelve months.
@@ -881,30 +888,11 @@ if (touched('/dscr/')) {
   if (first.fields) v(`375 × 667: ${first.fields} fields show on opening`);
   await expectText(page, v, 'intro-lead', /^Banks check it with the DSCR: .* Most look for 1\.50 or more\.$/, 'what DSCR is, in a few words');
   await layout(page, v, 'the start, 375 px');
-  await page.getByTestId('see-example').click();
-  for (const id of ['working', 'paper']) if (await page.locator(`#${id}`).evaluate((d) => d.open)) v(`${id} is open on the example`);
-  // Two ways in (NEW1c, Rahul): the example opens in Simple mode, every field out of sight.
-  if (await page.locator('#more-options').count()) v('the example opens with every field shown, not in Simple mode');
-  const top = await page.evaluate(() => ({ reading: document.querySelector('[data-testid="reading"]')?.getBoundingClientRect().bottom ?? 9999, mains: document.querySelectorAll('[data-testid="next"]').length }));
-  if (top.reading > 667) v(`375 × 667: the example's reading is not on the first screen (its foot at ${Math.round(top.reading)} px)`);
-  if (top.mains !== 1) v(`${top.mains} main buttons on the report, not one`);
-  await expectText(page, v, 'mark', /^Example /, 'the example marked');
-  // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts; the map's example.carries is
-  // worked for November 2026 (tests/map.test.ts), the month NOV opens it at: move the two together.
-  await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, 'the example');
-  if (await page.getByTestId('next').getAttribute('data-next') !== 'ask') v('the example: the next step is not "Answer the 8 questions"');
-  if (!(await page.getByTestId('years-chart').isVisible())) v('the example: no DSCR by year');
-  await openFold(page, 'paper');
-  for (const id of ['download-pdf', 'download-xlsx', 'download-docx', 'print']) if (await page.getByTestId(id).count() !== 1) v(`the paper: no ${id}`);
-  const save = saver(page, v);
-  const pdf = await save('download-pdf');
-  if (pdf.name !== 'DSCR statement (example).pdf') v(`the example's PDF is named "${pdf.name}"`);
-  const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
-  if (!pages.every((t) => t.startsWith('DSCR statement Example\n'))) v(`the example's PDF is not marked Example on every page: ${JSON.stringify(pages[0].slice(0, 60))}`);
-  const xlsx = await save('download-xlsx');
-  if (xlsx.name !== 'DSCR statement (example).xlsx') v(`the example's Excel copy is named "${xlsx.name}"`);
-  // The questions, from the report's next step: one field a screen, the box and Next in view above a phone's keyboard.
-  await page.getByTestId('next').click();
+  // Empty on opening (EMPTY1, Rahul, 26-11-2026): no example to see, no figure, nothing kept.
+  if (await page.locator('[data-testid="see-example"], [data-testid="dscr-intro-example"]').count()) v('the DSCR opens with an example');
+  if (await page.getByTestId('reading').count()) v('the DSCR shows a figure before anything is answered');
+  // The questions, from Start: one field a screen, the box and Next in view above a phone's keyboard.
+  await page.getByTestId('start').click();
   await page.getByTestId('ask').waitFor();
   if (!(await page.evaluate(() => document.activeElement?.getAttribute('data-testid')?.startsWith('ask-choice-')))) v('the first question does not take the focus');
   await answer(page, 'borrower', 'firm');
@@ -937,7 +925,7 @@ if (touched('/dscr/')) {
   const facts = await page.locator('#front-door [data-fact]').count();
   if (facts > 12) v(`the report's sentence has ${facts} facts, over Rahul's 12 (CLAUDE.md rule 17)`);
   await ceiling(page, v, 0, 'the report', '[data-testid="report"]');
-  if (await page.getByTestId('mark').count()) v('every question answered: the example mark still shows');
+  if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('every question answered: the next step is not the paper');
   await expectFigures(page, v, 'dscr-instalment', '88,848.79', 'the textbook EMI');
   await expectFigures(page, v, 'dscr-total-interest', '66,185', 'the textbook EMI');
@@ -972,6 +960,22 @@ if (touched('/dscr/')) {
   if (!(await page.getByTestId('clear').isVisible())) v('no Start over on top of the report');
   await page.setViewportSize({ width: 1280, height: 900 });
   await layout(page, v, 'the questions answered, 1280 px');
+  await ctx.close();
+}
+// The case the DSCR once opened with, now typed in (EMPTY1): a firm, ₹6 lakh a year growing 5%, ₹12 lakh at 12% over 5
+// years. The largest loan it carries is solved directly in tests/dscr-worked.test.ts; the map's example.carries is worked
+// for November 2026, the month NOV opens it at: move the two together. Its files say Provisional, never Example.
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
+  await answerAll(page, { borrower: 'firm', fy: 'new', profit: '6 L', growth: '5', amount: '12 L', rate: '12', years: '5' });
+  await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, 'the old example, typed');
+  if (!(await page.getByTestId('years-chart').isVisible())) v('the old example, typed: no DSCR by year');
+  await openFold(page, 'paper');
+  const save = saver(page, v);
+  const pdf = await save('download-pdf');
+  if (!/^DSCR statement( \(provisional\))?\.pdf$/.test(pdf.name)) v(`the typed case's PDF is named "${pdf.name}"`);
+  const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
+  if (pages.some((x) => /^DSCR statement Example\n/.test(x))) v('the typed case\'s PDF is marked Example');
   await ctx.close();
 }
 
@@ -1141,7 +1145,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
 }
 const CASE_S = { borrower: 'firm', fy: 'new', profit: '4.5 L', growth: '0', amount: '12 L', rate: '12', years: '5' };
 // The professional way in (Rahul, 21-11-2026: "the simple and professional mode has become same"): straight to every
-// field, the example's in them and marked, with the answer kept in sight on a phone; no question is put. Simple puts the
+// field, empty (EMPTY1), and once the quick path's figures are typed the answer is kept in sight on a phone; no question is put. Simple puts the
 // fields away again. The fields sit under #more-options, so the report still asks nothing (rule 17).
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
@@ -1150,7 +1154,16 @@ if (touched('/dscr/')) {
   await page.getByTestId('report').waitFor();
   if (await page.getByTestId('ask').count()) v('Professional: a question is put before the form');
   if (await page.getByTestId('report').getAttribute('data-mode') !== 'pro') v('Professional: it does not open on every field');
-  await expectValue(page, v, '#fld-loanAmount', '12,00,000', 'Professional: the loan answered, in its field');
+  await expectValue(page, v, '#fld-loanAmount', '', 'Professional: the loan field empty on opening (EMPTY1)');
+  // Case A′'s quick path (tests/dscr-page.test.ts), typed in: the figures the rest of this check reads.
+  await leave(page, '#fld-loanAmount', '12 L');
+  await leave(page, '#fld-ratePct', '12');
+  await leave(page, '#fld-disbursed', '2026-04');
+  await leave(page, '#fld-moratoriumMonths', '6');
+  await page.check('#fld-repayment-quarterly');
+  await leave(page, '#fld-tenure', '42');
+  await leave(page, '#fld-pbdit-2026-27', '5 L');
+  await leave(page, '#fld-pbdit-rate', '10');
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'Professional: the target filled in');
   await ceiling(page, v, 0, 'the report in Professional mode', '[data-testid="report"]');
   if (!(await page.getByTestId('pro-strip').isVisible())) v('Professional, 375 px: the DSCR is not kept in sight above the fields');
@@ -1159,6 +1172,7 @@ if (touched('/dscr/')) {
   // across): five named steps on a rail, one shown at a time; Next names the next step, moves the rail and takes the focus
   // to it; the bar at the foot keeps the DSCR in sight; a Change link to a box in another step opens that step at the box.
   const steps = page.getByTestId('steps'), now = () => steps.getAttribute('data-step-now');
+  await page.getByTestId('step-how').click(); // case A′ was typed across the steps; the walk starts at the first
   if (await page.locator('[data-step-panel]:not([hidden])').count() !== 1) v('Professional: not one step shown at a time');
   if (await page.locator('[data-steps] button').count() !== 5) v('Professional: not five steps for a projection');
   if ((await page.getByTestId('next-how').innerText()).replace(/\s*→\s*$/, '').trim() !== 'Next: Loan') v('Professional: Next does not name the next step');
@@ -1217,15 +1231,13 @@ if (touched('/dscr/')) {
 }
 
 // Kept on the device (docs/WORKED-PAGE.md §4): an answer is saved under one versioned key and nothing else; a reload
-// comes back to the next question, or to the report once the questions are answered, and a visit with home's case keeps
-// them; an old shape is brought forward or dropped, never half-read; Start over removes them, with an undo.
+// comes back to the next question, or to the report once the questions are answered, and a visit from home's link
+// (`?case=home`, now an empty page like any other, EMPTY1) keeps them; an old shape is brought forward or dropped, never half-read; Start over removes them, with an undo.
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
   if (await page.getByTestId('kept-line').count() !== 1) v('the line on what is kept shows not once');
   const keys = () => page.evaluate(() => ({ l: Object.keys(localStorage), s: Object.keys(sessionStorage).filter((k) => k !== 'seeded'), dscr: localStorage.getItem('worked:dscr') }));
-  await page.getByTestId('see-example').click();
-  if ((await keys()).dscr) v('the example is saved before anything is answered');
-  await page.getByTestId('back-start').click();
+  if ((await keys()).dscr) v('something is saved before anything is answered');
   await page.getByTestId('start').click();
   await answer(page, 'borrower', 'firm');
   await answer(page, 'fy', 'new');
@@ -1233,7 +1245,7 @@ if (touched('/dscr/')) {
   await page.locator('[data-testid="ask"][data-step="growth"]').waitFor();
   let held = await keys();
   const kept = JSON.parse(held.dscr ?? 'null');
-  if (kept?.v !== 3 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
+  if (kept?.v !== 4 || !kept?.c?.mine?.includes('profit')) v(`an answer is kept as ${String(held.dscr).slice(0, 80)}`);
   if (held.l.some((k) => !['app-theme', 'worked:dscr'].includes(k)) || held.s.length) v(`the device holds ${[...held.l, ...held.s].join(', ')}`);
   if ((held.dscr ?? '').length > 20000 || /data:|blob:|%PDF/.test(held.dscr ?? '')) v('the kept answers hold more than what was typed');
   // Kept answers wait on the start until asked for (Rahul's fifth review, point 1: no form filling itself on opening).
@@ -2224,22 +2236,32 @@ if (touched('/')) {
   if (runs.some((r) => /S.*H/.test(r))) v(`a typed line on home paints whole before it types at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
   await ctx.close();
 }
-for (const [path, id, want, step] of [['/dscr/', 'dscr-lowest', '1.00', 'case S'], ['/estimate/', 'example-case', /Standard|example/i, 'the Pune flat'],
-  ['/project-report/', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cma-status', 'All questions answered', 'case W']]
-  .filter(([path]) => touched('/') || touched(path))) {
+// EMPTY1 (Rahul, 26-11-2026): every tool opens empty: no field holds a value, no example on the page, even from an old
+// ?case=home link. Home's cases come back as a saved draft and give the same answers (DSCR's case S: tests/home-story.test.ts).
+for (const path of ['/dscr/', '/project-report/', '/estimate/', '/cma/'].filter((p) => touched('/') || touched(p))) {
   const { ctx, page, v } = await open(`${path}?case=home`, { scheme: 'light' });
-  if (!(await page.getByTestId('home-case').count())) v(`${path}?case=home does not say it is filled with the home page's case`);
-  await expectText(page, v, id, want, `${step} from home`);
+  const filled = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=hidden]), textarea')]
+    .filter((x) => x.value.trim()).map((x) => x.id || x.name).slice(0, 3));
+  if (filled.length) v(`EMPTY1: opens with ${filled.join(', ')} filled; every tool opens empty`);
+  if (await page.locator('[data-testid$="-example"], [data-testid$="intro-example"], [data-testid="home-case"]').count()) v('EMPTY1: an example still shows on opening');
+  await ctx.close();
+}
+for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'pl-summary', /· Pune · 1,000 sq ft · 2 BHK · Standard$/, 'the Pune flat'],
+  ['/project-report/', 'reportHome', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cmaHome', 'cma-status', 'All questions answered', 'case W']]
+  .filter(([path]) => touched('/') || touched(path))) {
+  const { ctx, page, v } = await open(path, { scheme: 'light', draft });
+  if (path === "/estimate/") await page.getByTestId("mode-pro").click(); // NEW4: the figures stand in Professional
+  await expectText(page, v, id, want, `${step}, a saved draft`);
   await ctx.close();
 }
 // OR11a (D-UX-245): case R all answered. The status counts only questions with a box, the check is a step of its own,
-// and cash running out joins the verdict. Home's case opens on the Check step, where its answer is (BUILD1).
+// and cash running out joins the verdict.
 if (touched('/project-report/')) {
-  const { ctx, page, v } = await open('/project-report/?case=home', { scheme: 'light' });
+  const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportHome' });
+  await page.getByTestId('rep-step-check').click();
   if (await page.getByTestId('rep-status').count()) v('CHECK1: every question answered, and the Check step still counts them');
   await expectText(page, v, 'rep-to-work', 'See the ways to make it work', 'CHECK1: the answer leads to the ways');
   await expectFigures(page, v, 'rep-misses-work', '… short …', 'OR11a: cash running out in the verdict');
-  if ((await page.getByTestId('rep-step-check').getAttribute('aria-current')) !== 'step') v('BUILD1: home\'s case does not open on the Check step');
   // Rahul's review of NEW2: on the Check step one way on (no "See the report", no More options), and the pages locked by
   // default: the first real, the rest blank, the statements not on the screen even once confirmed (?paper=open shows them).
   if (await page.getByTestId('rep-peek').count()) v('NEW2 review: "See the report" still stands on the Check step');
@@ -2296,18 +2318,23 @@ if (touched('/project-report/')) {
   await page.waitForFunction(() => document.querySelector('#fld-rep-name')?.value === 'Meera Foods', null, { timeout: 5000 }).catch(() => v('D-UX-341: a reload lost the report\'s answers'));
   if (await shown() !== 'loan') v(`D-UX-341: a reload opens on ${await shown()}, want the loan, the step left`);
   if (JSON.stringify(await kept()) !== '[true,false,"loan"]') v(`D-UX-341: the device keeps ${JSON.stringify(await kept())}, want the draft on the device, none in the tab, the step`);
-  await page.getByTestId('rep-example').click();
+  await ctx.close();
+}
+// D-UX-342: the report's worked example, put back as a saved draft (EMPTY1), passes every check; Clear all empties the device.
+if (touched('/project-report/')) {
+  const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportExample' });
+  const kept = () => page.evaluate(() => localStorage.getItem('draft:report:v1') !== null);
   await page.getByTestId('rep-step-check').click();
   await expectText(page, v, 'rep-verdict', /./, 'D-UX-342, the worked example\'s verdict');
   if (await page.getByTestId('rep-misses').count()) v('D-UX-342: the worked example misses a check');
   await expectFigures(page, v, 'rep-reading', '… 2.31 …', 'D-UX-342, the example\'s lowest DSCR beside the questions');
   await page.getByTestId('rep-clear').click();
-  if ((await kept())[0]) v('D-UX-341: Clear all leaves the answers on the device');
+  if (await kept()) v('D-UX-341: Clear all leaves the answers on the device');
   await ctx.close();
 }
 // UXR5 (LOOP1d, D-UX-234): the estimate's answers folded from 1024 px to a rail in two groups, which opens in place.
 if (touched('/estimate/')) {
-  const { ctx, page, v } = await open('/estimate/?case=home', { scheme: 'light' });
+  const { ctx, page, v } = await open('/estimate/', { scheme: 'light', draft: 'estimateHome' });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByTestId('mode-pro').click();
   await expectText(page, v, 'pl-rail', /^Your answersThe workWhat the work is.*Pune.*The homeBedrooms|The home.*Bedrooms.*Level/, 'UXR5, the estimate\'s rail at 1280 px');
@@ -2321,8 +2348,8 @@ if (touched('/estimate/')) {
 // and a sheet; from 1024 px to a rail of the limit, each year's net sales and balance sheet and the more options, which
 // opens in place with the years as cards; a link to an answer while folded opens them and lands on it.
 if (touched('/cma/')) {
-  const { ctx, page, v } = await open('/cma/?case=home', { scheme: 'dark' });
-  await expectText(page, v, 'cma-status', 'All questions answered', 'case W from home');
+  const { ctx, page, v } = await open('/cma/', { scheme: 'dark', draft: 'cmaHome' });
+  await expectText(page, v, 'cma-status', 'All questions answered', 'case W, a saved draft');
   await page.evaluate(() => scrollTo(0, 0));
   await page.getByTestId('cma-answer-bar-see').click();
   if (await page.locator('#cma-figures').count()) v('UXR5: "See the answer" leaves the CMA\'s figures unfolded');
@@ -2369,7 +2396,11 @@ if (touched('/cma/')) {
   if (await shown() !== 'a1 a1' || await focused() !== 'fld-cma-a1-sales') v(`UXR6: the CMA's link to a missing figure lands on ${await focused()} with ${await shown()} shown, want fld-cma-a1-sales`);
   await page.getByTestId('cma-next-year').click();
   await page.waitForFunction(() => document.activeElement?.id === 'fld-cma-a2-sales', null, { timeout: 3000 }).catch(() => v('UXR6: the CMA\'s "Next year" does not land on 2024-25\'s net sales'));
-  await page.getByTestId('cma-example').click();
+  await ctx.close();
+}
+// Case K as a saved draft (EMPTY1): the limit, the flags, Form III's totals, the benchmarks and how far sales can fall.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
   await expectText(page, v, 'cma-status', 'All questions answered', 'the CMA example');
   await expectFigures(page, v, 'cma-key-0', '1,04,00,000', 'the CMA limit');
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
@@ -2553,7 +2584,8 @@ if (touched('/dscr/')) {
   const { ctx: c2, page: p2, v: v2 } = await open('/dscr/', { scheme: 'dark' });
   let sent = 0;
   p2.on('request', (r) => { if (r.method() === 'POST') sent++; });
-  await typeFact(p2, 'amount', '12 L');
+  await p2.getByTestId('start').click();
+  await answer(p2, 'borrower', 'firm');
   await p2.evaluate(() => dispatchEvent(new Event('pagehide')));
   await p2.waitForTimeout(200);
   if (sent) v2(`UD1: ${sent} requests sent while the Worker is not live`);
@@ -2618,9 +2650,8 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   const back = await filledCount(page);
   if (back !== typed) v(`UXR2: a reload kept ${back} of ${typed} filled fields`);
   await page.goto(`${BASE}${t.path}?case=home`, { waitUntil: 'networkidle' });
-  await page.goto(BASE + t.path, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
-  if (await filledCount(page) !== typed) v('UXR2: a visit with home\'s fictional case changed the kept answers');
+  if (await filledCount(page) !== typed) v('UXR2: an old ?case=home link lost the kept answers');
   if (t.clear) {
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
     await page.reload({ waitUntil: 'networkidle' });
@@ -2633,23 +2664,27 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   await ctx.close();
 }
 
-// UXR5's "Done when" (UXR5b, the UXR1 report; the DSCR, now opening on its example, is checked with its page above): on the other three tools one closed More options (S19); the worked example fills and says it is fictional; Clear all
-// takes it in one tap, with an undo; and the same four downloads (P10). The report's downloads wait for its check (OR8).
-const SAME = [['/cma/', 'cma', 'cma-'], ['/project-report/', 'rep', 'rep-'], ['/estimate/', 'pl', 'pl-']];
-for (const [path, pre, dl] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
-  const { ctx, page, v } = await open(path);
+// UXR5's "Done when" (UXR5b, the UXR1 report): on the other three tools one closed More options (S19); with a case in (a saved
+// draft since EMPTY1) the same four downloads (P10); Clear all takes it in one tap, with an undo. The report's downloads wait for its check (OR8).
+const SAME = [['/cma/', 'cma', 'cma-', 'cmaK'], ['/project-report/', 'rep', 'rep-', 'reportExample'], ['/estimate/', 'pl', 'pl-', 'estimateHome']];
+// The answers are in: a box holds a value, or the estimate's summary (its answers fold once complete) or its reading names the city.
+const anyTyped = (page) => page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]):not([type=checkbox]):not([type=range]), main textarea')].some((x) => x.value.trim())
+  || /Pune/.test(document.querySelector('[data-testid="pl-summary"]')?.textContent ?? '')
+  || /Pune/.test(document.querySelector('[data-testid="report"]')?.textContent ?? '')); // NEW4: Undo of Start over opens the reading
+for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
+  const { ctx, page, v } = await open(path, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
+  if (pre === 'pl') await page.getByTestId('mode-pro').click(); // NEW4: a whole draft opens on its reading; the boxes are in Professional
   const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
   if (more.length !== 1 || more[0]) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; one, closed, is meant`);
-  await page.getByTestId(`${pre}-example`).click();
-  if (!(await page.getByTestId('example-case').isVisible())) v('UXR5 (P11): the worked example fills without saying it is fictional');
+  if (!(await anyTyped(page))) v('EMPTY1: the saved draft did not come back');
   if (pre !== 'rep') for (const id of [`${dl}download-pdf`, `${dl}download-xlsx`, `${dl}download-docx`, `${dl}print`]) {
-    if (await page.getByTestId(id).count() !== 1) v(`UXR5 (P10): no ${id} once the worked example is in`);
+    if (await page.getByTestId(id).count() !== 1) v(`UXR5 (P10): no ${id} once a case is in`);
   }
   if (!(await page.getByTestId(`${pre}-clear`).isVisible())) await page.getByTestId(width < 1024 ? `${pre}-edit` : `${pre}-rail-change`).click({ timeout: 3000 }).catch(() => {});
   await page.getByTestId(`${pre}-clear`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): no ${pre}-clear to tap`));
   await page.getByTestId(`${pre}-clear-undo`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): Clear all gave no undo`));
-  if (!(await page.getByTestId('example-case').isVisible())) v('UXR5 (S16): Undo did not bring back the worked example');
+  if (!(await anyTyped(page))) v('UXR5 (S16): Undo did not bring back the answers');
   // A quick tap (S16): Clear all, Undo and Clear all again before the page has painted between them, so any work queued
   // after paint runs last. An effect that dropped the Undo once a figure was typed took the new Undo with it, about one
   // run in twelve when the check tapped at its own pace; this order makes it every time.
@@ -2664,49 +2699,18 @@ for (const [path, pre, dl] of SAME.filter(([p]) => touched(p))) for (const width
   await ctx.close();
 }
 
-// ANIM1 (D-UX-388): each tool's example card acts out its answer once as it comes into view, at rest by 2 s, glow and all;
-// whole at once under reduced motion and in print, since the chart is in the HTML and motion only scales it.
-const ACTS = [['/dscr/', 'dscr'], ['/project-report/', 'rep'], ['/estimate/', 'pl'], ['/cma/', 'cma']];
-const notWhole = (el) => [
-  ...[...el.querySelectorAll('[data-bar]')].filter((b) => getComputedStyle(b).transform !== 'none').map(() => 'a bar not drawn whole'),
-  ...[...el.querySelectorAll('[data-mark]')].filter((m) => getComputedStyle(m).opacity !== '1').map(() => 'a mark not shown'),
-  ...el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').map(() => 'still moving'),
-];
-for (const [path, pre] of ACTS.filter(([p]) => touched(p))) {
-  for (const width of [390, 1440]) {
-    const { ctx, page } = await openAt(browser, BASE + path, { width: { width, height: 900 } });
-    const v = (m) => violations.push(`${path} at ${width} px: ANIM1: ${m}`);
-    const card = page.getByTestId(`${pre}-intro-example`);
-    if (!(await card.count())) { v('no example card'); await ctx.close(); continue; }
-    await card.scrollIntoViewIfNeeded();
-    // The act starts as the chart comes into view, and the bars begin from nothing.
-    const acted = await card.evaluate(async (el) => {
-      const g = el.querySelector('[data-grow]');
-      for (let i = 0; g && i < 150 && !g.classList.contains('settled'); i++) await new Promise((r) => setTimeout(r, 20));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      return !!g?.classList.contains('settled') && [...el.querySelectorAll('[data-bar]')].some((b) => getComputedStyle(b).transform !== 'none');
-    });
-    if (!acted) v('the example\'s chart did not act out its answer as it came into view');
-    await page.waitForTimeout(2000);
-    for (const m of [...new Set(await card.evaluate(notWhole))]) v(`2 s after the act began: ${m}`);
-    await ctx.close();
-  }
-  const rm = await openAt(browser, BASE + path, { width: { width: 390, height: 900 }, reducedMotion: 'reduce' });
-  for (const m of [...new Set(await rm.page.getByTestId(`${pre}-intro-example`).evaluate(notWhole).catch(() => ['no example card']))]) violations.push(`${path}: ANIM1 under reduced motion: ${m}`);
-  await rm.ctx.close();
-  const pr = await openAt(browser, BASE + path, { width: { width: 390, height: 900 } });
-  await pr.page.emulateMedia({ media: 'print' });
-  for (const m of [...new Set(await pr.page.getByTestId(`${pre}-intro-example`).evaluate(notWhole).catch(() => ['no example card']))]) violations.push(`${path}: ANIM1 in print: ${m}`);
-  await pr.ctx.close();
-}
-
 // The repayment schedule (REPAY1): eight facts at most on the default path, then the worked example's EMI. ₹25 L at 10.5% over
 // 84 months with a 6-month holiday, interest paid: 78 instalments, EMI 44,358.10 by the annuity formula, 44,359 rounded up.
 if (touched('/repayment-schedule/')) {
   const { ctx, page, v } = await open('/repayment-schedule/');
   await page.getByTestId('schedule-needs').waitFor();
   await ceiling(page, v, 8, 'the repayment schedule');
-  await page.getByTestId('schedule-example').click();
+  await ctx.close();
+  // EMPTY1: the page opens empty, so the worked case comes back as a saved draft.
+}
+if (touched('/repayment-schedule/')) {
+  const { ctx, page, v } = await open('/repayment-schedule/', { draft: 'scheduleExample' });
+  await page.locator('#answer').getByText('78 instalments').first().waitFor({ timeout: 10000 }).catch(() => {});
   const level = await page.locator('#answer').innerText();
   if (!level.includes('₹44,359 a month for 77 months')) v('repayment schedule: the example does not read "₹44,359 a month for 77 months"');
   if (!level.includes('78 instalments')) v('repayment schedule: the example does not read "78 instalments"');
