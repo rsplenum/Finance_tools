@@ -2554,7 +2554,7 @@ const filledCount = (page) => page.evaluate(() => [...document.querySelectorAll(
 // What the tab holds (D-UX-173): only the five drafts (the estimate's two islands keep one each, D-UX-171), each small and
 // holding no document; nothing in localStorage but the theme and the report's mode (preferences, not answers), and, on
 // the project report alone, its draft and the step left: its answers are saved on the device until cleared (D-UX-341).
-const DRAFT_KEY = /^draft:(dscr|cma|report|plan|quote):v1$/;
+const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|report|plan|quote):v1$/;
 const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k) ?? '']), l: Object.keys(localStorage).map((k) => [k, localStorage.getItem(k) ?? '']) }));
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['cma-clear'] },
@@ -2590,6 +2590,7 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   if (await filledCount(page) !== typed) v('UXR2: a visit with home\'s fictional case changed the kept answers');
   if (t.clear) {
+    if (t.path === '/cma/') await openMore(page); // NEW3: the forms and their Clear all sit under the one More options
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
@@ -2607,8 +2608,9 @@ const SAME = [['/cma/', 'cma', 'cma-'], ['/project-report/', 'rep', 'rep-'], ['/
 for (const [path, pre, dl] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
   const { ctx, page, v } = await open(path);
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
-  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
+  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
   if (more.length !== 1 || more[0]) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; one, closed, is meant`);
+  if (pre === 'cma') await openMore(page); // NEW3: the forms, their example among them, sit under the one More options
   await page.getByTestId(`${pre}-example`).click();
   if (!(await page.getByTestId('example-case').isVisible())) v('UXR5 (P11): the worked example fills without saying it is fictional');
   if (pre !== 'rep') for (const id of [`${dl}download-pdf`, `${dl}download-xlsx`, `${dl}download-docx`, `${dl}print`]) {
@@ -2634,7 +2636,8 @@ for (const [path, pre, dl] of SAME.filter(([p]) => touched(p))) for (const width
 
 // ANIM1 (D-UX-388): each tool's example card acts out its answer once as it comes into view, at rest by 2 s, glow and all;
 // whole at once under reduced motion and in print, since the chart is in the HTML and motion only scales it.
-const ACTS = [['/dscr/', 'dscr'], ['/project-report/', 'rep'], ['/estimate/', 'pl'], ['/cma/', 'cma']];
+// The CMA opens on one question with no example card (NEW3, EMPTY1): its example sits with the forms under More options.
+const ACTS = [['/dscr/', 'dscr'], ['/project-report/', 'rep'], ['/estimate/', 'pl']];
 const notWhole = (el) => [
   ...[...el.querySelectorAll('[data-bar]')].filter((b) => getComputedStyle(b).transform !== 'none').map(() => 'a bar not drawn whole'),
   ...[...el.querySelectorAll('[data-mark]')].filter((m) => getComputedStyle(m).opacity !== '1').map(() => 'a mark not shown'),
