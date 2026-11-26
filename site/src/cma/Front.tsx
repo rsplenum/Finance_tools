@@ -32,8 +32,12 @@ export function CmaPage() {
   const placed = useMemo(() => withAhead(s, pencil), [s, pencil]);
   useEffect(() => { if (placed.s !== s) setS(placed.s); if (placed.pencil !== pencil) setPencil(placed.pencil); }, [placed]);
 
-  const one = first(s, pencil), p = useMemo(() => preview(s), [s]), v = p.view;
-  const books = !!placed.ahead, left = pencilCount(s, pencil), last = v?.limits.find((l) => l.key === 'limit');
+  const books = !!placed.ahead;
+  // The limit by the books never rests on the limit today (only the "today" row does), so the reading shows as soon as
+  // the books are whole; the engine is run with today's limit as 0 only to reach it, and the "today" row is left out.
+  const noToday = books && !s.existingLimit.trim();
+  const one = first(s, pencil), p = useMemo(() => preview(noToday ? { ...s, existingLimit: '0' } : s), [s, noToday]), v = p.view;
+  const left = pencilCount(s, pencil), last = v?.limits.find((l) => l.key === 'limit');
   const salesPencil = isPencil(s, pencil, 'proj', 'sales');
   const fy = v?.years.at(-1)?.replace(/ \(.*$/, '') ?? '';
 
@@ -50,7 +54,7 @@ export function CmaPage() {
       {v && last ? <Reading state={last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
         text={last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
         {left > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(left)}</p>}
-        <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
+        <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
       </Reading>
       : one && <Reading state="wait" pencil text={F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
         <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{F.firstLeaves}</p>
@@ -74,8 +78,8 @@ export function CmaPage() {
         onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} />
     </section>}
 
-    {books && p.needs.length > 0 && <div data-testid="cma-front-needs"><Section id="cma-needs" title={F.needsTitle}>
-      <ul class="mt-2 list-disc pl-5 text-sm text-ink">{p.needs.map((n) => <li key={n}>{n}</li>)}</ul>
+    {books && (p.needs.length > 0 || noToday) && <div data-testid="cma-front-needs"><Section id="cma-needs" title={F.needsTitle}>
+      <ul class="mt-2 list-disc pl-5 text-sm text-ink">{[...(noToday ? [F.todayNeed] : []), ...p.needs].map((n) => <li key={n}>{n}</li>)}</ul>
     </Section></div>}
 
     {v && v.flags.length > 0 && <div data-testid="cma-front-flags"><Section id="cma-flags" title={F.flagsTitle}>

@@ -2268,7 +2268,7 @@ if (touched('/cma/')) {
   await page.locator('dialog[open] >> field=Limit you have today, from all banks').waitFor();
   await layout(page, v, 'the CMA\'s sheet, 390 px');
   await page.keyboard.press('Escape');
-  await page.locator('field=Limit you have today, from all banks').waitFor({ state: 'detached', timeout: 5000 }).catch(() => v('UXR5: Esc leaves the CMA\'s sheet open'));
+  await page.locator('dialog[open] >> field=Limit you have today, from all banks').waitFor({ state: 'detached', timeout: 5000 }).catch(() => v('UXR5: Esc leaves the CMA\'s sheet open'));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.evaluate(() => scrollTo(0, 0));
   await expectText(page, v, 'cma-rail', /^Your answersThe limitLimit you have today.*Net sales.*Balance sheet.*Balances at ₹[\d,]+.*More options/, 'UXR5, the CMA\'s rail at 1280 px');
@@ -2363,7 +2363,7 @@ if (touched('/cma/')) {
   if (await page.getByTestId('reading').count()) v('NEW3: the CMA page shows a reading before any fact (EMPTY1)');
   await leave(page, '#fld-cma-sales', '100 L');
   await expectFigures(page, v, 'reading-text', '20,00,000', 'NEW3: the first limit from ₹100 lakh of sales');
-  await expectFigures(page, v, 'reading-banker', '… 25,00,000 … 5 … 5,00,000 …', 'NEW3: the turnover method worked');
+  await expectFigures(page, v, 'reading-banker', '… 25,00,000 … 5% … 5,00,000 …', 'NEW3: the turnover method worked');
   if (!(await page.getByTestId('cma-first-leaves').count())) v('NEW3: the first limit does not say what it leaves out (D-UX-358)');
   if (await page.locator('#fld-cma-today').count()) v('NEW3: the limit today is asked before the books');
   await leave(page, '#fld-cma-sales', '121 L');

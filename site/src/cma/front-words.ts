@@ -14,6 +14,7 @@ export const F = {
   orType: 'Or type the figures yourself',
   todayLabel: 'Limit you have today, from all banks',
   todayHint: '0 if none.',
+  todayNeed: 'The limit you have today (0 if none), for the increase asked',
   todayBad: 'Not understood. Type 70,00,000 or 70 L.',
   reading: (limit: string, fy: string) => `A bank may lend ${limit} for working capital in ${fy}`,
   readingNil: (fy: string) => `Your own working capital covers the need in ${fy}: the turnover method leaves no bank limit`,
