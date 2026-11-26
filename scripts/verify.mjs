@@ -36,6 +36,7 @@ const INSTANT = [
   ['cost guard', 'node .claude/hooks/cost-guard.mjs --self-test'],
   ['session guard', 'node .claude/hooks/session-guard.mjs --self-test'],
   ['film gate door', 'node .claude/hooks/film-gate.mjs --self-test'],
+  ['film skills door', 'node .claude/hooks/studio-skills.mjs --self-test'],
   ['twins hook', 'node .claude/hooks/twins.mjs --self-test'],
   ['twins map self-test', 'node scripts/twins.mjs --self-test'],
   ['ship self-test', 'node scripts/ship.mjs --self-test'],

@@ -121,6 +121,8 @@ Rahul on FILM1's contact sheet (15 stills of small pages on a dark 16:9 stage), 
 
 ## Do what Rahul expects, not only what Rahul says (26-11-2026)
 
+FILM1e (26-11-2026) took F-2's review as leave to build a new rig and a new look, and Rahul called all six demos "a big big downgrade" from FILM1c (D-UX-394). Bold work starts from what Rahul approved and must beat it side by side, frame for frame, before Rahul sees it; a new look shown in its place is a regression, however well it measures.
+
 On FILM1d's demos, after an outside review named motion mechanics the demos lacked (a floating card, depth, rack focus, a tactile tap, a cold open): "You should experiment with the videos, you have such vast knowledge, you know my requirements or you will only do what I can tell not what I expect." The demos met every named point and still looked simple. Before showing a film, ask what a top motion designer would add, try several variants, and show the boldest; the notes are a floor. Also, a check that runs only at rest misses what moves (F-2 point 6), and a focus ring can look like a choice (point 5).
 
 ## The one lesson under all of these
