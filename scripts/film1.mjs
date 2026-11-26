@@ -12,6 +12,7 @@ import { launch } from './browser.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { serveDist } from './serve-dist.mjs';
+import { say } from './figures.mjs';
 
 const OUT = process.argv[2];
 if (!OUT) throw new Error('Give the folder for the shots and frames (out of git).');
@@ -20,11 +21,13 @@ mkdirSync(SHOTS, { recursive: true }); mkdirSync(FRAMES, { recursive: true });
 
 /** Case S (tests/dscr-plan.test.ts), as a new firm answers Simple's eleven questions (D-UX-384). */
 const CASE = { who: 'Partnership firm or LLP', start: 'A new business', profit: '4,50,000', growth: '0', amount: '12,00,000', rate: '12', years: '5', month: 'Oct', year: '2026' };
-/** What the page must show, as the worked test holds it; the second computation of each is in docs/rows/FILM1.md. */
+/** What the page must show: case S's figures from the map (docs/twins.json, held to the engine by tests/map.test.ts), never
+ * typed here; the second computation of each is in docs/rows/FILM1.md. */
 const MUST = {
-  typed: ['₹9.11 lakh', '1.24', '1.00', '₹26,693.34', '₹4,01,600', '8 years'],
-  fixed: ['₹12.26 lakh', '1.60', '1.36', '₹19,503.41', '₹6,72,327'],
-  years: ['2.07', '1.09', '1.06', '1.03', '1.00', '1.94'],
+  typed: [`₹${say('case-s.carries', 'lakh')} lakh`, say('case-s.average', 'ratio'), say('case-s.lowest', 'ratio'), `₹${say('case-s.emi', 'paise')}`,
+    `₹${say('case-s.interest')}`, say('case-s.longer', 'years')],
+  fixed: [`₹${say('case-s.longer-carries', 'lakh')} lakh`, say('case-s.longer-average', 'ratio'), say('case-s.longer-lowest', 'ratio'),
+    `₹${say('case-s.longer-emi', 'paise')}`, `₹${say('case-s.longer-interest')}`],
 };
 const PAPER = { name: 'Asha Traders', lender: 'Example Bank, Pune' };
 

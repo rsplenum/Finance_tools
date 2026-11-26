@@ -107,7 +107,74 @@ The accepted cut, set in a card on the home between the opening and the four too
 
 Case S now carries ₹9.11 lakh (was ₹9.56 lakh), and the shortest repayment that works is 7 years 10 months, 94 EMIs of ₹19,751.65 (was 7 years 7 months); 8 years gives 1.60, 1.53 without 2034-35, lowest 1.36. The film and its still, `site/src/home/film.json`, `CASE_S` in `tests/home-film.test.ts` and the lists of figures in `scripts/film1.mjs` and `scripts/film1-clip.mjs` all still hold the old figures: they agree with one another, not with the page. FILM1c's retake changes them in one run. Better still, let `tests/home-film.test.ts` take case S's figures from the engine, so the film can never fall behind the page again.
 
+## FILM1c (26-11-2026): the retake for F-1
+
+Done in one run of `node scripts/film1-clip.mjs <out> --site`, which rewrote the film, its still and `site/src/home/film.json`. The D-POL-25 section above is answered: every figure the film says, `scripts/film1.mjs` checks and `tests/home-film.test.ts` holds now comes from the map (`say()`, `scripts/figures.mjs`; `docs/twins.json`, held to the engine by `tests/map.test.ts`), so none is typed and the film cannot fall behind the page unnoticed.
+
+- **Point 5, a caption once its figure is whole**: a figure the user types is a dashed blank in its line (`b.later`) and lands when the box holds all of it.
+- **Points 4 and 10, eleven questions on film**: "It answers eleven plain questions.", the count read off the page's first screen; screens 4 to 7 pass as a quick flick, each answer pressed, under one line; the run stops if the counter skips a number.
+- **D-POL-25**: "Use this" now gives 8 whole years; the film says ₹12.26 lakh, average 1.60 (1.53 without 2034-35), lowest 1.36.
+- **Point 3, the paper**: the film types the made-up borrower and lender, downloads the PDF the page makes, holds its first page; the run stops unless that page shows the film's figures and the paper the largest loan (`pdftotext`).
+- **Point 2, the close**: "Arthaganit. Loan papers, worked out.", the four ready tools and the two coming, arthaganit.com, each read from `site/src/site.ts` and `astro.config.mjs`.
+- **Point 1, no word cut**: the site check's `clipSweep` (`scripts/design-checks.mjs`), on every state of every tool at 360, 390, 768, 1024, 1280 and 1440 px. Its first run found the year axis slicing a label, the charts on a sheet spilling at page size, and thumbnails slicing their last line; all three fixed as a class (the ledger, F-1 point 1).
+- **Traps**: a press sent while the camera moves lands on what passes under it (`reach(el)` waits it out); `docs/GOTCHAS.md`.
+
+**The figures, each worked a second way** (rule 15; the engine's own in `docs/twins.json`, held by `tests/map.test.ts`):
+
+| On film | The engine | Second computation |
+|---|---|---|
+| EMI over 5 years | ₹26,693.34 | 12,00,000 × 0.01 ÷ (1 − 1.01^−60) = 26,693.34 |
+| Interest over 5 years | ₹4,01,600 | 26,693.34 × 60 − 12,00,000 = 4,01,600.40 |
+| Can carry, 5 years | ₹9.11 lakh | the D-POL-25 run (`tests/dscr-plan.test.ts`) |
+| Average, lowest, 5 years | 1.24, 1.00 | the same |
+| "Use this" | 8 years, 96 EMIs | whole years first (D-POL-24); 94 EMIs is the least that passes |
+| EMI over 8 years | ₹19,503.41 | 12,00,000 × 0.01 ÷ (1 − 1.01^−96) = 19,503.41 |
+| Interest over 8 years | ₹6,72,327 | 19,503.41 × 96 − 12,00,000 = 6,72,327.36 |
+| Can carry, 8 years | ₹12.26 lakh (₹12,25,916) | worked again in Python this session: 12,25,916 |
+| Average, without the last part year, lowest | 1.60, 1.53, 1.36 | the same Python run |
+
+## FILM1d (planned, 26-11-2026): the film made with video-studio
+
+Rahul's notes on FILM1c, each a row of F-1 in `docs/REVIEW-LEDGER.md` (points 11 to 15), in his words:
+- 11: "The make it work section needs to be discussed more in the video and we should use video studio tool we made." "The video should not look like a slide show."
+- 12: "Show that we offer simple and professional mode also and how it caters to professionals also."
+- 13: "All the cool graphics we have used in the dscr module should be shown in the video."
+- 14: "If a frame is shown, make sure there is nothing important that is cropped. As it looks bad when you see part of something."
+- 15: "Don't worry about video length." "Focus on quality and sophistication."
+- Meanwhile: "Keep the new work and put it up on the site." FILM1c is the home's film until FILM1d replaces it.
+
+**How**: in a fresh session with `rsplenum/video-studio` attached, its creative department first (three concepts from makers who never see each other, a reviewer, then the story, boards and an animatic for Rahul's word), production only after. Case S, every figure from the map (`say()`, `scripts/figures.mjs`), the real page and the real paper, never "architect" (rule 21). FILM1c's checks still hold (`scripts/film1-clip.mjs`): a figure shows only once whole, the counter 1 to 11, the paper read back, the close.
+
+**The heart, making the loan work** (point 11): it misses (weakest year 1.00 against 1.25); why, as the target's two levels; the ways that work with the price of each (8 whole years: ₹2,70,727 more interest; the shortest, 7 years 10 months); which to pick and why; what the bank then sees.
+
+**Both ways in** (point 12): Simple, eleven plain questions to an answer; Professional, the same case opened by a professional: every field in guided steps, the lender's four checks each a fold, what was assumed and its Change, the past audited years, the statement and the year by year, the Excel and Word copies to work on.
+
+**Every DSCR graphic on film** (point 13; each part's file, so the maker can find it):
+
+| Graphic | Where |
+|---|---|
+| The answer: who, the one figure large, the bar of what the business carries against the ask | `site/src/dscr/Case.tsx` (`Answer`) |
+| "Reads as ₹12 lakh" under each figure as it is typed | `site/src/worked/Ask.tsx`, its words in `site/src/dscr/words.ts` |
+| The year by year: cash for the loan against what falls due, one rupee scale, the tightest year marked, the part years muted | `site/src/worked/YearChart.tsx`, `Bars.tsx` |
+| The ratio by year against the bank's line, a year below it told three ways | `site/src/worked/Levels.tsx`, `level-scale.ts` |
+| Why it does not work yet: the target's two levels as bars | `site/src/dscr/Levels.tsx` |
+| Make it work: the ready plans with their cost, the linked sliders, "See round N" | `site/src/dscr/MakeItWork.tsx`, `site/src/MakeItWork.tsx` |
+| The pictures beside the answer: met or missed, the room to move and its grid of instalments | `site/src/dscr/Pictures.tsx` |
+| What we filled in, as a term sheet, each line with Change | `site/src/dscr/Worked.tsx` |
+| The schedule as the loan's life: the loan and the whole interest as one bar, the years on one axis | `site/src/dscr/Schedule.tsx`, `site/src/worked/schedule.ts` |
+| One question at a time in a sheet that rides the keyboard; the steps with the live answer at the foot | `site/src/worked/Sheet.tsx`, `Steps.tsx` |
+| The swipe between cards | `site/src/worked/swipe.ts` |
+| The paper: page 1 one picture, the chapters as the lender's questions | `site/src/dscr/document.ts`, `site/src/doc/layout.ts` |
+
+Read each part before boarding it; this list is a start, not the set (rule 16): a graphic found on the page and missing here goes on film too.
+
+**No part of anything** (point 14, a class for every film): a frame shows a figure, a chart, a card, a sheet or a word whole, or not at all. The rig checks it on every frame, as the site's `clipSweep` does on a page: each marked box whole inside the frame, or the run stops.
+
+**Length and finish** (point 15): no cap on the tool's film; the 30-second silent hero stays HERO1's (D-UX-390). Judged on quality against the yardstick (`docs/design-reference/antigravity.md`).
+
 ## FILM2 to FILM4: the kit first (moved from the handoff, 26-11-2026)
+**Set aside by Rahul, 26-11-2026** (F-1 point 11): no kit in this repo; each film is made with `rsplenum/video-studio`, its creative department first, as FILM1d. What FILM1c's script checks (figures whole before they show, every question on film, the paper read back, the close) moves with it.
+
 Rahul, 23-11-2026: "similar videos for project report, estimate and CMA data". First lift FILM1's camera, line, slide, press and checks out of `scripts/film1-clip.mjs` into one kit (`scripts/film/kit.mjs`) that all four films use, so a fix lands in all; then a beat sheet as a table of lines, a rough clip for Rahul, judged against Antigravity's films (the yardstick) before Rahul sees it. The case, the idea and the yardstick of each are in its row in `docs/HANDOFF.md`.
 
 ## The beat sheet (23-11-2026, first plan, rejected as a slideshow)

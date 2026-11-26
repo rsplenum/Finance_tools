@@ -380,7 +380,6 @@
       {"file": "docs/GOTCHAS.md", "kind": "history", "why": "each trap with the figures it was met on"},
       {"file": "engine/data/", "kind": "history", "why": "a data file's source notes keep the figures of their day; its values are rules, mapped below"},
       {"file": "site/src/home/film.json", "kind": "recording", "why": "the home film's transcript: it matches the video"},
-      {"file": "tests/home-film.test.ts", "kind": "recording", "why": "CASE_S holds the recording's figures until FILM1c's retake"},
       {"file": "docs/video/", "kind": "recording", "why": "the films' scripts and transcripts as filmed"}
     ],
     "cases": [
@@ -388,6 +387,11 @@
         {"id": "case-s.carries", "name": "the loan it carries", "as": "rupees", "value": 911229},
         {"id": "case-s.cut", "name": "the cut to the loan it carries", "as": "rupees", "value": 288771},
         {"id": "case-s.emi", "name": "the instalment over 5 years", "as": "paise", "value": 26693.34},
+        {"id": "case-s.interest", "name": "the interest over 5 years", "as": "rupees", "value": 401600},
+        {"id": "case-s.average", "name": "the average over 5 years", "as": "ratio", "value": 1.24, "context": "2030-31|5 years|five years"},
+        {"id": "case-s.lowest", "name": "the lowest year over 5 years, 2030-31", "as": "ratio", "value": 1, "context": "2030-31|5 years|five years"},
+        {"id": "case-s.longer", "name": "the whole years Repay over longer applies, in instalments", "as": "months", "value": 96},
+        {"id": "case-s.longer-carries", "name": "the loan it carries over 8 years", "as": "rupees", "value": 1225916},
         {"id": "case-s.longer-emi", "name": "the instalment over 8 years (Repay over longer)", "as": "paise", "value": 19503.41},
         {"id": "case-s.longer-interest", "name": "the interest over 8 years", "as": "rupees", "value": 672327},
         {"id": "case-s.longer-average", "name": "the average over 8 years", "as": "ratio", "value": 1.6, "context": "2034-35|8 years|eight years|8 whole years"},

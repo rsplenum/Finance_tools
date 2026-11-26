@@ -444,6 +444,109 @@ export async function openAt(browser, url, { width = 'phone', scheme = 'light', 
   return { ctx, page: /^\/(project-report|dscr)\//.test(new URL(url).pathname) ? stepped(page) : page };
 }
 
+/** The measure's own cases: five cut (each a way F-1 saw or could), five hidden or whole on purpose. */
+const CLIP_CASES = `<style>body{font:16px sans-serif;margin:0}</style>
+<div style="width:60px;overflow:hidden;white-space:nowrap">Sales growth</div>
+<div style="width:200px;overflow:hidden"><span style="display:inline-block;margin-left:-20px">ALREADY</span></div>
+<div style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Ellipsis words</div>
+<div style="height:20px;overflow:hidden;width:80px">two lines of words here</div>
+<p style="white-space:nowrap;margin-left:300px">off the screen</p>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">reader only</span>
+<details><summary>Open</summary>closed part</details>
+<div style="display:flex;flex-wrap:wrap;height:1lh;overflow:hidden;width:30px"><span style="width:0;height:1lh"></span><span style="white-space:nowrap">2026-27</span></div>
+<div style="overflow-x:clip;width:220px"><div style="overflow-x:auto;width:200px"><table><tr><td style="white-space:nowrap">a wide table that scrolls sideways for sure</td></tr></table></div></div>
+<div style="width:300px;overflow:hidden">fits whole</div>`;
+const CLIP_SEEN = ['Sales growth', 'ALREADY', 'Ellipsis words', 'two lines', 'off the screen'];
+/** Every width a word must stay whole at (F-1 point 1): the two phones, a tablet, a small and a large laptop, a wide screen. */
+export const CLIP_WIDTHS = [360, 390, 768, 1024, 1280, 1440];
+/**
+ * Runs in the page: every word that shows only in part (F-1 point 1, 26-11-2026: "Sales grow" lost its "th", "ALREAD" was
+ * cut at the left). A line of text is clipped when a box that hides its overflow (hidden or clip, on that axis) shows
+ * some of it and hides the rest, or when it runs off the screen. A line hidden whole is meant to be (a closed part, a
+ * line for a screen reader), and one in a box that scrolls can be scrolled to; an ellipsis cuts words, so it counts.
+ */
+export function clippedWords() {
+  const out = new Set();
+  const say = (el, why) => out.add(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : ''} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}" ${why}`);
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+  for (let n; (n = walk.nextNode());) {
+    const el = n.parentElement;
+    if (!el || el.closest('script, style, noscript, template') || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+    const range = document.createRange(); range.selectNodeContents(n);
+    const lines = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+    if (!lines.length) continue;
+    // A line kept for a screen reader (a box of a pixel or none, or clipped away) is hidden on purpose.
+    let reader = false, scrolls = false;
+    for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+      const st = getComputedStyle(e), b = e.getBoundingClientRect();
+      if ((/hidden|clip/.test(st.overflowX + st.overflowY) && (b.width <= 2 || b.height <= 2)) || (st.clip !== 'auto' && st.position === 'absolute') || st.clipPath.startsWith('inset(50%')) { reader = true; break; }
+      if (/auto|scroll/.test(st.overflowX)) scrolls = true;
+    }
+    if (reader) continue;
+    // Out from the word, each box that hides what spills (its own box first: "Sales grow" lost its "th" so): a line
+    // it hides whole is meant to be (a closed part, a label that drops out of a narrow slot); one it cuts is a clip.
+    let shown = lines, cut = '', faded = false;
+    for (let e = el; e && e !== document.documentElement && shown.length && !cut; e = e.parentElement) {
+      const st = getComputedStyle(e);
+      if (/^(inline|contents)$/.test(st.display)) continue; // overflow does not apply to an inline box
+      if (st.maskImage !== 'none') faded = true;
+      const x = /hidden|clip/.test(st.overflowX), y = /hidden|clip/.test(st.overflowY);
+      const sx = /auto|scroll/.test(st.overflowX), sy = /auto|scroll/.test(st.overflowY);
+      if (!x && !y && !sx && !sy) continue;
+      const b = e.getBoundingClientRect(), L = b.left + e.clientLeft, T = b.top + e.clientTop, R = L + e.clientWidth, B = T + e.clientHeight;
+      // A box that scrolls shows only its window of a line; the rest is scrolled to, not cut, so the boxes outside it judge
+      // only that window (a wide table in its scroller inside a page that clips its sides: the report's specimen).
+      if (sx || sy) shown = shown.map((r) => ({ left: sx ? Math.max(r.left, L) : r.left, right: sx ? Math.min(r.right, R) : r.right,
+        top: sy ? Math.max(r.top, T) : r.top, bottom: sy ? Math.min(r.bottom, B) : r.bottom })).filter((r) => r.right - r.left > 0.5 && r.bottom - r.top > 0.5);
+      if (!x && !y) continue;
+      shown = shown.filter((r) => !(x && (r.right <= L + 0.5 || r.left >= R - 0.5)) && !(y && (r.bottom <= T + 0.5 || r.top >= B - 0.5)));
+      // A foot that fades out on the way (a page's thumbnail, global.css) shows the text runs on: a cut there is meant.
+      const cutX = x && shown.some((r) => r.left < L - 1 || r.right > R + 1), cutY = y && !faded && shown.some((r) => r.top < T - 3 || r.bottom > B + 3);
+      if (cutX || cutY) cut = `cut ${cutX ? 'at the side' : 'at the top or bottom'} by ${e === el ? 'its own box' : `${e.tagName.toLowerCase()}.${String(e.className).trim().split(/\s+/)[0]}`}`;
+    }
+    if (cut) say(el, cut);
+    // Off the screen counts only for a line that shows, outside a box that scrolls sideways (a wide table is scrolled to).
+    else if (!scrolls && shown.some((r) => r.right > innerWidth + 1 || r.left < -1) && shown.some((r) => r.right > 0 && r.left < innerWidth)) say(el, 'runs off the screen');
+  }
+  return [...out];
+}
+
+/** Runs in the page: two frames for the new layout, then every animation that ends has ended (a sheet that grows, a figure
+ * that lands), at most 3 s: a word is judged where it comes to rest. */
+export const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  .then(() => Promise.race([new Promise((r) => setTimeout(r, 3000)),
+    Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {})))]));
+
+/**
+ * The site check's part for F-1 point 1: each tool page in each of its states, and every other page as it loads, at every
+ * width from 360 to 1440 px, with no word shown in part. The state is set once at 360 px; the window then widens step by step (the page lays itself
+ * out again, as a phone turned or a window dragged does). Reduced motion, so nothing is caught mid-move.
+ */
+export async function clipSweep({ browser, BASE, pages, violations }) {
+  // First the measure itself: five words cut as F-1 saw them must show, five hidden or whole on purpose must not.
+  const own = await browser.newPage({ viewport: { width: 360, height: 600 } });
+  await own.setContent(CLIP_CASES);
+  const seen = await own.evaluate(clippedWords);
+  await own.close();
+  if (seen.length !== 5 || !CLIP_SEEN.every((w) => seen.some((x) => x.includes(w)))) violations.push(`clip: the measure is blind or too keen; it saw ${JSON.stringify(seen)}`);
+  let looks = 0;
+  for (const path of pages) {
+    // A tool page in each of its states; every other page (home's six tool cards, the samples) as it loads.
+    for (const [state, set] of Object.entries(STATES[path] ?? { 'as it loads': async () => {} })) {
+      const { ctx, page } = await openAt(browser, BASE + path, { width: { width: CLIP_WIDTHS[0], height: 800 }, reducedMotion: 'reduce' });
+      try { await set(page); } catch (e) { violations.push(`clip: ${path} ${state}: the state could not be set (${e.message.split('\n')[0]})`); await ctx.close(); continue; }
+      for (const width of CLIP_WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate(settled);
+        for (const x of await page.evaluate(clippedWords)) violations.push(`clip: ${path} ${state} ${width} px: ${x}`);
+        looks++;
+      }
+      await ctx.close();
+    }
+  }
+  return { looks };
+}
+
 /**
  * The site check's part: every page at 360 px and 1280 px, light and dark, as it loads and in its SITE_STATES, then 320 px and reduced motion.
  * Every line is a violation.

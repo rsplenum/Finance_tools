@@ -143,10 +143,11 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
       <span aria-hidden="true" class="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-ink transition-[left,top] duration-100 ease-out"
         style={{ left: pct(i + 0.5), top: `${yBal(m.n.closing)}%` }} />
     </div>
-    {/* The years along the bottom. */}
+    {/* The years along the bottom. A label shows whole or not at all (F-1 point 1): one wider than its year (a part year
+        on a phone) drops to a second line, which the slot's one-line height hides; a zero-width lead a line tall keeps it off line one. */}
     <div aria-hidden="true" class="relative mt-1 flex border-t border-line text-[0.68rem] text-ink-muted tabular-nums">
-      {sch.years.map((y, k) => <span key={y.fy} class={`overflow-hidden border-l border-line/70 pt-1 pl-1 whitespace-nowrap ${y.fy === m.fy ? 'font-semibold text-ink' : ''}`}
-        style={{ width: pct(y.months.length) }}>{(k % step === 0 || y.fy === m.fy) && y.months.length >= 6 ? y.fy : ''}</span>)}
+      {sch.years.map((y, k) => <span key={y.fy} class={`flex h-[calc(1lh+0.25rem)] flex-wrap overflow-hidden border-l border-line/70 pt-1 pl-1 whitespace-nowrap ${y.fy === m.fy ? 'font-semibold text-ink' : ''}`}
+        style={{ width: pct(y.months.length) }}><span class="h-[1lh] w-0" />{(k % step === 0 || y.fy === m.fy) && y.months.length >= 6 ? <span>{y.fy}</span> : ''}</span>)}
     </div>
     <p aria-hidden="true" class={`mt-2 text-xs ${MUTED}`}><span class="pointer-fine:hidden">{W.life.drag}</span><span class="hidden pointer-fine:inline">{W.life.move}</span></p>
 

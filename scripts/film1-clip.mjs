@@ -1,44 +1,71 @@
 /**
- * FILM1's clip, the third cut (D-UX-388, docs/rows/FILM1.md). Rahul on the second: the camera "crops the frame and cuts
- * important context", and with no narration "the user will be left guessing what is happening … the transitions of the
- * antigravity video are much better than ours." So:
- *   - The page is filmed at phone width (400 CSS px), whole across: nothing cut at the sides, words at phone size.
- *   - A narration band under the page says in plain words what is happening, one line at a time, each held to be read
- *     (characters ÷ 15 s, plus a second; the run stops if a line is cut short). It opens as a full title over the page
- *     and shrinks into the band, and grows back into the closing title: the film's frame never cuts.
- *   - No dissolves. A skipped question screen slides off the way a phone form moves; on the answer the camera pulls back
- *     to show the whole page, then flies to the part that acts.
+ * FILM1's clip, the fourth cut (FILM1c, docs/rows/FILM1.md; the outside review F-1 in docs/REVIEW-LEDGER.md). Rahul on
+ * the second cut: the camera "crops the frame and cuts important context", and with no narration "the user will be left
+ * guessing what is happening". F-1 then asked that:
+ *   - a caption land only once its figure is whole: a figure the user types stays hidden in its line until the box holds
+ *     the whole of it (point 5);
+ *   - the counter run 1 to 11 on film: every question screen is seen, 4 to 7 as a quick flick, each with its answer
+ *     pressed, and the run stops if a counter is skipped (points 4, 10);
+ *   - the film show the real paper: the PDF the page makes is downloaded and its first page held on film (point 3);
+ *   - it end on the name, the address and all six tools, read from site/src/site.ts and the site's address (point 2).
+ * Every figure the film says is the map's (docs/twins.json, held to the engine by tests/map.test.ts), never typed here.
+ *
+ * The page is filmed at phone width (400 CSS px), whole across. A narration band under the page says in plain words what
+ * is happening, one line at a time, each held to be read (characters ÷ 15 s, plus a second; the run stops if a line is
+ * cut short). It opens as a full title over the page, shrinks into the band, and grows back into the closing title.
+ * A question screen slides off the way a phone form moves; on the answer the camera pulls back, then flies to the part
+ * that acts.
  *
  * Filmed the studio's way (video-studio, lib/render.mjs): time is stepped, not run. Each frame the page's clock and every
  * Web Animation move 1/30 s, the camera is set, then one sharp frame is taken (1080 × 1350, 4:5). The camera is the only
  * thing that moves the view (the page's own scrolling is held still while filming). The run stops unless every figure on
- * screen agrees with the worked test (rules 12, 15) and no line says "architect" (rule 21).
+ * screen and on the paper agrees with the map (rules 12, 15) and no line says "architect" (rule 21).
  *
  *   npm run build && node scripts/film1-clip.mjs <out-dir> [--site]
  *
- * Out of git: <out-dir>/film1-clip.mp4 (1080 × 1350, 30 fps), <out-dir>/poster.jpg (the still for reduced motion).
- * With --site it also writes what the home's film card serves (Film.astro): site/public/film/dscr.webm (AV1) and
- * dscr.mp4 (H.264, for browsers without AV1), the still dscr.jpg, and site/src/home/film.json, the film's lines with
- * their times, which the card lists as text. These are in git: the home fetches nothing from another host.
+ * Out of git: <out-dir>/film1-clip.mp4 (1080 × 1350, 30 fps), <out-dir>/poster.jpg (the still for reduced motion),
+ * <out-dir>/paper.pdf (the paper filmed). With --site it also writes what the home's film card serves (Film.astro):
+ * site/public/film/dscr.webm (AV1) and dscr.mp4 (H.264, for browsers without AV1), the still dscr.jpg, and
+ * site/src/home/film.json, the film's lines with their times, which the card lists as text. These are in git: the home
+ * fetches nothing from another host.
  */
 import { launch } from './browser.mjs';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, statSync, readFileSync } from 'node:fs';
 import { serveDist } from './serve-dist.mjs';
+import { say as fig } from './figures.mjs';
 
 const OUT = process.argv[2];
 if (!OUT) throw new Error('Give the folder for the clip (out of git).');
 mkdirSync(OUT, { recursive: true });
 
-/** Case S (tests/dscr-plan.test.ts), as a new firm answers Simple's eleven questions (D-UX-384). */
+/** Case S (site/src/dscr/home-case.ts), as a new firm answers Simple's eleven questions (D-UX-384): what it types. */
 const CASE = { who: 'Partnership firm or LLP', start: 'A new business', profit: '450000', growth: '0', amount: '1200000', rate: '12', years: '5', month: 'Oct', year: '2026' };
+/** The paper's made-up names (fictional, rule 19). */
+const PAPER = { name: 'Asha Traders', lender: 'Example Bank, Pune' };
+/** What the engine gives for it, from the map: the film quotes these and checks the page and the paper show them. */
+const lakhOf = (id) => `₹${fig(id, 'lakh')} lakh`;
+const F = {
+  carries: lakhOf('case-s.carries'), average: fig('case-s.average', 'ratio'), lowest: fig('case-s.lowest', 'ratio'),
+  longer: fig('case-s.longer', 'years'), longerCarries: lakhOf('case-s.longer-carries'), longerLargest: fig('case-s.longer-carries'),
+  longerAverage: fig('case-s.longer-average', 'ratio'), longerWithout: fig('case-s.longer-without', 'ratio'), longerLowest: fig('case-s.longer-lowest', 'ratio'),
+};
 const MUST = {
   profit: ['₹4.5 lakh'],
   amount: ['₹12 lakh'],
-  typed: ['₹9.11 lakh', '1.24', '1.00', '2030-31', '8 years'],
-  fixed: ['₹12.26 lakh', '1.60', '1.36'],
-  years: ['2033-34', '1.36'],
+  typed: [F.carries, F.average, F.lowest, '2030-31', F.longer],
+  fixed: [F.longerCarries, F.longerAverage, F.longerWithout, F.longerLowest],
+  years: ['2033-34', F.longerLowest],
+  paper: [PAPER.name, PAPER.lender, F.longerLowest, F.longerAverage, F.longerWithout, 'Meets'],
 };
+/** The close names the site and the six launch tools as the site lists them (D-BIZ-31, D-BIZ-32; F-1 point 2). */
+const SITE_TS = readFileSync(new URL('../site/src/site.ts', import.meta.url), 'utf8');
+const SITE_NAME = /SITE_NAME = '([^']+)'/.exec(SITE_TS)[1];
+const HOST = new URL(/site: '([^']+)'/.exec(readFileSync(new URL('../site/astro.config.mjs', import.meta.url), 'utf8'))[1]).host;
+const LAUNCH = [...SITE_TS.matchAll(/\{ name: '([^']+)'(?:, short: '([^']+)')?, status: '(Ready|Soon|Later)'/g)]
+  .filter((m) => m[3] !== 'Later').map((m) => ({ name: m[2] ?? m[1], soon: m[3] === 'Soon' }));
+if (LAUNCH.length < 2) throw new Error('site/src/site.ts: the film could not read the launch tools.');
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
 const W = 400, H = 500, BAND = 104, HP = H - BAND; // CSS px: the page shows above the narration band
 const DPR = 1080 / W, FPS = 30, DT = 1000 / FPS;
 const INK = 'oklch(0.255 0.06 268)', GOLD = 'oklch(0.84 0.14 78)';
@@ -81,7 +108,16 @@ section.fixed.inset-0{overflow:visible!important;bottom:auto!important;min-heigh
 #film-title{position:absolute;left:30px;right:30px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:18px;opacity:0}
 #film-title .big{font-size:38px;line-height:1.12;font-weight:700;letter-spacing:-.02em}
 #film-title .small{font-size:19px;line-height:1.35;font-weight:500;opacity:.8}
-#film-band b{color:${GOLD};font-weight:700;white-space:nowrap}
+#film-band b{color:${GOLD};font-weight:700;white-space:nowrap;display:inline-block}
+#film-band b.later{color:transparent;border-bottom:2px dashed oklch(0.84 0.14 78/.6)}
+#film-title .name{font-size:22px;font-weight:700;letter-spacing:.01em;color:${GOLD}}
+#film-title .tools{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none;font-size:18px;line-height:1.3;font-weight:500}
+#film-title .tools li{white-space:nowrap}#film-title .tools.soon{margin-top:-10px;opacity:.66}#film-title .tools .tag{font-weight:700}
+#film-title .url{font-size:24px;font-weight:700;color:${GOLD};letter-spacing:.005em}
+#film-paper{position:fixed;left:0;right:0;top:0;height:${HP}px;z-index:2147483643;pointer-events:none;overflow:hidden}
+#film-paper .shade{position:absolute;inset:0;background:oklch(0.255 0.06 268/.42)}
+#film-paper .sheet{position:absolute;transform-origin:0 0;background:#fff;box-shadow:0 18px 40px rgb(0 0 0/.35),0 2px 6px rgb(0 0 0/.2)}
+#film-paper img{display:block;width:100%;height:100%}
 @property --film-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes film-spin{to{--film-a:360deg}}
 #film-glow{position:fixed;left:0;right:0;top:0;height:${HP}px;z-index:2147483645;pointer-events:none;opacity:0;transition:opacity .6s ease;border:14px solid transparent;
@@ -161,17 +197,18 @@ const fly = async (el, s, ms, o = {}) => {
 };
 
 /* The narration. Each line stays until it can be read once at 15 characters a second, plus a second to take it in; a
- * line changed sooner stops the run. Figures in a line are the page's own, checked by `must` before the line shows. */
+ * line changed sooner stops the run. A figure the user types sits in its line as <b class="later">, hidden, and lands
+ * (`land`) only once the box holds the whole of it (F-1 point 5); the line then owes the figure its own reading time. */
 let said = null;
 /** Every line of words the film shows, with the second it comes in: the card on the home lists them (--site). */
 const words = [];
 const plain = (html) => html.replace(/<[^>]+>/g, '');
 const readFor = (html) => (plain(html).length / 15 + 1) * 1000;
-const owed = () => (said ? Math.max(0, said.need - (frames - said.at) * DT) : 0);
+const owed = () => (said ? Math.max(0, said.need - (frames - said.at) * DT, said.landNeed - (frames - said.landAt) * DT) : 0);
 const settle = () => { if (said && owed() > 1) throw new Error(`"${plain(said.html)}" was cut ${Math.round(owed())} ms short of its reading time.`); };
 /** Rahul: the rupee sign and its amount stay together. A figure in a line sits in <b>, which never wraps. */
 const whole = (html) => {
-  const loose = html.replace(/<b>[^<]*<\/b>/g, '').match(/₹|\d/);
+  const loose = html.replace(/<b[^>]*>[^<]*<\/b>/g, '').match(/₹|\d/);
   if (loose) throw new Error(`"${plain(html)}": a figure sits outside <b>, so it could break across lines.`);
 };
 const say = async (html) => {
@@ -189,38 +226,58 @@ const say = async (html) => {
     s.innerHTML = `<span>${h}</span>`;
     s.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
   }, html);
-  said = { html, at: frames, need: readFor(html) };
+  said = { html, at: frames, need: readFor(html), landAt: frames, landNeed: 0 };
   words.push({ at: +(frames / FPS).toFixed(1), text: plain(html) });
 };
+/** The line's next hidden figure lands, once `ready` says the box holds the whole of it. */
+const land = async (ready) => {
+  if (!(await ready())) throw new Error(`"${plain(said.html)}": its figure would land before the box holds the whole of it.`);
+  const text = await p.evaluate(() => {
+    const b = document.querySelector('#film-say b.later');
+    if (!b) return null;
+    b.classList.remove('later');
+    b.animate([{ opacity: 0, transform: 'translateY(6px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+    return b.textContent;
+  });
+  if (text === null) throw new Error(`"${plain(said.html)}" has no figure left to land.`);
+  said.landAt = frames; said.landNeed = (text.length / 15) * 1000 + 1200;
+};
+/** Whether the box on screen holds the whole answer, as typed and as the page reads it back. */
+const boxHolds = (value, readBack) => async () => (await box().inputValue()).replace(/[^\d.]/g, '') === value && (!readBack || (await p.locator('main').innerText()).includes(readBack));
 /** Holds until the line on screen has had its reading time. */
 const readOut = async () => { await hold(owed()); };
-/** The band as a full title over the page (open) or back to the band (close is the reverse), in ms. */
-const title = async (big, small, open) => {
-  if (/architect/i.test(big + small)) throw new Error('Rule 21: no line of the film says "architect".');
-  whole(big);
-  if (open) words.push({ at: +(frames / FPS).toFixed(1), text: plain(big), sub: small });
-  await p.evaluate(([big, small, open, H, BAND]) => {
+/** The band as a full title over the page (open), or from a full title back to the band (close), in ms. */
+const title = async (html, open, line = null, alpha = 0.92) => {
+  if (/architect/i.test(plain(html))) throw new Error('Rule 21: no line of the film says "architect".');
+  whole(html.replace(/<(div|ul|li|i)[^>]*>|<\/(div|ul|li|i)>/g, ' '));
+  if (open && line) words.push({ at: +(frames / FPS).toFixed(1), ...line });
+  await p.evaluate(([html, open, H, BAND, alpha]) => {
     const band = document.getElementById('film-band'), t = document.getElementById('film-title'), s = document.getElementById('film-say');
-    t.innerHTML = `<div class="big">${big}</div>${small ? `<div class="small">${small}</div>` : ''}`;
-    const full = { height: `${H}px`, backgroundColor: 'oklch(0.255 0.06 268 / .9)' }, low = { height: `${BAND}px`, backgroundColor: 'oklch(0.255 0.06 268 / 1)' };
+    t.innerHTML = html;
+    const full = { height: `${H}px`, backgroundColor: `oklch(0.255 0.06 268 / ${alpha})` }, low = { height: `${BAND}px`, backgroundColor: 'oklch(0.255 0.06 268 / 1)' };
     const o = { duration: 1000, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' };
     if (open) {
+      t.getAnimations().forEach((a) => a.cancel());
       band.animate([low, full], o);
       s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
-      t.animate([{ opacity: 0, transform: 'translateY(24px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 450, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
+      [...t.children].forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: 450 + i * 260, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }));
+      t.style.opacity = '1';
     } else {
       band.style.height = `${H}px`;
       band.animate([full, low], o);
       t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-16px)' }], { duration: 400, easing: 'ease-in', fill: 'forwards' });
     }
-  }, [big, small, open, H, BAND]);
+  }, [html, open, H, BAND, alpha]);
 };
 /** Which question is on screen ("3 of 11"), or the page when no question shows. */
 const where = () => p.evaluate(() => {
   const ov = [...document.querySelectorAll('section.fixed.inset-0')].find((x) => getComputedStyle(x).display !== 'none');
   return ov ? (ov.innerText.match(/\b\d+ of \d+\b/) ?? [ov.innerText.slice(0, 60)])[0] : 'the page';
 });
-/** A skipped run of screens, the way a phone form moves: the screen on film slides off left, the next slides in. The
+/** Every counter the film shows: the run stops unless they run 1 to the last with none skipped (F-1 points 4, 10). */
+const seen = [];
+const saw = (at) => { const m = /^(\d+) of (\d+)$/.exec(at); if (m) seen.push([+m[1], +m[2]]); };
+/** A move to the next screen, the way a phone form moves: the screen on film slides off left, the next slides in. The
  * screen is held as a picture before `work` runs, so anything that moves the page (a press that answers the question
  * too) happens under it; the run stops if the screen that slides in is the one that slid off (Rahul, 23-11-2026: the
  * second and third screens showed twice, a press moved the page on, then the slide played the same screen again). */
@@ -237,6 +294,7 @@ const swipe = async (work) => {
   rolling = false; await work(); await step(); rolling = true;
   const to = await where();
   if (to === from) throw new Error(`A slide from "${from}" to the same screen: a screen would show twice.`);
+  saw(to);
   await p.evaluate(() => {
     const o = { duration: 560, easing: 'cubic-bezier(.65,0,.35,1)' };
     const i = document.getElementById('film-held');
@@ -246,9 +304,20 @@ const swipe = async (work) => {
   });
   await hold(600);
 };
-/** A press as a finger makes it: the ring shows where, the button takes the press. It must be on film, above the band. */
-const press = async (el) => {
+/** Brings an element below or above the film into view, as a thumb scrolls a phone: the camera moves, the page does not. */
+const reach = async (el) => {
+  while (cam.tw) await step(); // a finger lands only on a still page
   const r = await el.boundingBox();
+  if (!r) throw new Error('A press on something not on the page.');
+  if (r.y > 8 && r.y + r.height < HP - 8) return;
+  await fly(el, cam.s, 650, { dy: -HP * 0.18 });
+  await hold(800);
+};
+/** The ring where a finger lands, at an element that must be on film, above the band. */
+const ring = async (el) => {
+  await reach(el);
+  const r = await el.boundingBox();
+  if (!r) throw new Error('A press on something not on the page.');
   const x = Math.min(W - 14, Math.max(14, r.x + Math.min(r.width / 2, 80))), y = r.y + r.height / 2;
   if (y < 6 || y > HP - 6) throw new Error('A press fell outside the film: move the camera to it first.');
   await p.evaluate(([x, y]) => {
@@ -256,45 +325,45 @@ const press = async (el) => {
     d.style.left = `${x}px`; d.style.top = `${y}px`;
     d.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 520, easing: 'ease-out' });
   }, [x, y]);
+  return { x, y };
+};
+/** A press as a finger makes it: the ring shows where, the button takes the press. */
+const press = async (el) => {
+  const { x, y } = await ring(el);
   await step(); await step();
   await p.mouse.move(x, y); await p.mouse.down(); await step(); await step(); await p.mouse.up();
 };
-/** A choice that answers the question and moves the form on: the finger lands, then the next screen slides in. The press
+const screen = () => p.locator('section.fixed.inset-0:visible').first();
+const top = () => fly(screen(), 1, 0, { fy: 0, dy: HP / 2 });
+/** A press that answers the question and moves the form on: the finger lands, then the next screen slides in. The press
  * itself happens under the held picture, so the next screen is seen once, as it slides in. */
-const choose = async (text, next = () => fly(screen(), 1, 0, { fy: 0, dy: HP / 2 })) => {
-  const el = btn(text), r = await el.boundingBox();
-  const x = Math.min(W - 14, Math.max(14, r.x + Math.min(r.width / 2, 80))), y = r.y + r.height / 2;
-  if (y < 6 || y > HP - 6) throw new Error('A press fell outside the film: move the camera to it first.');
-  await p.evaluate(([x, y]) => {
-    const d = document.getElementById('film-touch');
-    d.style.left = `${x}px`; d.style.top = `${y}px`;
-    d.animate([{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'scale(.8)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 520, easing: 'ease-out' });
-  }, [x, y]);
-  await hold(300);
+const choose = async (el, next = top, wait = 300) => {
+  if (typeof el === 'string') el = btn(el);
+  await ring(el);
+  await hold(wait);
   await swipe(async () => { await el.evaluate((e) => e.click()); await hold(500); await next(); });
 };
-/** Types the way a person does, a key every few frames. */
-const type = async (text, every = 4) => {
-  await box().evaluate((e) => e.focus());
+/** Types the way a person does, a key every few frames, into the box on screen or the one given. */
+const type = async (text, every = 4, into = box()) => {
+  await into.evaluate((e) => e.focus());
   for (const ch of text) { await p.keyboard.type(ch); for (let i = 0; i < every; i++) await step(); }
-  await box().dispatchEvent('change');
+  await into.dispatchEvent('change');
 };
-const answer = async (text) => { await box().fill(text); await box().dispatchEvent('change'); await tap('Next'); await hold(300); };
-const pick = async (text) => { await tap(text); await hold(300); };
-/** Off film, a press needs no finger and no view: the button is pressed where it is. */
-const tap = (text) => btn(text).evaluate((e) => e.click());
 const glow = (cls) => p.evaluate((c) => { document.getElementById('film-glow').className = c; }, cls);
-const screen = () => p.locator('section.fixed.inset-0:visible').first();
 
 // 1. The open: the title over the first question, which shrinks into the band. The question shows whole, at phone size.
-await fly(screen(), 1, 0, { fy: 0, dy: HP / 2 });
-await p.evaluate(([H]) => { document.getElementById('film-band').style.height = `${H}px`; document.getElementById('film-band').style.backgroundColor = 'oklch(0.255 0.06 268 / .9)'; }, [H]);
-await p.evaluate(() => { const t = document.getElementById('film-title'); t.innerHTML = '<div class="big">A new firm needs a <b>₹12 lakh</b> loan.</div><div class="big">Can its profit repay it?</div>'; t.style.opacity = '1'; });
-words.push({ at: 0, text: 'A new firm needs a ₹12 lakh loan. Can its profit repay it?' });
+await top();
+const first = await where(); saw(first);
+const asked = seen[0]?.[1];
+if (!asked || !WORDS[asked]) throw new Error(`The first screen shows no count of the questions ("${first}").`);
+const OPEN = `A new firm needs a <b>₹12 lakh</b> loan.`;
+await p.evaluate(([H]) => { document.getElementById('film-band').style.height = `${H}px`; document.getElementById('film-band').style.backgroundColor = 'oklch(0.255 0.06 268 / .92)'; }, [H]);
+await p.evaluate((o) => { const t = document.getElementById('film-title'); t.innerHTML = `<div class="big">${o}</div><div class="big">Can its profit repay it?</div>`; t.style.opacity = '1'; }, OPEN);
+words.push({ at: 0, text: `${plain(OPEN)} Can its profit repay it?` });
 await hold(3200);
-await title('A new firm needs a <b>₹12 lakh</b> loan.', '', false);
+await title(`<div class="big">${OPEN}</div>`, false);
 await hold(500);
-await say('It answers a few plain questions.');
+await say(`It answers ${WORDS[asked]} plain questions.`);
 await hold(700);
 await choose(CASE.who);
 await hold(900);
@@ -302,87 +371,106 @@ await choose(CASE.start);
 await hold(300);
 await readOut();
 
-// 2. Its profit, typed key by key; the page reads it back in words.
-await say('First, its profit in a year: <b>₹4.5 lakh</b>.');
+// 2. Its profit, typed key by key; the figure lands in the line once the box holds it and the page reads it back.
+await say('First, its profit in a year: <b class="later">₹4.5 lakh</b>.');
 await hold(400);
 await type(CASE.profit);
 await must(MUST.profit, 'The profit as typed');
+await land(boxHolds(CASE.profit, MUST.profit[0]));
 await readOut();
 
-// 3. The questions on growth, other costs and loans go in off film; the loan asked for, typed the same way.
-await swipe(async () => {
-  await tap('Next'); await hold(400);
-  await answer(CASE.growth);
-  await pick('None'); await pick('None'); await pick('None running');
-  await fly(screen(), 1, 0, { fy: 0, dy: HP / 2 });
-});
-await say('No other loans. It asks for <b>₹12 lakh</b>.');
-await hold(500);
+// 3. Growth, other interest, depreciation and running loans: four screens as a quick flick, each answer pressed on film.
+await choose('Next');
+await say('Sales stay flat. No other interest, no depreciation, no running loans.');
+await hold(300);
+await type(CASE.growth, 3);
+await hold(250);
+await choose('Next');
+await hold(450);
+await choose('None');
+await hold(450);
+await choose('None');
+await hold(450);
+await choose('None running');
+await readOut();
+
+// 4. The loan asked for, typed the same way.
+await say('It asks for <b class="later">₹12 lakh</b>.');
+await hold(400);
 await type(CASE.amount);
 await must(MUST.amount, 'The loan as typed');
+await land(boxHolds(CASE.amount, MUST.amount[0]));
 await readOut();
 
-// 4. The rate and the years, each its own screen.
-await swipe(async () => { await tap('Next'); await hold(500); await fly(screen(), 1, 0, { fy: 0, dy: HP / 2 }); });
-await say('At <b>12%</b> a year, repaid over <b>5 years</b>.');
+// 5. The rate and the years, each its own screen; each figure lands once typed.
+await choose('Next');
+await say('At <b class="later">12%</b> a year, over <b class="later">5 years</b>.');
 await hold(400);
-await type(CASE.rate, 5); await hold(500);
-await swipe(async () => { await tap('Next'); await hold(500); await fly(screen(), 1, 0, { fy: 0, dy: HP / 2 }); });
+await type(CASE.rate, 5);
+await land(boxHolds(CASE.rate));
+await hold(600);
+await choose('Next');
 await hold(300);
-await type(CASE.years, 5); await hold(500);
+await type(CASE.years, 5);
+await land(boxHolds(CASE.years));
 await readOut();
 
-// 5. The last answers off film; the press; the glow runs round while the sums are done.
+// 6. When it is drawn and how repaid: the month the page offers, and EMI pressed.
+await choose('Next');
+const [month, year] = await Promise.all([0, 1].map((n) => p.locator('main select:visible').nth(n).evaluate((e) => e.selectedOptions[0]?.textContent?.trim())));
+if (month !== CASE.month || year !== CASE.year) throw new Error(`The last screen offers ${month} ${year}, not ${CASE.month} ${CASE.year}: the film's line would be wrong.`);
+await say('Drawn in October <b>2026</b>, repaid in monthly EMIs.');
+await hold(700);
+await press(btn('EMI'));
+await hold(500);
 const see = btn('See your answer');
-await swipe(async () => {
-  await tap('Next'); await hold(500);
-  await p.locator('main select:visible').nth(0).selectOption({ label: CASE.month }, { force: true }); await hold(200);
-  await p.locator('main select:visible').nth(1).selectOption({ label: CASE.year }, { force: true }); await hold(200);
-  await pick('EMI');
-  await fly(see, 1, 0, { dy: -HP / 5 });
-});
+await fly(see, 1, 700, { dy: -HP / 5 });
+await hold(800);
+await readOut();
 await say('Then it does the sums a bank does.');
 await hold(900);
 await glow('work');
-// 6. The answer slides in as the next screen, the camera pulled back on the whole top of the page, then comes in on
+// 7. The answer slides in as the next screen, the camera pulled back on the whole top of the page, then comes in on
 // the verdict. It is set under the held picture, so the page never shows where the question's camera pointed.
 const carry = p.getByText('can carry', { exact: false }).first();
 const card = carry.locator('xpath=ancestor::*[.//*[contains(., "you asked for")]][1]');
-await choose('See your answer', async () => { await carry.waitFor(); await fly(card, 0.72, 0, { fy: 0, dy: 40 }); });
+await choose(see, async () => { await carry.waitFor(); await fly(card, 0.72, 0, { fy: 0, dy: 40 }); });
+const missed = Array.from({ length: asked }, (_, k) => k + 1).filter((n) => !seen.some(([at, of]) => at === n && of === asked));
+if (missed.length) throw new Error(`The film skips question${missed.length > 1 ? 's' : ''} ${missed.join(', ')} of ${asked}: the counter must run 1 to ${asked} on film.`);
 await hold(200);
 await fly(card, 1, 1500, { fy: 0.5, dy: 30 });
 await hold(900);
 await glow('still');
 await must(MUST.typed, 'Case S as typed');
 await readOut();
-await say('It can carry <b>₹9.11 lakh</b>. Not enough.');
+await say(`It can carry <b>${F.carries}</b>. Not enough.`);
 await readOut();
 const lowest = p.locator('main').getByText('Lowest year', { exact: true }).first();
 await fly(lowest, 1, 1300, { fx: 0, dy: 20 });
 await say('In its weakest year, cash only just covers what is due.');
 await readOut();
 
-// 7. One way that works, and the press.
+// 8. One way that works, and the press.
 const use = p.getByTestId('use-longer');
 const way = p.locator('main').getByText('Repay over longer', { exact: true }).first();
 await fly(way, 1, 1400, { dy: HP / 2 - 40 });
-await say('A way that works: repay over <b>8 years</b>.');
+await say(`A way that works: repay over <b>${F.longer}</b>.`);
 await hold(1200);
 await readOut();
 await glow('work');
 await press(use); await hold(400);
 
-// 8. The camera flies back up to the verdict, pulling back on the way so the eye keeps its place.
+// 9. The camera flies back up to the verdict, pulling back on the way so the eye keeps its place.
 await fly(card, 1, 1600, { fy: 0.5, dy: 30, dip: 0.28 });
 await hold(1700);
 await glow('still');
-await must(MUST.fixed, 'Case S over 8 years');
-await say('Now it can carry <b>₹12.26 lakh</b>. Enough.');
+await must(MUST.fixed, `Case S over ${F.longer}`);
+await say(`Now it can carry <b>${F.longerCarries}</b>. Enough.`);
 await hold(1200);
 const poster = last;
 await readOut();
 
-// 9. The years: a long move down the page, pulled back mid-way, onto the year chart drawing itself.
+// 10. The years: a long move down the page, pulled back mid-way, onto the year chart drawing itself.
 const years = p.getByRole('heading', { name: 'Year by year' });
 await fly(years, 1, 2200, { fy: 0, dy: HP / 2 - 30, dip: 0.4 });
 await hold(1200);
@@ -391,15 +479,90 @@ await fly(p.locator('main').getByText('2033-34', { exact: true }).first(), 1, 30
 await hold(3100);
 await must(MUST.years, 'The year chart after the change');
 await readOut();
+await glow('');
 
-// 10. The close: pull back on the page, and the band grows into the closing title.
-await fly(years, 0.6, 1600, { fy: 0, dy: 100 });
+// 11. The paper (F-1 point 3): the report's names typed on film, the PDF made by the page itself, its first page held.
+const get = btn('Get the report');
+await fly(get, 1, 1800, { dip: 0.3 });
+await hold(500);
+await say('Then the paper to hand the bank.');
+await press(get);
+await hold(600);
+const paper = p.locator('#paper');
+const nameBox = paper.getByLabel('Borrower’s name'), lenderBox = paper.getByLabel('Lender', { exact: true });
+await fly(nameBox, 1, 900, { dy: 70 });
+await hold(400);
+await type(PAPER.name, 2, nameBox);
+await hold(300);
+await type(PAPER.lender, 2, lenderBox);
+await hold(400);
+const pdfButton = p.getByTestId('download-pdf');
+await fly(pdfButton, 1, 800, { dy: -40 });
+await hold(500);
+await readOut();
+const download = p.waitForEvent('download', { timeout: 120000 });
+await press(pdfButton);
+// The page makes the PDF in its own time; the film waits on the frame it shows, off the record.
+rolling = false;
+let file = null;
+download.then((d) => { file = d; });
+for (let i = 0; !file && i < 1800; i++) await step();
+rolling = true;
+if (!file) throw new Error('The page made no PDF.');
+const PDF = `${OUT}/paper.pdf`;
+await file.saveAs(PDF);
+const pageOne = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', PDF, '-']).toString();
+const allPages = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
+const off = MUST.paper.filter((x) => !pageOne.includes(x));
+if (off.length) throw new Error(`The paper's first page does not show ${off.join(', ')}.`);
+if (/Provisional/.test(pageOne)) throw new Error('The paper filmed is provisional: give it every fact it asks for.');
+if (!allPages.includes(F.longerLargest)) throw new Error(`The paper does not give the largest loan, ₹${F.longerLargest}.`);
+if (/architect/i.test(allPages)) throw new Error('Rule 21: the paper says "architect".');
+// Where the benchmarks sit on the page, from the PDF's own words, so the camera goes to them.
+const bbox = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', PDF, '-']).toString();
+const pageSize = /<page width="([\d.]+)" height="([\d.]+)"/.exec(bbox).slice(1).map(Number);
+const wordsAt = [...bbox.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)].map((m) => ({ x0: +m[1], y0: +m[2], x1: +m[3], y1: +m[4], w: m[5] }));
+const head = wordsAt.find((w) => w.w === 'benchmarks'), meets = wordsAt.filter((w) => w.w === 'Meets');
+if (!head || !meets.length) throw new Error('The paper\'s first page has no benchmarks to show.');
+const zone = { x0: 36, x1: pageSize[0] - 36, y0: head.y0 - 8, y1: Math.max(...meets.map((m) => m.y1)) + 10 };
+execFileSync('pdftoppm', ['-f', '1', '-l', '1', '-r', '220', '-png', '-singlefile', PDF, `${OUT}/paper-1`]);
+const sheetH = HP - 24, sheetW = sheetH * (pageSize[0] / pageSize[1]);
+const sheet = { left: (W - sheetW) / 2, top: 12, w: sheetW, h: sheetH };
+const k = (W - 24) / ((zone.x1 - zone.x0) * (sheetW / pageSize[0]));
+const zx = ((zone.x0 + zone.x1) / 2) * (sheetW / pageSize[0]), zy = ((zone.y0 + zone.y1) / 2) * (sheetH / pageSize[1]);
+const to = { x: W / 2 - sheet.left - k * zx, y: HP / 2 - sheet.top - k * zy };
+await p.evaluate(([src, s, HP]) => new Promise((res) => {
+  const d = Object.assign(document.createElement('div'), { id: 'film-paper', innerHTML: '<div class="shade"></div><div class="sheet"><img alt=""></div>' });
+  const sh = d.querySelector('.sheet');
+  Object.assign(sh.style, { left: `${s.left}px`, top: `${s.top}px`, width: `${s.w}px`, height: `${s.h}px` });
+  d.querySelector('img').onload = res;
+  d.querySelector('img').src = src;
+  document.documentElement.append(d);
+  d.querySelector('.shade').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'both' });
+  sh.animate([{ transform: `translateY(${HP}px) rotate(3deg)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
+}), [`data:image/png;base64,${readFileSync(`${OUT}/paper-1.png`).toString('base64')}`, sheet, HP]);
+await say(`The statement as a PDF, for ${PAPER.name}.`);
+await hold(2200);
+await p.evaluate(([to, k]) => {
+  document.querySelector('#film-paper .sheet').animate([{ transform: 'none' }, { transform: `translate(${to.x}px,${to.y}px) scale(${k})` }], { duration: 1500, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+}, [to, k]);
 await hold(800);
-await title('Loan papers, worked out.', 'DSCR · Estimate · Project report · CMA data', true);
-await hold(3400);
+await readOut();
+await say(`Lowest year <b>${F.longerLowest}</b>, average <b>${F.longerAverage}</b>: both pass.`);
+const paperStill = last;
+await readOut();
+await hold(400);
+
+// 12. The close (F-1 point 2): the band grows into the closing title, the name, what it does, the six tools, the address.
+const ready = LAUNCH.filter((t) => !t.soon).map((t) => t.name), soon = LAUNCH.filter((t) => t.soon).map((t) => t.name);
+const list = (xs) => xs.map((x) => `<li>${x}</li>`).join('');
+await title(`<div class="name">${SITE_NAME}</div><div class="big">Loan papers, worked out.</div><ul class="tools">${list(ready)}</ul>${soon.length ? `<ul class="tools soon"><li class="tag">Soon</li>${list(soon)}</ul>` : ''}<div class="url">${HOST}</div>`, true,
+  { text: `${SITE_NAME}. Loan papers, worked out.`, sub: `${ready.join(' · ')}${soon.length ? `; soon, ${soon.join(' · ')}` : ''}. ${HOST}` }, 1);
+await hold(5200);
 
 ff.stdin.end(); await encoded;
 writeFileSync(`${OUT}/poster.png`, poster);
+writeFileSync(`${OUT}/paper-still.png`, paperStill);
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${OUT}/poster.png`, '-q:v', '3', `${OUT}/poster.jpg`]);
 await browser.close(); server.close();
 if (errors.length) throw new Error(`the page threw while filming: ${errors[0]}`);
@@ -417,4 +580,5 @@ if (process.argv.includes('--site')) {
   const kb = (f) => Math.round(statSync(`${SITE}${f}`).size / 1024);
   console.log(`The home's copies: dscr.webm ${kb('dscr.webm')} kB, dscr.mp4 ${kb('dscr.mp4')} kB, dscr.jpg ${kb('dscr.jpg')} kB; ${words.length} lines in site/src/home/film.json.`);
 }
-console.log(`FILM1 clip: ${(frames / FPS).toFixed(2)} s, ${frames} frames at ${OUT}/film1-clip.mp4; every figure on screen agrees with the worked test.`);
+for (const w of words) console.log(`${String(w.at).padStart(5)}  ${w.text}${w.sub ? ` | ${w.sub}` : ''}`);
+console.log(`FILM1 clip: ${(frames / FPS).toFixed(2)} s, ${frames} frames at ${OUT}/film1-clip.mp4; questions seen ${seen.map(([a]) => a).join(',')} of ${asked}; every figure on screen and on the paper agrees with the map.`);
