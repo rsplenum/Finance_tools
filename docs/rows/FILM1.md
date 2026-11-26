@@ -133,7 +133,22 @@ Done in one run of `node scripts/film1-clip.mjs <out> --site`, which rewrote the
 | Can carry, 8 years | ₹12.26 lakh (₹12,25,916) | worked again in Python this session: 12,25,916 |
 | Average, without the last part year, lowest | 1.60, 1.53, 1.36 | the same Python run |
 
-## FILM1d (planned, 26-11-2026): the film made with video-studio
+## FILM1d (demos made, 26-11-2026): the film made with video-studio
+
+**Demos made, 26-11-2026, for Rahul's pick** (rsplenum/video-studio PR #19, branch `film1d-demos`; `node studio.mjs dscr-walkthrough --draft --demo <name>`). Three demos of the live DSCR page (case S), 4:5 at 1080×1350 with FILM1c's band of 104, every figure from the map, no sound; `GREENLIGHT.md` holds "Give me demos first", for draft demos only:
+- (a) `work`, Make it work, 44.9 s: no cuts, still 74%, holds 2.71 s on average (longest 5.1 s).
+- (b) `modes`, Simple's eleven questions to the answer, then the same case in Professional (its steps, the lender's checks, what we filled in), 40.7 s: no cuts, still 60%, holds 1.55 s (4.37 s).
+- (c) `graphics`, each graphic whole, then "How it adds up", the loan's life and the paper with both benchmarks passed, 44.8 s: no cuts, still 63%, holds 2.28 s (4.07 s).
+- Beside FILM1c (81.1 s, 3 cuts, still 65%, holds 1.7 s, 15 colours, 14% dark) and Antigravity's (17.25 s at 60 fps, no cuts, still 100%, holds 3.43 s, longest 8.63 s, 6 colours): no demo cuts, and (a) rests longest, nearest Antigravity's calm.
+
+**The rig** (video-studio `lib/live.mjs`, point 14 as a class): on every frame at rest, no word and no marked box is shown in part, or the render stops (`partsCut`). The camera rests with the frame's edges in gaps; a stretch taller than the frame is shown smaller, never cut (`wholeRest`: the year by year and "How it adds up" rest smaller). A target with no box (hidden, or in a closed fold) stops the run. The trap, met three times: a press that re-lays the page (Professional, a fold opening, "Use this") is followed at once by framing what it opens, never a hold.
+
+**Not on film yet**: Professional's last step (its year by year and the Excel, Word and PDF copies show only there; pressing it and waiting for the chart timed out, cause not found); the linked sliders and "See round N" (only for a plan, until TWIN2); the target's two levels (`site/src/dscr/Levels.tsx`); the pictures beside the answer (`Pictures.tsx`, not shown at 400 px).
+
+**Found on the page**: the Simple button says "10 questions" (`AUDITED_WALK.length`, `site/src/dscr/Worked.tsx:267`), but a business without audited accounts, as case S, walks the plan's 11 ("1 of 11"). Not changed here; for Rahul or the writer: "10 or 11 questions" or the count once the year is known.
+
+**Next**: Rahul picks a demo; the full film is built from it in a fresh session (FILM1e), the gaps above filled.
+
 
 Rahul's notes on FILM1c, each a row of F-1 in `docs/REVIEW-LEDGER.md` (points 11 to 15), in his words:
 - 11: "The make it work section needs to be discussed more in the video and we should use video studio tool we made." "The video should not look like a slide show."
