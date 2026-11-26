@@ -207,7 +207,7 @@ const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab
 
 /** The document as a Word file. */
 export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
-  // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`).
+  // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
   const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover'));
   const charts: Chart[] = [];
   const body = doc.parts.map((part, i) => (i && part.flow ? spacer(360) : '')
@@ -244,7 +244,7 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     { name: 'word/styles.xml', data: enc(STYLES(entries.length > 0)) },
     { name: 'word/header1.xml', data: enc(band('hdr', doc.header, doc.mark ? `${tab(15)}${run(doc.mark, { bold: true, size: 15 })}` : '')) },
     { name: 'word/footer1.xml', data: enc(band('ftr', doc.footer, `${tab(15)}${run('Page ', { size: 15, color: MUTED })}${field('PAGE')}${run(' of ', { size: 15, color: MUTED })}${field('NUMPAGES')}`)) },
-    ...(covered ? [{ name: 'word/header2.xml', data: enc(blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),
+    ...(covered ? [{ name: 'word/header2.xml', data: enc(doc.mark ? `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${run(doc.mark, { bold: true, size: 15 })}</w:p></w:hdr>` : blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),
     ...charts.map((c, k) => ({ name: `word/charts/chart${k + 1}.xml`, data: enc(chartXml(c)) })),
   ], made);
 }

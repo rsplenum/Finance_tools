@@ -31,9 +31,9 @@ import { dscrCaseOf } from '../site/src/dscr/model';
 import { architectCheck } from '../engine/architect-check';
 import { inputOf } from '../site/src/estimate/plan-model';
 import { preview as reportPreview } from '../site/src/report/model';
-import { CHANGE_TAG, CMA_FIX, CMA_SCENE, ESTIMATE_BUDGET, ESTIMATE_CASE, ESTIMATE_FIXED, ESTIMATE_SCENE, INTROS, REPORT_CASE, REPORT_FIX, REPORT_FIXED, REPORT_SCENE, SCENES } from '../site/src/home/story';
+import { CHANGE_TAG, CMA_FIX, CMA_SCENE, ESTIMATE_BUDGET, ESTIMATE_CASE, ESTIMATE_FIXED, ESTIMATE_SCENE, GROUPS, INTROS, REPORT_CASE, REPORT_FIX, REPORT_FIXED, REPORT_SCENE, SCENES } from '../site/src/home/story';
 import { DSCR_SCENE, STORY_CASE, STORY_FIX, STORY_FIXED, STORY_LONGER, STORY_TARGET, STORY_TYPED } from '../site/src/home/story';
-import { READY } from '../site/src/site';
+import { LAUNCH, READY } from '../site/src/site';
 
 const check = (s: typeof STORY_CASE) => { const c = dscrCaseOf(s)!; return planCheck(c.proj, c.loan, c.def); };
 const sumOf = (t: string) => t.match(/[\d,]+(?= ÷)|(?<=÷ )[\d,]+/g)!.map((v) => Number(v.replace(/,/g, '')));
@@ -214,11 +214,13 @@ describe('the CMA scene, case W', () => {
   });
 });
 
-describe('the four tools', () => {
-  it('each tool once, in the site\'s order, each button opening its tool with the case', () => {
-    expect(INTROS.map((i) => i.go.href.split('?')[0])).toEqual(READY.map((t) => t.href));
-    expect(INTROS.every((i) => i.go.href.endsWith('?case=home'))).toBe(true);
-    expect(new Set(INTROS.map((i) => i.id)).size).toBe(4);
+describe('the six tools', () => {
+  it('each tool once, in its group; each that works opens its page with no case (H-1 point 15); the two coming have no button', () => {
+    expect(INTROS.map((i) => i.name).sort()).toEqual(LAUNCH.map((t) => t.name).sort());
+    expect(new Set(INTROS.map((i) => i.id)).size).toBe(6);
+    expect(INTROS.flatMap((i) => (i.go ? [i.go.href] : [])).sort()).toEqual(READY.map((t) => t.href).sort());
+    expect(INTROS.filter((i) => !i.go).map((i) => i.id)).toEqual(['eligibility', 'schedule']);
+    expect(GROUPS.map((g) => g.name)).toEqual(['For your business', 'For your home', 'For any loan']);
   });
   it('each scene: short of its level as typed, meeting it after one changed card, in five beats', () => {
     for (const s of Object.values(SCENES)) {

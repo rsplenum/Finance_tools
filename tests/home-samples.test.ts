@@ -1,0 +1,90 @@
+/**
+ * The sample papers on home (HOME2, H-1 point 4; site/src/home/samples.ts), read back as a PDF reader reads them
+ * (scripts/read-doc.mjs): each marked "Sample" on every page, complete (never "Provisional"), and its key figures the
+ * same case worked by hand outside the engine.
+ * The DSCR: the home's case repaid in 96 EMIs (8 whole years, H-1 point 12), by closed form (model-worked): ₹12,00,000
+ * at 1% a month, EMI 19,503.4097, the first in October 2026, so 2026-27 holds EMIs 1 to 6, each later year 12, and
+ * 2034-35 the last 6. Balance after k EMIs B(k) = L(1+r)^k − EMI((1+r)^k − 1)/r; a year's interest is its EMIs less
+ * B(start) − B(end); profit before tax 4,50,000 less that interest, tax 31.2% of it, cash available with the interest
+ * added back. 2033-34 (EMIs 79 to 90): 3,18,102.10 ÷ 2,34,040.92 = 1.359173, the lowest; the average, total cash over
+ * total debt service, 1.600236.
+ * The project report: case R with Make it viable's sales, 2026-27 the lowest at 1.250336 (tests/home-story.test.ts).
+ * CMA data: case W, the limit by the turnover method for 2027-28, 25% of 310 lakh less 15.5 lakh, ₹62 lakh (the same).
+ * The estimate: the flat with Basic bedrooms, its total the second computation's (engine/architect-check.ts).
+ * And the page each row shows is found by its heading, past the contents (site/src/home/pictures.ts).
+ */
+import { describe, expect, it } from 'vitest';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { architectCheck } from '../engine/architect-check';
+import { pdfOf } from '../site/src/doc/pdf';
+import { inputOf } from '../site/src/estimate/plan-model';
+import { pageWith } from '../site/src/home/pictures';
+import { samples, SAMPLE_ESTIMATE_CASE } from '../site/src/home/samples';
+import { pdfPages } from '../scripts/read-doc.mjs';
+
+const MADE = new Date('2026-11-26T10:00:00+05:30');
+const S = samples('2026-11-26');
+const read = async (id: keyof typeof S): Promise<string[]> => pdfPages(pdfOf(S[id].doc, MADE));
+
+/** The DSCR sample by closed form, year by year. */
+function dscrByHand() {
+  const L = 12_00_000, r = 0.01, n = 96, g = (1 + r) ** n, emi = (L * r * g) / (g - 1);
+  const B = (k: number) => L * (1 + r) ** k - (emi * ((1 + r) ** k - 1)) / r;
+  let at = 0, cash = 0, due = 0, lowest = { fy: '', dscr: Infinity };
+  for (let k = 0; k < 9; k++) {
+    const count = k === 0 || k === 8 ? 6 : 12, interest = count * emi - (B(at) - B(at + count));
+    const pbt = 4_50_000 - interest, available = pbt - 0.312 * pbt + interest, service = count * emi;
+    const fy = `${2026 + k}-${String(27 + k).padStart(2, '0')}`;
+    if (available / service < lowest.dscr) lowest = { fy, dscr: available / service };
+    cash += available; due += service; at += count;
+  }
+  return { emi, lowest, average: cash / due };
+}
+
+describe('the sample papers', () => {
+  it.each(Object.keys(S) as (keyof typeof S)[])('%s: "Sample" on every page, and complete', async (id) => {
+    const pages = await read(id);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const p of pages) expect(p.split('\n')[0]).toMatch(/(^| )Sample$/);
+    expect(pages.join('\n')).not.toMatch(/Provisional/i);
+  });
+
+  it('the DSCR: each benchmark tested, as worked by hand', async () => {
+    const h = dscrByHand();
+    expect([h.emi.toFixed(4), h.lowest.fy, h.lowest.dscr.toFixed(6), h.average.toFixed(6)]).toEqual(['19503.4097', '2033-34', '1.359173', '1.600236']);
+    const first = (await read('dscr'))[0];
+    expect(first).toContain('Loan asked ₹12,00,000 at 12% a year, 96 instalments, EMI every month');
+    expect(first).toContain(`lowest year, ${h.lowest.fy}`);
+    expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
+    expect(first).toContain('Meets Benchmark 1.25 Meets Benchmark 1.50');
+  });
+
+  it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
+    const glance = (await read('report')).find((p) => p.includes('1. The project at a glance\n'))!;
+    expect(glance).toMatch(/\n₹34,74,877 1\.84 1\.25 /);
+    expect(glance).toContain('in 2026-27');
+    expect((9_09_098.80 / 7_27_083.33).toFixed(2)).toBe('1.25');
+  });
+
+  it('CMA data: the limit by the turnover method, as worked by hand', async () => {
+    const lakh = 0.25 * 310 - Math.max(0.05 * 310, 108.3 - 102.95);
+    expect(lakh).toBeCloseTo(62, 9);
+    expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}`);
+  });
+
+  it('the estimate: its total the second computation\'s', async () => {
+    const total = architectCheck(inputOf(SAMPLE_ESTIMATE_CASE)).total;
+    const line = (await read('estimate'))[0].split('\n').find((l) => l.startsWith('Total estimated cost '))!;
+    expect(Math.abs(Number(line.replace(/[^\d]/g, '')) - total)).toBeLessThanOrEqual(0.5);
+  });
+
+  it.each(Object.values(S).filter((s) => s.inside))('$id: its row\'s page holds its heading as a heading, not the contents line', async (s) => {
+    const task = getDocument({ data: pdfOf(s.doc, MADE).slice(), verbosity: 0 });
+    const pdf = await task.promise;
+    try {
+      const n = await pageWith(pdf, s.inside!.heading), pages = await read(s.id);
+      expect(pages[n - 1]).toContain(s.inside!.heading);
+      expect(pages[n - 1].split('\n').slice(0, 3).join(' ')).not.toMatch(/^.*Contents/);
+    } finally { await task.destroy(); }
+  });
+});
