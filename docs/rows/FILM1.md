@@ -195,6 +195,33 @@ Read each part before boarding it; this list is a start, not the set (rule 16): 
 
 **Length and finish** (point 15): no cap on the tool's film; the 30-second silent hero stays HERO1's (D-UX-390). Judged on quality against the yardstick (`docs/design-reference/antigravity.md`).
 
+## FILM1e (demos made, 26-11-2026): F-2 built, six demos for Rahul's pick
+
+**Demos made, 26-11-2026** (rsplenum/video-studio PR #21, branch `film1e`, on the film skills of PR #20; `node studio.mjs make videos/dscr-walkthrough --draft --demo <name>`). Case S on the live page at phone width, 4:5 at 1080×1350, the band of 104, every figure from the map, no sound. The page is a rounded card floating on a soft canvas with a shadow that grows as it lifts; each demo but `modes` and `graphics` is one film with one beat changed, so a pick is a flag:
+
+| Demo | What changes | Length | Still | Holds (longest) | Cut frames |
+|---|---|---|---|---|---|
+| `film` | the film: the cold open, the carousel, the press, the payoff, two closes | 52.9 s | 89% | 3.21 s (5.43 s) | 0 (42 frames mid-move, edges faded) |
+| `choice-deck` | the ways dealt as a deck | 52.9 s | 89% | 3.21 s (5.43 s) | 0 (42) |
+| `open-land` | the card landing in place of the cold open | 52.9 s | 89% | 3.49 s (5.43 s) | 0 (47) |
+| `payoff-proof` | the miss and the pass side by side after the press | 59.6 s | 89% | 3.14 s (5.43 s) | 0 (42) |
+| `modes` | Simple's every question, then every Professional step to its last | 67.7 s | 79% | 1.58 s (4.87 s) | 0 (185) |
+| `graphics` | every graphic whole | 44.9 s | 85% | 2.07 s (4.1 s) | 0 (373); the cut the measure reads at 16.17 s is a fast move |
+
+Beside FILM1c (81.1 s, still 65%, holds 1.7 s) and Antigravity's (17.25 s, still 100%, holds 3.43 s, longest 8.63 s).
+
+**The film** (`film`): frame 1 is the miss lifted off the page, large and sharp over the page blurred behind it, the line already there ("A new firm asks ₹12 lakh. It can carry ₹9.11 lakh."); it settles home, the two ratios marked amber; "Ways that work" lift off the page into a depth carousel, each card with its price; "Use this" is pressed as a finger would (the dot first, the button down to 96%, a ripple), and the new figures land whole as the camera arrives (the old ones blur out, never a roll: F-2 point 11); the glow comes only now, behind the card, and the marks turn green; then close A, a seamless loop for the site (its own file, `-loop.mp4`), and close B, the lockup: Arthaganit, the home page's line read live, and arthaganit.com.
+
+**The variants, one beat each**: `choice-deck` the ways as a stacked deck dealt one by one; `open-land` the card landing (a step back and down, settled in 450 ms) instead of the cold open; `payoff-proof` the miss and the pass side by side for a beat after the press (the unasked one: proof, not claims). `modes`: Simple's every question, each swap blurring through, then the same case in Professional, each of its five steps glimpsed from its top to its Next, the answer, the year by year chart, "How it adds up" opened, and the report's three copies (F-2 point 7). `graphics`: FILM1d's (c) on the new rig, to the PDF's benchmarks.
+
+**My pick**: `payoff-proof`. The same firm, ₹9.11 lakh before and ₹12.26 lakh over 8 years, side by side for a beat, is the one frame that shows what the tool does with no claim in words; it costs 6.8 s, inside the length Rahul kept. Of the other beats: the dealt deck reads well but slower than the carousel; the landing is quieter than the cold open and loses frame 1's line, so the cold open stays.
+
+**The rig** (video-studio `lib/live.mjs`): the floating card, lifts (a piece of the page taken off and placed in depth), the depth carousel and deck, the press, the glow, two closes; the point-14 check on every frame, moves included, with the edges faded only mid-move; the focus-ring check (what looks chosen is chosen, F-2 point 5); every camera move 500 ms or less, eased, long travel with a dip (a pull back mid-flight). Found and fixed: the check read a move with a pull back as a rest, because it measured speed at the layer's origin, which holds still while the card's edges move; it now measures at the card's edges (`edgeSpeed`, tested), and a card shown in part mid-dip no longer fails as cut. A panel's bare strip at a frame's edge (the years chart's dark foot, a pale box's top) passed because no word was cut; a box with its own fill, border or shadow now counts, crossed by an edge only through its content (`boxesOf`, `boxBands`, tested). A piece lifted from below the view came out as its button alone: the site writes headings in and settles blocks only once in view, so a picture is taken with the letters let go, the blocks settled and the pinned header hidden (`snap`); and a block still hanging 1.5rem up when a rest was chosen landed through the frame's edge, so blocks in reach drop into place first (`settleIn`, tested); and a rest whose edge stopped exactly at the foot of a box's words showed its bare strip whole (the paper's "Address, purpose and GSTIN" in `modes`), so each box's empty band now reaches 2 px into its content (tested).
+
+**Not changed, for Rahul or the writer**: the Simple button still says "10 questions" and case S walks 11 (FILM1d's finding); the film's lines give no count. In Professional the figures are the same as Simple's (1.24 and 1.00), as they should be.
+
+**Next**: Rahul picks (one demo, or a beat from each); then the film is rendered final, put on the site in FILM1c's place (`site/public/film/dscr.mp4`, the home's slot), and FILM2 to FILM4 follow it.
+
 ## FILM2 to FILM4: the kit first (moved from the handoff, 26-11-2026)
 **Set aside by Rahul, 26-11-2026** (F-1 point 11): no kit in this repo; each film is made with `rsplenum/video-studio` as FILM1d: its renderer, demos first, no story (D-UX-392). What FILM1c's script checks (figures whole before they show, every question on film, the paper read back, the close) moves with it.
 
