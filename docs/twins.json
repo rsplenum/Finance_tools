@@ -42,6 +42,7 @@
       "merge": "The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too.",
       "signatures": ["\\bYearChart\\b", "\\bYearCard\\b", "[Yy]ear by year"],
       "places": [
+        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: a row a year" },
         { "file": "site/src/worked/YearChart.tsx", "kind": "part", "where": "the part: the chart" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the chart" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes: the chart" },
@@ -58,6 +59,10 @@
       "raised": ["D-3 5", "D-5 7", "D-6 4", "D-8 3", "PR-3 8", "PR-5 8"],
       "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
+        { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
+        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
+        { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "site map: the link till the schedule is Ready" },
         { "file": "site/src/worked/schedule.ts", "kind": "part", "where": "the part: the view and the papers' chart" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "part", "where": "the part on screen, DSCR and project report" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
@@ -76,6 +81,7 @@
       "raised": ["PR-1 7", "PR-2 1", "PR-3 1", "PR-5 5", "PR-5 17"],
       "signatures": ["<Downloads\\b", "function Downloads\\b", "\\bopenPdf\\b", "from '[./]*download'", "Get my report", "View sample", "Get the report"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page: no gate, a schedule has no benchmark" },
         { "file": "site/src/Downloads.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/download.ts", "kind": "part", "where": "the part: the files made in the tap" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, both modes", "at": "DownloadSection" },
@@ -101,6 +107,10 @@
       "merge": "One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part.",
       "signatures": ["[Hh]oliday", "[Mm]oratorium"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page: the tenure and holiday asked" },
+        { "file": "site/src/schedule/model.ts", "kind": "copy", "where": "repayment schedule page: the words" },
+        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: the facts" },
+        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
         { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the question, drawn" },
         { "file": "site/src/dscr/AskHelp.tsx", "kind": "copy", "where": "DSCR Simple: the help under it" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
@@ -125,6 +135,7 @@
       "raised": ["PR-2 8", "PR-5 12"],
       "signatures": ["\\bMoreOptions\\b", "More options", "\\bMoreName\\b"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "MoreOptions, MoreName" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
@@ -168,6 +179,7 @@
       "merge": "Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale.",
       "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-write", "<h[23]\\b"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
         { "file": "site/src/write.ts", "kind": "part", "where": "every page: headings and their lines write themselves" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
         { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
@@ -288,6 +300,7 @@
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
       "signatures": ["\\buseStart\\b", "\\bStartLine\\b", "\\buseKept\\b", "\\buseWorkedKept\\b", "\\bKEPT_LINE\\b", "Start fresh"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "useStart, StartLine, useKept" },
         { "file": "site/src/ToolHead.astro", "kind": "shared", "where": "every tool: the line under the head" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
