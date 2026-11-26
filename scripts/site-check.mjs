@@ -10,13 +10,13 @@
  * Then the design checks (scripts/design-checks.mjs: axe, contrast, focus, target sizes, Tab reach, 320 px, reduced
  * motion) and what a page must never do (scripts/forbidden-checks.mjs). The look is no part of this check: `npm run look`
  * (scripts/look-report.mjs) prints it and never fails.
- * Run after `npm run build`. CHROMIUM_PATH overrides the browser Playwright would use. `--quick` (D-TECH-63) opens only
+ * Run after `npm run build`. The browser comes from scripts/browser.mjs (no variable needed). `--quick` (D-TECH-63) opens only
  * the pages this branch's change touches (scripts/site-pages.mjs), and the motion checks only when home is one.
  */
 import { readFile, readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { designChecks, FIXED_AT, openAt } from './design-checks.mjs';
@@ -111,7 +111,7 @@ for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsW
     if (!/<a href="\/site-map\/"[^>]*data-site-map/.test(foot)) violations.push(`/${f}: the footer does not link the site map (MAP1)`);
   }
 }
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launch();
 
 /** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files. */
 async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent } = {}) {

@@ -4,11 +4,11 @@
  * (tests/home-story.test.ts; rule 12, 15), takes the paper's first page from the real PDF, the four example cards as they
  * act, and composes each frame of the contact sheet on the dark stage. The render (later) plays the same beats.
  *
- *   npm run build && CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/film1.mjs <out-dir>
+ *   npm run build && node scripts/film1.mjs <out-dir>
  *
  * Out of git: <out-dir>/shots (the pages), <out-dir>/frames (the stage, 1920×1080), <out-dir>/frames.json.
  */
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { serveDist } from './serve-dist.mjs';
@@ -22,14 +22,14 @@ mkdirSync(SHOTS, { recursive: true }); mkdirSync(FRAMES, { recursive: true });
 const CASE = { who: 'Partnership firm or LLP', start: 'A new business', profit: '4,50,000', growth: '0', amount: '12,00,000', rate: '12', years: '5', month: 'Oct', year: '2026' };
 /** What the page must show, as the worked test holds it; the second computation of each is in docs/rows/FILM1.md. */
 const MUST = {
-  typed: ['₹9.56 lakh', '1.24', '1.00', '₹26,693.34', '₹4,01,600', '7 years 7 months'],
-  fixed: ['₹12.52 lakh', '1.63', '1.30', '₹20,145.98', '₹6,33,284'],
+  typed: ['₹9.11 lakh', '1.24', '1.00', '₹26,693.34', '₹4,01,600', '8 years'],
+  fixed: ['₹12.26 lakh', '1.60', '1.36', '₹19,503.41', '₹6,72,327'],
   years: ['2.07', '1.09', '1.06', '1.03', '1.00', '1.94'],
 };
 const PAPER = { name: 'Asha Traders', lender: 'Example Bank, Pune' };
 
 const { BASE, server } = await serveDist();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launch();
 const VIEW = { width: 1440, height: 900 };
 const boxes = {};
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,19 +68,19 @@ await wait(120); await shot('a0');
 await wait(1700); await shot('a1');
 await must(MUST.typed, 'Case S as typed');
 const use = p.getByTestId('use-longer'), fix = use.locator('xpath=..');
-if (!(await fix.innerText()).includes('7 years 7 months')) throw new Error('The longer repayment is not 7 years 7 months.');
+if (!(await fix.innerText()).includes('8 years')) throw new Error('The longer repayment is not 8 years.');
 boxes.fix = await fix.boundingBox();
 boxes.use = await use.boundingBox();
 boxes.carry = await p.getByText('can carry', { exact: false }).first().boundingBox();
 await use.click();
 await wait(150); await shot('f0');
 await wait(1700); await shot('f1');
-await must(MUST.fixed, 'Case S over 7 years 7 months');
+await must(MUST.fixed, 'Case S over 8 years');
 const years = p.getByRole('heading', { name: 'Year by year' });
 await years.evaluate((e) => e.scrollIntoView({ block: 'start' }));
 await wait(900); await shot('y0');
 await wait(1600); await shot('y1');
-await must(['2033-34', '1.30'], 'The year chart after the change');
+await must(['2033-34', '1.36'], 'The year chart after the change');
 
 // The paper: the real PDF's first page, its two facts given (no figure typed by us).
 await btn('The report').evaluate((e) => e.scrollIntoView({ block: 'start' }));
@@ -92,7 +92,7 @@ const [dl] = await Promise.all([p.waitForEvent('download'), btn('Download PDF').
 await dl.saveAs(`${SHOTS}/paper.pdf`);
 execFileSync('pdftoppm', ['-png', '-r', '120', '-f', '1', '-l', '1', '-singlefile', `${SHOTS}/paper.pdf`, `${SHOTS}/paper`]);
 const paperText = execFileSync('pdftotext', ['-layout', `${SHOTS}/paper.pdf`, '-']).toString();
-for (const x of [PAPER.name, '1.30', '1.63']) if (!paperText.includes(x)) throw new Error(`The paper does not say ${x}.`);
+for (const x of [PAPER.name, '1.36', '1.60']) if (!paperText.includes(x)) throw new Error(`The paper does not say ${x}.`);
 await p.close();
 
 // ---- The four tools' example cards, each acting out its own worked case (ANIM1) ----
@@ -197,7 +197,7 @@ function stage(f) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${h}</body></html>`;
 }
 
-const sb = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const sb = await launch();
 const sp = await sb.newPage({ viewport: { width: W, height: H } });
 for (const [i, f] of F.entries()) {
   await sp.setContent(stage(f), { waitUntil: 'load' });

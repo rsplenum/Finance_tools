@@ -15,7 +15,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
 import { openAt, STATES } from './design-checks.mjs';
 
@@ -358,7 +358,7 @@ async function main() {
   const args = process.argv.slice(2);
   const only = args.filter((a) => a.startsWith('/') && !a.startsWith('//'));
   const { BASE, server } = await serveDist();
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const browser = await launch();
   const pages = (await builtPages()).filter((p) => !only.length || only.includes(p));
   console.log(await loadTable({ browser, BASE, pages, text: args.includes('--text'), effectsToo: !args.includes('--no-effects') }));
   await browser.close();

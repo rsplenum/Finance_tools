@@ -309,7 +309,7 @@ fs.writeFileSync(path.join(out, 'specimen.html'), html);
 
 (async () => {
   const { chromium } = require('playwright');
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] }), pg = await b.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.6 });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (require('fs').existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--no-sandbox'] }), pg = await b.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.6 });
   await pg.goto('file://' + path.resolve(out, 'specimen.html')); await pg.evaluate(() => document.fonts.ready);
   const over = await pg.evaluate(() => [...document.querySelectorAll('.page')].map((p, i) => [i + 1, p.scrollHeight - p.clientHeight, p.scrollWidth - p.clientWidth]).filter((x) => x[1] > 1 || x[2] > 1));
   const t0 = Date.now(); await pg.pdf({ path: path.join(out, 'specimen.pdf'), preferCSSPageSize: true, printBackground: true }); const ms = Date.now() - t0;

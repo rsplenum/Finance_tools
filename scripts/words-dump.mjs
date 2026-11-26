@@ -4,7 +4,7 @@
  * writes <page>.load.txt, <page>.answer.txt and a full-page picture of each; prints one line a page. After `npm run build`.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 import { openAt, STATES } from './design-checks.mjs';
 
@@ -25,7 +25,7 @@ function shownText() {
 const count = (lines) => lines.reduce((s, t) => s + t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length, 0);
 await mkdir(out, { recursive: true });
 const { BASE, server } = await serveDist();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await launch();
 for (const path of pages) {
   const name = path === '/' ? 'home' : path.replaceAll('/', '');
   const got = {};

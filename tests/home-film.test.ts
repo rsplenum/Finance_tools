@@ -7,8 +7,10 @@
 import { describe, it, expect } from 'vitest';
 import film from '../site/src/home/film.json';
 
-// Case S (tests/dscr-plan.test.ts): typed ₹4.5 lakh profit and a ₹12 lakh loan; the engine's ₹9.56 lakh it can carry,
-// and ₹12.52 lakh over 7 years 7 months.
+// Case S (tests/dscr-plan.test.ts) as the film was RECORDED (23-11-2026, before D-POL-25): typed ₹4.5 lakh profit and a
+// ₹12 lakh loan; ₹9.56 lakh it can carry, and ₹12.52 lakh over 7 years 7 months. The words are the video's transcript, so
+// they change only with it: FILM1c's retake brings both to ₹9.11 lakh, 8 years and ₹12.26 lakh (worked twice), and
+// TWIN2 then takes these figures from the engine.
 const CASE_S = ['₹4.5 lakh', '₹12 lakh', '₹9.56 lakh', '₹12.52 lakh'];
 
 describe("the home film's words", () => {

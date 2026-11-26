@@ -83,7 +83,7 @@ h1{font-family:Anek;font-weight:500;font-size:38px;line-height:1.1;letter-spacin
 `;
 (async () => {
   const { chromium } = require('playwright');
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || (require('fs').existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined), args: ['--no-sandbox'] });
   const res = {};
   for (const [name, open] of [['screen-locked', false], ['screen-open', true]]) {
     const f = path.join(out, name + '.html');
