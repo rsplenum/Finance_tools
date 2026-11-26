@@ -45,7 +45,7 @@
     { "id": "annex.a", "says": "Every report: the full statements, less those a chapter already gives." },
     { "id": "annex.a.ratios", "says": "Every report with a balance sheet: each key ratio worked as a sum, every line copied from the statements." },
     { "id": "annex.b", "when": ["machines"], "says": "A unit with machines." },
-    { "id": "pack", "when": ["pack"], "says": "The trade's own words (the process, what is usual, how buyers buy); still to be sourced (LIB2)." }
+    { "id": "pack", "when": ["pack"], "says": "The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the papers it needs and the risks it usually watches; general to the trade, said so on the page (LIB2)." }
   ],
   "accept": [
     { "q": "What is being set up?", "chapters": ["2"] },

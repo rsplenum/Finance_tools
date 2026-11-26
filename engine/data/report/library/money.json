@@ -27,7 +27,7 @@
       }
     },
     {
-      "id": "picture.money-in-out", "v": 1, "rule": "ch.cost",
+      "id": "picture.money-in-out", "v": 2, "rule": "ch.cost",
       "parts": {
         "title": "[one?The proprietor pays|The partners pay] {promoter.pct} of the cost; the bank is asked for the rest",
         "uses": "What the money buys",
@@ -42,6 +42,8 @@
         "promoter.note": "{promoter.pct} of the cost",
         "loan": "Term loan from the bank",
         "loan.note": "Repaid in {n} [monthly?monthly|quarterly] instalments",
+        "earnings": "The business’s own earnings",
+        "earnings.note": "The interest before the new line’s first sale, paid from what the business already earns",
         "subsidy": "Capital subsidy",
         "unsecured": "Unsecured loans",
         "own": "[one?The proprietor’s|The partners’] own figure",

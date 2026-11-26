@@ -275,7 +275,7 @@ const rep = [
   '',
   'Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.',
   '',
-  `The project report's form, the trades' cases of things going worse, and every piece of its wording: ${books.reduce((n, b) => n + b.pieces.length, 0)} pieces in ${books.length} files. \`engine/report-compose.ts\` fills each \`{slot}\` from the engine's figures or the borrower's own facts, \`[x?a|b]\` picks a or b by the condition x (\`!x\` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for two fictional businesses is at /project-report/specimen/.`,
+  `The project report's form, the trades' cases of things going worse, and every piece of its wording: ${books.reduce((n, b) => n + b.pieces.length, 0)} pieces in ${books.length} files. \`engine/report-compose.ts\` fills each \`{slot}\` from the engine's figures or the borrower's own facts, \`[x?a|b]\` picks a or b by the condition x (\`!x\` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.`,
   '',
   '## The form',
   '',
@@ -307,6 +307,17 @@ const rep = [
 for (const t of [manufacturing, service]) {
   rep.push(`### ${t.title}`, '', `Dated ${date(t.date)}, ${t.sure}. ${t.status} Source: ${t.source}`, '', '| Case | What changes | In the report\'s words |', '|---|---|---|',
     ...t.cases.map((c) => `| ${words(c.label)} | ${Object.entries(CHANGE).filter(([k]) => c[k] != null).map(([k, f]) => f(c[k])).join('; ') || 'nothing: the plan'} | ${words(c.says ?? '')} |`), '');
+}
+// The trade packs (LIB2): how units of each kind usually work, with the rule each paper rests on.
+const packs = readdirSync(new URL('../engine/data/report/trades/', import.meta.url)).filter((f) => f.endsWith('.json')).sort()
+  .map((f) => ({ f, ...JSON.parse(readFileSync(new URL(`../engine/data/report/trades/${f}`, import.meta.url), 'utf8')) }));
+rep.push('## The trade packs', '', 'How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as general to the trade, never as the borrower\'s fact. Drafted at build time and fixed by hand (D-DOC-25); no figure in their words.', '');
+for (const t of packs) {
+  rep.push(`### ${t.title}`, '', `\`${t.f}\`, ${t.kind === 'do' ? 'a service' : 'makes goods'}, dated ${date(t.date)}, review by ${date(t.reviewBy)}, ${t.sure}. ${t.status}`, '',
+    '| Part | Words |', '|---|---|', ...Object.entries(t.parts).map(([k, ph]) => `| \`${k}\` | ${phrase(ph)} |`),
+    `| \`process\` | ${t.process.map(([a, b]) => `${words(a)}: ${words(b)}`).join('<br>')} |`, '',
+    '| Paper | Why | Source |', '|---|---|---|', ...t.papers.map((x) => { const src = t.sources.find((s) => s.id === x.source); return `| ${words(x.what)} | ${words(x.why)} | ${words(src?.what)}${src?.where ? ` (${src.where})` : ''}${src?.checked ? ', checked' : ', to check'} |`; }), '',
+    '| Usual risk | First sign | Not shown when the borrower\'s risks name |', '|---|---|---|', ...t.risks.map((r) => `| ${words(r.risk)} | ${words(r.sign)} | ${r.words.map(words).join(', ')} |`), '');
 }
 rep.push('## The words', '');
 for (const b of books) {

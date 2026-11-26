@@ -27,6 +27,8 @@ import { worse, type WorseCase } from './what-if';
 import { monthAfter } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { inr } from './util';
+import type { PackPhrase, TradePack } from './report-trades';
+export type { TradePack } from './report-trades';
 
 /* ---------- What goes in ---------- */
 
@@ -67,8 +69,6 @@ export interface ReportStory {
 /** A trade's cases of things going worse (engine/data/report/rules/manufacturing.json, service.json). */
 export interface TradeCase extends WorseCase { id: string; label: string; says?: string }
 export interface TradeRules { kind: 'make' | 'do'; cases: TradeCase[] }
-/** How units of this kind usually work (LIB2's trade pack): never this borrower's fact until confirmed. */
-export interface TradePack { process: [string, string][]; usual: string; buyers: string }
 /** A statement as the site lays it out from the same report (site/src/report/model.ts, viewOf). */
 export interface StatementTable { title: string; first: string; columns: string[]; rows: { label: string; values: string[]; kind?: string }[] }
 export type StatementId = 'pl' | 'bs' | 'cf' | 'dscr' | 'wc';
@@ -132,7 +132,7 @@ const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
-  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort',
+  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'expansion', 'packRisks',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -217,6 +217,8 @@ class Composer {
       machines: story.machines.length > 0,
       lateCases: this.cases.some((k) => k.r.years.length > ys.length),
       pack: !!trade.pack,
+      expansion: x.salesBy === 'expansion',
+      packRisks: this.packRisks(trade.pack).length > 0,
       quotes: !!story.quotes.building && !!story.quotes.machinery,
       'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
       slowestSaid: !!story.slowest && steps.some(([s]) => s.toLowerCase() === story.slowest?.step.toLowerCase()),
@@ -234,6 +236,21 @@ class Composer {
   all(when?: string | string[]) { return [when ?? []].flat().every((c) => this.is(c)); }
 
   steps(): [string, string][] { return this.story.steps ?? this.trade.pack?.process ?? []; }
+  /** A pack's phrase: the first variant whose conditions hold, its [x?a|b] resolved; never a digit (rule 12). */
+  packSays(k: keyof TradePack['parts']): Slot | undefined {
+    const pack = this.trade.pack as TradePack, ph: PackPhrase = pack.parts[k];
+    const raw = typeof ph === 'string' ? ph : ph.find((v) => this.all(v.when))?.text;
+    if (raw === undefined) return undefined;
+    const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
+    if (digitIn(t)) throw new Error(`report-compose: the trade pack ${pack.id}'s ${k} has a figure in its words: "${t}".`);
+    return { t: 'text', s: t };
+  }
+  /** The trade's usual risks the borrower has not named (a risk is named when the borrower's words hold one of its words). */
+  packRisks(pack?: TradePack) {
+    if (!pack) return [];
+    const told = this.story.risks.map((k) => `${k.risk} ${k.hits} ${k.sign}`.toLowerCase()).join(' | ');
+    return pack.risks.filter((k) => !k.words.some((w) => told.includes(w.toLowerCase())));
+  }
 
   fillSlots() {
     const { x, r, story, ys } = this, s = this.slots;
@@ -277,7 +294,7 @@ class Composer {
       'respond.down': typed(noDot(story.respond.down)), 'respond.severe': typed(noDot(story.respond.severe)),
       market: typed(story.market), 'why.this': typed(story.why.this), 'why.here': typed(story.why.here), 'why.now': typed(story.why.now),
       'quote.building': typed(story.quotes.building && lc1(story.quotes.building)), 'quote.machinery': typed(story.quotes.machinery && lc1(story.quotes.machinery)),
-      'pack.buyers': this.trade.pack ? text(this.trade.pack.buyers) : undefined, 'pack.usual': this.trade.pack ? text(this.trade.pack.usual) : undefined,
+      ...Object.fromEntries((['trade', 'buyers', 'usual', 'terms'] as const).map((k) => [`pack.${k}`, this.trade.pack ? this.packSays(k) : undefined])),
       taxBy: text(lc1((TAX.borrowers.find((b) => b.id === x.taxBy) ?? { label: '' }).label)),
     });
     const written = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
@@ -453,7 +470,7 @@ class Composer {
     ];
   }
   what(): (Block | undefined)[] {
-    return [this.para('what.products'), this.para('why.this', 'text', { head: 'head' }), this.para('why.here', 'text', { head: 'head' }), this.para('why.now', 'text', { head: 'head' })];
+    return [this.para('what.products'), this.para('pack.trade', 'text', { head: 'head' }), this.para('why.this', 'text', { head: 'head' }), this.para('why.here', 'text', { head: 'head' }), this.para('why.now', 'text', { head: 'head' })];
   }
   buyers(): (Block | undefined)[] {
     const id = 'picture.buyers-by-firmness', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
@@ -471,6 +488,7 @@ class Composer {
       this.para('lede.buyers'),
       { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] },
       this.para('pack.buyers'),
+      this.para('pack.terms'),
       { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] },
       this.para('market.reading'),
       this.para('market.limit'),
@@ -488,6 +506,7 @@ class Composer {
       { ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head.what'), c('head.month')], rows: (this.x.products ?? []).map((q) => ({ cells: [typedCell(q.name ?? ''), [fig(inr(q.unitsMonth ?? 0))[0], { t: 'text', s: ' ' }, typed(q.unit ?? '')]] })) },
       this.facts('table.operating', this.say('table.operating', 'title'), this.story.ops),
       this.para('pack.usual'),
+      this.packPapers(),
       this.facts('table.site', this.say('table.site', 'title'), this.story.site),
       this.facts(ip, this.say(ip, 'inputs'), this.story.inputs),
       this.facts(ip, this.say(ip, 'people'), this.story.people),
@@ -507,6 +526,7 @@ class Composer {
     const f = r.finance, loan = f.termLoan + f.interestAdded;
     const funds: [string, number, Cell][] = [
       ['promoter', f.promoter, s('promoter.note')], ['loan', loan, s('loan.note')],
+      ...(f.earnings > 0.5 ? [['earnings', f.earnings, s('earnings.note')] as [string, number, Cell]] : []),
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
     ];
     const sum = funds.reduce((t, [, v]) => t + v, 0);
@@ -613,7 +633,23 @@ class Composer {
     return [
       this.para('lede.risks'),
       { ...this.mark(p), kind: 'table', head: [s('head.risk'), s('head.sign'), s('head.do')], rows: this.story.risks.map((k) => ({ cells: [[typed(k.risk), { t: 'br' }, ...s('hits'), { t: 'text', s: ' ' }, typed(lc1(k.hits))], typedCell(k.sign), typedCell(k.does)] })) },
+      this.packRiskList(),
     ];
+  }
+  /** What a unit of this kind usually needs before it sells, from the pack, each from the rule named in its source. */
+  packPapers(): Block | undefined {
+    const id = 'table.trade-papers', p = this.piece(id), pack = this.trade.pack;
+    if (!p || !pack || !pack.papers.length) return undefined;
+    const s = (k: string) => this.say(id, k) ?? [], t = (v: string): Cell => [{ t: 'text', s: v }];
+    for (const x of pack.papers) if (digitIn(x.what) || digitIn(x.why)) throw new Error(`report-compose: the trade pack ${pack.id}'s paper "${x.what}" has a figure in its words.`);
+    return { ...this.mark(p), kind: 'table', title: s('title'), note: s('note'), head: [s('head.what'), s('head.why')], rows: pack.papers.map((x) => ({ cells: [t(x.what), t(x.why)] })) };
+  }
+  /** The trade's usual risks the borrower has not named, with their first sign. */
+  packRiskList(): Block | undefined {
+    const id = 'pack.risks', p = this.piece(id), rs = this.packRisks(this.trade.pack);
+    if (!p || !rs.length) return undefined;
+    for (const k of rs) if (digitIn(k.risk) || digitIn(k.sign)) throw new Error(`report-compose: the trade pack's risk "${k.risk}" has a figure in its words.`);
+    return { ...this.mark(p), kind: 'list', title: this.say(id, 'title'), items: rs.map((k) => ({ spans: [{ t: 'text', s: `${k.risk}: ` }, ...(this.say(id, 'sign') ?? []), { t: 'text', s: ` ${lc1(k.sign)}.` }] })) };
   }
   assumptions(): (Block | undefined)[] {
     const { x, ys } = this, id = 'table.assumptions', p = this.piece(id) as Piece, s = (k: string, e?: Extra) => this.say(id, k, e);
