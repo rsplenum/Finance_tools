@@ -252,6 +252,23 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 15 | Rahul, 26-11-2026: "Don't worry about video length." "Focus on quality and sophistication." | Proposed: FILM1d: no cap on a tool's film (the 30-second hero stays HERO1's, D-UX-390); judged on quality against the yardstick | show |
 | 9 | Praised: "Reads as ₹12 lakh" under each figure, Simple and Professional, "Ways that work" with the price of each fix, the year by year card with the bank's line | Kept; each holds in every tool, the two new ones too | show |
 
+**F-2 (26-11-2026): FILM1d's three demos (video-studio PR #19), Rahul's notes and an outside review he passed on** (the review word for word: `docs/design-reviews/2026-11-26-film1d-demos-review.md`). Rahul: "I don't agree with shortening the duration though other points appear valid and you should have thought of some of these to make videos better." All proposed for FILM1e.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Rahul: "You should experiment with the videos, you have such vast knowledge, you know my requirements or you will only do what I can tell not what I expect." | Proposed: FILM1e makes its own bold variants of the motion and shows them side by side, not only what a note names; lesson in `docs/lessons/rahul.md` | lessons |
+| 2 | Rahul: "The pace has to be balanced otherwise it will look stuck or poor production. Can't be too fast otherwise viewers would not be able to follow, the pauses has to be well thought of." | Proposed: fast, decisive moves (300 to 500 ms, eased, never linear drift), then holds long enough to read (about 1.8 to 3 s), each pause placed on purpose; nothing frozen past 2.5 s (a hold keeps a slow push or a spotlight moving) | – |
+| 3 | Rahul: "The beginning and end has to be informative too." | Proposed: open cold on the problem, sharp from frame 1 (the miss, ₹ figure and verdict), close on the passing answer, then Arthaganit, its line and arthaganit.com (F-1 point 2) | – |
+| 4 | Rahul: "The camera work looks very simple." The review: a floating card on a soft canvas, depth, rack focus, blur only in motion | Proposed: the phone page as a rounded card floating on a soft canvas with a shadow; the glow only behind the card, only on a payoff; depth carousel or stacked deck for "Ways that work", rack focus and spotlights, motion blur at mid-move | – |
+| 5 | Rahul, on demo (b): in Simple, "proprietor is selected by the blue outline, but the video select the partners option again in the next slide": what looks chosen and what is chosen differ | Proposed: a class for every film: a focus ring never stands on an option that is not the answer; the rig checks the chosen option and the outlined one agree on every frame | – |
+| 6 | Rahul, on demo (b), 0 to 2 s: "a text typewriter effect towards the top of the frame … Half text is visible. Half is not visible." The point-14 check ran only at rest | Proposed: point 14 on every frame, moves and openings included, never only at rest; a typed line is framed whole or not shown | – |
+| 7 | Rahul, on demo (b): "the professional mode is only shown for the first tab … The detailed questions to be ask. We should show a glimpse of those too." | Proposed: each Professional step glimpsed (the loan, the years, the figures, the target, the lender), to its last step with the year by year and the copies | – |
+| 8 | Rahul: "You have taken all the screenshots in videos from mobile view of the website which is good." | Kept: the phone view stays | – |
+| 9 | Review: cut the runtime to about 18 to 22 s | **Set aside by Rahul**: "I don't agree with shortening the duration" (point 15 of F-1 stands) | – |
+| 10 | Review: "Use this" as a tactile tap (a ripple, a press to 96%), the cards dismissed, the answer revealed, the glow pulsing behind | Proposed, as written | – |
+| 11 | Review: the payoff numbers roll over 600 ms (₹9.11 lakh to ₹12.26 lakh, 1.24 to 1.60, 1.00 to 1.36) | Proposed with one change: a roll shows figures the engine never gave (₹10.4 lakh mid-roll) and FILM1c's check shows a figure only once whole (rule 12), so the old figure blurs out and the new one lands whole; Rahul can overrule | money-maths-checks |
+| 12 | Review: two closes, A, a seamless loop for the silent autoplay on the site, and B, a frosted lockup with the wordmark, line and URL for sharing | Proposed: both from one render: A for the site, B for WhatsApp and social | – |
+
 ## What repeats
 
 Eight DSCR points came back in a later review, and the project report's "tightest", change in place, the verbose list and the one verdict came back in the DSCR a week later: fixed where pointed, not across the tool or the other tools. The skills exist so the next tool starts with them.
