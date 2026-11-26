@@ -2259,6 +2259,7 @@ if (touched('/estimate/')) {
 // opens in place with the years as cards; a link to an answer while folded opens them and lands on it.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/?case=home', { scheme: 'dark' });
+  await openMore(page);
   await expectText(page, v, 'cma-status', 'All questions answered', 'case W from home');
   await page.evaluate(() => scrollTo(0, 0));
   await page.getByTestId('cma-answer-bar-see').click();
@@ -2284,12 +2285,13 @@ if (touched('/cma/')) {
 // CMA data (C1, D-UX-46), fictional case K worked outside the engine in tests/cma.test.ts: sales 300 to 520 L over
 // 2023-24 to 2027-28. In 2027-28 the balance sheet totals 2,96,80,000 on both sides and the limit by the turnover method
 // is 1,04,00,000 (25% of 520 L less the 5% margin of 26 L, the net working capital of 23.8 L being less). The default
-// path is the owner's short CMA: 25 heads for each of five years, the limit now and, from MV4 (D-UX-56), fresh or renewal:
-// 127 fields (D-UX-12's count).
+// path was the owner's short CMA, 127 fields; from NEW3 the page opens on one question, the sales expected next year, and
+// asks the limit today once the books are in: 2. The short CMA's 127 sit under the page's one More options.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   if (await page.locator('#more-options').evaluate((d) => d.open)) v('the CMA page opens with More options open');
-  await ceiling(page, v, 127, 'the CMA page (25 heads × 5 years, the limit now, fresh or renewal)');
+  await ceiling(page, v, 2, 'the CMA page (NEW3: the sales expected next year, the limit today)');
+  await openMore(page);
   await expectFigures(page, v, 'cma-years', '… 2023-24 … 2024-25 … 2025-26 … 2026-27 … 2027-28 …', 'the CMA years');
   await expectFigures(page, v, 'cma-status', '3', 'the empty CMA page');
   // UXR6 (UXR1's S20): on a phone one year's card a form, picked by its button; a link to a box in another year opens
@@ -2352,12 +2354,41 @@ if (touched('/cma/')) {
   await ctx.close();
 }
 
+// The CMA from one fact, then from the books (NEW3). The turnover method's public worked example: ₹100 lakh of sales
+// needs ₹25 lakh, the borrower brings ₹5 lakh, the bank ₹20 lakh (tests/cma-ahead.test.ts). Then fictional case M of the
+// same test, one audited year typed: at ₹121 lakh the business's own working capital (₹37.445 lakh) covers the need of
+// ₹30.25 lakh, so no limit; the 49 other figures of the two years ahead are in pencil, and the page asks the limit today.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  if (await page.getByTestId('reading').count()) v('NEW3: the CMA page shows a reading before any fact (EMPTY1)');
+  await leave(page, '#fld-cma-sales', '100 L');
+  await expectFigures(page, v, 'reading-text', '20,00,000', 'NEW3: the first limit from ₹100 lakh of sales');
+  await expectFigures(page, v, 'reading-banker', '… 25,00,000 … 5 … 5,00,000 …', 'NEW3: the turnover method worked');
+  if (!(await page.getByTestId('cma-first-leaves').count())) v('NEW3: the first limit does not say what it leaves out (D-UX-358)');
+  if (await page.locator('#fld-cma-today').count()) v('NEW3: the limit today is asked before the books');
+  await leave(page, '#fld-cma-sales', '121 L');
+  await openMore(page);
+  const M = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2, tlInterest: 1, tax: 3,
+    drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5, netBlock: 18,
+    nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
+  for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
+  await page.locator('#more-options > summary').click();
+  await expectText(page, v, 'reading-text', /no bank limit/, 'NEW3: case M from its books');
+  await expectFigures(page, v, 'cma-pencil', '49', 'NEW3: case M\'s years ahead in pencil');
+  await expectValue(page, v, '#fld-cma-proj-cash', '25,62,167', 'NEW3: case M\'s 2027-28 cash, in pencil');
+  if (!(await page.locator('#fld-cma-today').count())) v('NEW3: the limit today is not asked once the books are in');
+  await ceiling(page, v, 2, 'the CMA page from the books (NEW3)');
+  await layout(page, v, 'NEW3: the CMA from the books, 390 px');
+  await ctx.close();
+}
+
 // Make it viable on the CMA (MV4, D-UX-56): fictional case M worked by hand in tests/cma-plan.test.ts, a fresh limit with
 // no collateral. It misses five levels; the plan counts the promoters' loans, raises 2027-28's sales 5.2% to 2,52,48,000
 // and asks collateral of 3,11,112, still short on the current ratio; with the promoters' most at 10 L it brings 5,45,455
 // of capital instead of the collateral and meets every level. "Use this plan" writes the cells; Undo puts them back.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  await openMore(page);
   const M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0], materials: [103, 114, 126, 140, 170], otherDirect: [15, 17, 18, 20, 25],
     employees: [9, 10, 11, 12, 14], sga: [6, 7, 7, 8, 10], depreciation: [5, 5, 5, 5, 5], wcInterest: [7.5, 8, 8.5, 9, 12.5], tlInterest: [4.5, 4, 3.5, 3, 2.5],
     tax: [0, 0, 0.25, 0.75, 0.25], drawings: [0, 0, 0.75, 1.25, 0.75], capital: [20, 20, 20, 20, 20], reserves: [4, 4, 4, 5, 5], promoterLoans: [10, 10, 10, 10, 10],
@@ -2367,7 +2398,7 @@ if (touched('/cma/')) {
   await leave(page, 'field=Limit you have today, from all banks', '60 L');
   await expectText(page, v, 'cma-levels-ask', /whether the limit is fresh or enhanced, or a renewal/, 'case M before fresh or renewal');
   await page.locator('field=A fresh or enhanced limit…').check();
-  await page.locator('#more-options').evaluate((d) => d.open = true);
+  await page.locator('#cma-more').evaluate((d) => d.open = true);
   await leave(page, 'field=Collateral’s market value (0 if none)', '0');
   await expectFigures(page, v, 'cma-misses', '… misses … 5 … 8 …', 'case M fresh');
   await expectFigures(page, v, 'cma-short-currentRatio', '… short … 5,60,000 …', 'case M\'s current ratio');
@@ -2399,7 +2430,8 @@ if (touched('/cma/')) {
   const answer = await readFile(fixture('statement-k.answer.json'), 'utf8');
   let sent;
   await page.route('**/api/read', (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"answer":${answer}}` }); });
-  const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim()).length);
+  // Ink only: the years ahead the page pencils in from a whole audited year (NEW3) are not the borrower's figures.
+  const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim() && !e.dataset.pencil).length);
   await page.setInputFiles('#read-file', fixture('statement-k.pdf'));
   if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('statement K was not read');
   else {
@@ -2410,7 +2442,7 @@ if (touched('/cma/')) {
     if (ties !== 8) v(`${ties} of statement K's 8 checks tie`);
     if (await filled()) v(`${await filled()} CMA cells were filled before any tick`);
     await expectFigures(page, v, 'cma-status', '3', 'statement K read, nothing ticked');
-    await ceiling(page, v, 127, 'the CMA page with a statement read');
+    await ceiling(page, v, 2, 'the CMA page with a statement read');
     await page.getByTestId('read-a3-sales').check();
     await expectValue(page, v, 'field=Net sales (without GST), 2025-26', '3,90,00,000', 'one figure ticked');
     if (await filled() !== 1) v(`one tick filled ${await filled()} cells`);

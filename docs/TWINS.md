@@ -32,22 +32,22 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 
 | Part | Places | Copies | Raised in |
 |---|---|---|---|
-| [The verdict](#the-verdict) | 10 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
+| [The verdict](#the-verdict) | 11 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 14 | 9 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
 | [The year by year](#the-year-by-year) | 11 | 8 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
 | [The repayment schedule](#the-repayment-schedule) | 13 | 4 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
 | [The download and its gate](#the-download-and-its-gate) | 9 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 19 | 19 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
-| [More options](#more-options) | 8 | 3 | PR-2 8, PR-5 12 |
+| [More options](#more-options) | 9 | 3 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 9 | 9 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 31 | 20 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 32 | 20 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
-| [What is still needed](#what-is-still-needed) | 19 | 8 | D-3 1, D-3 2, D-4 6 |
+| [What is still needed](#what-is-still-needed) | 20 | 8 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
-| [Carry on or start fresh](#carry-on-or-start-fresh) | 10 | 3 | D-3 8, D-5 1 |
+| [Carry on or start fresh](#carry-on-or-start-fresh) | 11 | 3 | D-3 8, D-5 1 |
 | [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
@@ -73,6 +73,7 @@ Raised in: PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5.
 | project report: the model's line | `site/src/report/model.ts` | shared |
 | CMA | `site/src/cma/Cma.tsx` | shared |
 | CMA: the levers' words | `site/src/cma/levers.ts` | shared |
+| CMA, the page’s reading (NEW3) | `site/src/cma/Front.tsx` | shared |
 
 Signatures: `\bverdictWords\b`, `\bworkWords\b`, `<Verdict\b`, `function Verdict\b`, `<Reading\b`, `function Reading\b`.
 
@@ -228,6 +229,7 @@ Raised in: PR-2 8, PR-5 12.
 | old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (DscrCalculator) | shared |
 | DSCR: words that point to it | `site/src/dscr/levers.ts` | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
+| CMA, the page’s one More options over the forms (NEW3) | `site/src/cma/Front.tsx` | shared |
 
 Signatures: `\bMoreOptions\b`, `More options`, `\bMoreName\b`.
 
@@ -309,6 +311,7 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 | project report: the specimen | `site/src/pages/project-report/specimen.astro` | copy |
 | the site map | `site/src/pages/site-map.astro` | copy |
 | the policy pages | `site/src/Policy.astro` | copy |
+| CMA, the page’s sections (NEW3) | `site/src/cma/Front.tsx` | shared |
 
 Signatures: `<Section\b`, `function Section\b`, `ToolHead`, `data-write`, `<h[23]\b`.
 
@@ -392,6 +395,7 @@ Raised in: D-3 1, D-3 2, D-4 6.
 | CMA paper | `site/src/cma/document.ts` | copy |
 | estimate paper | `site/src/estimate/document.ts` | copy |
 | estimate: the plan's paper | `site/src/estimate/plan-document.ts` | copy |
+| CMA, the page’s words for what is still needed (NEW3) | `site/src/cma/front-words.ts` | shared |
 
 Signatures: `<Counter\b`, `function Counter\b`, `<Dash\b`, `function Dash\b`, `[Ss]till needed`, `\bquestionsLeft\b`, `\bneedLinks\b`.
 
@@ -433,6 +437,7 @@ Raised in: D-3 8, D-5 1.
 | DSCR: its own kept answers | `site/src/worked/kept.ts` (useWorkedKept) | copy |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
+| CMA, the page’s kept answers and pencil (NEW3) | `site/src/cma/Front.tsx` | shared |
 
 Signatures: `\buseStart\b`, `\bStartLine\b`, `\buseKept\b`, `\buseWorkedKept\b`, `\bKEPT_LINE\b`, `Start fresh`.
 

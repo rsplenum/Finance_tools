@@ -23,7 +23,7 @@ import { W } from './words';
 import { AmountBars, Example } from '../worked/Example';
 import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
-import type { YearId } from '../../../engine/cma';
+import type { HeadId, YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
   ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, statusText, subtotals, tidyAmount,
@@ -35,11 +35,14 @@ const MUTED = 'text-ink-muted';
 const KIND = { audited: 'audited', estimate: 'estimate', projection: 'projection' } as const;
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 
-export function CmaCalculator() {
+/** The forms whole. Under the CMA's front (NEW3, `Front.tsx`) it takes the page's state (`s`, `setS`) and leaves the
+ * statement reader to the front (`inside`); alone, it keeps its own. */
+export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaState) => CmaState)) => void; inside?: boolean; pencil?: (y: YearId, h: HeadId) => boolean } = {}) {
   const blank = () => emptyState(startYearOf(new Date()));
-  const [s, setS] = useState<CmaState>(blank);
+  const [own, setOwn] = useState<CmaState>(blank);
+  const s = o.s ?? own, setS = o.setS ?? setOwn;
   const home = useHomeCase(setS, () => CMA_HOME);
-  useKept('cma', s, setS, blank());
+  useKept(o.s ? 'cma-inside' : 'cma', own, setOwn, blank());
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   // "Use this plan" (MV4): the fields it wrote, each marked with what it was, until undone or kept.
@@ -78,9 +81,9 @@ export function CmaCalculator() {
   // A link to a box in a year not shown (goTo, the needs' list) asks for it here first.
   const reveal = { onreveal: (e: Event) => { const y = yearOf((e.target as HTMLElement).id); if (y) setYear(y); } };
   const figures = <div id="cma-figures" class="@container" {...reveal}>
-    <Grid form="II" title="Profit and loss (Form II)" s={s} update={update} was={was} year={year} pick={setYear} />
-    <Grid form="III" title="Balance sheet (Form III)" s={s} update={update} was={was} year={year} pick={setYear} />
-    <MoreOptions what="promoters’ loans, collateral">
+    <Grid form="II" title="Profit and loss (Form II)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
+    <Grid form="III" title="Balance sheet (Form III)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
+    <MoreOptions id={o.inside ? 'cma-more' : undefined} what="promoters’ loans, collateral">
       <div class="pt-2">
         <label class="flex items-start gap-2 text-ink">
           <input id="fld-cma-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
@@ -94,11 +97,11 @@ export function CmaCalculator() {
       </div>
     </MoreOptions>
     <SeeAnswer pre="cma" onSee={ready && !f.fold ? f.see : undefined} />
-    <ReadStatement s={s} update={update} />
+    {!o.inside && <ReadStatement s={s} update={update} />}
   </div>;
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
     <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={<><StartLine c={shown && card ? { ...c, fill: undefined } : c} home={home} fold={f.fold}>
-      <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>
+      {!o.inside && <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a>}</StartLine>
       {shown && <div class="mt-6 lg:hidden">{!f.wide && card}</div>}</>}>{top}{figures}</AnswersColumn>
     <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} note={<>{f.fold && <StartNotes c={c} home={home} />}{shown && <div class="mt-6 hidden lg:mt-4 lg:block">{f.wide && card}</div>}</>} />
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
@@ -106,7 +109,7 @@ export function CmaCalculator() {
     {p.view && <Forms p={p} wide={f.wide} />}
     <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={ASSUMPTIONS.map((a) => ({ ...a,
       ...(a.id === 'quasi' ? { to: 'fld-cma-quasi', go: (e: Event) => { e.preventDefault();
-        reach('more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById('fld-cma-quasi')); }); } } : {}) }))} /></How>
+        reach(o.inside ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById('fld-cma-quasi')); }); } } : {}) }))} /></How>
     <Download s={s} p={p} update={update} />
     </div>
     {/* The limit and its status on every screen of the forms (review finding 4), as the DSCR's answer bar, from load. */}
@@ -153,7 +156,7 @@ const rs = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
  * year at a time down its column, so Tab follows the eye at every width (F19); the cells keep `px-2` and `min-w-28`, so
  * a typed figure is never cut (finding 1). Under each year its subtotals from the engine, "—" until their figures are in,
  * and once the balance sheet's are, whether it balances. */
-function Grid({ form, title, s, update, was, year, pick }: { form: 'II' | 'III'; title: string; s: CmaState; update: Update; was: (field: string) => string | undefined; year: YearId; pick: (y: YearId) => void }) {
+function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' | 'III'; title: string; s: CmaState; update: Update; was: (field: string) => string | undefined; year: YearId; pick: (y: YearId) => void; pencil?: (y: YearId, h: HeadId) => boolean }) {
   const cols = columnsOf(s.startYear), heads = HEADS.filter((h) => h.form === form);
   // "Next year" under the balance sheet: that year's first box, the years' buttons in view above it.
   const next = cols[cols.findIndex((c) => c.id === year) + 1];
@@ -203,7 +206,7 @@ function Grid({ form, title, s, update, was, year, pick }: { form: 'II' | 'III';
           {heads.map((h) => { const id = `fld-cma-${c.id}-${h.id}`, v = s.figures[c.id][h.id]; return <div key={h.id} class={ROW}>
             <label for={id} class="text-ink @min-[52rem]:hidden">{h.label}{hint(h)}</label>
             <div class="w-36 shrink-0 @min-[52rem]:w-full">
-              <CellInput id={id} name={`${h.label}, ${c.fy}`} value={v} decimal tidy={tidyAmount} invalid={bad(v)} changed={was(id)}
+              <CellInput id={id} name={`${h.label}, ${c.fy}`} value={v} decimal tidy={tidyAmount} invalid={bad(v)} changed={was(id)} pencil={pencil?.(c.id, h.id)}
                 onCommit={(t) => update((x) => ({ ...x, figures: { ...x.figures, [c.id]: { ...x.figures[c.id], [h.id]: t } } }))} />
             </div>
           </div>; })}
