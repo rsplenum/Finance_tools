@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import REPLY from './fixtures/draft-r.json';
 import BLANKS from './fixtures/draft-r-blank.json';
 import { SECTIONS, SYSTEM, blanksOf, checkDraft, faultOf, fillBlank, inputOf, piecesOf, promptOf, sentencesOf, type NarrativeInput } from '../engine/narrative';
-import { docText } from '../site/src/doc/doc';
+import { docText, type Doc } from '../site/src/doc/doc';
 import { docStatus, fileName, reportDoc } from '../site/src/report/document';
 import { EMPTY, preview, type ReportState } from '../site/src/report/model';
 import { NO_NOTES, drafted, narrativeOf, openBlanks, wordsNeeds, wordsSections } from '../site/src/report/words';
@@ -169,32 +169,36 @@ describe('the words in the document, blanks open', () => {
     expect(wordsNeeds(filled)).toEqual(['The report’s words: read them, then tick that they are true']);
     const s = { ...R, words: { ...filled, confirmed: true } }, d = reportDoc(s, p, TODAY)!;
     expect(docStatus(s, p)).toBe('All questions answered');
-    const said = d.parts[2].blocks.filter((b) => b.kind === 'text').map((b) => ('text' in b ? b.text : '')).join(' ');
+    const said = ch2(d).blocks.filter((b) => b.kind === 'text').map((b) => ('text' in b ? b.text : '')).join(' ');
     expect(said).toContain('Asha Packaging is a partnership firm run by Asha Rao and Ravi Rao. They bring eight years in a packaging firm’s stores to the firm.');
     expect(said).not.toMatch(/\[|\]|orders|long experience/);
   });
 });
+
+// The paper's chapter 2 (PAPER2a): the borrower's ticked words print there, under their own headings.
+const ch2 = (d: Doc) => d.parts.find((x) => x.section?.startsWith('2. '))!;
 
 describe('the words in the document', () => {
   const p = preview(R), words = drafted(R.words!, REPLY.draft, SENT);
   it('drafted but not ticked: left out, and the document provisional until ticked', () => {
     const s = { ...R, words };
     const d = reportDoc(s, p, TODAY)!;
-    expect(d.parts.map((x) => x.name)).toEqual(['Cover', '1 At a glance', '2 Business', '3 Cost and finance', '4 Basis', '5 Statements', '6 DSCR and ratios', '7 Repayment', 'Annex', 'Declaration']);
-    expect(docText({ ...d, parts: [d.parts[2]] })).not.toMatch(/The market/);
+    expect(d.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'In brief', '1 Who will run the business', '2 What it will make, and why he']);
+    expect(docText({ ...d, parts: [ch2(d)] })).not.toMatch(/The market/);
     expect(wordsNeeds(words)).toEqual(['The report’s words: read them, then tick that they are true']);
     expect(docStatus(s, p)).toBe('1 question left, for the document');
     expect(fileName(s, p, 'pdf')).toBe('Project report - Asha Packaging (provisional).pdf');
   });
   it('ticked: in section 2, each under its numbered heading, with no figure but the user’s own', () => {
     const s = { ...R, words: { ...words, confirmed: true } }, d = reportDoc(s, p, TODAY)!;
-    expect(d.parts.map((x) => x.name)).toEqual(['Cover', '1 At a glance', '2 Business', '3 Cost and finance', '4 Basis', '5 Statements', '6 DSCR and ratios', '7 Repayment', 'Annex', 'Declaration']);
+    expect(d.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'In brief', '1 Who will run the business', '2 What it will make, and why he']);
     expect(docStatus(s, p)).toBe('All questions answered');
-    const part = docText({ ...d, parts: [d.parts[2]] }).split('\n');
-    expect(part).toContain('2. Promoters and the business');
-    expect(part.some((l) => /^2\.\d The market$/.test(l))).toBe(true);
-    expect(part.some((l) => /^2\.\d The process$/.test(l))).toBe(true);
-    const said = d.parts[2].blocks.filter((b) => b.kind === 'text').map((b) => ('text' in b ? b.text : '')).join(' ');
+    const part = docText({ ...d, parts: [ch2(d)] }).split('\n');
+    expect(part).toContain('2. What it will make, and why here and now');
+    expect(part).toContain('In the owners’ own words');
+    expect(part.some((l) => /^The market$/.test(l))).toBe(true);
+    expect(part.some((l) => /^The process$/.test(l))).toBe(true);
+    const said = ch2(d).blocks.filter((b) => b.kind === 'text').map((b) => ('text' in b ? b.text : '')).join(' ');
     expect(said).not.toMatch(/reputed|loyal|lakh|Rs\./);
     expect(said.match(/\d+/g)).toEqual(['4', '20', '3']);
   });
@@ -204,6 +208,6 @@ describe('the words in the document', () => {
     expect(docText({ ...d, parts: [d.parts[1]] })).toMatch(/The report’s words, in English letters/);
     expect(wordsNeeds(s.words)).toEqual(['The report’s words, in English letters']);
     const ok = { ...s, words: { ...s.words, draft: { ...s.words.draft, products: 'Boxes.' } } }, d2 = reportDoc(ok, p, TODAY)!;
-    expect(docText({ ...d2, parts: [d2.parts[2]] })).not.toMatch(/The market/);
+    expect(docText({ ...d2, parts: [ch2(d2)] })).not.toMatch(/The market/);
   });
 });

@@ -27,6 +27,14 @@ import { monthText } from '../dscr/model';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, guaranteeOf, limitOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
+import { assumptionsOf, inputOf } from './model';
+import { reportExample } from './example';
+import { specimenInput } from './specimen';
+import { paperFromTree } from './paper';
+import type { Part } from '../doc/doc';
+import { composeReport, type ComposeInput, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
+import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
+import SERVICE from '../../../engine/data/report/rules/service.json';
 
 /** How sure each rule the report rests on is (D-DATA-25, TRUST1): the tax by who the borrower is, the working-capital
  *  method, and the scheme and guarantee chosen. A mark never changes a figure. The levels the ratios are read against are
@@ -197,7 +205,7 @@ export function draftDoc(s: ReportState, p: ReportPreview, today: string): Doc {
   };
 }
 /** The paper the page shows beside the questions: the report itself once it has figures, its draft until then. */
-export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc => reportDoc(s, p, today) ?? draftDoc(s, p, today);
+export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc => pageDoc(s, p, today) ?? draftDoc(s, p, today);
 
 /**
  * Section 1's pictures (O2c, show-dont-tell; the DSCR paper's own forms): each ratio tested against its benchmark, as the
@@ -236,7 +244,8 @@ function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
     rows: rows.map((r) => ({ label: r.label.replace(/ \([\d.]+%\)$/, '').replace(/:.*$/, ''), value: r.n?.[0] ?? 0, text: r.values[0], ...(r === own ? { sets: true } : {}) })) } };
 }
 
-export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
+/** The page's own paper, beside the questions (Paper.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
+export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const f = s.doc, needs = allNeeds(s, p), name = ok(f.name);
@@ -297,4 +306,98 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
       ] },
     ],
   };
+}
+
+/* ---------- The paper to download (PAPER2a): the report factory's document tree, printed ---------- */
+
+const EXAMPLE_DOC = reportExample().doc;
+/** The page's worked example, as long as it is the example's business: it carries the specimen's story (LIB1). */
+const isExample = (s: ReportState) => (['name', 'activity', 'address'] as const).every((k) => s.doc[k].trim() === EXAMPLE_DOC[k]);
+const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/**
+ * The story the factory is given from the page: the business's name, address and line as typed, nothing more until the
+ * write-up asks for it (WRITE1); what a chapter lacks drops its sentence and is listed as missing. Not yet numbered: the
+ * record's number comes with REC1.
+ */
+function storyOf(s: ReportState, today: string): ReportStory {
+  const f = s.doc;
+  return {
+    name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) },
+    promoters: [], enterprise: [], why: { this: '', here: '', now: '' }, buyers: [], sellers: [], market: '', ops: [], site: [], inputs: [], people: [],
+    timetable: [], machines: [], quotes: {}, papers: [], risks: [], respond: { down: '', severe: '' }, open: [], photos: [], cases: {},
+    assumed: assumptionsOf(s).map((a) => a.id),
+  };
+}
+
+/** What the factory is given: the example's own story and trade pack, or the page's facts alone. */
+export function treeInput(s: ReportState, p: ReportPreview, today: string): ComposeInput {
+  if (isExample(s)) {
+    const c = specimenInput('snacks', s);
+    return { ...c, story: { ...c.story, report: { ...c.story.report, date: longDate(today) } } };
+  }
+  const statements: Partial<Record<StatementId, StatementTable>> = {};
+  for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
+  return { input: inputOf(s), story: storyOf(s, today), statements, trade: { rules: (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules } };
+}
+
+/** The story's facts the tree found missing ("piece.part: {slot}"), in plain words, each once. */
+const STORY_NEEDS: Record<string, string> = {
+  'promoter.name': 'The name of the owner or the first partner', who: 'The name of the owner or the first partner',
+  past: 'What the owners have done before', 'use.1': 'How full the unit runs in its first year, and why',
+  'risk.1': 'The main risk the owners see', products: 'What the unit makes, in the owners’ words', unit: 'The unit each product is sold by',
+  'why.this': 'Why this business', 'why.here': 'Why this place', 'why.now': 'Why now', market: 'What the owners know of their market',
+  'respond.down': 'What the owners would do if things go worse', 'respond.severe': 'What the owners would do if things go much worse',
+};
+export const storyNeeds = (missing: string[]): string[] => [...new Set(missing.map((m) => {
+  const slot = m.match(/\{(.+)\}$/)?.[1], cause = m.match(/the cause of the case "(.+)"$/)?.[1];
+  return slot ? STORY_NEEDS[slot] ?? `For the report: ${slot.replace(/[.\d]+/g, ' ').trim()}` : cause ? `Why things could go ${cause.toLowerCase()}` : m;
+}))];
+
+/** Annex A's tables by number, with the page's exact figures behind them for the Excel copy. */
+const EXACT: Record<string, string> = { 'A.1': 'pl', 'A.2': 'bs', 'A.3': 'cf', 'A.4': 'dscr', 'A.6': 'wc' };
+
+/** Before the figures are worked out (an empty page, EMPTY1): the draft, marked Provisional, with what is still needed. */
+function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc {
+  const d = draftDoc(s, p, today), left = p.blocked ? [p.blocked] : allNeeds(s, p), n = left.length;
+  const title = `Provisional: ${n} still needed`, [first, ...rest] = d.parts;
+  const blocks = first.blocks.flatMap((b, i): Block[] => (i === 0 && b.kind === 'cover' ? [{ ...b, mark: { title, text: 'The figures are worked out once these are answered.' } }, { kind: 'box', title, items: left }] : [b]));
+  return { ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest] };
+}
+
+/**
+ * The report to download: the factory's tree (engine/report-compose.ts) printed by paper.ts, with the page's working the
+ * tree does not print yet kept whole after Annex A: the repayment month by month, collateral and net worth, how the
+ * figures are worked out and the rules' sources. Provisional, with what is missing, while the page or the tree lacks a fact.
+ */
+export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
+  const v = p.view, old = pageDoc(s, p, today);
+  if (!v || !old) return provisionalDraft(s, p, today);
+  const c = composeReport(treeInput(s, p, today));
+  if ('needs' in c || 'blocked' in c) return old;
+  const get = (id: string) => v.tables.find((t) => t.id === id);
+  const exact = Object.fromEntries(Object.entries(EXACT).flatMap(([no, id]) => (get(id) ? [[no, { rows: get(id)!.rows }]] : [])));
+  const tail = (id: string, no: string) => (get(id) ? tableOf(get(id) as ViewTable, no) : []);
+  // The tree's A.7 is the project's worth, discounted: the page's own copy of it would print the same twice.
+  const hasWorth = c.chapters.some((ch) => ch.blocks.some((b) => (b.kind === 'table' || b.kind === 'picture') && b.no === 'A.7'));
+  const annex = old.parts.find((x) => x.name === 'Annex'), schedule = get('schedule');
+  const more: Part[] = [{
+    name: 'Annex A, more', section: 'Annex A, continued. The loan month by month, and the rules used', blocks: [
+      { kind: 'title', text: 'Annex A, continued. The loan month by month, and the rules used', small: true },
+      ...tail('collateral', 'A.9'), ...(hasWorth ? [] : tail('worth', 'A.10')),
+      ...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []),
+      ...(schedule ? tableOf(schedule, 'A.11') : []),
+      ...(annex?.blocks.slice(1) ?? []),
+    ] }];
+  const needs = allNeeds(s, p), toWrite = storyNeeds(c.missing);
+  const f = s.doc, name = ok(f.name), by = ok(f.preparedBy);
+  const paper = paperFromTree(c, {
+    title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
+    needs, toWrite, exact, more, words: wordsSections(s.words),
+    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...(testsOf(p) ? [testsOf(p) as Block] : [])],
+  });
+  // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
+  const cover = paper.parts[0].blocks[0], lender = ok(f.lender);
+  if (cover.kind === 'cover') cover.lines.push(`Projections for ${v.years[0]} to ${v.years[v.years.length - 1]}`, ...(lender ? [`Submitted to ${lender}`] : []), ...(by ? [`Prepared by ${by}`] : []));
+  return paper;
 }
