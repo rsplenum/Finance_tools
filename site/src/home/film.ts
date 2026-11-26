@@ -1,7 +1,7 @@
 /**
- * A film in its row on home (Film.astro, FILM1, HOME2). With script the browser's controls give way to one button: Play
- * the film, Pause, Play again. The film loads and plays only when asked (H-1 point 16: tool films load on tap), never by
- * itself, and rests on its last frame, the closing title.
+ * A film in its row on home (Film.astro, FILM1, HOME2). With script the browser's controls give way to one button in
+ * the film's strip: Play the film, Pause, Play again. The film loads and plays only when asked (H-1 point 16: tool
+ * films load on tap), never by itself, and rests on its last frame, the closing title.
  */
 export function film() {
   for (const box of document.querySelectorAll<HTMLElement>('[data-film]')) wire(box);

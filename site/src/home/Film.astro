@@ -3,20 +3,34 @@
  * A tool's film in its row on home (FILM1, D-UX-388; docs/rows/FILM1.md; HOME2): the live DSCR page filmed at phone
  * width, one new firm's loan worked out, a line of words under the page at each step (scripts/film1-clip.mjs --site
  * writes the files and film.json). Upright (4:5): on a desktop it stands on a tinted stage in its row, on a phone it
- * takes the full width (F-1 point 8). It loads and plays only on tap (H-1 point 16): until then its still shows, under a strip
- * with the tool's name, so that each film's still tells its tool apart. It rests at its end on its closing title (no endless
- * loop) with "Play again", has a pause button while it plays (WCAG 2.2.2), and its words are also text under it, for a
- * screen reader and for anyone who would rather read (WCAG 1.2.1). Without script the browser's own controls show.
+ * takes the full width (F-1 point 8). It loads and plays only on tap (H-1 point 16): until then its still shows, under
+ * a strip with the tool's name, so that each film's still tells its tool apart, and the film's one button: Play the
+ * film, Pause while it plays (WCAG 2.2.2), Play again once it rests at its end on its closing title (no endless loop).
+ * The button sits in the strip, so it never covers the film. No words under it (Rahul, 26-11-2026: the film says its
+ * own); they stay as text for a screen reader, out of sight (WCAG 1.2.1). Without script the browser's own controls
+ * show.
  */
 import film from './film.json';
 
 interface Props { tool: string }
 const { tool } = Astro.props;
-const mins = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 ---
 <figure data-film class="m-0 w-full lg:max-w-[24rem]">
-  <div class="overflow-hidden rounded-panel bg-desk shadow-paper ring-1 ring-ink/10">
-    <p aria-hidden="true" class="flex items-center justify-between gap-4 px-4 py-2.5 text-sm font-medium text-on-desk"><span>{tool}</span><span class="font-normal tabular-nums text-on-desk/75">{mins(film.seconds)}</span></p>
+  <div class="overflow-hidden rounded-panel bg-desk shadow-paper ring-1 ring-ink/10 [--focus:var(--marigold)]">
+    <div class="flex min-h-14 items-center justify-between gap-3 py-1.5 pr-1.5 pl-4">
+      <p aria-hidden="true" class="text-sm font-medium text-on-desk">{tool}</p>
+      <button
+        type="button"
+        data-film-button
+        hidden
+        aria-controls="film-video"
+        class="inline-flex min-h-11 flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap text-on-desk ring-1 ring-on-desk/40 hover:bg-on-desk/10"
+      >
+        <svg data-film-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
+        <svg data-film-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
+        <span data-film-label>Play the film</span>
+      </button>
+    </div>
     <video
       id="film-video"
       data-film-video
@@ -27,38 +41,16 @@ const mins = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
       width={film.width}
       height={film.height}
       poster="/film/dscr.jpg"
-      aria-describedby="film-line"
-      class="block aspect-[4/5] h-auto w-full"
+      aria-label={`${tool}: the film`}
+      aria-describedby="film-text"
+      class="block aspect-[4/5] h-auto w-full cursor-pointer"
     >
       <source src="/film/dscr.webm" type='video/webm; codecs="av01.0.08M.08"' />
       <source src="/film/dscr.mp4" type="video/mp4" />
     </video>
   </div>
-  <figcaption class="mt-4 flex items-start justify-between gap-4">
-    <p id="film-line" class="text-pretty text-ink-muted">
-      A new firm asks for a loan: how much its profit can carry, and the one change that gets it through. Silent, {mins(film.seconds)}.
-    </p>
-    <button
-      type="button"
-      data-film-button
-      hidden
-      aria-controls="film-video"
-      class="inline-flex min-h-11 flex-none items-center gap-2 rounded-full bg-ink/5 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/10"
-    >
-      <svg data-film-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
-      <svg data-film-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
-      <span data-film-label>Play the film</span>
-    </button>
-  </figcaption>
-  <details class="mt-2 text-ink-muted">
-    <summary class="min-h-11 cursor-pointer py-2.5 font-medium text-ink">The film as text</summary>
-    <ol class="mt-2 space-y-1.5 pl-1">
-      {film.lines.map((l) => (
-        <li class="flex gap-3">
-          <span class="w-9 flex-none tabular-nums">{mins(l.at)}</span>
-          <span class="text-pretty">{l.text}{l.sub ? ` ${l.sub}` : ''}</span>
-        </li>
-      ))}
-    </ol>
-  </details>
+  <div id="film-text" class="sr-only">
+    <p>The film's words, in order:</p>
+    <ol>{film.lines.map((l) => <li>{l.text}{l.sub ? ` ${l.sub}` : ''}</li>)}</ol>
+  </div>
 </figure>
