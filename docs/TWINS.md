@@ -20,7 +20,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
 | 7 | [Motion](#motion) | 5 | 8 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
 | 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
-| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 21 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
+| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 22 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
 | 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
 | 11 | [Simple and Expert](#simple-and-expert) | 3 | 9 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
 | 12 | [What is still needed](#what-is-still-needed) | 3 | 9 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
@@ -42,7 +42,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [More options](#more-options) | 9 | 3 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 9 | 9 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 32 | 21 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 35 | 22 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 20 | 9 | D-3 1, D-3 2, D-4 6 |
@@ -283,14 +283,16 @@ Signatures: `\bAnswersRail\b`, `\bAnswersColumn\b`, `\bEditAnswers\b`, `\bAnswer
 
 ## Headings and the line under each
 
-Each heading read alone, its size from the scale, the line under it writing itself (write.ts). A tool's page head is ToolHead.astro.
+Each heading read alone, its size from the scale, only a lead line typed (write.ts, data-type). A tool's page head is ToolHead.astro.
 
 Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 
 | Where | File | Kind |
 |---|---|---|
 | repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | copy |
-| every page: headings and their lines write themselves | `site/src/write.ts` | the part |
+| every page: a lead line marked data-type types itself | `site/src/write.ts` | the part |
+| every tool: the page head, the one line typed | `site/src/ToolHead.astro` | the part |
+| every page: a typed line held from the first paint | `site/src/global.css` | the part |
 | the part | `site/src/fields.tsx` (Section) | the part |
 | project report: the page head | `site/src/pages/project-report.astro` | shared |
 | CMA: the page head | `site/src/pages/cma.astro` | shared |
@@ -318,11 +320,12 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 | the example beside each tool | `site/src/worked/Example.tsx` | copy |
 | the worked pages' parts: DSCR, project report | `site/src/worked/parts.tsx` | copy |
 | home | `site/src/pages/index.astro` | copy |
+| home: the sample papers | `site/src/home/Papers.astro` | copy |
 | project report: the specimen | `site/src/pages/project-report/specimen.astro` | copy |
 | the site map | `site/src/pages/site-map.astro` | copy |
 | the policy pages | `site/src/Policy.astro` | copy |
 
-Signatures: `<Section\b`, `function Section\b`, `ToolHead`, `data-write`, `<h[23]\b`.
+Signatures: `<Section\b`, `function Section\b`, `ToolHead`, `data-type`, `<h[23]\b`.
 
 ## Motion
 
