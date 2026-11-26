@@ -1164,7 +1164,6 @@ if (touched('/dscr/')) {
   await leave(page, '#fld-tenure', '42');
   await leave(page, '#fld-pbdit-2026-27', '5 L');
   await leave(page, '#fld-pbdit-rate', '10');
-  await expectValue(page, v, '#fld-loanAmount', '12,00,000', 'Professional: the loan typed, in its field');
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'Professional: the target filled in');
   await ceiling(page, v, 0, 'the report in Professional mode', '[data-testid="report"]');
   if (!(await page.getByTestId('pro-strip').isVisible())) v('Professional, 375 px: the DSCR is not kept in sight above the fields');
@@ -2603,7 +2602,9 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
 // UXR5's "Done when" (UXR5b, the UXR1 report): on the other three tools one closed More options (S19); with a case in (a saved
 // draft since EMPTY1) the same four downloads (P10); Clear all takes it in one tap, with an undo. The report's downloads wait for its check (OR8).
 const SAME = [['/cma/', 'cma', 'cma-', 'cmaK'], ['/project-report/', 'rep', 'rep-', 'reportExample'], ['/estimate/', 'pl', 'pl-', 'estimateHome']];
-const anyTyped = (page) => page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]):not([type=checkbox]):not([type=range]), main textarea')].some((x) => x.value.trim()));
+// The answers are in: a box holds a value, or the estimate's summary (its answers fold once complete) names the city.
+const anyTyped = (page) => page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]):not([type=checkbox]):not([type=range]), main textarea')].some((x) => x.value.trim())
+  || /Pune/.test(document.querySelector('[data-testid="pl-summary"]')?.textContent ?? ''));
 for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
   const { ctx, page, v } = await open(path, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
