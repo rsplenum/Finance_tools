@@ -7,7 +7,7 @@ Rahul, 26-11-2026: "Every module like DSCR, project report, construction estimat
 **What went:**
 - DSCR: the worked example it opened on. Simple opens on its first question; Professional from nothing opens the empty form. An old draft (v3 and before) comes back without the example's figures (`withoutExample`, KEPT_VERSION 4). Marks read "Still needed: …".
 - Project report: the five-question door, which filled the rest from the example in pencil (NEW2b, D-UX-342), with the pencil marks on the check. An old door draft comes back with the example's figures emptied (`withoutPencil`).
-- Estimate and CMA: the example card and "Fill with the worked example".
+- Estimate and CMA: the example card and "Fill with the worked example". NEW4's new estimate (merged meanwhile) lost its example card, "See the example" and the example marks the same way; a whole draft opens on its reading, so the checks tap Professional for the boxes.
 - `?case=home`: the tools no longer read it; home already links them with no case (H-1 point 15).
 - The ANIM1 motion check of the tools' example cards (the cards are gone).
 

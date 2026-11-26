@@ -2667,12 +2667,14 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
 // UXR5's "Done when" (UXR5b, the UXR1 report): on the other three tools one closed More options (S19); with a case in (a saved
 // draft since EMPTY1) the same four downloads (P10); Clear all takes it in one tap, with an undo. The report's downloads wait for its check (OR8).
 const SAME = [['/cma/', 'cma', 'cma-', 'cmaK'], ['/project-report/', 'rep', 'rep-', 'reportExample'], ['/estimate/', 'pl', 'pl-', 'estimateHome']];
-// The answers are in: a box holds a value, or the estimate's summary (its answers fold once complete) names the city.
+// The answers are in: a box holds a value, or the estimate's summary (its answers fold once complete) or its reading names the city.
 const anyTyped = (page) => page.evaluate(() => [...document.querySelectorAll('main input:not([type=radio]):not([type=checkbox]):not([type=range]), main textarea')].some((x) => x.value.trim())
-  || /Pune/.test(document.querySelector('[data-testid="pl-summary"]')?.textContent ?? ''));
+  || /Pune/.test(document.querySelector('[data-testid="pl-summary"]')?.textContent ?? '')
+  || /Pune/.test(document.querySelector('[data-testid="report"]')?.textContent ?? '')); // NEW4: Undo of Start over opens the reading
 for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (const width of [390, 1280]) {
   const { ctx, page, v } = await open(path, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
+  if (pre === 'pl') await page.getByTestId('mode-pro').click(); // NEW4: a whole draft opens on its reading; the boxes are in Professional
   const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
   if (more.length !== 1 || more[0]) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; one, closed, is meant`);
   if (!(await anyTyped(page))) v('EMPTY1: the saved draft did not come back');
