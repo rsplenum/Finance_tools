@@ -649,7 +649,7 @@ export function loanTimeline(loan: LoanInput): LoanTimeline | Needs {
 // ---- Solvers ----
 
 /** The average a benchmark is tested against: the lesser of the average and the one without a last part year (D-POL-25). */
-export const testedAverage = (s: Statement) => (s.average === undefined ? undefined : Math.min(s.average, s.without?.average ?? Infinity));
+export const testedAverage = (s: Pick<Statement, 'average' | 'without'>) => (s.average === undefined ? undefined : Math.min(s.average, s.without?.average ?? Infinity));
 
 /** Why a statement misses the target, or undefined when it meets it. */
 export function shortfall(s: Statement, t: Target): Limit | undefined {

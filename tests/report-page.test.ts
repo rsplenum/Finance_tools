@@ -589,7 +589,7 @@ describe('today\'s sales and a new line, on the page', () => {
 
 // Fix it for me (FIX1, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json), typed as text. The
 // plans are engine/solve.ts's, worked by hand in tests/solve.test.ts: Earn more is the use at 85% in every year with the
-// price at ₹251.25; Balanced is a loan of ₹54,66,000, a limit of ₹18,00,000 and the use from 80.5%; Borrow
+// price at ₹251.25; Balanced is a loan of ₹52,58,000 and the use from 80.4%; Borrow
 // less leaves interest cover short in the part first year, so it is not offered. What the promoters bring more is read
 // here a second way: the project's cost less the term loan, after against before.
 const SM: ReportState = {
@@ -610,7 +610,7 @@ describe('Fix it for me on the page (FIX1)', () => {
     expect(v.nearest).toBeUndefined();
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
       ['earnMore', 'Earn more', ['Use of the capacity by year: 50%, 65%, 80% → 85%, 85%, 85%', 'Price: ₹250 → ₹251.25'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.'],
-      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹54,66,000', 'Working-capital limit: ₹20,00,000 → ₹18,00,000', 'Use of the capacity by year: 50%, 65%, 80% → 80.5%, 85%, 85%'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.']]);
+      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹52,58,000', 'Use of the capacity by year: 50%, 65%, 80% → 80.4%, 85%, 85%'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.']]);
     for (const c of v.plans) {
       const more = Math.ceil(own(applySolution(SM, c).s) - own(SM) - 1e-6);
       expect(c.brings).toBe(`You bring ₹${inr(more)} more.`);
@@ -625,7 +625,7 @@ describe('Fix it for me on the page (FIX1)', () => {
       return changes.map((k) => `${k.label}: ${k.was} → ${k.now}`);
     });
     expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 85, 85, 85', 'Price, Castings: 250 → 251.25'],
-      ['Use of the capacity: 50, 65, 80 → 80.5, 85, 85', 'Term loan: 75 L → 54,66,000', 'Working-capital limit: 20 L → 18,00,000']]);
+      ['Use of the capacity: 50, 65, 80 → 80.4, 85, 85', 'Term loan: 75 L → 52,58,000']]);
   });
   it('keeps within the most the promoters can bring, and names what the nearest leaves short when none passes', () => {
     // The promoters bring ₹26,81,250 now (the cost of ₹1,01,81,250 less the loan); Earn more asks ₹11,59,555 more.

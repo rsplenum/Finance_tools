@@ -11,8 +11,11 @@ const rupees = (x: number) => inr(x);
 /** A ratio against its level (D-UX-51), in words: the level, its worst year, and whether it meets. */
 export interface CheckRow {
   id: string; label: string; level: string; worst: string; verdict: 'meets' | 'misses' | 'wait';
-  /** The ratio alone, as `worst` begins: for a score in a few words (the report's sliders). None while it cannot be read. */
+  /** The ratio alone, as `worst` begins: the figure its verdict is on (`decides`; for the average DSCR with a last part
+   * year the lower of its two readings, D-POL-25), for a score in a few words (the report's sliders). None while it cannot be read. */
   value?: string;
+  /** The last part year `value` leaves out, when it is the average DSCR without that year (D-POL-25), to say in its label. */
+  part?: string;
   /** The bar (MV2b): the ratio's length on a track from 0 to twice its level, so the level sits at the middle; 0 to 100. */
   bar: number; at: 'least' | 'most';
   /** When it misses: the rupees its worst year needs, in words (engine/ratios.ts). */
@@ -37,18 +40,30 @@ const SHORT_OF: Record<Shortfall, string> = {
   netWorth: 'net worth (the promoters’ money and the profit kept)', fixedAssets: 'net fixed assets', security: 'security',
   pbdit: 'profit before interest, depreciation and tax',
 };
+// D-POL-25: the cash an average short without its last part year needs comes in the years before it, which lift both.
 const shortText = (k: RatioCheck, over: string) => k.short && k.short.amount > 0
-  ? `Short by ₹${upRupees(k.short.amount)} of ${SHORT_OF[k.short.of]}${k.fy ? ` in ${k.fy}` : `, in total ${over}`}.` : undefined;
+  ? `Short by ₹${upRupees(k.short.amount)} of ${SHORT_OF[k.short.of]}${k.fy ? ` in ${k.fy}` : k.without && !k.without.meets ? `, in total over the years before ${k.without.fy}` : `, in total ${over}`}.` : undefined;
+/** The figure that decides a check: its worst, or for the average DSCR with a last part year the lower of the average with
+ * and without it (D-POL-25), the reading `meets` is on. */
+export const decides = (k: RatioCheck) => (k.without && k.worst !== undefined ? Math.min(k.worst, k.without.average) : k.worst);
 /** Where the bar ends: 0 at nil or below, the level at the middle, full past twice the level (or net worth at or below nil). */
-export const barOf = (k: RatioCheck) => (k.why ? 100 : k.worst === undefined ? 0 : Math.max(0, Math.min(100, (k.worst / (2 * k.level)) * 100)));
+export const barOf = (k: RatioCheck) => { const v = decides(k); return k.why ? 100 : v === undefined ? 0 : Math.max(0, Math.min(100, (v / (2 * k.level)) * 100)); };
+/** The average DSCR's two readings (D-POL-25), each to the places that keep its own verdict true, the lower first so
+ * the row begins with the figure its verdict is on: "1.41 without 2032-33, the last part year; 1.48 over the loan", the
+ * words of the DSCR page (site/src/dscr/words.ts `tiles.without`). */
+const averageText = (k: RatioCheck, w: NonNullable<RatioCheck['without']>, over: string) => {
+  const all = `${ratioAt(k.worst as number, { ...k, meets: w.averageMeets })} ${over}`, part = `${ratioAt(w.average, { ...k, meets: w.meets })} without ${w.fy}, the last part year`;
+  return w.average < (k.worst as number) ? `${part}; ${all}` : `${all}; ${part}`;
+};
 export const labelOf = (id: RatioId) => inSentence(LEVELS.ratios.find((r) => r.id === id)?.label ?? id);
 
 /** A ratio's row; `over`, the years an average is read over, in words. */
 export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),
-  worst: k.na ? k.na : k.why ? `Net worth at or below nil in ${k.fy}` : k.worst === undefined ? (k.id === 'securityCover' ? 'Type the collateral’s value' : '—') : `${ratioAt(k.worst, k)}${k.fy ? ` in ${k.fy}` : ` ${over}`}${k.own ? ' on the project’s own assets' : ''}`,
+  worst: k.na ? k.na : k.why ? `Net worth at or below nil in ${k.fy}` : k.worst === undefined ? (k.id === 'securityCover' ? 'Type the collateral’s value' : '—') : k.without ? averageText(k, k.without, over) : `${ratioAt(k.worst, k)}${k.fy ? ` in ${k.fy}` : ` ${over}`}${k.own ? ' on the project’s own assets' : ''}`,
   verdict: k.meets === undefined ? 'wait' : k.meets ? 'meets' : 'misses', bar: barOf(k), at: k.at,
-  ...(k.na || k.why || k.worst === undefined ? {} : { value: ratioAt(k.worst, k) }),
+  ...(k.na || k.why || k.worst === undefined ? {} : { value: ratioAt(decides(k) as number, k) }),
+  ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy } : {}),
   ...(shortText(k, over) ? { short: shortText(k, over) } : {}),
   ...(k.byDefault !== undefined ? { byDefault: k.byDefault.toFixed(2), looser: looser(k) } : {}),
 });

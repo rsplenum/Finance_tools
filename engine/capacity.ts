@@ -15,7 +15,7 @@
  * business's (months before the first sale, working capital), so the figure is set by the DSCRs alone and the report's
  * own `cashShort` says how much more to keep ready.
  */
-import type { Blocked, Needs } from './dscr';
+import { testedAverage, type Blocked, type Needs } from './dscr';
 import { diagnose, levelFor, type Levels, type RatioCheck } from './ratios';
 import { projectReport, type Report, type ReportInput } from './report';
 import { axes, solve, SOLVE, type Axis, type MoveId } from './solve';
@@ -30,11 +30,13 @@ export interface Carry {
   /** Rupees: the loan asked, the largest carried, and the gap (0 when it carries). */
   asked: number; carries: number; gap: number;
   /** What stops a larger loan: a DSCR (its year; '' for the average, which is over the loan), the cash (its first short
-   * year), or the cost of the project itself (`why`: the report's words, when a larger loan cannot be worked at all). */
-  limitedBy: { check: 'dscrLowest' | 'dscrAverage' | 'cash' | 'cost'; fy: string; why?: string };
+   * year), or the cost of the project itself (`why`: the report's words, when a larger loan cannot be worked at all).
+   * `part`: the average stops it only without that year, the last part year (D-POL-25). */
+  limitedBy: { check: 'dscrLowest' | 'dscrAverage' | 'cash' | 'cost'; fy: string; why?: string; part?: string };
   /** The tightest year at the figure: the cash for the loan, the level, and the instalments that cash pays at the level
-   * (the whole loan's totals when the average limits, `fy` ''). */
-  how: { fy: string; available: number; level: number; forInstalments: number };
+   * (the whole loan's totals when the average limits, `fy` ''; the totals without the last part year `part` when the
+   * average without it limits, D-POL-25). */
+  how: { fy: string; available: number; level: number; forInstalments: number; part?: string };
   closers: Closer[]; verdict: 'carries' | 'closable' | 'notAsItStands';
   /** When nothing closes the gap: the change that comes nearest. */
   nearest?: CloserId;
@@ -78,7 +80,9 @@ export function carry(x: ReportInput, o: CarryInput = {}): Carry | Needs | Block
   const miss = (y: ReportInput, r: Report | Needs | Blocked): Carry['limitedBy'] | undefined => {
     if (!isReport(r)) return { check: 'cost', fy: '', why: 'needs' in r ? r.needs.join('; ') : r.blocked };
     if (!r.lowest || r.lowest.dscr < low - EPS) return { check: 'dscrLowest', fy: r.lowest?.fy ?? '' };
-    if (r.average === undefined || r.average < avg - EPS) return { check: 'dscrAverage', fy: '' };
+    // The average with and without a last part year (D-POL-25): `part` names that year when only the one without it misses.
+    const t = testedAverage(r);
+    if (t === undefined || t < avg - EPS) return { check: 'dscrAverage', fy: '', ...(r.without && r.average !== undefined && r.average >= avg - EPS ? { part: r.without.fy } : {}) };
     if (r.cashShort && !cashOwn(y)) return { check: 'cash', fy: r.cashShort.first };
     return undefined;
   };
@@ -111,9 +115,11 @@ export function carry(x: ReportInput, o: CarryInput = {}): Carry | Needs | Block
   const { carries, limit } = top, gap = Math.max(0, asked - carries);
   const at = carries > 0 ? (run(withLoan(x, carries)) as Report) : base;
   const year = at.years.find((y) => y.fy === (limit.check === 'dscrLowest' ? limit.fy : at.lowest?.fy)) ?? at.years.find((y) => y.fy === at.lowest?.fy);
-  const how = limit.check === 'dscrAverage' || !year
-    ? { fy: '', available: at.plan.statement.total?.available ?? 0, level: avg, forInstalments: (at.plan.statement.total?.available ?? 0) / avg }
-    : { fy: year.fy, available: year.available, level: low, forInstalments: year.available / low };
+  const w = limit.check === 'dscrAverage' && limit.part && at.without?.fy === limit.part ? at.without : undefined;
+  const how = w ? { fy: '', part: w.fy, available: w.available, level: avg, forInstalments: w.available / avg }
+    : limit.check === 'dscrAverage' || !year
+      ? { fy: '', available: at.plan.statement.total?.available ?? 0, level: avg, forInstalments: (at.plan.statement.total?.available ?? 0) / avg }
+      : { fy: year.fy, available: year.available, level: low, forInstalments: year.available / low };
   const also = diagnose(base, x, 'fresh', lv).checks.filter((c) => c.id !== 'dscrLowest' && c.id !== 'dscrAverage');
   const keepReady = base.cashShort && cashOwn(x) ? base.cashShort.need : undefined;
   const out: Carry = { asked, carries, gap, limitedBy: limit, how, closers: [], verdict: 'carries', also, report: base, ...(keepReady !== undefined ? { keepReady } : {}) };
@@ -134,7 +140,8 @@ export function carry(x: ReportInput, o: CarryInput = {}): Carry | Needs | Block
   const variant = (ax: Axis, k: number) => { const y: ReportInput = { ...x, loan: { ...x.loan } }; ax.write(y, k); return y; };
   const nearness = (y: ReportInput) => {
     const r = run(withLoan(y, asked));
-    return isReport(r) && r.lowest && r.average !== undefined ? Math.min(r.lowest.dscr / low, r.average / avg) : -Infinity;
+    const t = isReport(r) ? testedAverage(r) : undefined;
+    return isReport(r) && r.lowest && t !== undefined ? Math.min(r.lowest.dscr / low, t / avg) : -Infinity;
   };
   for (const ax of axes(x, base)) {
     const id = AXIS_OF[ax.id];

@@ -547,7 +547,7 @@ Rule `summary`.
 | `promoter` | [one?The proprietor brings\|The partners bring] |
 | `wc` | Working-capital limit asked |
 
-#### `summary.repay` version 2
+#### `summary.repay` version 3
 
 Rule `summary`.
 
@@ -556,6 +556,7 @@ Rule `summary`.
 | `kick` | Can it repay? |
 | `low` | Lowest year, {dscr.low.fy} |
 | `avg` | Over the loan |
+| `part` | Over the loan without {dscr.part.fy}, the last part year |
 | `head.what` | Debt service cover |
 | `head.is` | Times |
 | `head.usual` | Lenders usually look for |
@@ -733,7 +734,7 @@ Rule `ch.repay`.
 |---|---|
 | `text` | Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the business earns just enough; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan. |
 
-#### `picture.cover-by-year` version 1
+#### `picture.cover-by-year` version 2
 
 Rule `ch.repay`.
 
@@ -744,14 +745,15 @@ Rule `ch.repay`.
 | `head` | Times |
 | `dscr` | DSCR |
 | `over` | Over the loan |
+| `part` | Over the loan without {dscr.part.fy}, the last part year |
 
-#### `reading.dscr` version 2
+#### `reading.dscr` version 3
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, below the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}. Chapter 9 shows what happens if the first year goes worse.<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, below the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
+| `text` | when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.] Chapter 9 shows what happens if the first year goes worse.<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
 
 #### `table.cash-for-loan` version 2
 
@@ -790,7 +792,7 @@ Rule `ch.cases`.
 | `note` | when `lateCases`: DSCR, times, by year, in each case. A late start moves the last instalments into one more year.<br>else: DSCR, times, by year, in each case. |
 | `head` | Times |
 
-#### `table.cases` version 2
+#### `table.cases` version 3
 
 Rule `ch.cases`.
 
@@ -804,6 +806,7 @@ Rule `ch.cases`.
 | `base.why` | [one?As the proprietor plans it\|As the partners plan it] |
 | `base.do` | As planned |
 | `short` | short, first in |
+| `without` | {avg} without {fy} |
 | `note` | Cash in ₹ lakh. Each case moves only what it names; the tax, the working capital and the cash all follow from it. How big each case is, is assumed for this kind of business (Chapter 11). |
 
 #### `lede.annexA` version 1

@@ -2014,8 +2014,8 @@ if (touched('/project-report/')) {
 // Fix it for me (FIX1, D-UX-346, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json; the plans
 // by hand in tests/solve.test.ts, the page's words in tests/report-page.test.ts): a new unit whose first year holds
 // three months of sales misses five of eight checks and cash runs out. One tap gives the plans that pass: Earn more
-// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of sample-metals.loan, from the map, a limit of
-// ₹18,00,000, the use from 80.5%); Borrow less alone leaves interest cover short, so it is not offered. Use this
+// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of sample-metals.loan, from the map, the use from
+// 80.4%: the average met with and without the last part year, D-POL-25); Borrow less alone leaves interest cover short, so it is not offered. Use this
 // plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
@@ -2030,7 +2030,7 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-short', '… 2026-27 …', 'FIX1: cash runs out as typed');
   await mixes(page);
   await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 50% … 65% … 80% … 85% … 85% … 85% … 250 … 251.25 …', 'FIX1: Earn more');
-  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 20,00,000 … 18,00,000 … 50% … 65% … 80% … 80.5% … 85% … 85% …`, 'FIX1: Balanced');
+  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 50% … 65% … 80% … 80.4% … 85% … 85% …`, 'FIX1: Balanced');
   await expectFigures(page, v, 'rep-fix-passes-balanced', '8', 'FIX1: a plan passes every check');
   await expectText(page, v, 'rep-fix-brings-balanced', /^You bring ₹[\d,]+ more\.$/, 'FIX1: what the promoters bring');
   if (await page.getByTestId('rep-fix-plan-borrowLess').count()) v('FIX1: a plan that leaves a check short is offered');

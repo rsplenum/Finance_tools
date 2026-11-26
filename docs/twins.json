@@ -405,7 +405,7 @@
         {"id": "example.carries", "name": "the largest loan it carries", "as": "rupees", "value": 1369214}
       ] },
     { "id": "sample-metals", "name": "Sample Metals", "where": "tests/fixtures/solve-part-year.json", "about": "The project report's part-year case: Balanced's plan (`engine/solve.ts`).", "figures": [
-        {"id": "sample-metals.loan", "name": "the term loan in Balanced", "as": "rupees", "value": 5466000}
+        {"id": "sample-metals.loan", "name": "the term loan in Balanced", "as": "rupees", "value": 5258000}
       ] },
     { "id": "home-report", "name": "Home's project report case", "where": "site/src/report/home-case.ts", "about": "The snack unit on home's report intro: the sales that make it work (`REPORT_FIX`).", "figures": [
         {"id": "home-report.sales", "name": "the sales that meet the benchmark", "as": "rupees", "value": 8211000}

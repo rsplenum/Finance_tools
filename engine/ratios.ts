@@ -5,6 +5,7 @@
  * needed is worked here in closed form and checked by running the report again with it.
  */
 import DATA from './data/ratios.json';
+import { testedAverage } from './dscr';
 import { projectReport, type Report, type ReportInput, type ReportYear } from './report';
 
 export const RATIOS = DATA.ratios;
@@ -31,6 +32,10 @@ export interface RatioCheck {
   byDefault?: number;
   /** The worst year's figure and the year (none for the average DSCR, which is over the loan). */
   worst?: number; fy?: string;
+  /** The average DSCR without the last year counted, when it is a part year (D-POL-25, engine/data/dscr.json
+   * `lastPartYear`), said beside the average: the check meets only when both do. `meets` this one's own reading,
+   * `averageMeets` the average's with that year, so each is read to the places that keep it true. */
+  without?: { fy: string; average: number; meets: boolean; averageMeets: boolean };
   /** Undefined while it cannot be read: the security cover before the collateral is typed and short of its level on the
    * project's own assets, or no year to read. */
   meets?: boolean;
@@ -83,7 +88,13 @@ function shortfall(id: RatioId, level: number, r: Report, y: ReportYear | undefi
   if (id === 'dscrAverage') {
     const t = r.plan.statement.total, used = r.years.filter((k) => k.counted);
     if (!t) return {};
-    return twice(level * t.service - t.available, used.reduce((s, k) => s + level * k.service - k.available, 0), 'cash');
+    const all = level * t.service - t.available, allCheck = used.reduce((s, k) => s + level * k.service - k.available, 0);
+    // D-POL-25: without a last part year too. Cash added to the other years lifts both averages alike, so the cash needed
+    // is the larger of the two shortfalls; the second route adds the years up again without that year.
+    const w = r.without;
+    if (!w) return twice(all, allCheck, 'cash');
+    const rest = used.filter((k) => k.fy !== w.fy).reduce((s, k) => s + level * k.service - k.available, 0);
+    return twice(Math.max(all, level * w.service - w.available), Math.max(allCheck, rest), 'cash');
   }
   if (!y) return {};
   const tol = y.unsecured + y.termLoan + y.wcLoan + y.creditors, interest = y.tlInterest + y.wcInterest;
@@ -107,7 +118,12 @@ export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
   for (const d of RATIOS) {
     const base = checkHead(d.id as RatioId, c, lv), { at, level } = base;
     if (d.id === 'dscrAverage') {
-      push(r.average === undefined ? base : { ...base, worst: r.average, meets: r.average >= level - EPS });
+      // D-POL-25: met only when the average meets the level with and without a last part year (testedAverage).
+      const avg = r.average, w = r.without, meets = (x: number) => x >= level - EPS;
+      push(avg === undefined ? base : {
+        ...base, worst: avg, meets: meets(testedAverage(r) as number),
+        ...(w ? { without: { fy: w.fy, average: w.average, meets: meets(w.average), averageMeets: meets(avg) } } : {}),
+      });
       continue;
     }
     if (d.id === 'dscrLowest') {

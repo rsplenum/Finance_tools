@@ -53,7 +53,7 @@ The project report's part-year case: Balanced's plan (`engine/solve.ts`). Its in
 
 | Figure | Today | Typed copies | Notes | Recording | Derived | History |
 |---|---|---|---|---|---|---|
-| the term loan in Balanced | ₹54,66,000 | `tests/report-page.test.ts`, `tests/solve.test.ts` | – | – | `scripts/site-check.mjs`, `tests/map.test.ts` | 1 |
+| the term loan in Balanced | ₹52,58,000 | `tests/report-page.test.ts`, `tests/solve.test.ts` | `docs/HANDOFF.md` | – | `scripts/site-check.mjs`, `tests/map.test.ts` | – |
 
 ### Home's project report case
 

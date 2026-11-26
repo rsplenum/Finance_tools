@@ -20,7 +20,7 @@ import MONEY from './data/report/library/money.json';
 import CLOSE from './data/report/library/close.json';
 import DATA from './data/report.json';
 import TAX from './data/tax.json';
-import type { Blocked, Needs } from './dscr';
+import { testedAverage, type Blocked, type Needs } from './dscr';
 import { projectReport, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
 import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
@@ -132,7 +132,7 @@ const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
-  'quote.building', 'quote.machinery', 'slowestSaid', 'years3',
+  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -187,7 +187,9 @@ class Composer {
     const short = (id: string) => !!this.run(id)?.r.cashShort;
     const writtenIds = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
     const steps = this.steps();
-    const reading: Reading = low.dscr < 1 ? 'short' : low.dscr >= lowLevel && avg >= avgLevel ? 'comfortable' : 'tight';
+    // D-POL-25: the average is read with and without a last part year, so the lower of the two is the one judged.
+    const tested = testedAverage(r) ?? avg;
+    const reading: Reading = low.dscr < 1 ? 'short' : low.dscr >= lowLevel && tested >= avgLevel ? 'comfortable' : 'tight';
     return {
       one: x.taxBy === 'proprietor',
       do: trade.rules.kind === 'do',
@@ -199,6 +201,7 @@ class Composer {
       'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',
       lowFirst: low.fy === ys[0].fy,
       lowAbove: low.dscr >= lowLevel,
+      avgPart: !!r.without, avgPartShort: !!r.without && r.without.average < avgLevel - 1e-9,
       bepOver: bep[0] > 100,
       bepAllClear: bep.every((b) => b < 100),
       bepFallsEach: bep.every((b, i) => i === 0 || b < bep[i - 1] - 1e-9),
@@ -244,6 +247,7 @@ class Composer {
       first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
       instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(r.idc.total)),
       'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
+      'dscr.avg.part': r.without ? fig(x2(r.without.average)) : undefined, 'dscr.part.fy': r.without ? fig(r.without.fy) : undefined,
       'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
       'fy.1': fig(ys[0].fy), 'use.1': ys[0].utilisationPct !== undefined ? fig(pct(ys[0].utilisationPct)) : undefined,
       'use.3': ys[2]?.utilisationPct !== undefined ? fig(pct(ys[2].utilisationPct)) : undefined,
@@ -411,6 +415,7 @@ class Composer {
       rows: [
         { cells: [q('low'), fig(x2((r.lowest as { dscr: number }).dscr)), fig(x2(this.level('dscrLowest')))] },
         { cells: [q('avg'), fig(x2(r.average as number)), fig(x2(this.level('dscrAverage')))] },
+        ...(r.without ? [{ cells: [q('part'), fig(x2(r.without.average)), fig(x2(this.level('dscrAverage')))] }] : []),
       ],
     });
     out.push(this.findings('summary.favour', ['low', 'severe', 'written', 'trade', 'bep', 'quotes']));
@@ -562,7 +567,9 @@ class Composer {
     const row = (k: string, vs: number[], kind?: Row['kind']): Row => ({ kind, cells: [c(k), ...vs.map((v) => fig(lk(v)))] });
     return [
       this.para('lede.repay'),
-      { ...this.mark(p), kind: 'picture', name: 'cover-by-year', title: s('title'), note: s('note'), head: [s('head'), ...ys.map((y) => fig(y.fy)), s('over')], rows: [{ cells: [s('dscr'), ...ys.map((y) => fig(x2(y.dscr as number))), fig(x2(r.average as number))] }] },
+      { ...this.mark(p), kind: 'picture', name: 'cover-by-year', title: s('title'), note: s('note'), head: [s('head'), ...ys.map((y) => fig(y.fy)), s('over')], rows: [{ cells: [s('dscr'), ...ys.map((y) => fig(x2(y.dscr as number))), fig(x2(r.average as number))] },
+        // D-POL-25: the average again without the last part year, over the years before it.
+        ...(r.without ? [{ cells: [s('part'), ...ys.map((): Cell => []), fig(x2(r.without.average))] }] : [])] },
       this.para('reading.dscr'),
       {
         ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head'), ...ys.map((y) => fig(y.fy))],
@@ -597,7 +604,7 @@ class Composer {
       },
       {
         ...this.mark(tp), kind: 'table', note: t('note'), head: [t('head.case'), t('head.low'), t('head.avg'), t('head.cash'), t('head.do')],
-        rows: this.cases.map((k) => ({ cells: [what(k), k.r.lowest ? [...fig(x2(k.r.lowest.dscr)), { t: 'br' }, ...fig(k.r.lowest.fy)] : [], fig(x2(k.r.average as number)), cash(k), does(k)] })),
+        rows: this.cases.map((k) => ({ cells: [what(k), k.r.lowest ? [...fig(x2(k.r.lowest.dscr)), { t: 'br' }, ...fig(k.r.lowest.fy)] : [], [...fig(x2(k.r.average as number)), ...(k.r.without ? [{ t: 'br' } as Span, ...(this.say(tid, 'without', { avg: { t: 'fig', s: x2(k.r.without.average) }, fy: { t: 'fig', s: k.r.without.fy } }) ?? [])] : [])], cash(k), does(k)] })),
       },
     ];
   }
