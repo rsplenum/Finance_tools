@@ -14,9 +14,11 @@
 export interface YearRow {
   key: string; label: string; cash: number; due: number; cashText: string; dueText: string;
   ratio?: string; below?: boolean; note?: string; spoken: string;
+  /** A part year (F-1 point 7): its ratio set muted, never read as a full year's; `partLine` says why once. */
+  part?: boolean;
 }
 
-export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; rows: YearRow[] }) {
+export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; partLine?: string; rows: YearRow[] }) {
   const lv = p.level !== undefined && Number.isFinite(p.level) ? p.level : undefined;
   const top = Math.max(1, ...p.rows.map((r) => Math.max(r.cash, lv !== undefined ? lv * r.due : 0))) * 1.02;
   const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
@@ -33,6 +35,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
       {lv !== undefined && p.levelText && <span class="inline-flex items-center gap-2"><span aria-hidden="true" class="h-4 w-[3px] shrink-0 rounded-full bg-marigold" />{p.names.mark(p.levelText)}</span>}
       <span class="w-full text-sm">{p.names.unit}</span>
       {p.belowLine && <span data-testid="levels-below" class="w-full font-medium text-bad"><span aria-hidden="true">↓ </span>{p.belowLine}</span>}
+      {p.partLine && <span data-testid="part-line" class="w-full text-sm">{p.partLine}</span>}
     </figcaption>
     <ul class="mt-5 divide-y divide-line/60">
       {p.rows.map((r, i) => <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
@@ -50,7 +53,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
         </div>
         <span aria-hidden="true" class="min-w-[3.5rem] text-right leading-none whitespace-nowrap">
           {r.below && <span class="mr-1 text-base font-semibold text-bad">↓</span>}
-          <span class={`figure text-[1.75rem] ${r.below ? 'text-bad' : 'text-ink'}`}>{r.ratio ?? '–'}</span>
+          <span data-part={r.part || undefined} class={`figure ${r.part && !r.below ? 'text-[1.25rem] text-ink-muted' : 'text-[1.75rem]'} ${r.below ? 'text-bad' : r.part ? '' : 'text-ink'}`}>{r.ratio ?? '–'}</span>
         </span>
       </li>)}
     </ul>

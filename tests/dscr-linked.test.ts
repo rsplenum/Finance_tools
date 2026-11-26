@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { fyRange, shortfall, type ProjectionYear } from '../engine/dscr';
-import { dscrOptions, follow, followerOf, linked, stopAt, type Followed, type LinkTerms } from '../engine/dscr-linked';
+import { dscrOptions, fewestWhole, follow, followerOf, linked, stopAt, type Followed, type LinkTerms } from '../engine/dscr-linked';
 import type { Linked } from '../engine/dscr-linked';
 import type { DscrCase } from '../engine/dscr-plan';
 
@@ -107,20 +107,29 @@ describe('the ready plans and their cost', () => {
   it('offers the longer repayment, the own money and a mix', () => {
     expect(os.map((o) => o.id)).toEqual(['longer', 'own', 'mix']);
     expect(os.map((o) => [o.terms.amount, o.own])).toEqual([[1200000, 0], [970000, 230000], [1090000, 110000]]);
-    expect([os[0].terms.instalments, os[1].terms.instalments]).toEqual([80, 60]);
+    expect([os[0].terms.instalments, os[1].terms.instalments]).toEqual([96, 60]);
     expect(os[2].terms.instalments).toBeGreaterThan(60);
-    expect(os[2].terms.instalments).toBeLessThanOrEqual(70); // 11 L meets at 70, so 10.9 L does too
+    expect(os[2].least!.terms.instalments).toBeLessThanOrEqual(70); // 11 L meets at 70, so 10.9 L does too
   });
-  it('reads each plan’s EMI, interest and total paid out, worked a second way', () => {
-    for (const o of os) {
-      const n = o.terms.instalments, e = emi(o.terms.amount, n);
-      expect(o.level).toBeCloseTo(e, 2);
-      expect(Math.abs(o.interest - (e * n - o.terms.amount))).toBeLessThan(1);
-      expect(Math.abs(o.paidOut - (o.own + e * n))).toBeLessThan(1);
+  it('a longer repayment is whole years, as banks write it, the shortest that works beside it (F-1 point 6)', () => {
+    // 80 EMIs meet; 6 years (72) and 7 (84, inside 83 to 90) miss, so 8 years (96): by hand (tests/home-samples.test.ts),
+    // the average 1.600236 and the lowest 1.359173.
+    expect(fewestWhole(CASE_S, TYPED, 61, 180)).toBe(96);
+    expect([os[0].whole, os[0].least?.terms.instalments, os[1].whole, os[1].least, os[2].whole]).toEqual([true, 80, true, undefined, true]);
+    expect(os[2].terms.instalments % 12).toBe(0);
+    expect(os[0].plan.statement.average).toBeCloseTo(1.600236, 5);
+    expect(os[0].plan.statement.minimum?.dscr).toBeCloseTo(1.359173, 5);
+  });
+  it('reads each plan’s EMI, interest and total paid out, and the shortest beside it, worked a second way', () => {
+    for (const o of os) for (const x of [o, ...(o.least ? [o.least] : [])]) {
+      const n = x.terms.instalments, e = emi(x.terms.amount, n);
+      expect(x.level).toBeCloseTo(e, 2);
+      expect(Math.abs(x.interest - (e * n - x.terms.amount))).toBeLessThan(1);
+      expect(Math.abs(x.paidOut - (o.own + e * n))).toBeLessThan(1);
       expect(!shortfall(o.plan.statement, CASE_S.target)).toBe(true);
     }
   });
   it('offers only the longer repayment when the borrower brings nothing', () => {
-    expect(dscrOptions(CASE_S, { most: 0, step: 10000 }).map((o) => [o.id, o.terms.instalments])).toEqual([['longer', 80]]);
+    expect(dscrOptions(CASE_S, { most: 0, step: 10000 }).map((o) => [o.id, o.terms.instalments, o.least?.terms.instalments])).toEqual([['longer', 96, 80]]);
   });
 });

@@ -16,7 +16,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | 2 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 7 | 9 | The shared part is used only by the old DSCR board, on no page; the three live tools each run a copy. Put the DSCR's `Options`, the project report's `FixIt` and the CMA's `PlanLever` (Board.tsx) on MakeItWork.tsx. |
 | 3 | [Change in place](#change-in-place) | 7 | 3 | The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part. |
 | 4 | [The verdict](#the-verdict) | 6 | 2 | One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words. |
-| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 18 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
+| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 19 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
 | 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
 | 7 | [Motion](#motion) | 5 | 8 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
 | 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
@@ -38,7 +38,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [The repayment schedule](#the-repayment-schedule) | 13 | 4 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
 | [The download and its gate](#the-download-and-its-gate) | 9 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
-| [The tenure and the holiday](#the-tenure-and-the-holiday) | 18 | 18 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
+| [The tenure and the holiday](#the-tenure-and-the-holiday) | 19 | 19 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
 | [More options](#more-options) | 8 | 3 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 9 | 9 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
@@ -199,6 +199,7 @@ Raised in: PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13.
 | DSCR: the loan drawn, on screen and paper | `site/src/dscr/Pictures.tsx` | copy |
 | the schedule's holiday band, DSCR and project report | `site/src/dscr/Schedule.tsx` | copy |
 | DSCR: the holiday lever | `site/src/dscr/levers.ts` | copy |
+| DSCR: a tenure said in years and months, the holiday inside it (termOf, F-1 point 6) | `site/src/dscr/rounds.ts` | copy |
 | DSCR: the page model | `site/src/dscr/model.ts` | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
 | DSCR paper | `site/src/dscr/document.ts` | copy |

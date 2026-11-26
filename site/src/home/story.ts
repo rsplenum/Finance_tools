@@ -10,6 +10,7 @@ import { statementDoc } from '../dscr/document';
 import { planCheck } from '../../../engine/dscr-check';
 import { todayIso } from '../../../engine/review';
 import { dscrViableOf } from '../dscr/levers';
+import { PLAN_WALK } from '../dscr/worked';
 import { door, DSCR_HOME } from '../dscr/home-case';
 import { preview as reportPreview, viableOf, type ReportState } from '../report/model';
 import { REPORT_HOME } from '../report/home-case';
@@ -234,9 +235,9 @@ const partOf = (doc: DocOf | undefined, name: string) => doc?.parts.find((x) => 
 const blocksOf = <K extends DocOf['parts'][number]['blocks'][number]['kind']>(doc: DocOf | undefined, kind: K) =>
   (doc?.parts.flatMap((x) => x.blocks) ?? []).filter((b): b is Extract<typeof b, { kind: K }> => b.kind === kind);
 const TWICE = 'every figure worked out twice';
-/** A count of two to ten in words, as a caption says it. */
+/** A count of two to twelve in words, as a caption says it. */
 const said = (n: number, cap = false) => {
-  const w = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n - 2];
+  const w = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n - 2];
   if (!w) throw new Error(`No word for ${n}.`);
   return cap ? w[0].toUpperCase() + w.slice(1) : w;
 };
@@ -271,7 +272,8 @@ export const DSCR_SCENE: ToolScene = (() => {
   if (!k || !(diff < 0.005)) throw new Error('The two computations disagree on the scene\'s case.');
   const what = 'cash available ÷ debt service';
   return {
-    id: 'dscr', inputsLabel: 'The seven answers',
+    // The count is the page's own: a new business answers PLAN_WALK's questions (D-UX-384; F-1 point 4); the inputs list a few of them.
+    id: 'dscr', inputsLabel: `A few of the ${said(PLAN_WALK.length)} answers`,
     inputs: [{ k: 'Borrower', v: 'A firm' }, { k: 'Profit a year', v: lc(STORY_CASE.cells.pbdit?.[0]) }, { k: 'Growth', v: `${STORY_CASE.rates.pbdit}%` },
       { k: 'EMIs now', v: 'None' }, { k: 'Loan', v: lc(l.amount) }, { k: 'Rate', v: `${l.ratePct}%` },
       { k: 'Term', v: `${l.instalments} instalments`, to: `${f.instalments} instalments` }],
@@ -290,7 +292,7 @@ export const DSCR_SCENE: ToolScene = (() => {
     },
     beats: [
       { name: 'The bank\'s question', caption: `The bank asks: does the cash cover the instalments ${level.text} times in every year, and ${STORY_TARGET.average} on average?` },
-      { name: 'Seven answers', caption: 'You type seven answers. Nothing more is asked.' },
+      { name: `${said(PLAN_WALK.length, true)} answers`, caption: `You answer ${said(PLAN_WALK.length)} plain questions. Nothing more is asked.` },
       { name: 'Every year worked out', caption: `The weakest year, ${T.lowestYear}, is ${T.lowest} against the target ${level.text}.` },
       { name: 'The change that passes', caption: `Over ${f.instalments} instalments, every year clears ${level.text}; the weakest, ${L.lowestYear}, is ${L.lowest}.` },
       { name: 'The statement for the lender', caption: 'The statement, ready to take to your lender: PDF, Excel and Word.' },

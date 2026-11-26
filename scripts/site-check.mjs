@@ -958,8 +958,9 @@ if (touched('/dscr/')) {
 // When it falls short (D-UX-346): the home page's case S, worked by hand in tests/dscr-worked.test.ts and
 // tests/dscr-plan.test.ts, drawn in October 2026 as there (a firm, ₹4,50,000 this year with no growth; ₹12,00,000 at 12% over 5 years; the targets
 // 1.50 and 1.25), in the dark. The reading gives the loan it carries beside the one asked; the ways that work stand under
-// it with no tap, each as was → becomes; repaying over longer is 7 years 7 months, 91 EMIs of ₹20,145.98
-// (P·r ÷ (1 − (1 + r)^−n)). Used, it meets; Undo, beside it and on top of the report, puts the loan back.
+// it with no tap, each as was → becomes; repaying over longer is whole years, as banks write a tenure (F-1 point 6):
+// 8 years, 96 EMIs of ₹19,503.41 (P·r ÷ (1 − (1 + r)^−n)), the shortest that works beside it, 7 years 7 months, 91 EMIs
+// of ₹20,145.98, ₹39,043 less interest. Used, each meets; Undo, beside it and on top of the report, puts the loan back.
 // The audited years are the base, the years ahead always asked (REV7, Rahul's seventh review, 22-11-2026). Case R of
 // tests/dscr-rev7.test.ts: FY 2025-26's six lines give a base of 15,00,000 (worked twice there); an estimate of 16,50,000
 // implies 10% a year. The base is shown under the lines and never asked again; a loss offers only the growth; a loan also
@@ -1171,12 +1172,17 @@ if (touched('/dscr/')) {
   await answerAll(page, CASE_S);
   await expectFigures(page, v, 'reading', '9.56lakh 12lakh …', 'case S');
   for (const id of ['longer', 'own', 'mix']) if (!(await page.getByTestId(`option-${id}`).isVisible())) v(`case S: no option ${id} under the reading`);
-  await expectFigures(page, v, 'option-longer', '5 7 7 12,00,000 … 20,145.98 …', 'case S, repay over longer');
+  await expectFigures(page, v, 'option-longer', '5 8 12,00,000 … 19,503.41 …', 'case S, repay over longer');
+  await expectFigures(page, v, 'least-longer', '7 7 20,145.98 39,043', 'case S, the shortest that works beside it');
   await layout(page, v, 'case S, the ways that work, dark, 375 px');
+  await page.getByTestId('use-longer-least').click();
+  await expectText(page, v, 'used', /^Used: Repay over longer, 7 years 7 months\./, 'case S, the shortest used');
+  await expectFigures(page, v, 'dscr-instalment', '20,145.98', 'case S, the shortest used');
+  await page.getByTestId('undo').click();
   await page.getByTestId('use-longer').click();
   await expectText(page, v, 'used', /^Used: Repay over longer\./, 'case S, repay over longer used');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('case S: once it works the next step is not the paper');
-  await expectFigures(page, v, 'dscr-instalment', '20,145.98', 'case S, repay over longer used');
+  await expectFigures(page, v, 'dscr-instalment', '19,503.41', 'case S, repay over longer used');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('case S, repay over longer used: the reading does not say it carries the loan');
   await page.getByTestId('undo').click();
   await expectFigures(page, v, 'reading', '9.56lakh 12lakh …', 'case S, undone');
