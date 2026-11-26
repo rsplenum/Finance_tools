@@ -261,6 +261,7 @@
         { "file": "site/src/estimate/model.ts", "kind": "shared", "where": "estimate: under More options" },
         { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model" },
         { "file": "site/src/doc/doc.ts", "kind": "shared", "where": "every paper: the count" },
+        { "file": "site/src/report/paper.ts", "kind": "copy", "where": "project report paper from the tree: Provisional, N still needed" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes: its own chips; Counter on the old board", "at": "needLinks" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "needLinks" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },

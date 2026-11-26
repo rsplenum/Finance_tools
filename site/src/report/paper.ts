@@ -1,0 +1,173 @@
+/**
+ * The project report's paper, made from the report factory's document tree (PAPER2a, D-DOC-24): the cover, the project
+ * in brief, chapters 1 to 12, Annex A (the statements, the ratios worked out, the return, the repayment) and Annex B, in
+ * the tree's own order and words, written as one `Doc` that the three writers print (site/src/doc/: PDF, Excel, Word).
+ *
+ * Nothing here writes a sentence or works out a figure (rule 12): every word and figure is the tree's (engine/
+ * report-compose.ts). The pictures are drawn from the figures the tree prints, read back from its text only to set a
+ * bar's length; the Excel copy's numbers in Annex A are the engine's exact ones, from the page's own tables (`exact`).
+ * A picture that is drawn keeps every figure of its table on the drawing (each row's note carries what the bars do not),
+ * so the working is never cut.
+ */
+import type { Block as TreeBlock, Composed, Row as TreeRow, Span } from '../../../engine/report-compose';
+import type { Block, Cell, Chart, Doc, Part, Row, RowKind, Table } from '../doc/doc';
+
+/** A table the page shows, with the engine's exact figures (model.ts `ViewTable`), matched to Annex A's by its rows. */
+export interface ExactTable { rows: { label: string; n?: (number | undefined)[] }[]; kinds?: ('amount' | 'ratio')[] }
+
+export interface PaperMeta {
+  /** On every page, top left; the footer carries the version line. */
+  header: string; title: string; creator: string; author?: string;
+  /** What the report still needs, the page's and the tree's: the paper says Provisional while any is left. */
+  needs: string[];
+  /** Annex A's tables by number (A.1 to A.4, A.6), with the engine's exact figures for the Excel copy. */
+  exact?: Record<string, ExactTable>;
+  /** Parts the page adds after Annex A: the working the tree does not print yet (the month-by-month schedule, the rules). */
+  more?: Part[];
+  /** The page's own answers to put in the brief after what is still needed: each ratio against its benchmark (D-DOC-31). */
+  brief?: Block[];
+  /** What the owners are still to write for the story chapters (the tree drops each sentence that lacks one): listed in
+   *  the brief, not counted as Provisional, since no figure waits on them. */
+  toWrite?: string[];
+  /** The borrower's own words, as ticked on the page, printed after chapter 2 under their own headings. */
+  words?: [string, string][];
+}
+
+/** A run of the tree's words as plain text; a break inside a cell or a line reads as a middle dot. */
+export const textOf = (spans: Span[] | undefined): string =>
+  (spans ?? []).map((s) => (s.t === 'br' ? ' · ' : s.s)).join('').replace(/\s+/g, ' ').trim();
+
+/** The number a printed figure shows ("₹18.00 lakh", "−53.86", "70.2%", "2.31"), only to size a bar: NaN when none. */
+export const shown = (t: string): number => {
+  const m = t.replace(/,/g, '').replace(/−/g, '-').match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : NaN;
+};
+
+type Pic = Extract<TreeBlock, { kind: 'table' | 'picture' }>;
+const kindOf = (r: TreeRow): RowKind | undefined => (r.kind === 'head' ? 'head' : r.kind === 'total' ? 'total' : r.kind === 'mark' ? 'total' : undefined);
+
+/** A table of the tree, its first column the names; `exact` puts the engine's number behind each figure the page shows. */
+function tableOf(b: Pic, exact?: ExactTable): Table {
+  const head = b.head.map(textOf), wide = head.length > 4;
+  const columns = head.map((label, i) => (i === 0 ? { label: label || 'Particulars', wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
+  const rows: Row[] = b.rows.map((r) => {
+    const cells = r.cells.map((c) => textOf(c)), match = exact?.rows.find((x) => x.label === cells[0]);
+    return {
+      cells: cells.map((text, i): Cell => {
+        const n = i > 0 ? match?.n?.[i - 1] : undefined;
+        if (n === undefined || !Number.isFinite(n) || !/\d/.test(text) || /%$/.test(text)) return { text };
+        return { text, figure: { value: n, kind: /^\d+\.\d\d$/.test(text) && Math.abs(n) < 1000 ? 'ratio' : 'amount', decimals: /^\d+\.\d\d$/.test(text) && Math.abs(n) < 1000 ? 2 : 0 } };
+      }),
+      ...(kindOf(r) ? { kind: kindOf(r) } : {}),
+    };
+  });
+  return { columns, rows, ...(wide ? { size: 'small' as const } : {}), freeze: 1 };
+}
+
+/** The level a picture's ratios are read against, as the summary's dial prints it ("Lenders usually look for"). */
+const levelsIn = (c: Composed) => {
+  const dial = c.summary.find((b) => b.kind === 'picture' && b.name === 'cover-dial') as Pic | undefined;
+  return (dial?.rows ?? []).map((r) => ({ label: textOf(r.cells[0]), value: textOf(r.cells[1]), level: textOf(r.cells[2]) }));
+};
+
+/** A picture drawn as a chart (the pictures the money chapters carry); undefined for one PAPER2b draws, kept as its table. */
+function drawn(b: Pic, c: Composed): Block[] | undefined {
+  const title = textOf(b.title), note = textOf(b.note), head = b.head.map(textOf), cells = (r: TreeRow) => r.cells.map((x) => textOf(x));
+  const level = levelsIn(c)[0]?.level ?? '';
+  const levelRow = (label: string, value: string, lvl: string, rowNote?: string): Chart['rows'][number] =>
+    ({ label, values: [shown(value), shown(lvl)], texts: [value, `Usual level ${lvl}`], ...(shown(value) < shown(lvl) ? { tight: true } : {}), ...(rowNote ? { note: rowNote } : {}) });
+  const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', names: ['DSCR', 'Usual level'], tightName: 'below the usual level', rows } });
+  const under = note ? [{ kind: 'text', text: note, small: true } as Block] : [];
+  switch (b.name) {
+    case 'cover-dial':
+      return [levelChart(b.rows.map((r) => { const [l, v, lv] = cells(r); return levelRow(l, v, lv); })), ...under];
+    case 'cover-by-year': {
+      if (!level) return undefined;
+      const [row] = b.rows, values = cells(row);
+      return [levelChart(head.slice(1).flatMap((fy, i) => (values[i + 1] ? [levelRow(fy, values[i + 1], level)] : []))), ...under];
+    }
+    case 'three-cases': {
+      if (!level) return undefined;
+      const rows = b.rows.flatMap((r) => { const v = cells(r); return head.slice(1).flatMap((fy, i) => (v[i + 1] ? [levelRow(`${v[0]}, ${fy}`, v[i + 1], level)] : [])); });
+      return [levelChart(rows), ...under];
+    }
+    case 'sales-breakeven': {
+      const [sales, need, share] = b.rows.map(cells);
+      if (!sales || !need) return undefined;
+      const rows = head.slice(1).flatMap((fy, i): Chart['rows'] => (sales[i + 1] && need[i + 1]
+        ? [{ label: fy, values: [shown(sales[i + 1]), shown(need[i + 1])], texts: [sales[i + 1], need[i + 1]], ...(share?.[i + 1] ? { note: `${share[0].toLowerCase()} ${share[i + 1]}` } : {}) }] : []));
+      return [{ kind: 'chart', chart: { title, unit: head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** One block of the tree as the paper's blocks, its words and figures whole. */
+function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>): Block[] {
+  const heading = (t: Span[] | undefined, no?: string): Block[] => { const s = textOf(t); return s ? [{ kind: 'heading', text: no ? `${no} ${s}` : s }] : []; };
+  switch (b.kind) {
+    case 'para': {
+      const kick = textOf(b.kick), body = textOf(b.spans);
+      return [...heading(b.title), ...heading(b.head), ...(body ? [{ kind: 'text', text: kick ? `${kick} ${body}` : body } as Block] : [])];
+    }
+    case 'list':
+      return [...heading(b.title), { kind: 'list', items: b.items.map((i) => textOf(i.spans)).filter(Boolean) }];
+    case 'facts': {
+      const pairs = b.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]).filter(([k]) => k);
+      return pairs.length ? [...heading(b.title), { kind: 'pairs', pairs }] : [];
+    }
+    case 'picture': {
+      const drawing = drawn(b, c);
+      if (drawing) return drawing;
+    }
+    // falls through: a picture not drawn yet prints as its table, every row of it
+    case 'table': {
+      const no = b.no && !b.name ? b.no : undefined, note = textOf(b.note);
+      return [...heading(b.title, no), { kind: 'table', table: tableOf(b, no ? exact?.[no] : undefined) }, ...(note ? [{ kind: 'text', text: note, small: true } as Block] : [])];
+    }
+  }
+}
+
+/** The paper: the tree's cover, its summary as "The project in brief", each chapter and annex from a new page. */
+export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
+  const [front, ...coverRest] = c.cover;
+  const facts = front?.kind === 'facts' ? front.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]) : [];
+  const name = front?.kind === 'facts' ? textOf(front.title) : '';
+  const request = facts.find(([k]) => /request/i.test(k))?.[1] ?? '', version = facts.find(([k]) => /^report$/i.test(k))?.[1] ?? '';
+  const date = facts.find(([k]) => /^date$/i.test(k))?.[1] ?? '';
+  const n = meta.needs.length, provisional = n ? { title: `Provisional: ${n} still needed`, text: 'What is still needed is listed at the head of The project in brief. The report is to be submitted once it is complete.' } : undefined;
+  const coverParas = coverRest.filter((b) => b.kind === 'para').map((b) => ({ kind: 'text', text: textOf((b as Extract<TreeBlock, { kind: 'para' }>).spans), small: true }) as Block);
+  const contents = coverRest.find((b) => b.kind === 'list');
+  const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
+  const chapterParts: Part[] = c.chapters.map((ch) => {
+    const title = textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
+    const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact))];
+    if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: 'In the owners’ own words' } as Block, ...words);
+    return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
+  });
+  const brief: Part = {
+    name: 'In brief', section: 'The project in brief',
+    blocks: [
+      { kind: 'title', text: 'The project in brief', small: true },
+      ...(n ? [{ kind: 'box', title: `Provisional: ${n} still needed`, items: meta.needs } as Block] : []),
+      ...(meta.toWrite?.length ? [{ kind: 'box', title: 'Still to be written by the owners', items: meta.toWrite } as Block] : []),
+      ...(meta.brief ?? []),
+      ...c.summary.flatMap((b) => blocksOf(b, c, meta.exact)),
+    ],
+  };
+  return {
+    title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
+    ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator,
+    workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annex A hold the exact figures in whole rupees. There are no formulas.',
+    parts: [
+      { name: 'Cover', blocks: [
+        { kind: 'cover', kicker: 'Project report', title: name || 'Project report', lines: request ? [request] : [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
+        ...coverParas,
+        { kind: 'contents', title: contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents' },
+      ] },
+      brief, ...chapterParts.flatMap((p) => (p.section?.startsWith('Annex A.') ? [p, ...(meta.more ?? [])] : [p])),
+      ...(chapterParts.some((p) => p.section?.startsWith('Annex A.')) ? [] : meta.more ?? []),
+    ],
+  };
+}

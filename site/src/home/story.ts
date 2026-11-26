@@ -18,7 +18,7 @@ import { planPreview, type PlanState } from '../estimate/plan-model';
 import { ESTIMATE_HOME } from '../estimate/home-case';
 import { columnsOf, inputOf, preview as cmaPreview, type CmaState } from '../cma/model';
 import { cmaDoc } from '../cma/document';
-import { reportDoc } from '../report/document';
+import { pageDoc } from '../report/document';
 import { planDoc } from '../estimate/plan-document';
 import { inputOf as planInputOf } from '../estimate/plan-model';
 import { architectCheck } from '../../../engine/architect-check';
@@ -350,7 +350,7 @@ export const REPORT_SCENE: ToolScene = (() => {
   const average = p.checks?.find((c) => c.id === 'dscrAverage')?.level.split(' ')[0], tests = p.checks ?? [];
   if (weak.meets || !fixed.meets || !average || !tests.length || tests.some((c) => c.verdict !== 'meets')) throw new Error('The report scene needs a case that misses and sales that pass every test.');
   const rows = yearRows(weak.years, fixed.years, level.n, 'least');
-  const doc = reportDoc(REPORT_FIXED, p, todayIso()), cover = blocksOf(doc, 'cover')[0], period = cover?.lines.find((x) => x.startsWith('Projections for '));
+  const doc = pageDoc(REPORT_FIXED, p, todayIso()), cover = blocksOf(doc, 'cover')[0], period = cover?.lines.find((x) => x.startsWith('Projections for '));
   // Its sections and their headings, without their numbers (DOC1: 5.1 Projected profit and loss).
   const heads = [...blocksOf(doc, 'heading'), ...blocksOf(doc, 'title')].map((h) => h.text.replace(/^(?:\d+\.)+\d* /, '')), has = (h: string) => heads.includes(h);
   const twice = blocksOf(doc, 'list').some((b) => b.items.some((x) => /^Every figure in this report is worked out twice/.test(x)));
