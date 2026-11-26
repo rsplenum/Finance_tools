@@ -12,15 +12,15 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 
 | Rank | Part | Raised | Copies | Merge |
 |---|---|---|---|---|
-| 1 | [The year by year](#the-year-by-year) | 8 | 8 | The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too. |
+| 1 | [The year by year](#the-year-by-year) | 8 | 9 | The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too. |
 | 2 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 7 | 9 | The shared part is used only by the old DSCR board, on no page; the three live tools each run a copy. Put the DSCR's `Options`, the project report's `FixIt` and the CMA's `PlanLever` (Board.tsx) on MakeItWork.tsx. |
 | 3 | [Change in place](#change-in-place) | 7 | 3 | The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part. |
 | 4 | [The verdict](#the-verdict) | 6 | 2 | One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words. |
-| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 19 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
+| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 23 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
 | 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
 | 7 | [Motion](#motion) | 5 | 8 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
 | 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
-| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 20 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
+| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 21 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
 | 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
 | 11 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
 | 12 | [What is still needed](#what-is-still-needed) | 3 | 9 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
@@ -34,20 +34,20 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 |---|---|---|---|
 | [The verdict](#the-verdict) | 11 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 14 | 9 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
-| [The year by year](#the-year-by-year) | 10 | 8 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
-| [The repayment schedule](#the-repayment-schedule) | 13 | 4 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
-| [The download and its gate](#the-download-and-its-gate) | 9 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
+| [The year by year](#the-year-by-year) | 11 | 9 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
+| [The repayment schedule](#the-repayment-schedule) | 17 | 6 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
+| [The download and its gate](#the-download-and-its-gate) | 10 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 5 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
-| [The tenure and the holiday](#the-tenure-and-the-holiday) | 19 | 19 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
-| [More options](#more-options) | 8 | 3 | PR-2 8, PR-5 12 |
+| [The tenure and the holiday](#the-tenure-and-the-holiday) | 23 | 23 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
+| [More options](#more-options) | 9 | 3 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 32 | 20 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 33 | 21 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 20 | 9 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
-| [Carry on or start fresh](#carry-on-or-start-fresh) | 11 | 3 | D-3 8, D-5 1 |
+| [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
 | [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
@@ -110,6 +110,7 @@ Raised in: D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule paper: a row a year | `site/src/schedule/document.ts` | copy |
 | the part: the chart | `site/src/worked/YearChart.tsx` | the part |
 | DSCR, both modes: the chart | `site/src/dscr/Worked.tsx` | shared |
 | DSCR, both modes: the statement table's year cards | `site/src/dscr/Calculator.tsx` (StatementTable, YearCard, YearWheel) | copy |
@@ -131,6 +132,10 @@ Raised in: D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8.
 
 | Where | File | Kind |
 |---|---|---|
+| the repayment schedule page (REPAY1) | `site/src/schedule/RepaySchedule.tsx` | shared |
+| repayment schedule paper | `site/src/schedule/document.ts` | shared |
+| repayment schedule page: its lead | `site/src/pages/repayment-schedule.astro` | copy |
+| site map: the link till the schedule is Ready | `site/src/pages/site-map.astro` | copy |
 | the part: the view and the papers' chart | `site/src/worked/schedule.ts` | the part |
 | the part on screen, DSCR and project report | `site/src/dscr/Schedule.tsx` | the part |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | shared |
@@ -155,6 +160,7 @@ Raised in: PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page: no gate, a schedule has no benchmark | `site/src/schedule/RepaySchedule.tsx` | shared |
 | the part | `site/src/Downloads.tsx` | the part |
 | the part: the files made in the tap | `site/src/download.ts` | the part |
 | DSCR, both modes | `site/src/dscr/Calculator.tsx` (DownloadSection) | shared |
@@ -191,6 +197,10 @@ Raised in: PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page: the tenure and holiday asked | `site/src/schedule/RepaySchedule.tsx` | copy |
+| repayment schedule page: the words | `site/src/schedule/model.ts` | copy |
+| repayment schedule paper: the facts | `site/src/schedule/document.ts` | copy |
+| repayment schedule page: its lead | `site/src/pages/repayment-schedule.astro` | copy |
 | DSCR Simple: the question, drawn | `site/src/dscr/LoanAsk.tsx` | copy |
 | DSCR Simple: the help under it | `site/src/dscr/AskHelp.tsx` | copy |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | copy |
@@ -221,6 +231,7 @@ Raised in: PR-2 8, PR-5 12.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | shared |
 | the part | `site/src/fields.tsx` (MoreOptions, MoreName) | the part |
 | project report | `site/src/report/Report.tsx` | shared |
 | CMA | `site/src/cma/Cma.tsx` | shared |
@@ -281,6 +292,7 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | copy |
 | every page: a lead line marked data-type types itself | `site/src/write.ts` | the part |
 | every tool: the page head, the one line typed | `site/src/ToolHead.astro` | the part |
 | every page: a typed line held from the first paint | `site/src/global.css` | the part |
@@ -428,6 +440,7 @@ Raised in: D-3 8, D-5 1.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | shared |
 | estimate: the kept draft | `site/src/estimate/Worked.tsx` | shared |
 | the part | `site/src/fields.tsx` (useStart, StartLine, useKept) | the part |
 | every tool: the line under the head | `site/src/ToolHead.astro` | shared |

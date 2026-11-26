@@ -2699,6 +2699,19 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   await ctx.close();
 }
 
+// The repayment schedule (REPAY1): eight facts at most on the default path, then the worked example's EMI. ₹25 L at 10.5% over
+// 84 months with a 6-month holiday, interest paid: 78 instalments, EMI 44,358.10 by the annuity formula, 44,359 rounded up.
+if (touched('/repayment-schedule/')) {
+  const { ctx, page, v } = await open('/repayment-schedule/');
+  await page.getByTestId('schedule-needs').waitFor();
+  await ceiling(page, v, 8, 'the repayment schedule');
+  await page.getByTestId('schedule-example').click();
+  const level = await page.locator('#answer').innerText();
+  if (!level.includes('₹44,359 a month for 77 months')) v('repayment schedule: the example does not read "₹44,359 a month for 77 months"');
+  if (!level.includes('78 instalments')) v('repayment schedule: the example does not read "78 instalments"');
+  await ctx.close();
+}
+
 // The design team's measured checks (docs/DESIGN.md): every page at 360 and 1280 px, light and dark, 320 px, reduced motion.
 const design = await designChecks({ browser, BASE, pages, violations });
 // F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
