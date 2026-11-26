@@ -14,9 +14,10 @@ export const BRAND_NOTICE = `${BRAND_NOTICE_SHORT} Each price comes from the sou
 /**
  * `what`: what the tool is, in plain words for someone who has never met the term (about 15 words);
  * `gives`: what ours gives that a lender, DSA or accountant would want (about 15 words), only for a tool that works and
- * only what the engine does today (D-UX-65). `status`: Ready when the page works today.
+ * only what the engine does today (D-UX-65). `status`: Ready when the page works today; Soon for a tool Rahul set for
+ * launch whose page is not built yet (D-BIZ-32, its row named in `row`), shown as coming and never linked; Later otherwise.
  */
-export interface Tool { name: string; short?: string; what: string; gives?: string; status: 'Ready' | 'Later'; href?: string }
+export interface Tool { name: string; short?: string; what: string; gives?: string; status: 'Ready' | 'Soon' | 'Later'; href?: string; row?: string }
 
 export const TOOLS: Tool[] = [
   { name: 'DSCR statement', short: 'DSCR', status: 'Ready', href: '/dscr/',
@@ -31,8 +32,15 @@ export const TOOLS: Tool[] = [
   { name: 'CMA data', short: 'CMA data', status: 'Ready', href: '/cma/',
     what: 'The forms a bank uses to set a working-capital limit, such as cash credit, from a business’s figures.',
     gives: 'Forms I to VI, the ratios and the turnover-method limit, from five years’ figures.' },
+  { name: 'Loan eligibility', status: 'Soon', row: 'ELIG1',
+    what: 'The largest loan your income carries, from every kind of income.' },
+  { name: 'Repayment schedule', status: 'Soon', row: 'REPAY1',
+    what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.' },
   { name: 'Home-loan project cost', status: 'Later', what: 'Free calculator for a home project’s total cost.' },
 ];
+
+/** The six tools Rahul set for launch (D-BIZ-32): the four that work and the two coming, as the home and the footer list them. */
+export const LAUNCH = TOOLS.filter((t) => t.status !== 'Later');
 
 /** The tools that work today, in build order: the top bar and the footer of the new look link each (D-UX-66). */
 export const READY = TOOLS.filter((t): t is Tool & { href: string; short: string } => t.status === 'Ready' && Boolean(t.href && t.short));
@@ -55,6 +63,11 @@ export const POLICIES = [
   { href: '/contact/', name: 'Contact' },
 ] as const;
 export const LEGAL_DRAFT = true;
+/** Whether anything on the site has a price (PAY1). Until it does, the tools are free, and the footers leave out Refunds
+ * (H-1 point 8): its page stays built for the terms to link, and the site check holds the footers to this. */
+export const PAID = false;
+/** The policies each footer links: Refunds only once there is a price. */
+export const FOOTER_POLICIES = POLICIES.filter((p) => PAID || p.href !== '/refunds/');
 /** The day the policies' words last changed; each page shows it. */
 export const POLICY_DATE = '18-10-2026';
 /**

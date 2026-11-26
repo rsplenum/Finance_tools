@@ -7,10 +7,9 @@
  */
 import './global.css';
 import ThemeToggle from './ThemeToggle.astro';
-import Arrow from './home/Arrow.astro';
 import { THEME_BOOT } from './theme';
 import Policies from './Policies.astro';
-import { COUNTING, READY, SITE_NAME, pageTitle } from './site';
+import { COUNTING, LAUNCH, READY, SITE_NAME, pageTitle } from './site';
 
 interface Props { name?: string; description: string; look?: 'new' }
 const { name, description, look } = Astro.props;
@@ -23,7 +22,7 @@ const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefi
 const counting = COUNTING;
 // The new look's motion waits for this mark, so a page without scripts, or under reduced motion, shows everything still.
 const MOTION_BOOT = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.add('js')";
-const PRIVACY = 'Figures you type are worked out in your browser and are not sent to us.';
+const PRIVACY = 'The figures you type stay in your browser: they are not sent to us, and we cannot see them.';
 const COUNTED = 'We count which steps are used (the page, which fields change by name, downloads, errors), never what you type, to make the tools better. No cookies.';
 ---
 <!doctype html>
@@ -57,20 +56,12 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
           </nav>
           <div class="ml-auto flex items-center gap-2">
             <ThemeToggle tall />
-            {/* On home only: on a tool page the one filled pill is its Download PDF (DESIGN-SITE, Buttons; UX5b), and another
-                tool's page is not the place to send to the DSCR (UX9, review finding 12). */}
-            {here === '/' && <a href="/dscr/" data-pill class="hidden min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas hover:bg-ink/85 sm:inline-flex">Start a DSCR statement</a>}
           </div>
         </div>
         <nav aria-label="Tools" class="flex flex-wrap justify-center gap-1 px-2 pt-1 pb-2 lg:hidden">
           {READY.map((t) => <a href={t.href} aria-current={on(t.href)} class={`rounded-full px-2.5 py-2 text-sm hover:bg-surface hover:text-ink ${on(t.href) ? 'font-semibold text-ink underline decoration-2 underline-offset-8' : 'font-medium text-ink-muted'}`}>{t.short}</a>)}
         </nav>
       </header>
-      {here === '/' && <p class="border-y border-line bg-surface px-4 py-2 text-center text-sm text-ink" data-news>
-        <span class="mr-2 rounded-full bg-ink px-2 py-0.5 text-sm font-semibold text-canvas">New</span>
-        CMA data: the bank's forms I to VI from five years' figures.
-        <a href="/cma/" class="ml-1 font-medium whitespace-nowrap text-ink underline underline-offset-4">Open it <Arrow /></a>
-      </p>}
     </>) : (
       <header class="border-b border-line">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
@@ -83,10 +74,11 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     {fresh ? (
       <footer class="mx-auto max-w-7xl px-4 pt-16 sm:px-8">
         <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <p class="font-heading text-title text-ink lg:col-span-2">Loan papers, worked out.</p>
+          <p class="font-heading text-title text-ink lg:col-span-2">Loan papers, ready for the lender.</p>
+          {/* The six tools Rahul set for launch (D-BIZ-32): the two still to be built named, not linked (H-1 point 5). */}
           <div>
-            <p class="text-sm font-medium text-ink-muted">Tools</p>
-            <ul class="mt-3 space-y-2">{READY.map((t) => <li><a href={t.href} class="text-sm font-medium text-ink hover:text-link">{t.name}</a></li>)}</ul>
+            <p class="text-sm font-medium text-ink-muted">Products</p>
+            <ul class="mt-3 space-y-2">{LAUNCH.map((t) => <li>{t.href ? <a href={t.href} class="text-sm font-medium text-ink hover:text-link">{t.name}</a> : <span class="text-sm text-ink-muted">{t.name} · coming soon</span>}</li>)}</ul>
           </div>
           <div>
             <p class="text-sm font-medium text-ink-muted">Your figures</p>

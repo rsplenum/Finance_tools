@@ -1,8 +1,7 @@
 /**
- * The home's film card (Film.astro, FILM1). With script the browser's controls give way to one button: Play, Pause,
- * Play again. With motion allowed the film plays once, muted, when half of it first comes into view, pauses while it
- * is scrolled away and goes on when it comes back; it never starts again by itself, and it rests on its last frame,
- * the closing title. Under reduced motion (no `js` mark, Base.astro) it shows its still until the button is pressed.
+ * A film in its row on home (Film.astro, FILM1, HOME2). With script the browser's controls give way to one button: Play
+ * the film, Pause, Play again. The film loads and plays only when asked (H-1 point 16: tool films load on tap), never by
+ * itself, and rests on its last frame, the closing title.
  */
 export function film() {
   for (const box of document.querySelectorAll<HTMLElement>('[data-film]')) wire(box);
@@ -16,32 +15,19 @@ function wire(box: HTMLElement) {
   const icon = (name: string) => b.querySelector<SVGElement>(`[data-film-icon="${name}"]`)!;
   v.controls = false;
   b.hidden = false;
-  // Paused by the reader: the film waits for the button, even when scrolled back into view.
-  let held = false;
   const show = () => {
     const playing = !v.paused && !v.ended;
-    label.textContent = playing ? 'Pause' : v.ended ? 'Play again' : 'Play';
+    label.textContent = playing ? 'Pause' : v.ended ? 'Play again' : v.currentTime > 0 ? 'Play' : 'Play the film';
     icon('play').toggleAttribute('hidden', playing);
     icon('pause').toggleAttribute('hidden', !playing);
   };
   for (const e of ['play', 'pause', 'ended', 'emptied']) v.addEventListener(e, show);
-  const play = () => v.play().catch(() => show());
   b.addEventListener('click', () => {
-    if (!v.paused && !v.ended) { held = true; v.pause(); return; }
-    held = false;
+    if (!v.paused && !v.ended) { v.pause(); return; }
     if (v.ended) v.currentTime = 0;
-    play();
+    v.play().catch(() => show());
   });
-  // A click on the film itself does what the button does.
+  // A tap on the film itself does what the button does.
   v.addEventListener('click', () => b.click());
   show();
-
-  if (!document.documentElement.classList.contains('js') || !('IntersectionObserver' in window)) return;
-  let started = false;
-  new IntersectionObserver((es) => {
-    for (const e of es) {
-      if (e.isIntersecting && !held && !v.ended) { started = true; play(); }
-      else if (!e.isIntersecting && started && !v.paused) v.pause();
-    }
-  }, { threshold: 0.5 }).observe(v);
 }

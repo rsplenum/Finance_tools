@@ -56,12 +56,15 @@ for (const [dir, label] of [[fileURLToPath(new URL('../site/public/', import.met
   const images = (await readdir(dir, { recursive: true })).filter((f) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i.test(f) && !OURS.includes(f.replaceAll('\\', '/')));
   if (images.length) violations.push(`${label} holds an image besides the favicon (docs/TRADEMARKS.md, rule 1: no logos or product photos): ${images.join(', ')}`);
 }
-// D-BIZ-07: every page's footer links the five policy pages; each policy page carries the draft mark while LEGAL_DRAFT
+// D-BIZ-07: every page's footer links the policy pages (Refunds only once something has a price); each policy page carries the draft mark while LEGAL_DRAFT
 // holds, and no page a draft mark or a gap once it does not; the owner's email and grievance officer show on the Contact
 // page only, and no page a PAN or a GSTIN (the owner's word, 18-10-2026). Read from site.ts and the built HTML.
 const SITE_TS = await readFile(fileURLToPath(new URL('../site/src/site.ts', import.meta.url)), 'utf8');
 const policyHrefs = [...(SITE_TS.match(/export const POLICIES = \[([\s\S]*?)\] as const/)?.[1] ?? '').matchAll(/href: '([^']+)'/g)].map((m) => m[1]);
 const legalDraft = /export const LEGAL_DRAFT = true;/.test(SITE_TS);
+// H-1 point 8: no Refunds link in any footer while nothing has a price (PAID false in site.ts); its page stays built.
+const paid = /export const PAID = true;/.test(SITE_TS);
+const footerHrefs = policyHrefs.filter((h) => paid || h !== '/refunds/');
 const own = (name) => SITE_TS.match(new RegExp(`export const ${name} = '([^']+)'`))?.[1];
 const contactOnly = [['the contact email', own('CONTACT_EMAIL')], ['the grievance officer’s name', own('GRIEVANCE_OFFICER')]];
 if (policyHrefs.length !== 5 || contactOnly.some(([, v]) => !v)) violations.push('D-BIZ-07: site.ts no longer gives the five POLICIES, CONTACT_EMAIL and GRIEVANCE_OFFICER as the site check reads them');
@@ -69,8 +72,9 @@ for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsW
   const path = '/' + f.split(sep).join('/').replace(/(^|\/)index\.html$/, '$1');
   const html = await readFile(join(DIST, f), 'utf8');
   const nav = html.match(/<nav[^>]*data-policies[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
-  const unlinked = policyHrefs.filter((h) => !nav.includes(`href="${h}"`));
+  const unlinked = footerHrefs.filter((h) => !nav.includes(`href="${h}"`));
   if (unlinked.length) violations.push(`${path}: the footer does not link ${unlinked.join(', ')} (D-BIZ-07)`);
+  if (!paid && nav.includes('href="/refunds/"')) violations.push(`${path}: the footer links Refunds while nothing has a price (H-1 point 8, PAID in site.ts)`);
   if (legalDraft && policyHrefs.includes(path) && !html.includes('data-draft')) violations.push(`${path}: a policy page without its draft mark while LEGAL_DRAFT holds (D-BIZ-07)`);
   if (!legalDraft && /data-(draft|gap)\b/.test(html)) violations.push(`${path}: a draft mark or a gap left with LEGAL_DRAFT false (D-BIZ-07)`);
   for (const [what, v] of contactOnly) if (v && path !== '/contact/' && html.includes(v)) violations.push(`${path}: shows ${what}, which the owner allowed on the Contact page only (D-BIZ-07)`);
@@ -2108,14 +2112,26 @@ if (touched('/project-report/')) {
   await ctx.close();
 }
 
-// Home (HOME1b, D-UX-114): each tool once, in one block with one button, which opens the tool filled with its scene's
-// fictional case; each tool says so above its answers and reads as the scene does (site/src/home/story.ts, its figures
-// worked by hand in tests/home-story.test.ts).
+// Home (HOME2, H-1): the six tools once each (D-BIZ-32), in their groups; each that works with two links, its page opened
+// empty (no case, H-1 point 15) and its sample paper; the two coming with none. The stage's four sample papers each link
+// a PDF that the site serves, and no button on home opens a tool with a case.
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const blocks = await page.locator('#tools [data-tool]').evaluateAll((els) => els.map((e) => [e.dataset.tool, [...e.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))]));
-  if (blocks.length !== 4 || new Set(blocks.map(([id]) => id)).size !== 4) v(`home shows the tool blocks ${blocks.map(([id]) => id).join(', ')}; want each of the four tools once`);
-  for (const [id, hrefs] of blocks) if (hrefs.length !== 1 || !hrefs[0].endsWith('?case=home')) v(`home's ${id} block has the links ${hrefs.join(', ')}; want one, opening the tool with the case`);
+  const ids = blocks.map(([id]) => id);
+  if (ids.join() !== 'dscr,report,cma,estimate,eligibility,schedule') v(`home shows the tool rows ${ids.join(', ')}; want the six, each once, in their groups`);
+  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/' };
+  for (const [id, hrefs] of blocks) {
+    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate' }[id]}.pdf`] : [];
+    if (hrefs.join() !== want.join()) v(`home's ${id} row links ${hrefs.join(', ') || 'nothing'}; want ${want.join(', ') || 'nothing'}`);
+  }
+  const papers = await page.locator('[data-sample]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+  if (papers.length !== 4) v(`home's stage shows ${papers.length} sample papers; want the four`);
+  for (const href of papers) {
+    const r = await page.request.get(new URL(href, page.url()).href);
+    if (!r.ok() || (await r.body()).subarray(0, 5).toString() !== '%PDF-') v(`home's sample ${href} is not a PDF the site serves (${r.status()})`);
+  }
+  if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
   await ctx.close();
 }
 for (const [path, id, want, step] of [['/dscr/', 'dscr-lowest', '1.00', 'case S'], ['/estimate/', 'pl-summary', /· Pune · 1,000 sq ft · 2 BHK · Standard$/, 'the Pune flat'],

@@ -24,7 +24,7 @@ import { architectCheck } from '../../../engine/architect-check';
 import { applyCmaPlan, cmaViableOf } from '../cma/levers';
 import { CMA_AS_TYPED, cmaViable } from '../../../engine/cma-plan';
 import { CMA_HOME } from '../cma/home-case';
-import { READY } from '../site';
+import { LAUNCH } from '../site';
 import { lakhCrore } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 
@@ -144,17 +144,19 @@ const CL = (s: CmaState, k: number) => formRow(s, k, 'Total current liabilities'
 
 // ---- The intros ----
 
-/** A tool's block on home: its name, what it gives, for whom, and the button that opens it with the case; its story is
- *  its scene (SCENES, below). */
+/** A tool's row on home (HOME2): its name, what it gives, for whom, and the button that opens it, empty (no case: H-1
+ *  point 15). A tool still to be built (ELIG1, REPAY1) has no button and says it is coming. */
+/** The four tools that work today, each with its scene. */
+export type ToolId = 'dscr' | 'report' | 'estimate' | 'cma';
 export interface Intro {
-  id: 'dscr' | 'report' | 'estimate' | 'cma';
+  id: ToolId | 'eligibility' | 'schedule';
   /** The tool's name, what it gives and for whom, from site.ts and in plain words. */
   name: string; gives: string; forWhom: string;
-  go: { href: string; text: string };
+  go?: { href: string; text: string };
 }
-const tool = (href: string) => {
-  const t = READY.find((r) => r.href === href);
-  if (!t) throw new Error(`No tool at ${href}.`);
+const tool = (name: string) => {
+  const t = LAUNCH.find((r) => r.name === name);
+  if (!t) throw new Error(`No tool named ${name}.`);
   return t;
 };
 const judge = (n: number, level: number, at: 'least' | 'most') => (at === 'least' ? n >= level - 1e-9 : n <= level + 1e-9);
@@ -164,30 +166,32 @@ const lc = (typed: string | undefined) => {
   if (n === undefined) throw new Error(`The story has no amount in "${typed}".`);
   return lakhCrore(n);
 };
+const open = (name: string, text: string) => ({ href: tool(name).href as string, text });
 
-const DSCR_INTRO: Intro = {
-  id: 'dscr', name: tool('/dscr/').name, gives: 'Seven answers show whether the loan passes, year by year.',
-  forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.',
-  go: { href: '/dscr/?case=home', text: 'Open the DSCR statement with this case' },
-};
-const REPORT_INTRO: Intro = {
-  id: 'report', name: tool('/project-report/').name, gives: 'What the project costs, how it is paid for and whether it can repay.',
-  forWhom: 'For a business starting or growing a unit, and the CA who prepares its papers.',
-  go: { href: '/project-report/?case=home', text: 'Open the project report with this case' },
-};
-const ESTIMATE_INTRO: Intro = {
-  id: 'estimate', name: tool('/estimate/').name, gives: 'What the work should cost, room by room, at five quality levels.',
-  forWhom: 'For a family building, renovating or doing up interiors.',
-  go: { href: '/estimate/?case=home', text: 'Open the estimate with this case' },
-};
-const CMA_INTRO: Intro = {
-  id: 'cma', name: tool('/cma/').name, gives: 'Forms I to VI, the ratios and the limit, from five years’ figures.',
-  forWhom: 'For a business asking for cash credit or renewing it, and its CA.',
-  go: { href: '/cma/?case=home', text: 'Open CMA data with this case' },
+const INTRO: Record<Intro['id'], Intro> = {
+  dscr: { id: 'dscr', name: 'DSCR statement', gives: 'Whether the business’s earnings cover the loan, year by year, and the largest loan that passes.',
+    forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: open('DSCR statement', 'Open the DSCR statement') },
+  report: { id: 'report', name: 'Project report', gives: 'What the project costs, how it is paid for and whether it can repay.',
+    forWhom: 'For a business starting or growing a unit, and the CA who prepares its papers.', go: open('Project report', 'Open the project report') },
+  cma: { id: 'cma', name: 'CMA data', gives: 'Forms I to VI, the ratios and the limit, from five years’ figures.',
+    forWhom: 'For a business asking for cash credit or renewing it, and its CA.', go: open('CMA data', 'Open CMA data') },
+  estimate: { id: 'estimate', name: 'Construction estimate', gives: 'What the work should cost, room by room, at five quality levels.',
+    forWhom: 'For a family building, renovating or doing up interiors, before the contractors’ quotes.', go: open('Construction estimate', 'Open the estimate') },
+  eligibility: { id: 'eligibility', name: 'Loan eligibility', gives: tool('Loan eligibility').what,
+    forWhom: 'For anyone about to ask for a loan: salary, business, rent, pension or farm income.' },
+  schedule: { id: 'schedule', name: 'Repayment schedule', gives: tool('Repayment schedule').what,
+    forWhom: 'For a borrower weighing ways to repay, and the CA who plans them.' },
 };
 
-/** Home's tools in the order of the site's list (site.ts), each once (D-UX-114). */
-export const INTROS: Intro[] = READY.map((t) => [DSCR_INTRO, ESTIMATE_INTRO, REPORT_INTRO, CMA_INTRO].find((i) => tool(i.go.href.split('?')[0]).href === t.href) as Intro);
+/** Home's groups (H-1 point 14): the business tools, the family's, and the two for any loan, coming (D-BIZ-32). */
+export const GROUPS: { id: string; name: string; line: string; tools: Intro[] }[] = [
+  { id: 'business', name: 'For your business', line: 'For a term loan or a working-capital limit, and the accountant who prepares the papers.', tools: [INTRO.dscr, INTRO.report, INTRO.cma] },
+  { id: 'home', name: 'For your home', line: 'For a family that builds, renovates or does up a home, before the money is asked for.', tools: [INTRO.estimate] },
+  { id: 'any', name: 'For any loan', line: 'Coming soon.', tools: [INTRO.eligibility, INTRO.schedule] },
+];
+
+/** Every tool on home, each once (D-UX-114), in the groups' order. */
+export const INTROS: Intro[] = GROUPS.flatMap((g) => g.tools);
 
 // ---- The four scenes in look C (HOME1d, HOME1e; D-UX-122 to D-UX-125, D-UX-135): each tool's whole story in five beats ----
 
@@ -434,7 +438,7 @@ export const ESTIMATE_SCENE: ToolScene = (() => {
 })();
 
 /** Home's scenes by tool. */
-export const SCENES: Record<Intro['id'], ToolScene> = { dscr: DSCR_SCENE, cma: CMA_SCENE, report: REPORT_SCENE, estimate: ESTIMATE_SCENE };
+export const SCENES: Record<ToolId, ToolScene> = { dscr: DSCR_SCENE, cma: CMA_SCENE, report: REPORT_SCENE, estimate: ESTIMATE_SCENE };
 /** The change's tag in the films (D-UX-282): the engine's own string, or none. The CMA's new value already is the
  *  difference and the estimate's change is words, so neither has one. scripts/video-figures.mjs exports it. */
-export const CHANGE_TAG: Record<Intro['id'], string | null> = { dscr: STORY_FIX.move, report: REPORT_FIX.move, cma: null, estimate: null };
+export const CHANGE_TAG: Record<ToolId, string | null> = { dscr: STORY_FIX.move, report: REPORT_FIX.move, cma: null, estimate: null };

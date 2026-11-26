@@ -47,12 +47,13 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
       if (target) links.set(on, [...(links.get(on) ?? []), { rect: [LEFT, ys[i] - size * 0.35, LEFT + WIDTH, ys[i] + size * 0.95], ...target }]);
     });
   }
-  // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number.
+  // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number. A
+  // cover carries the mark alone, so a sample or a provisional paper says so on its first page too (HOME2).
   const n = L.pages.length, foot = wrap(doc.footer, 'R', 7.5, WIDTH - 70).slice(0, 2);
   const head = wrap(doc.header, 'R', 8, WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 8) + 20 : 0))[0];
   L.pages.forEach((ops, i) => {
-    if (L.bare.has(i)) return;
     const at = new Layout([ops]);
+    if (L.bare.has(i)) { if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8); return; }
     at.text(LEFT, PAGE_H - 36, head, 'R', 8, MUTED);
     if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8);
     at.rule(LEFT, LEFT + WIDTH, PAGE_H - 42, 0.5, 0.7);
