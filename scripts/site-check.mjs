@@ -289,6 +289,9 @@ async function expectValue(page, v, sel, want, step) {
 const SLOW_MS = 1500;
 const timings = [];
 const saver = (page, v) => async (id) => {
+  // The tap alone is timed: a button on another step (BUILD1, scripts/stepped.mjs) is reached first, as the person's own
+  // tap; the step's change cost 0.6 s of the 1.6 s CI saw on the report's PDF.
+  await page.getByTestId(id).scrollIntoViewIfNeeded();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const t0 = Date.now();
