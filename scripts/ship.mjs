@@ -1,0 +1,161 @@
+/**
+ * `npm run ship -- "<message>"` (SHIP1): the end of every change in one command, never left to memory (CLAUDE.md 18).
+ *   1. `npm run verify -- --quick`; on a failure it stops and prints only the failing lines.
+ *   2. Commits only the files the change touched: tracked changes, and new files under a folder the repo already
+ *      tracks; never `git add -A`, never `.env`, `.dev.vars`, a key, scratch or `.claude/settings.local.json`. The
+ *      message is taken whole, so the session gives its own attribution lines.
+ *   3. Pushes the branch (never main, never forced), retrying a network error 4 times after 2, 4, 8 and 16 s; a push
+ *      the remote rejects (it holds commits this branch lacks) stops with one line.
+ *   4. Prints one line: the commit, the branch, and "open the draft PR" (GitHub's tools open it; this script cannot).
+ *   --self-test  its cases in a planted repo, run by `npm run verify`.
+ */
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const NEVER = [/(^|\/)\.env(\.|$)/, /(^|\/)\.dev\.vars/, /^\.claude\/settings\.local\.json$/, /(^|\/)scratch(pad)?(\/|$)/i, /\.(pem|key|p12|pfx)$/, /(^|\/)credentials[^/]*\.json$/];
+const REJECTED = /\[rejected\]|non-fast-forward|fetch first|updates were rejected because/i;
+const NETWORK = /could not resolve|unable to access|connection (reset|refused|timed out|closed)|timed? ?out|rpc failed|early eof|hung up|failed to connect|network is unreachable|gnutls|ssl_|tls|returned error: 5\d\d|http[/ ]\S* 5\d\d|unexpected disconnect/i;
+const BACKOFF = [2, 4, 8, 16];
+
+const gitIn = (cwd) => (...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+const lines = (t) => (t ?? '').split('\n').filter(Boolean);
+const lastLine = (r) => lines(`${r.stderr}\n${r.stdout}`).filter((l) => !/^(To |hint:)/.test(l)).at(-1) ?? `exit ${r.status}`;
+
+/** The files to commit, and the new ones left out (a root file or an unknown folder: scratch, until a folder is made). */
+export function touchedFiles(cwd) {
+  const git = gitIn(cwd);
+  const own = new Set(lines(git('ls-tree', '-d', '--name-only', 'HEAD').stdout));
+  const tracked = lines(git('diff', '--name-only', 'HEAD').stdout);
+  const fresh = lines(git('ls-files', '--others', '--exclude-standard').stdout);
+  const safe = (f) => !NEVER.some((r) => r.test(f));
+  const under = (f) => f.includes('/') && own.has(f.split('/')[0]);
+  return {
+    files: [...new Set([...tracked.filter(safe), ...fresh.filter((f) => safe(f) && under(f))])].sort(),
+    left: [...tracked.filter((f) => !safe(f)), ...fresh.filter((f) => !safe(f) || !under(f))].sort(),
+  };
+}
+
+/** Pushes `branch`, retrying network errors; gives back { ok, line }. `push` and `wait` stand in for git and the clock. */
+export function pushWithRetries(cwd, branch, { push = (b) => gitIn(cwd)('push', '-u', 'origin', b), wait = (s) => spawnSync('sleep', [String(s)]) } = {}) {
+  for (let i = 0; ; i++) {
+    const r = push(branch);
+    if (r.status === 0) return { ok: true, tries: i + 1 };
+    const out = `${r.stderr}\n${r.stdout}`;
+    if (REJECTED.test(out)) return { ok: false, line: `push rejected: origin/${branch} has commits this branch lacks; nothing forced. Run git fetch origin ${branch} && git merge --no-edit FETCH_HEAD, then ship again` };
+    if (!NETWORK.test(out)) return { ok: false, line: `push failed: ${lastLine(r)}` };
+    if (i === BACKOFF.length) return { ok: false, line: `push failed on the network ${i + 1} times: ${lastLine(r)}` };
+    wait(BACKOFF[i]);
+  }
+}
+
+/** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
+export function ship({ cwd = ROOT, message, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick'], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+  if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
+  const git = gitIn(cwd);
+  const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
+  if (!branch || branch === 'HEAD') return { code: 1, out: 'ship: not on a branch; check out the row\'s branch first' };
+  if (/^(main|master)$/.test(branch)) return { code: 1, out: `ship: never from ${branch}; make the row's branch first (Rahul says "merge")` };
+
+  const v = verify();
+  if (v.status !== 0) {
+    const failing = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, '')).filter((l) => !/^ok  /.test(l) && !/^> /.test(l));
+    return { code: 1, out: [...failing, 'ship: stopped on the checks above; nothing committed'].join('\n') };
+  }
+
+  const { files, left } = touchedFiles(cwd);
+  const note = left.length ? ` (left out: ${left.join(', ')})` : '';
+  let made = '';
+  if (files.length) {
+    const add = git('add', '--', ...files);
+    if (add.status !== 0) return { code: 1, out: `ship: git add failed: ${lastLine(add)}` };
+    const commit = git('commit', '-q', '-m', message, '--', ...files);
+    if (commit.status !== 0) return { code: 1, out: `ship: commit failed: ${lastLine(commit)}` };
+    made = git('rev-parse', '--short', 'HEAD').stdout.trim();
+  }
+  const upstream = git('rev-parse', '--verify', '-q', `origin/${branch}`).status === 0;
+  const ahead = upstream ? Number(git('rev-list', '--count', `origin/${branch}..HEAD`).stdout.trim()) : 1;
+  if (!made && !ahead) return { code: 0, out: `ship: nothing to commit or push on ${branch}${note}` };
+
+  const p = pushWithRetries(cwd, branch, { push, wait });
+  const head = made || git('rev-parse', '--short', 'HEAD').stdout.trim();
+  if (!p.ok) return { code: 1, out: `${made ? `committed ${made} on ${branch}; ` : ''}${p.line}${note}` };
+  return { code: 0, out: `shipped ${head} on ${branch}${p.tries > 1 ? ` (pushed on try ${p.tries})` : ''}: open the draft PR${note}` };
+}
+
+function selfTest() {
+  const dir = mkdtempSync(join(tmpdir(), 'ship-')), remote = join(dir, 'remote.git'), work = join(dir, 'work'), other = join(dir, 'other');
+  const run = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const put = (root, f, t = 'x\n') => { mkdirSync(join(root, f, '..'), { recursive: true }); writeFileSync(join(root, f), t); };
+  const quiet = ['-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@t'];
+  const setUp = (root) => { for (const [k, x] of [['commit.gpgsign', 'false'], ['user.name', 't'], ['user.email', 't@t']]) run(root, 'config', k, x); };
+  run(dir, 'init', '-q', '--bare', '-b', 'main', remote);
+  run(dir, 'clone', '-q', remote, work); setUp(work);
+  put(work, 'docs/a.md'); put(work, 'site/b.ts'); put(work, 'site/gone.ts'); put(work, '.gitignore', '.env\n');
+  run(work, 'add', '.'); run(work, ...quiet, 'commit', '-qm', 'start'); run(work, 'push', '-q', 'origin', 'main');
+  run(work, 'checkout', '-qb', 'row1-thing');
+
+  const cases = [];
+  const check = (name, got, want) => cases.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got });
+  const pass = () => ({ status: 0, stdout: 'ok   tests (exit 0, 1 s)\n', stderr: '' });
+  const waits = [];
+  const wait = (s) => waits.push(s);
+  const committed = () => lines(run(work, 'show', '--no-renames', '--name-only', '--format=', 'HEAD').stdout).sort();
+
+  // A change: an edit, a deletion, new files in the repo's folders, and what must never go in.
+  put(work, 'docs/a.md', 'changed\n'); rmSync(join(work, 'site/gone.ts')); put(work, 'site/new.ts'); put(work, 'docs/rows/R.md');
+  put(work, '.env', 'KEY=1\n'); put(work, '.env.local', 'KEY=1\n'); put(work, '.dev.vars', 'KEY=1\n'); put(work, '.claude/settings.local.json', '{}');
+  put(work, 'notes.txt'); put(work, 'scratch/try.mjs'); put(work, 'site/scratch/try.mjs'); put(work, 'site/deploy.pem');
+
+  const planted = () => ({ status: 1, stdout: 'ok   tests (exit 0, 1 s)\nFAIL site check (exit 1, 9 s): 1 violations\n  - /dscr/ (light): planted\n', stderr: '' });
+  const stop = ship({ cwd: work, message: 'R1: a change', verify: planted, wait });
+  check('a planted violation stops it, printing only the failing lines', [stop.code, stop.out.includes('planted'), stop.out.includes('ok   tests'), lines(run(work, 'log', '--format=%s').stdout)], [1, true, false, ['start']]);
+
+  let tries = 0;
+  const flaky = (b) => ++tries <= 2 ? { status: 128, stdout: '', stderr: "fatal: unable to access 'https://github.com/x/y/': Could not resolve host: github.com\n" } : run(work, 'push', '-q', '-u', 'origin', b);
+  const msg = 'R1: a change\n\nCo-Authored-By: Someone <s@example.com>';
+  const ok = ship({ cwd: work, message: msg, verify: pass, push: flaky, wait });
+  check('it commits the touched files only', committed(), ['docs/a.md', 'docs/rows/R.md', 'site/gone.ts', 'site/new.ts']);
+  check('it names what it left out', ok.out.split('left out: ')[1], '.claude/settings.local.json, .dev.vars, .env.local, notes.txt, scratch/try.mjs, site/deploy.pem, site/scratch/try.mjs)');
+  check('the message is taken whole', run(work, 'log', '-1', '--format=%B').stdout.trim(), msg);
+  check('a push that fails twice on the network and then passes', [ok.code, tries, waits, run(work, 'rev-parse', 'HEAD').stdout === run(remote, 'rev-parse', 'row1-thing').stdout], [0, 3, [2, 4], true]);
+  check('one line: the commit, the branch and the draft PR', [lines(ok.out).length, /^shipped [0-9a-f]{7,} on row1-thing \(pushed on try 3\): open the draft PR/.test(ok.out)], [1, true]);
+
+  waits.length = 0;
+  const down = ship({ cwd: work, message: 'R1: more', verify: pass, push: () => ({ status: 128, stdout: '', stderr: 'error: RPC failed; curl 56 Recv failure: Connection reset by peer\n' }), wait });
+  check('the network down: nothing to push stops at once', [down.code, down.out.startsWith('ship: nothing to commit or push')], [0, true]);
+  put(work, 'site/b.ts', 'again\n');
+  const gaveUp = ship({ cwd: work, message: 'R1: more', verify: pass, push: () => ({ status: 128, stdout: '', stderr: 'error: RPC failed; curl 56 Recv failure: Connection reset by peer\n' }), wait });
+  check('the network down: 5 tries over 2, 4, 8, 16 s, then one line', [gaveUp.code, waits, /^committed \w+ on row1-thing; push failed on the network 5 times/.test(gaveUp.out)], [1, [2, 4, 8, 16], true]);
+
+  run(dir, 'clone', '-q', '-b', 'row1-thing', remote, other); setUp(other);
+  put(other, 'docs/theirs.md'); run(other, 'add', '.'); run(other, 'commit', '-qm', 'theirs'); run(other, 'push', '-q', 'origin', 'row1-thing');
+  put(work, 'site/b.ts', 'once more\n');
+  waits.length = 0;
+  const rejected = ship({ cwd: work, message: 'R1: once more', verify: pass, wait });
+  const remoteLog = lines(run(remote, 'log', '--format=%s', 'row1-thing').stdout);
+  check('a rejected push stops with one line, never forced', [rejected.code, waits.length, lines(rejected.out).length, rejected.out.includes('push rejected'), remoteLog[0]], [1, 0, 1, true, 'theirs']);
+
+  run(work, 'checkout', '-q', 'main');
+  check('never from main', ship({ cwd: work, message: 'x', verify: pass, wait }).out.includes('never from main'), true);
+  check('no message: it asks for one', ship({ cwd: work, message: ' ', verify: pass, wait }).code, 2);
+  rmSync(dir, { recursive: true, force: true });
+
+  const bad = cases.filter((c) => !c.ok);
+  for (const c of bad) console.log(`FAIL ${c.name}: ${JSON.stringify(c.got).slice(0, 300)}`);
+  console.log(`ship self-test: ${cases.length - bad.length} of ${cases.length} cases, ${bad.length} violations`);
+  return bad.length;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.includes('--self-test')) process.exitCode = selfTest() ? 1 : 0;
+  else {
+    const { code, out } = ship({ message: args.join(' ') });
+    console.log(out);
+    process.exitCode = code;
+  }
+}
