@@ -6,6 +6,7 @@
       "merge": "One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words.",
       "signatures": ["\\bverdictWords\\b", "\\bworkWords\\b", "<Verdict\\b", "function Verdict\\b", "<Reading\\b", "function Reading\\b"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the reading" },
         { "file": "site/src/verdict.ts", "kind": "part", "where": "every tool: the words of the line" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the line as drawn", "at": "Verdict" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "a second drawing of the line, for the worked pages", "at": "Reading" },
@@ -90,6 +91,7 @@
       "merge": "The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx.",
       "signatures": ["<Sheet\\b", "function Sheet\\b", "\\bAnswersSheet\\b", "showModal", "<dialog\\b"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: Fit my budget" },
         { "file": "site/src/worked/Sheet.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
         { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own dialog", "at": "showModal" },
@@ -138,6 +140,8 @@
       "merge": "The DSCR and the project report each switch modes their own way: one switch and one step indicator for both.",
       "signatures": ["Professional", "'expert'", "'simple'", "\\btoPro\\b"],
       "places": [
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate: the words" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the door, Simple and the switch to Professional" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR: the switch and Simple" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR Expert: its steps", "at": "Professionals" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
@@ -173,7 +177,6 @@
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
         { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
         { "file": "site/src/pages/cma.astro", "kind": "shared", "where": "CMA: the page head" },
-        { "file": "site/src/pages/estimate.astro", "kind": "shared", "where": "estimate: the page head" },
         { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
         { "file": "site/src/cma/Read.tsx", "kind": "shared", "where": "CMA: the reading" },
@@ -206,6 +209,7 @@
       "merge": "Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes.",
       "signatures": ["prefers-reduced-motion", "\\bstill\\(\\)", "@keyframes", "\\.animate\\(", "data-settle", "data-grow", "data-land"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the door" },
         { "file": "site/src/look.ts", "kind": "part", "where": "every page: what moves and when" },
         { "file": "site/src/global.css", "kind": "part", "where": "every page: how it moves, and still under reduced motion" },
         { "file": "site/src/Base.astro", "kind": "shared", "where": "every page" },
@@ -289,6 +293,7 @@
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
       "signatures": ["\\buseStart\\b", "\\bStartLine\\b", "\\buseKept\\b", "\\buseWorkedKept\\b", "\\bKEPT_LINE\\b", "Start fresh"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the kept draft" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "useStart, StartLine, useKept" },
         { "file": "site/src/ToolHead.astro", "kind": "shared", "where": "every tool: the line under the head" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
@@ -331,6 +336,7 @@
       "raised": ["D-9 7", "PR-5 2"],
       "signatures": ["<Steps\\b", "function Steps\\b", "<Ask\\b", "function Ask\\b"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the six questions" },
         { "file": "site/src/worked/Steps.tsx", "kind": "part", "where": "the part: named steps" },
         { "file": "site/src/worked/Ask.tsx", "kind": "part", "where": "the part: one question a screen" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert", "at": "Professionals" },
@@ -362,6 +368,7 @@
       "merge": "The project report writes its own \"Reads as\": use AmountField.",
       "signatures": ["\\bAmountField\\b", "Reads as", "\\bamountWords\\b"],
       "places": [
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the area read back" },
         { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" }

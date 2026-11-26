@@ -260,7 +260,9 @@ const answerAll = async (page, given, stop) => {
 const facts = (page, [profit, growth, amount, rate, years]) => answerAll(page, { borrower: 'firm', profit, growth, amount, rate, years });
 const fold = async (page, id) => { const d = page.locator(`#${id}`); if (!(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click(); };
 // The planning estimate's six questions (scripts/site-check.mjs: a 2BHK of 1,000 sq ft in Pune); the last, the level, left out when `level` is false.
+// NEW4: the page opens on its door; Professional holds the six as boxes.
 const sixQuestions = async (page, level = true) => {
+  await page.getByTestId('start-pro').click();
   await page.check('field=Repair or renovate…');
   await page.check('#fld-home-flat');
   await page.selectOption('field=Which city?', 'pune');
@@ -381,10 +383,18 @@ export const STATES = {
   // The planning estimate first, then the typed quotation, its second path (UX1).
   '/estimate/': {
     empty: async () => {},
-    partly: async (page) => { await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); },
+    partly: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); },
     provisional: async (page) => sixQuestions(page, false),
-    error: async (page) => { await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await leave(page, '#fld-carpet', 'seventy'); },
+    error: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await leave(page, '#fld-carpet', 'seventy'); },
     result: async (page) => sixQuestions(page),
+    // NEW4: the Simple way, its six one a screen, then the reading and where the money goes.
+    simple: async (page) => {
+      await page.getByTestId('start').click();
+      for (const x of ['renovate', 'flat', 'pune']) await page.getByTestId(`ask-choice-${x}`).click();
+      await page.getByTestId('ask-field').fill('1,000'); await page.getByTestId('ask-next').click();
+      for (const x of ['2', '3']) await page.getByTestId(`ask-choice-${x}`).click();
+      await page.getByTestId('reading-total').waitFor();
+    },
     // A section opened and a line's drawer with its choices: the controls beside the figure they change.
     plan: async (page) => {
       await sixQuestions(page);
