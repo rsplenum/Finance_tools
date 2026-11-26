@@ -16,6 +16,8 @@ export interface WhatIfRow {
   id: string; label: string;
   /** The DSCR in the lowest year and over the loan; undefined when the case cannot be read. */
   lowest?: number; lowestFy?: string; average?: number;
+  /** The average without the last year counted, when it is a part year (D-POL-25): the average meets only when both do. */
+  without?: { fy: string; average: number };
   /** The benchmarks missed under the case; `cashShort`, the first year cash runs out, if it does. */
   misses: RatioId[]; cashShort?: string;
   /** A case that moves one thing: how far it moves it (% for sales and costs, points for the rate). */
@@ -47,6 +49,7 @@ export function whatIfTable(x: ReportInput, lv?: Levels): { typed: WhatIfRow; ro
     const d = diagnose(r, y, 'fresh', lv);
     return {
       id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,
+      ...(r.without ? { without: { fy: r.without.fy, average: r.without.average } } : {}),
       ...(r.cashShort ? { cashShort: r.cashShort.first } : {}),
     };
   };

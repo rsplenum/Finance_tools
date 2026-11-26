@@ -111,7 +111,7 @@ describe('Sample Metals as typed: five of eight levels miss and the cash runs ou
   it('two plans work; Borrow less cannot mend months that earn less than their own costs, and is the nearest', () => {
     expect(s.plans.map((p) => [p.id, p.works])).toEqual([['earnMore', true], ['balanced', true], ['borrowLess', false]]);
     expect(moves(by(s, 'earnMore'))).toEqual([['use', 50, 85], ['price', 250, 251.25]]);
-    expect(moves(by(s, 'balanced'))).toEqual([['loan', 7500000, 5466000], ['wc', 2000000, 1800000], ['use', 50, 80.5]]);
+    expect(moves(by(s, 'balanced'))).toEqual([['loan', 7500000, 5258000], ['use', 50, 80.4]]);
     const near = by(s, 'borrowLess');
     expect([near.still, near.runsOut]).toEqual([['interestCover'], undefined]);
     // By hand: profit before interest in the three months is below nil whatever the loan.

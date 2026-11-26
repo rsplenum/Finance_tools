@@ -47,7 +47,7 @@ export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading 
   }
   const pick = (id: string, label: string) => {
     const c = p.checks?.find((x) => x.id === id);
-    return c?.value ? [{ label, value: c.value, level: c.level, ok: c.verdict !== 'misses' }] : [];
+    return c?.value ? [{ label: c.part ? `${label} without ${c.part}` : label, value: c.value, level: c.level, ok: c.verdict !== 'misses' }] : [];
   };
   return { line: cv?.bar, figures: [...pick('dscrLowest', 'Lowest DSCR'), ...pick('dscrAverage', 'Average DSCR')] };
 }

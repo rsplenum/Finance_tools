@@ -17,12 +17,24 @@ const H: ReportInput = { ...S, variablePct: 60, fixedCosts: 2400000, utilisation
 const got = (x: ReportInput, lv?: Levels) => carry(x, { levels: lv }) as Carry;
 const at = (x: ReportInput, a: number) => projectReport({ ...x, loan: { ...x.loan, amount: a } }) as Report;
 const isReport = (r: unknown): r is Report => !!r && typeof r === 'object' && !('needs' in r) && !('blocked' in r);
-/** A fresh run fits: both DSCRs at their levels and no cash short, unless cash is short at the least loan too. */
+/** A fresh run fits: both DSCRs at their levels and no cash short, unless cash is short at the least loan too. The average
+ * meets with and without a last part year (D-POL-25), read here from the plan's own rows, not the engine's `without`. */
 function fits(x: ReportInput, a: number, lv?: Levels): boolean {
   const r = projectReport({ ...x, loan: { ...x.loan, amount: a } });
   if (!isReport(r) || !r.lowest || r.average === undefined) return false;
-  const own = (at(x, 1) as Report).cashShort;
-  return r.lowest.dscr >= levelFor('dscrLowest', 'fresh', lv) - 1e-9 && r.average >= levelFor('dscrAverage', 'fresh', lv) - 1e-9 && (!r.cashShort || !!own);
+  const own = (at(x, 1) as Report).cashShort, avg = levelFor('dscrAverage', 'fresh', lv);
+  return r.lowest.dscr >= levelFor('dscrLowest', 'fresh', lv) - 1e-9 && r.average >= avg - 1e-9 && withoutMeets(r, avg) && (!r.cashShort || !!own);
+}
+/** The average without the last year counted, by totals, when its loan's last instalments there are fewer than a year's:
+ * counted again here from the loan's own schedule (the months of its last financial year), a second way to the engine's. */
+function withoutMeets(r: Report, level: number): boolean {
+  const used = r.years.filter((y) => y.counted), end = used.at(-1);
+  if (!end || used.length < 2) return true;
+  const fyOf = (ym: string) => { const [y, m] = ym.split('-').map(Number); const s = m >= 4 ? y : y - 1; return `${s}-${String((s + 1) % 100).padStart(2, '0')}`; };
+  const last = r.debt.months.filter((m) => m.instalment !== undefined && fyOf(m.month) === end.fy).length;
+  if (last >= (r.loanTerms.frequency === 'quarterly' ? 4 : 12)) return true;
+  const rest = used.slice(0, -1);
+  return rest.reduce((t, y) => t + y.available, 0) / rest.reduce((t, y) => t + y.service, 0) >= level - 1e-9;
 }
 
 /** A business with nothing but its cash for the loan: typed sales, no costs but the variable share, no stock or debtors,
@@ -122,7 +134,8 @@ describe('the closers and the verdict', () => {
         : { ...y, utilisationPct: (y.utilisationPct as number[]).map((p, i) => (p >= 85 && (S.utilisationPct as number[])[i] + ((k.to as number) - (k.from as number)) > 85 ? p : Math.round((p - 0.1) * 10) / 10)) };
       expect(fits(less, c.asked)).toBe(false);
     }
-    expect(c.closers.find((k) => k.id === 'holiday')).toMatchObject({ from: 6, to: 13 });
+    // 13 months met the average only through its last part year; without it too (D-POL-25), 16.
+    expect(c.closers.find((k) => k.id === 'holiday')).toMatchObject({ from: 6, to: 16 });
     // Your own money: the promoters' share was → becomes, at the figure; it does not close, the cut being past half the loan.
     const own = c.closers.find((k) => k.id === 'own');
     expect(own).toMatchObject({ closes: false, reaches: c.carries });

@@ -297,6 +297,14 @@ const dscr = (x: number | undefined, level: number, misses: boolean) => {
   const two = x.toFixed(2);
   return misses && Number(two) >= level ? x.toFixed(4) : two;
 };
+/** The average DSCR's cell: the figure its verdict is on first, and with a last part year (D-POL-25) the other under it,
+ * as the ratio table reads (board-model's rowOf): "1.41 / without 2032-33; 1.48 with it", or "1.48 / 1.52 without 2032-33". */
+function averageCell(r: WhatIfRow, level: number, misses: boolean) {
+  const w = r.without;
+  if (!w || r.average === undefined) return dscr(r.average, level, misses);
+  const own = (x: number) => dscr(x, level, x < level - 1e-9), lower = w.average < r.average;
+  return <>{dscr(lower ? w.average : r.average, level, misses)}<span class={`block text-xs font-normal ${MUTED}`}>{lower ? `without ${w.fy}; ${own(r.average)} with it` : `${own(w.average)} without ${w.fy}`}</span></>;
+}
 /** What if (Rahul, 15-11-2026: "Sensitivity Analysis — Sales / Cost / ROI", ROI the rate of interest): the report run
  * again with sales lower, costs higher and the rate higher, each alone and all three at once, against the same benchmarks.
  * Set as the ratio table is (Rahul's second note, 15-11-2026): the case and what it misses in a line under it, the two
@@ -332,7 +340,7 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
       <th scope="row" class="text-left font-normal"><span class="block text-ink">{r.label}</span><span class={`block text-xs ${bad ? 'text-bad' : MUTED}`}>{said}</span>
         {lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />}</th>
       <td class={`text-right tabular-nums ${miss('dscrLowest') ? 'text-bad' : 'text-ink'}`}>{dscr(r.lowest, low, miss('dscrLowest'))}</td>
-      <td class={`text-right tabular-nums ${miss('dscrAverage') ? 'text-bad' : 'text-ink'}`}>{dscr(r.average, avg, miss('dscrAverage'))}</td>
+      <td class={`text-right tabular-nums ${miss('dscrAverage') ? 'text-bad' : 'text-ink'}`}>{averageCell(r, avg, miss('dscrAverage'))}</td>
       <td class={`text-center text-base font-semibold ${ink}`}><span aria-hidden="true">{bad ? '✗' : '✓'}</span><span class="sr-only">{bad ? 'Misses' : 'Meets'}</span></td>
     </tr>;
   };

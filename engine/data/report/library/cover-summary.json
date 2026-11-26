@@ -79,11 +79,12 @@
       }
     },
     {
-      "id": "summary.repay", "v": 2, "rule": "summary",
+      "id": "summary.repay", "v": 3, "rule": "summary",
       "parts": {
         "kick": "Can it repay?",
         "low": "Lowest year, {dscr.low.fy}",
         "avg": "Over the loan",
+        "part": "Over the loan without {dscr.part.fy}, the last part year",
         "head.what": "Debt service cover",
         "head.is": "Times",
         "head.usual": "Lenders usually look for",

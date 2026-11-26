@@ -17,6 +17,7 @@ import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/sc
 import { STEPPED, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { BORROWERS } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
+import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { worthOf, type Worth } from '../../../engine/worth';
@@ -533,6 +534,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       withTotal(line(ys, 'Principal', (y) => y.principal), t?.figures.principalTL), withTotal(line(ys, 'Interest on the term loan', (y) => y.tlInterest), t?.figures.interestTL),
       withTotal(line(ys, 'Debt service (B)', (y) => y.service, 'total'), t?.service),
       withTotal({ label: 'DSCR (A ÷ B)', values: ys.map((y) => ratio(y.dscr)), n: ys.map((y) => y.dscr), kind: 'ratio', fig: 'ratio' }, r.average, ratio(r.average)),
+      // D-POL-25: the average again without the last part year, which a lender reads beside it; its years are the ones before.
+      ...(r.without && t ? [withTotal({ label: `Average without ${r.without.fy}, the last part year`, values: ys.map(() => ''), n: ys.map(() => undefined), kind: 'ratio', fig: 'ratio' }, r.without.average, ratio(r.without.average))] : []),
     ],
   };
   const bep: ViewTable = {
@@ -583,6 +586,7 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       ...(r.mudra ? [{ label: 'Mudra', value: r.mudra.level.label, note: `₹${rupees(r.mudra.total)} in all, the term loan and the limit; no collateral up to ₹${rupees(r.mudra.collateralFreeUpTo)}` }] : []),
       ...(g ? [{ label: `Guarantee fee (${g.id.toUpperCase()})`, value: `${g.ratePct}% a year`, note: `₹${rupees(g.total)} over the loan${g.beforeStart > 0.005 ? `, ₹${rupees(g.beforeStart)} of it before sales start` : ''}` }] : []),
       ...(r.average !== undefined ? [{ label: 'Average DSCR', value: ratio(r.average), note: 'cash for repayment over all years ÷ all repayments', check: 'dscrAverage' }] : []),
+      ...(r.without ? [{ label: `Average DSCR without ${r.without.fy}`, value: ratio(r.without.average), note: 'the last part year left out: both must reach the benchmark', check: 'dscrAverage' }] : []),
       ...(r.lowest ? [{ label: 'Lowest DSCR', value: ratio(r.lowest.dscr), note: `in ${r.lowest.fy}`, check: 'dscrLowest' }] : []),
       ...(worth?.project.irrPct !== undefined ? [{ label: 'The project’s return (IRR)', value: pct(worth.project.irrPct), note: `a year; worth ₹${rupees(Math.abs(worth.project.npv as number))} ${(worth.project.npv as number) >= 0 ? 'more' : 'less'} than its cost at ${worth.ratePct}%, the term loan’s rate` }] : []),
       ...(worth?.promoters.irrPct !== undefined ? [{ label: 'The promoters’ return (IRR)', value: pct(worth.promoters.irrPct), note: 'a year, on their own money' }] : []),
@@ -1267,6 +1271,8 @@ export function carryView(s: ReportState): CarryView | undefined {
       // as a contradiction): the cost stops it, not the repaying; a larger loan leaves the promoters nothing to bring.
       : l.check === 'cost' && /more than the cost of the project/.test(why) ? `The project’s cost stops it there, not the repaying: at ${rs(c.carries)} the loan, subsidy and unsecured loans pay the whole cost, and you would bring none of your own money.`
       : l.check === 'cost' ? `No more can be borrowed: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`
+      // D-POL-25: the average without the last part year stops it; the cash and the service are the years' before it.
+      : h.part ? `Over the years before ${h.part}, the last part year, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times on average with that year and without it, so it ${pays} in those years.`
       : h.fy ? `In ${h.fy}, the year with the least to spare, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times what it pays, so it ${pays} that year.`
       : `Over the loan the business has ${rs(h.available)} for it; a bank wants ${h.level} times on average, so it ${pays} in all.`;
     const textOf = (k: Carry['closers'][number]): string => {
@@ -1295,7 +1301,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     // Written into the answers as typed text and run again: one that no longer meets both DSCRs there gets no button.
     const holds = (change: Change) => {
       const r = projectReport(inputOf(applyWay(s, { change }).s));
-      return !('needs' in r) && !('blocked' in r) && !!r.lowest && r.lowest.dscr >= low - 1e-9 && r.average !== undefined && r.average >= avg - 1e-9;
+      return !('needs' in r) && !('blocked' in r) && !!r.lowest && r.lowest.dscr >= low - 1e-9 && r.average !== undefined && (testedAverage(r) as number) >= avg - 1e-9;
     };
     const ORDER: CloserId[] = ['term', 'use', 'price', 'own', 'holiday'];
     const closers = [...c.closers].sort((a, b) => +b.closes - +a.closes || ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((k): CarryCloser => {

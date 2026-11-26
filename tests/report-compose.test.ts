@@ -103,6 +103,10 @@ describe('each condition the words name goes both ways', () => {
     costsRise: { ...L, input: { ...L.input, fixedGrowthPct: 15 } },
     twoYears: specimenInput('laundry', { ...st.laundry, years: '2' }),
     noReturn: { ...L, input: worse(L.input, { volumePct: -80 }) },
+    // D-POL-25: a 73rd instalment falls alone in 2033-34, a last part year; with 10% less sold, the average meets 1.50
+    // only through it (1.5548 with it, 1.3879 without).
+    part: { ...L, input: { ...L.input, loan: { ...L.input.loan, instalments: 73 } } },
+    partShort: { ...L, input: worse({ ...L.input, loan: { ...L.input.loan, instalments: 73 } }, { volumePct: -10 }) },
     bare: {
       ...L, trade: { rules: { ...L.trade.rules, cases: L.trade.rules.cases.map((k) => ({ ...k, lateMonths: undefined })) } },
       story: { ...L.story, buyers: L.story.buyers.map((b) => ({ ...b, firm: 'trial' as const })), machines: [], quotes: {}, slowest: undefined },
@@ -118,6 +122,18 @@ describe('each condition the words name goes both ways', () => {
     expect(CONDITION_IDS.filter((id) => seen[id].size !== 2)).toEqual([]);
   });
 
+  it('a last part year: the average is said with and without it, and the lower one is judged (D-POL-25)', () => {
+    const c = variants.partShort, r = projectReport(c.input) as Report, m = conditionsOf(c) as Record<string, boolean>;
+    // By hand from the report's own rows: the years counted before 2033-34, cash available over debt service.
+    const used = r.years.filter((y) => y.counted), rest = used.slice(0, -1);
+    const byHand = rest.reduce((t, y) => t + y.available, 0) / rest.reduce((t, y) => t + y.service, 0);
+    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5548', '1.3879']);
+    expect(r.without?.average).toBeCloseTo(byHand, 9);
+    expect([m.avgPart, m.avgPartShort, m['reading.comfortable']]).toEqual([true, true, false]);
+    const t = plainText(composeReport(c) as Composed);
+    expect(t).toContain('Over the loan without 2033-34, the last part year');
+    expect(t).toContain('1.39 without 2033-34');
+  });
   it('the specimens read as their figures say', () => {
     const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
     expect([s.one, s.do, s.lowAbove, s.severeSafe, s.profit1, s.bepFalls, s.bepFallsEach]).toEqual([false, false, true, true, true, true, true]);
