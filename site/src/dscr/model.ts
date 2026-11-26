@@ -18,7 +18,7 @@ import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, typ
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
-import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, type LimitBy, type SizingBy } from '../../../engine/past-size';
+import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
@@ -168,8 +168,10 @@ export const NO_PAST: PastText = { count: 0, cells: {} };
 export const PAST_KEYS: PastKey[] = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL', 'nonCash', 'leaseRentals'];
 /** The past years' names, oldest first: the `count` years before `first`, or up to the latest audited year when it is earlier. */
 export function pastYearsOf(count: number, first?: string, latest?: string): string[] {
-  if (!first || !isFy(first)) return [];
-  const y0 = latest && isFy(latest) && latest < first ? Number(latest.slice(0, 4)) + 1 : Number(first.slice(0, 4));
+  const own = first && isFy(first) ? first : undefined, last = latest && isFy(latest) ? latest : undefined;
+  if (!own && !last) return [];
+  // DSCR7, point 1: the books alone, before the loan's years are known, end at the latest audited year.
+  const y0 = last && (!own || last < own) ? Number(last.slice(0, 4)) + 1 : Number((own as string).slice(0, 4));
   const n = Math.min(Math.max(0, count), PAST_MOST);
   return Array.from({ length: n }, (_, i) => fyOf(y0 - n + i, 4));
 }
@@ -591,6 +593,8 @@ export interface Years {
 const fyOfMonth = (ym: string) => fyOf(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)));
 
 /** The years of the figures: typed for own figures; for projections, the years the loan runs over, and any added. */
+/** A running business with its audited years typed in: its DSCR starts in the first of them (DSCR7, point 5). */
+export const booksRun = (s: State) => !!s.latestFy && isFy(s.latestFy) && (s.past?.count ?? 0) > 0;
 export function yearsOf(s: State): Years {
   if (s.source === 'own') {
     const first = parseFy(s.firstYear), count = numberOf(s.yearCount), needs: string[] = [];
@@ -604,7 +608,9 @@ export function yearsOf(s: State): Years {
   const due = fyOfMonth(t.firstInstalment), leading = t.years.filter((fy) => fy < due);
   // A first year with interest only (a loan drawn late in the year) may come before the operations the figures describe.
   const startChoices = leading.length ? [t.years[0], ...leading.slice(1), due] : [];
-  const chosen = s.planStart === LOAN_YEAR && startChoices.length ? startChoices[0]
+  // DSCR7, point 5: a business with audited years reads its DSCR from the first of them; the loan's own years follow
+  // from the year it is drawn, its interest-only months included, and no first year is asked (Rahul, 25-11-2026).
+  const chosen = (s.planStart === LOAN_YEAR || booksRun(s)) && startChoices.length ? startChoices[0]
     : s.planStart !== undefined && startChoices.includes(s.planStart) ? s.planStart : undefined;
   const skip = chosen && chosen > t.years[0] ? all.indexOf(chosen) : 0;
   return {
@@ -613,6 +619,16 @@ export function yearsOf(s: State): Years {
     leading, skipped: all.slice(0, skip), ...(skip ? { start: chosen } : {}),
     startChoices, ...(chosen ? { chosenStart: chosen } : {}), startNeeded: startChoices.length > 0 && !chosen,
   };
+}
+
+/**
+ * DSCR7, point 5 (Rahul, 25-11-2026): for a business with audited years, the years of its DSCR in one line in place of
+ * "Your figures start in": the past years from the books, the year the loan is drawn and the year repayment starts.
+ */
+export function runOf(s: State, y: Years): { past: string[]; drawn: string; repay: string; holiday: number; loan: string[] } | undefined {
+  if (!booksRun(s) || !y.loanSpan?.length || !y.firstInstalment) return undefined;
+  const past = pastYearsOf(s.past?.count ?? 0, y.loanSpan[0], s.latestFy), h = numberOf(s.loan.moratoriumMonths);
+  return { past, drawn: y.loanSpan[0], repay: fyOfMonth(y.firstInstalment), holiday: h !== undefined && h > 0 ? h : 0, loan: y.years };
 }
 
 /**
@@ -664,7 +680,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     loanStart: plan && !!s.door && s.loan.disbursed === s.door.month && s.loan.moratoriumMonths === '0' && s.loan.repayment === 'emi',
     otherLoans: plan && at('otherLoans'),
     nonCash: plan && at('nonCash') && (definitionOf(s)?.leases !== 'yes' || at('leaseRentals')),
-    start: plan && s.planStart === LOAN_YEAR && y.startChoices.length > 0,
+    start: plan && s.planStart === LOAN_YEAR && y.startChoices.length > 0 && !booksRun(s),
     promoters: plan && !(s.lender?.promoters ?? []).some((t) => t.trim()),
     runningEmi: runningTermsOf(s).some((t) => t.repaymentAssumed),
   };
@@ -754,6 +770,20 @@ export interface PastView {
   split?: string;
   /** Which years are from the books and which projected, with the past years' average and lowest year. */
   line?: string;
+  /** DSCR7, point 1 (D-POL-23): each past year as if the new loan had run, its fullest twelve months of instalments added
+   * to debt service; absent while the loan's terms are not all known (`proFormaNeeds` says so). */
+  proForma?: ProFormaView;
+  proFormaNeeds?: string;
+  /** Point 6: the running loans in the books against those entered for the years ahead (engine/past-size.ts reconcileRunning). */
+  reconcile?: string;
+}
+export interface ProFormaView {
+  /** The new loan's fullest twelve months, in words: interest, principal and the two added. */
+  interest: string; principal: string; yearly: string;
+  years: Record<string, { actual?: string; proForma: string; available: string; service: string; serviceWith: string; n: number; actualN?: number;
+    /** The same in rupees, for the year-by-year bars, and whether the pro forma meets the lowest-year benchmark. */
+    availableN: number; withN: number; meets?: boolean }>;
+  average: string; lowest: string; lowestYear: string; averageActual?: string;
 }
 
 /** One target in the verdict's picture: its figure (`value`, `text`) against the level (`target`, `targetText`). */
@@ -955,7 +985,7 @@ function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) 
  * DSCR row B: the past years' statement, from the books alone, before the projected one. It has its own average and
  * lowest year; the verdict, the largest loan and the shortest repayment read only the projected years.
  */
-function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: string[]) {
+function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: string[], ahead?: DebtSplit) {
   const years = pastYearsOf(s.past?.count ?? 0, projected[0], s.latestFy);
   if (!years.length) return;
   const r = pastStatement(pastInput(s.past as PastText, years, def.leases === 'yes'), def, projected[0]);
@@ -981,13 +1011,33 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   if (skipped.length && skipped.length < st.rows.length)
     v.notCounted = `Not counted: ${andList(skipped)} (${def.years === 'repayment' ? 'no term-loan instalment' : 'no interest or instalments due'}).`;
   v.notes = st.notes;
-  const head = `From the books, ${span(years)}`, tail = `The other figures are for the projected years, ${span(projected)}.`;
+  // Point 6: the running loans, past and ahead, each in its own years; said when the books show term-loan service.
+  const latest = r.years.find((x) => x.fy === s.latestFy) ?? r.years[r.years.length - 1];
+  const rc = ahead && latest ? reconcileRunning({ fy: latest.fy, interestTL: latest.interestTL ?? 0, principalTL: latest.principalTL ?? 0 }, ahead) : undefined;
+  if (rc) v.reconcile = rc.reading === 'none'
+    ? `Your books for FY ${rc.fy} show ${rs(rc.books)} paid on term loans (interest ${rs(rc.booksInterest)}, principal ${rs(rc.booksPrincipal)}). No running loan is entered, so the years ahead count none of it. If any of those loans still run, add them as loans you are already repaying.`
+    : `Running loans, counted once: FY ${rc.fy} holds them as your books show them, ${rs(rc.books)}; from FY ${rc.aheadFy} they are counted from the terms you entered, ${rs(rc.ahead)} that year. The pro forma adds only the new loan.`;
+  const head = `From the books, ${span(years)}`, tail = projected.length ? `The other figures are for the projected years, ${span(projected)}.` : '';
   if (st.average !== undefined && st.minimum) {
     v.average = ratioText(st.average, t.average);
     v.lowest = ratioText(st.minimum.dscr, t.minimum);
     v.lowestYear = st.minimum.fy;
-    v.line = `${head}: average ${v.average}, lowest ${v.lowest} in ${v.lowestYear}. ${tail}`;
-  } else v.line = `${head}: no year counts${def.years === 'repayment' ? ' (no term-loan instalment)' : ''}. ${tail}`;
+    v.line = `${head}: average ${v.average}, lowest ${v.lowest} in ${v.lowestYear}. ${tail}`.trim();
+  } else v.line = `${head}: no year counts${def.years === 'repayment' ? ' (no term-loan instalment)' : ''}. ${tail}`.trim();
+  // Point 1: the same years again as if the new loan had run (pro forma); running loans only as the books hold them.
+  const pf = proFormaPast(pastInput(s.past as PastText, years, def.leases === 'yes'), def, loanInput(s) as LoanTerms, projected[0]);
+  if ('needs' in pf) { v.proFormaNeeds = 'The pro forma DSCR waits for the new loan\'s terms.'; return; }
+  if ('blocked' in pf) { v.proFormaNeeds = pf.blocked; return; }
+  v.proForma = {
+    interest: inr(pf.interest), principal: inr(pf.principal), yearly: inr(pf.yearly),
+    years: Object.fromEntries(pf.years.map((y) => [y.fy, {
+      ...(y.actual !== undefined ? { actual: ratioText(y.actual, t.minimum), actualN: y.actual } : {}), proForma: ratioText(y.proForma, t.minimum), n: y.proForma,
+      available: inr(y.available), service: inr(y.service), serviceWith: inr(y.withLoan), availableN: y.available, withN: y.withLoan,
+      ...(t.minimum !== undefined ? { meets: y.proForma >= t.minimum } : {}),
+    }])),
+    average: ratioText(pf.average.proForma, t.average), lowest: ratioText(pf.lowest.proForma.dscr, t.minimum), lowestYear: pf.lowest.proForma.fy,
+    ...(pf.average.actual !== undefined ? { averageActual: ratioText(pf.average.actual, t.average) } : {}),
+  };
 }
 
 function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView) {
@@ -1077,7 +1127,8 @@ export function preview(s: State): Preview {
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
     p.lender = lenderView(s, proj, loan, def, y, r, target);
   }
-  if (y.years.length && !y.startNeeded) pastInto(p, s, def, target, y.years);
+  // The past years read on their own too (DSCR7, point 1): from the latest audited year, before the loan's years are in.
+  if (!y.startNeeded && (y.years.length || booksRun(s))) pastInto(p, s, def, target, y.years, 'statement' in r ? r.split[0] : undefined);
   if (y.years.length && !y.startNeeded && s.sizing?.on) sizingInto(p, s, def, y.years);
   p.needs.push(...tNeeds);
   if (tNeeds.length || !y.years.length || p.blocked || y.startNeeded) return p;

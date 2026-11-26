@@ -125,3 +125,90 @@ export function pastSizing(input: SizingInput): Sizing | Needs | Blocked {
     ...(asked !== undefined ? { dscrAsked: years.map((y) => ({ fy: y.fy, dscr: y.available / (y.service + asked * k) })) } : {}), minimum: b,
   };
 }
+
+/**
+ * DSCR7, Rahul's point 1 (25-11-2026, D-POL-23): every past year read two ways. Actual: the books as they are, running
+ * loans' interest and principal only as the books show them (never added again: point 6). Pro forma: as if the new loan
+ * had run that year, its fullest twelve months of instalments (interest and principal) added to debt service, cash
+ * available left as booked (no tax saving on its interest: errs low), the rule of the past-years sizing (D-POL-21).
+ */
+/** `withLoan`: the books' debt service with the new loan's fullest twelve months added (B of the pro forma). */
+export interface ProFormaYear { fy: string; available: number; service: number; withLoan: number; actual?: number; proForma: number }
+export interface ProForma {
+  /** The new loan's fullest twelve months: when they start, their interest and principal, and the two added. */
+  from: string; interest: number; principal: number; yearly: number;
+  years: ProFormaYear[];
+  /** Over the past years: cash available ÷ debt service, each total added (as the projection's average). */
+  average: { actual?: number; proForma: number };
+  lowest: { actual?: { fy: string; dscr: number }; proForma: { fy: string; dscr: number } };
+}
+
+/** The twelve months in a row with the most paid: where they start and what they hold. */
+function fullestWindow(rows: { month: string; interest: number; principal: number; paid: number }[]) {
+  let at = 0, best = -1;
+  for (let i = 0; i < rows.length; i++) {
+    let sum = 0;
+    for (let j = i; j < Math.min(rows.length, i + 12); j++) sum += rows[j].paid;
+    if (sum > best + 0.5) { best = sum; at = i; } // equal to the rupee: the earliest twelve months, in both computations
+  }
+  const w = rows.slice(at, at + 12);
+  return { from: rows[at]?.month ?? '', interest: w.reduce((a, m) => a + m.interest, 0), principal: w.reduce((a, m) => a + m.principal, 0), paid: best < 0 ? 0 : best };
+}
+
+export function proFormaPast(past: PastYear[], def: Definition, terms: LoanTerms, before?: string): ProForma | Needs | Blocked {
+  // Running loans and other new loans never enter a past year: the books hold what ran (point 6).
+  const own: LoanTerms = { ...terms, alongside: undefined };
+  const needs = loanNeeds(own).map((n) => `The loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`);
+  if (!past.length) needs.push(SIZING_AUDITED);
+  const st = past.length ? pastStatement(past, def, before) : undefined;
+  if (st && 'needs' in st) needs.push(...st.needs);
+  if (needs.length) return { needs };
+  if (st && 'blocked' in st) return st;
+  const rows = (st as Exclude<typeof st, Needs | Blocked | undefined>).statement.rows;
+  const t = own;
+  // Worked twice: the month-by-month schedule and the closed form; withheld when they differ by more than a rupee.
+  const w = fullestWindow(months(t)), w2 = fullestWindow(monthsCheck(t));
+  if (Math.abs(w.paid - w2.paid) > 1 || Math.abs(w.interest - w2.interest) > 1 || Math.abs(w.interest + w.principal - w.paid) > 1) return blocked('the new loan\'s fullest twelve months');
+  const yearly = w.paid;
+  const years: ProFormaYear[] = rows.map((r) => ({
+    fy: r.fy, available: r.available, service: r.service, withLoan: r.service + yearly, ...(r.service > 0 ? { actual: r.available / r.service } : {}), proForma: r.available / (r.service + yearly),
+  }));
+  // The check: each year's pro forma from its two parts the other way round (actual's service grown by the loan's share).
+  for (const y of years) {
+    const again = y.available / (y.service + w2.interest + (w2.paid - w2.interest));
+    if (Math.abs(again - y.proForma) > 1e-5) return blocked(`the pro forma DSCR in ${y.fy}`);
+  }
+  const sum = (f: (y: ProFormaYear) => number) => years.reduce((a, y) => a + f(y), 0);
+  const A = sum((y) => y.available), S = sum((y) => y.service);
+  const low = (k: 'actual' | 'proForma') => years.filter((y) => y[k] !== undefined).reduce<{ fy: string; dscr: number } | undefined>((a, y) => (!a || (y[k] as number) < a.dscr ? { fy: y.fy, dscr: y[k] as number } : a), undefined);
+  return {
+    from: w.from, interest: w.interest, principal: w.principal, yearly, years,
+    average: { ...(S > 0 ? { actual: A / S } : {}), proForma: A / (S + yearly * years.length) },
+    lowest: { ...(low('actual') ? { actual: low('actual') } : {}), proForma: low('proForma') as { fy: string; dscr: number } },
+  };
+}
+
+/**
+ * DSCR7, point 6: where the running loans' debt service comes from, past and ahead, set side by side so neither is counted
+ * twice nor left out. The audited years hold the term loans that ran in them, inside the books' own interest and principal
+ * (never added again); the years ahead hold the running loans as entered, from their terms. The two are read against each
+ * other on the latest audited year and the first year ahead:
+ * - `none`: the books show term-loan service but no running loan is entered, so the years ahead count none of it; right
+ *   only if those loans are closed (the borrower is asked to check, never assumed either way: rule 14);
+ * - `entered`: running loans are entered; each figure stays in its own years, so the two are never added together.
+ * Nothing is said when the books show no term-loan service.
+ */
+export interface RunningReconcile {
+  fy: string; booksInterest: number; booksPrincipal: number; books: number;
+  aheadFy?: string; aheadInterest: number; aheadPrincipal: number; ahead: number;
+  reading: 'none' | 'entered';
+}
+export function reconcileRunning(latest: { fy: string; interestTL: number; principalTL: number }, first?: { fy: string; interestRunning: number; principalRunning: number }): RunningReconcile | undefined {
+  const books = latest.interestTL + latest.principalTL;
+  if (!(books > 0)) return undefined;
+  const aheadInterest = first?.interestRunning ?? 0, aheadPrincipal = first?.principalRunning ?? 0, ahead = aheadInterest + aheadPrincipal;
+  return {
+    fy: latest.fy, booksInterest: latest.interestTL, booksPrincipal: latest.principalTL, books,
+    ...(first ? { aheadFy: first.fy } : {}), aheadInterest, aheadPrincipal, ahead, reading: ahead > 0 ? 'entered' : 'none',
+  };
+}

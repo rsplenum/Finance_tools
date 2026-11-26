@@ -22,6 +22,18 @@ Rahul caught these in reviews, not our tests: *"our engine would have understate
 8. **No repayment shorter than a year** in a DSCR (`ratios.json` `term.shortestMonths`); say profit before interest, depreciation and tax, never "earns".
 9. **Stresses cover sales, costs and the rate,** each with its break point.
 
+## Debt service, year by year: actual, pro forma, projected (DSCR7, D-POL-23)
+
+Every year a DSCR shows is one of three, named on the page and the paper, and each figure in it knows where it came from:
+
+| Year | Cash available | Debt service | Running loans |
+|---|---|---|---|
+| **Actual** (an audited year) | The books: profit after tax, depreciation, non-cash charges, term-loan interest added back | The books' term-loan interest and principal repaid | Inside the books' figures: never added again |
+| **Pro forma** (the same audited year, as if the new loan had run) | As booked: no tax saving on the new interest, so it errs low | The books' figure plus the new loan's **fullest twelve months** of instalments (interest and principal) | As the books hold them, never again |
+| **Projected** (the years ahead) | The projection | The new loan's schedule and each running loan's, from their terms | From the terms entered, by rule (`runningEmi`), never from the books |
+
+The two sources meet on one line: the latest audited year's term-loan service against the running loans counted in the first year ahead (`engine/past-size.ts` `reconcileRunning`). Books with term-loan service and no running loan entered are said, never assumed closed or still running (CLAUDE.md 14). A business with audited years starts its DSCR at its books: it is never asked which year its figures start in, and the page names the years (books, the year drawn, the year repayment starts after any holiday).
+
 ## Readings must agree
 
 10. The largest loan, the verdict, every ratio and every sentence come from the **same checks** (`engine/*-check.ts`). If the largest loan exceeds the amount asked, no line may say the business earns too little (PR-2 point 2). Write a test for each pair that could contradict.
@@ -37,6 +49,7 @@ When a rule above changes in one engine, check it in the others **in the same PR
 | Holiday interest paid or capitalised (7) | Done, D-POL-13 (`engine/loan.ts`) | Done, D-POL-13 | n/a: no schedule, the books' interest is typed |
 | Tenure asked whole, holiday inside (7) | Done, D-POL-20 (`instalmentsIn`) | Asks the moratorium and the number of instalments instead: the same schedule, asked another way | n/a |
 | Past audited years (4) | Done, D-POL-19, REV7 (`pastStatement`, `pastBase`) | n/a for a new unit. **Open** for an expansion: only today's sales and their growth are asked, no audited year, so the projection has no base from the books | Done: three audited years typed (C1), the years ahead flagged where they outrun them |
+| Actual, pro forma, projected; each figure's source (DSCR7, D-POL-23) | Done (`proFormaPast`, `reconcileRunning`; one year by year in both modes and the working) | **Open**: no audited year yet (see the past-years row) | **Open**: the audited years are actual only; no pro forma with the new loan |
 | Readings agree (10) | Done | Done after PR-2 | Done: every figure worked again by `engine/cma-check.ts`; the plan runs the whole CMA again at each trial |
 
 Update this table when a cell changes. Each figure still needs its independent second computation (CLAUDE.md 15).

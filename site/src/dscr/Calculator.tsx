@@ -32,14 +32,15 @@ import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from '
 import {
   ASSUMED, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
   parseFy, presetText, preview, rowValues, rowsOf, statusText, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
-  changeLoan, tenureText, withInstalments, withYears, yearsText, wcByOf, growthOf, pctText,
-  type DocFacts, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
+  changeLoan, runOf, tenureText, withInstalments, withYears, yearsText, wcByOf, growthOf, pctText,
+  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { Levels } from './Levels';
 import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
 import { N, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
+import { useSwipe } from '../worked/swipe';
 import { SHARED } from '../words';
 import { Rounds } from './MakeItWork';
 import { roundKey, setupOf, termWords, writeTerms } from './rounds';
@@ -305,6 +306,31 @@ function YearsSection({ s, update, y }: { s: State; update: Update; y: Years }) 
   </Section>;
 }
 
+/**
+ * DSCR7, point 5: a business with audited years is never asked which year its figures start in (Rahul, 25-11-2026,
+ * "it creates confusion"). Its years in one line and one strip: the past years from the books, the year the loan is
+ * drawn, the year repayment starts after any holiday, and the projected years after.
+ */
+function RunLine({ run }: { run: NonNullable<ReturnType<typeof runOf>> }) {
+  const all = [...run.past, ...run.loan], first = all[0] ?? run.drawn;
+  const mark = (fy: string) => (run.past.includes(fy) ? W.start.books : fy === run.drawn && fy === run.repay ? `${W.start.drawn} · ${W.start.repay}` : fy === run.drawn ? W.start.drawn : fy === run.repay ? W.start.repay : '');
+  const hatch = { backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px)' };
+  return <div id="start-question" data-testid="dscr-run" class="mt-6 min-w-0 scroll-mt-4">
+    <p class="text-base font-medium text-ink">{W.start.runLegend}</p>
+    <p data-testid="dscr-run-line" class={`mt-1 ${HINT}`}>{W.start.run(first, run.drawn, run.repay, run.holiday)}</p>
+    <ol class="mt-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+      {all.map((fy) => {
+        const books = run.past.includes(fy), only = !books && fy >= run.drawn && fy < run.repay;
+        return <li key={fy} data-testid={`run-${fy}`} class="grid w-24 shrink-0 content-start gap-1.5 rounded-card border border-line p-2">
+          <span class="text-sm font-semibold text-ink tabular-nums">{fy}</span>
+          <span aria-hidden="true" class={`h-2 rounded-full ${books ? 'bg-ink/25' : only ? 'text-ink/45' : 'ask-mark'}`} style={only ? hatch : undefined} />
+          <span class="text-xs text-ink-muted">{mark(fy) || W.yearKind.projected}</span>
+        </li>;
+      })}
+    </ol>
+  </div>;
+}
+
 const HOW: Record<RowMode, string> = {
   grow: 'Grows each year', sales: 'Grows with sales', same: 'Same every year', fall: 'Falls each year (written-down value)', years: 'Each year', none: 'None',
   emi: 'EMIs a month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By who the borrower is',
@@ -316,7 +342,9 @@ const HOW: Record<RowMode, string> = {
  * marked where the instalments start. A tap picks the first year of figures; a year before it is dimmed, its interest
  * taken as paid from the project cost, not from profits.
  */
-function StartQuestion({ y, p, update }: { s: State; y: Years; p: Preview; update: Update }) {
+function StartQuestion({ s, y, p, update }: { s: State; y: Years; p: Preview; update: Update }) {
+  const run = runOf(s, y);
+  if (run) return <RunLine run={run} />;
   if (!y.startChoices.length) return null;
   const chosen = y.chosenStart, at = y.startChoices.indexOf(chosen ?? '');
   const hatch = { backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px)' };
@@ -789,8 +817,8 @@ function Working({ s, p, openMore, fold }: { s: State; p: Preview; openMore: () 
   return <section id="working" aria-label="How it is worked out" class={fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.lender && <LenderLines v={p.lender} openMore={openMore} level={Number.isFinite(Number(s.target.minimum)) && s.target.minimum ? { n: Number(s.target.minimum), text: s.target.minimum } : undefined}
       base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />}
+    <StatementTable st={p.statement} parts={p.partYears} past={p.past} />
     <PastTable p={p} />
-    {p.statement && <StatementTable st={p.statement} parts={p.partYears} />}
     {p.beforeStart && <p data-testid="dscr-before-start" class={`mt-2 ${HINT}`}>{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class={`mt-2 ${HINT}`}>{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -888,15 +916,17 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
   </div>;
 }
 
-/** DSCR row B: the past years from the books, before the projected ones; their own statement, never in the answer. */
+/** DSCR row B: what the past years from the books say under the year by year (their cards sit in it, DSCR7 point 3):
+ * their own average and lowest, and the pro forma with the new loan; never in the answer. */
 export function PastTable({ p }: { p: Preview }) {
   const v = p.past;
   if (!v || (!v.statement && !v.blocked)) return null;
   return <div data-testid="dscr-past">
-    {v.blocked ? <p data-testid="dscr-past-blocked" role="alert" class="mt-8 text-bad">{v.blocked}</p>
-      : v.statement && <StatementTable st={v.statement} parts={v.parts} past />}
+    {v.blocked && <p data-testid="dscr-past-blocked" role="alert" class="mt-8 text-bad">{v.blocked}</p>}
     {v.line && <p data-testid="dscr-past-line" class={`mt-2 ${HINT}`}>{v.line}</p>}
     {v.split && <p data-testid="dscr-past-split" class={`mt-2 ${HINT}`}>{v.split}</p>}
+    {v.proForma && <p data-testid="dscr-proforma-line" class={`mt-2 ${HINT}`}>{W.proForma.line(v.proForma.yearly, v.proForma.interest, v.proForma.principal, v.proForma.average, v.proForma.lowest, v.proForma.lowestYear, v.proForma.averageActual)}</p>}
+    {v.reconcile && <p data-testid="dscr-reconcile" class={`mt-2 ${HINT}`}>{v.reconcile}</p>}
     {v.notCounted && <p data-testid="dscr-past-not-counted" class={`mt-2 ${HINT}`}>{v.notCounted}</p>}
     {v.notes.length > 0 && <ul class="mt-2 space-y-0.5 text-sm text-warn">{v.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
   </div>;
@@ -987,8 +1017,11 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
 const IN_ROWS: Record<string, string[]> = {
   tax: ['taxPct'], proprietorTax: ['taxPct'], margin: ['pbdit'], asset: ['assetIncome'], depreciation: ['depreciation'],
   interest: ['interestOther'], interestNone: ['interestOther'], otherLoans: ['otherLoans'], nonCash: ['nonCash', 'leaseRentals'],
+  // DSCR7, point 2: a running loan's repayment is changed on its own card, in place, never in another screen.
+  runningEmi: ['otherLoans'], aheadEstimate: ['pbdit'],
 };
-const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters']);
+/** Every assumption is changed where it is listed (DSCR7, point 2, as a class: tests/dscr-in-place.test.ts holds it). */
+export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit']);
 /** Whether an assumption is changed where it is listed. */
 export const changedInPlace = (id: string) => IN_PLACE.has(id);
 
@@ -1004,6 +1037,7 @@ export function InPlace({ id, s, update }: { id: string; s: State; update: Updat
   if (id === 'target') return <TargetFields s={s} update={update} />;
   if (id === 'start' && p) return <StartQuestion s={s} y={y} p={p} update={update} />;
   if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
+  if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;
   if (id === 'loanStart') {
     const f = loanFields(s, update, () => undefined);
     return <div>{f.drawn}{f.repaid}<div class="mt-4">{f.holiday}</div>{f.holidayInterest}</div>;
@@ -1224,69 +1258,112 @@ export function onScreen(st: StatementView): { lines: Line[]; nil: string[] } {
   return { lines, nil };
 }
 
-/** The DSCR statement, the same on every screen (Rahul's eighth review, point 1): one sum at a time, drawn, the Total first
- * and each year a turn of the wheel away; a wide screen sets the bridge beside its lines and keeps the years side by side
- * a tap away. `past`: the past years' own table (DSCR row B), its test ids starting `past-`. */
-export function StatementTable({ st: whole, parts = {}, past }: { st: StatementView; parts?: Record<string, string>; past?: boolean }) {
-  const pre = past ? 'past-' : '';
-  const { lines, nil } = onScreen(whole), st = { ...whole, lines };
-  const keys = [...(st.total ? ['total'] : []), ...st.years];
-  const [at, setAt] = useState(keys[0]);
-  const shown = keys.includes(at) ? at : keys[0];
+/** The DSCR statement, the same on every screen (Rahul's eighth review, point 1): one sum at a time, drawn, each year a turn
+ * of the wheel away; a wide screen sets the bridge beside its lines and keeps the years side by side a tap away.
+ * DSCR7, point 3: one year by year. The past years from the books come first, each marked actual and pro forma (D-POL-23:
+ * the new loan's fullest twelve months added to its debt service); then the projected years and their Total. A swipe on
+ * the card turns the wheel (point 4). `st` may be absent: the past years then read on their own (point 1). */
+export function StatementTable({ st: whole, parts = {}, past }: { st?: StatementView; parts?: Record<string, string>; past?: PastView }) {
+  const proj = whole ? { ...whole, lines: onScreen(whole).lines } : undefined, pst = past?.statement ? { ...past.statement, lines: onScreen(past.statement).lines } : undefined;
+  const nil = [...new Set([...(whole ? onScreen(whole).nil : []), ...(past?.statement ? onScreen(past.statement).nil : [])])];
+  const pf = past?.proForma, pastYears = pst?.years ?? [];
+  const keys = [...pastYears, ...(proj?.years ?? []), ...(proj?.total ? ['total'] : [])];
+  const [at, setAt] = useState<string | undefined>(undefined);
+  const shown = at && keys.includes(at) ? at : proj?.total ? 'total' : keys[0];
   // The year swiped from (point 6): each bar on the card grows or shrinks from its width that year, the figures roll in
   // the way the swipe went.
   const moved = useRef({ now: shown, was: shown });
   if (moved.current.now !== shown) moved.current = { now: shown, was: moved.current.now };
   const was = moved.current.was, dir = keys.indexOf(shown) < keys.indexOf(was) ? 'back' : 'on';
-  const nOf = (k: string) => (l: Line) => (k === 'total' ? l.total?.n : l.n?.[st.years.indexOf(k)]);
+  const swipe = useSwipe((by) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) setAt(keys[i]); });
+  if (!keys.length || (!proj && !pst)) return null;
+  const sheetOf = (k: string) => (pastYears.includes(k) ? pst : proj);
+  // A bar grows from where it stood only within one sheet; from a past year to a projected one it is drawn afresh.
+  const nOf = (k: string, st: StatementView) => (l: Line) => (sheetOf(k) !== st ? undefined : k === 'total' ? l.total?.n : l.n?.[st.years.indexOf(k)]);
+  const ratioOf = (st: StatementView | undefined, k: string) => { const l = st?.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st?.years.indexOf(k) ?? -1] ?? ''; };
+  const tile = (k: string) => {
+    if (!pastYears.includes(k)) return { r: ratioOf(proj, k), kind: k === 'total' ? undefined : W.yearKind.projected };
+    const y = pf?.years[k];
+    return y ? { r: y.proForma, kind: W.yearKind.proForma, sub: y.actual ? `${W.yearKind.actual} ${y.actual}` : undefined } : { r: ratioOf(pst, k), kind: W.yearKind.actual };
+  };
+  const P = W.proForma;
   // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
-  return <div class="paper mt-8 rounded-card p-4 sm:p-6">
-    <h3 class="font-semibold text-ink">{past ? W.pastYears : W.yearByYear}</h3>
-    <p class={`mt-1 ${HINT}`}>{W.sum}</p>
+  return <div data-testid="year-by-year" class="paper mt-8 rounded-card p-4 sm:p-6">
+    <h3 class="font-semibold text-ink">{W.yearByYear}</h3>
+    <p class={`mt-1 ${HINT}`}>{pst ? `${W.kindLead} ${W.sum}` : W.sum}</p>
     <div class="mt-3">
-      {keys.length > 1 && <YearWheel pre={pre} keys={keys} shown={shown} pick={setAt}
-        ratio={(k) => { const l = st.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st.years.indexOf(k)] ?? ''; }} />}
-      {st.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
-        {(!st.counted[i] || parts[fy]) && <p class={`mb-1 text-sm ${MUTED}`}>{[!st.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>}
-        <YearCard st={st} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was)} />
-      </div>)}
-      {st.total && <div data-testid={`${pre}card-total`} data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
-        <p class={`mb-1 text-sm ${MUTED}`}>{st.total.sub ? `All the ${st.total.sub}` : W.allYears}</p>
-        <YearCard st={st} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was)} />
-      </div>}
+      {keys.length > 1 && <YearWheel keys={keys} shown={shown} pick={setAt} tile={tile} />}
+      <div {...swipe}>
+        {pst?.years.map((fy, i) => { const y = pf?.years[fy]; return <div key={fy} data-testid={`card-${fy}`} data-kind="past" data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
+          <p class={`mb-1 text-sm ${MUTED}`}>{[W.actualCard, !pst.counted[i] && 'Not counted', past?.parts[fy]].filter(Boolean).join(' · ')}</p>
+          <YearCard st={pst} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was, pst)} />
+          {y ? <div data-testid={`proforma-${fy}`} class="mt-4 rounded-card border border-line p-3 sm:p-4">
+            <p class="text-sm font-semibold text-ink">{P.head}</p>
+            <dl class="mt-2 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
+              <dt class="text-ink-muted">{P.available}</dt><dd class="text-right text-ink">{y.available}</dd>
+              <dt class="text-ink-muted">{P.service}</dt><dd class="text-right text-ink">{y.service}</dd>
+              <dt class="text-ink-muted">{P.added}<span class={`block text-xs ${MUTED}`}>{pf && P.parts(pf.interest, pf.principal)}</span></dt><dd class="text-right text-ink">{pf?.yearly}</dd>
+              <dt class="border-t border-line pt-1 font-medium text-ink">{P.with}</dt><dd class="border-t border-line pt-1 text-right font-medium text-ink">{y.serviceWith}</dd>
+              <dt class="font-semibold text-ink">{P.dscr}</dt><dd data-line="proforma" class="figure text-right text-xl text-ink">{y.proForma}</dd>
+            </dl>
+            {y.actual && <p class={`mt-2 text-xs ${MUTED}`}>{P.actual(y.actual)}</p>}
+          </div> : past?.proFormaNeeds && <p data-testid={`proforma-needs-${fy}`} class={`mt-3 ${HINT}`}>{past.proFormaNeeds}</p>}
+        </div>; })}
+        {proj?.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-kind="projected" data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
+          <p class={`mb-1 text-sm ${MUTED}`}>{[pst && 'Projected', !proj.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>
+          <YearCard st={proj} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was, proj)} />
+        </div>)}
+        {proj?.total && <div data-testid="card-total" data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
+          <p class={`mb-1 text-sm ${MUTED}`}>{proj.total.sub ? `All the ${proj.total.sub}` : W.allYears}</p>
+          <YearCard st={proj} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was, proj)} />
+        </div>}
+      </div>
     </div>
     {/* The years side by side, as a project report sets them out: on a wide screen only, closed, for the reader who wants
         the whole grid; the drawn sum above is the same on every screen (Rahul's eighth review, point 1). */}
-    <details data-testid={`${pre}dscr-grid`} class="group mt-4 max-sm:hidden">
+    <details data-testid="dscr-grid" class="group mt-4 max-sm:hidden">
       <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" class="text-ink-muted transition-transform group-open:rotate-90">›</span>{W.sideBySide}
       </summary>
-      <div class="mt-2 overflow-x-auto">
-      <table data-testid={`${pre}dscr-statement`} class="w-full border-collapse text-sm">
-        <thead>
-          <tr class="border-b border-line">
-            <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted"><span class="sr-only">Line</span></th>
-            {st.years.map((fy, i) => <th key={fy} scope="col" class="px-2 py-2 text-right align-bottom font-medium text-ink-muted">
-              {fy}{!st.counted[i] && <span class={`block text-xs font-normal ${MUTED}`}>not counted</span>}
-              {parts[fy] && <span data-testid={`part-${fy}`} class={`block text-xs font-normal ${MUTED}`}>{parts[fy]}</span>}
-            </th>)}
-            {st.total && <th scope="col" class="px-2 py-2 text-right align-bottom font-semibold text-ink">
-              Total{st.total.sub && <span class={`block text-xs font-normal ${MUTED}`}>{st.total.sub}</span>}
-            </th>}
-          </tr>
-        </thead>
-        <tbody>
-          {st.lines.map((l, j) => <tr key={j} class={`border-b border-line ${l.kind ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
-              <th scope="row" class={`py-1.5 pr-3 pl-1 text-left font-normal ${lineClass(l.kind)}`}>{l.label}</th>
-              {l.values.map((v, i) => <td key={i} data-testid={l.id ? `${pre}${l.id}-${st.years[i]}` : undefined}
-                class={`px-2 py-1.5 text-right tabular-nums ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
-              {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
-            </tr>)}
-        </tbody>
-      </table>
-      </div>
+      {pst && <Grid st={pst} parts={past?.parts ?? {}} pre="past-" pf={pf} />}
+      {proj && <Grid st={proj} parts={parts} pre="" />}
     </details>
-    {nil.length > 0 && <p data-testid={`${pre}dscr-nil`} class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
+    {nil.length > 0 && <p data-testid="dscr-nil" class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
+  </div>;
+}
+
+/** One sheet's years side by side; the past years' sheet ends with its pro forma lines. */
+function Grid({ st, parts, pre, pf }: { st: StatementView; parts: Record<string, string>; pre: string; pf?: ProFormaView }) {
+  const extra = pf ? [{ label: W.proForma.added, v: (fy: string) => (pf.years[fy] ? pf.yearly : ''), id: 'proforma-added' },
+    { label: W.proForma.with, v: (fy: string) => pf.years[fy]?.serviceWith ?? '', id: 'proforma-service' },
+    { label: W.proForma.dscr, v: (fy: string) => pf.years[fy]?.proForma ?? '', id: 'proforma-dscr', ratio: true }] : [];
+  return <div class="mt-2 overflow-x-auto">
+    <table data-testid={`${pre}dscr-statement`} class="w-full border-collapse text-sm">
+      <thead>
+        <tr class="border-b border-line">
+          <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted"><span class="sr-only">Line</span>{pre && <span class="text-ink">{W.yearKind.actual} · {W.yearKind.proForma}</span>}</th>
+          {st.years.map((fy, i) => <th key={fy} scope="col" class="px-2 py-2 text-right align-bottom font-medium text-ink-muted">
+            {fy}{!st.counted[i] && <span class={`block text-xs font-normal ${MUTED}`}>not counted</span>}
+            {parts[fy] && <span data-testid={`${pre}part-${fy}`} class={`block text-xs font-normal ${MUTED}`}>{parts[fy]}</span>}
+          </th>)}
+          {st.total && <th scope="col" class="px-2 py-2 text-right align-bottom font-semibold text-ink">
+            Total{st.total.sub && <span class={`block text-xs font-normal ${MUTED}`}>{st.total.sub}</span>}
+          </th>}
+        </tr>
+      </thead>
+      <tbody>
+        {st.lines.map((l, j) => <tr key={j} class={`border-b border-line ${l.kind ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
+            <th scope="row" class={`py-1.5 pr-3 pl-1 text-left font-normal ${lineClass(l.kind)}`}>{l.label}</th>
+            {l.values.map((v, i) => <td key={i} data-testid={l.id ? `${pre}${l.id}-${st.years[i]}` : undefined}
+              class={`px-2 py-1.5 text-right tabular-nums ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
+            {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}
+          </tr>)}
+        {extra.map((x) => <tr key={x.id} class={`border-b border-line ${x.ratio ? 'bg-ink/4' : ''}`}>
+          <th scope="row" class={`py-1.5 pr-3 pl-1 text-left ${x.ratio ? 'font-semibold text-ink' : 'font-normal text-ink'}`}>{x.label}</th>
+          {st.years.map((fy) => <td key={fy} data-testid={`${x.id}-${fy}`} class={`px-2 py-1.5 text-right tabular-nums ${x.ratio ? 'font-semibold text-ink' : ''}`}>{x.v(fy)}</td>)}
+        </tr>)}
+      </tbody>
+    </table>
   </div>;
 }
 
@@ -1296,8 +1373,9 @@ export function StatementTable({ st: whole, parts = {}, past }: { st: StatementV
  * with a short buzz as each one lands where the phone can (3 ms: a notch lighter than the 4 it was, Rahul's sixth review, point 5). Each tile carries its DSCR, so the strip reads at a glance.
  * A tap, or the arrow keys, brings a year to the middle too.
  */
-function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: string[]; shown: string; pick: (k: string) => void; ratio: (k: string) => string }) {
-  const strip = useRef<HTMLDivElement>(null), now = useRef(shown), aim = useRef<string | undefined>(undefined), until = useRef(0);
+type Tile = { r: string; kind?: string; sub?: string };
+function YearWheel({ keys, shown, pick, tile }: { keys: string[]; shown: string; pick: (k: string) => void; tile: (k: string) => Tile }) {
+  const strip = useRef<HTMLDivElement>(null), now = useRef(shown), aim = useRef<string | undefined>(undefined), until = useRef(0), centred = useRef(shown);
   now.current = shown;
   const centre = (k: string, smooth: boolean) => {
     const el = strip.current, tile = el?.querySelector<HTMLElement>(`[data-key="${k}"]`);
@@ -1306,6 +1384,12 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
     el.scrollTo({ left: tile.offsetLeft + tile.offsetWidth / 2 - el.clientWidth / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
   };
   useEffect(() => { centre(shown, false); }, []);
+  // A year picked from the card (a swipe on it, DSCR7 point 4) brings its tile to the middle, so the two stay in step.
+  useEffect(() => {
+    if (centred.current === shown) return;
+    centred.current = shown; aim.current = shown; until.current = Date.now() + 900;
+    centre(shown, true);
+  }, [shown]);
   useEffect(() => {
     const el = strip.current;
     if (!el) return;
@@ -1319,14 +1403,14 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
         if (d < gap) { gap = d; best = t.dataset.key ?? best; }
       });
       if (aim.current) { if (best !== aim.current && Date.now() < until.current) return; aim.current = undefined; }
-      if (best !== now.current) { now.current = best; pick(best); try { navigator.vibrate?.(3); } catch { /* no buzz here */ } }
+      if (best !== now.current) { now.current = best; centred.current = best; pick(best); try { navigator.vibrate?.(3); } catch { /* no buzz here */ } }
     };
     const on = () => { if (!frame) frame = requestAnimationFrame(land); };
     el.addEventListener('scroll', on, { passive: true });
     return () => { el.removeEventListener('scroll', on); if (frame) cancelAnimationFrame(frame); };
   }, []);
   const go = (k: string) => {
-    aim.current = k;
+    aim.current = k; centred.current = k;
     until.current = Date.now() + 900;
     pick(k);
     centre(k, true);
@@ -1334,15 +1418,17 @@ function YearWheel({ pre, keys, shown, pick, ratio }: { pre: string; keys: strin
   const step = (by: number) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) go(keys[i]); };
   return <div class="relative">
     <span aria-hidden="true" class="absolute top-0 left-1/2 z-10 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-ink" />
-    <div ref={strip} role="group" aria-label={W.showSum} data-testid={`${pre}year-wheel`}
+    <div ref={strip} role="group" aria-label={W.showSum} data-testid="year-wheel"
       onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }}
       class="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-3.25rem)] pt-3 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] [&::-webkit-scrollbar]:hidden">
       {keys.map((k) => {
-        const on = shown === k, r = ratio(k);
-        return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} aria-pressed={on} onClick={() => go(k)}
+        const on = shown === k, t = tile(k);
+        return <button key={k} type="button" data-key={k} data-testid={`year-${k}`} data-kind={t.kind} aria-pressed={on} onClick={() => go(k)}
           class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-colors ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
           <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{k === 'total' ? W.allYearsShort : k}</span>
-          <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{r || '·'}</span>
+          <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
+          {t.kind && <span class={`mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}`}>{t.kind}</span>}
+          {t.sub && <span class={`text-[0.6875rem] leading-tight tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
         </button>;
       })}
     </div>

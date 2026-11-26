@@ -18,7 +18,7 @@ import { xlsxOf } from '../site/src/doc/xlsx';
 import { crc32, zip } from '../site/src/doc/zip';
 import { docNeeds, docStatus, fileName, gstinOf, sourceForLender, statementDoc } from '../site/src/dscr/document';
 import { ASSUMED, BORROWER_CHOICES, START, preview, tidyAmount, withBorrower, type Preview, type State } from '../site/src/dscr/model';
-import { barsOf, exampleState } from '../site/src/dscr/worked';
+import { barsOf, exampleState, pastBarsOf } from '../site/src/dscr/worked';
 import { SITE_NAME } from '../site/src/site';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
 
@@ -72,7 +72,7 @@ const build = (s: State) => {
  * user typed, the dated data and the lender's usual levels from engine/data/ratios.json.
  */
 const sourcesOf = (s: State, p: Preview, more: string[] = []) => [JSON.stringify(p), JSON.stringify(s), JSON.stringify(DSCR), JSON.stringify(DEFAULTS),
-  JSON.stringify(barsOf(p)), levelFor('dscrAverage', 'fresh').toFixed(2), levelFor('dscrLowest', 'fresh').toFixed(2), tidyAmount(s.loan.amount),
+  JSON.stringify(barsOf(p)), JSON.stringify(pastBarsOf(p)), levelFor('dscrAverage', 'fresh').toFixed(2), levelFor('dscrLowest', 'fresh').toFixed(2), tidyAmount(s.loan.amount),
   ...Object.values(s.cells).flat().map(tidyAmount), '30-09-2026', SITE_NAME, ...more].join('\n');
 const figuresIn = (t: string) => t.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
 
