@@ -1,6 +1,6 @@
 {
  "reportHome": {
-  "shape": "{collateral:,cost:{building:,contingency:,furniture:,land:,machinery:,otherAssets:,preliminary:},days:{creditors:,debtors:,stock:},doc:{activity:,address:,lender:,name:,preparedBy:},feeRate:,fixed:,fixedGrowth:,loan:{amount:,disbursed:,instalments:,moratoriumMonths:,ratePct:},monthsToStart:,priceGrowth:,products:[],promotersMost:,sales:,salesBy:,salesGrowth:,scheme:,subsidy:,unsecured:,utilisation:,variablePct:,wcLimit:,wcRate:}",
+  "shape": "{collateral:,cost:{building:,contingency:,furniture:,land:,machinery:,otherAssets:,preliminary:},days:{creditors:,debtors:,stock:},doc:{activity:,address:,lender:,name:,preparedBy:},feeRate:,fixed:,fixedGrowth:,loan:{amount:,disbursed:,instalments:,moratoriumMonths:,ratePct:},mode:,monthsToStart:,priceGrowth:,products:[],promotersMost:,sales:,salesBy:,salesGrowth:,scheme:,subsidy:,unsecured:,utilisation:,variablePct:,wcLimit:,wcRate:}",
   "s": {
    "cost": {
     "land": "",

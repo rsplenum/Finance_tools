@@ -22,7 +22,7 @@ export const draftSeeds = () => {
   const cma = emptyState(2026);
   return {
     /** Home's case R, 70 lakh of sales, every question answered (tests/viable.test.ts). */
-    reportHome: draft(EMPTY, { ...EMPTY, ...REPORT_HOME }),
+    reportHome: draft({ ...EMPTY, mode: undefined }, { ...EMPTY, ...REPORT_HOME }),
     /** The report's worked example, which passes every check (D-UX-342). */
     reportExample: draft({ ...EMPTY, mode: 'simple' as const }, reportExample(SEED_DAY)),
     /** Home's Pune flat. */
