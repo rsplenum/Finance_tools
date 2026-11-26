@@ -1,51 +1,54 @@
 ---
 /**
- * The home (HOME2, docs/rows/HOME2.md; H-1 in docs/REVIEW-LEDGER.md), rebuilt from the reference result
- * (docs/design-reference/antigravity.md) in FinSight's look, each section saying what no other does (D-UX-114):
- * - The hero: a still headline (no typing, H-1 16), the three things the tools help with (from the vision), that they are
- *   free and for whom, and what stays on the device, said truly
- *   (the step counts are named when they are on, H-1 7), and a quick row of all six tools (D-BIZ-32), the two still to be
- *   built named as coming.
- * - The stage, held for the 30-second hero film (HERO1, D-UX-390): until it is made, the four sample papers lie on the
- *   ink desk, each a link to its PDF (H-1 4; home/samples.ts writes them at build time). They leave when the film comes.
+ * The home (HOME3, docs/rows/HOME3.md; from HOME2 and H-1 in docs/REVIEW-LEDGER.md), held beside antigravity.google
+ * (docs/design-reference/antigravity.md) for its space, type scale, pacing and restraint, in our own look and words:
+ * - The hero: the headline, typed once as theirs is (write.ts: the only lines on home that type are this, the statement
+ *   and the closing heading), the three things the tools help with, that they are free and for whom, what stays on the
+ *   device, said truly (the step counts are named when they are on, H-1 7), and a quick row of all six tools (D-BIZ-32).
+ * - The stage: the hero film of all the tools (HERO1, D-UX-390) where its files are (home/films.ts); until then the four
+ *   sample papers on the ink desk (home/Papers.astro), each a link to its PDF.
+ * - The statement: one sentence, why a lender can follow the figures.
  * - The tools in three groups (H-1 14): each row its name, what it gives, for whom, a button that opens it empty (H-1
- *   15), its sample paper, and its picture: the DSCR's film (Film.astro), which plays only on tap; the others a telling
- *   page of their own sample until their films (FILM2 to FILM4). The two coming have no button.
+ *   15), its sample paper, and its picture: its own film where the film's files are, played only on tap (H-1 16); else a
+ *   telling page of its own sample. The two coming have no button.
+ * - The papers, after the tools, once the hero film has the stage.
  * - The closing desk, with a button for each tool that works (H-1 6).
  * Without scripts or under reduced motion the page stands finished; scripts/forbidden-checks.mjs holds what a page must
  * never do.
  */
 import Base from '../Base.astro';
 import Film from '../home/Film.astro';
+import Papers from '../home/Papers.astro';
 import { GROUPS } from '../home/story';
+import { filmFor, type FilmId } from '../home/films';
 import { samples, type SampleId } from '../home/samples';
 import { a4, picHref, picSet, WIDTHS } from '../home/pictures';
 import { COUNTING, LAUNCH, READY } from '../site';
 
 const WRAP = 'mx-auto max-w-7xl px-4 sm:px-8';
-const INK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 py-2.5 text-center text-balance font-medium text-canvas hover:bg-ink/85';
 const CHIP = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/5 px-5 py-2 font-medium text-ink hover:bg-ink/10';
+const INK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 py-2.5 text-center text-balance font-medium text-canvas hover:bg-ink/85';
 // On the ink desk: a pill drawn in paper's colour, each tool's alike, none above the others (H-1 6).
 const DESK = 'inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 font-medium text-on-desk ring-1 ring-on-desk/40 hover:bg-on-desk/10';
+// Display lines in the book weight with tight tracking, as theirs (antigravity.md: 450, negative tracking).
+const BOOK = '[font-weight:var(--font-weight-book)]!';
 
 const S = samples();
-// The stage shows each paper's first page; a row shows a page from inside it, so no page shows twice. Each a picture of
-// the PDF's own page (home/pictures.ts), the same size as the file.
-const STAGE: SampleId[] = ['dscr', 'report', 'cma', 'estimate'];
-const [W, BIG] = [WIDTHS[0], WIDTHS[WIDTHS.length - 1]];
+const W = WIDTHS[0], BIG = WIDTHS[WIDTHS.length - 1];
 const isSample = (id: string): id is SampleId => id in S;
+const hero = filmFor('hero');
+const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(id) ? filmFor(id as FilmId) : undefined);
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: DSCR statements, project reports, CMA data and construction estimates, in the format lenders expect.">
   <section data-ag="hero">
-    {/* Still: the shared layer's typing (write.ts) skips the hero, so the headline and its line stand at once (H-1 16). */}
-    <div data-nowrite class={`${WRAP} flex flex-col items-center pt-14 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28`}>
-      <h1 class="max-w-4xl text-balance text-hero text-ink">Know your loan before the bank does</h1>
-      <p data-answer class="mt-6 max-w-2xl text-pretty text-lead text-ink">Understand your business. Plan your finances. Prepare for funding.</p>
+    <div class={`${WRAP} flex flex-col items-center pt-16 pb-14 text-center sm:pt-28 sm:pb-20 lg:min-h-[min(46rem,calc(100svh-5rem))] lg:justify-center lg:pt-24 lg:pb-24`}>
+      <h1 data-type class={`max-w-4xl text-balance text-hero text-ink ${BOOK}`}>Know your loan before the bank does</h1>
+      <p data-answer class="mt-7 max-w-2xl text-pretty text-lead text-ink">Understand your business. Plan your finances. Prepare for funding.</p>
       <p data-privacy-line class="mt-3 max-w-2xl text-pretty text-ink-muted">
         Free tools for entrepreneurs, accountants and families building a home. No sign-up: the figures you type stay in your browser{COUNTING ? '; we count only which steps are used, never what you type' : ''}.{' '}
         <a href="/privacy/" class="inline-flex min-h-6 items-center font-medium whitespace-nowrap text-ink underline underline-offset-4">How we handle them</a>
       </p>
-      <nav aria-label="The six tools" data-quick class="mt-10 w-full">
+      <nav aria-label="The six tools" data-quick class="mt-12 w-full">
         <ul class="flex flex-wrap justify-center gap-2">
           {LAUNCH.map((t) => <li>{t.href
             ? <a href={t.href} class={CHIP}>{t.name}</a>
@@ -55,37 +58,29 @@ const isSample = (id: string): id is SampleId => id in S;
     </div>
   </section>
 
-  {/* HERO1's place (D-UX-390). */}
-  <section data-ag="stage" data-hero-stage aria-labelledby="stage-title" class={`${WRAP} pb-16 sm:pb-24`}>
-    <div class="stage relative isolate overflow-hidden rounded-panel bg-desk [--focus:var(--marigold)] px-4 pt-8 pb-6 sm:px-10 sm:pt-12 lg:flex lg:aspect-[16/9] lg:flex-col lg:justify-center lg:px-14 lg:py-10">
-      <h2 id="stage-title" class="text-center text-title text-on-desk">What you hand the lender</h2>
-      <ul class="mt-6 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:mt-10 lg:flex lg:items-start lg:justify-center lg:gap-0">
-        {STAGE.map((id, k) => (
-          <li class="fan lg:w-[23%]" style={`--k:${k};--y:${k === 0 || k === 3 ? 1 : 0}`}>
-            <a href={S[id].href} data-sample={id} class="group block rounded-sm focus-visible:outline-offset-4">
-              <img src={picHref(S[id].file, 'first', W)} srcset={picSet(S[id].file, 'first')} sizes="(min-width: 1024px) 18rem, 45vw"
-                width={BIG} height={a4(BIG)} alt="" decoding="async"
-                class="block h-auto w-full rounded-[2px] bg-white shadow-paper transition-transform duration-300 motion-safe:group-hover:-translate-y-2" />
-              <p class="mt-3 text-center text-sm font-medium text-on-desk">{S[id].label}<span class="font-normal text-on-desk/75"> · sample PDF</span></p>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
-    <p class="mx-auto mt-4 max-w-2xl text-center text-pretty text-ink-muted">Each paper as its tool writes it, for a fictional business or family. Open one to read it whole.</p>
+  {hero ? (
+    <section data-ag="stage" data-hero-stage data-hero-film aria-label="The tools, in a film" class={`${WRAP} pb-20 sm:pb-32`}>
+      <div class="rounded-panel bg-surface p-3 sm:p-6 lg:p-10">
+        <Film film={hero} name="Four tools, one loan" wide />
+      </div>
+    </section>
+  ) : <Papers stage />}
+
+  <section data-ag="statement" class={`${WRAP} pb-24 sm:pb-36`}>
+    <p data-type class={`mx-auto max-w-5xl text-center text-balance text-statement text-ink ${BOOK}`}>Every figure follows a written rule, with its source and date, so you can show the lender how you reached it.</p>
   </section>
 
-  <section id="tools" data-ag="tools" class={`${WRAP} space-y-24 pb-16 sm:space-y-32 sm:pb-24`}>
+  <section id="tools" data-ag="tools" class={`${WRAP} space-y-28 pb-24 sm:space-y-40 sm:pb-36`}>
     {GROUPS.map((g) => (
       <section data-group={g.id} aria-labelledby={`group-${g.id}`}>
         <div class="max-w-3xl">
-          <h2 id={`group-${g.id}`} class="text-balance text-section text-ink">{g.name}</h2>
-          <p class="mt-3 text-pretty text-lead text-ink-muted">{g.line}</p>
+          <h2 id={`group-${g.id}`} class={`text-balance text-section text-ink ${BOOK}`}>{g.name}</h2>
+          <p class="mt-4 text-pretty text-lead text-ink-muted">{g.line}</p>
         </div>
         {g.tools.some((t) => t.go) ? g.tools.map((t) => {
-          const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside;
+          const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside, f = filmOf(t.id);
           return (
-            <article data-tool={t.id} class="mt-12 grid gap-8 border-t border-line pt-12 lg:grid-cols-12 lg:items-center lg:gap-12">
+            <article data-tool={t.id} data-shows={f ? 'film' : 'page'} class="mt-14 grid gap-8 border-t border-line pt-14 lg:mt-20 lg:grid-cols-12 lg:items-center lg:gap-16 lg:pt-20">
               <div class="lg:col-span-5">
                 <h3 class="text-balance text-title text-ink">{t.name}</h3>
                 <p class="mt-4 max-w-xl text-pretty text-lead text-ink">{t.gives}</p>
@@ -95,10 +90,10 @@ const isSample = (id: string): id is SampleId => id in S;
                   {s && <a href={s.href} data-sample-link={t.id} class="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">See a sample paper (PDF)</a>}
                 </div>
               </div>
-              <div class="lg:col-span-7 lg:flex lg:justify-center lg:rounded-panel lg:bg-surface lg:px-12 lg:py-14">
-                {t.id === 'dscr' ? <Film tool={t.name} /> : s && inside && (
-                  <figure class="m-0 mx-auto w-full max-w-[22rem] sm:max-w-[26rem]">
-                    <img src={picHref(s.file, 'inside', W)} srcset={picSet(s.file, 'inside')} sizes="(min-width: 640px) 26rem, min(22rem, 100vw - 2rem)"
+              <div class="flex justify-center rounded-panel bg-surface px-4 py-8 sm:px-10 sm:py-12 lg:col-span-7 lg:px-12 lg:py-16">
+                {f ? <Film film={f} name={t.name} /> : s && inside && (
+                  <figure class="m-0 mx-auto w-full max-w-[22rem] sm:max-w-[24rem]">
+                    <img src={picHref(s.file, 'inside', W)} srcset={picSet(s.file, 'inside')} sizes="(min-width: 640px) 24rem, min(22rem, 100vw - 4rem)"
                       width={BIG} height={a4(BIG)} alt="" loading="lazy" decoding="async" class="block h-auto w-full rounded-[2px] bg-white shadow-paper" />
                     <figcaption class="mt-4 text-pretty text-ink-muted">From the sample: {inside.what[0].toLowerCase() + inside.what.slice(1)}.</figcaption>
                   </figure>
@@ -107,7 +102,7 @@ const isSample = (id: string): id is SampleId => id in S;
             </article>
           );
         }) : (
-          <div class="mt-10 grid gap-6 sm:grid-cols-2">
+          <div class="mt-12 grid gap-6 sm:grid-cols-2">
             {g.tools.map((t) => (
               <article data-tool={t.id} data-soon class="rounded-panel border border-dashed border-line p-6 sm:p-8">
                 <p class="text-sm font-medium text-ink-muted">Coming soon</p>
@@ -122,21 +117,16 @@ const isSample = (id: string): id is SampleId => id in S;
     ))}
   </section>
 
+  {hero && <Papers />}
+
   <section data-ag="closing" class="px-4 py-12 sm:px-8 sm:py-16">
-    <div data-desk class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-panel px-6 py-24 text-center sm:py-32">
+    <div data-desk class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-panel px-6 py-28 text-center sm:py-40">
       <canvas data-field="stage" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
-      <h2 class="mx-auto max-w-4xl text-balance text-statement text-on-desk">Have the figures ready before you meet the lender</h2>
-      <ul class="mt-10 flex flex-wrap justify-center gap-3">
+      <h2 data-type class={`mx-auto max-w-4xl text-balance text-statement text-on-desk ${BOOK}`}>Have the figures ready before you meet the lender</h2>
+      <ul class="mt-12 flex flex-wrap justify-center gap-3">
         {READY.map((t) => <li><a href={t.href} class={DESK}>{t.name}</a></li>)}
       </ul>
     </div>
   </section>
 </Base>
-<style>
-  /* On a desktop the four papers lie fanned on the desk, overlapping a little, each turned its own way; on a phone, two by two and straight. */
-  @media (min-width: 1024px) {
-    .fan { margin-inline: -0.6%; transform: rotate(calc((var(--k) - 1.5) * 2.4deg)) translateY(calc(var(--y) * 1.2rem)); }
-    .fan:hover, .fan:focus-within { z-index: 1; }
-  }
-</style>
 <script>import { start } from '../home/home'; import { film } from '../home/film'; start(); film();</script>
