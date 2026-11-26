@@ -127,6 +127,58 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Project report
 
+**PR-5 (26-11-2026), Rahul's notebook, pages 2 to 5.** Taken on 26-11-2026; launch or after launch proposed to Rahul, not yet built. "Launch" means needed before launch; "after" means added after launch.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "What is a project report" at the top | Proposed: launch | show |
+| 2 | Steps: business, cost, loan, sales, check; ask, then keep showing what was collected | Steps exist (D-UX-340); the running record is point 11 | flow |
+| 3 | All inputs collected, any mismatch pointed out where it is | Proposed: launch | flow |
+| 4 | The user checks what was collected and confirms; then the engine's result shows | Proposed: launch | flow |
+| 5 | Every benchmark met: the report summary, a sample, the download (paid) | Proposed: launch, free until PAY1 (D-BIZ-26) | flow |
+| 6 | A benchmark missed: first why, in real words; then several ways to fix, each explained ("needs at least ₹4 cr of sales to carry the loan") | Proposed: launch; the sales a viable plan needs is new engine work | maths, show |
+| 7 | The report holds sensitivity, SWOT, ROE, ROA, debt to equity, NPV, IRR, XIRR, the whole set of ratios | Proposed: launch ROE, ROA and SWOT; NPV, IRR, the stresses and debt to equity are built; XIRR after | maths |
+| 8 | The repayment schedule only when the project is viable | Proposed: launch | flow |
+| 9 | The largest loan is the one that meets every benchmark | Built: `engine/viable.ts` meets every level it can reach; to be checked against every ratio | maths |
+| 10 | Figures checked fold away | Proposed: launch | flow |
+| 11 | A simple mode rebuilt, with helpers: what was typed stays visible on the right as the user goes, beside the chapters being finished | Proposed: launch | flow, show |
+| 12 | "More options" is redundant: it only holds Simple and Expert (**again**: PR-2, 8) | Proposed: launch | flow |
+| 13 | Say the tenure includes the holiday (**again**: PR-1, 3; DSCR D-1, 6) | Proposed: launch | show |
+| 14 | Sub-headings bigger | Proposed: launch | show |
+| 15 | Motion more pleasing and playful | Proposed: launch | show |
+| 16 | The "misses ratios" panel stands out too much: too much shadow and glow | Proposed: launch | show |
+| 17 | "Get my report" and "View sample" hidden while a benchmark is missed (**again**: PR-1, 7) | Proposed: launch | flow |
+| 18 | What-if means nothing while a benchmark is missed | Proposed: launch, shown only once every benchmark is met | flow |
+| 19 | Chapters: market and business model, the making process, the capex breakdown, unit economics, monthly projections | Proposed: launch the first three in the borrower's own words (the AI draft after); capex is built; unit economics and monthly after | show, maths |
+
+## Home
+
+**H-1 (26-11-2026): Rahul's sketch, notebook page 1, and two outside reviews he passed on** (an audit of the live home, and a plan to adapt antigravity.google with the films). Proposed to Rahul, not yet built.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Headline: "Loan documents lenders ask for, worked out in your browser", made into something different | Proposed: launch, HOME2 | show |
+| 2 | The hero: a film of the tools | Proposed: launch, HERO1 | show |
+| 3 | A row for each tool: Project Report, DSCR, Construction Estimate, CMA Data, Repayment Schedule, each with its film beside it | Proposed: launch the four, with the repayment schedule as a fifth small tool if Rahul agrees | show |
+| 4 | Sample reports | Proposed: launch, one real sample per tool | show |
+| 5 | Footer: About, Products, Privacy, Terms; X, LinkedIn, YouTube | Proposed: launch; no About page yet; links only to accounts that exist | show |
+| 6 | Outside: every main button goes to the DSCR | Proposed: launch, HOME2 | flow |
+| 7 | Outside: "nothing is sent" while step counts are sent (`site/src/home/How.astro`) | Proposed: launch; a privacy line, so it must be true | privacy |
+| 8 | Outside: a Refunds link with no price anywhere | Proposed: launch; say "free" plainly, Refunds out of the footer until PAY1 | show |
+| 9 | Outside: the nav and the "how it works" drawing twice in the page | Checked: one copy for phones, one for desktops, each hidden on the other screen (`Base.astro`, `How.astro`), so people meet one; nothing to fix | none |
+| 10 | Outside: no page indexed by Google | On purpose: `noindex` until the lawyer's word (LEGAL2); at launch take it off and submit the site map | none |
+| 11 | Outside: a YouTube channel "Artha Ganit" (@ArthaGanit, active Aug to Nov 2026) | For Rahul: the name (D-BIZ-31) | law |
+| 12 | Outside: the home case says "profit a year" for profit before interest, depreciation and tax, names no lender level, and offers "7 years 7 months" | Proposed: launch; name the profit, show the level, give the whole years a bank writes beside the shortest | show, maths |
+| 13 | Outside: "Read the film's words", "four papers for the lender", "worked out" five times | Proposed: launch, in HOME2's words | show |
+| 14 | Outside: the home's estimate (families) beside the CMA (accountants) | Proposed: launch, two groups in HOME2: for your business, for your home | show |
+| 15 | Outside: every card says "with this case" though only the DSCR's case is told | Proposed: launch, HOME2 | flow |
+| 16 | Outside: a quick row of tools above the hero film; tool films load on tap; each film's still tells its tool apart; no slow typed headline | Proposed: launch, HOME2 | show, flow |
+| 17 | Outside: save to a file and open it again | Proposed: after, CASE1 | flow |
+| 18 | Outside: Excel with formulas; Word | Word built; Excel without formulas settled (D-DOC-21): reopen after launch if accountants ask | doc |
+| 19 | Outside: accountants and DSAs: letterhead, many clients, a paid plan | Proposed: after, with PAY1 | none |
+| 20 | Outside: import from Tally, GST, ITR or a pasted sheet | Proposed: after; the CMA already reads a CA's PDF | flow |
+| 21 | Outside: guides and an email sign-up | Proposed: after (SEO3, SEO4); a sign-up needs the lawyer | none |
+
 **PR-4, the printed report (16-11-2026), D-DOC-28**
 
 | # | Point | Answered | Skill |
