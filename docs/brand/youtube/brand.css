@@ -1,0 +1,12 @@
+:root{
+  --desk: oklch(0.255 0.065 270);
+  --desk-deep: oklch(0.2 0.055 270);
+  --desk-lift: oklch(0.31 0.075 270);
+  --cream: oklch(0.975 0.012 85);
+  --cream-muted: oklch(0.84 0.03 268);
+  --marigold: oklch(0.82 0.15 76);
+  --margin: oklch(0.66 0.19 27);
+  --rule: oklch(0.84 0.03 268 / 0.13);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--desk)}

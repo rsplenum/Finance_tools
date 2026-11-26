@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,500..800&family=Anek+Latin:wdth,wght@75..125,500..800&family=Figtree:wght@400..700&display=block"><link rel="stylesheet" href="brand.css">
+<style>
+body{width:2560px;height:1440px;overflow:hidden}
+.c{position:relative;width:2560px;height:1440px;overflow:hidden;
+  background:radial-gradient(ellipse 60% 55% at 50% 50%, var(--desk-lift) 0%, var(--desk) 60%, var(--desk-deep) 100%);}
+.rules{position:absolute;inset:0;background:repeating-linear-gradient(to bottom, transparent 0 46px, var(--rule) 46px 48px);background-position:0 12px}
+.margin{position:absolute;top:0;bottom:0;left:470px;width:16px;border-left:3px solid var(--margin);border-right:3px solid var(--margin);opacity:.8}
+svg.field{position:absolute;inset:0}
+/* safe area 1546 x 423, centred */
+.safe{position:absolute;left:507px;top:508px;width:1546px;height:423px;display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 40px}
+.left{display:flex;flex-direction:column;gap:18px}
+.word{font-family:'Anek Latin';font-weight:650;font-stretch:100%;font-size:158px;line-height:.9;letter-spacing:-0.02em;color:var(--cream)}
+.under{position:relative;height:30px;width:100%;margin-top:4px}
+.under i{position:absolute;left:4px;right:0;top:0;height:30px;border-top:9px solid var(--marigold);border-bottom:9px solid var(--marigold);display:block;width:96%}
+.sub{display:flex;align-items:baseline;gap:22px;margin-top:10px}
+.dev{font-family:"Anek Devanagari";font-weight:600;font-size:56px;line-height:1;color:var(--marigold)}
+.mean{font-family:"Figtree";font-weight:500;font-size:36px;color:var(--cream-muted)}
+.right{display:flex;flex-direction:column;gap:22px;align-items:flex-start;border-left:2px solid oklch(0.84 0.03 268 / .28);padding-left:52px;height:360px;justify-content:center}
+.line{font-family:'Figtree';font-weight:650;font-size:48px;line-height:1.15;color:var(--cream);max-width:600px}.subl{font-family:'Figtree';font-weight:450;font-size:32px;line-height:1.3;color:var(--cream-muted);max-width:600px;margin-top:-8px}
+.tools{display:flex;white-space:nowrap;gap:28px;font-family:'Anek Latin';font-stretch:75%;font-weight:600;font-size:30px;letter-spacing:.06em;color:var(--cream-muted);text-transform:uppercase}
+.tools span::before{content:'';display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--marigold);margin-right:14px;vertical-align:2px}
+.url{font-family:'Figtree';font-weight:600;font-size:34px;color:var(--marigold);letter-spacing:.01em}
+.guide{display:none;position:absolute;left:507px;top:508px;width:1546px;height:423px;outline:4px dashed #f0f}
+.guide2{display:none;position:absolute;left:0;top:508px;width:2560px;height:423px;outline:4px dashed #0ff}
+body.g .guide,body.g .guide2{display:block}
+</style></head><body><div class="c">
+<div class="rules"></div><div class="margin"></div>
+<svg class="field" width="2560" height="1440" viewBox="0 0 2560 1440"></svg>
+<div class="safe">
+  <div class="left">
+    <div class="word">Arthaganit</div>
+    <div class="under"><i></i></div>
+    <div class="sub"><span class="dev">अर्थगणित</span><span class="mean">the arithmetic of money</span></div>
+  </div>
+  <div class="right">
+    <div class="line">Financial tools for India&rsquo;s small businesses.</div>
+    <div class="subl">Your own figures, worked out and checked, ready for the bank.</div>
+    <div class="tools"><span>Free to try</span><span>Every figure checked</span><span>Plain words</span></div>
+    <div class="url">arthaganit.com</div>
+  </div>
+</div>
+<div class="guide2"></div><div class="guide"></div>
+</div>
+<script>
+if(location.hash==='#g')document.body.classList.add('g');
+let s=7;const r=()=>{s=(s*16807)%2147483647;return (s-1)/2147483646};
+const svg=document.querySelector('svg.field');const NS='http://www.w3.org/2000/svg';
+const cols=['oklch(0.84 0.03 268 / 0.55)','oklch(0.84 0.03 268 / 0.35)','oklch(0.975 0.012 85 / 0.7)','oklch(0.66 0.19 27 / 0.75)'];
+function dash(x,y,w,a,fill,h=8){const e=document.createElementNS(NS,'rect');e.setAttribute('x',x-w/2);e.setAttribute('y',y-h/2);e.setAttribute('width',w);e.setAttribute('height',h);e.setAttribute('rx',h/2);e.setAttribute('fill',fill);e.setAttribute('transform',`rotate(${a} ${x} ${y})`);svg.appendChild(e)}
+// left: loose dashes drifting, falling
+for(let i=0;i<150;i++){const x=20+r()*430;const y=r()*1440;const w=18+r()*46;dash(x,y,w,(r()-.5)*150,cols[Math.floor(r()*3)],7)}
+for(let i=0;i<14;i++){const x=40+r()*400;const y=r()*1440;dash(x,y,26+r()*30,(r()-.5)*150,'oklch(0.82 0.15 76 / .9)',7)}
+// transition zone just right of the safe area: dashes tilting toward rest
+const rowY=(k)=>12+48*k+47; // on the rules
+for(let k=0;k<30;k++){const y=rowY(k);if(y>1440)break;
+  let x=2085;const seg=2+Math.floor(r()*2);
+  // settling dashes (slight tilt, falling onto row)
+  for(let j=0;j<seg;j++){const w=24+r()*30;dash(x+w/2,y-10-r()*22,w,(r()-.5)*30,cols[Math.floor(r()*3)],7);x+=w+18}
+  // settled rows: right aligned on the rule, like a statement column
+  let xr=2530;const n=2+Math.floor(r()*3);
+  for(let j=0;j<n;j++){const w=30+r()*70;const hit=(k%7===3&&j===0);
+    dash(xr-w/2,y-6,w,0,hit?'oklch(0.82 0.15 76)':'oklch(0.975 0.012 85 / '+(0.35+r()*.35).toFixed(2)+')',8);xr-=w+16}
+}
+// top & bottom bands across the middle (seen on TV only): faint settled rows
+</script></body></html>
