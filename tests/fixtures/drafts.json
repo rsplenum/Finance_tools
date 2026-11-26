@@ -465,5 +465,45 @@
    "collateral": "",
    "promotersMost": ""
   }
+ },
+ "scheduleExample": {
+  "shape": "{amount:,balloon:,every:,exact:,holiday:,holidayInterest:,interestMonthly:,kind:,prepay:[],rate:,rates:[],runs:[],shares:,start:,step:,tenure:,tiers:[]}",
+  "s": {
+   "amount": "25 L",
+   "rate": "10.5",
+   "tenure": "84",
+   "holiday": "6",
+   "holidayInterest": "paid",
+   "every": "1",
+   "kind": "emi",
+   "start": "",
+   "step": "",
+   "balloon": "",
+   "shares": "",
+   "tiers": [
+    {
+     "count": "",
+     "amount": ""
+    },
+    {
+     "count": "",
+     "amount": ""
+    }
+   ],
+   "runs": [
+    {
+     "count": "",
+     "amount": ""
+    },
+    {
+     "count": "",
+     "amount": ""
+    }
+   ],
+   "interestMonthly": false,
+   "exact": false,
+   "prepay": [],
+   "rates": []
+  }
  }
 }

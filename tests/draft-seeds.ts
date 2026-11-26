@@ -10,6 +10,7 @@ import { ESTIMATE_HOME } from '../site/src/estimate/home-case';
 import { EMPTY_PLAN } from '../site/src/estimate/plan-state';
 import { CMA_HOME } from '../site/src/cma/home-case';
 import { emptyState, exampleState } from '../site/src/cma/model';
+import { blank as scheduleBlank, example as scheduleExample } from '../site/src/schedule/model';
 
 /** The keys of a state, nested, as one line: as site/src/fields.tsx's useKept matches a draft to its tool's blank. */
 export const shapeOf = (x: unknown): string => Array.isArray(x) ? '[]'
@@ -31,5 +32,7 @@ export const draftSeeds = () => {
     cmaHome: draft(cma, { ...cma, ...CMA_HOME, doc: { ...cma.doc, ...CMA_HOME.doc } }),
     /** Case K (tests/cma.test.ts). */
     cmaK: draft(cma, exampleState(cma)),
+    /** The repayment schedule's worked case: ₹25 L at 10.5% over 84 months, a 6-month holiday, interest paid. */
+    scheduleExample: draft(scheduleBlank(), scheduleExample()),
   };
 };

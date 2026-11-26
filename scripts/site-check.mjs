@@ -131,7 +131,7 @@ const browser = await launch();
 /** The worked cases as saved drafts (EMPTY1), held to the cases by tests/drafts.test.ts: [key, on the device, draft]. */
 const SEEDS = JSON.parse(await readFile(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8'));
 const DRAFTS = Object.fromEntries(Object.entries(SEEDS).map(([name, d]) => {
-  const [tool, device] = name.startsWith('report') ? ['report', true] : name.startsWith('estimate') ? ['plan', false] : ['cma', false];
+  const [tool, device] = name.startsWith('report') ? ['report', true] : name.startsWith('estimate') ? ['plan', false] : name.startsWith('schedule') ? ['schedule', false] : ['cma', false];
   return [name, [`draft:${tool}:v1`, device, JSON.stringify(d)]];
 }));
 
@@ -2705,7 +2705,12 @@ if (touched('/repayment-schedule/')) {
   const { ctx, page, v } = await open('/repayment-schedule/');
   await page.getByTestId('schedule-needs').waitFor();
   await ceiling(page, v, 8, 'the repayment schedule');
-  await page.getByTestId('schedule-example').click();
+  await ctx.close();
+  // EMPTY1: the page opens empty, so the worked case comes back as a saved draft.
+}
+if (touched('/repayment-schedule/')) {
+  const { ctx, page, v } = await open('/repayment-schedule/', { draft: 'scheduleExample' });
+  await page.locator('#answer').getByText('78 instalments').first().waitFor({ timeout: 10000 }).catch(() => {});
   const level = await page.locator('#answer').innerText();
   if (!level.includes('₹44,359 a month for 77 months')) v('repayment schedule: the example does not read "₹44,359 a month for 77 months"');
   if (!level.includes('78 instalments')) v('repayment schedule: the example does not read "78 instalments"');

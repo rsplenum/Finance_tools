@@ -13,7 +13,7 @@ import { BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, StartLine, TextF
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, KINDS, TIERS_MOST, type Kind, type Plan } from '../../../engine/schedule';
-import { answerOf, blank, example, EVERY_OPTIONS, KIND_WORDS, monthsOf, NEED_WORDS, type Facts, type Pair } from './model';
+import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, NEED_WORDS, type Facts, type Pair } from './model';
 import { fileName, scheduleDoc } from './document';
 
 /** Each way of repaying drawn from the engine on one stock loan, so its shape is seen before it is chosen: bars only, no figure. */
@@ -59,7 +59,7 @@ function Pairs({ id, rows, set, count, amount, last }: { id: string; rows: Pair[
 export function RepaySchedule() {
   const [f, setF] = useState<Facts>(blank);
   useKept('schedule', f, setF, blank());
-  const c = useStart('schedule', f, setF, blank, example);
+  const c = useStart('schedule', f, setF, blank);
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
   const holiday = monthsOf(f.holiday) ?? 0, kind = f.kind || undefined;
