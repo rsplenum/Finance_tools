@@ -29,7 +29,7 @@ Everything below, and everything in `docs/`, is what we have learned so far. It 
 10. Do not reopen a settled answer unless Rahul points out a problem or it blocks a better result.
 11. Skills load from `.claude/skills/`; claude.ai copies are in `portable/`.
 16. Screens use plain words; lists Rahul gives are examples, not the full set; where rules are silent, flag, do not restrict.
-18. Every change: `npm run verify -- --quick`, commit, draft PR, ready when CI's full check is green; Rahul says "merge". Notes alone (handoff, ledger, a row's plan) get no PR of their own: they ride in a row's PR, the handoff before its merge. Checks guard money, law, privacy, accessibility and the question ceiling: never taste. What Rahul sees is done when they say it is better (D-UX-307). A line in `docs/DECISIONS.md` only when Rahul decides something, or for a choice on money, law or the product's shape; the commit holds the rest.
+18. Every change: `npm run ship` (checks, commit, push), draft PR, ready when CI's full check is green; Rahul says "merge". Notes alone (handoff, ledger, a row's plan) get no PR of their own: they ride in a row's PR, the handoff before its merge. Checks guard money, law, privacy, accessibility and the question ceiling: never taste. What Rahul sees is done when they say it is better (D-UX-307). A line in `docs/DECISIONS.md` only when Rahul decides something, or for a choice on money, law or the product's shape; the commit holds the rest.
 22. Build for Cloudflare Pages + Workers (D-TECH-02); every branch gets a preview deploy.
 23. Rahul's note is a class: fix it wherever it applies; walk it at 390 and 1440 px with extreme cases first (`lessons/rahul.md`).
 

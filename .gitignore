@@ -11,3 +11,6 @@ worker/worker-configuration.d.ts
 
 # impeccable engine binary: the launcher downloads it to ~/.impeccable/bin on first run
 .claude/skills/impeccable/scripts/bin/
+
+# the site check's pages that failed on its last runs (--failed, SHIP1)
+.site-check-failed.json
