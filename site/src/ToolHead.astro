@@ -5,8 +5,9 @@
  * line that says what the borrower gets, in what files, and what it asks (UXR3, UXR1's S13). The drawing sits beside the
  * caps line, never beside the h1, so a long title keeps the full width at 360 px. No line of one word: the caps and the
  * title balanced, the lead and the kept line set pretty (D-UX-221, as home's D-UX-217).
- * The heading is alive (O1, Rahul's first DSCR review, point 9: "ours looks dead"; D-8 point 2, D-UX-386): it writes itself
- * behind a caret as every heading on the page does (`site/src/write.ts`), and the drawing sits on its soft glow.
+ * The heading is alive (O1, Rahul's first DSCR review, point 9: "ours looks dead"; D-8 point 2, D-UX-386): it types itself
+ * behind a caret (`data-type`, `site/src/write.ts`), the one line on a tool page that does, as antigravity.google types only
+ * a page's lead line (HOME3); the line under it and every other heading stand still. The drawing sits on its soft glow.
  */
 import Drawing from './home/Drawing.astro';
 import { KEPT_DEVICE_LINE, KEPT_LINE } from './fields';
@@ -22,7 +23,7 @@ const { href, kind, title, lead, kept = true, compact = false } = Astro.props;
     <Drawing href={href} />
   </div>
 </div>
-<h1 class:list={['text-balance text-ink', compact ? 'mt-1 text-section' : 'mt-4 text-hero']}>{title}</h1>
+<h1 data-type class:list={['text-balance text-ink', compact ? 'mt-1 text-section' : 'mt-4 text-hero']}>{title}</h1>
 <p class:list={['max-w-prose text-pretty text-ink-muted', compact ? 'mt-2 text-sm lg:max-w-none' : 'mt-5']}>{lead}</p>
 {kept && <p data-testid="kept-line" class:list={['max-w-prose text-sm text-pretty text-ink-muted', compact ? 'mt-1' : 'mt-2']}>{kept === 'device' ? KEPT_DEVICE_LINE : KEPT_LINE}</p>}
 </div>

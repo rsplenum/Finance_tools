@@ -92,25 +92,25 @@ Each rule in `engine/data/` (a value with its source and date, rule 13), the fil
 
 Read whole by `engine/architect-check.ts`, `engine/architect-rules.ts`, `scripts/rules-doc.mjs`, so each rule below reaches what they reach.
 
-Reaches the engine (2), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `verdict`.
+Reaches the engine (2), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `verdict`.
 
 ### cma.json
 
-Reaches the engine (2), the CMA (7), home (3), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict`.
+Reaches the engine (2), the CMA (7), home (4), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict`.
 
 | Rule | Read by | Reaches |
 |---|---|---|
-| `years` | `engine/cma.ts` | the engine (2), the CMA (8), home (3), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
-| `heads` | `engine/cma.ts`, `scripts/rules-doc.mjs` | the engine (2), the CMA (8), home (3), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
-| `daysInYear` | `engine/cma.ts` | the engine (2), the CMA (8), home (3), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
+| `years` | `engine/cma.ts` | the engine (2), the CMA (8), home (4), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
+| `heads` | `engine/cma.ts`, `scripts/rules-doc.mjs` | the engine (2), the CMA (8), home (4), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
+| `daysInYear` | `engine/cma.ts` | the engine (2), the CMA (8), home (4), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
 | `turnover` | `engine/cma.ts`, `scripts/rules-doc.mjs`, `site/src/cma/document.ts` | all of the above |
-| `assumptions` | `engine/cma.ts`, `scripts/rules-doc.mjs` | the engine (2), the CMA (8), home (3), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
+| `assumptions` | `engine/cma.ts`, `scripts/rules-doc.mjs` | the engine (2), the CMA (8), home (4), the pages (4), the server (3); tests: `cma-document`, `cma-plan`, `cma`, `home-samples`, `home-story`, `map`, `read`, `verdict` |
 
 ### defaults.json
 
 Read whole by `tests/dscr-document.test.ts`, `tests/dscr-in-place.test.ts`, so each rule below reaches what they reach.
 
-Reaches shared parts (1), the DSCR (13), home (3), the pages (5), the project report (4); tests: `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film`, `home-samples`, `home-story`, `lender`, `map` and 5 more.
+Reaches shared parts (1), the DSCR (13), home (4), the pages (5), the project report (4); tests: `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film`, `home-samples`, `home-story`, `lender`, `map` and 5 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -120,22 +120,22 @@ Reaches shared parts (1), the DSCR (13), home (3), the pages (5), the project re
 
 Read whole by `site/src/dscr/Calculator.tsx`, so each rule below reaches what they reach.
 
-Reaches the engine (27), shared parts (4), the CMA (8), the DSCR (12), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size`, `dscr-past` and 41 more.
+Reaches the engine (27), shared parts (4), the CMA (8), the DSCR (12), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size`, `dscr-past` and 41 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
-| `formula` | `scripts/rules-doc.mjs`, `site/src/dscr/document.ts` | the DSCR (1), home (3), the pages (4); tests: `dscr-document`, `dscr-in-place`, `home-samples`, `home-story`, `map`, `verdict` |
-| `components` | `engine/dscr.ts`, `scripts/rules-doc.mjs` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
+| `formula` | `scripts/rules-doc.mjs`, `site/src/dscr/document.ts` | the DSCR (1), home (4), the pages (4); tests: `dscr-document`, `dscr-in-place`, `home-samples`, `home-story`, `map`, `verdict` |
+| `components` | `engine/dscr.ts`, `scripts/rules-doc.mjs` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
 | `base` | `scripts/rules-doc.mjs` | the DSCR (1), the pages (1); tests: `dscr-in-place` |
-| `options` | `engine/dscr.ts`, `scripts/rules-doc.mjs` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
-| `presets` | `engine/dscr.ts`, `scripts/rules-doc.mjs` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
-| `lastPartYear` | `engine/dscr-check.ts` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
-| `benchmarks` | `engine/dscr.ts`, `scripts/rules-doc.mjs`, `tests/dscr.test.ts` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 43 more |
-| `pastSizing` | `engine/past-size.ts` | shared parts (1), the DSCR (14), home (3), the pages (5), the project report (4); tests: `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past-size`, `dscr-past`, `dscr-proforma`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film` and 9 more |
+| `options` | `engine/dscr.ts`, `scripts/rules-doc.mjs` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
+| `presets` | `engine/dscr.ts`, `scripts/rules-doc.mjs` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
+| `lastPartYear` | `engine/dscr-check.ts` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
+| `benchmarks` | `engine/dscr.ts`, `scripts/rules-doc.mjs`, `tests/dscr.test.ts` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 43 more |
+| `pastSizing` | `engine/past-size.ts` | shared parts (1), the DSCR (14), home (4), the pages (5), the project report (4); tests: `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past-size`, `dscr-past`, `dscr-proforma`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film` and 9 more |
 | `planning` | `scripts/rules-doc.mjs`, `tests/dscr-document.test.ts` | the DSCR (1), the pages (1); tests: `dscr-in-place` |
-| `stepped` | `engine/dscr-check.ts`, `engine/loan.ts` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
-| `existingEmis` | `scripts/rules-doc.mjs`, `site/src/dscr/model.ts`, `tests/tax.test.ts` | shared parts (1), the DSCR (13), home (3), the pages (5), the project report (4); tests: `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film`, `home-samples`, `home-story` and 7 more |
-| `lender` | `engine/lender.ts` | the engine (1), shared parts (1), the DSCR (14), home (3), the pages (5), the project report (4); tests: `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `dscr.sim`, `fixtures/case-a.ts`, `home-film`, `home-samples` and 8 more |
+| `stepped` | `engine/dscr-check.ts`, `engine/loan.ts` | the engine (30), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
+| `existingEmis` | `scripts/rules-doc.mjs`, `site/src/dscr/model.ts`, `tests/tax.test.ts` | shared parts (1), the DSCR (13), home (4), the pages (5), the project report (4); tests: `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film`, `home-samples`, `home-story` and 7 more |
+| `lender` | `engine/lender.ts` | the engine (1), shared parts (1), the DSCR (14), home (4), the pages (5), the project report (4); tests: `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `dscr.sim`, `fixtures/case-a.ts`, `home-film`, `home-samples` and 8 more |
 
 ### estimate.json
 
@@ -151,59 +151,59 @@ Reaches the engine (1), the estimate (3), the pages (1); tests: `estimate-page`,
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/bathrooms.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/ceiling.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/civil.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/doors.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/electrical.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/flooring.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/furniture.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/kitchen.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/labour.json
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -211,7 +211,7 @@ Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `arch
 
 ### library/notes.json
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -222,47 +222,47 @@ Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `arch
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/plumbing.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/smart.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/structure.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/walls.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/wardrobes.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### library/waterproofing.json
 
 Read whole by `engine/library.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `library`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 ### narrative.json
 
-Reaches home (3), the pages (5), the project report (14), the server (2); tests: `home-samples`, `home-story`, `idc`, `map`, `narrative`, `report-check`, `report-companion`, `report-compose`, `report-door`, `report-example`, `report-page`, `verdict` and 1 more.
+Reaches home (4), the pages (5), the project report (14), the server (2); tests: `home-samples`, `home-story`, `idc`, `map`, `narrative`, `report-check`, `report-companion`, `report-compose`, `report-door`, `report-example`, `report-page`, `verdict` and 1 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -283,16 +283,16 @@ Reaches home (3), the pages (5), the project report (14), the server (2); tests:
 
 Read whole by `site/src/cma/document.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (26), shared parts (4), the CMA (7), the DSCR (15), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 43 more.
+Reaches the engine (26), shared parts (4), the CMA (7), the DSCR (15), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 43 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
-| `cases` | `engine/ratios.ts`, `scripts/rules-doc.mjs` | the engine (12), shared parts (3), the CMA (6), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 24 more |
-| `ratios` | `engine/cma-plan.ts`, `engine/ratios.ts`, `scripts/rules-doc.mjs`, `tests/dscr.test.ts` | the engine (11), shared parts (3), the CMA (6), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 24 more |
-| `collateral` | `engine/cma-plan.ts`, `engine/cma.ts`, `engine/ratios.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (13), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15), the server (3); tests: `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running` and 29 more |
-| `term` | `engine/cma-plan.ts`, `engine/dscr.ts`, `engine/ratios.ts`, `scripts/rules-doc.mjs` | the engine (28), shared parts (4), the CMA (7), the DSCR (15), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
-| `rate` | only the files reading it whole | the CMA (1), home (3), the pages (4); tests: `cma-document`, `home-samples`, `home-story`, `map`, `verdict` |
-| `capacity` | `scripts/rules-doc.mjs` | the CMA (1), home (3), the pages (4); tests: `cma-document`, `home-samples`, `home-story`, `map`, `verdict` |
+| `cases` | `engine/ratios.ts`, `scripts/rules-doc.mjs` | the engine (12), shared parts (3), the CMA (6), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 24 more |
+| `ratios` | `engine/cma-plan.ts`, `engine/ratios.ts`, `scripts/rules-doc.mjs`, `tests/dscr.test.ts` | the engine (11), shared parts (3), the CMA (6), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 24 more |
+| `collateral` | `engine/cma-plan.ts`, `engine/cma.ts`, `engine/ratios.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (13), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15), the server (3); tests: `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running` and 29 more |
+| `term` | `engine/cma-plan.ts`, `engine/dscr.ts`, `engine/ratios.ts`, `scripts/rules-doc.mjs` | the engine (28), shared parts (4), the CMA (7), the DSCR (15), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more |
+| `rate` | only the files reading it whole | the CMA (1), home (4), the pages (4); tests: `cma-document`, `home-samples`, `home-story`, `map`, `verdict` |
+| `capacity` | `scripts/rules-doc.mjs` | the CMA (1), home (4), the pages (4); tests: `cma-document`, `home-samples`, `home-story`, `map`, `verdict` |
 
 ### read.json
 
@@ -312,23 +312,23 @@ Reaches the CMA (3), the pages (1), the server (3); tests: `read`.
 
 ### report.json
 
-Reaches the engine (10), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 26 more.
+Reaches the engine (10), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 26 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
-| `heads` | `engine/report-check.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `heads` | `engine/report-check.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
 | `depreciationSource` | `scripts/rules-doc.mjs` | – |
-| `firstYearDepreciation` | `engine/report-check.ts`, `engine/report.ts` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
-| `preliminaryYears` | `engine/report-check.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
-| `dscrMethod` | `engine/report.ts` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
-| `workingCapital` | `engine/report-check.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
-| `costHeads` | `engine/report.ts` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `firstYearDepreciation` | `engine/report-check.ts`, `engine/report.ts` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `preliminaryYears` | `engine/report-check.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `dscrMethod` | `engine/report.ts` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `workingCapital` | `engine/report-check.ts`, `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `costHeads` | `engine/report.ts` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
 | `whatIf` | `engine/what-if.ts` | the engine (1), the pages (2), the project report (5); tests: `report-compose`, `what-if` |
-| `worth` | `engine/worth.ts` | the engine (1), home (3), the pages (5), the project report (15); tests: `home-samples`, `home-story`, `idc`, `map`, `narrative`, `report-check`, `report-companion`, `report-compose`, `report-door`, `report-example`, `report-page`, `verdict` and 2 more |
-| `assumptions` | `engine/report-compose.ts`, `engine/report.ts`, `scripts/rules-doc.mjs`, `tests/report-page.test.ts` | the engine (13), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 26 more |
-| `schemes` | `engine/repayment.ts`, `engine/report.ts`, `tests/report-page.test.ts` | the engine (13), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 26 more |
-| `guarantees` | `engine/guarantee.ts` | the engine (15), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
-| `method` | `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (3), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `worth` | `engine/worth.ts` | the engine (1), home (4), the pages (5), the project report (15); tests: `home-samples`, `home-story`, `idc`, `map`, `narrative`, `report-check`, `report-companion`, `report-compose`, `report-door`, `report-example`, `report-page`, `verdict` and 2 more |
+| `assumptions` | `engine/report-compose.ts`, `engine/report.ts`, `scripts/rules-doc.mjs`, `tests/report-page.test.ts` | the engine (13), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 26 more |
+| `schemes` | `engine/repayment.ts`, `engine/report.ts`, `tests/report-page.test.ts` | the engine (13), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 26 more |
+| `guarantees` | `engine/guarantee.ts` | the engine (15), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
+| `method` | `engine/report.ts`, `scripts/rules-doc.mjs` | the engine (14), shared parts (3), the CMA (7), the DSCR (15), home (4), the pages (7), the project report (15); tests: `capacity`, `cma-document`, `cma-plan`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past`, `dscr-plan`, `dscr-running`, `dscr-tenure` and 27 more |
 
 ### report/library/borrower.json
 
@@ -386,7 +386,7 @@ Reaches the pages (1), the project report (2).
 
 ### solve.json
 
-Reaches the engine (1), home (3), the pages (5), the project report (14); tests: `capacity`, `home-samples`, `home-story`, `idc`, `map`, `narrative`, `report-check`, `report-companion`, `report-compose`, `report-door`, `report-example`, `report-page` and 3 more.
+Reaches the engine (1), home (4), the pages (5), the project report (14); tests: `capacity`, `home-samples`, `home-story`, `idc`, `map`, `narrative`, `report-check`, `report-companion`, `report-compose`, `report-door`, `report-example`, `report-page` and 3 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -408,7 +408,7 @@ Reaches the engine (1), home (3), the pages (5), the project report (14); tests:
 
 Read whole by `tests/library.test.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
+Reaches the engine (4), the estimate (10), home (4), the pages (4); tests: `architect-parts`, `architect`, `estimate-page`, `home-samples`, `home-story`, `map`, `plan-page`, `quote`, `review`, `unpriced.ts`, `verdict`.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -419,7 +419,7 @@ Reaches the engine (4), the estimate (10), home (3), the pages (4); tests: `arch
 
 Read whole by `site/src/dscr/Calculator.tsx`, `tests/review.test.ts`, so each rule below reaches what they reach.
 
-Reaches the engine (29), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (3), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more.
+Reaches the engine (29), shared parts (4), the CMA (8), the DSCR (14), the estimate (10), home (4), the pages (8), the project report (15), the server (3); tests: `architect-parts`, `architect`, `capacity`, `cma-document`, `cma-plan`, `cma`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-linked`, `dscr-page`, `dscr-past-size` and 44 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -1546,6 +1546,14 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 |---|---|
 | DSCR statement | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (10) |
 
+### site/src/pages/index.astro
+
+1 sentence, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| DSCR statement | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (10) |
+
 ### site/src/pages/not-advice.astro
 
 1 sentence, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`.
@@ -1866,14 +1874,6 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Does not work yet | `scripts/site-check.mjs` (3) |
 
 ### site/src/worked/swipe.ts
-
-1 sentence, quoted in `scripts/site-check.mjs`.
-
-| Sentence | Quoted in |
-|---|---|
-| input, select, textarea | `scripts/site-check.mjs` (2) |
-
-### site/src/write.ts
 
 1 sentence, quoted in `scripts/site-check.mjs`.
 

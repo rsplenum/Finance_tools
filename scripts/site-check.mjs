@@ -2157,6 +2157,38 @@ if (touched('/')) {
     if (!r.ok() || (await r.body()).subarray(0, 5).toString() !== '%PDF-') v(`home's sample ${href} is not a PDF the site serves (${r.status()})`);
   }
   if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
+  // HOME3: a tool's row plays its own film where its files are (site/public/film), else shows a page of its sample; a
+  // film shown is a file the site serves.
+  for (const [id, shows, src, pic] of await page.locator('#tools [data-shows]').evaluateAll((els) => els.map((e) => [e.dataset.tool, e.dataset.shows, e.querySelector('video source[type="video/mp4"]')?.getAttribute('src'), !!e.querySelector('figure img')]))) {
+    if (shows === 'film' && !(src && (await page.request.get(new URL(src, page.url()).href)).ok())) v(`home's ${id} row shows a film the site does not serve (${src})`);
+    if (shows === 'page' && !pic) v(`home's ${id} row has neither its film nor a page of its sample`);
+  }
+  // HOME3, as antigravity.google: only the hero headline, the statement and the closing heading type (Rahul, 26-11-2026:
+  // "Do not overdo"); and none paints whole before it types (the flicker, caught at 390 px).
+  const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
+  if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const seen = new Map();
+    const look = () => {
+      const reg = CSS.highlights?.get('unwritten');
+      for (const el of document.querySelectorAll('[data-type]')) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight || !r.height) continue;
+        let held = getComputedStyle(el).webkitTextFillColor === 'rgba(0, 0, 0, 0)';
+        if (reg) for (const x of reg) if (el.contains(x.startContainer) && !x.collapsed) held = true;
+        const was = seen.get(el) ?? '';
+        if (was.at(-1) !== (held ? 'H' : 'S')) seen.set(el, was + (held ? 'H' : 'S'));
+      }
+      window.__typed = [...seen.values()];
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(3000);
+  const runs = await page.evaluate(() => window.__typed ?? []);
+  if (runs.some((r) => /S.*H/.test(r))) v(`a typed line on home paints whole before it types at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
   await ctx.close();
 }
 for (const [path, id, want, step] of [['/dscr/', 'dscr-lowest', '1.00', 'case S'], ['/estimate/', 'pl-summary', /· Pune · 1,000 sq ft · 2 BHK · Standard$/, 'the Pune flat'],
