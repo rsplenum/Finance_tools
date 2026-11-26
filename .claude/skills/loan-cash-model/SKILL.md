@@ -40,7 +40,7 @@ The two sources meet on one line: the latest audited year's term-loan service ag
 
 ## Carry it across (do this every time)
 
-When a rule above changes in one engine, check it in the others **in the same PR** and name the result:
+When a rule above changes in one engine, check it in the others **in the same PR** and name the result: (this table is the maths' own; the screens and papers that show these figures are in `docs/TWINS.md`, which links here and never copies it)
 
 | Rule | DSCR | Project report | CMA |
 |---|---|---|---|

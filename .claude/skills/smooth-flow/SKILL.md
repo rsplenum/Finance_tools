@@ -5,7 +5,7 @@ description: How a user moves through a tool in this repo without getting lost -
 
 # Smooth flow
 
-Rahul's second most repeated ask: *"work with the user always in mind and how he may perceive the UI/UX"*. Each item below came up in both the project report and the DSCR, a week apart. Check every one on every tool you touch.
+Rahul's second most repeated ask: *"work with the user always in mind and how he may perceive the UI/UX"*. Each item below came up in both the project report and the DSCR, a week apart. Check every one on every tool you touch. Start from the map, `docs/TWINS.md`: the row of the part you change (steps, sheets, Make it work, change in place, the verdict, the download) names every place it shows, shared or a copy.
 
 ## The path
 
