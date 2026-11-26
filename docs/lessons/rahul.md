@@ -119,6 +119,10 @@ Rahul on FILM1's contact sheet (15 stills of small pages on a dark 16:9 stage), 
 - Then, on the second motion cut: "crops the frame and cuts important context … without narration, the user will be left guessing … A silent movie has to be more communicative about the context. Much more." Close is not cropped: film the page at phone width, whole across, and pull back for where-am-I before coming in. A silent film narrates in words on screen, one plain line a beat, held to be read. Transitions carry the eye (a slide, a pull-back), never a dissolve that resets it.
 - Same class as VID3c and VID6 ("the film that looked like slides"): a third time, so before any film work, read this.
 
+## Do what Rahul expects, not only what Rahul says (26-11-2026)
+
+On FILM1d's demos, after an outside review named motion mechanics the demos lacked (a floating card, depth, rack focus, a tactile tap, a cold open): "You should experiment with the videos, you have such vast knowledge, you know my requirements or you will only do what I can tell not what I expect." The demos met every named point and still looked simple. Before showing a film, ask what a top motion designer would add, try several variants, and show the boldest; the notes are a floor. Also, a check that runs only at rest misses what moves (F-2 point 6), and a focus ring can look like a choice (point 5).
+
 ## The one lesson under all of these
 
 Nine times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender, FILM1's slideshow). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.

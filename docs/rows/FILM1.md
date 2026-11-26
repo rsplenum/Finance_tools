@@ -147,7 +147,9 @@ Done in one run of `node scripts/film1-clip.mjs <out> --site`, which rewrote the
 
 **Found on the page**: the Simple button says "10 questions" (`AUDITED_WALK.length`, `site/src/dscr/Worked.tsx:267`), but a business without audited accounts, as case S, walks the plan's 11 ("1 of 11"). Not changed here; for Rahul or the writer: "10 or 11 questions" or the count once the year is known.
 
-**Next**: Rahul picks a demo; the full film is built from it in a fresh session (FILM1e), the gaps above filled.
+**Rahul's review of the demos (F-2, 26-11-2026; `docs/REVIEW-LEDGER.md`, "Films")**: an outside review he passed on (word for word: `docs/design-reviews/2026-11-26-film1d-demos-review.md`) and his own notes. The length stays ("I don't agree with shortening the duration"); the rest holds: balanced pace with placed pauses, an informative open and close, camera work far beyond a scroll and a zoom (a floating card on a soft canvas, depth carousel, rack focus, blur only in motion, a tactile "Use this"), what looks chosen is what is chosen, nothing in part on any frame (moves too), every Professional step glimpsed; and "experiment … not only what I can tell". No demo is picked: FILM1e makes new demos with all of it first.
+
+**Next**: FILM1e in a fresh session: new demos built on F-2, several variants tried, then Rahul's word, then the film.
 
 
 Rahul's notes on FILM1c, each a row of F-1 in `docs/REVIEW-LEDGER.md` (points 11 to 15), in his words:
