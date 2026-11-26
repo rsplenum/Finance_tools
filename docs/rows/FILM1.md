@@ -197,6 +197,8 @@ Read each part before boarding it; this list is a start, not the set (rule 16): 
 
 ## FILM1e (demos made, 26-11-2026): F-2 built, six demos for Rahul's pick
 
+**Archived by Rahul, 26-11-2026** (D-UX-394): "All demos are a big big downgrade from the video that is currently on the website." FILM1c is the base; what follows is kept as a record, not a plan.
+
 **Demos made, 26-11-2026** (rsplenum/video-studio PR #21, branch `film1e`, on the film skills of PR #20; `node studio.mjs make videos/dscr-walkthrough --draft --demo <name>`). Case S on the live page at phone width, 4:5 at 1080×1350, the band of 104, every figure from the map, no sound. The page is a rounded card floating on a soft canvas with a shadow that grows as it lifts; each demo but `modes` and `graphics` is one film with one beat changed, so a pick is a flag:
 
 | Demo | What changes | Length | Still | Holds (longest) | Cut frames |
