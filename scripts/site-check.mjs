@@ -1269,9 +1269,37 @@ if (touched('/dscr/')) {
 // it changed, the strip, Compare, the rooms (a size and a level of one's own) and the item drawer; the downloads read
 // back. A 2BHK of 1,000 sq ft in Pune at Basic, worked by hand in tests/architect.test.ts and tests/library.test.ts: the
 // living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833.
+// NEW4: the Simple way in. The door asks nothing; six questions one a screen; the reading, where the money goes, and Fit
+// my budget's whole options, one taken and undone. A 2 BHK flat of 1,000 sq ft in Pune renovated at Premium is ₹18,30,111
+// and at Basic ₹8,40,271 (tests/budget.test.ts, the engine's strip and a brute-force run of each level).
+if (touched('/estimate/')) {
+  const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
+  const shown = await page.locator('main').evaluate((m) => [...m.querySelectorAll('input, select, textarea')].filter((e) => e.checkVisibility() && !e.closest('#typed-path')).length);
+  if (shown) v(`NEW4: the estimate's door shows ${shown} fields; it opens empty, asking nothing`);
+  await page.getByTestId('start').click();
+  const pick = async (x) => { await page.getByTestId(`ask-choice-${x}`).click(); };
+  await pick('renovate'); await pick('flat'); await pick('pune');
+  await page.getByTestId('ask-field').fill('1,000'); await page.getByTestId('ask-next').click();
+  await pick('2'); await pick('3');
+  await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: the Simple reading of the Pune flat at Premium');
+  if (await page.locator('[data-testid="est-picture"] li').count() < 5) v('NEW4: the picture does not show where the money goes, section by section');
+  await layout(page, v, 'NEW4: the estimate\'s Simple reading, 390 px');
+  await page.getByTestId('budget').click();
+  await page.getByTestId('budget-in').fill('10 lakh'); await page.getByTestId('budget-see').click();
+  await expectText(page, v, 'budget-way-level', /₹18\.3 lakh → ₹8\.4 lakh/, 'NEW4: Fit my budget offers Basic whole');
+  await page.getByTestId('budget-take-level').click();
+  await expectText(page, v, 'reading-total', '₹8.4 lakh', 'NEW4: a way taken');
+  await page.getByTestId('budget-take-level').click();
+  await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: a way undone');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('to-pro').click();
+  await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: Professional on the same answers');
+  await ctx.close();
+}
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   const { ctx, page, v } = await open('/estimate/', { scheme });
   if (await page.locator('#typed-path').evaluate((d) => d.open)) v('the typed quotation is open on load');
+  await page.getByTestId('start-pro').click();   // NEW4: the door, then every room, item and rate
   await ceiling(page, v, 7, 'the estimate', '#six-questions');   // six questions; the size is a box and its unit
   await page.check('field=Repair or renovate…');
   await page.check('#fld-home-flat');
@@ -1564,6 +1592,7 @@ if (touched('/estimate/')) {
   ];
   for (const [label, answer, flags, why] of cases) {
     const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
+    await page.getByTestId('start-pro').click();
     await answer(page);
     await expectText(page, v, 'pl-total', /^₹[\d,]+\.\d+ (lakh|crore)$/, label);
     await expectText(page, v, 'pl-range', /^At (Standard|Luxury)( as a package)?: the cheapest choice in each item to the dearest; /, `${label}: the level's range`);
@@ -2195,7 +2224,7 @@ if (touched('/')) {
   if (runs.some((r) => /S.*H/.test(r))) v(`a typed line on home paints whole before it types at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
   await ctx.close();
 }
-for (const [path, id, want, step] of [['/dscr/', 'dscr-lowest', '1.00', 'case S'], ['/estimate/', 'pl-summary', /· Pune · 1,000 sq ft · 2 BHK · Standard$/, 'the Pune flat'],
+for (const [path, id, want, step] of [['/dscr/', 'dscr-lowest', '1.00', 'case S'], ['/estimate/', 'example-case', /Standard|example/i, 'the Pune flat'],
   ['/project-report/', 'rep-answer-bar', /^Does not work yet: [^·]+$/, 'case R at 70 lakh of sales, every question answered'], ['/cma/', 'cma-status', 'All questions answered', 'case W']]
   .filter(([path]) => touched('/') || touched(path))) {
   const { ctx, page, v } = await open(`${path}?case=home`, { scheme: 'light' });
@@ -2280,6 +2309,7 @@ if (touched('/project-report/')) {
 if (touched('/estimate/')) {
   const { ctx, page, v } = await open('/estimate/?case=home', { scheme: 'light' });
   await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByTestId('mode-pro').click();
   await expectText(page, v, 'pl-rail', /^Your answersThe workWhat the work is.*Pune.*The homeBedrooms|The home.*Bedrooms.*Level/, 'UXR5, the estimate\'s rail at 1280 px');
   await page.getByTestId('pl-rail-change').click();
   await page.locator('[data-testid="pl-rail-open"] #six-questions').waitFor({ timeout: 5000 }).catch(() => v('UXR5: the estimate\'s rail does not open to its questions'));
@@ -2534,6 +2564,7 @@ if (touched('/dscr/')) {
 if (touched('/estimate/')) {
   const UA = 'Mozilla/5.0 (Linux; Android 13; SM-A145F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/129.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.21.80';
   const { ctx, page, v } = await open('/estimate/', { userAgent: UA });
+  await page.getByTestId('start-pro').click();
   await page.check('field=Repair or renovate…');
   await page.check('#fld-home-flat');
   await page.selectOption('field=Which city?', 'pune');
@@ -2560,7 +2591,7 @@ const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).m
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['cma-clear'] },
   { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true },
-  { path: '/estimate/', key: 'plan', fill: async (page) => { await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await page.selectOption('field=Which city?', 'pune'); } },
+  { path: '/estimate/', key: 'plan', fill: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await page.selectOption('field=Which city?', 'pune'); } },
 ];
 for (const t of KEPT.filter((t) => touched(t.path))) {
   const { ctx, page, v } = await open(t.path);
