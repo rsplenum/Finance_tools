@@ -195,6 +195,22 @@ Read each part before boarding it; this list is a start, not the set (rule 16): 
 
 **Length and finish** (point 15): no cap on the tool's film; the 30-second silent hero stays HERO1's (D-UX-390). Judged on quality against the yardstick (`docs/design-reference/antigravity.md`).
 
+## The Monday films (D-UX-394, 26-11-2026): FILM1f, FILM2, FILM3, FILM4, HERO1, one at a time
+
+Rahul, 26-11-2026: "Fix the bugs in the dscr video currently on the website. Make a video for project report cma and construction estimate and Hero video. Do it as efficiently as possible." The site goes up on Monday 30-11-2026. Rahul chose one session at a time: each starts when the last has finished.
+
+**For every film.** One film, no variants, no demos (video-studio's bold-variants skill is set aside this round). The base is FILM1c, the DSCR film on the site (`site/public/film/dscr.mp4`; video-studio `videos/dscr-walkthrough` at commit f7e5da0; "The third cut" and "FILM1c" above): each new film is its sibling, the same look, camera, captions, pace and close, so the films read as one family. Never FILM1e's rig (`lib/live.mjs`, `scenes/dscr-live/demos.mjs`), its floating card, carousel, deck or lifts. Inspiration for transitions and pace: Antigravity's intro (`docs/design-reference/antigravity-intro.mp4`, `antigravity.md`), taken only where it plainly beats FILM1c. F-1 and F-2 in `docs/REVIEW-LEDGER.md`: nothing important cut by the frame's edge on any frame, readable on a phone, quality over length, no slideshow. Every figure from the page's worked test (rules 12, 15); never "architect" (rule 21). Steps: add rsplenum/video-studio (add_repo), a branch from its main, reproduce FILM1c's recipe, make `videos/<film>` from it, render, check every frame, send Rahul the mp4 itself (SendUserFile) the moment a full draft exists; then put it on its page (`site/public/film/<film>.mp4`, `.webm`, poster, held the way the DSCR page holds FILM1c), `npm run ship`, draft PR, ready when CI is green; PR the video-studio branch too. Touch only your film's folder and your row; shared code only for a real bug, in its own commit. Budget M each.
+
+| Row | The film | The case (checked against) | The one idea |
+|---|---|---|---|
+| FILM1f | FILM1c's bugs fixed, its look, pace and length kept: frame by frame, anything cut by the frame's edge (F-1 point 14), a step skipped or the counter jumping (point 10), text too small for a phone, a figure unlike the page's, a glitch; then mark FILM1e archived in video-studio (`films/dscr-walkthrough/GREENLIGHT.md`, `CLAUDE.md`: FILM1c is the base; a bold choice must beat the approved film side by side before Rahul sees it) | case S (`tests/home-story.test.ts`, `tests/dscr-plan.test.ts`) | as FILM1c |
+| FILM2 | the project report page, live at phone width (`videos/project-report`, `report.mp4`) | the snack maker, `tests/report-example.test.ts` | a few answers about the business become a bank-ready report: the year table, cash against repayments, the paper |
+| FILM3 | the estimate page (`videos/estimate`, `estimate.mp4`) | the Pune flat, `site/src/home/story.ts` and its test | what the work will cost, trade by trade, before anyone quotes |
+| FILM4 | the CMA page (`videos/cma`, `cma.mp4`) | the electrical trader, `site/src/cma/home-case.ts` and its test | the bank's CMA forms filled from the firm's own figures, each tied together |
+| HERO1 | about 30 s, silent, the four tools a few seconds each, their best shots from FILM1f to FILM4 (`videos/hero`), in the home's hero slot (HOME2); rests at its end, still under reduced motion; Antigravity's intro is the bar here most of all | each tool's case above | your figures in, a bank-ready answer out |
+
+Starter prompt for each: "Read 'The Monday films' in `docs/rows/FILM1.md`, then build <row>."
+
 ## FILM1e (demos made, 26-11-2026): F-2 built, six demos for Rahul's pick
 
 **Archived by Rahul, 26-11-2026** (D-UX-394): "All demos are a big big downgrade from the video that is currently on the website." FILM1c is the base; what follows is kept as a record, not a plan.
