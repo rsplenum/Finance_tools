@@ -151,34 +151,6 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 18 | What-if means nothing while a benchmark is missed | Proposed: launch, shown only once every benchmark is met | flow |
 | 19 | Chapters: market and business model, the making process, the capex breakdown, unit economics, monthly projections | Proposed: launch the first three in the borrower's own words (the AI draft after); capex is built; unit economics and monthly after | show, maths |
 
-## Home
-
-**H-1 (26-11-2026): Rahul's sketch, notebook page 1, and two outside reviews he passed on** (an audit of the live home, and a plan to adapt antigravity.google with the films). Proposed to Rahul, not yet built.
-
-| # | Point | Answered | Skill |
-|---|---|---|---|
-| 1 | Headline: "Loan documents lenders ask for, worked out in your browser", made into something different | Proposed: launch, HOME2 | show |
-| 2 | The hero: a film of the tools | Proposed: launch, HERO1 | show |
-| 3 | A row for each tool: Project Report, DSCR, Construction Estimate, CMA Data, Repayment Schedule, each with its film beside it | Proposed: launch the four, with the repayment schedule as a fifth small tool if Rahul agrees | show |
-| 4 | Sample reports | Proposed: launch, one real sample per tool | show |
-| 5 | Footer: About, Products, Privacy, Terms; X, LinkedIn, YouTube | Proposed: launch; no About page yet; links only to accounts that exist | show |
-| 6 | Outside: every main button goes to the DSCR | Proposed: launch, HOME2 | flow |
-| 7 | Outside: "nothing is sent" while step counts are sent (`site/src/home/How.astro`) | Proposed: launch; a privacy line, so it must be true | privacy |
-| 8 | Outside: a Refunds link with no price anywhere | Proposed: launch; say "free" plainly, Refunds out of the footer until PAY1 | show |
-| 9 | Outside: the nav and the "how it works" drawing twice in the page | Checked: one copy for phones, one for desktops, each hidden on the other screen (`Base.astro`, `How.astro`), so people meet one; nothing to fix | none |
-| 10 | Outside: no page indexed by Google | On purpose: `noindex` until the lawyer's word (LEGAL2); at launch take it off and submit the site map | none |
-| 11 | Outside: a YouTube channel "Artha Ganit" (@ArthaGanit, active Aug to Nov 2026) | For Rahul: the name (D-BIZ-31) | law |
-| 12 | Outside: the home case says "profit a year" for profit before interest, depreciation and tax, names no lender level, and offers "7 years 7 months" | Proposed: launch; name the profit, show the level, give the whole years a bank writes beside the shortest | show, maths |
-| 13 | Outside: "Read the film's words", "four papers for the lender", "worked out" five times | Proposed: launch, in HOME2's words | show |
-| 14 | Outside: the home's estimate (families) beside the CMA (accountants) | Proposed: launch, two groups in HOME2: for your business, for your home | show |
-| 15 | Outside: every card says "with this case" though only the DSCR's case is told | Proposed: launch, HOME2 | flow |
-| 16 | Outside: a quick row of tools above the hero film; tool films load on tap; each film's still tells its tool apart; no slow typed headline | Proposed: launch, HOME2 | show, flow |
-| 17 | Outside: save to a file and open it again | Proposed: after, CASE1 | flow |
-| 18 | Outside: Excel with formulas; Word | Word built; Excel without formulas settled (D-DOC-21): reopen after launch if accountants ask | doc |
-| 19 | Outside: accountants and DSAs: letterhead, many clients, a paid plan | Proposed: after, with PAY1 | none |
-| 20 | Outside: import from Tally, GST, ITR or a pasted sheet | Proposed: after; the CMA already reads a CA's PDF | flow |
-| 21 | Outside: guides and an email sign-up | Proposed: after (SEO3, SEO4); a sign-up needs the lawyer | none |
-
 **PR-4, the printed report (16-11-2026), D-DOC-28**
 
 | # | Point | Answered | Skill |
@@ -229,6 +201,50 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 5 | Sliders change ratios off screen | The result rides with the slider | flow |
 | 6 | Many "Use this" buttons | One button kind, one place | flow |
 | 7 | Downloadable though ratios are missed | The verdict before the download | flow |
+
+## Home
+
+**H-1 (26-11-2026): Rahul's sketch, notebook page 1, and two outside reviews he passed on** (an audit of the live home, and a plan to adapt antigravity.google with the films). Proposed to Rahul, not yet built.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Headline: "Loan documents lenders ask for, worked out in your browser", made into something different | Proposed: launch, HOME2 | show |
+| 2 | The hero: a film of the tools | **Rahul, 26-11-2026: launch with a 30-second hero film of all the tools and a film for each tool** (D-UX-390); HERO1 | show |
+| 3 | A row for each tool: Project Report, DSCR, Construction Estimate, CMA Data, Repayment Schedule, each with its film beside it | **Rahul, 26-11-2026: six tools at launch**, the four with a loan eligibility from income (every kind of income) and a repayment schedule of every kind (D-BIZ-32); rows ELIG1, REPAY1 | show |
+| 4 | Sample reports | Proposed: launch, one real sample per tool | show |
+| 5 | Footer: About, Products, Privacy, Terms; X, LinkedIn, YouTube | Proposed: launch; no About page yet; links only to accounts that exist | show |
+| 6 | Outside: every main button goes to the DSCR | Proposed: launch, HOME2 | flow |
+| 7 | Outside: "nothing is sent" while step counts are sent (`site/src/home/How.astro`) | Proposed: launch; a privacy line, so it must be true | privacy |
+| 8 | Outside: a Refunds link with no price anywhere | Proposed: launch; say "free" plainly, Refunds out of the footer until PAY1 | show |
+| 9 | Outside: the nav and the "how it works" drawing twice in the page | Checked: one copy for phones, one for desktops, each hidden on the other screen (`Base.astro`, `How.astro`), so people meet one; nothing to fix | none |
+| 10 | Outside: no page indexed by Google | On purpose: `noindex` until the lawyer's word (LEGAL2); at launch take it off and submit the site map | none |
+| 11 | Outside: a YouTube channel "Artha Ganit" (@ArthaGanit, active Aug to Nov 2026) | **Rahul, 26-11-2026: not his and no worry**; he opens his own channel, @arthaganit-com (D-BIZ-33) | law |
+| 12 | Outside: the home case says "profit a year" for profit before interest, depreciation and tax, names no lender level, and offers "7 years 7 months" | Proposed: launch; name the profit, show the level, give the whole years a bank writes beside the shortest | show, maths |
+| 13 | Outside: "Read the film's words", "four papers for the lender", "worked out" five times | Proposed: launch, in HOME2's words | show |
+| 14 | Outside: the home's estimate (families) beside the CMA (accountants) | Proposed: launch, two groups in HOME2: for your business, for your home | show |
+| 15 | Outside: every card says "with this case" though only the DSCR's case is told | Proposed: launch, HOME2 | flow |
+| 16 | Outside: a quick row of tools above the hero film; tool films load on tap; each film's still tells its tool apart; no slow typed headline | Proposed: launch, HOME2 | show, flow |
+| 17 | Outside: save to a file and open it again | Proposed: after, CASE1 | flow |
+| 18 | Outside: Excel with formulas; Word | Word built; Excel without formulas settled (D-DOC-21): reopen after launch if accountants ask | doc |
+| 19 | Outside: accountants and DSAs: letterhead, many clients, a paid plan | Proposed: after, with PAY1 | none |
+| 20 | Outside: import from Tally, GST, ITR or a pasted sheet | Proposed: after; the CMA already reads a CA's PDF | flow |
+| 21 | Outside: guides and an email sign-up | Proposed: after (SEO3, SEO4); a sign-up needs the lawyer | none |
+
+## Films
+
+**F-1 (26-11-2026): an outside review of the DSCR's film (`film1-redo.mp4`, FILM1), frame by frame, that Rahul passed on.** Taken on 26-11-2026, launch or after proposed, each checked against the code; it praised the app over the home. Rahul's word of the same day: a film for each tool and a 30-second hero at launch (D-UX-390).
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | 0:36: clipped words on the page's summary card, "Sales grow" (its "th" lost) and "ALREAD" cut at the left | Proposed: launch, FILM1b; find the card at the film's width, fix it so no word clips on any card of any tool from 360 to 1440 px, then retake the beat | show |
+| 2 | 0:50: the end has no Arthaganit and no arthaganit.com, so a film sent on WhatsApp leads nowhere (`site/src/home/film.json`) | Proposed: launch; every film ends on the name and the address, naming all six tools | show |
+| 3 | 0:44: "Get the report" shows, then the film moves on; the paper is never seen | Proposed: launch; each tool's film ends on its own paper, a few seconds on the real PDF | show |
+| 4 | 0:04 to 0:18: the page counts "1 of 11" while the home says "Seven answers" (`site/src/home/story.ts`) | Proposed: launch; find why eleven (rule 17: Rahul's seven, depreciation an optional eighth); every count a page, film or line claims matches what the page asks | show, flow |
+| 5 | 0:12, 0:16: a caption says ₹12 lakh while the box still reads 120, and 12% while it reads 1 | Proposed: launch; each caption lands once its figure is whole, in every film (the film kit) | none: a films skill may be due |
+| 6 | 0:34: the fix offers 7 years 7 months, where banks write whole tenures | **Again**: H-1, 12. Proposed: launch; the shortest tenure stays (it is the true least) with the whole years a bank would write beside it; the films show the whole years | loan-cash-model, flow |
+| 7 | 0:46: the last part year (2034-35) shows a DSCR of 15.37 | Proposed: launch; a last year with a few months left to repay is marked a part year and muted, its ratio explained; D-UX-350 covers only the part first year. Check the average: as the totals' ratio a part year cannot lift it, as the mean of years it can (`engine/dscr.ts` `def.average`) | loan-cash-model |
+| 8 | The film stands upright (about 4:5), the home's film boxes are wide (16:9) | Proposed: launch, HOME2; it is the DSCR's own film, not the hero; on a desktop an upright film sits on a tinted stage in its card, on a phone it fills the width | show |
+| 9 | Praised: "Reads as ₹12 lakh" under each figure, Simple and Professional, "Ways that work" with the price of each fix, the year by year card with the bank's line | Kept; each holds in every tool, the two new ones too | show |
 
 ## What repeats
 
