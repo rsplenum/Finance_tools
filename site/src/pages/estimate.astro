@@ -5,24 +5,11 @@ import { EstimateCalculator } from '../estimate/Estimate';
 import { PlanEstimate } from '../estimate/PlanEstimate';
 import { MORE, MoreName } from '../fields';
 import { W } from '../estimate/words';
-import { planPreview } from '../estimate/plan-model';
-import { ESTIMATE_HOME } from '../estimate/home-case';
-import { CITY_CHOICES, LEVEL_NAMES } from '../estimate/plan-state';
-// The first screen's example (O2): the engine's five levels for the tool's own fictional flat, worked out here so it shows
-// before the estimate's working loads in the page.
-const ev = planPreview(ESTIMATE_HOME).view;
-if (!ev) throw new Error('The estimate example gives no estimate.');
-const city = CITY_CHOICES.find((c) => c.value === ESTIMATE_HOME.city)?.label ?? '';
-const example = {
-  title: W.exampleTitle(`${ESTIMATE_HOME.bhk} BHK ${ESTIMATE_HOME.home} of ${ESTIMATE_HOME.area} sq ft in ${city}`),
-  strip: ev.strip,
-  line: W.exampleLine(LEVEL_NAMES[ESTIMATE_HOME.level - 1], ev.headline, ev.perSqft, ev.perName.toLowerCase()),
-};
 ---
 <Base name="Construction, renovation or interiors estimate" description="A new house, a renovation or interiors: six questions about your home, then every room, item and rate worked out as an architect would, at five levels, with a planning estimate to download for a lender." look="new">
   <div data-tool class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:max-w-6xl">
   <ToolHead href="/estimate/" kind={W.kind} title={W.title} lead={W.lead} kept={false} />
-  <div class="mt-2"><PlanEstimate client:load example={example} /></div>
+  <div class="mt-2"><PlanEstimate client:load /></div>
   <details id="typed-path" class="mt-12">
     <summary class={MORE}><MoreName what="a contractor’s quotation, its items typed instead" /></summary>
     <div class="mt-2"><EstimateCalculator client:visible /></div>

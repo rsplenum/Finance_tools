@@ -8,25 +8,23 @@
  * Promoters' loans as the owners' funds and the collateral sit under one closed "More options". Figures: engine/cma.ts and
  * engine/cma-plan.ts only, via model.ts and levers.ts.
  */
-import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useHomeCase, useKept, reach, useStart, StartLine, StartNotes, MoreOptions, LINK_BUTTON, goTo } from '../fields';
+import { AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useKept, reach, useStart, StartLine, MoreOptions, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
-import { CMA_HOME } from './home-case';
 import { printable } from '../doc/face';
 import { inr } from '../../../engine/util';
 import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { ReadStatement } from './Read';
 import { Levels } from './Levels';
 import { W } from './words';
-import { AmountBars, Example } from '../worked/Example';
+import { AmountBars } from '../worked/Example';
 import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
 import type { YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
-  ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, statusText, subtotals, tidyAmount,
+  ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
   type CmaFacts, type CmaPreview, type CmaState, type FundingYear, type ViewTable,
 } from './model';
 
@@ -38,7 +36,6 @@ const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 export function CmaCalculator() {
   const blank = () => emptyState(startYearOf(new Date()));
   const [s, setS] = useState<CmaState>(blank);
-  const home = useHomeCase(setS, () => CMA_HOME);
   useKept('cma', s, setS, blank());
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
@@ -51,17 +48,11 @@ export function CmaCalculator() {
     const y = a.changes.map((c) => yearOf(c.field)).find(Boolean); if (y) setYear(y); };
   const undo = () => { setS((x) => undoCmaPlan(x, used)); setUsed([]); };
   // Clear all on a 131-field page, with an undo until the next figure is typed (review finding 7).
-  const c = useStart('cma', s, setS, blank, () => exampleState(s), () => setUsed([]));
+  const c = useStart('cma', s, setS, blank, () => setUsed([]));
   const was = (field: string) => { const c = used.find((u) => u.field === field); return c ? `Changed by the plan; it was ${c.was || 'empty'}.` : undefined; };
   // The answer beside the questions from 1024 px (UX8, D-UX-106); the forms, what is assumed and the downloads under both.
   // Folded on "See the answer" (UXR5, LOOP1d): the answers to a rail beside the result, or a sheet on a phone.
   const ready = !!p.view && !p.blocked && !p.needs.length, f = useFold(ready, 'result-h');
-  // The first screen's example (O2): Form I of the case the button fills, as the engine works it, while nothing is typed.
-  const shown = !c.typed && !!c.fill;
-  const ex = useMemo(() => shown ? preview(exampleState(s)).view?.tables.find((t) => t.id === 'form1') : undefined, [shown, s.startYear]);
-  const card = shown && ex && <Example id="cma" title={W.exampleTitle} action={W.example} onSee={() => c.fill?.()} testid="cma-example">
-    <AmountBars grow unit={W.exampleUnit} rows={ex.rows.map((r, i) => ({ key: String(i), label: r.label, n: r.n?.[0] ?? 0, text: `₹${r.values[0]}`, main: r.kind === 'total' }))} />
-  </Example>;
   // Nothing before the first question but the intro and the start line (UXR5): the years' line heads Form II.
   const top = <>
     <Section id="limit" title="The limit">
@@ -97,10 +88,9 @@ export function CmaCalculator() {
     <ReadStatement s={s} update={update} />
   </div>;
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
-    <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={<><StartLine c={shown && card ? { ...c, fill: undefined } : c} home={home} fold={f.fold}>
-      <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>
-      {shown && <div class="mt-6 lg:hidden">{!f.wide && card}</div>}</>}>{top}{figures}</AnswersColumn>
-    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} note={<>{f.fold && <StartNotes c={c} home={home} />}{shown && <div class="mt-6 hidden lg:mt-4 lg:block">{f.wide && card}</div>}</>} />
+    <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={<StartLine c={c}>
+      <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>}>{top}{figures}</AnswersColumn>
+    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} />
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.view && <Forms p={p} wide={f.wide} />}
@@ -248,14 +238,14 @@ function FormTable({ t, wide }: { t: ViewTable; wide: boolean }) {
  * needed, opening to the list; the limit, the limit now and the current ratio with "—" until known, never 0 (review
  * finding 2); then the plan used and the lender's levels.
  */
-function Result({ s, p, update, use, used, undo, keep, fold, note }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean; note: ComponentChildren }) {
+function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
   const outline = [`Limit by the turnover method, ${last}`, 'Limit you have today', `Current ratio, ${last}`];
   const now = amountOf(s.existingLimit);
   // The verdict is the card's first line (UXR6, UXR1's S17), so at 1280 px it is above the fold; the levels under it.
   const lv = v && !p.blocked ? levelsOf(s) : undefined, checks = lv?.checks;
   const count = (k: string) => checks?.filter((c) => c.verdict === k).length ?? 0;
-  return <div class="lg:col-start-2 lg:row-start-1">{note}<section id="result" aria-labelledby="result-h" class={fold ? 'mt-4' : 'answer-panel mt-10 lg:mt-4'}>
+  return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" class={fold ? 'mt-4' : 'answer-panel mt-10 lg:mt-4'}>
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), count('wait'))} rule={answerRule(!p.needs.length)}

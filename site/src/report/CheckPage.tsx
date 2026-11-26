@@ -42,7 +42,7 @@ function InBox({ b, update, first, done, same }: { b: Box; update: Update; first
       {b.unit && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm ${MUTED}`}>{b.unit}</span>}
     </span>
     {said && <span role="alert" class="mt-1 block text-sm text-bad">{said}</span>}
-    {/* What the figure stands on, said with it: the example's values are not the borrower's until changed or kept. */}
+    {/* What the figure stands on, said with it. */}
     {!b.text.trim() && b.key === 'wcRate' && <span class={`mt-1 block text-xs ${MUTED}`}>Blank: the term loan's rate.</span>}
   </label>;
 }
@@ -62,8 +62,8 @@ function InPick({ k, update, done }: { k: Pick; update: Update; done: (keep: boo
 /** One line of the summary: its words and figure; a figure that can change is a button, and tapped turns into its boxes. */
 function Line({ l, update, open, setOpen, swatch }: { l: SumLine; update: Update; open: boolean; setOpen: (id?: string) => void; swatch?: string }) {
   const close = () => setOpen(undefined);
-  return <div data-testid={`rep-sum-${l.id}`} class="sum-line" data-total={l.total || undefined} data-open={open || undefined} data-pencil={l.pencil || undefined}>
-    <span class="sum-label">{swatch && <span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-[2px] align-baseline ring-1 ring-ink/20 ring-inset ${swatch}`} />}{l.label}{l.pencil && <span class="sum-pencil" title="Still the example’s"> ✎<span class="sr-only"> in pencil, still the example’s</span></span>}</span>
+  return <div data-testid={`rep-sum-${l.id}`} class="sum-line" data-total={l.total || undefined} data-open={open || undefined}>
+    <span class="sum-label">{swatch && <span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-[2px] align-baseline ring-1 ring-ink/20 ring-inset ${swatch}`} />}{l.label}</span>
     <span class="sr-only">: </span>
     {l.edit && !open && <button type="button" class="sum-value sum-edit" aria-label={`${l.label}: ${l.value}. Change it`} onClick={() => setOpen(l.id)}>{l.value}</button>}
     {(!l.edit || open) && <span class={`sum-value ${l.worked ? 'sum-worked' : ''}`}>{l.value}</span>}
@@ -105,7 +105,7 @@ export const Live = ({ cv, work }: { cv?: CarryView; work?: string }) => <p data
 </p>;
 
 /** "Check your figures" (Rahul, 15-11-2026): the whole report as one summary that reads as a finished one; touch a figure
- * to change it where it sits, never a trip back. What is still the example's is marked where it is. */
+ * to change it where it sits, never a trip back. */
 export function Summary({ s, p, update, state, open, setOpen, live, scheme, toStep, assumed }: {
   s: ReportState; p: ReportPreview; update: Update; state: 'open' | 'lapsed' | 'done'; assumed: Assumption[];
   open?: string; setOpen: (id?: string) => void; live: preact.ComponentChildren; scheme: preact.ComponentChildren; toStep: (to: string) => (e: Event) => void;
@@ -119,12 +119,11 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
     return () => document.removeEventListener('pointerdown', away, true);
   }, [open]);
   const section = (g: SumSection) => {
-    const here = g.lines.some((l) => l.id === open), pencil = g.lines.some((l) => l.pencil);
+    const here = g.lines.some((l) => l.id === open);
     return <section key={g.id} data-testid={`rep-confirm-${g.id}`} aria-labelledby={`sum-${g.id}-h`} class="sum-section dim-able" data-here={here || undefined}>
       {here && live}
       <div class="mb-1 flex items-center justify-between gap-2">
         <h4 id={`sum-${g.id}-h`} class="sum-title">{g.title}</h4>
-        {pencil && <span data-testid={`rep-pencil-${g.id}`} class="sum-pencil-tag">✎ In pencil</span>}
         <a href={`#${g.to}`} onClick={toStep(g.to)} aria-label={`All of it: ${g.title}, in its step`} class={`ml-auto inline-flex min-h-6 items-center px-1 text-xs ${MUTED} underline underline-offset-4`}>All of it</a>
       </div>
       {g.id === 'finance' && <WhoPays parts={parts} />}
@@ -137,7 +136,7 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
       <h3 id="check-h" class="text-title text-ink">Check your figures</h3>
       {state === 'done' && <p data-testid="rep-confirmed" class={`flex items-center gap-1.5 text-sm font-medium text-ink`}><Tick />Checked</p>}
     </div>
-    <p class={`max-w-prose ${HINT}`}>Your report in one page. Tap an underlined figure to change it here; <span class="sum-pencil">✎</span> marks what is still the example’s.</p>
+    <p class={`max-w-prose ${HINT}`}>Your report in one page. Tap an underlined figure to change it here.</p>
     <div ref={root} class="paper shadow-paper sum-paper mt-3 rounded-card">
       {secs.map(section)}
       <Assumed rows={assumed} />
@@ -377,10 +376,10 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
   </section>;
 }
 
-/** The check page's parts, as links, under the answer in the "Your report" panel on a desktop: what is in pencil marked. */
-export function Outline({ items }: { items: { id: string; label: string; mark?: string }[] }) {
+/** The check page's parts, as links, under the answer in the "Your report" panel on a desktop. */
+export function Outline({ items }: { items: { id: string; label: string }[] }) {
   return <nav aria-label="In this report" data-testid="rep-parts" class="check-outline">
     <p class={`text-xs font-semibold tracking-wide uppercase ${MUTED}`}>In this report</p>
-    <ol class="mt-1">{items.map((i) => <li key={i.id}><a href={`#${i.id}`} class="check-outline-link">{i.label}{i.mark && <span class="sum-pencil"> {i.mark}</span>}</a></li>)}</ol>
+    <ol class="mt-1">{items.map((i) => <li key={i.id}><a href={`#${i.id}`} class="check-outline-link">{i.label}</a></li>)}</ol>
   </nav>;
 }

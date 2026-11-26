@@ -1,8 +1,8 @@
 /**
  * The worked page's answers kept on this device as they are typed (docs/WORKED-PAGE.md §4): under one key per tool,
  * with a version, and a step that brings an older draft forward, so a new field never drops what was typed. What is
- * kept is laid over the blank case, so a field added later takes its blank value and the rest stay. A visit with the
- * home page's fictional case (`?case=home`) is not kept and does not touch what is. One shape for NEW1 to NEW4.
+ * kept is laid over the blank case, so a field added later takes its blank value and the rest stay. One shape for NEW1
+ * to NEW4.
  */
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
@@ -23,8 +23,6 @@ export function over<T>(blank: T, kept: unknown): T {
   return (typeof kept === typeof blank ? kept : blank) as T;
 }
 
-export const homeAsked = () => { try { return new URLSearchParams(location.search).get('case') === 'home'; } catch { return false; } };
-
 export interface KeptSpec<C> {
   /** The tool's key: the draft is kept as `worked:<tool>`. */
   tool: string;
@@ -38,12 +36,11 @@ export interface KeptSpec<C> {
   isBlank?: (c: C) => boolean;
 }
 
-/** Puts back what was kept once the page wakes (the page served stays the example), then keeps every change. */
+/** Puts back what was kept once the page wakes (the page served stays empty), then keeps every change. */
 export function useWorkedKept<C>(spec: KeptSpec<C>, c: C, set: (c: C) => void) {
-  const key = `worked:${spec.tool}`, ready = useRef(false), off = useRef(false);
+  const key = `worked:${spec.tool}`, ready = useRef(false);
   useEffect(() => {
-    off.current = homeAsked();
-    if (!off.current) {
+    {
       try {
         const raw = localStorage.getItem(key);
         if (raw) {
@@ -56,13 +53,13 @@ export function useWorkedKept<C>(spec: KeptSpec<C>, c: C, set: (c: C) => void) {
           const got = legacy ? spec.forward?.({ legacy: JSON.parse(legacy) }) : undefined;
           if (got) set(got);
         }
-      } catch { /* no storage, or a broken draft: the example */ }
+      } catch { /* no storage, or a broken draft: the empty page */ }
     }
     ready.current = true;
   }, []);
   // Written as soon as the change is drawn, so a reload straight after the last tap still finds it.
   useLayoutEffect(() => {
-    if (!ready.current || off.current) return;
+    if (!ready.current) return;
     try {
       if (spec.isBlank?.(c)) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify({ v: spec.version, c } satisfies Kept<C>));
