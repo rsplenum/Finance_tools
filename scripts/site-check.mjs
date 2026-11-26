@@ -25,6 +25,17 @@ import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, pagesFor } from './site-pages.mjs';
 import { stepped } from './stepped.mjs';
+import { say } from './figures.mjs';
+
+// The worked cases' figures, read from the map by id (docs/twins.json, held to the engine by tests/map.test.ts; MAP1):
+// never typed here, so a figure the engine moves reaches this check with it. `nums` keeps a figure's numbers as
+// expectFigures reads them ('6 years 3 months' → '6 3').
+const nums = (t) => t.match(/\d[\d,.]*/g).join(' ');
+const FIG = {
+  aLargest: say('case-a.largest'), aLakh: say('case-a.largest', 'lakh'), exampleLakh: say('example.carries', 'lakh'),
+  sLakh: say('case-s.carries', 'lakh'), sLonger: say('case-s.longer-emi', 'paise'), sLeast: say('case-s.least', 'years'),
+  sLeastEmi: say('case-s.least-emi', 'paise'), sLeastSaved: say('case-s.least-saved'), metalsLoan: say('sample-metals.loan'),
+};
 
 const { BASE, server } = await serveDist();
 
@@ -506,11 +517,11 @@ if (touched('/dscr/')) {
   // the shortest repayment only where no way that works already offers a longer term.
   // What sets the largest loan, never the year at it (PAPER1e, point 3: "don't name the tightest year").
   await expectText(page, v, 'dscr-largest', /set by the average without 2029-30, the last part year:?$/, 'case A with the examples');
-  await expectFigures(page, v, 'use-amount', '9,76,352', 'case A with the examples');
+  await expectFigures(page, v, 'use-amount', FIG.aLargest, 'case A with the examples');
   if (await page.getByTestId('option-longer').count()) { if (await page.getByTestId('dscr-fewest').count()) v('case A: the shortest repayment is said twice, in the ways that work and under them'); }
   else await expectFigures(page, v, 'dscr-fewest', '14 2029-30', 'case A with the examples');
-  // The reading on the first screen: the loan it carries (9,76,352, about ₹9.76 lakh: the average without 2029-30, the last part year, sets it, D-POL-25) beside the one asked, then the banker's terms.
-  await expectFigures(page, v, 'reading', '9.76lakh 12lakh …', 'case A with the examples');
+  // The reading on the first screen: the loan it carries (case-a.largest, in lakh: the average without 2029-30, the last part year, sets it, D-POL-25) beside the one asked, then the banker's terms.
+  await expectFigures(page, v, 'reading', `${FIG.aLakh}lakh 12lakh …`, 'case A with the examples');
 
   // The sum is drawn the same on every screen, without a sideways scroll either way.
   await layout(page, v, 'case A filled, a schedule year open, 390 px');
@@ -538,8 +549,8 @@ if (touched('/dscr/')) {
     use.click();
     setTimeout(() => ok(document.querySelector('#fld-loanAmount').value));
   }));
-  if (filled !== '9,76,352') v(`"Use ₹9,76,352" shows "${filled}" in the loan amount until the next paint`);
-  await expectFigures(page, v, 'amount-read', '9,76,352', 'after taking the largest loan');
+  if (filled !== FIG.aLargest) v(`"Use ₹${FIG.aLargest}" shows "${filled}" in the loan amount until the next paint`);
+  await expectFigures(page, v, 'amount-read', FIG.aLargest, 'after taking the largest loan');
   await expectFigures(page, v, 'tiles', '1.77 1.50 1.42 1.25 …', 'after taking the largest loan');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('after taking the largest loan: the reading does not say it carries the loan');
   if (await page.getByTestId('use-amount').count()) v('the largest loan is still offered after it was taken');
@@ -870,8 +881,9 @@ if (touched('/dscr/')) {
   if (top.reading > 667) v(`375 × 667: the example's reading is not on the first screen (its foot at ${Math.round(top.reading)} px)`);
   if (top.mains !== 1) v(`${top.mains} main buttons on the report, not one`);
   await expectText(page, v, 'mark', /^Example /, 'the example marked');
-  // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts.
-  await expectFigures(page, v, 'reading', '13.69lakh 12lakh …', 'the example');
+  // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts; the map's example.carries is
+  // worked for November 2026 (tests/map.test.ts), the month NOV opens it at: move the two together.
+  await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, 'the example');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'ask') v('the example: the next step is not "Answer the 8 questions"');
   if (!(await page.getByTestId('years-chart').isVisible())) v('the example: no DSCR by year');
   await openFold(page, 'paper');
@@ -959,8 +971,9 @@ if (touched('/dscr/')) {
 // tests/dscr-plan.test.ts, drawn in October 2026 as there (a firm, ₹4,50,000 this year with no growth; ₹12,00,000 at 12% over 5 years; the targets
 // 1.50 and 1.25), in the dark. The reading gives the loan it carries beside the one asked; the ways that work stand under
 // it with no tap, each as was → becomes; repaying over longer is whole years, as banks write a tenure (F-1 point 6):
-// 8 years, 96 EMIs of ₹19,503.41 (P·r ÷ (1 − (1 + r)^−n)), the shortest that works beside it, 7 years 10 months, 94 EMIs
-// of ₹19,751.65, ₹15,672 less interest (the average met with and without the last part year, D-POL-25). Used, each meets; Undo, beside it and on top of the report, puts the loan back.
+// 8 years, 96 EMIs of case-s.longer-emi (P·r ÷ (1 − (1 + r)^−n)), the shortest that works beside it, case-s.least EMIs
+// of case-s.least-emi, case-s.least-saved less interest (the average met with and without the last part year, D-POL-25),
+// each read from the map (FIG above). Used, each meets; Undo, beside it and on top of the report, puts the loan back.
 // The audited years are the base, the years ahead always asked (REV7, Rahul's seventh review, 22-11-2026). Case R of
 // tests/dscr-rev7.test.ts: FY 2025-26's six lines give a base of 15,00,000 (worked twice there); an estimate of 16,50,000
 // implies 10% a year. The base is shown under the lines and never asked again; a loss offers only the growth; a loan also
@@ -1170,28 +1183,28 @@ if (touched('/dscr/')) {
   await page.getByTestId('start').click();
   await layout(page, v, 'a question, dark, 375 px');
   await answerAll(page, CASE_S);
-  await expectFigures(page, v, 'reading', '9.11lakh 12lakh …', 'case S');
+  await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S');
   for (const id of ['longer', 'own', 'mix']) if (!(await page.getByTestId(`option-${id}`).isVisible())) v(`case S: no option ${id} under the reading`);
-  await expectFigures(page, v, 'option-longer', '5 8 12,00,000 … 19,503.41 …', 'case S, repay over longer');
-  await expectFigures(page, v, 'least-longer', '7 10 19,751.65 15,672', 'case S, the shortest that works beside it');
+  await expectFigures(page, v, 'option-longer', `5 8 12,00,000 … ${FIG.sLonger} …`, 'case S, repay over longer');
+  await expectFigures(page, v, 'least-longer', `${nums(FIG.sLeast)} ${FIG.sLeastEmi} ${FIG.sLeastSaved}`, 'case S, the shortest that works beside it');
   await layout(page, v, 'case S, the ways that work, dark, 375 px');
   await page.getByTestId('use-longer-least').click();
-  await expectText(page, v, 'used', /^Used: Repay over longer, 7 years 10 months\./, 'case S, the shortest used');
-  await expectFigures(page, v, 'dscr-instalment', '19,751.65', 'case S, the shortest used');
+  await expectText(page, v, 'used', new RegExp(`^Used: Repay over longer, ${FIG.sLeast}\\.`), 'case S, the shortest used');
+  await expectFigures(page, v, 'dscr-instalment', FIG.sLeastEmi, 'case S, the shortest used');
   await page.getByTestId('undo').click();
   await page.getByTestId('use-longer').click();
   await expectText(page, v, 'used', /^Used: Repay over longer\./, 'case S, repay over longer used');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'paper') v('case S: once it works the next step is not the paper');
-  await expectFigures(page, v, 'dscr-instalment', '19,503.41', 'case S, repay over longer used');
+  await expectFigures(page, v, 'dscr-instalment', FIG.sLonger, 'case S, repay over longer used');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('case S, repay over longer used: the reading does not say it carries the loan');
   await page.getByTestId('undo').click();
-  await expectFigures(page, v, 'reading', '9.11lakh 12lakh …', 'case S, undone');
+  await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S, undone');
   if (!(await page.getByTestId('option-longer').isVisible())) v('case S: Undo does not bring back the ways that work');
   // One answer changed from the report's sentence, then undone from the top of the report.
   await typeFact(page, 'amount', '9 L');
   await expectFigures(page, v, 'reading', '… 9lakh …', 'case S, the loan changed to 9 lakh');
   await page.getByTestId('report-undo').click();
-  await expectFigures(page, v, 'reading', '9.11lakh 12lakh …', 'case S, the change undone');
+  await expectFigures(page, v, 'reading', `${FIG.sLakh}lakh 12lakh …`, 'case S, the change undone');
   await ctx.close();
 }
 
@@ -2001,7 +2014,7 @@ if (touched('/project-report/')) {
 // Fix it for me (FIX1, D-UX-346, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json; the plans
 // by hand in tests/solve.test.ts, the page's words in tests/report-page.test.ts): a new unit whose first year holds
 // three months of sales misses five of eight checks and cash runs out. One tap gives the plans that pass: Earn more
-// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of ₹54,66,000, a limit of
+// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of sample-metals.loan, from the map, a limit of
 // ₹18,00,000, the use from 80.5%); Borrow less alone leaves interest cover short, so it is not offered. Use this
 // plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
@@ -2017,17 +2030,17 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-short', '… 2026-27 …', 'FIX1: cash runs out as typed');
   await mixes(page);
   await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 50% … 65% … 80% … 85% … 85% … 85% … 250 … 251.25 …', 'FIX1: Earn more');
-  await expectFigures(page, v, 'rep-fix-moves-balanced', '… 75,00,000 … 54,66,000 … 20,00,000 … 18,00,000 … 50% … 65% … 80% … 80.5% … 85% … 85% …', 'FIX1: Balanced');
+  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 20,00,000 … 18,00,000 … 50% … 65% … 80% … 80.5% … 85% … 85% …`, 'FIX1: Balanced');
   await expectFigures(page, v, 'rep-fix-passes-balanced', '8', 'FIX1: a plan passes every check');
   await expectText(page, v, 'rep-fix-brings-balanced', /^You bring ₹[\d,]+ more\.$/, 'FIX1: what the promoters bring');
   if (await page.getByTestId('rep-fix-plan-borrowLess').count()) v('FIX1: a plan that leaves a check short is offered');
   await layout(page, v, 'Fix it for me, the plans');
   await page.getByTestId('rep-fix-use-balanced').click();
   await expectFigures(page, v, 'rep-used-counts', '3 8 8 8', 'FIX1: the checks before and now');
-  await expectFigures(page, v, 'rep-used', '… 54,66,000 …', 'FIX1: the plan written under the undo');
+  await expectFigures(page, v, 'rep-used', `… ${FIG.metalsLoan} …`, 'FIX1: the plan written under the undo');
   await expectText(page, v, 'rep-verdict', /./, 'FIX1: the verdict once the plan is used');
   if (await page.getByTestId('rep-misses').count() || await page.getByTestId('rep-short').count() || await page.getByTestId('rep-work').count()) v('FIX1: the plan used still misses a check, runs out of cash or shows Make it work');
-  if (await page.inputValue('field=Term loan you will ask for') !== '54,66,000') v(`FIX1: the plan wrote a term loan of ${await page.inputValue('field=Term loan you will ask for')}, want 54,66,000`);
+  if (await page.inputValue('field=Term loan you will ask for') !== FIG.metalsLoan) v(`FIX1: the plan wrote a term loan of ${await page.inputValue('field=Term loan you will ask for')}, want ${FIG.metalsLoan}`);
   await page.getByTestId('rep-undo').click();
   if (!['75 L', '75,00,000'].includes(await page.inputValue('field=Term loan you will ask for')) || await page.inputValue('field=Use of the capacity by year (%)') !== '50, 65, 80') v('FIX1: Undo did not put the answers back');
   await expectFigures(page, v, 'rep-misses', '… misses … 5 … 8 …', 'FIX1: the case back as typed after Undo');

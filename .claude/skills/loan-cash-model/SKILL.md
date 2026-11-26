@@ -40,6 +40,8 @@ The two sources meet on one line: the latest audited year's term-loan service ag
 
 ## Carry it across (do this every time)
 
+**Before the change, read its links (MAP1):** `docs/MAP.md` (written by `npm run twins` from a sweep of the repo) lists every file quoting each worked case's figure, reading each rule in `engine/data/` and quoting each sentence a test checks; the hook names them before the first edit. Change every linked file in the same commit, then run the checks once. When the engine moves a worked figure, `npm run map:take` takes it into the map and `npm run twins` names each typed copy still on the old one.
+
 When a rule above changes in one engine, check it in the others **in the same PR** and name the result: (this table is the maths' own; the screens and papers that show these figures are in `docs/TWINS.md`, which links here and never copies it)
 
 | Rule | DSCR | Project report | CMA |

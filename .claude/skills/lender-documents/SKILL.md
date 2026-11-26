@@ -16,6 +16,8 @@ The paid product is the document a lender accepts on the first submission. It sa
 
 No figure is computed in document code. The test that the document "holds no figure the page did not already show or the user did not type" fails if one is (`tests/dscr-document.test.ts`); give every new document the same test.
 
+Before changing a sentence or a figure on a paper, read its links: `docs/MAP.md` (written by `npm run twins` from a sweep of the repo) lists every file quoting each worked case's figure, reading each rule in `engine/data/` and quoting each sentence a test checks; the hook names them before the first edit. A sentence changed on the paper changes in every test quoting it, in the same commit.
+
 ## What a lender document says
 
 Laid out as a chartered accountant's statement (D-DOC-04). Page 1, signed:

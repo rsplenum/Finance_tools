@@ -12,6 +12,7 @@ Two projects taught this the hard way. In the home-loan appraisal tool, every te
 - Only the engine (`engine/`, pure TypeScript, no DOM) computes a figure a user sees. Pages and documents turn its results into words; they never add, round-and-sum or convert amounts, and no AI output is ever a figure shown to users.
 - Work out every figure twice, by different routes (step by step, and a closed form or another method), and withhold it when the two disagree (`engine/dscr-check.ts`). The simulation (`npm run sim`) checks invariants over random cases.
 - Rules, benchmarks and rates live in dated data files under `engine/data/`, each with its source and date, marked unverified until confirmed. Never hardcode a lender's norm (a "bank target of 1.25"): lenders differ.
+- Before changing a figure or a rule, read its links: `docs/MAP.md` (written by `npm run twins` from a sweep of the repo) lists every file quoting each worked case's figure, reading each rule in `engine/data/` and quoting each sentence a test checks; the hook names them before the first edit. Change every typed copy and note in the same commit, then run the checks once (`npm run map:take` takes a figure the engine moved; `tests/map.test.ts` holds the map to the engine). A script quotes a figure by its id (`say()` in `scripts/figures.mjs`), never a typed copy.
 - A missing or unreadable input is never taken as 0. List what is needed and keep the result provisional; only the assumptions in `engine/data/defaults.json` may stand in, each shown with its reason.
 
 ## Rates read from a source
