@@ -76,10 +76,13 @@ function toTyped(e: Event) {
  *  there before the estimate's own working loads. */
 export interface EstimateExample { title: string; strip: PlanView['strip']; line: string }
 
-export function PlanEstimate({ example }: { example?: EstimateExample }) {
-  const [s, setS] = useState<PlanState>(EMPTY_PLAN);
-  const home = useHomeCase(setS, () => ESTIMATE_HOME);
-  useKept('plan', s, setS, EMPTY_PLAN);
+/** Alone it keeps its own answers; under the Simple page (NEW4, `Worked.tsx`) it is Professional, on the page's answers. */
+export function PlanEstimate({ example, state, onState }: { example?: EstimateExample; state?: PlanState; onState?: (f: (s: PlanState) => PlanState) => void }) {
+  const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
+  const s = state ?? own, mine = !onState;
+  const setS = (x: PlanState | ((s: PlanState) => PlanState)) => (onState ? onState(typeof x === 'function' ? x : () => x) : setOwn(x));
+  const home = useHomeCase(mine ? setS : () => {}, () => ESTIMATE_HOME);
+  useKept('plan', s, mine ? setS : () => {}, EMPTY_PLAN);
   const c = useStart('pl', s, setS, () => EMPTY_PLAN, () => ESTIMATE_HOME, () => setUndo(null));
   const update: Update = (f) => setS(f);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]);
@@ -135,7 +138,7 @@ export function PlanEstimate({ example }: { example?: EstimateExample }) {
       <Rooms s={s} v={v} update={update} />
     </div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-3' : 'lg:col-span-2 lg:row-start-3'}>
-      {v ? <Download s={s} p={p} update={update} />
+      {v ? <PlanDownload s={s} p={p} update={update} />
         : <Folded id="pl-download" title="Download the planning estimate">{SHARED.wait}</Folded>}
     </div>
     {/* The answer bar (D-UX-84), from load as on every tool (UX8, review finding 13): text read out as it changes, one 44 px
@@ -727,7 +730,7 @@ function Checks({ s, v, update }: { s: PlanState; v: PlanView; update: Update })
 /** The estimate's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The lender', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
-function Download({ s, p, update }: { s: PlanState; p: PlanPreview; update: Update }) {
+export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = planDocNeeds(f);
@@ -737,7 +740,7 @@ function Download({ s, p, update }: { s: PlanState; p: PlanPreview; update: Upda
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
     <TextField id={`fld-pl-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
-  return <Section id="pl-download" title="Download the planning estimate">
+  const body = <>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       {field('owner', W.owner)}
@@ -759,6 +762,7 @@ function Download({ s, p, update }: { s: PlanState; p: PlanPreview; update: Upda
         <button type="button" data-testid="pl-bill-docx" class={BUTTON} onClick={() => bill('docx')}>Bill as Word</button>
       </div>
     </div>
-  </Section>;
+  </>;
+  return bare ? <div id="pl-download">{body}</div> : <Section id="pl-download" title="Download the planning estimate">{body}</Section>;
 }
 
