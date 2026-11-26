@@ -254,27 +254,21 @@ function Answer({ v, toLevel }: { v: PlanView; toLevel: (l: Level) => void }) {
 }
 
 /** The five levels as columns (O2: a run of five totals became a picture): each its total's height on one scale, the
- *  level chosen in ink. In the answer each column is the button that switches the package; in the example, a picture. */
-function LevelColumns({ strip, pick, tall }: { strip: PlanView['strip']; pick?: (l: Level) => void; tall?: boolean }) {
+ *  level chosen in ink; each column is the button that switches the package. */
+function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
   const top = Math.max(1, ...strip.map((x) => x.n));
-  // In the example the five columns rise once in view, from the plainest to the finest (ANIM1); in the answer, still.
-  const grow = !pick;
-  const inside = (x: PlanView['strip'][number], i: number) => <>
-    <span aria-hidden="true" class={`flex items-end justify-center ${tall ? 'h-24' : 'h-12'}`}>
-      <span data-bar={grow || undefined} data-up={grow || undefined} class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%`, '--d': grow ? `${i * 80}ms` : undefined }} /></span>
+  const inside = (x: PlanView['strip'][number]) => <>
+    <span aria-hidden="true" class="flex h-12 items-end justify-center">
+      <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
     <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
     <span class={`block text-xs leading-tight tabular-nums sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
       The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
-  return pick
-    ? <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
-      {strip.map((x, i) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
-        class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x, i)}</button>)}
-    </div>
-    : <ul aria-label="The total at each level, ₹ lakh" data-settle data-grow class="grid grid-cols-5 gap-1 text-center" style={{ '--t': '0.7s' }}>
-      {strip.map((x, i) => <li key={x.level} class="min-w-0">{inside(x, i)}</li>)}
-    </ul>;
+  return <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
+      {strip.map((x) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
+        class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
+    </div>;
 }
 
 /** The level's range as a bar (UX8, review finding 5): its ends rounded as the headline, the total a mark on it. */
