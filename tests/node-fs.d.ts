@@ -6,6 +6,11 @@ declare module 'node:fs' {
   export function readdirSync(path: string): string[];
   export function existsSync(path: string): boolean;
   export function statSync(path: string): { isDirectory(): boolean };
+  export function mkdtempSync(prefix: string): string;
+  export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
 }
+/** Home's films (site/src/home/films.ts, tests/home-films.test.ts). */
+declare module 'node:os' { export function tmpdir(): string; }
+declare module 'node:path' { export function join(...parts: string[]): string; }
 /** The environment, read by tests/map.test.ts (MAP_TAKE). */
-declare const process: { env: Record<string, string | undefined> };
+declare const process: { env: Record<string, string | undefined>; cwd(): string };

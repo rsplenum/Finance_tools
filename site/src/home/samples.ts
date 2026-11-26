@@ -12,7 +12,7 @@ import { preview as dscrPreview } from '../dscr/model';
 import { allNeeds as dscrNeeds, statementDoc } from '../dscr/document';
 import { door } from '../dscr/home-case';
 import { preview as reportPreview } from '../report/model';
-import { allNeeds as reportNeeds, reportDoc } from '../report/document';
+import { allNeeds as reportNeeds, pageDoc as reportDoc } from '../report/document';
 import { planPreview } from '../estimate/plan-model';
 import { planAllNeeds, planDoc } from '../estimate/plan-document';
 import { preview as cmaPreview } from '../cma/model';
