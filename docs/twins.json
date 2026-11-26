@@ -367,5 +367,55 @@
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own line" }
       ] }
-  ]
+  ],
+  "figures": {
+    "about": "Each worked case's figures, as the engine gives them (`tests/map.test.ts` holds each to the engine), and every file that quotes each, in every form it takes; each quote's kind is said below. When the engine moves a figure, `npm run map:take` takes the new one and keeps the old as `was`; the check then names each typed copy still holding it.",
+    "kinds": [
+      {"file": "docs/DECISIONS.md", "kind": "history", "why": "each decision as it was taken"},
+      {"file": "docs/REVIEW-LEDGER.md", "kind": "history", "why": "each review as it was answered"},
+      {"file": "docs/HANDOFF-ARCHIVE.md", "kind": "history", "why": "past states"},
+      {"file": "docs/REFORM1-LEDGER.md", "kind": "history", "why": "a past reform"},
+      {"file": "docs/archive/", "kind": "history", "why": "retired files"},
+      {"file": "docs/lessons/", "kind": "history", "why": "what a session learned, with the figures of its day"},
+      {"file": "docs/GOTCHAS.md", "kind": "history", "why": "each trap with the figures it was met on"},
+      {"file": "engine/data/", "kind": "history", "why": "a data file's source notes keep the figures of their day; its values are rules, mapped below"},
+      {"file": "site/src/home/film.json", "kind": "recording", "why": "the home film's transcript: it matches the video"},
+      {"file": "tests/home-film.test.ts", "kind": "recording", "why": "CASE_S holds the recording's figures until FILM1c's retake"},
+      {"file": "docs/video/", "kind": "recording", "why": "the films' scripts and transcripts as filmed"}
+    ],
+    "cases": [
+    { "id": "case-s", "name": "Case S, home's DSCR case", "where": "site/src/dscr/home-case.ts", "about": "A firm, ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years from October 2026 (`door('60')`); the shortest that works is `door('94')`, 8 years `door('96')`.", "figures": [
+        {"id": "case-s.carries", "name": "the loan it carries", "as": "rupees", "value": 911229},
+        {"id": "case-s.cut", "name": "the cut to the loan it carries", "as": "rupees", "value": 288771},
+        {"id": "case-s.emi", "name": "the instalment over 5 years", "as": "paise", "value": 26693.34},
+        {"id": "case-s.longer-emi", "name": "the instalment over 8 years (Repay over longer)", "as": "paise", "value": 19503.41},
+        {"id": "case-s.longer-interest", "name": "the interest over 8 years", "as": "rupees", "value": 672327},
+        {"id": "case-s.longer-average", "name": "the average over 8 years", "as": "ratio", "value": 1.6, "context": "2034-35|8 years|eight years|8 whole years"},
+        {"id": "case-s.longer-without", "name": "the average over 8 years without its last part year", "as": "ratio", "value": 1.53, "context": "2034-35|8 years|eight years|8 whole years"},
+        {"id": "case-s.longer-lowest", "name": "the lowest year over 8 years", "as": "ratio", "value": 1.36, "context": "2034-35|8 years|eight years|8 whole years"},
+        {"id": "case-s.least", "name": "the shortest that works, in instalments", "as": "months", "value": 94},
+        {"id": "case-s.least-emi", "name": "the instalment at the shortest that works", "as": "paise", "value": 19751.65},
+        {"id": "case-s.least-saved", "name": "the interest the shortest saves against 8 years", "as": "rupees", "value": 15672},
+        {"id": "case-s.story-more", "name": "the instalments home's story adds", "as": "months", "value": 34}
+      ] },
+    { "id": "case-a", "name": "Case A", "where": "tests/fixtures/case-a.ts", "about": "docs/GOLDEN-CASES.md's case A: ₹12 lakh at 12% from April 2026, a 6-month holiday, 12 quarterly instalments.", "figures": [
+        {"id": "case-a.largest", "name": "the largest loan", "as": "rupees", "value": 976352}
+      ] },
+    { "id": "example", "name": "The example firm", "where": "site/src/dscr/worked.ts", "about": "The DSCR page's example (`exampleCase`), worked at November 2026 as the site check's clock is: ₹6,00,000 a year growing 5%; ₹12 lakh at 12% over 5 years.", "figures": [
+        {"id": "example.carries", "name": "the largest loan it carries", "as": "rupees", "value": 1369214}
+      ] },
+    { "id": "sample-metals", "name": "Sample Metals", "where": "tests/fixtures/solve-part-year.json", "about": "The project report's part-year case: Balanced's plan (`engine/solve.ts`).", "figures": [
+        {"id": "sample-metals.loan", "name": "the term loan in Balanced", "as": "rupees", "value": 5466000}
+      ] },
+    { "id": "home-report", "name": "Home's project report case", "where": "site/src/report/home-case.ts", "about": "The snack unit on home's report intro: the sales that make it work (`REPORT_FIX`).", "figures": [
+        {"id": "home-report.sales", "name": "the sales that meet the benchmark", "as": "rupees", "value": 8211000}
+      ] },
+    { "id": "home-estimate", "name": "Home's estimate case, the Pune flat", "where": "site/src/estimate/home-case.ts", "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard.", "figures": [
+        {"id": "home-estimate.total", "name": "the estimate as typed", "as": "rupees", "value": 1247185}
+      ] },
+    { "id": "home-cma", "name": "Home's CMA case, the electrical trader", "where": "site/src/cma/home-case.ts", "about": "The capital the promoters bring that makes it work (`CMA_FIX`).", "figures": [
+        {"id": "home-cma.capital", "name": "the capital the promoters bring", "as": "rupees", "value": 555000}
+      ] }
+    ]
+  }
 }

@@ -15,6 +15,7 @@
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "rules-doc": "node scripts/rules-doc.mjs",
     "twins": "node scripts/twins.mjs",
+    "map:take": "MAP_TAKE=1 vitest run tests/map.test.ts",
     "pack-skills": "node portable/pack.mjs",
     "cost": "node .claude/skills/lessons/scripts/session-cost.mjs",
     "verify": "node scripts/verify.mjs",
