@@ -12,7 +12,8 @@
  * shows everything at once. It carries no figure.
  */
 const PICK = 'main h1, main h2, main h3, main [data-write]';
-const SKIP = '[data-nowrite], nav, footer, svg, button, label, summary, dialog, [aria-hidden="true"], .sr-only, input, select, textarea';
+// Capitals (an eyebrow) are never typed: half a word in capitals reads as a word cut off ("ALREAD", F-1 point 1).
+const SKIP = '[data-nowrite], nav, footer, svg, button, label, summary, dialog, [aria-hidden="true"], .sr-only, input, select, textarea, .caps, .uppercase';
 
 interface Pen { el: HTMLElement; texts: Text[]; total: number; dur: number; start: number; done: boolean }
 

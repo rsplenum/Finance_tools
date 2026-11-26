@@ -71,7 +71,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     const bars = barsOf(p);
     expect(bars.map((x) => `${x.fy} ${x.cashText} ${x.serviceText}${x.tight ? ' tight' : ''}`)).toEqual([
       '2026-27 4.31 1.33', '2027-28 4.72 3.20 tight', '2028-29 4.86 3.20', '2029-30 5.00 3.20', '2030-31 5.14 3.20', '2031-32 5.29 1.87']);
-    expect(bars[0].part).toBe('5 of 12 instalments');
+    expect(bars[0].part).toBe('part year, 5 of 12 instalments');
   });
   it('the facts as one sentence, every one the example’s; the mark; one next step', () => {
     const f = factsOf(c);
@@ -117,7 +117,11 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);
     expect(o.map((x) => x.id)).toEqual(['longer', 'own', 'mix']);
-    expect(o[0].rows.find((x) => x.label === 'Repay over')).toEqual({ label: 'Repay over', was: '5 years', now: '7 years 7 months' });
+    // Whole years, as banks write a tenure (F-1 point 6): 8 years, EMI 19,503.41 by closed form; the shortest that works,
+    // 91 EMIs, beside it: EMI 20,145.98, its interest 6,33,284.31 against 6,72,327.33, ₹39,043 less (closed form).
+    expect(o[0].rows.find((x) => x.label === 'Repay over')).toEqual({ label: 'Repay over', was: '5 years', now: '8 years' });
+    expect(o[0].least?.line).toBe('Shortest that works: 7 years 7 months at ₹20,145.98 a month, ₹39,043 less interest. Banks write a tenure in whole years.');
+    expect(o[0].least?.terms.instalments).toBe(91);
     expect(nextOf(s, readingOf(s, ps), o.length)).toEqual({ kind: 'options', label: 'See ways to make it work' });
     for (const x of o) {
       const after = applyOption(s, x), pa = previewOf(after.s);

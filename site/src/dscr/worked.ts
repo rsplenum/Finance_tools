@@ -16,7 +16,7 @@ import {
   withFrontNeeds, withYears, yearsOf, yearsText,
   type Preview, type RunningTermsText, type State,
 } from './model';
-import { optionsOf, setupOf, termWords, writeTerms } from './rounds';
+import { optionsOf, setupOf, termOf, termWords, writeTerms, type Least } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
 import { N } from './words';
 
@@ -74,7 +74,6 @@ export function exampleState(month: string): State {
 }
 export const exampleCase = (month: string): Case => ({ s: exampleState(month), mine: [] });
 
-const perYear = (s: State) => (s.loan.repayment === 'quarterly' ? 4 : 12);
 
 /** A fact as its field holds it. */
 export function factText(s: State, id: FactId): string {
@@ -307,20 +306,20 @@ export function pastBarsOf(p: Preview): PastBar[] {
 }
 
 /** A whole option that works (D-UX-346), as was → becomes; applied in one tap. */
-export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string }
+export interface OptionCard { id: string; title: string; terms: LinkTerms; rows: { label: string; was?: string; now: string }[]; more: string; least?: Least }
 export function optionsFor(s: State, p: Preview): OptionCard[] {
   const u = setupOf(s);
   if (!u) return [];
-  const per = 12 / perYear(s), was: Record<string, string> = {
-    'Repay over': termWords(u.typed.instalments * per), 'The loan': rs(u.typed.amount), 'Your own money': 'None',
+  const was: Record<string, string> = {
+    'Repay over': termOf(u.c, u.typed.instalments), 'The loan': rs(u.typed.amount), 'Your own money': 'None',
     'Each instalment': p.loanLine?.instalment.replace(/^EMI /, '') ?? '', 'Interest over the loan': p.loanLine?.totalInterest ?? '',
   };
   return optionsOf(u, u.typed.amount).map((o) => ({
-    id: o.id, title: o.title, terms: o.terms, more: o.more,
+    id: o.id, title: o.title, terms: o.terms, more: o.more, ...(o.least ? { least: o.least } : {}),
     rows: o.lines.filter(([label]) => label !== 'Total you pay out').map(([label, now]) => ({ label, now, ...(was[label] && was[label] !== now ? { was: was[label] } : {}) })),
   }));
 }
-export const applyOption = (c: Case, o: OptionCard): Case => {
+export const applyOption = (c: Case, o: { terms: LinkTerms }): Case => {
   const s = writeTerms(c.s, o.terms);
   return { s, mine: withMine(c.mine, changedFacts(c.s, s)) };
 };

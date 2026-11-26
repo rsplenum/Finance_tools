@@ -172,7 +172,7 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
     ...bars.map((b) => {
       const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
       return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
-        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}) };
+        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}) };
     })],
   };
 }
@@ -187,7 +187,7 @@ function repayPicture(s: State, p: Preview): { chart: Chart; said: string } | un
   if (!st || !line || p.average === undefined || p.lowest === undefined) return undefined;
   const chart = coverOf(s, p, l.lowest.n, l.lowest.figure);
   if (!chart) return undefined;
-  return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${l.lowest.own || l.average.own ? `The benchmarks: ${l.lowest.figure} in any one year, ${l.average.figure} on average.` : `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`}` };
+  return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${l.lowest.own || l.average.own ? `The benchmarks: ${l.lowest.figure} in any one year, ${l.average.figure} on average.` : `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`}${barsOf(p).some((b) => b.part) ? ` ${N.years.partLine}` : ''}` };
 }
 
 const answer = (ok: boolean) => (ok ? 'Meets' : 'Falls short');

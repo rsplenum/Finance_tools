@@ -24,7 +24,8 @@ export function termWords(months: number): string {
   const y = Math.floor(months / 12), m = months % 12;
   return [y && `${y} year${y === 1 ? '' : 's'}`, m && `${m} month${m === 1 ? '' : 's'}`].filter(Boolean).join(' ') || '0 months';
 }
-const termOf = (c: DscrCase, k: number) => termWords(k * per(c));
+/** The whole term of `k` instalments, the holiday inside it, as the tenure is asked (D-POL-20, `instalmentsIn`). */
+export const termOf = (c: DscrCase, k: number) => termWords(c.loan.moratoriumMonths + k * per(c));
 const pct = (r: number) => `${Number(r.toFixed(2))}%`;
 const typedOf = (c: DscrCase): LinkTerms => ({ amount: c.loan.amount, instalments: c.loan.instalments, ratePct: c.loan.ratePct });
 
@@ -72,7 +73,9 @@ export function setupOf(s: State): Setup | undefined {
 }
 
 const TITLES: Record<OptionId, string> = { longer: 'Repay over longer', own: 'Bring your own money', mix: 'Some of both' };
-export interface OptionView { id: OptionId; title: string; terms: LinkTerms; lines: [string, string][]; more: string }
+/** A plan over whole years carries the shortest that works when that is not whole years (F-1 point 6): its terms and term, and a line. */
+export interface Least { terms: LinkTerms; term: string; line: string }
+export interface OptionView { id: OptionId; title: string; terms: LinkTerms; lines: [string, string][]; more: string; least?: Least }
 /** Why "Bring your own money" is missing: on the repayment as typed it takes more than the borrower can bring. */
 export function ownShortOf(u: Setup, most: number, shown: OptionView[]): string | undefined {
   if (most <= 0 || shown.some((o) => o.id === 'own')) return undefined;
@@ -91,8 +94,17 @@ export function optionsOf(u: Setup, most: number): OptionView[] {
         ['Each instalment', i?.text.replace(/^EMI /, '') ?? '–'], ['Interest over the loan', rs(o.interest)], ['Total you pay out', rs(o.paidOut)],
       ],
       more: u.typedInterest === undefined ? '' : `${rs(Math.abs(d))} ${d >= 0 ? 'more' : 'less'} interest than the loan as you typed it.`,
+      ...(o.least ? { least: leastOf(u, o, o.least) } : {}),
     };
   });
+}
+/** The shortest that works beside a whole-year plan: its term, its instalment and the interest it saves; banks write whole years. */
+function leastOf(u: Setup, o: DscrOption, l: NonNullable<DscrOption['least']>): Least {
+  const term = termOf(u.c, l.terms.instalments), i = instalment(u.c, l.terms);
+  return {
+    terms: l.terms, term,
+    line: `Shortest that works: ${term} at ${i?.text.replace(/^EMI /, '') ?? '–'}, ${rs(o.interest - l.interest)} less interest. Banks write a tenure in whole years.`,
+  };
 }
 
 /** The figures as the shared part says them: each level in its tone, then whether the plan meets them. */
@@ -133,7 +145,7 @@ export interface Place { live: Live; homes: Homes; order: Follower[] }
 export function linkedOf(u: Setup): Linked<LinkTerms, Place> {
   return {
     from: JSON.stringify(u.typed), question: 'Can you bring some of your own money into the project?', choices: u.choices,
-    plans: (most) => optionsOf(u, most), plansNote: (most, shown) => ownShortOf(u, most, shown as OptionView[]), levers: u.levers,
+    plans: (most) => optionsOf(u, most).map((o) => (o.least ? { ...o, more: [o.more, o.least.line].filter(Boolean).join(' ') } : o)), plansNote: (most, shown) => ownShortOf(u, most, shown as OptionView[]), levers: u.levers,
     begin: (t) => { const l = startOf(u, t ?? u.typed); return l && { live: l, homes: t ? { amount: t.amount, instalments: t.instalments } : {}, order: [] }; },
     move: (at, id, v, done, most) => {
       const l = moveOf(u, most, { ...at.live.terms, [id]: v }, id as LinkId, at.homes, at.order, done);

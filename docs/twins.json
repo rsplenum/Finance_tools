@@ -110,6 +110,7 @@
         { "file": "site/src/dscr/Pictures.tsx", "kind": "copy", "where": "DSCR: the loan drawn, on screen and paper" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "copy", "where": "the schedule's holiday band, DSCR and project report" },
         { "file": "site/src/dscr/levers.ts", "kind": "copy", "where": "DSCR: the holiday lever" },
+        { "file": "site/src/dscr/rounds.ts", "kind": "copy", "where": "DSCR: a tenure said in years and months, the holiday inside it (termOf, F-1 point 6)" },
         { "file": "site/src/dscr/model.ts", "kind": "copy", "where": "DSCR: the page model" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/dscr/document.ts", "kind": "copy", "where": "DSCR paper" },

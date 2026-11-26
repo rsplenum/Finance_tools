@@ -32,6 +32,7 @@ import { architectCheck } from '../engine/architect-check';
 import { inputOf } from '../site/src/estimate/plan-model';
 import { preview as reportPreview } from '../site/src/report/model';
 import { CHANGE_TAG, CMA_FIX, CMA_SCENE, ESTIMATE_BUDGET, ESTIMATE_CASE, ESTIMATE_FIXED, ESTIMATE_SCENE, GROUPS, INTROS, REPORT_CASE, REPORT_FIX, REPORT_FIXED, REPORT_SCENE, SCENES } from '../site/src/home/story';
+import { PLAN_WALK } from '../site/src/dscr/worked';
 import { DSCR_SCENE, STORY_CASE, STORY_FIX, STORY_FIXED, STORY_LONGER, STORY_TARGET, STORY_TYPED } from '../site/src/home/story';
 import { LAUNCH, READY } from '../site/src/site';
 
@@ -108,7 +109,10 @@ describe('the DSCR scene', () => {
     expect(s.statement.files).toEqual(['PDF', 'Excel', 'Word']);
   });
   it('five beats, each caption\'s figures the scene\'s own', () => {
-    expect(s.beats.map((b) => b.name)).toEqual(['The bank\'s question', 'Seven answers', 'Every year worked out', 'The change that passes', 'The statement for the lender']);
+    // Every count a line claims is the page's own (F-1 point 4): a new business answers eleven questions (D-UX-384).
+    expect(PLAN_WALK).toHaveLength(11);
+    expect(s.beats.map((b) => b.name)).toEqual(['The bank\'s question', 'Eleven answers', 'Every year worked out', 'The change that passes', 'The statement for the lender']);
+    expect(s.inputsLabel).toBe('A few of the eleven answers');
     expect(s.beats[2].caption).toContain('2030-31, is 1.00 against the target 1.25');
     expect(s.beats[3].caption).toContain('the weakest, 2033-34, is 1.30');
   });

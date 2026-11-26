@@ -142,7 +142,7 @@ export const N = {
   /** The case as three cards (point 4): the business, what it already repays, the new loan, each figure a button. */
   card: {
     label: 'The case, each figure tappable', business: 'The business', running: 'Already repaying', loan: 'The new loan',
-    profitLine: 'a year before interest, depreciation and tax', grows: 'Sales grow', wc: 'Working-capital interest', dep: 'Depreciation',
+    profitLine: 'a year before interest, depreciation and tax', grows: 'Sales growth', wc: 'Working-capital interest', dep: 'Depreciation',
     none: 'None', rate: 'Interest', drawn: 'Drawn', holiday: 'Holiday', repaid: 'Repaid', last: 'Last', sizing: 'Sizing',
     paid: 'interest paid', added: 'interest added', tap: 'Tap a figure to change it.',
   },
@@ -206,7 +206,7 @@ export const N = {
     own: 'Use your own figures', continue: (what: string) => `Next: ${what}`, options: 'See ways to make it work', change: 'Change your figures', paper: 'Get the report',
   },
   options: {
-    title: 'Ways that work', lead: 'Each one meets the lender’s levels. Pick one; you can undo it.', use: 'Use this', none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
+    title: 'Ways that work', lead: 'Each one meets the lender’s levels. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
     used: (title: string) => `Used: ${title}.`, undo: 'Undo',
   },
   chart: { names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
@@ -452,6 +452,7 @@ export const N = {
     against: (t: string) => `Benchmark ${t}`, inYear: (fy: string) => `in ${fy}`, years: (n: number) => `over ${n} years`,
   },
   years: { band: 'Year by year', title: 'DSCR by year', line: (t: string) => `Line: ${t}, the least a year should reach`, below: 'below', part: 'part year',
+    partLine: 'A part year counts the whole year’s cash against only the instalments that fall in it, so its DSCR can run high.',
     belowLine: (n: number, of: number, t: string) => (n ? `${n} of ${of} years below ${t}` : undefined) },
   pro: {
     lead: 'Every field, filled in from your answers. Change any; the answer moves with it.',

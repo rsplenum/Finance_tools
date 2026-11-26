@@ -178,7 +178,7 @@ export function DscrWorked() {
     else if (view.i > 0) setView({ ...view, i: view.i - 1 });
     else { land.current = view.from === 'report' ? 'kept' : undefined; setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' }); }
   };
-  const use = (o: OptionCard) => { remember(c); setUsed({ title: o.title }); setC(applyOption(c, o)); };
+  const use = (o: OptionCard, least?: boolean) => { remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(exampleCase(thisMonth())); setView({ at: 'intro' }); };
   const example = () => { setResume(false); setC(exampleCase(thisMonth())); setView({ at: 'report' }); };
   // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
@@ -304,11 +304,11 @@ export function DscrWorked() {
   const run = runOf(c.s, yearsOf(c.s));
   const years: YearRow[] = [...pastRows, ...barsOf(p).map((b) => {
     const m = markOfYear.get(b.fy), below = !!m && m.counted && !m.meets;
-    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below,
-      note: [pastRows.length && W.yearKind.projected, b.part && N.years.part].filter(Boolean).join(' · ') || undefined,
-      spoken: `${b.fy}${pastRows.length ? `, ${W.yearKind.projected}` : ''}${b.part ? `, ${N.years.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
+    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below, part: !!b.part,
+      note: [pastRows.length && W.yearKind.projected, b.part].filter(Boolean).join(' · ') || undefined,
+      spoken: `${b.fy}${pastRows.length ? `, ${W.yearKind.projected}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
   })];
-  const barsShown = whole && years.length > 0;
+  const barsShown = whole && years.length > 0, partLine = years.some((y) => y.part) ? N.years.partLine : undefined;
   // Every figure changes where it is shown (point 10): a tap opens its question under the sentence; the answer moves as you go.
   // On the audited walk a base figure opens the books, the growth the year ahead (REV7): they are never asked alone there.
   const tap = (id: string) => { const q = askedBy(c.s, id as FactId); setOpen((o) => (o === q ? undefined : q)); };
@@ -332,7 +332,7 @@ export function DscrWorked() {
     {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toNeed} /> : told}
     <Tiles p={p} c={c} />
     <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
-    {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={years} /></div></div>}
+    {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div></div>}
     {proLast && !waiting && !p.blocked && lenderShown('h3')}
   </>;
   // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
@@ -409,7 +409,7 @@ export function DscrWorked() {
           {run && <p data-testid="years-run" class="mt-3 max-w-3xl text-base text-ink-muted">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
           {pastRows.length > 0 && <p class="mt-2 max-w-3xl text-sm text-ink-muted">{W.kindLead}</p>}
           {p.past?.reconcile && <p data-testid="years-reconcile" class="mt-2 max-w-3xl text-sm text-ink">{p.past.reconcile}</p>}
-          <div class="mt-8 max-w-3xl sm:mt-10"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} rows={years} /></div>
+          <div class="mt-8 max-w-3xl sm:mt-10"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div>
         </section>}
         {whole && lenderShown('h2')}
         <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} />
@@ -498,7 +498,7 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
 }
 
 /** The engine's whole options that work (D-UX-346): was → becomes, each used in one tap. */
-function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionCard) => void }) {
+function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionCard, least?: boolean) => void }) {
   return <div data-testid="options" class="mb-6">
     <h2 class="font-heading text-xl font-semibold text-ink">{N.options.title}</h2>
     <p class="mt-1 text-base text-ink-muted">{N.options.lead}</p>
@@ -513,7 +513,11 @@ function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionC
           </div>)}
         </dl>
         {o.more && <p class="mt-2 text-sm text-ink-muted">{o.more}</p>}
-        <button type="button" data-testid={`use-${o.id}`} class="mt-3 inline-flex min-h-11 items-center rounded-full bg-ink/8 px-5 font-semibold text-ink hover:bg-ink/14" onClick={() => onUse(o)}>{N.options.use}</button>
+        {o.least && <p data-testid={`least-${o.id}`} class="mt-2 text-sm text-ink-muted">{o.least.line}</p>}
+        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button type="button" data-testid={`use-${o.id}`} class="inline-flex min-h-11 items-center rounded-full bg-ink/8 px-5 font-semibold text-ink hover:bg-ink/14" onClick={() => onUse(o)}>{N.options.use}</button>
+          {o.least && <button type="button" data-testid={`use-${o.id}-least`} class="inline-flex min-h-11 items-center rounded-full px-3 text-base text-ink underline decoration-1 underline-offset-[0.2em] hover:bg-ink/6" onClick={() => onUse(o, true)}>{N.options.useLeast(o.least.term)}</button>}
+        </div>
       </li>)}
     </ul>
   </div>;

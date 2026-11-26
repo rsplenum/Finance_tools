@@ -12,6 +12,7 @@
  */
 import { amortization, maxLoanAmount, shortfall, type Blocked, type Needs, type Plan } from './dscr';
 import { moreRoom, runDscr, withDscrLevers, type DscrCase } from './dscr-plan';
+import { PERIOD_MONTHS } from './loan';
 
 export interface LinkTerms { amount: number; instalments: number; ratePct: number }
 export type LinkId = keyof LinkTerms;
@@ -29,6 +30,20 @@ const works = (r: Plan | Needs | Blocked, c: DscrCase) => 'statement' in r && !s
 /** The fewest instalments, from `from` to `last`, that meet with the rest of `t`; undefined when none does. */
 function fewest(c: DscrCase, t: LinkTerms, from: number, last: number): number | undefined {
   for (let k = from; k <= last; k++) if (works(linkedAt(c, { ...t, instalments: k }), c)) return k;
+  return undefined;
+}
+/**
+ * The fewest instalments, from `from` to `last`, whose whole term (the holiday inside it) is a whole number of years and
+ * that meet with the rest of `t`; undefined when none does. Banks write a tenure in whole years (F-1 point 6, H-1 point
+ * 12), and a longer whole term need not meet where a shorter odd one did (the last part year's weight changes), so each
+ * whole year is tried in full.
+ */
+export function fewestWhole(c: DscrCase, t: LinkTerms, from: number, last: number): number | undefined {
+  const per = PERIOD_MONTHS[c.loan.frequency], m0 = c.loan.moratoriumMonths;
+  for (let y = Math.ceil((m0 + from * per) / 12); y * 12 <= m0 + last * per; y++) {
+    const k = (y * 12 - m0) / per;
+    if (Number.isInteger(k) && k >= from && works(linkedAt(c, { ...t, instalments: k }), c)) return k;
+  }
   return undefined;
 }
 /** The largest loan, from `floor` to `t.amount` in whole steps, that meets with the rest of `t`; undefined when none. */
@@ -127,13 +142,20 @@ export function stopAt(c: DscrCase, b: LinkBounds, t: LinkTerms, moving: LinkId,
 }
 
 export type OptionId = 'longer' | 'own' | 'mix';
-/** A ready plan: its terms, the borrower's own money, the level instalment, the interest over the loan and the total paid out. */
-export interface DscrOption { id: OptionId; terms: LinkTerms; own: number; level: number; interest: number; paidOut: number; plan: Plan }
+/** The figures of one set of terms: the level instalment, the interest over the loan and the total paid out. */
+export interface OptionTerms { terms: LinkTerms; level: number; interest: number; paidOut: number }
+/**
+ * A ready plan: its terms, the borrower's own money, the level instalment, the interest over the loan and the total paid
+ * out. A plan that lengthens the repayment is offered over whole years (`whole`), as a bank writes a tenure, with `least`
+ * the fewest instalments that meet when they are not whole years (F-1 point 6: the true least, said beside it); when no
+ * whole number of years within the longest meets, the plan is the least and `whole` is false.
+ */
+export interface DscrOption extends OptionTerms { id: OptionId; own: number; plan: Plan; whole: boolean; least?: OptionTerms }
 
 /**
  * The ready plans set side by side before the sliders (LOOP1b, D-UX-229; the owner, 27-10-2026: plans and their added
  * cost, to weigh the choices), each at the rate as typed:
- * - longer: the loan as typed, repaid over the fewest instalments that meet;
+ * - longer: the loan as typed, repaid over the fewest instalments that meet (over whole years, the least beside: `over`);
  * - own: the repayment as typed and the largest loan that meets, the rest the borrower's own money;
  * - mix: half the money `own` needs (in whole steps), then the fewest instalments that meet with it; when bringing alone
  *   cannot meet, all the borrower can bring and the fewest instalments that meet with it.
@@ -144,25 +166,35 @@ export interface DscrOption { id: OptionId; terms: LinkTerms; own: number; level
 export function dscrOptions(c: DscrCase, b: LinkBounds): DscrOption[] {
   const typed: LinkTerms = { amount: c.loan.amount, instalments: c.loan.instalments, ratePct: c.loan.ratePct };
   const longest = typed.instalments + moreRoom(c.loan), floor = Math.max(0, typed.amount - b.most);
+  const per = PERIOD_MONTHS[c.loan.frequency], isWhole = (k: number) => (c.loan.moratoriumMonths + k * per) % 12 === 0;
   const at = (id: OptionId, t: LinkTerms): DscrOption[] => {
     const r = linkedAt(c, t), am = amortization({ ...c.loan, amount: t.amount, instalments: t.instalments, ratePct: t.ratePct });
     if (!('statement' in r) || !works(r, c) || !('months' in am)) return [];
     const own = typed.amount - t.amount, paid = am.months.reduce((s, m) => s + m.paid, 0);
     if (Math.abs(paid - (t.amount + am.totalInterest)) > 0.5) return []; // the two routes disagree: withheld
-    return [{ id, terms: t, own, level: am.level, interest: am.totalInterest, paidOut: own + paid, plan: r }];
+    return [{ id, terms: t, own, level: am.level, interest: am.totalInterest, paidOut: own + paid, plan: r, whole: isWhole(t.instalments) }];
+  };
+  /** A plan over `k` instalments, the fewest that meet: over the fewest whole years that meet, the least beside it. */
+  const over = (id: OptionId, t: LinkTerms, k: number): DscrOption[] => {
+    const least = at(id, { ...t, instalments: k });
+    if (!least.length || least[0].whole) return least;
+    const w = fewestWhole(c, t, k + 1, longest), main = w === undefined ? [] : at(id, { ...t, instalments: w });
+    if (!main.length) return least;
+    const { terms, level, interest, paidOut } = least[0];
+    return [{ ...main[0], least: { terms, level, interest, paidOut } }];
   };
   const k = fewest(c, typed, typed.instalments + 1, longest);
-  const longer = k === undefined ? [] : at('longer', { ...typed, instalments: k });
+  const longer = k === undefined ? [] : over('longer', typed, k);
   const a = b.most > 0 ? largest(c, typed, floor, b.step) : undefined;
   const own = a === undefined || a === typed.amount ? [] : at('own', { ...typed, amount: a });
   let mix: DscrOption[] = [];
   if (a !== undefined && a < typed.amount) {
     const half = Math.floor((typed.amount - a) / 2 / b.step) * b.step, m = typed.amount - half;
     const km = half > 0 ? fewest(c, { ...typed, amount: m }, typed.instalments + 1, longest) : undefined;
-    if (km !== undefined) mix = at('mix', { ...typed, amount: m, instalments: km });
+    if (km !== undefined) mix = over('mix', { ...typed, amount: m }, km);
   } else if (b.most > 0 && floor > 0) {
     const km = fewest(c, { ...typed, amount: floor }, typed.instalments + 1, longest);
-    if (km !== undefined && km !== k) mix = at('mix', { ...typed, amount: floor, instalments: km });
+    if (km !== undefined && km !== k) mix = over('mix', { ...typed, amount: floor }, km);
   }
   return [...longer, ...own, ...mix];
 }

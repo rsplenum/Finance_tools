@@ -732,7 +732,7 @@ export interface Preview {
   beforeStart?: string;
   /** The instalment (the EMI, or the first instalment) and the interest over the whole loan, in words. */
   loanLine?: { instalment: string; totalInterest: string };
-  /** A year that pays fewer instalments than a full year: "7 of 12 instalments". */
+  /** A year that pays fewer instalments than a full year, named a part year (F-1 point 7): "part year, 7 of 12 instalments". */
   partYears?: Record<string, string>;
   /** Each year's DSCR against the target for the lowest year, while one is set. */
   marks?: { fy: string; dscr: string; n: number; meets: boolean; counted: boolean }[];
@@ -1103,7 +1103,7 @@ export function preview(s: State): Preview {
     };
     const count = new Map<string, number>();
     for (const m of am.months) if (m.instalment) count.set(m.fy, (count.get(m.fy) ?? 0) + 1);
-    p.partYears = Object.fromEntries([...count].filter(([, n]) => n < perYear).map(([fy, n]) => [fy, `${n} of ${perYear} instalments`]));
+    p.partYears = Object.fromEntries([...count].filter(([, n]) => n < perYear).map(([fy, n]) => [fy, `part year, ${n} of ${perYear} instalments`]));
   }
   else if ('blocked' in am) p.blocked = am.blocked;
   if ('months' in am && y.leading.length)

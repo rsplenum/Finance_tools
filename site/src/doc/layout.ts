@@ -338,7 +338,10 @@ function levelChart(L: Layout, c: Chart) {
  * named. Its amounts, cash / due, sit just past the cash bar's end.
  */
 function coverChart(L: Layout, c: Chart) {
-  const many = c.rows.length > 8, label = Math.min(150, Math.max(64, ...c.rows.map((r) => Math.max(textWidth(r.label, 'B', 8.5), many ? 0 : textWidth(noteOf(c, r), 'B', 7))))) + 10;
+  // Many rows: a note sits after the year on its line, so the column holds both, never a note under the bars (F-1 point 1).
+  const many = c.rows.length > 8, label = Math.min(many ? 190 : 150, Math.max(64, ...c.rows.map((r) => (many
+    ? textWidth(r.label, 'B', 8.5) + (noteOf(c, r) ? 6 + textWidth(noteOf(c, r), 'B', 7) : 0)
+    : Math.max(textWidth(r.label, 'B', 8.5), textWidth(noteOf(c, r), 'B', 7)))))) + 10;
   const amounts = Math.max(...c.rows.map((r) => textWidth(`${r.texts[0]} / ${r.texts[1]}`, 'R', 7.5))) + 8, fig = 40;
   const span = WIDTH - label - amounts - fig, x0 = LEFT + label, lv = c.level !== undefined && Number.isFinite(c.level) ? c.level : undefined;
   const top = Math.max(1, ...c.rows.map((r) => Math.max(r.values[0], lv !== undefined ? lv * r.values[1] : 0)));
@@ -362,12 +365,14 @@ function coverChart(L: Layout, c: Chart) {
   }
   L.y -= 15;
   c.rows.forEach((r) => {
-    L.room(row);
-    const t = L.y, note = noteOf(c, r), base = t - (many ? 2.5 : 3) - bar, end = at(r.values[0]);
-    if (r.tight) L.shade(LEFT - 4, t + 1, WIDTH + 8, row - 1, WARN_TINT);
+    // A note too long for the label's column runs to a second line, never cut (F-1 point 1: no word clipped, on paper too).
+    const note = noteOf(c, r), lines = note && !many ? wrap(note, 'B', 7, label - 8) : [], h = row + 8 * Math.max(0, lines.length - 1);
+    L.room(h);
+    const t = L.y, base = t - (many ? 2.5 : 3) - bar, end = at(r.values[0]);
+    if (r.tight) L.shade(LEFT - 4, t + 1, WIDTH + 8, h - 1, WARN_TINT);
     L.text(LEFT, many ? base + 0.5 : t - 9.5, r.label, r.tight ? 'B' : 'R', 8.5);
     if (note && many) L.text(LEFT + textWidth(r.label, 'B', 8.5) + 6, base + 0.5, note, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
-    else if (note) L.text(LEFT, t - 19, wrap(note, 'B', 7, label - 8)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
+    else lines.forEach((x, j) => L.text(LEFT, t - 19 - 8 * j, x, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED));
     L.ops.push(`${r.tight ? WARN_CASH : COVER_CASH} ${num(x0)} ${num(base)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
     L.ops.push(`${r.tight ? WARN : BAR_A} ${num(x0)} ${num(base)} ${num(Math.max(1.5, at(r.values[1]) - x0))} ${num(bar)} re f`);
     if (lv !== undefined && r.values[1] > 0) {
@@ -376,8 +381,8 @@ function coverChart(L: Layout, c: Chart) {
       L.ops.push(`q ${MARIGOLD} 1.6 w ${num(mx)} ${num(base + bar + 2.5)} m ${num(mx)} ${num(base - 2.5)} l S Q`);
     }
     L.text(Math.max(end, lv !== undefined ? at(lv * r.values[1]) : end) + 5, base + 1, `${r.texts[0]} / ${r.texts[1]}`, 'R', 7.5, MUTED);
-    if (r.ratio) L.right(LEFT + WIDTH, base + 1, r.ratio, 'B', 10, r.tight ? WARN : INK);
-    L.y -= row;
+    if (r.ratio) L.right(LEFT + WIDTH, base + 1, r.ratio, r.part && !r.tight ? 'R' : 'B', r.part && !r.tight ? 8.5 : 10, r.tight ? WARN : r.part ? MUTED : INK);
+    L.y -= h;
   });
   L.y -= 6;
 }

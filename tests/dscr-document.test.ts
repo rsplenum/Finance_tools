@@ -117,8 +117,8 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR at the row's end, every
       // counted year below the benchmark marked. By hand: 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
       'Year by year: cash for the loan, what is due, and the DSCR', '₹ lakh, cash / due', 'Cash available | Due',
-      '2026-27 (below the benchmark, 2 of 4 instalments): 4.00 | 3.41 | DSCR 1.17', '2027-28 (below the benchmark): 4.23 | 5.02 | DSCR 0.84',
-      '2028-29 (below the benchmark): 4.45 | 4.54 | DSCR 0.98', '2029-30 (2 of 4 instalments): 4.73 | 2.09 | DSCR 2.26',
+      '2026-27 (below the benchmark, part year, 2 of 4 instalments): 4.00 | 3.41 | DSCR 1.17', '2027-28 (below the benchmark): 4.23 | 5.02 | DSCR 0.84',
+      '2028-29 (below the benchmark): 4.45 | 4.54 | DSCR 0.98', '2029-30 (part year, 2 of 4 instalments): 4.73 | 2.09 | DSCR 2.26',
       // Rahul's point 14: how much debt it can service, the one limit, against what is asked.
       'How much debt it can service', 'Largest loan, ₹', 'The years ahead: ₹7,87,273', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.',
@@ -230,11 +230,12 @@ describe('the PDF, read back by pdf.js', () => {
       '0.84 1.16', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50']);
     // Each year's cash / due and its DSCR, the marigold mark named once in the key, the years below the benchmark named.
     const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due');
-    expect(first.slice(pic, pic + 14)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Cash available Due Cash needed for 1.25',
-      '2026-27', '4.00 / 3.41 1.17', 'below the benchmark, 2 of 4 instalments', '2027-28', '4.23 / 5.02 0.84', 'below the benchmark',
-      '2028-29', '4.45 / 4.54 0.98', 'below the benchmark', '2029-30', '4.73 / 2.09 2.26', '2 of 4 instalments']);
+    // A long note wraps under its year, never cut (F-1 point 1).
+    expect(first.slice(pic, pic + 15)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Cash available Due Cash needed for 1.25',
+      '2026-27', '4.00 / 3.41 1.17', 'below the benchmark, part year, 2 of 4', 'instalments', '2027-28', '4.23 / 5.02 0.84', 'below the benchmark',
+      '2028-29', '4.45 / 4.54 0.98', 'below the benchmark', '2029-30', '4.73 / 2.09 2.26', 'part year, 2 of 4 instalments']);
     // How much debt it can service: the one limit, and the amount asked marked against it.
-    expect(first.slice(pic + 14, pic + 19)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,87,273', 'You apply for ₹12,00,000',
+    expect(first.slice(pic + 15, pic + 20)).toEqual(['How much debt it can service Largest loan, ₹', 'The years ahead', '₹7,87,273', 'You apply for ₹12,00,000',
       'Each test is against the benchmarks set on the page. The lender decides on the loan.']);
     expect(first.filter((l) => /^\d\. /.test(l)).map((l) => l.replace(/[ .]+(\d+)$/, ' … $1'))).toEqual(['1. Can the business repay the loan? … 2', '2. Where the figures come from … 3', '3. How the loan is repaid … 4']);
     const second = pages[1].split('\n');

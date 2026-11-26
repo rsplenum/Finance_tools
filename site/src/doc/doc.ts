@@ -44,7 +44,8 @@ export interface Chart {
   level?: number; levelName?: string;
   /** In the Word and Excel charts: the values divided by `scale` (100000 for lakh) and shown to `decimals`, as `texts` are. */
   scale?: number; decimals?: number;
-  rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string; ratio?: string }[];
+  /** `part`: a part year (F-1 point 7), its ratio set muted. */
+  rows: { label: string; values: [number, number]; texts: [string, string]; tight?: boolean; note?: string; ratio?: string; part?: boolean }[];
 }
 
 /**
