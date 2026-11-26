@@ -1,37 +1,49 @@
 /**
- * Words that write themselves (D-8 point 2, after antigravity.google as Rahul filmed it on 23-11-2026: "it's not dash, it's
- * very subtle"). As a heading comes into view it is typed out behind a thin caret, each letter in full ink the moment it
- * is typed, as theirs is (a lighter tail behind the caret read as a wave of grey: Rahul's side-by-side film, 23-11-2026),
- * and the line under it follows; the caret blinks twice and goes. Every page in the new look runs it (look.ts), so it
- * reaches every tool, step, result and paper preview, those a page adds later too.
+ * Words that type themselves, as antigravity.google types them (HOME3, measured 26-11-2026 on their site with Playwright
+ * and on Rahul's recording, docs/rows/HOME3.md): only a page's lead line is typed, never its section titles, body or
+ * figures. On home that is the hero headline, the one statement sentence and the closing heading; on a tool, the page's
+ * own heading (ToolHead). Each is marked `data-type` in the markup; nothing else on any page moves. "Do not overdo"
+ * (Rahul, 26-11-2026): restraint is the point.
  *
- * It never touches the page's text: the words stay in the page whole, for a screen reader, a search and Preact, which owns
- * most of them; only their ink is held back through the CSS Custom Highlight API (`::highlight(unwritten)` in global.css).
- * Where the browser has no highlights, nothing is held back. A heading writes in under a second, a line in a little more,
- * so nothing moves for long (WCAG 2.2.2); under reduced motion look.ts does not call this. Focus inside, or printing,
- * shows everything at once. It carries no figure.
+ * The pace is theirs: a line types in about two seconds whatever its length, at an even pace (no ease), so a short
+ * heading goes letter by letter (about 20 a second) and a long sentence quicker (about 50); a first screen's line waits
+ * 0.3 s after the page shows; the caret leads, then blinks twice and goes (theirs blinks on; ours rests by 5 s, WCAG 2.2.2).
+ *
+ * The flicker it had (caught frame by frame at 390 px, HOME3): a heading in view as the page loaded painted whole for
+ * about 90 ms (five frames) before the script held its letters back, then vanished and typed; and on a quick scroll a
+ * heading could paint whole for a frame before it was held. Now global.css holds a `data-type` line's ink back from the
+ * first paint (only where the browser can type it and motion is on: the `js` mark), and the script hands it over to the
+ * highlight in the same frame, so it never shows whole before it types.
+ *
+ * It never touches the words: they stay in the page whole, for a screen reader, a search and Preact; only their ink is held
+ * back through the CSS Custom Highlight API (`::highlight(unwritten)`). Focus inside, or printing, shows it at once;
+ * under reduced motion the `js` mark is left out and nothing is held or typed.
  */
-const PICK = 'main h1, main h2, main h3, main [data-write]';
-// Capitals (an eyebrow) are never typed: half a word in capitals reads as a word cut off ("ALREAD", F-1 point 1).
-const SKIP = '[data-nowrite], nav, footer, svg, button, label, summary, dialog, [aria-hidden="true"], .sr-only, input, select, textarea, .caps, .uppercase';
+const PICK = '[data-type]';
+/** Their pace: a line takes about 2 s (51 letters in 2.2 s, 105 in 2.1 s), never under 0.6 s, at an even pace. */
+export const pace = (letters: number) => Math.round(Math.min(2100, Math.max(600, letters * 42)));
+/** The pause before a first screen's line types, and between one line and the next. */
+export const PAUSE = 300;
 
 interface Pen { el: HTMLElement; texts: Text[]; total: number; dur: number; start: number; done: boolean }
 
 export function write() {
   const reg = (CSS as unknown as { highlights?: Map<string, unknown> }).highlights;
   const Hl = (globalThis as unknown as { Highlight?: new (...r: Range[]) => Set<Range> }).Highlight;
+  // No highlights: global.css held nothing back either (its @supports), so every line simply stands.
   if (!reg || !Hl) return;
   const unwritten = new Hl();
   reg.set('unwritten', unwritten);
   const pens = new Map<Element, Pen>(), held = new Map<Pen, Range>(), carets = new Map<Pen, HTMLElement>();
+  const born = performance.now();
   let busyUntil = 0, frame = 0;
 
   const textsOf = (el: Element) => {
     const out: Text[] = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n; n = w.nextNode()) if ((n as Text).data.length && !n.parentElement?.closest(SKIP)) out.push(n as Text);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if ((n as Text).data.length) out.push(n as Text);
     return out;
   };
-  /** The place `k` letters in: the text node and offset, live, since Preact may have changed the words since. */
+  /** The place `k` letters in: the text node and offset. */
   const at = (p: Pen, k: number): [Text, number] | undefined => {
     for (const t of p.texts) {
       if (!t.isConnected) continue;
@@ -48,29 +60,34 @@ export function write() {
     try { r.setStart(s[0], s[1]); r.setEnd(e[0], e[1]); } catch { return undefined; }
     return r;
   };
+  /** Hand the line from global.css's hold to the script's, in one frame: the highlight first, then the mark. */
+  const own = (el: HTMLElement) => { el.dataset.typing = ''; };
   const release = (p: Pen) => {
     p.done = true;
     const h = held.get(p);
     if (h) unwritten.delete(h);
     held.delete(p);
+    own(p.el);
     const c = carets.get(p);
     if (c) { c.classList.add('caret-rest'); setTimeout(() => c.remove(), 1300); carets.delete(p); }
   };
   const hold = (p: Pen, k: number) => {
     const old = held.get(p);
-    if (old) unwritten.delete(old);
     const r = span(p, k, p.total);
     if (r) { unwritten.add(r); held.set(p, r); }
-    // The caret stands just after the last letter written.
-    let c = carets.get(p);
-    // After a space it waits at the word before, so it never jumps to the start of the next line early.
+    if (old) unwritten.delete(old);
+    if (!r) { release(p); return; }
+    own(p.el);
+    if (k === 0) return;
+    // The caret stands just after the last letter typed; after a space it waits at the word before, so it never jumps
+    // to the start of the next line early.
     let j = k;
     while (j > 1 && /\s/.test(span(p, j - 1, j)?.toString() ?? '')) j--;
-    const spot = j > 0 ? [...(span(p, j - 1, j)?.getClientRects() ?? [])].at(-1) : undefined;
-    if (spot && spot.height) {
-      if (!c) { c = document.createElement('span'); c.className = 'caret'; c.setAttribute('aria-hidden', 'true'); document.body.append(c); carets.set(p, c); }
-      c.style.cssText = `left:${spot.right + scrollX + 1}px;top:${spot.top + scrollY + spot.height * 0.1}px;height:${spot.height * 0.8}px;color:${getComputedStyle(p.el).color}`;
-    }
+    const spot = [...(span(p, j - 1, j)?.getClientRects() ?? [])].at(-1);
+    if (!spot?.height) return;
+    let c = carets.get(p);
+    if (!c) { c = document.createElement('span'); c.className = 'caret'; c.setAttribute('aria-hidden', 'true'); document.body.append(c); carets.set(p, c); }
+    c.style.cssText = `left:${spot.right + scrollX + 1}px;top:${spot.top + scrollY + spot.height * 0.1}px;height:${spot.height * 0.8}px;color:${getComputedStyle(p.el).color}`;
   };
   const tick = (now: number) => {
     frame = 0;
@@ -78,8 +95,8 @@ export function write() {
     for (const p of pens.values()) {
       if (p.done || p.start < 0) continue;
       if (now < p.start) { more = true; continue; }
-      const q = Math.min(1, (now - p.start) / p.dur), k = Math.round(p.total * (1 - (1 - q) ** 1.6));
-      if (q >= 1) release(p); else { hold(p, k); more = true; }
+      const q = Math.min(1, (now - p.start) / p.dur);
+      if (q >= 1) release(p); else { hold(p, Math.floor(p.total * q)); more = true; }
     }
     if (more) frame = requestAnimationFrame(tick);
   };
@@ -88,20 +105,19 @@ export function write() {
   const make = (el: HTMLElement): Pen | undefined => {
     const texts = textsOf(el), total = texts.reduce((n, t) => n + t.data.length, 0);
     if (total < 2 || !el.offsetWidth) return undefined;
-    const heading = /^H[1-3]$/.test(el.tagName);
-    return { el, texts, total, dur: Math.min(heading ? 900 : 1100, Math.max(heading ? 320 : 420, total * (heading ? 26 : 7))), start: -1, done: false };
+    return { el, texts, total, dur: pace(total), start: -1, done: false };
   };
-  // Near: held back just before it shows, so it never flashes whole first. In view: written, one after another down the page.
+  // Near: the script takes the hold over just before the line shows. In view: typed, one line after another.
   const near = new IntersectionObserver((es) => {
     for (const e of es) {
       if (!e.isIntersecting) continue;
       near.unobserve(e.target);
-      const p = make(e.target as HTMLElement);
-      if (!p) continue;
-      pens.set(e.target, p); hold(p, 0);
-      seen.observe(e.target);
+      const el = e.target as HTMLElement, p = make(el);
+      if (!p) { own(el); continue; }
+      pens.set(el, p); hold(p, 0);
+      seen.observe(el);
     }
-  }, { rootMargin: '0px 0px 25% 0px' });
+  }, { rootMargin: '0px 0px 50% 0px' });
   const seen = new IntersectionObserver((es) => {
     const now = performance.now();
     for (const e of es) {
@@ -109,21 +125,18 @@ export function write() {
       seen.unobserve(e.target);
       const p = pens.get(e.target);
       if (!p || p.done) continue;
-      p.start = Math.min(Math.max(now, busyUntil - 120), now + 900);
+      p.start = Math.max(now, born + PAUSE, busyUntil + PAUSE);
       busyUntil = p.start + p.dur;
       run();
     }
-  }, { threshold: 0.35 });
+  }, { threshold: 0.5 });
 
-  const lead = (h: Element) => { const n = h.nextElementSibling; return n?.tagName === 'P' && (n.textContent ?? '').length < 320 ? n : undefined; };
   const watch = (root: ParentNode) => {
     const found = root instanceof Element && root.matches(PICK) ? [root, ...root.querySelectorAll(PICK)] : [...root.querySelectorAll(PICK)];
-    for (const el of found) {
-      for (const x of [el, /^H[12]$/.test(el.tagName) ? lead(el) : undefined]) {
-        if (!x || pens.has(x) || x.closest(SKIP) || (x as HTMLElement).dataset.written !== undefined) continue;
-        (x as HTMLElement).dataset.written = '';
-        near.observe(x);
-      }
+    for (const el of found as HTMLElement[]) {
+      if (pens.has(el) || el.dataset.typing !== undefined || el.dataset.written !== undefined) continue;
+      el.dataset.written = '';
+      near.observe(el);
     }
   };
   watch(document);
@@ -133,7 +146,7 @@ export function write() {
     queued = true;
     requestAnimationFrame(() => { queued = false; watch(document); });
   }).observe(document.body, { childList: true, subtree: true });
-  const all = () => { for (const p of pens.values()) if (!p.done) release(p); };
+  const all = () => { for (const p of pens.values()) if (!p.done) release(p); for (const el of document.querySelectorAll<HTMLElement>(PICK)) own(el); };
   document.addEventListener('focusin', (e) => { for (const p of pens.values()) if (!p.done && p.el.contains(e.target as Node)) release(p); });
   addEventListener('beforeprint', all);
 }

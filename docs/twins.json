@@ -162,12 +162,14 @@
         { "file": "site/src/report/Companion.tsx", "kind": "copy", "where": "project report: the companion", "at": "Companion" },
         { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes" }
       ] },
-    { "id": "headings", "name": "Headings and the line under each", "what": "Each heading read alone, its size from the scale, the line under it writing itself (write.ts). A tool's page head is ToolHead.astro.",
+    { "id": "headings", "name": "Headings and the line under each", "what": "Each heading read alone, its size from the scale, only a lead line typed (write.ts, data-type). A tool's page head is ToolHead.astro.",
       "raised": ["PR-3 4", "PR-4 4", "PR-5 14", "D-8 2"],
       "merge": "Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale.",
-      "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-write", "<h[23]\\b"],
+      "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
       "places": [
-        { "file": "site/src/write.ts", "kind": "part", "where": "every page: headings and their lines write themselves" },
+        { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
+        { "file": "site/src/ToolHead.astro", "kind": "part", "where": "every tool: the page head, the one line typed" },
+        { "file": "site/src/global.css", "kind": "part", "where": "every page: a typed line held from the first paint" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
         { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
         { "file": "site/src/pages/cma.astro", "kind": "shared", "where": "CMA: the page head" },
@@ -194,6 +196,7 @@
         { "file": "site/src/worked/Sheet.tsx", "kind": "copy", "where": "the sheet: DSCR" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts: DSCR, project report" },
         { "file": "site/src/pages/index.astro", "kind": "copy", "where": "home" },
+        { "file": "site/src/home/Papers.astro", "kind": "copy", "where": "home: the sample papers" },
         { "file": "site/src/pages/project-report/specimen.astro", "kind": "copy", "where": "project report: the specimen" },
         { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "the site map" },
         { "file": "site/src/Policy.astro", "kind": "copy", "where": "the policy pages" }
