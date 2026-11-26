@@ -505,12 +505,12 @@ if (touched('/dscr/')) {
   // Room to move sits with the ways that work, said once: the most it carries and the year that sets it, a tap away;
   // the shortest repayment only where no way that works already offers a longer term.
   // What sets the largest loan, never the year at it (PAPER1e, point 3: "don't name the tightest year").
-  await expectText(page, v, 'dscr-largest', /set by the lowest year:?$/, 'case A with the examples');
-  await expectFigures(page, v, 'use-amount', '11,11,295', 'case A with the examples');
+  await expectText(page, v, 'dscr-largest', /set by the average without 2029-30, the last part year:?$/, 'case A with the examples');
+  await expectFigures(page, v, 'use-amount', '9,76,352', 'case A with the examples');
   if (await page.getByTestId('option-longer').count()) { if (await page.getByTestId('dscr-fewest').count()) v('case A: the shortest repayment is said twice, in the ways that work and under them'); }
   else await expectFigures(page, v, 'dscr-fewest', '14 2029-30', 'case A with the examples');
-  // The reading on the first screen: the loan it carries (11,11,295, about ₹11.11 lakh) beside the one asked, then the banker's terms.
-  await expectFigures(page, v, 'reading', '11.11lakh 12lakh …', 'case A with the examples');
+  // The reading on the first screen: the loan it carries (9,76,352, about ₹9.76 lakh: the average without 2029-30, the last part year, sets it, D-POL-25) beside the one asked, then the banker's terms.
+  await expectFigures(page, v, 'reading', '9.76lakh 12lakh …', 'case A with the examples');
 
   // The sum is drawn the same on every screen, without a sideways scroll either way.
   await layout(page, v, 'case A filled, a schedule year open, 390 px');
@@ -538,9 +538,9 @@ if (touched('/dscr/')) {
     use.click();
     setTimeout(() => ok(document.querySelector('#fld-loanAmount').value));
   }));
-  if (filled !== '11,11,295') v(`"Use ₹11,11,295" shows "${filled}" in the loan amount until the next paint`);
-  await expectFigures(page, v, 'amount-read', '11,11,295', 'after taking the largest loan');
-  await expectFigures(page, v, 'tiles', '1.56 1.50 1.25 1.25 …', 'after taking the largest loan');
+  if (filled !== '9,76,352') v(`"Use ₹9,76,352" shows "${filled}" in the loan amount until the next paint`);
+  await expectFigures(page, v, 'amount-read', '9,76,352', 'after taking the largest loan');
+  await expectFigures(page, v, 'tiles', '1.77 1.50 1.42 1.25 …', 'after taking the largest loan');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('after taking the largest loan: the reading does not say it carries the loan');
   if (await page.getByTestId('use-amount').count()) v('the largest loan is still offered after it was taken');
 
@@ -871,7 +871,7 @@ if (touched('/dscr/')) {
   if (top.mains !== 1) v(`${top.mains} main buttons on the report, not one`);
   await expectText(page, v, 'mark', /^Example /, 'the example marked');
   // The largest loan the example carries, solved directly in tests/dscr-worked.test.ts.
-  await expectFigures(page, v, 'reading', '14.39lakh 12lakh …', 'the example');
+  await expectFigures(page, v, 'reading', '13.69lakh 12lakh …', 'the example');
   if (await page.getByTestId('next').getAttribute('data-next') !== 'ask') v('the example: the next step is not "Answer the 8 questions"');
   if (!(await page.getByTestId('years-chart').isVisible())) v('the example: no DSCR by year');
   await openFold(page, 'paper');
