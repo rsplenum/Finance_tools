@@ -44,6 +44,20 @@ docs/GOLDEN-CASES.md's case A: ₹12 lakh at 12% from April 2026, a 6-month holi
 |---|---|---|---|---|---|---|
 | the largest loan | ₹9,76,352 | `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr.test.ts` | – | – | `scripts/site-check.mjs`, `tests/map.test.ts` | 1 |
 
+### Case R, the repayment schedule's film case
+
+₹10 lakh at 12% a year, 18 months in all, the first 6 a holiday whose interest is added to the loan, an instalment every month; as an EMI and as equal principal (FILM6). Worked again by hand: holiday 10,00,000 × 1.01^6 with each month's interest rounded; EMI on 10,61,520 over 12 at 1% a month, up to the next rupee. Its inputs: `scripts/film6-clip.mjs`.
+
+| Figure | Today | Typed copies | Notes | Recording | Derived | History |
+|---|---|---|---|---|---|---|
+| the holiday's interest added to the loan | ₹61,520 | `site/src/films/schedule.json`, `tests/idc.test.ts`, `tests/map.test.ts`, `tests/schedule.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the EMI | ₹94,315 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the last EMI | ₹94,312 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the interest over the loan as an EMI | ₹1,31,777 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the first instalment as equal principal | ₹99,075 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the last instalment as equal principal | ₹89,345 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the interest equal principal saves against the EMI | ₹1,258 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+
 ### The example firm
 
 The DSCR page's example (`exampleCase`), worked at November 2026 as the site check's clock is: ₹6,00,000 a year growing 5%; ₹12 lakh at 12% over 5 years. Its inputs: `site/src/dscr/worked.ts`.
@@ -1531,6 +1545,18 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Project report | `tests/report-page.test.ts` |
 | Repayment schedule | `tests/dscr-document.test.ts` (6) |
 | Year by year | `scripts/film1-clip.mjs`, `scripts/film1.mjs` |
+
+### site/src/films/schedule.json
+
+5 sentences, quoted in `scripts/film1.mjs`, `site/src/home/film.json`, `tests/dscr-document.test.ts`, `tests/map.test.ts`, `tests/report-page.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Arthaganit. Loan papers, worked out | `site/src/home/film.json` |
+| Each instalment | `tests/map.test.ts` (2) |
+| Loan papers, worked out | `scripts/film1.mjs` |
+| Project report | `tests/report-page.test.ts` |
+| Repayment schedule | `tests/dscr-document.test.ts` (6) |
 
 ### site/src/Fold.tsx
 
