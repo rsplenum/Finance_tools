@@ -9,7 +9,7 @@
  * engine/cma-plan.ts only, via model.ts and levers.ts.
  */
 import { useMemo, useState } from 'preact/hooks';
-import { AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useKept, reach, useStart, StartLine, MoreOptions, LINK_BUTTON, goTo } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useKept, reach, useStart, StartLine, MoreOptions, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { printable } from '../doc/face';
@@ -151,7 +151,7 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
   const cols = columnsOf(s.startYear), heads = HEADS.filter((h) => h.form === form);
   // "Next year" under the balance sheet: that year's first box, the years' buttons in view above it.
   const next = cols[cols.findIndex((c) => c.id === year) + 1];
-  const onNext = (y: YearId) => { pick(y); requestAnimationFrame(() => { document.querySelector('[data-testid="cma-year-pick"]')?.scrollIntoView({ block: 'start' });
+  const onNext = (y: YearId) => { pick(y); afterDraw(() => { document.querySelector('[data-testid="cma-year-pick"]')?.scrollIntoView({ block: 'start' });
     focusBox(document.getElementById(`fld-cma-${y}-${HEADS[0].id}`), { preventScroll: true }); }); };
   const hint = (h: (typeof heads)[number]) => 'hint' in h && h.hint ? <span class={`block text-xs ${MUTED}`}>{h.hint}</span> : null;
   const sums = cols.map((c) => subtotals(s, c.id)), blocked = sums.find((t) => t.blocked)?.blocked;

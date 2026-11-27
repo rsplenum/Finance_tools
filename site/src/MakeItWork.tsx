@@ -5,7 +5,7 @@
  * part draws them; it works out no figure (CLAUDE.md). The DSCR page's is site/src/dscr/MakeItWork.tsx.
  */
 import { useMemo, useState } from 'preact/hooks';
-import { BUTTON, Choice, FILLED, HINT } from './fields';
+import { afterDraw, BUTTON, Choice, FILLED, HINT } from './fields';
 
 /** One line of figures, its parts joined by " · ": `ok` reads in the link's tone, `bad` in the miss's. */
 export type Said = { text: string; tone?: 'ok' | 'bad'; strong?: boolean }[];
@@ -56,7 +56,7 @@ export function MakeItWork<T, P>({ pre, on, link, missing, most, setMost, see, r
     // The one filled button on a short result (docs/DESIGN.md, principle 6); it removes itself, so the focus moves on (WCAG 2.4.3).
     return <button type="button" data-testid={id('viable')} class={`mt-2 ${FILLED}`} onClick={() => {
       setOpen(on); setAt(undefined); onOpen?.();
-      requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${id('plan')}"]`)?.focus());
+      afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${id('plan')}"]`)?.focus());
     }}>Make it work</button>;
   }
   if (!u) return <p data-testid={id('plan')} tabIndex={-1} class="mt-2 text-sm text-ink">{missing}</p>;

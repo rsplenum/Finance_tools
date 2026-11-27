@@ -7,7 +7,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { BUTTON, FILLED, opensAnswers } from './fields';
+import { afterDraw, BUTTON, FILLED, opensAnswers } from './fields';
 
 export interface AnswerGroup { title: string; rows: [string, string][] }
 const WIDE = '(min-width: 64rem)';
@@ -117,7 +117,7 @@ export function AnswersOpen({ pre, onDone, children }: { pre: string; onDone: ()
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">Your answers</h2>
       <button ref={done} type="button" data-testid={`${pre}-rail-done`} class={FILLED} onClick={() => {
-        onDone(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-rail-change"]`)?.focus());
+        onDone(); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-rail-change"]`)?.focus());
       }}>Done</button>
     </div>
     {children}

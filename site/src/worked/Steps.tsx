@@ -13,7 +13,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BUTTON, FILLED } from '../fields';
+import { afterDraw, BUTTON, FILLED } from '../fields';
 
 export interface Step { id: string; name: string; body: ComponentChildren }
 export interface StepWords { label: string; step: (i: number, n: number) => string; next: (name: string) => string; back: string; done: string }
@@ -46,7 +46,7 @@ export function Steps({ steps, words, bar, lead, end, onStep }: {
   // The rail, Back and Next: the page comes back up to the rail when it has gone by, and the step's heading takes the focus.
   const go = (i: number) => {
     flip(i);
-    requestAnimationFrame(() => {
+    afterDraw(() => {
       const rail = root.current?.querySelector('[data-steps]');
       if (rail && rail.getBoundingClientRect().top < 0) rail.scrollIntoView({ block: 'start' });
       root.current?.querySelector<HTMLElement>(`[data-step-panel="${steps[i].id}"] [data-step-title]`)?.focus({ preventScroll: true });

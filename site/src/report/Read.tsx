@@ -8,7 +8,7 @@
 import { useState } from 'preact/hooks';
 import type { Chapter } from '../../../engine/report-compose';
 import { todayIso } from '../../../engine/review';
-import { BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, STATE, Tick, fine } from '../fields';
+import { afterDraw, BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, STATE, Tick, fine } from '../fields';
 import { Blocks } from './SpecimenCopy';
 import { preview, type ReportPreview, type ReportState, type StoryText } from './model';
 import { isExample, readSkip, storyNeeds, tradeCases, treeOf } from './document';
@@ -17,7 +17,7 @@ import { asksOf, blankOf, chapterTitle, coveredBy, fingerprint, gapsOf, getAt, h
 type Update = (f: (s: ReportState) => ReportState) => void;
 type Set = (path: string, v: unknown) => void;
 const idOf = (path: string) => `fld-rep-story-${path.replace(/\./g, '-')}`;
-const focusIn = (sel: string) => requestAnimationFrame(() => {
+const focusIn = (sel: string) => afterDraw(() => {
   const el = document.querySelector<HTMLElement>(sel);
   if (!el) return;
   if (fine()) el.focus(); else el.scrollIntoView({ block: 'center' });
@@ -135,7 +135,7 @@ export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; updat
       return now ? { ...x, read: { ...x.read, [ch.id]: fingerprint(now, readSkip(todayIso())) } } : x;
     });
     const at = chapters.indexOf(ch), next = left.find((h) => chapters.indexOf(h) > at) ?? left.find((h) => h !== ch);
-    requestAnimationFrame(() => document.getElementById(next ? `rep-read-ch${next.no}-h` : 'rep-read-state')?.focus());
+    afterDraw(() => document.getElementById(next ? `rep-read-ch${next.no}-h` : 'rep-read-state')?.focus());
   };
   return <div data-testid="rep-read" class="mt-4">
     <p id="rep-read-state" tabIndex={-1} data-testid="rep-read-state" class={`${STATE} outline-none`}>
