@@ -60,3 +60,25 @@ Two ways out, both outside this row's files, so neither is done here:
 (a) the check measures a target cut by the window's edge again, in full view (`scripts/design-checks.mjs`, `measure`). I tried it, and it was refused as loosening a check, rightly Rahul's call.
 (b) the phone menu changes shape for five or more tools (one scrolling line, or a menu button), in `site/src/Base.astro`, a design choice for every page.
 The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here (`--failed` lists only /project-report/), so it reads as a flake.
+
+**Rahul's answers (27-11-2026):**
+- **The new eligibility norms are not his employer bank's.** In Rahul's words: "They are general rules that every bank uses like the common rules in banking industry parlence. Not my employers exclusive rules." They go into `engine/data/eligibility.json` as common practice, dated, with Rahul as the source and no bank named.
+- **Fix the phone menu, not the check.** Rahul: "I accept your recommendations and it goes without saying that things need to be fixed no shortcuts allowed." The phone menu in `site/src/Base.astro` changes shape so that five or more tools no longer make the sticky header grow. The design check stays as it is.
+
+**Rahul's norms (27-11-2026), to build in this row:**
+- **Income kinds:** salary; director's salary; business; professional (doctor, advocate, CA), which can come together with salary; partnership share of profit; partner's remuneration; interest on capital; commission; exempt profit; rent; future rent.
+- **What counts:**
+  - An income counts at 100% when it can be verified by bank entries, Form 26AS, or an appointment letter or agreement.
+  - Cash income never counts.
+- **Future rent from the proposed property:**
+  - It counts at 60% of 4% a year of the property's market value. A month, that is MV × 0.024 / 12.
+  - If the property is under construction, a moratorium runs until possession, with interest either paid or added to the loan.
+  - The text mentions owning a residential property; whether that is a condition for counting future rent is to be confirmed with Rahul.
+- **Take-home floor, for all applicants together:**
+  - Up to ₹15 L a year of gross income (before tax): they keep 40% of it.
+  - Above ₹15 L a year: they keep ₹50,000 a month.
+  - EMIs, running and new, may use what is left.
+  - Rahul's text uses "resident individual" for the second case; how non-residents are treated is to be confirmed.
+- **Exit age:**
+  - Business and professional income: 75.
+  - Salary: the employer's retirement age, entered by the user (58, 60, 65, 70…).
