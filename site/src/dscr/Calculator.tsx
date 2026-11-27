@@ -39,7 +39,7 @@ import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
 import { N, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
-import { useSwipe } from '../worked/swipe';
+import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
 import { Rounds } from './MakeItWork';
 import { roundKey, setupOf, termWords, writeTerms } from './rounds';
@@ -1263,71 +1263,51 @@ export function onScreen(st: StatementView): { lines: Line[]; nil: string[] } {
  * the card turns the wheel (point 4). `st` may be absent: the past years then read on their own (point 1). */
 export function StatementTable({ st: whole, parts = {}, past }: { st?: StatementView; parts?: Record<string, string>; past?: PastView }) {
   const proj = whole ? { ...whole, lines: onScreen(whole).lines } : undefined, pst = past?.statement ? { ...past.statement, lines: onScreen(past.statement).lines } : undefined;
+  if (!proj && !pst) return null;
   const nil = [...new Set([...(whole ? onScreen(whole).nil : []), ...(past?.statement ? onScreen(past.statement).nil : [])])];
-  const pf = past?.proForma, pastYears = pst?.years ?? [];
-  const keys = [...pastYears, ...(proj?.years ?? []), ...(proj?.total ? ['total'] : [])];
-  const [at, setAt] = useState<string | undefined>(undefined);
-  const shown = at && keys.includes(at) ? at : proj?.total ? 'total' : keys[0];
-  // The year swiped from (point 6): each bar on the card grows or shrinks from its width that year, the figures roll in
-  // the way the swipe went.
-  const moved = useRef({ now: shown, was: shown });
-  if (moved.current.now !== shown) moved.current = { now: shown, was: moved.current.now };
-  const was = moved.current.was, dir = keys.indexOf(shown) < keys.indexOf(was) ? 'back' : 'on';
-  const swipe = useSwipe((by) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) setAt(keys[i]); });
-  if (!keys.length || (!proj && !pst)) return null;
-  const sheetOf = (k: string) => (pastYears.includes(k) ? pst : proj);
-  // A bar grows from where it stood only within one sheet; from a past year to a projected one it is drawn afresh.
-  const nOf = (k: string, st: StatementView) => (l: Line) => (sheetOf(k) !== st ? undefined : k === 'total' ? l.total?.n : l.n?.[st.years.indexOf(k)]);
-  const ratioOf = (st: StatementView | undefined, k: string) => { const l = st?.lines.find((x) => x.kind === 'ratio'); return k === 'total' ? l?.total?.text ?? '' : l?.values[st?.years.indexOf(k) ?? -1] ?? ''; };
-  const tile = (k: string) => {
-    if (!pastYears.includes(k)) return { r: ratioOf(proj, k), kind: k === 'total' ? undefined : W.yearKind.projected };
-    const y = pf?.years[k];
-    return y ? { r: y.proForma, kind: W.yearKind.proForma, sub: y.actual ? `${W.yearKind.actual} ${y.actual}` : undefined } : { r: ratioOf(pst, k), kind: W.yearKind.actual };
-  };
-  const P = W.proForma;
-  // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
-  return <div data-testid="year-by-year" class="paper mt-8 rounded-card p-4 sm:p-6">
-    <h3 class="font-semibold text-ink">{W.yearByYear}</h3>
-    <p class={`mt-1 ${HINT}`}>{pst ? `${W.kindLead} ${W.sum}` : W.sum}</p>
-    <div class="mt-3">
-      {keys.length > 1 && <YearWheel keys={keys} shown={shown} pick={setAt} tile={tile} />}
-      <div {...swipe}>
-        {pst?.years.map((fy, i) => { const y = pf?.years[fy]; return <div key={fy} data-testid={`card-${fy}`} data-kind="past" data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
-          <p class={`mb-1 text-sm ${MUTED}`}>{[W.actualCard, !pst.counted[i] && 'Not counted', past?.parts[fy]].filter(Boolean).join(' · ')}</p>
-          <YearCard st={pst} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was, pst)} />
-          {y ? <div data-testid={`proforma-${fy}`} class="mt-4 rounded-card border border-line p-3 sm:p-4">
-            <p class="text-sm font-semibold text-ink">{P.head}</p>
-            <dl class="mt-2 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
-              <dt class="text-ink-muted">{P.available}</dt><dd class="text-right text-ink">{y.available}</dd>
-              <dt class="text-ink-muted">{P.service}</dt><dd class="text-right text-ink">{y.service}</dd>
-              <dt class="text-ink-muted">{P.added}<span class={`block text-xs ${MUTED}`}>{pf && P.parts(pf.interest, pf.principal)}</span></dt><dd class="text-right text-ink">{pf?.yearly}</dd>
-              <dt class="border-t border-line pt-1 font-medium text-ink">{P.with}</dt><dd class="border-t border-line pt-1 text-right font-medium text-ink">{y.serviceWith}</dd>
-              <dt class="font-semibold text-ink">{P.dscr}</dt><dd data-line="proforma" class="figure text-right text-xl text-ink">{y.proForma}</dd>
-            </dl>
-            {y.actual && <p class={`mt-2 text-xs ${MUTED}`}>{P.actual(y.actual)}</p>}
-          </div> : past?.proFormaNeeds && <p data-testid={`proforma-needs-${fy}`} class={`mt-3 ${HINT}`}>{past.proFormaNeeds}</p>}
-        </div>; })}
-        {proj?.years.map((fy, i) => <div key={fy} data-testid={`card-${fy}`} data-kind="projected" data-card data-dir={dir} hidden={shown !== fy} class="mt-3">
-          <p class={`mb-1 text-sm ${MUTED}`}>{[pst && 'Projected', !proj.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · ')}</p>
-          <YearCard st={proj} at={(l) => l.values[i] ?? ''} n={(l) => l.n?.[i]} was={nOf(was, proj)} />
-        </div>)}
-        {proj?.total && <div data-testid="card-total" data-card data-dir={dir} hidden={shown !== 'total'} class="mt-3">
-          <p class={`mb-1 text-sm ${MUTED}`}>{proj.total.sub ? `All the ${proj.total.sub}` : W.allYears}</p>
-          <YearCard st={proj} at={(l) => l.total?.text ?? ''} n={(l) => l.total?.n} was={nOf(was, proj)} />
-        </div>}
-      </div>
-    </div>
-    {/* The years side by side, as a project report sets them out: on a wide screen only, closed, for the reader who wants
-        the whole grid; the drawn sum above is the same on every screen (Rahul's eighth review, point 1). */}
-    <details data-testid="dscr-grid" class="group mt-4 max-sm:hidden">
-      <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" class="text-ink-muted transition-transform group-open:rotate-90">›</span>{W.sideBySide}
-      </summary>
+  const pf = past?.proForma, P = W.proForma;
+  const ratioOf = (st: StatementView, i: number) => st.lines.find((x) => x.kind === 'ratio')?.values[i] ?? '';
+  const year = (st: StatementView, i: number) => ({ at: (l: Line) => l.values[i] ?? '', n: (l: Line) => l.n?.[i] });
+  // The past years from the books first (D-POL-23: each actual and pro forma), then the projected years and their Total:
+  // one strip, the shared part (TWIN3). A bar grows from where it stood only within one sheet.
+  const items: YearItem<Line>[] = [
+    ...(pst?.years.map((fy, i) => {
+      const y = pf?.years[fy];
+      return {
+        key: fy, group: 'past', kind: 'past', lines: pst.lines, ...year(pst, i),
+        tile: y ? { r: y.proForma, kind: W.yearKind.proForma, sub: y.actual ? `${W.yearKind.actual} ${y.actual}` : undefined } : { r: ratioOf(pst, i), kind: W.yearKind.actual },
+        head: [W.actualCard, !pst.counted[i] && 'Not counted', past?.parts[fy]].filter(Boolean).join(' · '),
+        after: y ? <div data-testid={`proforma-${fy}`} class="mt-4 rounded-card border border-line p-3 sm:p-4">
+          <p class="text-sm font-semibold text-ink">{P.head}</p>
+          <dl class="mt-2 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
+            <dt class="text-ink-muted">{P.available}</dt><dd class="text-right text-ink">{y.available}</dd>
+            <dt class="text-ink-muted">{P.service}</dt><dd class="text-right text-ink">{y.service}</dd>
+            <dt class="text-ink-muted">{P.added}<span class={`block text-xs ${MUTED}`}>{pf && P.parts(pf.interest, pf.principal)}</span></dt><dd class="text-right text-ink">{pf?.yearly}</dd>
+            <dt class="border-t border-line pt-1 font-medium text-ink">{P.with}</dt><dd class="border-t border-line pt-1 text-right font-medium text-ink">{y.serviceWith}</dd>
+            <dt class="font-semibold text-ink">{P.dscr}</dt><dd data-line="proforma" class="figure text-right text-xl text-ink">{y.proForma}</dd>
+          </dl>
+          {y.actual && <p class={`mt-2 text-xs ${MUTED}`}>{P.actual(y.actual)}</p>}
+        </div> : past?.proFormaNeeds && <p data-testid={`proforma-needs-${fy}`} class={`mt-3 ${HINT}`}>{past.proFormaNeeds}</p>,
+      };
+    }) ?? []),
+    ...(proj?.years.map((fy, i) => ({
+      key: fy, group: 'proj', kind: 'projected', lines: proj.lines, ...year(proj, i),
+      tile: { r: ratioOf(proj, i), kind: W.yearKind.projected },
+      head: [pst && 'Projected', !proj.counted[i] && 'Not counted', parts[fy]].filter(Boolean).join(' · '),
+    })) ?? []),
+    ...(proj?.total ? [{
+      key: 'total', group: 'proj', lines: proj.lines, at: (l: Line) => l.total?.text ?? '', n: (l: Line) => l.total?.n,
+      tile: { r: proj.lines.find((x) => x.kind === 'ratio')?.total?.text ?? '', name: Y.allYearsShort },
+      head: proj.total.sub ? `All the ${proj.total.sub}` : Y.allYears,
+    }] : []),
+  ];
+  return <YearByYear title={W.yearByYear} sub={pst ? `${W.kindLead} ${Y.sum}` : Y.sum} items={items} start="total">
+    <SideBySide testid="dscr-grid">
       {pst && <Grid st={pst} parts={past?.parts ?? {}} pre="past-" pf={pf} />}
       {proj && <Grid st={proj} parts={parts} pre="" />}
-    </details>
+    </SideBySide>
     {nil.length > 0 && <p data-testid="dscr-nil" class={`mt-3 ${HINT}`}>{W.nil(nil)}</p>}
-  </div>;
+  </YearByYear>;
 }
 
 /** One sheet's years side by side; the past years' sheet ends with its pro forma lines. */
@@ -1362,176 +1342,6 @@ function Grid({ st, parts, pre, pf }: { st: StatementView; parts: Record<string,
         </tr>)}
       </tbody>
     </table>
-  </div>;
-}
-
-/**
- * The years on a phone as a wheel (Rahul, 21-11-2026, point 6: "scroll with haptics for the year and the details
- * below change"): a strip of year tiles that snaps one to the middle; the tile in the middle is the year shown below,
- * with a short buzz as each one lands where the phone can (3 ms: a notch lighter than the 4 it was, Rahul's sixth review, point 5). Each tile carries its DSCR, so the strip reads at a glance.
- * A tap, or the arrow keys, brings a year to the middle too.
- */
-type Tile = { r: string; kind?: string; sub?: string };
-function YearWheel({ keys, shown, pick, tile }: { keys: string[]; shown: string; pick: (k: string) => void; tile: (k: string) => Tile }) {
-  const strip = useRef<HTMLDivElement>(null), now = useRef(shown), aim = useRef<string | undefined>(undefined), until = useRef(0), centred = useRef(shown);
-  now.current = shown;
-  const centre = (k: string, smooth: boolean) => {
-    const el = strip.current, tile = el?.querySelector<HTMLElement>(`[data-key="${k}"]`);
-    if (!el || !tile) return;
-    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollTo({ left: tile.offsetLeft + tile.offsetWidth / 2 - el.clientWidth / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
-  };
-  useEffect(() => { centre(shown, false); }, []);
-  // A year picked from the card (a swipe on it, DSCR7 point 4) brings its tile to the middle, so the two stay in step.
-  useEffect(() => {
-    if (centred.current === shown) return;
-    centred.current = shown; aim.current = shown; until.current = Date.now() + 900;
-    centre(shown, true);
-  }, [shown]);
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    let frame = 0;
-    const land = () => {
-      frame = 0;
-      const mid = el.scrollLeft + el.clientWidth / 2;
-      let best = now.current, gap = Infinity;
-      el.querySelectorAll<HTMLElement>('[data-key]').forEach((t) => {
-        const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid);
-        if (d < gap) { gap = d; best = t.dataset.key ?? best; }
-      });
-      if (aim.current) { if (best !== aim.current && Date.now() < until.current) return; aim.current = undefined; }
-      if (best !== now.current) { now.current = best; centred.current = best; pick(best); try { navigator.vibrate?.(3); } catch { /* no buzz here */ } }
-    };
-    const on = () => { if (!frame) frame = requestAnimationFrame(land); };
-    el.addEventListener('scroll', on, { passive: true });
-    return () => { el.removeEventListener('scroll', on); if (frame) cancelAnimationFrame(frame); };
-  }, []);
-  const go = (k: string) => {
-    aim.current = k; centred.current = k;
-    until.current = Date.now() + 900;
-    pick(k);
-    centre(k, true);
-  };
-  const step = (by: number) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) go(keys[i]); };
-  return <div class="relative">
-    <span aria-hidden="true" class="absolute top-0 left-1/2 z-10 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-ink" />
-    <div ref={strip} role="group" aria-label={W.showSum} data-testid="year-wheel"
-      onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }}
-      class="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-3.25rem)] pt-3 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] [&::-webkit-scrollbar]:hidden">
-      {keys.map((k) => {
-        const on = shown === k, t = tile(k);
-        return <button key={k} type="button" data-key={k} data-testid={`year-${k}`} data-kind={t.kind} aria-pressed={on} onClick={() => go(k)}
-          class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-colors ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
-          <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{k === 'total' ? W.allYearsShort : k}</span>
-          <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
-          {t.kind && <span class={`mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}`}>{t.kind}</span>}
-          {t.sub && <span class={`text-[0.6875rem] leading-tight tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
-        </button>;
-      })}
-    </div>
-    <p aria-hidden="true" class={`mt-1 text-center text-xs ${MUTED}`}><span class="pointer-fine:hidden">{W.swipe}</span><span class="hidden pointer-fine:inline">{W.pick}</span></p>
-  </div>;
-}
-
-/**
- * One year of the sum on a phone, drawn as a bridge (Rahul's sixth review, 22-11-2026, point 5, card a): the profit as
- * a column, each bite off it and each piece added back as a step down or up from where the last one ended, the cash
- * available (A) a column from nought, and beside it the debt service (B) stacked from its parts; the DSCR large on top,
- * and under the bridge the lines of the sum as a receipt. As the wheel turns, each column grows or shrinks from where it
- * stood in the year left behind and each figure rolls in from the side the swipe came from (global.css, "Year card").
- * Only the engine's figures are shown, never one between; the columns' places alone are worked out here.
- */
-/** True on a screen 1024 px and wider, kept up to date as the window changes. */
-function useWide(): boolean {
-  const q = '(min-width: 1024px)';
-  const [wide, setWide] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
-  useEffect(() => {
-    if (typeof matchMedia !== 'function') return;
-    const m = matchMedia(q), on = () => setWide(m.matches);
-    on(); m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return wide;
-}
-
-function YearCard({ st, at, n, was }: { st: StatementView; at: (l: Line) => string; n: (l: Line) => number | undefined; was: (l: Line) => number | undefined }) {
-  const ai = st.lines.findIndex((l) => l.id === 'available'), bi = st.lines.findIndex((l) => l.id === 'service');
-  const A = st.lines[ai], B = st.lines[bi], ratio = st.lines.find((l) => l.kind === 'ratio');
-  const before = ai > 0 ? st.lines.slice(0, ai).filter((l) => !l.kind) : [], dues = bi > ai ? st.lines.slice(ai + 1, bi).filter((l) => !l.kind) : [];
-  // Like steps share a column, so a long statement still reads on a phone: every interest one bite, depreciation and
-  // the other non-cash charges one, and what is added back after the tax one column (named for its line when it is one kind).
-  const sign = (l: Line) => (/^Less: /.test(l.label) ? '− ' : /^Add: /.test(l.label) ? '+ ' : '');
-  const name = (l: Line) => {
-    const w = l.label.replace(/^(Less|Add): /, '').replace(/\s*\(.*\)$/, '');
-    return /^profit before interest/i.test(w) ? 'Profit' : /interest/i.test(w) ? 'Interest' : /^tax/i.test(w) ? 'Tax'
-      : /non-cash|depreciation/i.test(w) ? 'Non-cash' : /new asset/i.test(w) ? 'New asset' : w.charAt(0).toUpperCase() + w.slice(1);
-  };
-  const groups: { label: string; lines: Line[]; cut: boolean; back: boolean }[] = [];
-  let cutSeen = false;
-  for (const l of before) {
-    const label = sign(l) + name(l), cut = sign(l) === '− ', back = cutSeen && sign(l) === '+ ', last = groups[groups.length - 1];
-    cutSeen ||= cut;
-    if (last && last.label === label) last.lines.push(l);
-    else if (last && back && last.back) { last.lines.push(l); last.label = `+ ${W.cardBack}`; }
-    else groups.push({ label, lines: [l], cut, back });
-  }
-  // Each column as the rupees it runs between: a plain line from nought, a "Less" down from where the last one ended,
-  // an "Add" up from it; a loss takes a column below the line. The dues stack from nought.
-  const cols = (f: (l: Line) => number | undefined) => {
-    let run = 0;
-    const steps = groups.map((g) => {
-      const x = g.lines.reduce((a, l) => a + (f(l) ?? 0), 0), from = sign(g.lines[0]) ? run : 0;
-      run = g.cut ? from - x : from + x;
-      return { from, to: run, cut: g.cut };
-    });
-    let d = 0;
-    const parts = dues.map((l) => { const from = d; d += f(l) ?? 0; return { from, to: d }; });
-    const ends = [0, ...steps.flatMap((x) => [x.from, x.to]), A ? f(A) ?? 0 : 0, ...parts.map((x) => x.to)];
-    return { steps, a: A ? f(A) ?? 0 : 0, parts, lo: Math.min(...ends), hi: Math.max(...ends, 1) };
-  };
-  const now = cols(n), then = cols((l) => was(l) ?? n(l));
-  // A wide screen has the room (point 1 of the eighth review, "adapt it to the desktop"): a taller bridge beside its lines.
-  const H = useWide() ? 240 : 150;
-  const place = (from: number, to: number, c: { lo: number; hi: number }) => {
-    const y = (v: number) => ((v - c.lo) / (c.hi - c.lo)) * H;
-    return { b: `${y(Math.min(from, to))}px`, h: `${Math.abs(y(to) - y(from))}px` };
-  };
-  const bar = (key: string | number, x: { from: number; to: number }, x0: { from: number; to: number } | undefined, cls: string, i: number) => {
-    const p = place(x.from, x.to, now), p0 = x0 ? place(x0.from, x0.to, then) : p;
-    return <span key={key} data-vmorph class={`absolute inset-x-[3px] min-h-px ${cls}`} style={{ '--h': p.h, '--h0': p0.h, '--b': p.b, '--b0': p0.b, height: p.h, bottom: p.b, '--i': i }} />;
-  };
-  const col = (key: string, label: string, body: ComponentChildren, whole = false) => <div key={key} class="flex min-w-min flex-1 flex-col items-center">
-    <div class="relative w-full" style={{ height: `${H}px` }}>{body}</div>
-    <span class={`mt-1.5 w-full text-center text-[0.68rem] leading-tight break-words ${whole ? 'text-ink' : 'line-clamp-3 text-ink-muted'}`}>{label}</span>
-  </div>;
-  const roll = (t: string, i: number) => <span class="inline-flex overflow-hidden align-bottom"><span data-roll style={{ '--i': i }}>{t}</span></span>;
-  const zero = `${((0 - now.lo) / (now.hi - now.lo)) * H}px`;
-  const amounts = st.lines.filter((l) => l.kind !== 'ratio');
-  return <div data-aura class="rounded-card border border-line bg-surface px-3 pt-3 pb-2 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-x-10 lg:px-6 lg:pt-5 lg:pb-4">
-    <div>
-    <div class="flex items-end justify-between gap-3 px-1">
-      {A && B && <p class={`text-sm leading-snug ${MUTED}`}>{W.cardCash} <span class="text-ink tabular-nums">{roll(at(A), 1)}</span><br />{W.cardDue} <span class="text-ink tabular-nums">{roll(at(B), 2)}</span></p>}
-      {ratio && <div class="ml-auto text-right">
-        <span class={`block text-xs ${MUTED}`}>DSCR</span>
-        <span data-line="dscr" class="figure block text-[2.5rem] leading-none text-ink">{roll(at(ratio), 0)}</span>
-      </div>}
-    </div>
-    {A && B && <div aria-hidden="true" class="relative mt-4 flex items-start gap-0.5 px-0.5">
-      <span class="absolute inset-x-0 h-px bg-ink/25" style={{ top: `calc(${H}px - ${zero})` }} />
-      {now.steps.map((x, i) => col(`s${i}`, groups[i].label, bar(i, x, then.steps[i],
-        `rounded-[3px] ${x.cut ? 'bg-[repeating-linear-gradient(135deg,var(--ink)_0_1.5px,transparent_1.5px_4px)] opacity-55' : i === 0 ? 'bg-ink/45' : 'bg-ink/30'}`, i)))}
-      {col('A', W.cardCashCol, bar('A', { from: 0, to: now.a }, { from: 0, to: then.a }, 'rounded-[3px] bg-ink', now.steps.length), true)}
-      {col('B', W.cardDueCol, now.parts.map((x, i) => bar(i, x, then.parts[i],
-        `${i === 0 ? 'rounded-b-[3px] bg-marigold/60' : 'bg-marigold'} ${i === now.parts.length - 1 ? 'rounded-t-[3px]' : ''}`, now.steps.length + 1 + i)), true)}
-    </div>}
-    </div>
-    <dl class="mt-3 text-sm lg:mt-0 lg:self-end">
-      {amounts.map((l, j) => <div key={j} class={`flex items-baseline justify-between gap-3 py-1 ${l.kind ? 'border-t border-ink/15 font-semibold text-ink' : MUTED}`}>
-        <dt class="min-w-0">{l.label}</dt>
-        <dd data-line={l.id} class="whitespace-nowrap text-ink tabular-nums">{roll(at(l), j + 3)}</dd>
-      </div>)}
-    </dl>
   </div>;
 }
 
