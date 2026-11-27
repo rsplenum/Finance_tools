@@ -9,7 +9,7 @@
  * painted, and shows only on the answers it was worked on.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { BUTTON, HINT } from '../fields';
+import { afterDraw, BUTTON, HINT } from '../fields';
 import { W } from './words';
 import { solvedOf, type FixCard, type FixView, type ReportState } from './model';
 import { Ways, type WayPart } from '../MakeItWork';
@@ -27,9 +27,11 @@ export function FixIt({ s, useFix, toField, auto }: { s: ReportState; useFix: (c
   const wanted = auto || asked === on;
   useEffect(() => {
     if (!wanted || got?.on === on) return;
+    // Where the tap left the focus: the plans take it only if it is still there when they are drawn.
+    const from = document.activeElement;
     const t = setTimeout(() => {
       setGot({ on, v: solvedOf(s) });
-      if (!auto) requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="rep-fix-plans"]')?.focus());
+      if (!auto) afterDraw(() => document.querySelector<HTMLElement>('[data-testid="rep-fix-plans"]')?.focus(), 1, from);
     }, 50);
     return () => clearTimeout(t);
   }, [wanted, on]);

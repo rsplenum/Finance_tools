@@ -42,8 +42,11 @@
       "parts": { "head": "Why now?", "text": "{why.now}" }
     },
     {
-      "id": "lede.buyers", "v": 1, "rule": "ch.buyers",
-      "parts": { "text": "Who has said they will buy, how firmly, and how the price compares with what buyers pay today." }
+      "id": "lede.buyers", "v": 2, "rule": "ch.buyers",
+      "parts": { "text": [
+        { "when": "sellers", "text": "Who has said they will buy, how firmly, and how the price compares with what buyers pay today." },
+        { "text": "Who has said they will buy, and how firmly." }
+      ] }
     },
     {
       "id": "picture.buyers-by-firmness", "v": 1, "rule": "ch.buyers",
@@ -96,8 +99,11 @@
       "parts": { "text": "{market}" }
     },
     {
-      "id": "market.limit", "v": 2, "rule": "ch.prices",
-      "parts": { "text": "The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above." }
+      "id": "market.limit", "v": 3, "rule": "ch.prices",
+      "parts": { "text": [
+        { "when": "buyers", "text": "The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above." },
+        { "text": "The report gives no figure for the size of the market or its growth: none could be backed by a source." }
+      ] }
     },
     {
       "id": "lede.unit", "v": 1, "rule": "ch.unit",

@@ -13,7 +13,7 @@
 import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, AssumedList, type AssumedRow } from '../fields';
+import { afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, AssumedList, type AssumedRow } from '../fields';
 import { W } from './words';
 import { plain, SHARED } from '../words';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
@@ -66,7 +66,7 @@ function toTyped(e: Event) {
   if (!d) return;
   e.preventDefault();
   d.open = true;
-  requestAnimationFrame(() => d.querySelector<HTMLElement>('summary')?.focus());
+  afterDraw(() => d.querySelector<HTMLElement>('summary')?.focus());
   d.scrollIntoView();
 }
 
@@ -98,7 +98,7 @@ export function PlanEstimate({ state, onState }: { state?: PlanState; onState?: 
     if (!undo) return;
     setS(undo.before); setUndo(null);
     // The Undo button goes, so the focus moves to the level chosen again (docs/DESIGN.md, Focus).
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid^="pl-strip-"][aria-pressed="true"]')?.focus());
+    afterDraw(() => document.querySelector<HTMLElement>('[data-testid^="pl-strip-"][aria-pressed="true"]')?.focus());
   };
   const questions = <>
     <Questions s={s} update={update} p={p} toLevel={toLevel} see={v && !p.blocked && !f.fold ? f.see : undefined} />

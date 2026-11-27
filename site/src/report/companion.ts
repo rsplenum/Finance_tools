@@ -6,8 +6,8 @@
  */
 import type { BarRow } from '../worked/Bars';
 import type { CarryView, ReportPreview, ReportState } from './model';
-import { docNeeds, PARTS } from './document';
-import { wordsNeeds, wordsTrue } from './words';
+import { docNeeds, PARTS, readNeeds } from './document';
+import { wordsNeeds } from './words';
 
 /** The steps a report is made in, by id: the outline sends each section to the step that fills it. */
 export type StepKey = 'business' | 'cost' | 'loan' | 'sales' | 'words' | 'check';
@@ -67,7 +67,9 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
   const items: Omit<OutlineItem, 'state' | 'here'>[] = [
     { part: PARTS.cover, title: 'Cover', step: 'business', text: own ? many(own, 'fact to add', 'facts to add') : 'Ready' },
     { part: PARTS.glance, title: 'At a glance', step: 'check', text: figured(before) },
-    { part: PARTS.business, title: 'The business', step: 'words', text: wordsNeeds(w).length ? 'Words to finish' : wordsTrue(w) ? 'Ready' : 'Words to write, if you like' },
+    // The chapters of words, read and confirmed (WRITE1), then the optional words, once the figures make the chapters.
+    { part: PARTS.business, title: 'The business', step: 'words', text: !figures ? figured(before) : readNeeds(s, p).length ? many(readNeeds(s, p).length, 'chapter to confirm', 'chapters to confirm')
+      : wordsNeeds(w).length ? 'Words to finish' : 'Ready' },
     { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost + left.loan ? many(left.cost + left.loan, 'answer to give', 'answers to give') : 'Ready' },
     { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: left.sales ? many(left.sales, 'answer to give', 'answers to give') : 'Ready' },
     { part: PARTS.statements, title: 'Statements', step: 'check', text: figured(before) },

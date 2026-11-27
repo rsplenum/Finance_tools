@@ -10,6 +10,7 @@
  * true (site/src/report/Words.tsx). Pure, no DOM.
  */
 import DATA from './data/narrative.json';
+import { numberWordsIn } from './words-check';
 
 export const NARRATIVE = DATA;
 export type SectionId = 'introduction' | 'products' | 'process' | 'market' | 'promoter' | 'conclusion';
@@ -146,7 +147,13 @@ export function faultOf(sentence: string, typed: Set<string>, told = ''): string
   const claim = CLAIMS.find((c) => c.re.test(sentence))?.why;
   if (claim) return claim;
   const outside = sentence.replace(BLANK(), ' ');
-  return GUESSES.find((g) => g.re.test(outside) && !g.re.test(told))?.why;
+  const guess = GUESSES.find((g) => g.re.test(outside) && !g.re.test(told))?.why;
+  if (guess) return guess;
+  // A number in words ("two machines", "double") the user never typed is a figure too (WRITE1); said last, so a claim
+  // or a guess the sentence also makes is the reason given.
+  const lower = told.toLowerCase();
+  if (numberWordsIn(outside).some((w) => !new RegExp(`\\b${w.toLowerCase().replace(/[- ]/g, '[- ]')}\\b`).test(lower))) return DATA.figures.why;
+  return undefined;
 }
 
 /**
