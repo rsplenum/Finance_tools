@@ -1,0 +1,107 @@
+# PAY1 and PRO1: the paid plans
+
+Rahul sent the file below on 27-11-2026 with the words "For paid plans". It is the spec for what is paid and at what price. Read it whole; the plan follows from it.
+
+## What it settles (Rahul's file, 27-11-2026)
+
+- **Two prices at launch, A and C; B (credit packs) is held** until DSAs ask.
+- **A, pay per paper:** the DSCR ₹199; the project report ₹499 (it carries the DSCR and a CMA summary); the full CMA (Forms I to VI) ₹499. One clean PDF, Excel and Word, and **30 days of free revisions to that file** (banks ask for changes).
+- **C, ArthaGanit Pro:** ₹8,999 a year or ₹999 a month; a founding price of ₹4,999 for year one to the first 100 professionals; a firm add-on at ₹17,999 a year for 3 users and white-label. Unlocked by a licence key, not an account, so no login and nothing leaves the device.
+- **Free stays free:** all the tools with results on screen and no login, the DSCR eligibility answer, the home's demo, and a watermarked preview of every paper.
+- Still off until the final launch (D-BIZ-29): the gate is built and tested, and every download stays free until Rahul says go live.
+
+## What the file leaves to Rahul (flag, do not decide)
+
+- The estimate: the file leans to keeping it fully free (homeowners will not buy Pro). Until Rahul says, build it free.
+- Pro at ₹8,999 as written; the file asks whether to test ₹7,999 or ₹11,999 first.
+- GST: shown included (borrowers) or plus GST (professionals). Rahul's CA decides; show neither until then.
+- The eligibility and the repayment schedule (D-BIZ-32) are not in the file: they stay free, with no paid paper, until Rahul says.
+- **Pro's "formula-intact Excel" meets D-DOC-21 (no formulas in any Excel copy, Rahul, 13-11-2026).** D-DOC-21 stands until Rahul says otherwise; Pro's Excel holds the engine's figures, as every copy does.
+- Before charging: the Terms and Refunds pages are final (they are drafts), and a cap on AI drafts in Pro (the file suggests 30 a month).
+
+## The rows
+
+- **PAY1 (M, Extra):** rework PR #265 (branch `pay1-gate`, built at ₹499 a paper for 30 days) to A: the per-paper prices above, the 30 days as revisions to that one file, the watermarked preview free, Razorpay (D-TECH-01) in test mode, the gate off until go live. Prices live in a dated data file with this file as their source (rule 13). Money paths get the money-maths-checks.
+- **PRO1 (L, Extra), after PAY1 merges:** Pro's licence key on the device, saved client files on the device, the firm's letterhead and a UDIN block on the papers, bank-norm overrides and a sensitivity table, the founding price. Start from brief-first; Rahul's open questions above stay open.
+
+## Rahul's file, as sent
+
+# ArthaGanit paid plans for professionals
+
+Nov 27, 2026 · @Rahul Sharma
+
+Launch two prices: **pay per report at ₹499** (DSCR alone ₹199) for one-time borrowers, and **ArthaGanit Pro at ₹8,999 a year** (or ₹999 a month) for CAs, credit consultants and DSAs. Hold credit packs back unless DSAs ask for them.
+
+## What stays free
+
+Everything that builds trust and search traffic stays free, so the paywall sits only on the finished, bank-ready file.
+
+- All four tools, with results on screen and no login.
+- The DSCR eligibility answer and the homepage demo.
+- A watermarked preview of every document.
+
+Your reviews of Nov 25–26 describe the site as free today, with Terms and Refunds pages still marked as drafts. I couldn't load arthaganit.com on Nov 27: my browser was sent to a Cloudflare sign-in page instead, so it's worth checking the site is open to the public.
+
+## What the market charges
+
+Online tools cluster at ₹299–₹1,500 per report and ₹999–₹3,499 a month, while CA firms charge ₹2,999 and up for the same paper.
+
+| Who | What they sell | Price |
+| --- | --- | --- |
+| [MudraReady](https://mudraready.in/pricing) | Single project report | ₹499 one-time |
+| [MudraReady](https://mudraready.in/pricing) | Professional / Business / Agency (unlimited, white-label) | ₹999 / ₹1,499 / ₹3,499 a month for 5 / 10 / unlimited reports |
+| [Cred by Fastlegal](https://cred.fastlegal.in/) | Same four tiers; PDF, Word and Excel only on paid plans; first report free with watermark | ₹499 single, ₹999–₹3,499 a month |
+| [Skara Financial](https://app.skarafinancial.com/help-center) | Project report by loan size; CMA report | ₹399 (under ₹5L), ₹999 (above ₹5L); CMA ₹1,500 |
+| [JS Consultancy CMA tool](https://www.jsconsultancy.co.in/tools/cma/) | Free preview; Pro passes (day to year) with Excel export; CA-signed CMA | Pro from ₹299; CA-signed ₹699 a report |
+| [EasyOFFICE CMA software](https://m.indiamart.com/proddetail/cma-data-software-service-2855393571830.html) | Desktop CMA and MPBF software | ₹3,900 a year plus tax |
+| [Sharda Associates](https://shardaassociates.in/project-report-for-bank-loan/) (CA firm) | CA-certified project report | From ₹2,999 |
+| [Company Mitra](https://companymitra.com/services/customized-quote-for-cma-data) | Done-for-you CMA data | ₹5,000 plus fees and GST |
+
+All prices are as the vendors list them on Nov 27, 2026, unverified beyond their own pages.
+
+## The three options
+
+|  | A. Pay per report | B. Credit packs | C. ArthaGanit Pro |
+| --- | --- | --- | --- |
+| Who it's for | Borrowers needing one document every few years | DSAs and part-time consultants with uneven volume | CAs and credit consultants filing every week |
+| What's included | One clean PDF, Excel and Word, plus 30 days of free revisions to that file | Credits for any document, valid 12 months, same files as A | Unlimited reports in all four tools, saved client files on the device, formula-intact Excel, Word, firm letterhead and UDIN block, bank-norm overrides, sensitivity table |
+| Price | DSCR ₹199; project report (with DSCR and CMA summary) ₹499; full CMA Forms I–VI ₹499 | 10 for ₹2,999 (₹300 each); 30 for ₹6,999 (₹233 each) | ₹8,999 a year or ₹999 a month; firm add-on ₹17,999 a year for 3 users and white-label |
+| Price range | ₹199–₹499 | ₹2,999–₹6,999 | ₹7,999–₹11,999 a year |
+| Main trade-off | Low lifetime value; borrowers whose bank wants a CA's signature may skip it | No recurring revenue; buyers can sit on unused credits | Needs saved files, Excel/Word export and branding built before it's worth the price |
+
+**Why A is priced there:** ₹499 matches MudraReady and Cred's single report and sits far below a CA's ₹2,999. The 30-day revision window matters because banks ask for changes.
+
+**Why B is priced there:** each credit costs less than A but more than Pro works out to for a busy user, so packs never undercut the subscription.
+
+**Why C is priced there:** ₹8,999 a year is less than MudraReady's 5-report plan (₹11,988 a year) yet unlimited. That's safe for you because the maths runs on the user's device, so an extra report costs you almost nothing. One client fee of ₹2,999 pays for a third of the year. Annual billing also matches how CAs already buy desktop practice software.
+
+## My pick
+
+I'd go with **A plus C**: Pro is the recurring revenue your reviews point to, and pay per report catches the one-time borrower who would never subscribe.
+
+- Start with the project report, since it carries DSCR and CMA inside it, as you planned.
+- Offer the first 100 professionals a founding price of ₹4,999 for year one while saved files and Excel export roll out.
+- Leave B out at launch; a third price confuses the page, and you can add packs if DSAs ask.
+
+## Before you charge
+
+- Finish the Terms and Refunds pages, which your reviews say are still drafts.
+- Decide whether prices show GST included (borrowers) or plus GST (professionals claiming input credit); your CA can confirm when registration applies.
+- Unlock Pro with a licence key rather than an account, so the no-login, on-device promise holds.
+- Cap AI narratives in Pro (for example 30 a month), since those calls cost you per use.
+
+## Open questions
+
+- Should the construction estimate stay fully free, since its homeowner audience won't buy a professional plan?
+- Would you rather test Pro at ₹7,999 or ₹11,999 first?
+
+## Sources
+
+- [MudraReady pricing](https://mudraready.in/pricing)
+- [Cred by Fastlegal](https://cred.fastlegal.in/)
+- [Skara Financial help centre](https://app.skarafinancial.com/help-center)
+- [JS Consultancy CMA tool](https://www.jsconsultancy.co.in/tools/cma/)
+- [EasyOFFICE CMA software on IndiaMART](https://m.indiamart.com/proddetail/cma-data-software-service-2855393571830.html)
+- [Sharda Associates project report](https://shardaassociates.in/project-report-for-bank-loan/)
+- [Company Mitra CMA data](https://companymitra.com/services/customized-quote-for-cma-data)
+- Your Drive reviews: "Https://arthaganit.com/" and "ArthaGanit — Comprehensive Website, Product & Commercial Audit"
