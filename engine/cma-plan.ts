@@ -24,8 +24,9 @@ import type { Blocked, Needs } from './dscr';
 const RATIOS = DATA.ratios;
 const EPS = 1e-9;
 const isCma = (r: Cma | Needs | Blocked): r is Cma => !('needs' in r) && !('blocked' in r);
-/** The estimate's and the projection's years: those a lender reads the levels against. */
-const ahead = (r: Cma) => r.years.filter((y) => y.kind !== 'audited');
+/** The years ahead, a lender reads the levels against: the CMA's estimate and projection, or PROJ1's four (engine/projections.ts). */
+type YearsRead = { years: CmaYear<string, string>[] };
+const ahead = (r: YearsRead) => r.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
 export const levelOf = (id: RatioId, c: Case, lv?: Levels) => levelFor(id, c, lv);
 
 export interface CmaDiagnosis { checks: RatioCheck[]; misses: RatioId[] }
@@ -34,7 +35,7 @@ export interface CmaDiagnosis { checks: RatioCheck[]; misses: RatioId[] }
 const twice = (a: number, b: number | undefined, of: Shortfall) => (b === undefined || Math.abs(a - b) <= 0.01 ? { short: { amount: a, of } } : {});
 
 /** The rupees a missed ratio needs in its worse year `y` (for the average DSCR, over both years), the rest as it is. */
-function shortfall(id: RatioId, level: number, ys: CmaYear[], y: CmaYear | undefined) {
+function shortfall(id: RatioId, level: number, ys: CmaYear<string, string>[], y: CmaYear<string, string> | undefined) {
   if (id === 'dscrAverage') {
     const used = ys.filter((k) => k.dscr !== undefined), service = used.reduce((s, k) => s + (k.service as number), 0);
     return twice(level * service - used.reduce((s, k) => s + k.available, 0), used.reduce((s, k) => s + level * (k.service as number) - k.available, 0), 'cash');
@@ -61,7 +62,7 @@ const NA: Partial<Record<RatioId, string>> = {
 };
 
 /** Each ratio against its level `c` (or the user's, `lv`, BEN1) in its worse year of the estimate and the projection. */
-export function cmaDiagnose(r: Cma, x: CmaInput, c: Case, lv?: Levels): CmaDiagnosis {
+export function cmaDiagnose(r: YearsRead, x: Pick<CmaInput, 'collateral'>, c: Case, lv?: Levels): CmaDiagnosis {
   const ys = ahead(r), checks: RatioCheck[] = [];
   const push = (k: RatioCheck) => checks.push(k.meets === false ? { ...k, ...shortfall(k.id, k.level, ys, ys.find((y) => y.fy === k.fy)) } : k);
   const meets = (v: number, level: number, at: 'least' | 'most') => (at === 'least' ? v >= level - EPS : v <= level + EPS);
@@ -91,7 +92,7 @@ export function cmaDiagnose(r: Cma, x: CmaInput, c: Case, lv?: Levels): CmaDiagn
       push(w && meets(w.securityCover as number, level, at) ? { ...base, worst: w.securityCover, fy: w.fy, meets: true, own: true } : base);
       continue;
     }
-    let w: CmaYear | undefined;
+    let w: CmaYear<string, string> | undefined;
     for (const y of ys) {
       const v = y[id as Read];
       if (v !== undefined && Number.isFinite(v) && (!w || (at === 'least' ? v < (w[id as Read] as number) : v > (w[id as Read] as number)))) w = y;

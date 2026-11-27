@@ -37,8 +37,9 @@ export interface CmaInput {
   collateral?: number;
 }
 
-export interface CmaYear {
-  id: YearId; fy: string; kind: YearKind; f: Figures;
+/** A year read: the CMA's own (its ids and kinds), or PROJ1's projections' (engine/projections.ts), which add an unaudited year. */
+export interface CmaYear<I extends string = YearId, K extends string = YearKind> {
+  id: I; fy: string; kind: K; f: Figures;
   // Form II
   costOfSales: number; grossProfit: number; pbit: number; pbdit: number; interest: number; opPbt: number; pbt: number; netProfit: number; retained: number; growthPct?: number;
   // Form III
@@ -99,20 +100,27 @@ export function cmaNeeds(x: CmaInput): string[] {
   if (!(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('The working-capital limit you have now (0 if none)');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral’s market value, as a figure of 0 or more');
   for (const id of yearsGiven(x)) {
-    const y = YEARS.find((t) => t.id === id) as (typeof YEARS)[number], f = x.figures[id] ?? {}, name = yearName(fy[id], y.kind as YearKind);
-    // A figure typed but not read is named first, before the blanks of its year (design review 5, UX4).
-    const missing = HEADS.filter((h) => f[h.id] === undefined).map((h) => h.label);
-    const wrong = HEADS.filter((h) => f[h.id] !== undefined && !(isNum(f[h.id]) && (h.negative || (f[h.id] as number) >= 0))).map((h) => h.label);
-    if (wrong.length) needs.push(`${name}: ${wrong.join(', ')} as a figure of 0 or more`);
-    if (missing.length) needs.push(`${name}: ${missing.length === 1 ? missing[0] : `${missing.length} figures, the first ${missing[0]}`}`);
-    if (wrong.length || missing.length) continue;
-    const v = f as Figures;
-    if (v.tlDue12 > v.termLoans) needs.push(`${name}: the term loans due within 12 months are more than the term loans outstanding`);
-    const t = totals(v, !!x.quasiEquity);
-    if (!money(t.assets, t.liabilities)) {
-      const d = t.assets - t.liabilities;
-      needs.push(`${name}: the balance sheet does not balance: the assets are ₹${inr(Math.abs(d), Number.isInteger(d) ? 0 : 2)} ${d > 0 ? 'more' : 'less'} than the liabilities`);
-    }
+    const y = YEARS.find((t) => t.id === id) as (typeof YEARS)[number];
+    needs.push(...yearNeeds(yearName(fy[id], y.kind as YearKind), x.figures[id] ?? {}, !!x.quasiEquity));
+  }
+  return needs;
+}
+
+/** What one year's figures still need or cannot be right in, named by the year (the CMA's and PROJ1's alike). */
+export function yearNeeds(name: string, f: Partial<Record<HeadId, number>>, quasi: boolean): string[] {
+  const needs: string[] = [];
+  // A figure typed but not read is named first, before the blanks of its year (design review 5, UX4).
+  const missing = HEADS.filter((h) => f[h.id] === undefined).map((h) => h.label);
+  const wrong = HEADS.filter((h) => f[h.id] !== undefined && !(isNum(f[h.id]) && (h.negative || (f[h.id] as number) >= 0))).map((h) => h.label);
+  if (wrong.length) needs.push(`${name}: ${wrong.join(', ')} as a figure of 0 or more`);
+  if (missing.length) needs.push(`${name}: ${missing.length === 1 ? missing[0] : `${missing.length} figures, the first ${missing[0]}`}`);
+  if (wrong.length || missing.length) return needs;
+  const v = f as Figures;
+  if (v.tlDue12 > v.termLoans) needs.push(`${name}: the term loans due within 12 months are more than the term loans outstanding`);
+  const t = totals(v, quasi);
+  if (!money(t.assets, t.liabilities)) {
+    const d = t.assets - t.liabilities;
+    needs.push(`${name}: the balance sheet does not balance: the assets are ₹${inr(Math.abs(d), Number.isInteger(d) ? 0 : 2)} ${d > 0 ? 'more' : 'less'} than the liabilities`);
   }
   return needs;
 }
@@ -147,7 +155,7 @@ function totals(f: Figures, quasi: boolean) {
   return { currentLiabilities, termLiabilities, netWorth, outside, liabilities, currentAssets, assets };
 }
 
-function yearOf(id: YearId, fy: string, kind: YearKind, f: Figures, quasi: boolean, rsv: number, before?: Figures): CmaYear {
+function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, f: Figures, quasi: boolean, rsv: number, before?: Figures): CmaYear<I, K> {
   const costOfSales = f.materials + f.otherDirect + f.depreciation, grossProfit = f.sales - costOfSales;
   const pbit = grossProfit - f.employees - f.sga, interest = f.wcInterest + f.tlInterest, opPbt = pbit - interest;
   const pbt = opPbt + f.otherIncome, netProfit = pbt - f.tax, t = totals(f, quasi);
@@ -164,7 +172,7 @@ function yearOf(id: YearId, fy: string, kind: YearKind, f: Figures, quasi: boole
     tangibleWorth: t.netWorth,
     netBlock: f.netBlock, termLoans: f.termLoans, assets: t.assets, capitalEmployed: t.netWorth + t.termLiabilities,
     stock: f.stock, stockBase: costOfSales, debtors: f.debtors, debtorBase: f.sales, creditors: f.creditors, creditorBase: f.materials,
-    available, ...(service !== undefined ? { service } : {}), security, secured, read: kind !== 'audited',
+    available, ...(service !== undefined ? { service } : {}), security, secured, read: kind === 'estimate' || kind === 'projection',
   };
   const w = workYear(books), v = (k: keyof typeof w) => w[k]?.value;
   return {
@@ -179,13 +187,13 @@ function yearOf(id: YearId, fy: string, kind: YearKind, f: Figures, quasi: boole
   };
 }
 
-function turnoverOf(y: CmaYear): Turnover {
+function turnoverOf(y: CmaYear<string, string>): Turnover {
   const T = TURNOVER, turnover = y.f.sales, need = (turnover * T.needPct) / 100, margin = (turnover * T.marginPct) / 100;
   const onMargin = need - margin, onNwc = need - y.nwc;
   return { fy: y.fy, turnover, need, margin, nwc: y.nwc, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - y.nwc) };
 }
 
-function flowOf(y: CmaYear, b: CmaYear): FlowYear {
+function flowOf(y: CmaYear<string, string>, b: CmaYear<string, string>): FlowYear {
   const d = (h: HeadId) => y.f[h] - b.f[h], pos = (v: number) => Math.max(0, v), neg = (v: number) => Math.max(0, -v);
   const capital = d('capital') + d('reserves') - y.retained, term = d('termLoans') - d('tlDue12'), promoter = d('promoterLoans');
   const capex = d('netBlock') + y.f.depreciation, nonCurrent = d('nonCurrent');
@@ -237,17 +245,29 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
 export function cma(x: CmaInput): Cma | Needs | Blocked {
   const needs = cmaNeeds(x);
   if (needs.length) return { needs };
-  const quasi = !!x.quasiEquity, fy = fyLabels(x.startYear), given = yearsGiven(x), rsv = ((x.collateral ?? 0) * LEVELS.collateral.rsvPct) / 100;
-  const years: CmaYear[] = [];
-  for (const id of given) {
-    const kind = (YEARS.find((t) => t.id === id) as { kind: string }).kind as YearKind;
-    years.push(yearOf(id, fy[id], kind, x.figures[id] as Figures, quasi, rsv, years.at(-1)?.f));
-  }
-  const flow = years.slice(1).map((y, i) => flowOf(y, years[i]));
-  const turnover = years.filter((y) => y.kind !== 'audited').map(turnoverOf);
+  const quasi = !!x.quasiEquity, fy = fyLabels(x.startYear), rsv = ((x.collateral ?? 0) * LEVELS.collateral.rsvPct) / 100;
+  const rows = yearsGiven(x).map((id) => ({ id, fy: fy[id], kind: (YEARS.find((t) => t.id === id) as { kind: string }).kind as YearKind, f: x.figures[id] as Figures }));
+  const a = analyse(rows, quasi, rsv);
+  if ('blocked' in a) return a;
+  const { years, flow, turnover } = a;
   const limit = (turnover.at(-1) as Turnover).limit, need = (turnover.at(-1) as Turnover).need, proposed = (years.at(-1) as CmaYear).f.bankWc;
+  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed, need), aboveLine: need > TURNOVER.maxLimit };
+}
 
-  const check = cmaCheck(given.map((id) => x.figures[id] as Figures), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv);
+/** A year to read: its id, financial year, kind and figures, the oldest first. */
+export interface YearIn<I extends string = YearId, K extends string = YearKind> { id: I; fy: string; kind: K; f: Figures }
+
+/**
+ * The years read as the CMA reads them: Forms II to IV and the ratios a year, the funds flow from the second, and the
+ * limit by the turnover method for each year ahead (an estimate or a projection); every figure worked again by
+ * cma-check.ts, and nothing returned unless both agree. Shared with PROJ1's projections (engine/projections.ts).
+ */
+export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[], quasi: boolean, rsv: number): { years: CmaYear<I, K>[]; flow: FlowYear[]; turnover: Turnover[] } | Blocked {
+  const years: CmaYear<I, K>[] = [];
+  for (const r of rows) years.push(yearOf(r.id, r.fy, r.kind, r.f, quasi, rsv, years.at(-1)?.f));
+  const flow = years.slice(1).map((y, i) => flowOf(y, years[i]));
+  const turnover = years.filter((y) => y.kind === 'estimate' || y.kind === 'projection').map(turnoverOf);
+  const check = cmaCheck(rows.map((r) => r.f), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv);
   for (const [i, y] of years.entries()) {
     const c = check[i];
     for (const k of ['pbt', 'netProfit', 'pbdit', 'currentLiabilities', 'termLiabilities', 'netWorth', 'outside', 'currentAssets', 'assets', 'nwc', 'available', 'security', 'secured'] as const)
@@ -261,7 +281,7 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
     const c = check[years.findIndex((y) => y.fy === t.fy)];
     if (!money(t.limit, c.limit as number)) return blocked(`${t.fy}: the limit by the turnover method`);
   }
-  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed, need), aboveLine: need > TURNOVER.maxLimit };
+  return { years, flow, turnover };
 }
 
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
