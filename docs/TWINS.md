@@ -48,7 +48,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [What is still needed](#what-is-still-needed) | 22 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
 | [Carry on or start fresh](#carry-on-or-start-fresh) | 13 | 3 | D-3 8, D-5 1 |
-| [Focus and the keyboard](#focus-and-the-keyboard) | 15 | 8 | D-3 7, D-6 3 |
+| [Focus and the keyboard](#focus-and-the-keyboard) | 16 | 9 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
@@ -494,6 +494,7 @@ Raised in: D-3 7, D-6 3.
 | the worked pages' parts | `site/src/worked/parts.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | estimate, Simple: the heading after a tapped change of view, never a box | `site/src/estimate/Worked.tsx` | copy |
+| the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA) | `site/src/worked/YearByYear.tsx` | copy |
 | Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
 
 Signatures: `\bfocusBox\b`, `\.focus\(`, `autoFocus`, `autofocus`.

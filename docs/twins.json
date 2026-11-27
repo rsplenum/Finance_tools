@@ -353,6 +353,7 @@
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts" },
         { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
         { "file": "site/src/estimate/Worked.tsx", "kind": "copy", "where": "estimate, Simple: the heading after a tapped change of view, never a box" },
+        { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA)" },
         { "file": "site/src/MakeItWork.tsx", "kind": "copy", "where": "Make it work (old DSCR board)" }
       ] },
     { "id": "swipe", "name": "Year strips that swipe", "what": "Cards swipe by finger, mouse and trackpad, the year pills following.",

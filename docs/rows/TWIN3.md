@@ -31,6 +31,9 @@ The row: `docs/HANDOFF.md` (M, high), ranked 1st in `docs/TWINS.md`. Built 27-11
 ## Found and fixed
 - The side-by-side arrow showed open inside an open fold (above).
 - The CMA strip's lead ran to six lines on a phone and repeated the principal line. It is now one line: "The first year given is left out: no balance sheet before it shows what fell due in it."
+- **The focus ring on the year shown** read 1.00:1 on the CMA (the design check): the tile's colour fade (`transition-colors`) took in the outline too, so the ring faded in from the tile's white words, on a white sheet. The fade now covers the fill and the words only, and the ring shows at once on all three tools.
+- **The strip opened off its year on the CMA**: it sits in a fold that is closed when the page draws it, so its first centring had no width and the pointer stood on 2024-25 while the card showed 2027-28. It centres again whenever its width changes (a fold opened, a window resized).
+- **Tab moved the year**: every tile was a stop, so tabbing through scrolled the strip and the scroll picked the tile in the middle, not the one with the focus. The strip is now one stop, on the year shown; the arrow keys move the year and the focus together (as the hint says).
 
 ## Left
 - **The papers** (the DSCR, report and CMA PDF, Word and Excel copies) keep a year a column as a table: that is the paper's form, so they are on the twins row as copies by design.
@@ -41,3 +44,5 @@ The row: `docs/HANDOFF.md` (M, high), ranked 1st in `docs/TWINS.md`. Built 27-11
 - Tailwind's `group-open:` matches *any* open ancestor with `group`: inside a fold, name the group.
 - The report's statements render only with the paper open (`?paper=open`, PAY1), so a walk without it finds no `rep-dscr`.
 - `scripts/twins.mjs` must not be fed a reformatted `docs/twins.json`: edit it as text, since `json.dump` rewrites every line.
+- The CMA's case M walk read "misses 3 of 8" once, on a build that passes it every other time (typed by hand too: 5 of 8, every field as typed). Run `--failed` again before chasing a miss on that walk.
+- `npm run build` after a `git stash pop`: a check run on a build made while the change was stashed tests the old page.
