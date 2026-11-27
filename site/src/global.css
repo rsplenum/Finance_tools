@@ -303,6 +303,9 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
    `js` mark everything stands where it rests. Settle: a block falls onto its line and comes to rest with a small spring. */
 .js [data-settle] { opacity: 0; transform: translateY(-1.5rem); transition: opacity 0.5s ease-out, transform 0.8s cubic-bezier(0.3, 1.45, 0.55, 1); transition-delay: calc(var(--i, 0) * 70ms); }
 .js [data-settle].settled { opacity: 1; transform: none; }
+/* Rise (HOME4, Rahul, 27-11-2026, note 3, as antigravity.google): a block slides up softly into place as it comes into
+   view, no spring, in turn by `--i`. Home's titles, buttons, pictures and the tool marks; tool pages still settle. */
+.js [data-settle='rise'] { transform: translateY(1.5rem); transition: opacity 0.7s ease-out, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); transition-delay: calc(var(--i, 0) * 80ms); }
 /* Whole: a block of figures or words drops onto its line at full strength, never faded, since axe measures a half-faded
    figure as low contrast (docs/GOTCHAS.md, UX3). Tick: the marigold line under a figure that clears its level, drawn once
    the figure has landed. Grow: a chart's bars rise from nothing in turn toward their figures, which stand whole from the
@@ -828,6 +831,21 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .caret.caret-rest { animation: caret-blink 1.2s steps(1, end) forwards; }
 @keyframes caret-blink { 0%, 50% { opacity: 0.8; } 25%, 75%, 100% { opacity: 0; } }
 @media print { ::highlight(unwritten) { color: inherit; } .js [data-type] { -webkit-text-fill-color: currentcolor !important; } .caret { display: none; } }
+/* Small text, swept (write.ts, HOME4): laid out whole from the start and held behind a mask from the first paint, where
+   motion is on, until write.ts shows it left to right under a soft edge; at rest no mask is left. Printing shows all. */
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  .js body[data-look='new'] [data-sweep]:not([data-sweeping]) { -webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent); }
+}
+@media print { .js [data-sweep] { -webkit-mask: none !important; mask: none !important; } }
+
+/* Home's six tool marks on a sine wave (home/ToolMarks.astro, wave.ts; HOME4): each stands on the wave's shape at rest,
+   y = A·sin(−2π·x/λ), its place across the row (three columns on a phone, six wider) giving x/λ; wave.ts floats them
+   from that same shape and leaves them where they rest. */
+[data-wave] { --amp: 12px; --cols: 3; }
+[data-wave] li { --c: var(--i3); }
+@media (min-width: 40rem) { [data-wave] { --amp: 22px; --cols: 6; } [data-wave] li { --c: var(--i6); } }
+[data-wave] [data-bob] { translate: 0 calc(var(--amp) * sin(calc((var(--c) + 0.5) / var(--cols) * -1turn))); }
+@media print { [data-wave] [data-bob] { translate: none !important; } }
 
 /* A picture of the work on a soft light (antigravity's product shots): a blurred wash of the three new-look colours just
    behind the card's edge, still, never over its figures. */

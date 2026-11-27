@@ -243,7 +243,10 @@
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts" },
         { "file": "site/src/Paper.tsx", "kind": "copy", "where": "the paper on screen", "at": "still" },
         { "file": "site/src/home/home.ts", "kind": "copy", "where": "home" },
-        { "file": "site/src/home/scene.ts", "kind": "copy", "where": "home: the scene" }
+        { "file": "site/src/home/scene.ts", "kind": "copy", "where": "home: the scene" },
+        { "file": "site/src/home/ToolMarks.astro", "kind": "shared", "where": "home: the six tools' row" },
+        { "file": "site/src/pages/index.astro", "kind": "shared", "where": "home: each section rises in" },
+        { "file": "site/src/home/Papers.astro", "kind": "shared", "where": "home: the papers rise in" }
       ] },
     { "id": "levels", "name": "Benchmark bars", "what": "Each ratio as a bar against its benchmark, readable from 1.47 to 23, and the benchmark changed where it sits.",
       "raised": ["D-2 3", "D-2 5", "D-4 2", "D-4 9", "PR-5 16"],

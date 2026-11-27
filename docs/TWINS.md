@@ -43,7 +43,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
 | [Headings and the line under each](#headings-and-the-line-under-each) | 35 | 22 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
-| [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
+| [Motion](#motion) | 21 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 22 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
@@ -359,6 +359,9 @@ Raised in: D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15.
 | the paper on screen | `site/src/Paper.tsx` (still) | copy |
 | home | `site/src/home/home.ts` | copy |
 | home: the scene | `site/src/home/scene.ts` | copy |
+| home: the six tools' row | `site/src/home/ToolMarks.astro` | shared |
+| home: each section rises in | `site/src/pages/index.astro` | shared |
+| home: the papers rise in | `site/src/home/Papers.astro` | shared |
 
 Signatures: `prefers-reduced-motion`, `\bstill\(\)`, `@keyframes`, `\.animate\(`, `data-settle`, `data-grow`, `data-land`.
 
