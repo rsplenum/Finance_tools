@@ -34,3 +34,11 @@ The glow: the new look's three colours (ink-blue `spark-1`, `marigold`, `margin`
 ## Left for later
 
 - When the films are re-made, a film whose own edge is white (the DSCR film's first frames) melts into a white page with only the glow to part them: that is the look asked for; if it reads too faint, the glow's strength is one number (`--halo-o`).
+
+## Follow-up: the papers fanned on the phone too
+
+Rahul, after the merge: "Do it on the phone too. Adapt it on phone too. Don't copy, instead adapt so that it fits, not misfit, and complements."
+
+- Below 1024 px the four papers stay two by two. Four in one row would shrink them too far to read. Each row of two is now its own small fan, held like the desktop's: the tops lean apart and the feet come together (left −3°, right +3°), and the right paper sits a step (0.9 rem) lower.
+- Only the paper turns. The name under it stays level, and "sample PDF" goes on its own line, so nothing breaks oddly in a phone's narrow column.
+- The desktop fan is unchanged. Checked at 320, 390 (light and dark), 768 and 1440 px, with no sideways scroll. See `home5/fan-390-after.png`.
