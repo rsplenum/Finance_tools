@@ -66,7 +66,7 @@ function ListEdit({ a, st, set }: { a: Extract<Ask, { kind: 'list' }>; st: Story
 /** One fact the chapter is made of: its name, what it holds, and its boxes opened in place. */
 function AskRow({ a, st, given, set }: { a: Ask; st: StoryText | undefined; given: StoryPart; set: Set }) {
   const [edit, setEdit] = useState(false);
-  const held = heldOf(a, given), empty = /^(None|Not written) yet$/.test(held), id = idOf(a.path);
+  const held = heldOf(a, given, st), empty = /^(None|Not written) yet$/.test(held), id = idOf(a.path);
   const toggle = () => {
     setEdit(!edit);
     if (!edit) focusIn(`#${id}-edit :is(input, textarea, select, button)`);

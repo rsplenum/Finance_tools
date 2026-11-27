@@ -96,7 +96,8 @@ export type Block = Marked & (
 );
 /** A table, a list or a set of facts with nothing in it says nothing: it stays out of the paper (WRITE1), as a sentence
  *  whose fact is missing does. What is left to write is listed by the read and confirm, never printed as an empty table. */
-const hollow = (b: Block): boolean => (b.kind === 'list' ? !b.items.length : !('spans' in b) && !b.rows.length);
+const hollow = (b: Block): boolean => (b.kind === 'list' ? !b.items.length
+  : !('spans' in b) && !b.rows.length && !(b.kind === 'facts' && b.title?.some((x) => x.t === 'typed'))); // an owner named, with no more facts, says who
 /** A chapter; `missing`, the facts its own sentences lacked (as in `Composed.missing`), for the write-up's read and confirm (WRITE1). */
 export interface Chapter { no: string; id: string; title: Span[]; blocks: Block[]; missing?: string[] }
 export type Reading = 'comfortable' | 'tight' | 'short';
@@ -139,7 +140,7 @@ const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
-  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort',
+  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -222,6 +223,7 @@ class Composer {
       patGrows: ys.every((y, i) => i === 0 || y.pat >= ys[i - 1].pat),
       pricesFlat: (x.priceGrowthPct ?? 0) === 0,
       written: story.buyers.some((b) => writtenIds.includes(b.firm)),
+      buyers: story.buyers.length > 0, sellers: story.sellers.length > 0,
       severeSafe: safe('severe'), downSafe: safe('down'), severeShort: short('severe'), downShort: short('down'),
       irr: !('why' in this.worth) && this.worth.project.irrPct !== undefined,
       machines: story.machines.length > 0,
@@ -480,8 +482,11 @@ class Composer {
   people(): (Block | undefined)[] {
     const p = this.piece('fact.promoter') as Piece, s = (k: string) => this.say('fact.promoter', k) ?? [];
     if (!this.story.promoters.length) this.need('fact.promoter: {promoter.name}');
+    // What an owner has done before is what a lender weighs first: named as missing when not written. A fact left empty is not printed.
+    if (this.story.promoters.some((q) => !q.past.trim())) this.need('fact.promoter: {past}');
     return [
-      ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)], rows: [[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] })),
+      ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)],
+        rows: ([[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] as [Cell, Cell][]).filter(([, v]) => v.length) })),
       this.para('promoters.share'),
       this.facts('table.enterprise', this.say('table.enterprise', 'title'), this.story.enterprise),
       this.para('fact.privacy'),
@@ -502,11 +507,13 @@ class Composer {
     const ours: Row[] = (this.x.products ?? []).map((q) => ({
       kind: 'mark', cells: [l('ours', { product: { t: 'typed', s: q.name ?? '' } }), l('ours.price', { price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' } }), []],
     }));
+    // No buyer named is a fact still to write, never a table of "None yet" (rule 14); no seller named, no price ladder.
+    if (!this.story.buyers.length) this.need(`${id}: {buyer.1}`);
     return [
       this.para('lede.buyers'),
-      { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] },
+      this.story.buyers.length ? { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] } : undefined,
       this.para('pack.buyers'),
-      { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] },
+      this.story.sellers.length ? { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] } : undefined,
       this.para('market.reading'),
       this.para('market.limit'),
     ];

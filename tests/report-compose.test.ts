@@ -133,6 +133,8 @@ describe('each condition the words name goes both ways', () => {
       ...L, trade: { rules: { ...L.trade.rules, cases: L.trade.rules.cases.map((k) => ({ ...k, lateMonths: undefined })) } },
       story: { ...L.story, buyers: L.story.buyers.map((b) => ({ ...b, firm: 'trial' as const })), machines: [], quotes: {}, slowest: undefined },
     },
+    // No buyer and no seller named yet (WRITE1): the buyers' table and the price ladder stay off the paper.
+    unnamed: { ...L, story: { ...L.story, buyers: [], sellers: [] } },
   };
   it('every condition is true for some of these facts and false for others', () => {
     const seen: Record<string, Set<boolean>> = {};

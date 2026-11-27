@@ -186,16 +186,18 @@ export function gapOf(a: Ask, st: StoryText | undefined, given: StoryPart): stri
   return n ? undefined : `${a.label}: none yet`;
 }
 export const gapsOf = (asks: Ask[], st: StoryText | undefined, given: StoryPart): string[] => asks.flatMap((a) => gapOf(a, st, given) ?? []);
-/** What an ask holds, in a few words beside its name: how many, or written. */
-export function heldOf(a: Ask, given: StoryPart): string {
+/** What an ask holds, in a few words beside its name: how many, written, or typed and still to finish. */
+export function heldOf(a: Ask, given: StoryPart, st?: StoryText): string {
   const used = getAt(given as unknown as StoryText, a.path);
   if (a.kind === 'text') return typeof used === 'string' && used ? 'Written' : 'Not written yet';
-  const n = Array.isArray(used) ? used.length : 0;
-  return n ? many(n, a.one) : 'None yet';
+  const n = Array.isArray(used) ? used.length : 0, typed = Array.isArray(getAt(st, a.path)) ? (getAt(st, a.path) as unknown[]).length : 0;
+  const open = a.path === 'steps' ? 0 : Math.max(typed - n, 0), finish = open ? `${open} to finish` : '';
+  return n ? [many(n, a.one), finish].filter(Boolean).join(', ') : finish ? `${many(open, a.one)} to finish` : 'None yet';
 }
 
 /** The story's slot a missing fact names, and the ask that holds it: the gap is said once, by the ask. */
-const SLOT_PATH: Record<string, string> = { 'why.this': 'why.this', 'why.here': 'why.here', 'why.now': 'why.now', market: 'market', 'risk.1': 'risks', 'promoter.name': 'promoters', who: 'promoters', past: 'promoters' };
+// What an owner has done before is not here: the owners' list shows how many, not which of them lacks it, so it is said as a gap.
+const SLOT_PATH: Record<string, string> = { 'why.this': 'why.this', 'why.here': 'why.here', 'why.now': 'why.now', market: 'market', 'risk.1': 'risks', 'promoter.name': 'promoters', who: 'promoters', 'buyer.1': 'buyers' };
 /** Whether one of the chapter's asks already names a fact its words lacked (`Chapter.missing`, "piece.part: {slot}"). */
 export function coveredBy(missing: string, asks: Ask[]): boolean {
   const slot = missing.match(/\{(.+)\}$/)?.[1], path = slot ? SLOT_PATH[slot] : /the cause of the case "/.test(missing) ? 'cases.' : undefined;

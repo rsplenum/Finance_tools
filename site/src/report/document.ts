@@ -19,7 +19,7 @@ import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
 import type { Block, Cell, Chart, Doc, Table, Test } from '../doc/doc';
 import { levelFor } from '../../../engine/ratios';
-import { levelsOf } from '../board-model';
+import { inSentence, levelsOf } from '../board-model';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { printable } from '../doc/face';
@@ -95,9 +95,11 @@ export function readAll(s: ReportState, p: ReportPreview): ReportState {
 /** What the document needs of the owners themselves: its own fields, the words, the chapters to confirm. */
 export const ownNeeds = (s: ReportState, p: ReportPreview) => [...docNeeds(s.doc, s.words), ...readNeeds(s, p)];
 export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...ownNeeds(s, p)];
+/** Chapters to confirm are not questions: said as what they are when they are all that is left (WRITE1). */
 export const docStatus = (s: ReportState, p: ReportPreview) => {
-  const own = ownNeeds(s, p).length;
-  return own && statusText(p) === ALL_ANSWERED ? forDocument(own) : statusText(p, own);
+  const asked = docNeeds(s.doc, s.words).length, own = asked + readNeeds(s, p).length;
+  if (!own || statusText(p) !== ALL_ANSWERED) return statusText(p, own);
+  return asked ? forDocument(own) : `${own} ${own === 1 ? 'chapter' : 'chapters'} to confirm, for the document`;
 };
 export function fileName(s: ReportState, p: ReportPreview, ext: string): string {
   const name = s.doc.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
@@ -139,17 +141,17 @@ function proposal(s: ReportState): [string, string][] {
   const month = parseMonth(l.disbursed), m = plainOf(l.moratoriumMonths);
   if (s.scheme === 'pmegp') {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
-    pairs.push(['Scheme', `PMEGP; ${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category; ${label(AREA_CHOICES, s.area).toLowerCase()}; ${label(ACTIVITY_CHOICES, s.activity).toLowerCase()}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
+    pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, s.activity))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
   if (s.scheme === 'mudra') pairs.push(['Scheme', `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}`]);
-  pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep.toLowerCase()}`]);
+  pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   const worked = wcByOf(s) === 'worked', lim = worked ? limitOf(s) : undefined, rate = plainOf(e.wcRate);
   const limit = worked ? (lim ? `₹${inr(lim)}` : 'Worked out once the questions are answered') : amount(s.wcLimit);
   pairs.push(['Working-capital limit applied for', `${limit}${(worked ? lim : plainOf(s.wcLimit)) && rate !== undefined ? ` at ${rate}% a year` : ''}`]);
   const g = guaranteeOf(s);
-  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => t.split(',')[0].toLowerCase()).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
+  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
   if (s.collateral.trim()) pairs.push(['Collateral: market value', amount(s.collateral)]);
@@ -379,7 +381,7 @@ export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.i
 const STORY_NEEDS: Record<string, string> = {
   'promoter.name': 'The name of the owner or the first partner', who: 'The name of the owner or the first partner',
   past: 'What the owners have done before', 'use.1': 'How full the unit runs in its first year, and why',
-  'risk.1': 'The main risk the owners see', products: 'What the unit makes, in the owners’ words', unit: 'The unit each product is sold by',
+  'risk.1': 'The main risk the owners see', 'buyer.1': 'Who has said they will buy, and how firmly', products: 'What the unit makes, in the owners’ words', unit: 'The unit each product is sold by',
   'why.this': 'Why this business', 'why.here': 'Why this place', 'why.now': 'Why now', market: 'What the owners know of their market',
   'respond.down': 'What the owners would do if things go worse', 'respond.severe': 'What the owners would do if things go much worse',
 };
