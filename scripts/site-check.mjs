@@ -2523,6 +2523,20 @@ if (touched('/cma/')) {
   if (!(await page.locator('#fld-cma-today').count())) v('NEW3: the limit today is not asked once the books are in');
   await ceiling(page, v, 2, 'the CMA page from the books (NEW3)');
   await layout(page, v, 'NEW3: the CMA from the books, 390 px');
+  // Ink wins at speed too: a cell typed after the render of the one before it, but before the page writes its pencil,
+  // keeps its figure (CI, 27-11-2026: case M lost a typed cell to the pencil this way and missed 3 levels, not 5).
+  await openMore(page);
+  if (!(await page.locator('#fld-cma-proj-sales').isVisible())) await page.getByTestId('cma-year-proj').click();
+  const quick = await page.evaluate(async () => {
+    const set = (id, t) => { const e = document.getElementById(id); e.focus(); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); };
+    set('fld-cma-proj-sales', '150 L');
+    await new Promise((r) => setTimeout(r, 0));
+    set('fld-cma-proj-materials', '70 L');
+    await new Promise((r) => setTimeout(r, 600));
+    const e = document.getElementById('fld-cma-proj-materials');
+    return `${e.value}${e.dataset.pencil ? ' in pencil' : ''}`;
+  });
+  if (quick !== '70,00,000') v(`NEW3: a figure typed just after the sales ahead came back as ${quick}, want 70,00,000 in ink`);
   await ctx.close();
 }
 
