@@ -325,6 +325,12 @@ const openMore = async (page) => {
   const more = page.locator('#more-options');
   if (!(await more.evaluate((d) => d.open))) await more.locator(':scope > summary').click();
 };
+/** The CMA's Professional (CMA2): its tab once past the opening, else the opening's card; every year and form there. */
+const toPro = async (page) => {
+  const tab = page.getByTestId('mode-pro');
+  if (await tab.count()) await tab.click(); else await page.getByTestId('start-pro').click();
+  await page.getByTestId('pro').waitFor();
+};
 /** A closed line opened by a tap on its summary, unless it is open already. */
 const openFold = async (page, id) => {
   const d = page.locator(`#${id}`);
@@ -2295,6 +2301,7 @@ for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'pl-
   .filter(([path]) => touched('/') || touched(path))) {
   const { ctx, page, v } = await open(path, { scheme: 'light', draft });
   if (path === "/estimate/") await page.getByTestId("mode-pro").click(); // NEW4: the figures stand in Professional
+  if (path === '/cma/') await toPro(page); // CMA2: the status stands in Professional
   await expectText(page, v, id, want, `${step}, a saved draft`);
   await ctx.close();
 }
@@ -2393,7 +2400,7 @@ if (touched('/estimate/')) {
 // opens in place with the years as cards; a link to an answer while folded opens them and lands on it.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark', draft: 'cmaHome' });
-  await openMore(page); // NEW3: the forms sit under the page's one More options
+  await toPro(page); // CMA2: the forms stand in Professional
   await expectText(page, v, 'cma-status', 'All questions answered', 'case W, a saved draft');
   await page.evaluate(() => scrollTo(0, 0));
   await page.getByTestId('cma-answer-bar-see').click();
@@ -2423,9 +2430,8 @@ if (touched('/cma/')) {
 // asks the limit today once the books are in: 2. The short CMA's 127 sit under the page's one More options.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
-  if (await page.locator('#more-options').evaluate((d) => d.open)) v('the CMA page opens with More options open');
-  await ceiling(page, v, 2, 'the CMA page (NEW3: the sales expected next year, the limit today)');
-  await openMore(page);
+  if (!(await page.getByTestId('start').count()) || !(await page.getByTestId('start-pro').count())) v('CMA2: the CMA page does not open on its two ways in, Simple and Professional');
+  await toPro(page);
   await expectFigures(page, v, 'cma-years', '… 2023-24 … 2024-25 … 2025-26 … 2026-27 … 2027-28 …', 'the CMA years');
   await expectFigures(page, v, 'cma-status', '3', 'the empty CMA page');
   // UXR6 (UXR1's S20): on a phone one year's card a form, picked by its button; a link to a box in another year opens
@@ -2447,7 +2453,7 @@ if (touched('/cma/')) {
 // Case K as a saved draft (EMPTY1): the limit, the flags, Form III's totals, the benchmarks and how far sales can fall.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
-  await openMore(page); // NEW3: the forms sit under the page's one More options
+  await toPro(page); // CMA2: the forms stand in Professional
   await expectText(page, v, 'cma-status', 'All questions answered', 'the CMA example');
   await expectFigures(page, v, 'cma-key-0', '1,04,00,000', 'the CMA limit');
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
@@ -2501,44 +2507,65 @@ if (touched('/cma/')) {
   await ctx.close();
 }
 
-// The CMA from one fact, then from the books (NEW3). The turnover method's public worked example: ₹100 lakh of sales
-// needs ₹25 lakh, the borrower brings ₹5 lakh, the bank ₹20 lakh (tests/cma-ahead.test.ts). Then fictional case M of the
-// same test, one audited year typed: at ₹121 lakh the business's own working capital (₹37.445 lakh) covers the need of
-// ₹30.25 lakh, so no limit; the 49 other figures of the two years ahead are in pencil, and the page asks the limit today.
+// The CMA from one fact, then from the books (NEW3), walked the Simple way (CMA2). The turnover method's public worked
+// example: ₹100 lakh of sales needs ₹25 lakh, the borrower brings ₹5 lakh, the bank ₹20 lakh (tests/cma-ahead.test.ts);
+// here typed as ₹1.18 crore with GST at 18%, which the engine takes back to ₹100 lakh (tests/gst.test.ts, by hand both
+// ways). Then fictional case M of the same test, one audited year typed: at ₹121 lakh the business's own working capital
+// (₹37.445 lakh) covers the need of ₹30.25 lakh, so no limit; the 49 other figures of the two years ahead are in pencil,
+// and the walk asks the limit today. No screen asks more than Rahul's 2 (the GST rate beside the sales with GST).
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   if (await page.getByTestId('reading').count()) v('NEW3: the CMA page shows a reading before any fact (EMPTY1)');
+  await page.getByTestId('start').click();
+  await page.getByTestId('cma-way-none').click();
+  await expectText(page, v, 'ask-step', 'Question 2 of 2', 'CMA2: no audited books, the sales alone');
   // The box says back what it cannot take, and no reading rests on it (the DSCR's class; NEW3 review, 27-11-2026).
   for (const [t, want] of [['-5', /more than 0/], ['0', /more than 0/], ['99999999999999999999', /more than this page takes/]]) {
-    await leave(page, '#fld-cma-sales', t);
-    await expectText(page, v, 'fld-cma-sales-said', want, `NEW3: the sales box given ${t}`);
+    await page.getByTestId('ask-field').fill(t);
+    await page.getByTestId('ask-next').click();
+    await expectText(page, v, 'ask-said', want, `NEW3: the sales box given ${t}`);
     if (await page.getByTestId('reading').count()) v(`NEW3: the CMA shows a reading from sales of ${t}`);
   }
   // Above ₹5 crore of limit the turnover method is not the lender's: ₹30 crore of sales gives ₹6 crore by it, never "may lend".
-  await leave(page, '#fld-cma-sales', '30 Cr');
+  await page.getByTestId('ask-field').fill('30 Cr');
+  await page.getByTestId('ask-next').click();
   await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but above ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
   if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
-  await leave(page, '#fld-cma-sales', '100 L');
+  // A figure is changed where it shows: its fact opens its own question, and Done comes back to the reading.
+  await page.locator('[data-fact="sales"]').click();
+  await page.getByTestId('ask-split').click();
+  await page.getByTestId('ask-part-0').fill('1.18 Cr');
+  await page.getByTestId('ask-part-1').fill('18');
+  await expectFigures(page, v, 'ask-parts-total', '1,00,00,000', 'CMA2: ₹1.18 crore with GST at 18%');
+  await ceiling(page, v, 2, 'CMA2: the sales with GST and its rate');
+  await page.getByTestId('ask-next').click();
   await expectFigures(page, v, 'reading-text', '20,00,000', 'NEW3: the first limit from ₹100 lakh of sales');
   await expectFigures(page, v, 'reading-banker', '… 25,00,000 … 5% … 5,00,000 …', 'NEW3: the turnover method worked');
   if (!(await page.getByTestId('cma-first-leaves').count())) v('NEW3: the first limit does not say what it leaves out (D-UX-358)');
-  if (await page.locator('#fld-cma-today').count()) v('NEW3: the limit today is asked before the books');
-  await leave(page, '#fld-cma-sales', '121 L');
-  await openMore(page);
+  await layout(page, v, 'CMA2: the first limit, 390 px');
+  // The books: the way changes in place, the walk asks them, then the limit today, which waited for them.
+  await page.locator('[data-fact="way"]').click();
+  await page.getByTestId('cma-way-type').click();
+  await ceiling(page, v, 2, 'CMA2: the audited year typed');
   const M = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2, tlInterest: 1, tax: 3,
     drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5, netBlock: 18,
     nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
   for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
-  await page.locator('#more-options > summary').click();
+  await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA2: case M\'s year balances');
+  await page.getByTestId('ask-next').click();
+  await expectText(page, v, page.locator('#ask-q'), 'Limit you have today, from all banks', 'NEW3: the limit today, asked once the books are in');
+  await ceiling(page, v, 2, 'CMA2: the limit today');
+  await page.getByTestId('ask-none').click();
+  await page.locator('[data-fact="sales"]').click();
+  await page.getByTestId('ask-field').fill('121 L');
+  await page.getByTestId('ask-next').click();
   await expectText(page, v, 'reading-text', /no bank limit/, 'NEW3: case M from its books');
   await expectFigures(page, v, 'cma-pencil', '49', 'NEW3: case M\'s years ahead in pencil');
-  await expectValue(page, v, '#fld-cma-proj-cash', '25,62,167', 'NEW3: case M\'s 2027-28 cash, in pencil');
-  if (!(await page.locator('#fld-cma-today').count())) v('NEW3: the limit today is not asked once the books are in');
-  await ceiling(page, v, 2, 'the CMA page from the books (NEW3)');
   await layout(page, v, 'NEW3: the CMA from the books, 390 px');
+  await toPro(page);
+  await expectValue(page, v, '#fld-cma-proj-cash', '25,62,167', 'NEW3: case M\'s 2027-28 cash, in pencil');
   // Ink wins at speed too: a cell typed after the render of the one before it, but before the page writes its pencil,
   // keeps its figure (CI, 27-11-2026: case M lost a typed cell to the pencil this way and missed 3 levels, not 5).
-  await openMore(page);
   if (!(await page.locator('#fld-cma-proj-sales').isVisible())) await page.getByTestId('cma-year-proj').click();
   const quick = await page.evaluate(async () => {
     const set = (id, t) => { const e = document.getElementById(id); e.focus(); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); };
@@ -2559,7 +2586,7 @@ if (touched('/cma/')) {
 // of capital instead of the collateral and meets every level. "Use this plan" writes the cells; Undo puts them back.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
-  await openMore(page);
+  await toPro(page);
   const M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0], materials: [103, 114, 126, 140, 170], otherDirect: [15, 17, 18, 20, 25],
     employees: [9, 10, 11, 12, 14], sga: [6, 7, 7, 8, 10], depreciation: [5, 5, 5, 5, 5], wcInterest: [7.5, 8, 8.5, 9, 12.5], tlInterest: [4.5, 4, 3.5, 3, 2.5],
     tax: [0, 0, 0.25, 0.75, 0.25], drawings: [0, 0, 0.75, 1.25, 0.75], capital: [20, 20, 20, 20, 20], reserves: [4, 4, 4, 5, 5], promoterLoans: [10, 10, 10, 10, 10],
@@ -2603,6 +2630,7 @@ if (touched('/cma/')) {
   await page.route('**/api/read', (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"answer":${answer}}` }); });
   // Ink only: the years ahead the page pencils in from a whole audited year (NEW3) are not the borrower's figures.
   const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim() && !e.dataset.pencil).length);
+  await toPro(page); // CMA2: the reader with every year, in Professional (Simple reads it in its walk)
   await page.setInputFiles('#read-file', fixture('statement-k.pdf'));
   if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('statement K was not read');
   else {
@@ -2727,10 +2755,10 @@ const filledCount = (page) => page.evaluate(() => [...document.querySelectorAll(
 // What the tab holds (D-UX-173): only the five drafts (the estimate's two islands keep one each, D-UX-171), each small and
 // holding no document; nothing in localStorage but the theme and the report's mode (preferences, not answers), and, on
 // the project report alone, its draft and the step left: its answers are saved on the device until cleared (D-UX-341).
-const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|report|plan|quote):v1$/;
+const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|cma-way|report|plan|quote):v1$/;
 const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k) ?? '']), l: Object.keys(localStorage).map((k) => [k, localStorage.getItem(k) ?? '']) }));
 const KEPT = [
-  { path: '/cma/', key: 'cma', clear: ['cma-clear'] },
+  { path: '/cma/', key: 'cma', clear: ['pl-clear'], fill: async (page) => { await toPro(page); const boxes = page.locator('#more-options input[type="text"]:visible'); for (let i = 0; i < 4; i++) { await boxes.nth(i).fill('5'); await boxes.nth(i).press('Tab'); } } }, // CMA2: Start over, in the bar
   { path: '/project-report/', key: 'report', clear: ['rep-clear'], device: true },
   { path: '/estimate/', key: 'plan', fill: async (page) => { await page.getByTestId('start-pro').click(); await page.check('field=Repair or renovate…'); await page.check('#fld-home-flat'); await page.selectOption('field=Which city?', 'pune'); } },
 ];
@@ -2762,7 +2790,6 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   if (await filledCount(page) !== typed) v('UXR2: an old ?case=home link lost the kept answers');
   if (t.clear) {
-    if (t.path === '/cma/') await openMore(page); // NEW3: the forms and their Clear all sit under the one More options
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
@@ -2785,16 +2812,17 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   const { ctx, page, v } = await open(path, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
   if (pre === 'pl') await page.getByTestId('mode-pro').click(); // NEW4: a whole draft opens on its reading; the boxes are in Professional
+  if (pre === 'cma') await toPro(page); // CMA2: the same, and Start over in the bar is its Clear all
+  const clr = pre === 'cma' ? 'pl' : pre;
   const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
   if (more.length !== 1 || more[0]) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; one, closed, is meant`);
   if (!(await anyTyped(page))) v('EMPTY1: the saved draft did not come back');
-  if (pre === 'cma') await openMore(page); // NEW3: the forms, their downloads and Clear all sit under the one More options
   if (pre !== 'rep') for (const id of [`${dl}download-pdf`, `${dl}download-xlsx`, `${dl}download-docx`, `${dl}print`]) {
     if (await page.getByTestId(id).count() !== 1) v(`UXR5 (P10): no ${id} once a case is in`);
   }
-  if (!(await page.getByTestId(`${pre}-clear`).isVisible())) await page.getByTestId(width < 1024 ? `${pre}-edit` : `${pre}-rail-change`).click({ timeout: 3000 }).catch(() => {});
-  await page.getByTestId(`${pre}-clear`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): no ${pre}-clear to tap`));
-  await page.getByTestId(`${pre}-clear-undo`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): Clear all gave no undo`));
+  if (!(await page.getByTestId(`${clr}-clear`).isVisible())) await page.getByTestId(width < 1024 ? `${pre}-edit` : `${pre}-rail-change`).click({ timeout: 3000 }).catch(() => {});
+  await page.getByTestId(`${clr}-clear`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): no ${clr}-clear to tap`));
+  await page.getByTestId(`${clr}-clear-undo`).click({ timeout: 3000 }).catch(() => v(`UXR5 (S16): Clear all gave no undo`));
   if (!(await anyTyped(page))) v('UXR5 (S16): Undo did not bring back the answers');
   // A quick tap (S16): Clear all, Undo and Clear all again before the page has painted between them, so any work queued
   // after paint runs last. An effect that dropped the Undo once a figure was typed took the new Undo with it, about one
@@ -2805,7 +2833,7 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
     tap('clear'); await settle(); tap('clear-undo'); await settle(); tap('clear'); await settle();
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50))));
     return !!document.querySelector(`[data-testid="${p}-clear-undo"]`);
-  }, pre);
+  }, clr);
   if (!quickUndo) v('UXR5 (S16): a quick Clear all, Undo, Clear all lost the Undo');
   await ctx.close();
 }
@@ -2837,8 +2865,8 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
     window.Razorpay = class { constructor(o) { this.o = o; window.__paid = o; } on() {} open() { window.__opens = (window.__opens ?? 0) + 1; this.o.handler({ razorpay_order_id: 'order_T', razorpay_payment_id: 'pay_T', razorpay_signature: 'sig_T' }); } };
     window.open = (u) => { window.__opened = u; return null; };
   });
-  // From NEW3 the CMA's files sit under the page's one More options, with every figure by year and the forms.
-  await openMore(page);
+  // From CMA2 the CMA's files stand in Professional, with every figure by year and the forms.
+  await toPro(page);
   await gate.waitFor({ timeout: 5000 }).catch(() => v('PAY1: the CMA shows no gate with ?pay=on'));
   await expectText(page, v, `${pre}-pay-price`, 'Rs. 499 + GST', 'PAY1: the price, plus GST');
   const sum = (await page.getByTestId(`${pre}-pay-sum`).textContent()) ?? '';

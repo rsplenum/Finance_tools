@@ -14,9 +14,9 @@ const CHANGED = 'border-focus ring-2 ring-focus/40';
 export const LABEL = 'block font-medium text-ink';
 export const HINT = 'mt-1 text-sm text-ink-muted';
 // In the new look (UX3) both are 44 px pills (F4): the main action in ink, the rest soft; never the accent's fill (F5).
-export const BUTTON = 'rounded-control border border-accent bg-field px-3 py-1.5 text-sm font-medium text-link hover:bg-surface new:min-h-11 new:rounded-full new:border-0 new:bg-ink/6 new:px-4 new:text-ink new:hover:bg-ink/12';
+export const BUTTON = 'inline-flex items-center justify-center text-center rounded-control border border-accent bg-field px-3 py-1.5 text-sm font-medium text-link hover:bg-surface new:min-h-11 new:rounded-full new:border-0 new:bg-ink/6 new:px-4 new:text-ink new:hover:bg-ink/12';
 /** The main action: the one accent fill on a screen, 44 px tall on a phone. */
-export const FILLED = 'min-h-11 rounded-control border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover sm:min-h-0 new:rounded-full new:border-0 new:bg-ink new:px-5 new:text-canvas new:hover:bg-ink/85 new:sm:min-h-11';
+export const FILLED = 'inline-flex items-center justify-center text-center min-h-11 rounded-control border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover sm:min-h-0 new:rounded-full new:border-0 new:bg-ink new:px-5 new:text-canvas new:hover:bg-ink/85 new:sm:min-h-11';
 
 /**
  * Text kept in a local draft while typing (a re-render from another field must not wipe it, lessons §4) and handed on

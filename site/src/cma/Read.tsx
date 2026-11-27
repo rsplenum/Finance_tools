@@ -53,7 +53,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
 
   return <Section id="read" title={title}>
     <p class={HINT}>A text PDF from your CA. Only its text leaves this device; each figure is shown with its page and line, and counts only once you tick it.</p>
-    <label class={`mt-3 inline-block cursor-pointer ${BUTTON}`}>
+    <label class={`mt-3 cursor-pointer ${BUTTON}`}>
       Read a statement (PDF)
       <input id="read-file" data-testid="read-file" type="file" accept="application/pdf,.pdf" class="sr-only"
         onChange={(e) => { const i = e.currentTarget as HTMLInputElement; void choose(i.files?.[0]); i.value = ''; }} />
