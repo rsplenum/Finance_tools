@@ -222,11 +222,11 @@ describe('the CMA scene, case W', () => {
 });
 
 describe('the six tools', () => {
-  it('each tool once, in its group; each that works opens its page with no case (H-1 point 15); the two coming have no button', () => {
+  it('each tool once, in its group; each that works opens its page with no case (H-1 point 15); the one coming has no button', () => {
     expect(INTROS.map((i) => i.name).sort()).toEqual(LAUNCH.map((t) => t.name).sort());
     expect(new Set(INTROS.map((i) => i.id)).size).toBe(6);
     expect(INTROS.flatMap((i) => (i.go ? [i.go.href] : [])).sort()).toEqual(READY.map((t) => t.href).sort());
-    expect(INTROS.filter((i) => !i.go).map((i) => i.id)).toEqual(['eligibility', 'schedule']);
+    expect(INTROS.filter((i) => !i.go).map((i) => i.id)).toEqual(['schedule']);
     expect(GROUPS.map((g) => g.name)).toEqual(['For your business', 'For your home', 'For any loan']);
   });
   it('each scene: short of its level as typed, meeting it after one changed card, in five beats', () => {

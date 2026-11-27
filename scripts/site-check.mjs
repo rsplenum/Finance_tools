@@ -2194,16 +2194,16 @@ if (touched('/project-report/')) {
 }
 
 // Home (HOME2, H-1): the six tools once each (D-BIZ-32), in their groups; each that works with two links, its page opened
-// empty (no case, H-1 point 15) and its sample paper; the two coming with none. The stage's four sample papers each link
+// empty (no case, H-1 point 15) and its sample paper; one still coming with none (ELIG1 made the eligibility the fifth). The stage's four sample papers each link
 // a PDF that the site serves, and no button on home opens a tool with a case.
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const blocks = await page.locator('#tools [data-tool]').evaluateAll((els) => els.map((e) => [e.dataset.tool, [...e.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))]));
   const ids = blocks.map(([id]) => id);
   if (ids.join() !== 'dscr,report,cma,estimate,eligibility,schedule') v(`home shows the tool rows ${ids.join(', ')}; want the six, each once, in their groups`);
-  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/' };
+  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', eligibility: '/eligibility/' };
   for (const [id, hrefs] of blocks) {
-    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate' }[id]}.pdf`] : [];
+    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate', eligibility: 'loan-eligibility' }[id]}.pdf`] : [];
     if (hrefs.join() !== want.join()) v(`home's ${id} row links ${hrefs.join(', ') || 'nothing'}; want ${want.join(', ') || 'nothing'}`);
   }
   const papers = await page.locator('[data-sample]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
@@ -2224,9 +2224,10 @@ if (touched('/')) {
   // in (`data-sweep`), and none of it paints whole before it sweeps either.
   const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
   if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
-  // HOME4: the hero's six tools, each its own mark with its name, the four that work linked to their pages, the two coming no links.
+  // HOME4: the hero's six tools, each its own mark with its name, the five that work linked to their pages (ELIG1 adds the
+  // eligibility), the one coming no link.
   const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
-  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,soon,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the four that work, then the two coming`);
+  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,/eligibility/,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the five that work, then the one coming`);
   for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -2753,6 +2754,43 @@ if (touched('/repayment-schedule/')) {
   const level = await page.locator('#answer').innerText();
   if (!level.includes('₹44,359 a month for 77 months')) v('repayment schedule: the example does not read "₹44,359 a month for 77 months"');
   if (!level.includes('78 instalments')) v('repayment schedule: the example does not read "78 instalments"');
+  await ctx.close();
+}
+
+// Loan eligibility (ELIG1, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
+// and by scripts/eligibility-model.py: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
+// applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
+// first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
+// (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead. The
+// default path asks eight fields: the loan, age, the income's kind and amount, running EMIs, rate, tenure and the loan
+// wanted (rule 17).
+if (touched('/eligibility/')) {
+  const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
+  await ceiling(page, v, 8, 'the eligibility with one applicant and one income', '#elig-questions');
+  if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
+  await page.locator('label[for="fld-loan-home"]').click();
+  const type = async (id, t) => { await page.fill(`#${id}`, t); await page.press(`#${id}`, 'Tab'); };
+  await type('fld-age', '50');
+  await page.selectOption('#fld-kind-0', 'business');
+  await type('fld-amount-0', '1200000');
+  await page.getByTestId('elig-add-applicant').click();
+  await type('fld-age-a2', '60');
+  await page.selectOption('#fld-kind-a2-0', 'profession');
+  await type('fld-amount-a2-0', '900000');
+  for (const [id, t] of [['fld-running', '0'], ['fld-rate', '8.5']]) await type(id, t);
+  await expectFigures(page, v, 'elig-largest-line', '1,40,52,000 8.5% 25 2', 'case R1');
+  await expectFigures(page, v, 'elig-tiers', '1 1 180 15 1,25,000 1 2 2 181 300 10 59,999 59,809 1', 'case R1, the tiers');
+  await expectFigures(page, v, 'elig-more', '13,59,000 10.7% 1,26,93,000', 'case R1, what tiers add');
+  // The paper, read back: each tier's months and EMI, PDF, Excel and Word alike (lender-documents).
+  const save = saver(page, v);
+  const pdf = await save('elig-download-pdf');
+  if (pdf.name !== 'home-loan-eligibility.pdf') v(`the eligibility PDF is named "${pdf.name}"`);
+  const text = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
+  if (!/1,40,52,000/.test(text) || !/181 to 300/.test(text) || !/59,999/.test(text)) v(`the eligibility PDF does not read back case R1's tiers: ${text.slice(0, 160)}`);
+  const book = await workbook((await save('elig-download-xlsx')).bytes).catch((e) => v(`the eligibility's Excel copy is not read: ${e.message}`)) ?? [];
+  if (book.map((x) => x.sheet).join('|') !== 'Eligibility|Income') v(`the eligibility's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
+  const { lines, messages } = await docxLines((await save('elig-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
+  if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| 10 years \| ₹59,999/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await ctx.close();
 }
 

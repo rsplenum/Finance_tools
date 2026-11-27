@@ -17,9 +17,12 @@ import { planPreview } from '../estimate/plan-model';
 import { planAllNeeds, planDoc } from '../estimate/plan-document';
 import { preview as cmaPreview } from '../cma/model';
 import { allNeeds as cmaNeeds, cmaDoc } from '../cma/document';
+import { eligibilityDoc } from '../eligibility/document';
+import { checkedEligibility } from '../../../engine/eligibility-check';
+import type { EligInput } from '../../../engine/eligibility';
 import { CMA_FIXED, ESTIMATE_FIXED, REPORT_FIXED } from './story';
 
-export type SampleId = 'dscr' | 'report' | 'estimate' | 'cma';
+export type SampleId = 'dscr' | 'report' | 'estimate' | 'cma' | 'eligibility';
 /** `inside`: the page a tool's row shows, by a heading on it, and what it shows. */
 export interface Inside { heading: string; what: string }
 export interface Sample { id: SampleId; file: string; href: string; doc: Doc; label: string; inside?: Inside }
@@ -43,6 +46,13 @@ export const SAMPLE_REPORT_CASE = { ...REPORT_FIXED, doc: { ...REPORT_FIXED.doc,
 export const SAMPLE_ESTIMATE_CASE = { ...ESTIMATE_FIXED, doc: { ...ESTIMATE_FIXED.doc, owner: 'Example Family', property: 'Flat 12, Example Towers, Pune' } };
 export const SAMPLE_CMA_CASE = { ...CMA_FIXED, doc: { ...CMA_FIXED.doc, lender: LENDER } };
 
+/** The eligibility's case R1, Rahul's two applicants (tests/eligibility.test.ts, worked by hand there in Python): ages 50
+ *  and 60, business income ₹12 lakh and professional fees ₹9 lakh a year, both exiting at 75, a home loan at 8.5%, no running
+ *  EMIs, a 5% step-up asked and ₹2 crore wanted: 15 years on both incomes, then 10 on the younger's, so tiers lead. */
+export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', applicants: [
+  { age: 50, incomes: [{ kind: 'business', amount: 1200000 }] }, { age: 60, incomes: [{ kind: 'profession', amount: 900000 }] }],
+  running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
+
 /** The samples, made once per build on the day of the build. */
 export function samples(today = todayIso()): Record<SampleId, Sample> {
   const d = SAMPLE_DSCR_CASE, dp = dscrPreview(d);
@@ -50,6 +60,7 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
   const rp = reportPreview(SAMPLE_REPORT_CASE), r = readAll(SAMPLE_REPORT_CASE, rp);
   const e = SAMPLE_ESTIMATE_CASE, ep = planPreview(e);
   const c = SAMPLE_CMA_CASE, cp = cmaPreview(c);
+  const g = SAMPLE_ELIGIBILITY_CASE, gp = checkedEligibility(g);
   return {
     dscr: sample('dscr', 'dscr-statement', 'DSCR statement', statementDoc(d, dp, today), dscrNeeds(d, dp)),
     report: sample('report', 'project-report', 'Project report', reportDoc(r, rp, today), reportNeeds(r, rp),
@@ -58,5 +69,7 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
       { heading: 'Detailed estimate', what: 'The detailed estimate, each piece of work with its quality level, quantity, rate and amount' }),
     cma: sample('cma', 'cma-data', 'CMA data', cmaDoc(c, cp, today), cmaNeeds(c, cp),
       { heading: 'How the working-capital gap is met', what: 'How the working-capital gap is met, year by year, then Form IV, the current assets and liabilities' }),
+    eligibility: sample('eligibility', 'loan-eligibility', 'Loan eligibility', eligibilityDoc(g, gp, today), [...gp.missing, ...gp.check.notes],
+      { heading: 'The income, and how much of each a lender counts', what: 'Each income and how much of it a lender counts, then how the largest loan is worked out' }),
   };
 }

@@ -14,8 +14,9 @@ import { specimen, specimenInput, SPECIMEN_STATES } from '../site/src/report/spe
 import { projectReport, type Report, type ReportYear } from '../engine/report';
 import { worse } from '../engine/what-if';
 import { months, type LoanTerms } from '../engine/loan';
+import { TRADES, packWords } from '../engine/report-trades';
 
-const S = specimenInput('snacks'), L = specimenInput('laundry');
+const S = specimenInput('snacks'), L = specimenInput('laundry'), B = specimenInput('boxes');
 const text = (s?: Span[]) => (s ?? []).map((p) => (p.t === 'br' ? ' ' : p.s)).join('');
 const blocks = (c: Composed): Block[] => [...c.cover, ...c.summary, ...c.chapters.flatMap((h) => h.blocks)];
 const byPiece = (c: Composed, id: string) => blocks(c).filter((b) => b.piece.startsWith(`${id}@`));
@@ -25,7 +26,7 @@ const rupees = (s: string) => Number(s.replace(/,/g, '').replace('−', '-'));
 
 describe('the specimens compose, the same every time', () => {
   it('reads the same twice over, with nothing missing', () => {
-    for (const id of ['snacks', 'laundry'] as const) {
+    for (const id of ['snacks', 'boxes', 'laundry'] as const) {
       const a = specimen(id), b = specimen(id);
       expect(JSON.stringify(a)).toBe(JSON.stringify(b));
       expect(a.missing).toEqual([]);
@@ -35,13 +36,14 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|worth$|what-if$|loan$|ratios$|util$|dscr$|words-check$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|worth$|what-if$|loan$|ratios$|util$|dscr$|words-check$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
   it('reads the cover as lenders would: snacks with room, the laundry thin, a case that falls short as short', () => {
     expect(specimen('snacks').reading).toBe('comfortable');
     expect(specimen('laundry').reading).toBe('tight');
+    expect(specimen('boxes').reading).toBe('comfortable');
     const short = composeReport({ ...L, input: worse(L.input, { volumePct: -20, ratePts: 1, lateMonths: 3 }) }) as Composed;
     expect(short.reading).toBe('short');
   });
@@ -80,7 +82,7 @@ describe('the words', () => {
   });
 
   it('leave no slot unfilled, and say no word of the workshop (exhibit, slot, the engine, architect...)', () => {
-    for (const id of ['snacks', 'laundry'] as const) {
+    for (const id of ['snacks', 'boxes', 'laundry'] as const) {
       const t = plainText(specimen(id));
       expect(t).not.toMatch(/[{}[\]]|undefined|NaN|Infinity/);
       expect(t.match(FACTORY_WORDS)).toBeNull();
@@ -89,7 +91,7 @@ describe('the words', () => {
 
   it('answer each of the nine questions a lender asks, in the chapters that answer it', () => {
     expect(STANDARD.accept).toHaveLength(9);
-    for (const id of ['snacks', 'laundry'] as const) {
+    for (const id of ['snacks', 'boxes', 'laundry'] as const) {
       const c = specimen(id);
       for (const a of STANDARD.accept) for (const no of a.chapters) expect(c.chapters.find((h) => h.no === no)?.blocks.length, `${id}: ${a.q} (${no})`).toBeGreaterThan(0);
     }
@@ -97,7 +99,7 @@ describe('the words', () => {
 
   it('mark each block with the rule that asked for it and the piece that worded it', () => {
     const rules = new Set(STANDARD.rules.map((r) => r.id)), pieces = new Set(LIBRARY.map((p) => `${p.id}@${p.v}`));
-    for (const id of ['snacks', 'laundry'] as const) {
+    for (const id of ['snacks', 'boxes', 'laundry'] as const) {
       const c = specimen(id);
       for (const b of blocks(c)) { expect(rules.has(b.rule), b.rule).toBe(true); expect(pieces.has(b.piece), b.piece).toBe(true); }
       for (const u of c.used) expect(pieces.has(u)).toBe(true);
@@ -120,7 +122,9 @@ describe('the words', () => {
 describe('each condition the words name goes both ways', () => {
   const st = SPECIMEN_STATES;
   const variants: Record<string, ComposeInput> = {
-    S, L,
+    S, L, B,
+    // A snacks firm already selling, adding the line (D-UX-251 (a)): the packs' expansion variants.
+    expansion: { ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5, running: [] } },
     quarterly: { ...S, input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal', frequency: 'quarterly' } } },
     noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
@@ -266,3 +270,71 @@ describe('the cases of things going worse, worked again by hand', () => {
     expect(r.years.length).toBe(report(L).years.length + 1);
   });
 });
+
+describe('the trade packs (LIB2)', () => {
+  const both = (t: string) => t.replace(/\[(!?[\w.]+)\?([^[\]|]*)(?:\|([^[\]]*))?\]/g, '$2 $3');
+  it('hold no figure, name only conditions that exist, and tie every paper to a dated source', () => {
+    expect(Object.keys(TRADES).sort()).toEqual(['corrugated-boxes', 'garments', 'laundry', 'roasted-snacks']);
+    for (const p of Object.values(TRADES)) {
+      for (const t of packWords(p)) expect(digitIn(both(t)), `${p.id}: ${t}`).toBe(false);
+      for (const ph of Object.values(p.parts)) if (typeof ph !== 'string') for (const v of ph) for (const c of [v.when ?? []].flat()) expect(CONDITION_IDS, `${p.id}: ${c}`).toContain(c.replace(/^!/, ''));
+      const ids = new Set(p.sources.map((x) => x.id));
+      for (const x of p.papers) expect(ids.has(x.source), `${p.id}: ${x.what}`).toBe(true);
+      for (const x of p.sources) expect(x.date, `${p.id}: ${x.id}`).toMatch(/^\d{4}/);
+      expect(p.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.process.length).toBeGreaterThan(2);
+      expect(p.kind === 'do').toBe(p.group === 'services');
+    }
+  });
+
+  it('write the trade into chapters 2, 3, 4 and 10, said as how such units usually run', () => {
+    for (const id of ['snacks', 'boxes', 'laundry'] as const) {
+      const c = specimen(id), used = c.used.map((u) => u.split('@')[0]);
+      for (const piece of ['pack.trade', 'pack.buyers', 'pack.terms', 'pack.usual', 'table.trade-papers']) expect(used, `${id}: ${piece}`).toContain(piece);
+      expect(byPiece(c, 'pack.trade')[0]).toMatchObject({ kind: 'para' });
+      expect(chapter(c, 'what').blocks.some((b) => b.piece.startsWith('pack.trade@'))).toBe(true);
+      expect(chapter(c, 'unit').blocks.some((b) => b.piece.startsWith('table.trade-papers@'))).toBe(true);
+      expect(text(byPiece(c, 'pack.usual')[0].kind === 'para' ? (byPiece(c, 'pack.usual')[0] as { spans: Span[] }).spans : [])).toMatch(/usually/);
+    }
+  });
+
+  it('list only the usual risks the borrower has not named', () => {
+    const risks = (c: Composed) => byPiece(c, 'pack.risks').flatMap((b) => (b.kind === 'list' ? b.items.map((i) => text(i.spans)) : []));
+    expect(risks(specimen('snacks'))).toEqual([]);
+    const box = risks(specimen('boxes'));
+    expect(box.map((t) => t.split(':')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
+    // Take the borrower's paper risk away: the pack's own comes back, with its first sign.
+    const without = composeReport({ ...B, story: { ...B.story, risks: B.story.risks.filter((k) => !/paper/i.test(k.risk)) } }) as Composed;
+    expect(risks(without)[0]).toBe('Kraft paper costs more: the first sign is mills raising paper prices month after month.');
+    // A pack's word is named only from the start of a word: "training" and "drain" do not name the rains (LIB2 review).
+    const told = (risk: string) => composeReport({ ...B, story: { ...B.story, risks: [...B.story.risks, { ...B.story.risks[0], risk, hits: 'Output', sign: 'Slow work' }] } }) as Composed;
+    expect(risks(told('New hands need training; the drain by the shed blocks')).map((t) => t.split(':')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
+    expect(risks(told('Rains soften the stored paper'))).toEqual([]);
+  });
+
+  it('choose the expansion variant for a business already selling, the new-unit one otherwise', () => {
+    const fresh = specimen('snacks'), grown = composeReport({ ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5, running: [] } }) as Composed;
+    const trade = (c: Composed) => text((byPiece(c, 'pack.trade')[0] as { spans: Span[] }).spans);
+    expect(trade(fresh)).toMatch(/^Roasted and fried snacks are among the commonest first food units/);
+    expect(trade(grown)).toMatch(/^Roasted and fried snacks are a line a food unit can add/);
+  });
+
+  it('a report with no pack prints none of the trade’s words, and misses nothing', () => {
+    const c = composeReport({ ...B, trade: { rules: B.trade.rules } }) as Composed;
+    expect(c.used.filter((u) => /^(pack\.|table\.trade-papers)/.test(u))).toEqual([]);
+    expect(c.missing).toEqual([]);
+  });
+
+  it('the box plant: its figures are the engine’s, worked a second way from its inputs (rule 15)', () => {
+    const r = report(B), y = r.years[0];
+    // By hand: 20,000 kg at ₹50 and 10,000 kg at ₹56 a month at full running = ₹15,60,000; the first year runs twelve
+    // months at the plan's first-year use (60%): ₹1,12,32,000.
+    expect(20000 * 50 + 10000 * 56).toBe(1560000);
+    expect(Math.round(1560000 * 12 * 0.6)).toBe(11232000);
+    expect(y.sales).toBeCloseTo(11232000, 0);
+    // Materials at 68% of sales; fixed costs ₹1.6 lakh a month.
+    expect(y.variable).toBeCloseTo(11232000 * 0.68, 0);
+    expect(y.fixed).toBeCloseTo(160000 * 12, 0);
+  });
+});
+

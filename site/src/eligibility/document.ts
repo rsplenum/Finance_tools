@@ -1,0 +1,76 @@
+/**
+ * The eligibility's paper (ELIG1): what a borrower hands a lender or a DSA before applying, as PDF, Excel and Word
+ * (doc/doc.ts). It words the engine's figures and works out none (rule 12): the answer, each tier's months, EMI and whose
+ * income pays it, the four ways side by side, each income and what counts of it, the room month by month, and every
+ * working line, the page's own (`working` in words.ts).
+ */
+import type { Block, Cell, Doc, Part } from '../doc/doc';
+import { SITE_NAME } from '../site';
+import { lakhCrore, rs } from '../../../engine/util';
+import { ELIG_DATA, WAYS, loanRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { MISSING, NOTHING_LINE, PER, WAY_HOW, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
+
+const dmy = (iso: string) => iso.split('-').reverse().join('-');
+const money = (n: number): Cell => ({ text: rs(n), figure: { value: n, kind: 'amount', decimals: 0 } });
+
+/** A way's tiers as a table: the months, the EMI and whose income pays it; the months to possession first. */
+function tierTable(w: Way, e: Eligibility, applicants: number): Block {
+  const rows = [
+    ...(e.hold > 0 ? [{ cells: [{ text: 'To possession' }, { text: `1 to ${e.hold}` }, { text: span(e.hold) }, { text: w.schedule.added > 0 ? 'Interest added' : 'Interest paid' }, { text: '' }] }] : []),
+    ...w.tiers.map((t, k) => ({ cells: [{ text: w.tiers.length > 1 ? `Tier ${k + 1}` : 'EMI' }, { text: `${t.from} to ${t.to}` }, { text: span(t.months) }, money(t.first),
+      { text: `${whose(t.who, applicants).replace(/^./, (c) => c.toUpperCase())}${t.last !== t.first ? `; the last ${rs(t.last)}` : ''}` }] })),
+  ];
+  return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'For' }, { label: 'EMI a month' }, { label: 'Paid from', wrap: 30 }], rows } };
+}
+
+export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc | undefined {
+  if (e.counted === undefined) return undefined;
+  const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
+  const main = e.main ? e.ways[e.main] : undefined, one = e.ways.emi, tiers = e.ways.tiered;
+  const head: Part = { name: 'Eligibility', blocks: [
+    { kind: 'title', text: `${loan}: eligibility from income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
+    ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: still to give', items: e.missing.map((m) => MISSING[m]) }] : []),
+    { kind: 'figures', items: [
+      ...(main ? [{ label: 'The largest loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' ? `repaid in ${main.tiers.length} tiers` : 'one EMI'}` }] : []),
+      ...(main ? [{ label: main.id === 'tiered' ? 'First EMI a month' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
+      { label: 'Income a lender counts, a month', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
+      ...(e.room !== undefined ? [{ label: 'Room for the new EMI, a month', value: rs(e.room), note: `after ${rs(e.keep!)} kept${e.running ? ` and ${rs(e.running)} of running EMIs` : ''}` }] : []),
+    ] },
+    ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
+    ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
+    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}.` }] : []),
+    ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
+      { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months.` },
+      tierTable(tiers, e, many)] : []),
+    ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'Four ways to repay' }, { kind: 'table' as const, table: {
+      columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }],
+      rows: WAYS.map((id) => {
+        const w = e.ways[id], label = { text: `${WAY_NAME[id]}${e.main === id ? ' (the answer)' : ''}: ${WAY_HOW[id].charAt(0).toLowerCase()}${WAY_HOW[id].slice(1)}` };
+        return { cells: w ? [label, money(w.largest), { text: String(w.instalments) }, money(w.first), money(w.last)]
+          : [label, { text: id === 'step' ? (i.stepPct === undefined ? 'No rise a year given' : 'No room at that rise') : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }] };
+      }),
+    } }] : []),
+    ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
+      ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income carries${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
+      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than the ${rs(e.wanted.income)} counted in its tightest month.` }] : []),
+  ] };
+  const income: Part = { name: 'Income', flow: true, blocks: [
+    { kind: 'heading', text: 'The income, and how much of each a lender counts' },
+    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 26 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
+      rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: l.label }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
+        money(l.monthly), money(l.counted), { text: lineWhy(l) }] })) } },
+    ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The room for the new EMI, month by month' }, { kind: 'table' as const, table: {
+      columns: [{ label: 'Months' }, { label: 'Income counted' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
+      rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
+    } }] : []),
+    { kind: 'heading', text: 'How the loan is worked out' },
+    { kind: 'list', items: working(i, e, name) },
+    ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% a year on the reducing balance, worked each month and rounded to the rupee; each EMI rounded up to the rupee, the last one closing the loan.` }] : []),
+    { kind: 'text', small: true, text: `The norms are common Indian banking practice as of ${dmy(ELIG_DATA.date)}, not any one lender’s policy; each lender sets its own and reads the documents behind each income. Every figure is worked out twice. An estimate, not an offer of a loan.` },
+  ] };
+  return {
+    title: `${loan} eligibility`, header: `${loan} eligibility`, ...(e.provisional ? { mark: 'Provisional' } : {}),
+    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
+    creator: SITE_NAME, parts: [head, income],
+  };
+}

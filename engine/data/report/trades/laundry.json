@@ -1,0 +1,103 @@
+{
+  "id": "laundry",
+  "title": "Commercial laundry",
+  "group": "services",
+  "kind": "do",
+  "date": "2026-11-26",
+  "reviewBy": "2027-11-26",
+  "sure": "drafted",
+  "status": "Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.",
+  "sources": [
+    {
+      "id": "udyam",
+      "what": "Udyam registration: online, free, on self-declaration",
+      "where": "https://udyamregistration.gov.in/",
+      "date": "2026-11-26",
+      "checked": true,
+      "quote": "MSME Registration is free, paperless and based on self- declaration"
+    },
+    {
+      "id": "local",
+      "what": "Local body trade licence, and the state pollution board's consent for waste water: they differ by state and city; confirm with the offices for this unit",
+      "where": "",
+      "date": "2026-11-26",
+      "checked": false
+    }
+  ],
+  "process": [
+    [
+      "Pickup",
+      "Weighed and tagged at the buyer’s door"
+    ],
+    [
+      "Sorting",
+      "By buyer, fabric and soiling; hospital linen kept apart"
+    ],
+    [
+      "Washing",
+      "In washer-extractors, by programme"
+    ],
+    [
+      "Drying",
+      "Tumble-dried, towels and covers"
+    ],
+    [
+      "Pressing",
+      "Sheets through the flatwork ironer"
+    ],
+    [
+      "Return",
+      "Folded, counted and delivered"
+    ]
+  ],
+  "parts": {
+    "trade": "Hotels and hospitals wash linen every day, and fewer of them now keep a laundry of their own: the machines, the space and the staff cost more than sending it out. A laundry that picks up and returns on time, keeps each buyer’s linen apart and loses little wins the buyer for years.",
+    "usual": "Laundries of this kind usually find that pressing, not washing, sets the day’s output; water, power and fuel together are the costs that move. Work comes daily and must go back on time, so pickups and the van’s round matter as much as the machines.",
+    "buyers": "A new commercial laundry usually starts with a few buyers who know the promoter, and grows by the second and third hotel or hospital on the same round.",
+    "terms": "Hotels and hospitals usually pay a monthly bill, a month or more after the work; water, power and fuel are paid as used, so the working capital carries a month of costs."
+  },
+  "papers": [
+    {
+      "what": "Udyam registration",
+      "why": "The unit’s identity as a small enterprise, for lenders and government schemes; online and free.",
+      "source": "udyam"
+    },
+    {
+      "what": "Trade licence and consent for waste water",
+      "why": "From the city and the state pollution board; they differ by place, to be confirmed for this unit.",
+      "source": "local"
+    }
+  ],
+  "risks": [
+    {
+      "id": "utilities",
+      "risk": "Water, power or fuel cost more",
+      "sign": "The cost per kilogram washed rising month after month",
+      "words": [
+        "water",
+        "power",
+        "fuel"
+      ]
+    },
+    {
+      "id": "big-buyer",
+      "risk": "A large hotel or hospital takes its linen elsewhere",
+      "sign": "That buyer’s weight falling, or complaints of lost pieces",
+      "words": [
+        "hotel",
+        "hospital",
+        "buyer"
+      ]
+    },
+    {
+      "id": "damage",
+      "risk": "Linen is lost or damaged",
+      "sign": "Claims from a buyer for missing or torn pieces",
+      "words": [
+        "lost",
+        "damage",
+        "torn"
+      ]
+    }
+  ]
+}

@@ -146,7 +146,7 @@ const CL = (s: CmaState, k: number) => formRow(s, k, 'Total current liabilities'
 // ---- The intros ----
 
 /** A tool's row on home (HOME2): its name, what it gives, for whom, and the button that opens it, empty (no case: H-1
- *  point 15). A tool still to be built (ELIG1, REPAY1) has no button and says it is coming. */
+ *  point 15). A tool still to be built (REPAY1) has no button and says it is coming. */
 /** The four tools that work today, each with its scene. */
 export type ToolId = 'dscr' | 'report' | 'estimate' | 'cma';
 export interface Intro {
@@ -179,7 +179,7 @@ const INTRO: Record<Intro['id'], Intro> = {
   estimate: { id: 'estimate', name: 'Construction estimate', gives: 'What the work should cost, room by room, at five quality levels.',
     forWhom: 'For a family building, renovating or doing up interiors, before the contractors’ quotes.', go: open('Construction estimate', 'Open the estimate') },
   eligibility: { id: 'eligibility', name: 'Loan eligibility', gives: tool('Loan eligibility').what,
-    forWhom: 'For anyone about to ask for a loan: salary, business, rent, pension or farm income.' },
+    forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: open('Loan eligibility', 'Open loan eligibility') },
   schedule: { id: 'schedule', name: 'Repayment schedule', gives: tool('Repayment schedule').what,
     forWhom: 'For a borrower weighing ways to repay, and the CA who plans them.' },
 };
@@ -188,7 +188,7 @@ const INTRO: Record<Intro['id'], Intro> = {
 export const GROUPS: { id: string; name: string; line: string; tools: Intro[] }[] = [
   { id: 'business', name: 'For your business', line: 'For a term loan or a working-capital limit, and the accountant who prepares the papers.', tools: [INTRO.dscr, INTRO.report, INTRO.cma] },
   { id: 'home', name: 'For your home', line: 'For a family that builds, renovates or does up a home, before the money is asked for.', tools: [INTRO.estimate] },
-  { id: 'any', name: 'For any loan', line: 'Coming soon.', tools: [INTRO.eligibility, INTRO.schedule] },
+  { id: 'any', name: 'For any loan', line: 'For anyone about to ask for a loan; the repayment schedule is coming soon.', tools: [INTRO.eligibility, INTRO.schedule] },
 ];
 
 /** Every tool on home, each once (D-UX-114), in the groups' order. */
