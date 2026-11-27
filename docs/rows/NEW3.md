@@ -57,7 +57,7 @@ Rules 12, 13, 14, 17 (2 fields, counted by the site check), 19, 20 and 21 hold. 
 
 ## Left
 
-- **Reconcile with EMPTY1** when its PR merges. `Cma.tsx` changes slightly: it takes the lifted state and an `inside` mode, and the reader and its link are hidden inside. `Read.tsx` gains a `title` prop. `fields.tsx` changes `MoreOptions id` and `CellInput pencil`.
+- **Reconciled with EMPTY1** (27-11-2026, review session): main merged in; case K's site check now opens the forms after its draft (`openMore`), and the full site check runs clean (0 violations, 0 design findings).
 - **The page's sticky answer bar** belongs to the forms and is now hidden until More options opens. A front-level bar may be wanted (HOME3/EMPTY1 lanes).
 - **The pencil mark** in the grid is italic and muted with a title. A ✎ glyph in the cell would be clearer.
 - **Pro forma with the new loan** is still open (loan-cash-model table).

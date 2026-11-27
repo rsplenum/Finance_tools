@@ -2403,6 +2403,7 @@ if (touched('/cma/')) {
 // Case K as a saved draft (EMPTY1): the limit, the flags, Form III's totals, the benchmarks and how far sales can fall.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
+  await openMore(page); // NEW3: the forms sit under the page's one More options
   await expectText(page, v, 'cma-status', 'All questions answered', 'the CMA example');
   await expectFigures(page, v, 'cma-key-0', '1,04,00,000', 'the CMA limit');
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
