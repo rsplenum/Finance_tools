@@ -5,6 +5,7 @@
  * consent, rights and grievance parts; a fact only the owner can give is a gap, never a guess.
  */
 import type { Section } from './policy';
+import PRICE from '../../engine/data/price.json';
 
 /** The Worker's own numbers (worker/src/events.ts KEEP_DAYS, worker/src/caps.ts CAP_DAYS), copied here as the site does
  * not load the Worker's code; the test fails when they part. */
@@ -12,7 +13,7 @@ export const KEEP_DAYS = 400;
 export const CAP_DAYS = 2;
 
 /** The day these words last changed. */
-export const PRIVACY_DATE = '25-10-2026';
+export const PRIVACY_DATE = '27-11-2026';
 
 /** What a draft of the report's words sends (engine/narrative.ts, NarrativeInput), in words. */
 export const DRAFT_SENDS = 'the business’s name, address, activity, constitution, scheme and products, whether it is a new unit or a new line, the loan’s uses and sources, and your notes';
@@ -38,15 +39,17 @@ export const privacySections = (counting: boolean): PolicySection[] => [
   ] },
   { h: 'Who else sees your visit', src: ['worker/wrangler.jsonc', 'site/src/theme.ts', 'site/src/report/Report.tsx', 'site/src/fields.tsx'], p: [
     'Cloudflare hosts this site and our server, and may hold the counts outside India. Like any host, it receives your internet address and browser details when a page loads. Its own privacy policy covers them. Our server’s error notes say only what kind of failure it was. From launch we will also use Cloudflare Web Analytics, which counts page views without cookies.',
-    'Your browser remembers two choices on your device: light or dark, and the project report’s simple or expert view. It also keeps your answers: the project report’s on your device until you press Clear all, with the step you were on; the other tools’ for this tab only, cleared when you close it. Uploaded documents and results are never kept. We show no ads today.',
+    'Your browser remembers two choices on your device: light or dark, and the project report’s simple or expert view. It also keeps your answers: the project report’s on your device until you press Clear all, with the step you were on; the other tools’ for this tab only, cleared when you close it. Once you pay for a paper, it also keeps the pass that opens its files (below). Uploaded documents and results are never kept. We show no ads today.',
   ] },
   { h: 'What this means under India’s data law', src: ['site/src/privacy.ts'], p: [
     'The Digital Personal Data Protection Act, 2023 and its 2025 Rules cover personal data: anything that names you or could. What we may hold of it, and why:',
-    ['your internet address, for one minute to stop floods, or two days to cap the AI’s reads and drafts', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what you write to us, to answer you'],
+    ['your internet address, for one minute to stop floods, or two days to cap the AI’s reads and drafts', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you'],
     'We ask nothing else, and the counts above name no one. Choosing an AI read or draft is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
   ] },
-  { h: 'No accounts and no payments yet', src: ['site/src/site.ts'], p: [
-    'You do not sign up, and we take no payments today. Before we do, this page will say what a payment shares and with whom.',
+  { h: 'When you pay for a paper', src: ['site/src/pay.ts', 'worker/src/pay.ts', 'engine/data/price.json'], p: [
+    'You do not sign up, and the answer on every page is free. The paper’s files (PDF, Excel, Word and Print) are paid on the DSCR, the project report, the CMA and the estimate. When you pay, our server tells Razorpay only which tool’s paper it is and its price; nothing you typed into the tool goes with it.',
+    'You pay in Razorpay’s own window. Your phone number, email and UPI, card or bank details go to Razorpay, an Indian payment company, under its own privacy policy; we never see your card or bank details. Razorpay keeps a record of the payment, which we can see in our account with it; our own server keeps nothing of it.',
+    `Your browser then keeps a pass on your device that opens that tool’s files for ${PRICE.days} days: the tool, the day it ends and the order’s number, nothing that names you.`,
   ] },
   { h: 'Your rights', src: ['site/src/site.ts', 'site/src/pages/contact.astro'], p: [
     'Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain. Our grievance officer is named there: the person who answers questions about your data. They will answer within {gap:how many days we take, 90 at most}.',

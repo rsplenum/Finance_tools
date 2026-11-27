@@ -1,0 +1,15 @@
+{
+  "title": "What a paper costs, and what one payment opens (PAY1)",
+  "date": "2026-11-27",
+  "sure": "illustrative",
+  "reviewBy": "2027-05-27",
+  "status": "Rahul's prices for the final launch (D-BIZ-29). The answer on every page stays free with no sign-up; only the paper's files (PDF, Excel, Word, Print) are paid. The Worker charges from this file, never from what a browser sends. `live` false keeps every download free until Rahul says go live; `?pay=on` shows the gate on a preview for review.",
+  "source": "Rahul, 27-11-2026, answering PAY1's four questions: Rs. 499 a paper; one paper for 30 days; four tools paid, two free; Razorpay, built in test mode first",
+  "live": false,
+  "rupees": 499,
+  "gstIncluded": true,
+  "days": 30,
+  "currency": "INR",
+  "paid": ["dscr", "report", "cma", "estimate"],
+  "free": ["eligibility", "repayment"]
+}
