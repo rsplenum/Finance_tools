@@ -16,6 +16,7 @@ import { soldBy } from './sold-by';
 import { borrowerOf } from './tax';
 import { inr } from './util';
 import RATIOS from './data/ratios.json';
+import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
 export const ASSUMPTIONS = DATA.assumptions;
@@ -105,7 +106,8 @@ export interface Flow {
   capital: number; subsidy: number; unsecured: number; termLoan: number; pat: number; depreciation: number; preliminary: number; wcLoan: number; creditors: number; sources: number;
   fixedAssets: number; preliminarySpent: number; stock: number; debtors: number; repaid: number; uses: number; net: number; opening: number; closing: number;
 }
-export type RatioPart = 'currentRatio' | 'debtEquity' | 'tolTnw' | 'interestCover' | 'netMarginPct' | 'facr' | 'dscr';
+export type RatioPart = 'currentRatio' | 'debtEquity' | 'tolTnw' | 'interestCover' | 'netMarginPct' | 'facr' | 'dscr'
+  | 'grossMarginPct' | 'ebitdaMarginPct' | 'roce' | 'roe' | 'assetTurnover';
 export interface ReportYear {
   fy: string;
   /** Months of sales in the year, the use of the capacity and the sales by product (by drivers only). */
@@ -129,6 +131,10 @@ export interface ReportYear {
   /** Sales less variable costs; fixed costs with depreciation, the write-off and all interest: break-even's two sides. */
   contribution: number; fixedAll: number; bepPct?: number; bepSales?: number; cashBepPct?: number;
   currentRatio?: number; debtEquity?: number; tolTnw?: number; interestCover?: number; netMarginPct: number; facr?: number;
+  /** The profitability and efficiency ratios (RATIOS), worked by engine/ratio-set.ts; none while the bottom is at or below nil. */
+  grossMarginPct?: number; ebitdaMarginPct?: number; roce?: number; roe?: number; assetTurnover?: number; stockDays?: number; debtorDays?: number; creditorDays?: number;
+  /** The year as a lender reads it, for engine/ratio-set.ts's ratios year by year (`ratioRows`). */
+  books: Books;
   /** Each ratio's two sides, the ratio being top ÷ bottom (net margin: × 100), so a paper can show the working (SPEC4). */
   ratioParts: Record<RatioPart, { top: number; bottom: number }>;
   /** The security for the loans (net fixed assets, stock and debtors), what it secures (the term loan and the limit
@@ -514,11 +520,24 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const fixedAll = r.fixed + r.depreciation + r.preliminary + p.interestTL + r.wcInterest + r.guaranteeFee, contribution = r.sales - r.variable;
     const interest = p.interestTL + r.wcInterest + r.guaranteeFee, currentAssets = lv.stock + lv.debtors;
     const security = netBlock + currentAssets, secured = tlLeft + limit;
+    // The year as a lender reads it (RATIOS): every ratio is worked once, in engine/ratio-set.ts, from these. Stock,
+    // debtors and creditors are measured against a full year at the year's rate, as they were set (`level`).
+    const runVariable = (runS[k] * v) / 100;
+    const books: Books = {
+      fy: r.fy, months: months[k], sales: r.sales, grossProfit: contribution, ebitda: r.pbdit, coverProfit: p.pbt + interest, interest, pbt: p.pbt, pat: p.pat,
+      currentAssets: currentAssets + cash, currentLiabilities: limit + lv.creditors, outside: unsecured + tlLeft + limit + lv.creditors, termDebt: tlLeft, netWorth,
+      netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft,
+      stock: lv.stock, stockBase: runVariable, debtors: lv.debtors, debtorBase: runS[k], creditors: lv.creditors, creditorBase: runVariable,
+      ...(st.counted ? { available: st.available, service: st.service } : {}),
+      ...(collateral ? { security: security + collateral.rsv, secured } : {}),
+      contribution, fixedAll, fixedCash: fixedAll - r.depreciation - r.preliminary,
+    };
+    const set = workYear(books), side = (k: keyof typeof set) => ({ top: (set[k] as { top: number }).top, bottom: (set[k] as { bottom: number }).bottom });
     const ratioParts: Record<RatioPart, { top: number; bottom: number }> = {
-      currentRatio: { top: currentAssets + cash, bottom: limit + lv.creditors }, debtEquity: { top: tlLeft, bottom: netWorth },
-      tolTnw: { top: unsecured + tlLeft + limit + lv.creditors, bottom: netWorth }, interestCover: { top: p.pbt + interest, bottom: interest },
-      netMarginPct: { top: p.pat, bottom: r.sales }, facr: { top: netBlock, bottom: tlLeft }, dscr: { top: st.available, bottom: st.service },
-    }, q = (k: RatioPart) => ratioParts[k].top / ratioParts[k].bottom;
+      currentRatio: side('currentRatio'), debtEquity: side('debtEquity'), tolTnw: side('tolTnw'), interestCover: side('interestCover'),
+      netMarginPct: side('netMarginPct'), facr: side('facr'), dscr: { top: st.available, bottom: st.service },
+      grossMarginPct: side('grossMarginPct'), ebitdaMarginPct: side('ebitdaMarginPct'), roce: side('roce'), roe: side('roe'), assetTurnover: side('assetTurnover'),
+    }, val = (k: keyof typeof set) => (set[k]?.value !== undefined ? { [k]: set[k]?.value } : {});
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, preliminary: r.preliminary,
       tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, tax: p.tax, pat: p.pat,
@@ -526,12 +545,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       grossBlock: fixedAssets, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
-      ...(limit + lv.creditors > 0 ? { currentRatio: q('currentRatio') } : {}),
-      ...(netWorth > 0 ? { debtEquity: q('debtEquity'), tolTnw: q('tolTnw') } : {}),
-      ...(interest > 0 ? { interestCover: q('interestCover') } : {}),
-      netMarginPct: r.sales ? q('netMarginPct') * 100 : 0,
-      ...(tlLeft > 0 ? { facr: q('facr') } : {}), ratioParts,
-      security, secured, ...(collateral && secured > 0 ? { securityCover: (security + collateral.rsv) / secured } : {}),
+      ...val('currentRatio'), ...val('debtEquity'), ...val('tolTnw'), ...val('interestCover'),
+      netMarginPct: set.netMarginPct?.value ?? 0, ...val('facr'), ratioParts,
+      ...val('grossMarginPct'), ...val('ebitdaMarginPct'), ...val('roce'), ...val('roe'), ...val('assetTurnover'), ...val('stockDays'), ...val('debtorDays'), ...val('creditorDays'), books,
+      security, secured, ...val('securityCover'),
       currentAssets, gap: currentAssets - lv.creditors, mpbf: (currentAssets * DATA.workingCapital.mpbfSharePct) / 100 - lv.creditors,
       turnoverNeed: (r.sales * DATA.workingCapital.turnoverNeedPct) / 100, turnoverBank: (r.sales * DATA.workingCapital.turnoverBankPct) / 100,
     });

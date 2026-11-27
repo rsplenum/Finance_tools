@@ -1,0 +1,101 @@
+/**
+ * Every ratio, year by year (RATIOS), at a glance: a row a ratio under its group, its name, how it reads in a word (a chip
+ * whose tone is the verdict's: never green under a miss), the usual level where lenders set one, and what it means in a
+ * line; then one small bar a year on the ratio's own scale with its figure under it. A benchmark ratio's bars stand on the
+ * level scale (level-scale.ts), the level a thin line across them; a year that misses it is told three ways, never by
+ * colour alone: its bar and figure in the warning colour and an arrow beside the figure (↓ under a least, ↑ over a most).
+ * A ratio with no level draws each year against its largest, from a middle line when a year is below nil. A dash says
+ * why under the row. Every figure and verdict is the engine's (engine/ratio-set.ts), as the papers print them; nothing is
+ * worked out here but each bar's share of its box. Shared by the project report and the CMA.
+ */
+import { GROUPS, ratioFigure, verdictWord, type RatioRow } from '../../../engine/ratio-set';
+import { levelShare } from './level-scale';
+
+const TONE: Record<RatioRow['verdict'], string> = {
+  meets: 'bg-good-tint text-good', short: 'bg-bad-tint text-bad',
+  rising: 'bg-ink/6 text-ink', falling: 'bg-ink/6 text-ink', steady: 'bg-ink/6 text-ink', one: 'bg-ink/6 text-ink-muted',
+};
+const UNIT: Record<RatioRow['unit'], string> = { times: 'times', pct: '%', days: 'days' };
+
+/** The usual level in words ("usual at least 1.10"), the page's and the papers' alike. */
+const usual = (w: RatioRow) => (w.level === undefined ? '' : `usual at ${w.at === 'most' ? 'most' : 'least'} ${ratioFigure(w, w.level, true)}`);
+
+/** Each bar's place in its box, as CSS: bottom and height in per cent. */
+function barsOf(w: RatioRow) {
+  const ns = w.years.map((y) => y.value).filter((v): v is number => v !== undefined);
+  if (w.level !== undefined) {
+    const { share, line, broken } = levelShare(w.level, ns.map((v) => Math.max(0, v)));
+    return { line: line * 100, at: (v: number) => ({ bottom: 0, height: share(Math.max(0, v)) * 100 }), broken };
+  }
+  const most = Math.max(...ns.map(Math.abs), 0), base = ns.some((v) => v < 0) ? 50 : 0;
+  return {
+    line: base || undefined, broken: () => false,
+    at: (v: number) => (most === 0 ? { bottom: base, height: 0 }
+      : v >= 0 ? { bottom: base, height: (v / most) * (100 - base) } : { bottom: base + (v / most) * base, height: (-v / most) * base }),
+  };
+}
+
+/** `wait`: why no ratio is read against a usual level yet (a fact still needed, CLAUDE.md 14), said where the count would be. */
+export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years' }: { rows: RatioRow[]; id: string; title: string; lede: string; wait?: string; testid?: string }) {
+  if (!rows.length) return null;
+  const fys = rows[0].years.map((y) => y.fy), cols = { gridTemplateColumns: `repeat(${fys.length}, minmax(0, 1fr))` };
+  const short = rows.filter((w) => w.verdict === 'short').length, read = rows.filter((w) => w.level !== undefined).length;
+  return <section id={id} data-testid={testid} tabIndex={-1} aria-labelledby={`${id}-h`} class="mt-10">
+    <h3 id={`${id}-h`} class="text-title text-ink">{title}</h3>
+    <p class="mt-1 text-ink">{lede}</p>
+    {wait && !read && <p data-testid={`${testid}-wait`} class="mt-1 text-sm text-ink-muted">{wait}</p>}
+    {read > 0 && <p data-testid={`${testid}-count`} class={`mt-1 text-sm font-medium ${short ? 'text-bad' : 'text-ink-muted'}`}>
+      {short ? `${short} of the ${read} with a usual level ${short === 1 ? 'misses' : 'miss'} it in a year or more.` : `All ${read} with a usual level meet it in every year.`}</p>}
+    <div class="paper mt-3 rounded-card px-4 py-2 sm:px-5">
+      {GROUPS.map((g) => {
+        const of = rows.filter((w) => w.group === g.id);
+        if (!of.length) return null;
+        return <div key={g.id} data-testid={`${testid}-${g.id}`} class="border-b border-line py-3 last:border-b-0">
+          <div class="grid items-end gap-x-4 sm:grid-cols-[15rem_minmax(0,1fr)]">
+            <h4 class="font-semibold text-ink">{g.label}<span class={`block text-sm font-normal text-ink-muted`}>{g.what}</span></h4>
+            <div aria-hidden="true" class="mt-2 grid gap-x-1 sm:mt-0" style={cols}>
+              {fys.map((f) => <span key={f} class="text-center text-xs text-ink-muted tabular-nums">{f}</span>)}
+            </div>
+          </div>
+          <ul class="mt-1">
+            {of.map((w) => {
+              const b = barsOf(w), why = [...new Set(w.years.filter((y) => y.value === undefined).map((y) => y.none as string))];
+              const arrow = w.at === 'most' ? '↑' : '↓', lv = usual(w);
+              const spoken = `${w.label}: ${verdictWord(w.verdict)}${lv ? `, ${lv}` : ''}. ${w.years.map((y) => `${y.fy}, ${y.value === undefined ? `none, ${y.none}` : ratioFigure(w, y.value)}${y.below ? ', misses' : ''}`).join('; ')}.`;
+              return <li key={w.id} data-testid={`${testid}-${w.id}`} data-verdict={w.verdict} aria-label={spoken}
+                class="grid gap-x-4 border-t border-line/60 py-2.5 first:border-t-0 sm:grid-cols-[15rem_minmax(0,1fr)]">
+                <div aria-hidden="true">
+                  <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 sm:block">
+                    <span class="text-ink">{w.label}{w.unit !== 'times' && <span class="text-ink-muted">, {UNIT[w.unit]}</span>}</span>
+                    <span class="flex items-baseline gap-2 sm:mt-0.5">
+                      <span data-testid={`${testid}-${w.id}-verdict`} class={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[w.verdict]}`}>{verdictWord(w.verdict)}</span>
+                      {lv && <span class="text-xs text-ink-muted tabular-nums">{lv}</span>}
+                    </span>
+                  </div>
+                  <p class="mt-0.5 text-xs leading-snug text-ink-muted">{w.what}</p>
+                </div>
+                <div aria-hidden="true" class="mt-2 sm:mt-0">
+                  <div class="grid gap-x-1" style={cols}>
+                    {w.years.map((y) => {
+                      const bar = y.value === undefined ? undefined : b.at(y.value);
+                      return <div key={y.fy} class="flex flex-col items-center">
+                        <span class="relative block h-9 w-full max-w-10">
+                          {bar && <span class={`absolute inset-x-1.5 rounded-t-[3px] ${y.below ? 'bg-bad' : y.value !== undefined && y.value < 0 ? 'bg-ink-muted' : 'bg-accent'}`}
+                            style={{ bottom: `${bar.bottom}%`, height: `${Math.max(bar.height, 3)}%` }} />}
+                          {b.line !== undefined && <span class={`absolute inset-x-0 h-0.5 rounded-full ${w.level !== undefined ? 'bg-ink' : 'bg-line'}`} style={{ bottom: `calc(${b.line}% - 1px)` }} />}
+                        </span>
+                        <span data-testid={`${testid}-${w.id}-${y.fy}`} class={`mt-1 text-xs whitespace-nowrap tabular-nums ${y.below ? 'font-semibold text-bad' : y.value === undefined ? 'text-ink-muted' : 'text-ink'}`}>
+                          {y.below && <span>{arrow}</span>}{y.value === undefined ? '–' : ratioFigure(w, y.value, true)}</span>
+                      </div>;
+                    })}
+                  </div>
+                  {why.length > 0 && <p class="mt-1 text-xs text-ink-muted">{why.map((n) => `– ${n}`).join('; ')}</p>}
+                </div>
+              </li>;
+            })}
+          </ul>
+        </div>;
+      })}
+    </div>
+  </section>;
+}

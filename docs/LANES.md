@@ -1,10 +1,10 @@
 # Lanes: how the orchestrator starts and runs sessions
 
-Rahul, 27-11-2026: "You are the orchestrator and they are your Minions... whatever they need, if it's justified for high quality work, you give them." "Run three sessions at a time so that you can better oversee them... later sessions build on the work of earlier sessions, no conflicts and no chicken and egg."
+Rahul, 27-11-2026: "You are the orchestrator and they are your Minions... whatever they need, if it's justified for high quality work, you give them." "Run three sessions at a time so that you can better oversee them... later sessions build on the work of earlier sessions, no conflicts and no chicken and egg." Later, 27-11-2026: "Don't run more than 2 sessions at once."
 
 ## The rules
 
-- **Three at a time.** A new lane starts only when fewer than three are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
+- **Two at a time** (Rahul, 27-11-2026: "Don't run more than 2 sessions at once"). A new lane starts only when fewer than two are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
 - **Order by what builds on what.** A film starts after its page has merged; a review of a PR before the row that builds on it; the roll-up last.
 - **Everything before the start:** the row's effort (docs/HANDOFF.md: Extra is xhigh, else high), every tool it must call in `extra_allowed_tools` (the session guard checks the effort, and add_repo for a film), the kit below in the prompt.
 - **Check in every 30 to 40 minutes:** a lane idle with work left and no progress is stuck: read its last events, give it what it lacks, or restart it clean. Merge what is green and reviewed. Read `rate_limit_info`.
