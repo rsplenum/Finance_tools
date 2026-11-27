@@ -21,3 +21,21 @@ The row: `docs/REPORT-REVIEW.md` §6 row 4, `docs/WORKED-PAGE.md` §7 row 4c. Ra
 - A pack for each further trade (LIB3 onward, by the logged gaps).
 - The page's step to choose the trade (the report page has no trade question yet; the specimen names its pack): with WRITE1 or NEW2's next pass, inside the question ceiling (rule 17): the brief reader can infer the trade from "what the business does".
 - The packs' "usual" words reviewed by someone in each trade.
+
+## Review (27-11-2026, at the row's effort)
+
+Checked:
+
+- **The box plant's figures, worked a second way** (`calc/box.mjs` in the review's scratch, from its typed inputs and the stated defaults only, each year's principal by the closed-form balance rather than month by month): EMI 63,848.50 on ₹34 lakh at 10.5% over 72 months; interest before the first sale 1,48,750 (five months), written off over five years at 29,750; working-capital limit 5,35,443 (75% of the first year's stock and debtors less creditors, below 20% of sales), its interest 56,222; depreciation 6,60,000 in the first year. DSCR by year 1.87, 2.27, 2.66, 2.51, 2.36, 2.20; lowest 1.87, over the loan 2.31. Every year's sales, profit before tax, cash available and debt service agree with the engine to the rupee.
+- **The packs** (four): no digit in any printed word; every paper tied to a dated source; the unchecked ones (IS 2771, the state and city permissions) never print a threshold or a number, only "to be confirmed for this unit"; "usually" in each general sentence, never the borrower's fact. Rules 12, 13, 19 (the Udyam number is kept off the paper), 20 and 21 (no "architect" anywhere) hold. The box plant's prices sit inside its own sellers' bands.
+- **The specimen page** at 390 and 1440 px: three businesses, no sideways scroll, the papers table and the usual risks read whole.
+
+Found and fixed:
+
+- **A pack's risk was taken as named by a word inside another word**: the matching looked for the bare letters, so "rain" was named by "training" or "drain", and "credit" by "accredited", and the pack's own risk dropped from Chapter 10 with nothing said. A word now counts only from the start of the borrower's word ("rains" names the rains; "training" does not). Test added; it fails on the old matching.
+- **Bringing main in**: O3 added the same "own earnings" line to Chapter 6's money in and out; main's wording kept, LIB2's duplicate dropped, and `picture.money-in-out` stays at main's version. O3 also asks an expansion for its running loans, so the two expansion tests now answer "none".
+
+Left (not wrong, for a later row):
+
+- The papers table names each paper and why, but not the rule it rests on; the rule is in the pack's sources and in `docs/REPORT-LIBRARY.md`. A third column, "Rests on", would let a lender check it: PAPER2b or LIB3.
+- The box plant's five-layer order (8,000 kg a month) is above the plan's first-year five-layer volume (60% of 10,000 kg): the plan reads low against its own order, which errs safe. A specimen with the plan meeting its orders would read better; left as typed.

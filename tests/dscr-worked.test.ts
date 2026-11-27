@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  applyOption, barsOf, cardOf, cardProblems, cardRead, exampleCase, exampleNeeds, factProblem, factsOf, factText, markOf, nextOf, optionsFor, previewOf,
+  applyOption, barsOf, cardOf, cardProblems, cardRead, exampleCase, unansweredNeeds, factProblem, factsOf, factText, markOf, nextOf, optionsFor, previewOf,
   readingOf, termsOfCard, AUDITED_WALK, PLAN_WALK, walkOf, writeFact, writeLoans, type Case, type LoanCard,
 } from '../site/src/dscr/worked';
 import { N } from '../site/src/dscr/words';
@@ -67,7 +67,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     // The answer drawn (Rahul's fifth review, point 2): the one figure large, the amount asked beside it.
     expect(r.hero).toMatchObject({ figure: '₹13.69 lakh' });
     expect({ ...r, hero: undefined }).toEqual({
-      hero: undefined, state: 'carries', text: 'The example firm can carry up to about ₹13.69 lakh, more than the ₹12 lakh asked.',
+      hero: undefined, state: 'carries', text: 'Your business can carry up to about ₹13.69 lakh, more than the ₹12 lakh asked.',
       banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });
@@ -86,10 +86,10 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     expect(walkOf(c.s)).toEqual(PLAN_WALK); // the example has no audited year, so it walks the plan
     // Every fact is asked, none assumed: working-capital interest, the loans running and the holiday too (points 10, 11, 14).
     // The example has no audited year and is not sized, so its sentence leaves both out (they show once given).
-    expect(f.filter((x) => x.kind === 'example').map((x) => x.id)).toEqual(PLAN_WALK.filter((id) => id !== 'fy'));
-    expect(markOf(c)).toBe('Example: a fictional firm. Tap any figure to make it yours.');
+    expect(f.filter((x) => x.kind === 'open').map((x) => x.id)).toEqual(PLAN_WALK.filter((id) => id !== 'fy'));
+    expect(markOf(c)).toBe('Still needed: who borrows, the audited year, the profit, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
     expect(nextOf(c, readingOf(c, p), 0)).toEqual({ kind: 'own', label: 'Use your own figures' });
-    expect(exampleNeeds(c)).toHaveLength(11); // the twelve but the sizing, which the reading does not rest on
+    expect(unansweredNeeds(c)).toHaveLength(11); // the twelve but the sizing, which the reading does not rest on
   });
 });
 
@@ -99,7 +99,7 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
     expect(factText(one.s, 'profit')).toBe('5,00,000');
     const r = readingOf(one, previewOf(one.s));
     expect(r.text.startsWith('Your business can carry')).toBe(true);
-    expect(markOf(one)).toBe('Yours: the profit. Still the example’s: who borrows, the audited year, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
+    expect(markOf(one)).toBe('Still needed: who borrows, the audited year, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
     expect(nextOf(one, r, 0)).toEqual({ kind: 'continue', label: 'Next: who borrows' });
     expect(factsOf(one).find((x) => x.id === 'profit')!.spoken).toBe('Profit before interest, depreciation and tax, latest audited year: ₹5 lakh, yours');
   });
@@ -107,7 +107,7 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
     const all: Case = { s: c.s, mine: [...PLAN_WALK] };
     expect(markOf(all)).toBeUndefined();
     expect(nextOf(all, readingOf(all, p), 0)).toEqual({ kind: 'paper', label: 'Get the report' });
-    expect(exampleNeeds(all)).toEqual([]);
+    expect(unansweredNeeds(all)).toEqual([]);
   });
 });
 
@@ -117,7 +117,7 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
     const r = readingOf(s, ps);
     expect(r.state).toBe('short');
     // The average without 2031-32, the last part year, binds: ₹9,11,229 (tests/dscr-plan.test.ts, worked by hand).
-    expect(r.text).toBe('The example firm can carry about ₹9.11 lakh of the ₹12 lakh asked.');
+    expect(r.text).toBe('Your business can carry about ₹9.11 lakh of the ₹12 lakh asked.');
   });
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);

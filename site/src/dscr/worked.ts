@@ -61,7 +61,29 @@ const asked = (s: State, id: FactId): State => {
 export interface Case { s: State; mine: FactId[]; parts?: string[] }
 
 /**
- * The example (§7 NEW1: fictional, round figures, passes). A partnership firm earning ₹6,00,000 before
+ * The page opens empty (EMPTY1, Rahul, 26-11-2026: "should start empty"): the front door's stated assumptions and nothing
+ * the borrower has not given. Each fact is asked; what is still unanswered is listed as needed (rule 14).
+ */
+export const blankCase = (month: string): Case => ({ s: frontDoor(month), mine: [] });
+
+/**
+ * A kept draft from before EMPTY1, whose unanswered facts held the old example's figures: those figures go, so nothing
+ * stands in for a fact the borrower has not given; every answer kept stays.
+ */
+export function withoutExample(c: Case, month: string): Case {
+  const b = frontDoor(month), not = (id: FactId) => !c.mine.includes(id);
+  let s = c.s;
+  if (not('borrower')) s = { ...s, borrower: b.borrower, modes: { ...s.modes, taxPct: b.modes.taxPct } };
+  if (not('profit')) s = { ...s, cells: { ...s.cells, pbdit: b.cells.pbdit }, modes: { ...s.modes, pbdit: b.modes.pbdit } };
+  if (not('growth')) s = { ...s, rates: { ...s.rates, pbdit: b.rates.pbdit } };
+  if (not('amount')) s = { ...s, loan: { ...s.loan, amount: b.loan.amount } };
+  if (not('rate')) s = { ...s, loan: { ...s.loan, ratePct: b.loan.ratePct } };
+  if (not('years')) s = { ...s, loan: { ...s.loan, instalments: b.loan.instalments } };
+  return { ...c, s };
+}
+
+/**
+ * The worked case the tests hold (§7 NEW1: fictional, round figures, passes); never shown on the page (EMPTY1). A partnership firm earning ₹6,00,000 before
  * interest, depreciation and tax in its latest audited year (the one closed last March), sales growing 5% a year, borrows ₹12,00,000 at 12% over 5 years (60 EMIs), drawn
  * in `month`; no other loans, no depreciation. Worked twice in tests/dscr-worked.test.ts.
  */
@@ -178,7 +200,7 @@ export function money(n: number): string {
   return `₹${inr(r)}`;
 }
 
-export type Kind = 'ink' | 'example' | 'assumed';
+export type Kind = 'ink' | 'open' | 'assumed';
 export interface FactView {
   id: FactId; kind: Kind; text: string; label: string; spoken: string;
   /** The words around the figure in the sentence. */
@@ -186,7 +208,7 @@ export interface FactView {
 }
 /** The sentence's order, which is not the ladder's. */
 const SENTENCE: FactId[] = ['borrower', 'profit', 'fy', 'growth', 'interest', 'depreciation', 'emis', 'amount', 'rate', 'years', 'repayment', 'sizing'];
-const kindOf = (id: FactId, mine: FactId[]): Kind => (mine.includes(id) ? 'ink' : 'example');
+const kindOf = (id: FactId, mine: FactId[]): Kind => (mine.includes(id) ? 'ink' : 'open');
 
 /**
  * The facts as two sentences (§4 part 5), the business first and the loan second: "A firm making ₹6 lakh a year before
@@ -226,18 +248,16 @@ export function factsOf(c: Case): FactView[] {
   });
 }
 
-/** What the reading still rests on (rule 14): the facts that are the example's. */
-export const exampleFacts = (c: Case) => walkOf(c.s).filter((id) => id !== 'sizing' && !c.mine.includes(id) && !(c.s.source !== 'plan' && (id === 'profit' || id === 'growth' || id === 'fy')));
+/** The questions not yet answered (rule 14): the page stays provisional until each is (EMPTY1). */
+export const unanswered = (c: Case) => walkOf(c.s).filter((id) => id !== 'sizing' && !c.mine.includes(id) && !(c.s.source !== 'plan' && (id === 'profit' || id === 'growth' || id === 'fy')));
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
-/** The mark beside the reading: whose the figures are (§3, rule 14). Undefined once nothing is the example's. */
+/** The mark beside the reading (rule 14, D-UX-358): what is still needed. Undefined once every question is answered. */
 export function markOf(c: Case): string | undefined {
-  const left = exampleFacts(c);
+  const left = unanswered(c);
   if (!left.length) return undefined;
-  const yours = walkOf(c.s).filter((id) => c.mine.includes(id));
-  if (!yours.length) return N.mark.example;
-  return N.mark.part(list(yours.map((id) => N.name[id])), list(left.map((id) => N.name[id])));
+  return N.mark.part(list(left.map((id) => N.name[id])));
 }
 
 export type ReadingState = 'carries' | 'short' | 'cannot' | 'wait';
@@ -258,8 +278,7 @@ export function readingOf(c: Case, p: Preview): Reading {
   if (p.needs.length || !p.statement || !p.verdict) return { state: 'wait', text: N.reading.wait(list(p.needs.map((x) => x.replace(/\.$/, '').toLowerCase()))) };
   // One amount (the owner, 22-11-2026): the lowest of the years ahead and, when asked, the audited years and the security.
   const asked = amountOf(s.loan.amount) ?? 0, most = p.one?.amount ?? p.largest?.amount;
-  const noun = BORROWER_CHOICES.find((b) => b.id === s.borrower) ? N.noun[s.borrower as keyof typeof N.noun] : N.noun.none;
-  const who = c.mine.length || s.source !== 'plan' ? N.reading.yours : N.reading.example(noun);
+  const who = N.reading.yours;
   const t = s.target, banker = p.average && p.lowest
     ? N.reading.banker(p.average, p.lowest, p.verdict.rows?.some((r) => r.id === 'minimum' && !r.ok) ? p.lowestYear ?? '' : '', t.average.trim() && t.minimum.trim() ? [t.average, t.minimum] : undefined) : undefined;
   // The figure as said (about ₹13.69 lakh): its "about" goes with the words before it, the figure stands alone.
@@ -328,7 +347,7 @@ export type NextKind = 'own' | 'continue' | 'options' | 'change' | 'paper';
 /** The one next step (§4 part 4): the borrower's own figures, the options when it falls short, else the paper. */
 export function nextOf(c: Case, r: Reading, options: number): { kind: NextKind; label: string } {
   // Once the borrower has begun, the walk comes first: ways to make it work are only worth offering on their own facts.
-  const left = exampleFacts(c);
+  const left = unanswered(c);
   if (left.length && c.mine.length) return { kind: 'continue', label: N.next.continue(N.name[left[0]]) };
   if (r.state === 'short' || r.state === 'cannot') return options ? { kind: 'options', label: N.next.options } : { kind: 'change', label: N.next.change };
   if (r.state === 'wait') return { kind: 'change', label: N.next.change };
@@ -336,8 +355,8 @@ export function nextOf(c: Case, r: Reading, options: number): { kind: NextKind; 
   return { kind: 'paper', label: N.next.paper };
 }
 
-/** What the paper must say while a fact is the example's: listed as still needed, so every file is marked (§3). */
-export const exampleNeeds = (c: Case) => exampleFacts(c).map((id) => N.needs(N.name[id]));
+/** What the paper must say while a question is unanswered: listed as still needed, so every file is Provisional (rule 14). */
+export const unansweredNeeds = (c: Case) => unanswered(c).map((id) => N.needs(N.name[id]));
 
 // ---- The loans already running, each on a card (Rahul, 21-11-2026, points 9 and 14; 22-11-2026, point 13) ----
 

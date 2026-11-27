@@ -22,9 +22,8 @@ import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import TAX_FILE from '../../../engine/data/tax.json';
-import { answerRule, AnswerBar, How, Why, BUTTON, CellInput, Choice, Counter, Dash, docLink, FILLED, focusBox, Folded, goTo, HINT, Ledger, type LedgerRow, Section, SourceNote, STATE, TextField, Tick, InAppNote, Verdict, useHomeCase, useKept, useStart, StartLine, StartNotes, MoreOptions } from '../fields';
+import { answerRule, AnswerBar, How, Why, BUTTON, CellInput, Choice, Counter, Dash, docLink, FILLED, focusBox, Folded, goTo, HINT, Ledger, type LedgerRow, Section, SourceNote, STATE, TextField, Tick, InAppNote, Verdict, useKept, useStart, StartLine, MoreOptions } from '../fields';
 import { Downloads } from '../Downloads';
-import { DSCR_HOME } from './home-case';
 import { printable } from '../doc/face';
 import { isoDate } from '../download';
 import { verdictWords, workWords } from '../verdict';
@@ -58,9 +57,8 @@ const MUTED = 'text-ink-muted';
 export function DscrCalculator() {
   const start = () => frontDoor(isoDate(new Date()).slice(0, 7));
   const [s, setS] = useState<State>(start);
-  const home = useHomeCase(setS, () => DSCR_HOME);
   useKept('dscr', s, setS, start());
-  const c = useStart('dscr', s, setS, start, () => DSCR_HOME);
+  const c = useStart('dscr', s, setS, start);
   const [more, setMore] = useState(false);
   const update: Update = (f) => setS(f);
   const y = useMemo(() => yearsOf(s), [s]);
@@ -95,14 +93,14 @@ export function DscrCalculator() {
   // The answer beside the questions from 1024 px (UX8, D-UX-106): its panel spans the front door and More options, and
   // the working, year by year, runs under both. On a phone the column keeps the old order.
   const results = <>
-    <AnswerPanel s={s} p={p} update={update} see={see} back={back} trail={trail} fold={fold} onPlan={f.keep} note={fold && <StartNotes c={c} home={home} />} />
+    <AnswerPanel s={s} p={p} update={update} see={see} back={back} trail={trail} fold={fold} onPlan={f.keep} />
     {p.started && <Working s={s} p={p} openMore={openMore} fold={fold} />}
   </>;
   const door = <FrontDoor s={s} update={update} openMore={openMore} was={was} onSee={ready && !fold ? f.see : undefined} />;
   const bar = <AnswerBar to="preview" testid="answer-bar" text={barText(p)} onSee={ready && !fold ? f.see : undefined} />;
   // One tree folded or not, each part in its own place, so folding never remounts the answer (Make it work keeps its state).
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool lg:gap-x-12')}>
-    <AnswersColumn f={f} pre="dscr" groups={() => railOf(s)} rows={3} start={<StartLine c={c} home={home} fold={fold} />}
+    <AnswersColumn f={f} pre="dscr" groups={() => railOf(s)} rows={3} start={<StartLine c={c} />}
       unfolded={s.source === 'plan' && door}>{door}</AnswersColumn>
     {/* On the front door the answer comes before More options (review finding 12); with year-by-year figures, after them. */}
     {s.source === 'plan' && results}
@@ -738,7 +736,7 @@ function goOf(s: State, p: Preview) {
  * yet known, never 0 (review finding 2); then the plan used, why it misses and the largest loan or fewest instalments.
  */
 function AnswerPanel({ s, p, update, see, back, trail, fold, onPlan, note }: {
-  s: State; p: Preview; update: Update; see: (t: LinkTerms) => void; back: (t: LinkTerms) => void; trail: LinkTerms[]; fold: boolean; onPlan: () => void; note: ComponentChildren;
+  s: State; p: Preview; update: Update; see: (t: LinkTerms) => void; back: (t: LinkTerms) => void; trail: LinkTerms[]; fold: boolean; onPlan: () => void; note?: ComponentChildren;
 }) {
   const largest = p.largest?.amount, fewest = p.fewest?.instalments;
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready';
@@ -1158,9 +1156,9 @@ function LenderHere({ s, update, id }: { s: State; update: Update; id: string })
 /** The statement's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'],
   ['The address', 'fld-address'], ['The loan', 'fld-purpose'], ['The GSTIN', 'fld-gstin']]);
-/** `example` (NEW1): the worked page's facts still the example's, listed as needed, and every file marked Example; `bare`, inside the page's own fold. */
-export function DownloadSection({ s, p: page, update, example = [], bare }: { s: State; p: Preview; update: Update; example?: string[]; bare?: boolean }) {
-  const p = example.length ? { ...page, needs: [...page.needs, ...example] } : page, marked = example.length > 0;
+/** `asked`: the questions not yet answered, listed as needed, so every file is Provisional (rule 14); `bare`, inside the page's own fold. */
+export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean }) {
+  const p = asked.length ? { ...page, needs: [...page.needs, ...asked] } : page;
   const f = s.doc, set = (patch: Partial<DocFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t = '') => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const gstinSaid = f.gstin?.trim() && !gstinOf(f.gstin) ? 'A GSTIN has 15 letters and digits, as on the GST certificate.' : undefined;
@@ -1195,7 +1193,7 @@ export function DownloadSection({ s, p: page, update, example = [], bare }: { s:
         </p>
         {provisional && <p class={HINT}>The document says so on every page and lists what is still needed{own.length ? ':' : '.'}</p>}
         {own.length > 0 && <ul data-testid="doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(DOC_LINK)}</ul>}
-        <Downloads pre="" doc={(today) => statementDoc(s, p, today, marked)} name={(kind) => fileName(s, p, kind, marked)} />
+        <Downloads pre="" doc={(today) => statementDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
         <InAppNote id="in-app" />
         </div>
       </div>

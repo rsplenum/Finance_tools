@@ -97,7 +97,7 @@ describe('each condition the words name goes both ways', () => {
   const variants: Record<string, ComposeInput> = {
     S, L, B,
     // A snacks firm already selling, adding the line (D-UX-251 (a)): the packs' expansion variants.
-    expansion: { ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5 } },
+    expansion: { ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5, running: [] } },
     quarterly: { ...S, input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal', frequency: 'quarterly' } } },
     noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
@@ -277,10 +277,14 @@ describe('the trade packs (LIB2)', () => {
     // Take the borrower's paper risk away: the pack's own comes back, with its first sign.
     const without = composeReport({ ...B, story: { ...B.story, risks: B.story.risks.filter((k) => !/paper/i.test(k.risk)) } }) as Composed;
     expect(risks(without)[0]).toBe('Kraft paper costs more: the first sign is mills raising paper prices two months running.');
+    // A pack's word is named only from the start of a word: "training" and "drain" do not name the rains (LIB2 review).
+    const told = (risk: string) => composeReport({ ...B, story: { ...B.story, risks: [...B.story.risks, { ...B.story.risks[0], risk, hits: 'Output', sign: 'Slow work' }] } }) as Composed;
+    expect(risks(told('New hands need training; the drain by the shed blocks')).map((t) => t.split(':')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
+    expect(risks(told('Rains soften the stored paper'))).toEqual([]);
   });
 
   it('choose the expansion variant for a business already selling, the new-unit one otherwise', () => {
-    const fresh = specimen('snacks'), grown = composeReport({ ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5 } }) as Composed;
+    const fresh = specimen('snacks'), grown = composeReport({ ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5, running: [] } }) as Composed;
     const trade = (c: Composed) => text((byPiece(c, 'pack.trade')[0] as { spans: Span[] }).spans);
     expect(trade(fresh)).toMatch(/^Roasted and fried snacks are among the commonest first food units/);
     expect(trade(grown)).toMatch(/^Roasted and fried snacks are a line a food unit can add/);

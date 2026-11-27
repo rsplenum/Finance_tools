@@ -161,6 +161,7 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 - **Interest in the holiday**: Paid each month: before the first sale by the promoters in a new unit, by the business's own earnings in an expansion. The usual (D-POL-13); a lender may add it to the loan instead.
 - **Stock, debtors and creditors**: 30 days each: stock and creditors of the year's materials and other variable costs, debtors of the year's sales. A common level for a small business; type the business's own.
 - **The working-capital limit**: Fully used from the first sales, and its interest paid, in every year. On the careful side: more interest, lower profit.
+- **Loans already running**: Each one's interest in the profit and paid from the year's cash, its interest and principal in the DSCR until it ends; their balances and principal stay outside the balance sheet and the cash flow, which start from the new project. Today's balance sheet is not asked (O3, 26-11-2026); the DSCR counts each loan in full.
 - **Drawings and dividends**: None: the profits stay in the business. Type them in the figures if the owners take money out.
 - **Tax**: Paid in the year it falls due. No tax is left owing in the balance sheet.
 - **Use of the capacity**: 60% in the first year of sales, 70% in the second, 80% from the third. A new unit rarely runs full at once; type the business's own in expert mode.

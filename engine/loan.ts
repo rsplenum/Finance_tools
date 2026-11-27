@@ -3,6 +3,7 @@
  * ("planning", and "stepped" for the step). Checked by an independent computation in dscr-check.ts.
  */
 import DATA from './data/dscr.json';
+import { isSchedule, repaymentSchedule, type Plan } from './schedule';
 
 export type Frequency = 'monthly' | 'quarterly';
 /** Equal instalments of principal, an EMI, or stepped: an instalment that rises by a step each year (OR5). */
@@ -169,8 +170,31 @@ export const levelInstalment = (t: LoanTerms) => {
 const instalmentAt = (t: LoanTerms, level: number, step: number, k: number) =>
   t.style === 'stepped' ? level * Math.pow(1 + step, Math.floor((k - 1) / STEP_EVERY)) : level;
 
-/** The loan month by month, from the month it is drawn to the last instalment. */
+/** The loan's terms as the schedule engine's plan (REPAY1: one engine for every tool), exact to the paisa. Interest is
+ * paid monthly as here; an EMI or a stepped loan paid by the quarter is not one the schedule engine knows this way. */
+export function planOf(t: LoanTerms): Plan | undefined {
+  const every = PERIOD_MONTHS[t.frequency] as 1 | 3;
+  if (every !== 1 && t.style !== 'equal-principal') return undefined;
+  return {
+    amount: t.amount, ratePct: t.ratePct, start: t.disbursed, holidayMonths: t.moratoriumMonths, tenureMonths: termMonths(t), every,
+    holidayInterest: t.holidayInterest ?? 'paid', exact: true, interestMonthly: true,
+    ...(t.style === 'stepped' ? { kind: 'step' as const, stepPct: stepOf(t) * 100 } : { kind: t.style }),
+  };
+}
+
+/** The loan month by month, from the month it is drawn to the last instalment: the schedule engine's rows
+ * (engine/schedule.ts), or worked here for terms it does not take. */
 export function months(t: LoanTerms): MonthRow[] {
+  const plan = planOf(t), s = plan && repaymentSchedule(plan);
+  if (s && isSchedule(s)) return s.rows.map((m) => ({
+    month: m.month as string, fy: m.year, opening: m.opening, interest: m.interest, principal: m.principal, paid: m.paid, closing: m.closing,
+    ...(m.instalment ? { instalment: m.instalment } : {}), ...(m.added ? { added: m.added } : {}),
+  }));
+  return ownMonths(t);
+}
+
+/** The loan month by month as engine/loan.ts worked it before REPAY1: kept for terms the schedule engine does not take. */
+function ownMonths(t: LoanTerms): MonthRow[] {
   const r = t.ratePct / 1200, p = PERIOD_MONTHS[t.frequency], level = levelInstalment(t), step = t.style === 'stepped' ? stepOf(t) : 0;
   const rows: MonthRow[] = [], add = adds(t);
   let balance = t.amount;
