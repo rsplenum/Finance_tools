@@ -8,10 +8,10 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { BUTTON, HINT, SourceNote, TextField, Tick, focusBox, goTo, useDraft } from '../fields';
-import { plain, SHARED } from '../words';
+import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, useDraft } from '../fields';
+import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
-import { amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
+import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
 import { PLAIN, SHORT, W } from './words';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
@@ -144,26 +144,23 @@ export function Summary({ s, p, update, state, open, setOpen, live, scheme, toSt
   </section>;
 }
 
-/** One thing the report assumes until changed (D-UX-32): what, its value in a few words, the whole of it and why. */
-export interface Assumption { id: string; what: string; brief?: string; shown: string; why: string; to?: string; go?: (e: Event) => void }
+/** One thing the report assumes until changed (D-UX-32): what, its value in a few words, the whole of it, why in one
+ * sentence (the data file's `reason`) and why in full. */
+export interface Assumption { id: string; what: string; brief?: string; shown: string; reason?: string; why: string; to?: string; go?: (e: Event) => void }
 
-/** What we assumed (Rahul, 15-11-2026: the list under "How this is worked out" opened into "a volcano of text"): the
- * summary's last section, set as its lines are, closed to its count. Each a line, its value in a few words; one that a
- * box changes is tapped to reach it. The whole of each, and why, under one "What each means". */
+/** What we assumed (Rahul, 15-11-2026: the list under "How this is worked out" opened into "a volcano of text"; 27-11-2026,
+ * NEW4: each must read at a glance): the summary's last section, closed to its count. Each a line, its value in a few
+ * words, tapped to change it where a box does; the reason in one sentence under it; the whole of it and its source on tap. */
 function Assumed({ rows }: { rows: Assumption[] }) {
   if (!rows.length) return null;
+  const own = SHARED.ownSet(ASSUMED_SET);
   return <section id="assumed" data-testid="rep-assumed-section" aria-labelledby="assumed-h" class="sum-section dim-able">
     <details data-testid="rep-assumed" class="group">
       <summary class="flex min-h-11 cursor-pointer items-center gap-2 [&::-webkit-details-marker]:hidden">
         <h4 id="assumed-h" class="sum-title">{SHARED.assumed}: {rows.length}</h4>
         <span class="ml-auto text-xs text-link underline underline-offset-4"><span class="group-open:hidden">{SHARED.show}</span><span class="hidden group-open:inline">{SHARED.hide}</span></span>
       </summary>
-      {rows.map((r) => <div key={r.id} data-testid={`rep-assumed-${r.id}`} class="sum-line">
-        <span class="sum-label">{r.what}</span><span class="sr-only">: </span>
-        {r.to ? <a href={`#${r.to}`} onClick={r.go ?? goTo(r.to)} aria-label={`${r.brief ?? r.shown}: ${r.what}. Change it`} class="sum-value sum-edit no-underline">{r.brief ?? r.shown}</a>
-          : <span class="sum-value">{r.brief ?? r.shown}</span>}
-      </div>)}
-      <div class="mt-2"><SourceNote what="What each means, and why">{rows.map((r) => <span key={r.id} class="mt-1 block"><b>{r.what}:</b> {r.shown}. {plain(r.why)}.</span>)}</SourceNote></div>
+      <AssumedList rows={rows.map((r) => ({ ...assumedOf({ ...r, brief: r.brief ?? r.shown }), own }))} row="rep-assumed-" tapValue />
     </details>
   </section>;
 }

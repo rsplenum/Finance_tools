@@ -15,6 +15,8 @@ import { inr } from './util';
 export const HEADS = DATA.heads;
 export const YEARS = DATA.years;
 export const ASSUMPTIONS = DATA.assumptions;
+/** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
+export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const TURNOVER = DATA.turnover;
 export type HeadId = (typeof DATA.heads)[number]['id'];
 export type YearId = (typeof DATA.years)[number]['id'];

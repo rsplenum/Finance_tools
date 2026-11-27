@@ -9,6 +9,7 @@ export const W = {
   exact: 'Exact:',
   levels: 'Each level as a package, in ₹ lakh. Tap one to switch.',
   assumes: 'What the estimate assumes',
+  compare: 'Compare the five levels, section by section',
   owner: 'Owner’s name',
   property: 'Property’s address',
   lender: 'Lender',

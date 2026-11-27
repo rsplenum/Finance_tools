@@ -13,6 +13,7 @@ Start from the map, `docs/TWINS.md`: each repeated part's row names every place 
 
 - a sentence holding **two or more figures or years** ("A company making 9.73 Cr … growing 5% … 2 loans running")
 - a **list of missing things** as prose ("still needed from the books …")
+- a **list of assumptions** where any row runs past two lines on a phone, or says its source before its point
 - a **table or run of numbers** shown before any picture (EMIs, schedule, past years)
 - a **choice** whose effect is only described (methods, ways to repay)
 - a **verdict** said in words alone ("Works", "Carries the 18,00,000 asked")
@@ -31,6 +32,7 @@ Start from the map, `docs/TWINS.md`: each repeated part's row names every place 
 | Cash against what is due | One chart with the level, page and papers alike | `worked/YearChart.tsx`, `doc/chart.ts` `cover` |
 | How a year adds up | A card a year, swiped, a bridge bar per line | `YearCard` in `dscr/Calculator.tsx` |
 | What is missing | A count and chips that open their box | `Needs` in `dscr/Worked.tsx` |
+| What we assumed | A row each: what, and a value of a few words, on one line; the reason in one short sentence under it; the whole value, what the whole why says beyond that reason (never the reason again, `beyond` in `words.ts`) and its source behind one tap; a way to change it on the row. Never a paragraph a row, never a code (D-…) or a file name on screen (Rahul, report 15-11-2026, estimate 27-11-2026: "a wall of text"). Where the assumptions have a shape, draw them to scale from the engine's figures instead: rooms as a plan with their doors, windows and points; a height as a cut with a person for scale; a plot from above; a factor among its peers as bars. Hiding the rows behind taps is not the fix (Rahul, 27-11-2026: "you have just hid it under the rug ... you have dimensions") | `AssumedList` in `fields.tsx`, under `Ledger`; the DSCR Simple's lines in `dscr/Worked.tsx` are a copy. Drawn: `Drawn` in `estimate/Drawn.tsx` over `estimate/drawing.ts` (marks in metres, any paper can read them) |
 | A case of facts | Cards, each figure tappable, opening one sheet | `dscr/Case.tsx`, `worked/Sheet.tsx` |
 | A schedule | A bar a year (left, repaid, interest); months on tap. On paper, a row a year, repaid and interest as two bars, the balance beside the year, above the tables | `Schedule` in `dscr/Schedule.tsx` (the DSCR and the project report's check, from `scheduleView` in `worked/schedule.ts`); `scheduleChart` there for both papers |
 | A choice between methods | Each option's parts drawn, this case's result under each | `Methods` in `dscr/Calculator.tsx` |

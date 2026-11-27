@@ -3,7 +3,7 @@
   "date": "2026-10-04",
   "sure": "review",
   "reviewBy": "2027-04-04",
-  "status": "Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the architect's rules, are as reported and not yet checked.",
+  "status": "Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the estimate's rules of thumb, are as reported and not yet checked.",
   "classes": {
     "1": "An official schedule of rates (CPWD), scaled by the city's index",
     "2": "A maker's or seller's price for a named product: a price list, an MRP, a listing",
@@ -2755,6 +2755,54 @@
       "url": "https://dir.indiamart.com/impcat/makrana-white-marble.html",
       "class": "2",
       "checked": "2026-10-10"
+    },
+    "mbbl-2016": {
+      "what": "Model Building Bye-Laws 2016, Town and Country Planning Organisation: cl. 4.4.3 (kitchen), 4.5.3 and 4.5.4 (bathrooms), 4.24.7 (passages), 4.25.2 (open space), 4.30.1 and 4.30.2 (lighting and ventilation)",
+      "url": "https://tcpo.gov.in/sites/default/files/MODEL-BUILDING-BYE-LAWS-2016.pdf",
+      "class": "R",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-draw": {
+      "what": "Gharpedia, How to draw a house plan: basic planning principles (zoning)",
+      "url": "https://www.gharpedia.com/blog/how-to-draw-a-house-plan/",
+      "class": "4",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-mistakes": {
+      "what": "Gharpedia, 19 common floor plan mistakes to avoid (entrance lobby, bathrooms, staircase)",
+      "url": "https://www.gharpedia.com/blog/19-common-floor-plan-mistakes-to-avoid-in-your-home/",
+      "class": "4",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-4bhk-duplex": {
+      "what": "Gharpedia, plan analysis of a 4 BHK duplex of 177 sq m (indirect bedroom entry, central staircase)",
+      "url": "https://www.gharpedia.com/blog/4-bhk-duplex-177-sq-mt/",
+      "class": "4",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-3bhk-duplex": {
+      "what": "Gharpedia, plan analysis of a 3 BHK duplex of 157 sq m (kitchen connected with dining)",
+      "url": "https://www.gharpedia.com/blog/3-bhk-duplex-157-sq-mt/",
+      "class": "4",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-kitchen": {
+      "what": "Gharpedia, kitchen design standards (openings)",
+      "url": "https://www.gharpedia.com/blog/kitchen-design-standards/",
+      "class": "4",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-1bhk": {
+      "what": "Gharpedia, plan analysis of a 1 BHK bungalow of 286 sq m (staircase at the entrance)",
+      "url": "https://www.gharpedia.com/blog/1-bhk-bungalow-286-sq-mt/",
+      "class": "4",
+      "checked": "2026-11-27"
+    },
+    "gharpedia-tips": {
+      "what": "Gharpedia, tips for evaluating the floor plan of a home (balconies with the living area)",
+      "url": "https://www.gharpedia.com/blog/tips-for-evaluating-floor-plan-of-home/",
+      "class": "4",
+      "checked": "2026-11-27"
     }
   }
 }

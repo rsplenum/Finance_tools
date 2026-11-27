@@ -4,7 +4,7 @@
  * Pure, no DOM. Figures: engine/cma.ts only.
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
-import { ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
+import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { EXAMPLE } from './example';
@@ -34,7 +34,7 @@ export const exampleState = (s: CmaState): CmaState => ({
   ...s, existingLimit: inr(EXAMPLE.existingLimit), loanCase: 'fresh',
   figures: Object.fromEntries(YEARS.map((y, k) => [y.id, Object.fromEntries(HEADS.map((h) => [h.id, inr(EXAMPLE.rows[h.id][k] * 100000)]))])) as Grid,
 });
-export { ASSUMPTIONS, HEADS, YEARS };
+export { ASSUMED_SET, ASSUMPTIONS, HEADS, YEARS };
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
 export const tidyAmount = (t: string) => { const n = amountOf(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };

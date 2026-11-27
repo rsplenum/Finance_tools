@@ -1,0 +1,204 @@
+{
+  "title": "How the rooms of an Indian home are laid out",
+  "date": "2026-11-27",
+  "sure": "illustrative",
+  "reviewBy": "2027-11-27",
+  "status": "The rules the estimate's plan is laid out by, and checked by when the user moves a room (NEW4, Rahul's points 5 and 6). The bye-law rules were read on the Model Building Bye-Laws 2016 itself on 27-11-2026; the planning rules on published Indian house plans and their reviews on the same day. Where a figure is ours, it says so and why. The plan is a sketch of where the rooms sit; it never changes a room's size or the price (CLAUDE.md 12).",
+  "order": {
+    "value": [
+      "passage",
+      "living",
+      "kitchen",
+      "utility",
+      "balcony",
+      "pooja",
+      "stair",
+      "bedroom",
+      "bath",
+      "study",
+      "store"
+    ],
+    "src": [
+      "gharpedia-draw",
+      "gharpedia-mistakes"
+    ],
+    "why": "Rooms are laid out in the order a visitor meets them: the entrance lobby first, then the living and dining it opens into, the kitchen beside them, and the bedrooms deeper in, reached by the passage. Gharpedia: “Shared spaces like living and dining areas should be near the entrance, while private areas like bedrooms should be deeper inside the house”; “An entrance lobby that directly opens to the main entrance door of the house and the living rooms or guest rooms is desirable.”"
+  },
+  "rules": [
+    {
+      "id": "outline",
+      "rule": "Every room sits inside one outline: none over another, none apart, no closed gap left between them.",
+      "over": "{Room} sits over {other}.",
+      "apart": "{Room} stands apart from the rest of the home.",
+      "gap": "A closed gap is left inside the home, by {room}.",
+      "src": [
+        "own"
+      ],
+      "why": "A home is one block of rooms with shared walls; a room over another, a room on its own, or a space no door reaches is not a plan."
+    },
+    {
+      "id": "entry",
+      "rule": "The front door opens into the passage and foyer, on an outside wall (in a flat, onto the building's lobby); the living and dining opens off the foyer.",
+      "door": "The front door has no outside wall in the passage.",
+      "stairDoor": "The front door does not open off the stair.",
+      "open": "{Room} does not open off the passage and foyer.",
+      "src": [
+        "gharpedia-mistakes",
+        "gharpedia-draw"
+      ],
+      "why": "Gharpedia: “An entrance lobby that directly opens to the main entrance door of the house and the living rooms or guest rooms is desirable.” The opening between them is at least the passage's least width, 1.0 m (Model Building Bye-Laws 2016, cl. 4.24.7).",
+      "lobby": "The front door does not open off the building's lobby."
+    },
+    {
+      "id": "lobby",
+      "rule": "In a flat, every room stays on the home's side of its front wall, and no window opens onto the building's lobby.",
+      "past": "{Room} reaches past the front wall into the building's lobby.",
+      "src": [
+        "mbbl-2016",
+        "own"
+      ],
+      "why": "A flat in a block opens off the building's common lobby or corridor, which the bye-laws define as “a covered space in which all the adjoining rooms open” (cl. 2, def. 74), every doorway opening “on a corridor or passageway providing continuous and protected means of egress” (cl. 4.24.7.2 a). That wall is the flat's front: the front door goes there, no room reaches past it, and being covered it gives no outside air, so the windows go on the other walls. The sketch takes the flat as one with its other three sides open (a corner or end flat); a flat between two neighbours has fewer, which the sketch does not know."
+    },
+    {
+      "id": "zones",
+      "rule": "Bedrooms, the study and the store open off the passage, not through the living room or another bedroom; on an upper floor of a house, off the stair's landing.",
+      "door": "{Room}'s door does not open into {other}.",
+      "src": [
+        "gharpedia-draw",
+        "gharpedia-4bhk-duplex"
+      ],
+      "why": "Gharpedia: private rooms “should be deeper inside the house”, and “Indirect entry to the bedroom indicates a good planning, from privacy point of view!”"
+    },
+    {
+      "id": "kitchen",
+      "rule": "The kitchen opens off the living and dining, with its window on an outside wall; the utility opens off the kitchen.",
+      "door": "{Room}'s door does not open into {other}.",
+      "wall": "{Room} has no outside wall.",
+      "src": [
+        "mbbl-2016",
+        "gharpedia-3bhk-duplex",
+        "gharpedia-kitchen"
+      ],
+      "why": "The bye-laws: every kitchen shall have “a window or ventilator or opening” (cl. 4.4.3), and every room “shall abut on an interior or exterior open space” (cl. 4.25.2). Gharpedia: the kitchen “should be connected with dining area”; “The kitchen shall have a window or a ventilator for the purpose of daylighting and cross-ventilation.”"
+    },
+    {
+      "id": "light",
+      "rule": "The living and dining, each bedroom and the study have an outside wall long enough for their windows: a tenth of the floor. A window may look onto the balcony, which is open to the air.",
+      "wall": "{Room} has no outside wall for its windows.",
+      "src": [
+        "mbbl-2016",
+        "own"
+      ],
+      "why": "The bye-laws: “Every room that is intended for human habitation shall abut on an interior or exterior open space” (cl. 4.25.2), its openings “not less than 1/10 of the floor area” (cl. 4.30.1.2). A balcony is open to the air on its long side (the balcony rule), so the room it opens off may take its light through it, as the living rooms of Indian flats do (our own reading); the door onto the balcony then takes the same wall."
+    },
+    {
+      "id": "bath",
+      "rule": "A bathroom opens off the passage, or inside its own bedroom, never into the kitchen; its ventilator opens to the outside air, or in a flat to the building's ventilation shaft.",
+      "door": "{Room}'s door does not open into {other}.",
+      "wall": "{Room} has no outside wall for its ventilator.",
+      "src": [
+        "mbbl-2016",
+        "gharpedia-mistakes"
+      ],
+      "why": "The bye-laws: a bathroom is “so situated that at least one of its walls shall open to external air” (cl. 4.5.3 a), with a ventilator of at least 0.3 sq m “opening to a shaft or open space” (cl. 4.5.3 f), and it shall not “open directly into any kitchen or cooking space” (cl. 4.5.4). Bathrooms “if not opening on the front side, rear and interior open spaces, shall open on the ventilation shaft” (cl. 4.30.2), sized by the building's height in Table 4.5: 1.2 sq m up to 10 m, 2.8 sq m up to 12 m, 4.0 up to 18 m, 5.4 up to 24 m, 8.0 up to 30 m and 9.0 above, with mechanical ventilation as well above 30 m. So a house puts each bathroom on an outside wall, and a flat in a block may vent one to the building's shaft, which the building provides; the sketch marks it in the bathroom's corner. Gharpedia allows a bathroom attached to its bedroom or shared off the passage."
+    },
+    {
+      "id": "stair",
+      "rule": "In a house the stair stands in the shared space: it rises from the passage or the living room, never from inside a bedroom (in a one-room home, from its one room), and on each upper floor the rooms open off its landing.",
+      "door": "The stair does not open into the passage or the living room.",
+      "src": [
+        "gharpedia-4bhk-duplex",
+        "gharpedia-mistakes",
+        "gharpedia-1bhk"
+      ],
+      "why": "Gharpedia: “Centrally designed staircase is good functional from all rooms of the house!”; “Make sure that the location of your staircase does not disturb the other spaces in the house”; “It is located at entrance, so that no need to go all the way long in the rooms!”"
+    },
+    {
+      "id": "stack",
+      "rule": "In a house, each upper floor's rooms stand over the floor below, at most 0.6 m past its walls; only a balcony projects further.",
+      "past": "{Room} stands past the floor below.",
+      "src": [
+        "own",
+        "mbbl-2016"
+      ],
+      "why": "A house's walls and columns run straight down to its foundations. A room upstairs may stand a little past the walls below, as far as a cantilevered floor slab and its beam carry; further out it needs its own columns through the floor below: dearer, and not what the estimate prices. A balcony may project: the bye-laws define it as “a horizontal projection, cantilevered or otherwise” (cl. 2, def. 13). A flat's rooms are all on one floor of a building already standing, so the rule is for houses only."
+    },
+    {
+      "id": "balcony",
+      "rule": "The balcony opens off the living room, its long side open to the air.",
+      "door": "{Room}'s door does not open into {other}.",
+      "wall": "{Room} has no open side.",
+      "src": [
+        "gharpedia-tips",
+        "own"
+      ],
+      "why": "Gharpedia counts balconies with the living area. A balcony closed on its long side is a room, so at least four-fifths of one long side stays open (our own figure)."
+    },
+    {
+      "id": "hall",
+      "rule": "Only where the passage has no wall left does a bedroom, the study, the store or a shared bathroom open off the living and dining instead, as many compact Indian plans do; upstairs in a house, where the landing has no wall left, a shared bathroom may open off a bedroom; in a 1RK the kitchen may open off the room.",
+      "src": [
+        "own"
+      ],
+      "why": "A large programme on one floor can need more doors than its passage has wall; the plan then opens the next room off the living and dining rather than leave it without a door, and the zones rule prefers the passage whenever it can. A bathroom of its own bedroom always opens inside that bedroom. Upstairs in a house the stair's landing is the passage; where it has no wall left, a shared bathroom opens off the bedroom beside it, as a bathroom between two rooms does in many family homes (our own reading). A 1RK is a room and a kitchen: its one room is its living room, and the kitchen may open off it, as a flat's short foyer along the building's lobby has wall for few doors."
+    }
+  ],
+  "figures": {
+    "jamb": {
+      "value": 0.1,
+      "src": [
+        "own"
+      ],
+      "why": "Each door keeps 0.1 m of wall on either side of its opening, for its frame: so a 0.9 m door needs 1.1 m of shared wall."
+    },
+    "open": {
+      "value": 1.0,
+      "src": [
+        "mbbl-2016"
+      ],
+      "why": "The living and dining open to the passage and foyer at least as wide as a passage's least width in a home, 1.0 m (cl. 4.24.7 a)."
+    },
+    "openSide": {
+      "value": 0.8,
+      "src": [
+        "own"
+      ],
+      "why": "Four-fifths of a balcony's long side open to the air, the rest for its door and its end walls."
+    },
+    "snap": {
+      "value": 0.3,
+      "src": [
+        "own"
+      ],
+      "why": "A moved room jumps to the wall of the next room when it comes within 0.3 m, about a foot, so walls meet without fiddling."
+    },
+    "step": {
+      "value": 0.1,
+      "src": [
+        "own"
+      ],
+      "why": "An arrow key moves a room 0.1 m; with Shift, 0.5 m."
+    },
+    "bigStep": {
+      "value": 0.5,
+      "src": [
+        "own"
+      ],
+      "why": "With Shift held, an arrow key moves a room 0.5 m."
+    },
+    "margin": {
+      "value": 1.5,
+      "src": [
+        "own"
+      ],
+      "why": "The plan leaves 1.5 m round the rooms, so a room can be moved round the outline."
+    },
+    "overhang": {
+      "value": 0.6,
+      "src": [
+        "own"
+      ],
+      "why": "How far, in metres, a room upstairs may stand past the walls of the floor below: a short cantilever of the floor slab, which Indian houses often use to widen an upper room; beyond it the wall needs columns down through the floor below. A sliver past it smaller than 0.05 sq m is a drawing's rounding."
+    }
+  }
+}

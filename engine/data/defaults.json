@@ -10,7 +10,8 @@
       "what": "How DSCR is worked out",
       "value": "common",
       "shown": "Common term-loan DSCR",
-      "why": "How chartered accountants and banks usually work it for term loans (docs/DSCR-RESEARCH.md)"
+      "why": "How chartered accountants and banks usually work it for term loans (docs/DSCR-RESEARCH.md)",
+      "reason": "How banks and chartered accountants usually work it for a term loan."
     },
     {
       "id": "target",
@@ -20,42 +21,50 @@
         "minimum": 1.25
       },
       "shown": "Average 1.50, lowest year 1.25",
-      "why": "The commonly quoted examples (benchmarks in dscr.json); each lender sets its own"
+      "why": "The commonly quoted examples (benchmarks in dscr.json); each lender sets its own",
+      "reason": "The figures lenders most often quote; each lender sets its own."
     },
     {
       "id": "tax",
       "what": "Tax rate",
       "value": 31.2,
       "shown": "31.2%",
-      "why": "The rate for a firm or LLP, and the top rate for an individual with cess: on the careful side, since more tax gives a lower DSCR. Say who the borrower is to work out the tax for that borrower"
+      "why": "The rate for a firm or LLP, and the top rate for an individual with cess: on the careful side, since more tax gives a lower DSCR. Say who the borrower is to work out the tax for that borrower",
+      "reason": "A firm's rate, and a person's top rate: more tax gives a lower DSCR, so on the careful side."
     },
     {
       "id": "proprietorTax",
       "what": "A proprietor's tax",
       "value": "new-regime",
       "shown": "The new regime's slab rates, on the business's profit as the only income",
-      "why": "Other income would put the profit in higher slabs, and the old regime (with deductions) is not offered: type a rate if either applies"
+      "why": "Other income would put the profit in higher slabs, and the old regime (with deductions) is not offered: type a rate if either applies",
+      "brief": "The new regime's slabs",
+      "reason": "The new regime is the default; other income would raise the rate."
     },
     {
       "id": "margin",
       "what": "Profit margin",
       "value": "this-year",
       "shown": "As this year: profit before interest, depreciation and tax grows with sales",
-      "why": "The only growth asked for is in sales"
+      "why": "The only growth asked for is in sales",
+      "brief": "As this year",
+      "reason": "Only the growth in sales is asked, so profit keeps this year's share of sales."
     },
     {
       "id": "asset",
       "what": "Extra income from the new asset",
       "value": 0,
       "shown": "None beyond the growth",
-      "why": "Leaving it out errs low. Add it if the asset adds to profit, from the month it starts running"
+      "why": "Leaving it out errs low. Add it if the asset adds to profit, from the month it starts running",
+      "reason": "Leaving it out errs low, on the careful side."
     },
     {
       "id": "depreciation",
       "what": "Depreciation",
       "value": "this-year",
       "shown": "As this year, every year",
-      "why": "Depreciation on the asset the loan buys is left out; it lowers tax, so leaving it out errs low"
+      "why": "Depreciation on the asset the loan buys is left out; it lowers tax, so leaving it out errs low",
+      "reason": "The new asset's depreciation would lower tax, so leaving it out errs low."
     },
     {
       "id": "interest",
@@ -63,6 +72,8 @@
       "value": "with-sales",
       "shown": "This year's, growing with sales each year, on top of this loan's interest",
       "why": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover. Choose Same every year in Professional mode if the limit is fixed",
+      "brief": "Grows with sales",
+      "reason": "More sales tie up more stock and debtors, so the limit and its interest grow too.",
       "decided": "The owner's point 5 for DSCR row C (21-11-2026): working-capital interest grows with sales unless told otherwise"
     },
     {
@@ -70,35 +81,42 @@
       "what": "Interest on working capital",
       "value": 0,
       "shown": "None: the profit asked on the first screen is before all interest",
-      "why": "Give the interest on a cash credit or overdraft in Professional mode, if the business pays it"
+      "why": "Give the interest on a cash credit or overdraft in Professional mode, if the business pays it",
+      "brief": "None",
+      "reason": "The profit asked is before all interest; give a cash credit’s interest in Professional mode."
     },
     {
       "id": "otherLoans",
       "what": "Loans already running",
       "value": 0,
       "shown": "None",
-      "why": "Change it if EMIs are paid on other loans: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only"
+      "why": "Change it if EMIs are paid on other loans: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only",
+      "reason": "None were given; add any loan whose EMI is already paid."
     },
     {
       "id": "nonCash",
       "what": "Other non-cash charges and lease rentals",
       "value": 0,
       "shown": "None",
-      "why": "Few small businesses have them"
+      "why": "Few small businesses have them",
+      "reason": "Few small businesses have them."
     },
     {
       "id": "start",
       "what": "The first year of the figures",
       "value": "loan",
       "shown": "The year the loan is first drawn",
-      "why": "The business is running: it has this year's figures"
+      "why": "The business is running: it has this year's figures",
+      "reason": "The business is running, so it has this year's figures."
     },
     {
       "id": "loanStart",
       "what": "The loan",
       "value": "this-month",
       "shown": "Drawn this month, repaid by EMI every month, with no moratorium",
-      "why": "Most term loans are paid out at once and repaid by monthly EMI"
+      "why": "Most term loans are paid out at once and repaid by monthly EMI",
+      "brief": "This month, by monthly EMI",
+      "reason": "Most term loans are paid out at once and repaid by monthly EMI."
     },
     {
       "id": "promoters",
@@ -106,6 +124,8 @@
       "value": "subordinated",
       "shown": "Kept in the business until this loan is repaid (subordinated)",
       "why": "A usual condition of a term loan. If any are repaid sooner, add the repayments in Professional mode",
+      "brief": "Kept in till repaid",
+      "reason": "A usual condition of a term loan.",
       "decided": "The owner's answer of 11-10-2026 (D-UX-47)"
     },
     {
@@ -114,6 +134,8 @@
       "value": "all-term-loans",
       "shown": "All of it taken as interest on term loans",
       "why": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes. Type the term-loan part of each year to count it exactly",
+      "brief": "All as term-loan interest",
+      "reason": "Accounts often show one finance cost; read this way, the DSCR errs low.",
       "decided": "Claude, for DSCR row B (21-11-2026): the reading that errs low, as the money rules ask; the owner may overrule"
     },
     {
@@ -122,6 +144,8 @@
       "value": "implied",
       "shown": "The later years grow at the rate this year's estimate implies over the latest audited year",
       "why": "One estimate says how fast the business is growing; the years after it are taken to keep that pace. Pick growth a year instead to set it yourself",
+      "brief": "This year's pace",
+      "reason": "This year's estimate shows how fast the business grows; the later years keep that pace.",
       "decided": "The owner's seventh review, 22-11-2026 (REV7): the years ahead are always asked, as this year's estimate or the growth expected"
     },
     {
@@ -130,6 +154,7 @@
       "value": "emi",
       "shown": "By EMI every month",
       "why": "Most term loans are repaid by monthly EMI. Pick another way on the loan's card if its statement says so",
+      "reason": "Most term loans are repaid by monthly EMI.",
       "decided": "Claude, for PAPER1d (22-11-2026), the owner's point 13: a running loan asks only its amount, rate, month taken, tenure and holiday"
     }
   ]

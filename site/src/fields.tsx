@@ -1,5 +1,5 @@
 /** Form fields shared by the tool pages. A field keeps what is being typed to itself and hands it on only when it is left. */
-import { plain, SHARED } from './words';
+import { beyond, plain, SHARED } from './words';
 import { sameValue } from './amount';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -303,22 +303,98 @@ export function Folded(p: { id: string; title: string; children: ComponentChildr
   </section>;
 }
 
-/** One thing the page assumes until changed: what, the value as assumed, why, and the box that changes it if there is one. */
-export interface LedgerRow { id: string; what: string; shown: string; why: string; to?: string; go?: (e: Event) => void }
+/**
+ * One thing a page assumes until changed (NEW4, Rahul 27-11-2026: "What we assumed" read as a wall of text, the estimate's
+ * rooms alone ten lines on a phone): what, its value in a few words, the reason in one short sentence, and the source on tap.
+ */
+export interface AssumedRow {
+  id: string; what: string;
+  /** The value in a few words. */
+  value: string;
+  /** Why, in one short sentence. */
+  reason: string;
+  /** The whole value, when `value` shortens it: shown on tap. */
+  full?: string;
+  /** The whole reason, as its data file gives it: shown on tap. */
+  why?: string;
+  /** Where it is from, each with its page if it has one; none, and it is our own assumption. */
+  sources?: { what: string; url?: string }[];
+  /** Said on tap in place of sources, as "Our own assumption…" or the data file's date. */
+  own?: string;
+  to?: string; go?: (e: Event) => void;
+}
+
+function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testid: string; tapValue?: boolean; extra?: ComponentChildren; act?: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const n = r.sources?.length ?? 0, panel = `${testid}-source`;
+  const change = r.to ? (e: Event) => (r.go ?? goTo(r.to as string))(e) : undefined;
+  const value = r.to && tapValue
+    ? <a href={`#${r.to}`} onClick={change} aria-label={`${r.value}: ${r.what}. Change it`} class="text-right font-medium text-ink underline decoration-dotted underline-offset-4 hover:text-link">{r.value}</a>
+    : <span class="text-right text-ink">{r.value}</span>;
+  return <li data-testid={testid} class="assumed-row break-inside-avoid border-b border-line py-2.5 text-sm">
+    {/* The two sides share the line, each wrapping in its own column, so a long name never leaves its value alone below. */}
+    <p class="flex items-baseline justify-between gap-x-3">
+      <span class="min-w-0 text-balance font-medium text-ink">{r.what}<span class="sr-only">: </span></span>
+      <span class="flex min-w-0 max-w-[60%] flex-wrap items-baseline justify-end gap-x-3 text-balance text-right">{value}
+        {r.to && !tapValue && <a href={`#${r.to}`} onClick={change} aria-label={`Change: ${r.what}`} data-testid={`${testid}-change`} class="text-link underline underline-offset-4">{SHARED.change}</a>}
+        {act}
+      </span>
+    </p>
+    <p data-testid={`${testid}-reason`} class="mt-0.5 text-ink-muted">{r.reason}{' '}
+      <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} data-testid={`${testid}-tap`}
+        class="inline-flex min-h-6 items-center text-link underline underline-offset-4">{open ? SHARED.hideSource : SHARED.source(n)}<span class="sr-only">: {r.what}</span></button>
+    </p>
+    {extra}
+    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted"><SourceOf r={r} /></div>
+  </li>;
+}
+
+/** What a row says on tap: its whole value where the row shortens it, what the whole why adds to its reason, and its
+ * sources, or that it is our own assumption. The list's rows and the estimate's drawings (Drawn.tsx) alike. */
+export function SourceOf({ r }: { r: AssumedRow }) {
+  const n = r.sources?.length ?? 0;
+  return <>
+    {r.full && r.full !== r.value && <p><span class="text-ink">{SHARED.inFull}</span> {r.full}</p>}
+    {r.why && <p>{plain(r.why)}</p>}
+    {n > 0
+      ? <p>{SHARED.from(n)} {r.sources!.map((x, i) => <span key={i}>{i > 0 && '; '}{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer" class="text-link underline underline-offset-4">{x.what}</a> : x.what}</span>)}.</p>
+      : <p>{r.own ?? SHARED.ownRule}</p>}
+  </>;
+}
 
 /**
- * What is assumed, as a ledger (UX9, review finding 8): one line with the count (D-UX-32), opening to a row each of what,
- * the value assumed and Change, so the values can be scanned; the reasons behind one "Why these". The rows no box changes
- * come after, under their own line, so a row without Change does not read as one missing it (UX9b, the UX9 critic).
+ * What is assumed, as a list read at a glance (NEW4; the project report's fix of 15-11-2026 was the start): a row each, the
+ * what and its value on one line, the reason in one short sentence under it, the source and the whole of it on tap. Two
+ * columns where the page is wide (`cols`). `tapValue`: the value is the link that changes it, as on the report's summary;
+ * else a "Change" beside it. `act` puts a row's own button beside its value, and `extra` its own box under it (the
+ * estimate's height, plot and sewer).
+ */
+export function AssumedList(p: { rows: AssumedRow[]; row: string; cols?: boolean; tapValue?: boolean; extra?: (r: AssumedRow) => ComponentChildren; act?: (r: AssumedRow) => ComponentChildren; class?: string }) {
+  if (!p.rows.length) return null;
+  return <ul data-assumed class={`${p.cols ? 'lg:columns-2 lg:gap-x-10' : ''} ${p.class ?? ''}`}>
+    {p.rows.map((r) => <AssumedItem key={r.id} r={r} testid={`${p.row}${r.id}`} tapValue={p.tapValue} extra={p.extra?.(r)} act={p.act?.(r)} />)}
+  </ul>;
+}
+
+/** One thing the page assumes until changed: what, the value as assumed, why, and the box that changes it if there is one. */
+export interface LedgerRow { id: string; what: string; shown: string; why: string; to?: string; go?: (e: Event) => void; brief?: string; reason?: string; sources?: AssumedRow['sources']; own?: string }
+
+/** A ledger row as an assumed row: its value in brief, its reason in one sentence (the data file's `reason`, else the
+ * why's first sentence), and the whole of both on tap. */
+export const assumedOf = (r: LedgerRow): AssumedRow => {
+  const why = plain(r.why), first = why.match(/^.*?[.;:](?=\s|$)/)?.[0] ?? why;
+  const reason = r.reason ?? first.replace(/[;:]$/, '.'), more = beyond(why, reason);
+  // On tap, only what the whole why says beyond the reason above it.
+  return { id: r.id, what: r.what, value: r.brief ?? r.shown, full: r.shown, reason, why: more || undefined, sources: r.sources, own: r.own, to: r.to, go: r.go };
+};
+
+/**
+ * What is assumed, behind one line with the count (UX9, D-UX-32), opening to the list read at a glance (NEW4): the rows a
+ * box changes first, the rest after under their own line, so a row without Change does not read as one missing it (UX9b).
  */
 export function Ledger(p: { id: string; testid: string; title?: string; rows: LedgerRow[]; row?: string; class?: string; /** Inside "How this is worked out": no rule of its own. */ inside?: boolean }) {
   if (!p.rows.length) return null;
-  const list = (rows: LedgerRow[]) => rows.length > 0 && <ul class="text-sm">
-    {rows.map((r) => <li key={r.id} data-testid={`${p.row ?? `${p.testid}-`}${r.id}`} class="grid gap-x-4 border-b border-line py-2 sm:grid-cols-ledger">
-      <span class="font-medium text-ink">{r.what}<span class="sr-only">: </span></span> <span class="text-ink">{r.shown}</span>{' '}
-      {r.to ? <a href={`#${r.to}`} onClick={r.go ?? goTo(r.to)} aria-label={`Change: ${r.what}`} class="text-link underline underline-offset-4 sm:text-right">{SHARED.change}</a> : <span />}
-    </li>)}
-  </ul>;
+  const row = p.row ?? `${p.testid}-`, list = (rows: LedgerRow[]) => <AssumedList rows={rows.map(assumedOf)} row={row} />;
   return <section id={p.id} data-folded aria-labelledby={`${p.id}-h`} class={`${p.inside ? 'mt-2' : 'mt-10 border-t border-line pt-3'} ${p.class ?? ''}`}>
     <details data-testid={p.testid} class="group">
       <summary class="flex min-h-11 cursor-pointer flex-wrap items-baseline gap-x-2 text-sm [&::-webkit-details-marker]:hidden">
@@ -327,7 +403,6 @@ export function Ledger(p: { id: string; testid: string; title?: string; rows: Le
       </summary>
       {list(p.rows.filter((r) => r.to))}
       {p.rows.some((r) => !r.to) && <><h3 class="mt-4 text-sm font-medium text-ink-muted">{SHARED.fixed}</h3>{list(p.rows.filter((r) => !r.to))}</>}
-      <SourceNote what={SHARED.whyThese}>{p.rows.map((r) => <span key={r.id} class="mt-1 block"><b>{r.what}:</b> {plain(r.why)}.</span>)}</SourceNote>
     </details>
   </section>;
 }

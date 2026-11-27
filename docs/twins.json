@@ -190,6 +190,7 @@
       "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
       "places": [
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
+        { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate, both modes: an h3 over each drawing's panel and each tile", "at": "Panel" },
         { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
         { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
         { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year cards' heading: DSCR, project report, CMA" },
@@ -301,7 +302,7 @@
     { "id": "in-place", "name": "Change in place", "what": "A figure changed where it sits, in both modes; a tap never moves the page elsewhere.",
       "raised": ["D-2 6", "D-4 4", "D-4 10", "D-6 6", "D-9 2", "PR-2 3", "PR-2 7"],
       "merge": "The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part.",
-      "signatures": ["\\bInPlace\\b", "\\bchangedInPlace\\b", "\\btoExpert\\b", "\\bgoTo\\(", "\\breach\\("],
+      "signatures": ["\\bInPlace\\b", "\\bchangedInPlace\\b", "\\btoExpert\\b", "\\bgoTo\\(", "\\breach\\(", "\\btapValue\\b"],
       "places": [
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: go to a question", "at": "goTo, reach" },
         { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
@@ -336,6 +337,7 @@
       "raised": ["D-3 7", "D-6 3"],
       "signatures": ["\\bfocusBox\\b", "\\.focus\\(", "autoFocus", "autofocus"],
       "places": [
+        { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked", "at": "PlanBoard" },
         { "file": "site/src/menu.ts", "kind": "copy", "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "focusBox" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
@@ -409,6 +411,25 @@
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)" }
+      ] },
+    { "id": "assumed", "name": "What we assumed", "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, what the whole why adds and the source on tap; codes and file names never on screen. Where the figures have a shape (the estimate's rooms, height and plot), drawn to scale instead, the same tap under each drawing. The rooms said as a buyer counts them (\"2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\"), never one number of rooms; the plan laid out by dated rules of how Indian homes are planned, each room movable by drag, tap or keys, the rules checked at each move, the price never moved.",
+      "raised": ["PR-2, 15-11-2026", "NEW4 1", "NEW4 3", "NEW4 4", "NEW4 5", "NEW4 6"],
+      "signatures": ["\\bAssumedList\\b", "<Ledger\\b", "What we assumed", "\\bassumedOf\\b", "function Assumed\\b", "<Drawn\\b", "\\bSourceOf\\b", "function placed\\b", "\\blayoutOf\\b"],
+      "places": [
+        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings" },
+        { "file": "site/src/estimate/Drawn.tsx", "kind": "part", "where": "the estimate's form of it, both modes: the rooms as a plan, the height as a cut, a new house on its plot, a picture or a tile for the rest, each panel's reasons behind one tap" },
+        { "file": "site/src/estimate/drawing.ts", "kind": "part", "where": "the estimate's drawings as marks from the engine's figures, and where each assumption is drawn (placed)" },
+        { "file": "engine/layout.ts", "kind": "part", "where": "where each room sits, by the rules in engine/data/layout.json, and the rules checked when a room moves" },
+        { "file": "site/src/estimate/layout-worker.ts", "kind": "part", "where": "the rooms laid out off the page's thread" },
+        { "file": "engine/architect.ts", "kind": "copy", "where": "the Rooms value as a buyer counts them", "at": "counted" },
+        { "file": "site/src/words.ts", "kind": "part", "where": "the words: Source, In full, From, our own assumption" },
+        { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the check page" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the report's fold, drawn (Drawn)" },
+        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate Professional, drawn (Drawn), its height, plot and sewer changed under their drawings" },
+        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA: how it is worked out" },
+        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes: what we filled in, changed in place", "at": "Assumed" },
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the words" },
+        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words" }
       ] }
   ],
   "figures": {
