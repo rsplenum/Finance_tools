@@ -46,7 +46,11 @@ describe('the privacy page against the code', () => {
   it('sets no cookie and keeps in the browser only the two choices, the tab’s answers and the report’s answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/fields.tsx', 'site/src/pay.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/fields.tsx', 'site/src/pay.ts', 'site/src/report/Report.tsx', 'site/src/report/record.ts', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
+    // REC1: the report's record keeps its number and each version's fingerprint, never the answers; the page says so.
+    expect(text).toMatch(/keeps the report’s number and, for each version, its date and a short fingerprint of the answers/);
+    // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
+    expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
     // Answers stay on the device for two tools: the project report (D-UX-341) and the DSCR made new (NEW1,
     // docs/WORKED-PAGE.md §4, under `worked:dscr`): the pages and the privacy page say so.
     const device = site.filter((f) => /useKept\([^)]*, true[,)]/.test(read(f)));
