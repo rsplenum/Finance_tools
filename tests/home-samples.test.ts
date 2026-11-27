@@ -48,6 +48,8 @@ describe('the sample papers', () => {
     expect(pages.length).toBeGreaterThan(id === 'eligibility' ? 0 : 1);
     for (const p of pages) expect(p.split('\n')[0]).toMatch(/(^| )Sample$/);
     expect(pages.join('\n')).not.toMatch(/Provisional/i);
+    // Home shows these pages as pictures (the stage's fan, HERO2): rule 21 holds there too, never the word "architect".
+    expect(pages.join('\n')).not.toMatch(/architect/i);
   });
 
   it('the DSCR: each benchmark tested, as worked by hand', async () => {
