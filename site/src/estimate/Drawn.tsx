@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SourceOf, type AssumedRow } from '../fields';
 import { inr } from '../../../engine/util';
 import { SOURCE } from '../../../engine/library';
-import { LAYOUT, check, layoutOf, moved, stepped, turned, type Home, type Layout } from '../../../engine/layout';
+import { LAYOUT, check, layoutOf, moved, stepped, swapped, turned, type Home, type Layout, type Rect } from '../../../engine/layout';
 import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
 
 const D = {
@@ -202,7 +202,10 @@ function Tile({ r, testid, children }: { r: AssumedRow; testid: string; children
 
 const B = {
   laying: 'Laying out the rooms…',
-  hint: 'Drag a room to move it; on a phone, tap it first. Or Tab to a room: the arrow keys move it, Shift goes further, R turns it.',
+  hint: 'Press and hold a room, then drag it; drop it on another room and the two swap. Or Tab to a room: the arrow keys move it, Shift goes further, R turns it.',
+  here: (n: number) => `Drop it here: ${n === 0 ? 'every planning rule holds.' : n === 1 ? 'a rule is broken.' : `${n} rules are broken.`}`,
+  trade: (name: string, n: number) => `Drop it to swap with ${name}: ${n === 0 ? 'every planning rule holds.' : n === 1 ? 'a rule is broken.' : `${n} rules are broken.`}`,
+  swap: (name: string) => `Swap ${name} with…`, swapping: (name: string) => `Now tap the room to swap ${name} with.`, cancel: 'Cancel',
   holds: 'Every planning rule holds.',
   cannot: (n: number) => (n === 1 ? 'One rule could not be kept with these rooms:' : `${n} rules could not be kept with these rooms:`),
   broken: (n: number) => (n === 1 ? 'This layout breaks a rule:' : `This layout breaks ${n} rules:`),
@@ -219,7 +222,13 @@ const RULE_ROWS: AssumedRow[] = [
 ];
 
 type Laid = { key: string; home: Home; l: Layout };
-type Drag = { id: string; dx: number; dy: number; pid: number; from: Layout };
+/** A press on a room: until it lifts, a tap or the start of a scroll; once lifted (`up`), where the finger has it. */
+type Press = {
+  id: string; el: SVGElement; pid: number; touch: boolean; sx: number; sy: number; cx: number; cy: number; svg: SVGSVGElement; d: PlanDrawing; board: string; f: number;
+  from: Layout; was: number; home: Home; up: boolean; gx: number; gy: number; key: string; land: Layout; frame: number; timer: ReturnType<typeof setTimeout> | undefined;
+};
+/** A lifted room as the plan draws it: where it would land, the room it would swap with, and the rules broken there. */
+type Lift = { board: string; id: string; land: Layout; over: string | null; n: number; dx: number; dy: number };
 let noWorker = false;
 /** A worker to lay out the rooms in; none where the browser cannot start one, and the page lays them out itself. */
 function startWorker(): Worker | null {
@@ -260,20 +269,47 @@ const rectOf = (l: Layout, id: string) => (id === 'stair' ? l.stair : l.spots.fi
 const STEP = LAYOUT.figures.step.value, BIG = LAYOUT.figures.bigStep.value;
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
+/** Colour or Plain, kept in this browser between visits (Rahul, 27-11-2026, NEW4 review point 8): only Plain is written, Colour being the default. */
+const LOOK = 'plan-look';
+const lookKept = () => { try { return localStorage.getItem(LOOK) !== 'plain'; } catch { return true; } };
+const keepLook = (hue: boolean) => { try { if (hue) localStorage.removeItem(LOOK); else localStorage.setItem(LOOK, 'plain'); } catch { /* storage blocked: the look lasts this visit */ } };
+/** A small tick on a phone that has one: as a room lifts, meets another to swap with, and lands. */
+const buzz = (ms: number) => { try { navigator.vibrate?.(ms); } catch { /* none */ } };
 /**
- * The rooms laid out by the usual rules of Indian homes (engine/layout.ts), each one movable: dragged with a mouse, tapped
- * then dragged on a phone, or moved with the arrow keys; the rules checked at every move and any broken said in plain
- * words. A move changes where a room sits, never its size, the counts in the key or the price (CLAUDE.md 12).
+ * How long a finger rests on a room before it lifts, and how far it may stray meanwhile: a finger that moves first is
+ * scrolling the page (the hold of a phone's home screen, shortened); a mouse lifts a room once it moves a few pixels.
+ */
+const HOLD = 180, SLOP = 8, NUDGE = 3;
+
+/**
+ * The rooms laid out by the usual rules of Indian homes (engine/layout.ts), each one movable (NEW4 review, point 9: "it
+ * should be natural and intuitive"): pressed and held, a room lifts under the finger and follows it, the page still; a
+ * dashed outline shows where it will land, against the next walls; dropped on another room, the two swap. A tap picks
+ * a room for Turn or Swap with…, then a tap on another swaps them, so no move needs a drag; the arrow keys move it too.
+ * The rules are checked where it would land and said in plain words when it lands. A move changes where a room sits,
+ * never its size, the counts in the key or the price (CLAUDE.md 12).
  */
 function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
   const { laid, key } = useLaid(plan.home);
   const [moves, setMoves] = useState<{ key: string; l: Layout } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [floor, setFloor] = useState(0);
-  // Colour or Plain, for this visit only (only the theme and a worked example are kept between visits).
-  const [hue, setHue] = useState(true);
-  const drag = useRef<Drag | null>(null);
+  const [hue, setHue] = useState(lookKept);
+  const [lift, setLift] = useState<Lift | null>(null);
+  const [swapFor, setSwapFor] = useState<string | null>(null);
+  const press = useRef<Press | null>(null), liftG = useRef<SVGGElement | null>(null), wrap = useRef<HTMLDivElement | null>(null);
   const on = useMemo(() => new Set(plan.on), [plan.on.join(',')]);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    // A lifted room moves with the finger, not the page: the browser scrolls only while no touchmove is cancelled. A long
+    // press brings no menu.
+    const still = (e: TouchEvent) => { if (press.current?.up && e.cancelable) e.preventDefault(); };
+    const menu = (e: Event) => { if (press.current) e.preventDefault(); };
+    el.addEventListener('touchmove', still, { passive: false });
+    el.addEventListener('contextmenu', menu);
+    return () => { el.removeEventListener('touchmove', still); el.removeEventListener('contextmenu', menu); clearTimeout(press.current?.timer); };
+  }, [!!laid]);
   if (!laid) return <p data-testid={`${t}-plan-laying`} aria-busy="true" class="flex min-h-48 items-center justify-center text-sm text-ink-muted">{B.laying}</p>;
 
   const home = laid.home, mine = moves?.key === laid.key ? moves.l : null, l = mine ?? laid.l, bad = check(l, home);
@@ -281,46 +317,109 @@ function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
   const rooms = new Map(home.rooms.map((r) => [r.id, r]));
   const nameOf = (id: string) => (id === 'stair' ? 'Stair' : (rooms.get(id)?.name ?? id).replace(/\s*\(.*\)$/, ''));
   const put = (next: Layout) => setMoves({ key: laid.key, l: next });
-  const pointOf = (e: PointerEvent, d: PlanDrawing) => {
-    const m = (e.currentTarget as SVGSVGElement).getScreenCTM();
+  const look = (h: boolean) => { setHue(h); keepLook(h); };
+  const trade = (a: string, b: string) => { put(swapped(l, a, b)); setSwapFor(null); buzz(8); };
+  const at = (p: Press, x: number, y: number) => {
+    const m = p.svg.getScreenCTM();
     if (!m) return null;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    return { x: p.x - d.ox, y: p.y - d.oy };
+    const q = new DOMPoint(x, y).matrixTransform(m.inverse());
+    return { x: q.x - p.d.ox, y: q.y - p.d.oy };
   };
-  const onDown = (e: PointerEvent, d: PlanDrawing) => {
+  const end = () => { const p = press.current; clearTimeout(p?.timer); if (p?.frame) cancelAnimationFrame(p.frame); press.current = null; };
+  const up = (p: Press) => {
+    const r = rectOf(p.from, p.id), q = at(p, p.sx, p.sy);
+    if (!r || !q) { end(); return; }
+    Object.assign(p, { up: true, gx: q.x - r.x, gy: q.y - r.y, land: p.from, key: `${r.x},${r.y}` });
+    try { p.svg.setPointerCapture(p.pid); } catch { /* the pointer is gone */ }
+    buzz(12);
+    setSel(p.id);
+    setLift({ board: p.board, id: p.id, land: p.from, over: null, n: p.was, dx: 0, dy: 0 });
+  };
+  // The lifted room follows the finger frame by frame, outside Preact; only where it would land re-draws the plan.
+  const follow = (p: Press) => {
+    p.frame = 0;
+    const q = at(p, p.cx, p.cy), r = rectOf(p.from, p.id);
+    if (!q || !r) return;
+    const nx = q.x - p.gx, ny = q.y - p.gy, dx = nx - r.x, dy = ny - r.y;
+    liftG.current?.setAttribute('transform', lifted(r, dx, dy, p.d));
+    // Dropped with its middle over another room of its floor, the two swap; anywhere else it lands at the next walls.
+    const mx = nx + r.w / 2, my = ny + r.h / 2;
+    const over = p.id === 'stair' ? null : p.from.spots.find((s) => s.id !== p.id && s.floor === p.f && mx > s.x && mx < s.x + s.w && my > s.y && my < s.y + s.h)?.id ?? null;
+    // Off any room it lands on the grid of the arrow keys' step, then against the next walls: the plan re-draws only as
+    // that spot changes, and the room's own place (nothing moved) is no move.
+    const to = over ? swapped(p.from, p.id, over) : moved(p.from, p.id, Math.round(nx / STEP) * STEP, Math.round(ny / STEP) * STEP);
+    const me = rectOf(to, p.id) as Rect, still = !over && Math.abs(me.x - r.x) < 1e-3 && Math.abs(me.y - r.y) < 1e-3;
+    const land = still ? p.from : to, k = over ? `swap ${over}` : `${me.x},${me.y}`;
+    if (k === p.key) return;
+    if (over && !p.key.startsWith(`swap ${over}`)) buzz(6);
+    Object.assign(p, { key: k, land });
+    setLift({ board: p.board, id: p.id, land, over, n: check(land, home).length, dx, dy });
+  };
+  const onDown = (e: PointerEvent, d: PlanDrawing, board: string) => {
     const el = e.target as SVGElement, id = el.getAttribute('data-id');
-    if (!id) { setSel(null); return; }
-    // On a phone a first tap picks the room, so a finger on the plan still scrolls the page; once picked, it drags.
-    if (e.pointerType === 'touch' && sel !== id) { setSel(id); return; }
-    const r = rectOf(l, id), p = pointOf(e, d);
-    if (!r || !p) return;
-    setSel(id);
-    el.focus({ preventScroll: true });
-    drag.current = { id, dx: p.x - r.x, dy: p.y - r.y, pid: e.pointerId, from: l };
-    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    if (!id) { setSel(null); setSwapFor(null); return; }
+    if (e.button > 0 || press.current) return;
+    const touch = e.pointerType === 'touch', svg = e.currentTarget as SVGSVGElement;
+    const p: Press = { id, el, pid: e.pointerId, touch, sx: e.clientX, sy: e.clientY, cx: e.clientX, cy: e.clientY, svg, d, board, f, from: l, was: bad.length, home,
+      up: false, gx: 0, gy: 0, key: '', land: l, frame: 0, timer: undefined };
+    press.current = p;
+    if (touch) p.timer = setTimeout(() => { if (press.current === p) up(p); }, HOLD);
   };
-  const onMove = (e: PointerEvent, d: PlanDrawing) => {
-    const g = drag.current, p = g && g.pid === e.pointerId ? pointOf(e, d) : null;
-    if (g && p) put(moved(g.from, g.id, p.x - g.dx, p.y - g.dy));
+  const onMove = (e: PointerEvent) => {
+    const p = press.current;
+    if (!p || p.pid !== e.pointerId) return;
+    p.cx = e.clientX; p.cy = e.clientY;
+    if (!p.up) {
+      const far = Math.hypot(p.cx - p.sx, p.cy - p.sy);
+      // A finger that moves before the room lifts is scrolling the page: let it.
+      if (p.touch) { if (far > SLOP) end(); return; }
+      if (far <= NUDGE) return;
+      up(p);
+    }
+    if (!p.frame) p.frame = requestAnimationFrame(() => follow(p));
   };
-  const onUp = (e: PointerEvent) => { if (drag.current?.pid === e.pointerId) drag.current = null; };
+  const onUp = (e: PointerEvent) => {
+    const p = press.current;
+    if (!p || p.pid !== e.pointerId) return;
+    end();
+    // The room tapped or dropped takes the focus, so its keys and ring follow the pointer; a swipe never gets here.
+    p.el.focus({ preventScroll: true });
+    if (p.up) {
+      setLift(null);
+      if (p.land !== p.from) { put(p.land); setSwapFor(null); buzz(8); return; }
+    }
+    // A tap, or a hold put down where it was: the room waiting to swap trades with this one; else this one is picked.
+    if (swapFor && swapFor !== p.id && p.id !== 'stair') { trade(swapFor, p.id); setSel(p.id); return; }
+    setSel(p.id);
+  };
+  const onCancel = () => { if (press.current?.up) setLift(null); end(); };
   const onKey = (e: KeyboardEvent, id: string) => {
     const a = ARROWS[e.key];
     if (a) { e.preventDefault(); const s = e.shiftKey ? BIG : STEP; put(stepped(l, id, a[0] * s, a[1] * s)); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); put(turned(l, id)); return; }
-    if (e.key === 'Escape') { setSel(null); (e.target as SVGElement).blur(); }
+    if (swapFor && swapFor !== id && id !== 'stair' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); trade(swapFor, id); return; }
+    if (e.key === 'Escape') { if (press.current?.up) { onCancel(); return; } setSwapFor(null); setSel(null); (e.target as SVGElement).blur(); }
   };
 
   const board = (d: PlanDrawing, id: string, cls: string) => {
-    const ring = sel ? d.marks.find((m) => m.t === 'rect' && m.id === sel) : undefined, step = 0.45;
+    const up = lift?.board === id ? lift : null, step = 0.45;
+    const ring = sel && !up ? d.marks.find((m) => m.t === 'rect' && m.id === sel) : undefined;
+    const me = up ? (d.marks.find((m) => m.t === 'rect' && m.id === up.id) as Extract<Mark, { t: 'rect' }> | undefined) : undefined;
+    const inMe = (m: Mark) => !!me && m.t !== 'path' && m.x > me.x && m.x < me.x + me.w && m.y > me.y && m.y < me.y + me.h;
+    const spotAt = (lay: Layout, rid: string) => { const r = rectOf(lay, rid); return r ? { x: r.x + d.ox, y: r.y + d.oy, w: r.w, h: r.h } : null; };
+    const land = up && me ? spotAt(up.land, up.id) : null, them = up?.over ? spotAt(up.land, up.over) : null, them0 = up?.over ? spotAt(l, up.over) : null;
+    const kind = (rid: string) => rooms.get(rid)?.kind ?? 'stair';
+    const tint = (rid: string): Paint => (hue ? `room-${kind(rid)}` : (d.marks.find((m) => m.t === 'rect' && m.id === rid) as { c?: Paint } | undefined)?.c ?? 'room-living');
+    const fits = up ? up.n <= (press.current?.was ?? bad.length) : true;
     return <svg data-testid={id} data-plan viewBox={`0 0 ${+d.w.toFixed(3)} ${+d.h.toFixed(3)}`} role="group" aria-label={d.label}
-      class={`mx-auto h-auto w-full select-none ${cls}`} style={{ maxWidth: `${Math.round(d.w * d.px)}px` }}
-      onPointerDown={(e) => onDown(e as unknown as PointerEvent, d)} onPointerMove={(e) => onMove(e as unknown as PointerEvent, d)}
-      onPointerUp={(e) => onUp(e as unknown as PointerEvent)} onPointerCancel={(e) => onUp(e as unknown as PointerEvent)}>
+      class={`mx-auto h-auto w-full touch-manipulation select-none overflow-visible [-webkit-touch-callout:none] ${cls}`} style={{ maxWidth: `${Math.round(d.w * d.px)}px` }}
+      onPointerDown={(e) => onDown(e as unknown as PointerEvent, d, id)} onPointerMove={(e) => onMove(e as unknown as PointerEvent)}
+      onPointerUp={(e) => onUp(e as unknown as PointerEvent)} onPointerCancel={onCancel}>
       <defs><pattern id={`${id}-pave`} patternUnits="userSpaceOnUse" width={step} height={step} patternTransform="rotate(45)">
         <path d={`M0 0L0 ${step}`} stroke="var(--color-ink-muted)" stroke-opacity="0.3" stroke-width={1 / d.px} /></pattern>
         {hue && <pattern id={`${id}-bad`} patternUnits="userSpaceOnUse" width={0.5} height={0.5} patternTransform="rotate(-45)">
           <path d="M0 0L0 0.5" stroke="var(--color-bad)" stroke-opacity="0.45" stroke-width={1.25 / d.px} /></pattern>}
+        <filter id={`${id}-lift`} x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy={5 / d.px} stdDeviation={6 / d.px} flood-color="#000" flood-opacity="0.28" /></filter>
         {hue && d.marks.map((m) => (m.t === 'rect' && m.id && m.c.startsWith('room-') ? <g key={m.id}>{floorOf(plan.finish[m.id], `${id}-fl-${m.id}`, m.x, m.y, m.w, m.h, d.px)}</g> : null))}</defs>
       {d.marks.map((m, i) => {
         if (m.t === 'rect' && m.id) {
@@ -328,42 +427,62 @@ function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
           // fill alone read as one more room's colour beside the bedrooms' orange (the 5BHK walk, 27-11-2026).
           const rid = m.id, r = rooms.get(rid), broke = m.c === 'room-bad', c: Paint = hue && broke && r ? `room-${r.kind}` : m.c;
           const tex = hue && c.startsWith('room-') && c !== 'room-bad' && plan.finish[rid] && plan.finish[rid].t !== 'plain', in1 = 1.5 / d.px;
-          return [tex && <rect key={`${rid}-fl`} x={m.x} y={m.y} width={m.w} height={m.h} fill={`url(#${id}-fl-${rid})`} pointer-events="none" />,
-            <rect key={rid} x={m.x} y={m.y} width={m.w} height={m.h} {...paint(c, d.px, hue)} data-id={rid} data-testid={`${id}-${rid}`} data-broken={broke || undefined}
+          // The lifted room's place is left as a dashed outline: the same element, so the finger keeps it.
+          const gone = up?.id === rid;
+          return [tex && !gone && <rect key={`${rid}-fl`} x={m.x} y={m.y} width={m.w} height={m.h} fill={`url(#${id}-fl-${rid})`} pointer-events="none" />,
+            <rect key={rid} x={m.x} y={m.y} width={m.w} height={m.h} {...(gone ? { fill: 'var(--color-surface)', stroke: 'var(--color-ink-muted)', 'stroke-width': 1.25, 'stroke-dasharray': `${4 / d.px} ${3 / d.px}`, 'vector-effect': 'non-scaling-stroke' } : paint(c, d.px, hue))}
+            data-id={rid} data-testid={`${id}-${rid}`} data-broken={broke || undefined}
             tabIndex={0} role="button" aria-roledescription={B.movable} aria-label={r ? `${nameOf(rid)}, ${sidesText(r.l, r.b, plan.ft)}` : nameOf(rid)}
-            aria-pressed={sel === rid} aria-describedby={hint} class="cursor-grab outline-none"
-            style={sel === rid ? { touchAction: 'none' } : undefined}
+            aria-pressed={sel === rid} aria-describedby={hint} class={up ? 'cursor-grabbing outline-none' : 'cursor-grab outline-none'}
             onFocus={() => setSel(rid)} onKeyDown={(e) => onKey(e as unknown as KeyboardEvent, rid)} />,
-            hue && broke && <rect key={`${rid}-bad`} x={m.x + in1} y={m.y + in1} width={Math.max(0, m.w - 2 * in1)} height={Math.max(0, m.h - 2 * in1)}
+            hue && broke && !gone && <rect key={`${rid}-bad`} x={m.x + in1} y={m.y + in1} width={Math.max(0, m.w - 2 * in1)} height={Math.max(0, m.h - 2 * in1)}
               fill={`url(#${id}-bad)`} stroke="var(--color-bad)" stroke-width={2} vector-effect="non-scaling-stroke" pointer-events="none" />];
         }
-        return <g key={`m${i}`} pointer-events="none">{mark(m, i, d.px, `${id}-pave`)}</g>;
+        // The lifted room's words go with it; its points stay faint in the place it left.
+        return <g key={`m${i}`} pointer-events="none" opacity={inMe(m) ? (m.t === 'text' ? 0 : 0.25) : undefined}>{mark(m, i, d.px, `${id}-pave`)}</g>;
       })}
       {ring && ring.t === 'rect' && <rect x={ring.x} y={ring.y} width={ring.w} height={ring.h} fill="none" stroke="var(--color-link)" stroke-width={3}
         vector-effect="non-scaling-stroke" pointer-events="none" data-testid={`${id}-picked`} />}
+      {them && them0 && up?.over && <g pointer-events="none" data-testid={`${id}-swap`}>
+        <rect x={them0.x} y={them0.y} width={them0.w} height={them0.h} fill="none" stroke="var(--color-link)" stroke-width={3} vector-effect="non-scaling-stroke" />
+        <rect x={them.x} y={them.y} width={them.w} height={them.h} {...paint(tint(up.over), d.px, hue)} />
+        <rect x={them.x} y={them.y} width={them.w} height={them.h} fill="none" stroke="var(--color-link)" stroke-width={1.5} stroke-dasharray={`${4 / d.px} ${3 / d.px}`} vector-effect="non-scaling-stroke" />
+        <text x={them.x + them.w / 2} y={them.y + them.h / 2 + 0.36 * (11 / d.px)} font-size={11 / d.px} text-anchor="middle" font-weight={600} fill="var(--color-ink)">{nameOf(up.over)}</text>
+      </g>}
+      {land && <rect data-testid={`${id}-land`} x={land.x} y={land.y} width={land.w} height={land.h} fill="none" stroke={fits ? 'var(--color-good)' : 'var(--color-bad)'} stroke-width={2.5}
+        stroke-dasharray={`${6 / d.px} ${4 / d.px}`} vector-effect="non-scaling-stroke" pointer-events="none" />}
+      {up && me && <g ref={liftG} data-testid={`${id}-lifted`} transform={lifted(me, up.dx, up.dy, { ox: 0, oy: 0 })} filter={`url(#${id}-lift)`} pointer-events="none">
+        <rect x={me.x} y={me.y} width={me.w} height={me.h} fill="var(--color-surface)" />
+        <rect x={me.x} y={me.y} width={me.w} height={me.h} {...paint(tint(up.id), d.px, hue)} />
+        {hue && plan.finish[up.id] && plan.finish[up.id].t !== 'plain' && <rect x={me.x} y={me.y} width={me.w} height={me.h} fill={`url(#${id}-fl-${up.id})`} />}
+        <rect x={me.x} y={me.y} width={me.w} height={me.h} fill="none" stroke="var(--color-ink)" stroke-width={2} vector-effect="non-scaling-stroke" />
+        {d.marks.filter((m) => m.t === 'text' && inMe(m)).map((m, i) => mark(m, i, d.px, `${id}-pave`))}
+      </g>}
     </svg>;
   };
   const narrow = planDrawing(l, home, on, plan.ft, NARROW, f, bad), wide = planDrawing(l, home, on, plan.ft, WIDE, f, bad, 620);
   const pick = sel && rectOf(l, sel) && (sel === 'stair' || l.spots.find((s) => s.id === sel)?.floor === f) ? sel : null;
   const link = 'inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4';
   const chip = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
-  return <div aria-busy={laid.key !== key} class={laid.key !== key ? 'opacity-60 transition-opacity' : undefined}>
+  // While a room is lifted the line under the plan says what dropping it there does; while one waits to swap, what to tap.
+  const said = lift ? (lift.over ? B.trade(theName(nameOf(lift.over)), lift.n) : B.here(lift.n)) : swapFor ? B.swapping(theName(nameOf(swapFor))) : B.hint;
+  return <div ref={wrap} aria-busy={laid.key !== key} class={laid.key !== key ? 'opacity-60 transition-opacity' : undefined}>
     <div class="mb-2 flex flex-wrap items-center justify-between gap-1.5">
       {names.length > 0 ? <div role="group" aria-label={B.floors} class="flex flex-wrap gap-1.5">
-        {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-plan-floor-${i}`} onClick={() => { setFloor(i); setSel(null); }}
+        {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-plan-floor-${i}`} onClick={() => { setFloor(i); setSel(null); setSwapFor(null); }}
           class={chip(f === i)}>{n}</button>)}
       </div> : <span />}
       <div role="group" aria-label={B.look} class="flex gap-1.5">
-        <button type="button" aria-pressed={hue} data-testid={`${t}-plan-colour`} onClick={() => setHue(true)} class={chip(hue)}>
+        <button type="button" aria-pressed={hue} data-testid={`${t}-plan-colour`} onClick={() => look(true)} class={chip(hue)}>
           <svg aria-hidden="true" viewBox="0 0 18 10" class="h-2.5 w-[18px]">{['living', 'bedroom', 'kitchen'].map((k, i) => <circle key={k} cx={4 + i * 5} cy={5} r={3.6} fill={`var(--share-${k})`} stroke="var(--color-surface)" stroke-width="1" />)}</svg>{B.colour}</button>
-        <button type="button" aria-pressed={!hue} data-testid={`${t}-plan-plain`} onClick={() => setHue(false)} class={chip(!hue)}>{B.plain}</button>
+        <button type="button" aria-pressed={!hue} data-testid={`${t}-plan-plain`} onClick={() => look(false)} class={chip(!hue)}>{B.plain}</button>
       </div>
     </div>
     {board(narrow, `${t}-plan-narrow`, 'block @lg:hidden')}
     {board(wide, `${t}-plan-wide`, 'hidden @lg:block')}
     {narrow.shafts > 0 && <p data-testid={`${t}-plan-shaft`} class="mt-2 flex items-center gap-1.5 text-sm text-ink"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><rect x="3" y="3" width="10" height="10" fill="var(--color-surface)" stroke="var(--color-ink)" /><path d="M3 3L13 13M3 13L13 3" stroke="var(--color-ink-muted)" /></svg>{B.shaft}</p>}
     {narrow.below && <p data-testid={`${t}-plan-below`} class="mt-2 flex items-center gap-1.5 text-sm text-ink"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><path d="M1 8H15" stroke="var(--color-ink-muted)" stroke-width="1.5" stroke-dasharray="3 2" /></svg>{B.below}</p>}
-    <p id={hint} class="mt-2 text-xs text-ink-muted">{B.hint}</p>
+    <p id={hint} data-testid={`${t}-plan-hint`} class={`mt-2 ${lift || swapFor ? 'text-sm font-medium text-ink' : 'text-xs text-ink-muted'}`}>{said}</p>
     <div role="status" data-testid={`${t}-plan-rules`} class="mt-2 text-sm text-ink">
       {bad.length === 0
         ? <p class="flex items-start gap-1.5"><svg aria-hidden="true" viewBox="0 0 16 16" class="mt-0.5 size-4 shrink-0"><path d="M3 8.5l3 3 7-7" fill="none" stroke="var(--color-good)" stroke-width="2" /></svg>{B.holds}</p>
@@ -372,11 +491,19 @@ function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
           <ul class="mt-1 space-y-0.5 pl-5.5">{bad.map((b) => <li key={b.text} class="list-disc marker:text-bad">{b.text}</li>)}</ul>
         </>}
     </div>
-    {(pick || mine) && <div class="flex flex-wrap gap-x-4">
-      {pick && <button type="button" data-testid={`${t}-plan-turn`} onClick={() => put(turned(l, pick))} class={link}>{B.turn(theName(nameOf(pick)))}</button>}
-      {mine && <button type="button" data-testid={`${t}-plan-back`} onClick={() => { setMoves(null); setSel(null); }} class={link}>{B.back}</button>}
+    {(pick || mine || swapFor) && <div class="flex flex-wrap gap-x-4">
+      {pick && !swapFor && <button type="button" data-testid={`${t}-plan-turn`} onClick={() => put(turned(l, pick))} class={link}>{B.turn(theName(nameOf(pick)))}</button>}
+      {pick && pick !== 'stair' && !swapFor && <button type="button" data-testid={`${t}-plan-swap`} onClick={() => setSwapFor(pick)} class={link}>{B.swap(theName(nameOf(pick)))}</button>}
+      {swapFor && <button type="button" data-testid={`${t}-plan-swap-cancel`} onClick={() => setSwapFor(null)} class={link}>{B.cancel}</button>}
+      {mine && <button type="button" data-testid={`${t}-plan-back`} onClick={() => { setMoves(null); setSel(null); setSwapFor(null); }} class={link}>{B.back}</button>}
     </div>}
   </div>;
+}
+
+/** The lifted room's place: moved by (dx, dy) metres and drawn a little larger about its middle, as a card picked up. */
+function lifted(r: Rect, dx: number, dy: number, o: { ox: number; oy: number }): string {
+  const cx = r.x + o.ox + r.w / 2, cy = r.y + o.oy + r.h / 2;
+  return `translate(${+(cx + dx).toFixed(4)} ${+(cy + dy).toFixed(4)}) scale(1.04) translate(${+(-cx).toFixed(4)} ${+(-cy).toFixed(4)})`;
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

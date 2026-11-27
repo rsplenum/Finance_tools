@@ -703,6 +703,39 @@ export function turned(l: Layout, id: string): Layout {
   return moved(next, id, cx - w / 2, cy - h / 2);
 }
 
+/** The floor area two rooms share, in sq m: none when they only touch. */
+const overArea = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/**
+ * Two rooms of one floor trading places (NEW4 review, point 9: a room dropped on another): each goes where the other
+ * stood, its sides kept, so its price too; turned a quarter where that sits better. Each may take any corner or middle of
+ * the other's place, and the two are chosen together: over no room if the sizes allow (the smaller one pressed to the
+ * far side, so the larger has room), then against the most wall, so the home stays closed. The rules then say what the
+ * trade broke. The stair never trades.
+ */
+export function swapped(l: Layout, a: string, b: string): Layout {
+  const A = l.spots.find((s) => s.id === a), Bs = l.spots.find((s) => s.id === b);
+  if (!A || !Bs || a === b || A.floor !== Bs.floor) return l;
+  const rest: Rect[] = [...l.spots.filter((s) => s.floor === A.floor && s.id !== a && s.id !== b), ...(l.stair ? [l.stair] : [])];
+  const F = l.frame;
+  const spots = (me: Rect, slot: Rect) => {
+    const out: { r: Rect; turn: boolean }[] = [];
+    for (const [w, h] of near(me.w, me.h) ? [[me.w, me.h]] : [[me.w, me.h], [me.h, me.w]])
+      for (const x0 of [slot.x, slot.x + slot.w - w, slot.x + (slot.w - w) / 2]) for (const y0 of [slot.y, slot.y + slot.h - h, slot.y + (slot.h - h) / 2])
+        out.push({ r: { x: clamp(x0, F.x, F.x + F.w - w), y: clamp(y0, F.y, F.y + F.h - h), w, h }, turn: w !== me.w });
+    return out;
+  };
+  const over = (r: Rect) => rest.reduce((t, o) => t + overArea(r, o), 0), wall = (r: Rect) => rest.reduce((t, o) => t + shared(r, o), 0);
+  const as = spots(A, Bs).map((s) => ({ ...s, o: over(s.r), w: wall(s.r) })), bs = spots(Bs, A).map((s) => ({ ...s, o: over(s.r), w: wall(s.r) }));
+  let best = { a: as[0].r, b: bs[0].r }, cost = Infinity;
+  for (const p of as) for (const q of bs) {
+    // Over another room costs most; then the wall each stands against; a turn only when it sits better.
+    const c = 100 * (p.o + q.o + overArea(p.r, q.r)) - (p.w + q.w + shared(p.r, q.r)) + 0.05 * (+p.turn + +q.turn);
+    if (c < cost - TOL) { cost = c; best = { a: p.r, b: q.r }; }
+  }
+  const at = (r: Rect) => ({ x: +r.x.toFixed(4), y: +r.y.toFixed(4), w: r.w, h: r.h });
+  return { ...l, spots: l.spots.map((s) => (s.id === a ? { ...s, ...at(best.a) } : s.id === b ? { ...s, ...at(best.b) } : s)) };
+}
+
 /**
  * A room moved by an arrow key, `dx` and `dy` metres (the rule's step), stopping at the first wall of another room on its
  * way, so a keyboard brings walls together exactly as a drag's snap does.

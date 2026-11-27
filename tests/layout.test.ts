@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { PARTS, architect, type ArchitectEstimate } from '../engine/architect';
 import { EMPTY_PLAN, type PlanState } from '../site/src/estimate/plan-model';
 import { inputOf } from '../site/src/estimate/plan-state';
-import { LAYOUT, check, landingOf, layoutOf, moved, openingsAt, stepped, turned, type Home, type Layout, type Rect, type Spot } from '../engine/layout';
+import { LAYOUT, check, landingOf, layoutOf, moved, openingsAt, stepped, swapped, turned, type Home, type Layout, type Rect, type Spot } from '../engine/layout';
 import SOURCES from '../engine/data/sources.json';
 
 const base = { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', level: 3 } as PlanState;
@@ -206,6 +206,27 @@ describe('a room moved by the user', () => {
     const k = at(l, 'living'), t = at(turned(l, 'living'), 'living');
     expect([t.w, t.h]).toEqual([k.h, k.w]);
     expect(Math.abs(t.x + t.w / 2 - (k.x + k.w / 2))).toBeLessThan(LAYOUT.figures.snap.value + T);
+  });
+
+  it('swaps with the room it is dropped on, each keeping its sides, the others where they were (NEW4 review, point 9)', () => {
+    const sides = (r: Rect) => [r.w, r.h].sort((a, b) => a - b);
+    const over = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    // Two rooms of the same size trade places exactly, by hand: (2, 3) and (9, 3) become (9, 3) and (2, 3).
+    const twin: Layout = { ...l, frame: { x: 0, y: 0, w: 40, h: 40 }, spots: l.spots.map((p) => (p.id === 'bedroom-1' ? { ...p, x: 2, y: 3, w: 3.2, h: 3.6 } : p.id === 'bedroom-2' ? { ...p, x: 9, y: 3, w: 3.2, h: 3.6 } : { ...p, x: 30, y: 30 })) };
+    const t = swapped(twin, 'bedroom-1', 'bedroom-2');
+    expect([at(t, 'bedroom-1').x, at(t, 'bedroom-1').y, at(t, 'bedroom-2').x, at(t, 'bedroom-2').y]).toEqual([9, 3, 2, 3]);
+    // Two of different sizes: the kitchen takes the bedroom's place and the bedroom the kitchen's, neither over the other.
+    const k = at(l, 'kitchen'), b = at(l, 'bedroom-1'), s = swapped(l, 'kitchen', 'bedroom-1');
+    const k2 = at(s, 'kitchen'), b2 = at(s, 'bedroom-1');
+    expect(sides(k2)).toEqual(sides(k));
+    expect(sides(b2)).toEqual(sides(b));
+    expect(k2.x + k2.w / 2 > b.x && k2.x + k2.w / 2 < b.x + b.w && k2.y + k2.h / 2 > b.y && k2.y + k2.h / 2 < b.y + b.h).toBe(true);
+    expect(over(k2, b2)).toBeLessThan(T);
+    for (const p of s.spots) if (p.id !== 'kitchen' && p.id !== 'bedroom-1') expect(p, p.id).toEqual(at(l, p.id));
+    expect(s.stair).toEqual(l.stair);
+    // A room never swaps with itself, and one that is not on the plan swaps with none.
+    expect(swapped(l, 'kitchen', 'kitchen')).toBe(l);
+    expect(swapped(l, 'kitchen', 'stair')).toBe(l);
   });
 
   it('says when it is moved past the flat’s front wall into the building’s lobby', () => {

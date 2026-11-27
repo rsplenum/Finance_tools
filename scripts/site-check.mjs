@@ -422,13 +422,51 @@ const answerAll = async (page, facts) => {
   await page.getByTestId('report').waitFor();
   return { seen, most };
 };
+/**
+ * Point 9, on a phone: a quick swipe over a room scrolls the page and leaves the room; a hold lifts the room, which
+ * follows the finger, the page still, and lands where it is dropped. Run in a tab of its own, closed after: a browser's
+ * touch screen, once switched off, leaves it with no pointer at all (neither finger nor mouse), which no phone or laptop
+ * does and which would turn the rest of the walk into a phone's.
+ */
+async function touchCheck(page, v, t, step) {
+  const board = page.getByTestId(`${t}-plan`).locator('svg[data-plan]:visible').first();
+  if (!(await board.waitFor({ timeout: 15000 }).then(() => true, () => false))) { v(`NEW4 review 9, ${step}: the rooms are not drawn on a second visit`); return; }
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+  const mid = async (id) => { const b = await board.locator(`[data-id="${id}"]`).boundingBox(); return b ? [b.x + b.width / 2, b.y + b.height / 2] : [0, 0]; };
+  const spot = (id) => board.locator(`[data-id="${id}"]`).evaluate((r) => `${r.getAttribute('x')},${r.getAttribute('y')}`);
+  const top = () => page.evaluate(() => Math.round(window.scrollY));
+  await board.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -100));
+  let [fx, fy] = await mid('kitchen');
+  const y0 = await top(), was = await spot('kitchen');
+  await touch('touchStart', [fx, fy]);
+  for (let i = 1; i <= 8; i++) { await touch('touchMove', [fx, fy - 20 * i]); await page.waitForTimeout(16); }
+  await touch('touchEnd'); await page.waitForTimeout(300);
+  if ((await top()) === y0) v(`NEW4 review 9, ${step}: a swipe over a room does not scroll the page`);
+  if ((await spot('kitchen')) !== was) v(`NEW4 review 9, ${step}: a swipe over a room moves the room`);
+  await page.evaluate((y) => window.scrollTo(0, y), y0); await page.waitForTimeout(200);
+  [fx, fy] = await mid('kitchen');
+  await touch('touchStart', [fx, fy]); await page.waitForTimeout(260);
+  for (let i = 1; i <= 10; i++) { await touch('touchMove', [fx - 6 * i, fy + 3 * i]); await page.waitForTimeout(20); }
+  await page.waitForTimeout(100);
+  if (!(await board.getByTestId(/-lifted$/).count()) || !(await board.getByTestId(/-land$/).count())) v(`NEW4 review 9, ${step}: a held room does not lift and show where it lands`);
+  await expectText(page, v, page.getByTestId(`${t}-plan-hint`), /^Drop it (here|to swap with .+): (every planning rule holds|a rule is broken|\d+ rules are broken)\.$/, `NEW4 review 9, ${step}: what dropping the room does, said while it is held`);
+  await touch('touchEnd'); await page.waitForTimeout(300);
+  if ((await top()) !== y0) v(`NEW4 review 9, ${step}: the page moves while a room is dragged`);
+  if ((await spot('kitchen')) === was) v(`NEW4 review 9, ${step}: a held and dragged room does not move`);
+  await cdp.detach();
+}
+
 /** A closed line on the planning estimate opened by a tap, as a user would (V1): a section, the other things to check, what the estimate assumes. */
 /**
  * What the estimate assumes, drawn (NEW4 review, point 3): the plan to scale with its key, the height as a cut, no
  * paragraph past four lines before a tap, the reasons behind one tap per panel, and every drawing inside its column.
  * Points 5 and 6: the plan laid out by the rules, every rule kept for the usual 2 BHK; a room moved by its keys and by a
  * drag breaks a rule and says so in words and on the plan, the price unmoved; put back, every rule holds again. Point 7:
- * the plan in Colour and in Plain.
+ * the plan in Colour and in Plain; point 8, the look kept on a new visit. Point 9: on a touch screen (`touchCheck`) a
+ * swipe over a room scrolls the page, a held room lifts, says what dropping it does and lands, the page still; a swap
+ * by taps alone.
  */
 async function drawnCheck(page, v, t, rooms, step, total) {
   const plan = page.getByTestId(`${t}-plan`), board = plan.locator('svg[data-plan]:visible').first();
@@ -441,6 +479,23 @@ async function drawnCheck(page, v, t, rooms, step, total) {
     if (!(await chip.click().then(() => true, () => false))) { v(`NEW4 review 7, ${step}: no ${look} look for the plan`); continue; }
     if ((await chip.getAttribute('aria-pressed')) !== 'true') v(`NEW4 review 7, ${step}: the ${look} look is not shown as chosen`);
   }
+  // Point 8: Plain is kept in this browser between visits, and Colour again once chosen. The visit after is a second
+  // tab of Simple, opened from this one so it carries the tab's answers; this tab is left as it was. The same tab, a
+  // phone's, holds point 9's touch (the plan is one part on both estimates, so once is enough).
+  await page.getByTestId(`${t}-plan-plain`).click();
+  if (await page.evaluate(() => localStorage.getItem('plan-look')) !== 'plain') v(`NEW4 review 8, ${step}: Plain is not kept`);
+  if (t === 'est-drawn') {
+    const [again] = await Promise.all([page.waitForEvent('popup'), page.evaluate(() => { window.open(location.href); })]);
+    await again.waitForLoadState('networkidle');
+    await again.locator('#est-assumed > summary').click().catch(() => {});
+    const plain = again.getByTestId(`${t}-plan-plain`);
+    await plain.waitFor({ timeout: 15000 }).catch(() => {});
+    if ((await plain.getAttribute('aria-pressed').catch(() => null)) !== 'true') v(`NEW4 review 8, ${step}: Plain is not kept between visits`);
+    await touchCheck(again, v, t, step);
+    await again.close();
+  }
+  await page.getByTestId(`${t}-plan-colour`).click();
+  if (await page.evaluate(() => localStorage.getItem('plan-look'))) v(`NEW4 review 8, ${step}: Colour chosen again is not kept`);
   const kitchen = board.locator('[data-id="kitchen"]');
   await kitchen.focus();
   for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowUp');
@@ -460,6 +515,16 @@ async function drawnCheck(page, v, t, rooms, step, total) {
   if ((await board.locator('[data-id="living"]').getAttribute('x')) === x0) v(`NEW4 review 6, ${step}: the living room does not move by a drag`);
   if ((await page.getByTestId(total).innerText()) !== price) v(`NEW4 review 6, ${step}: dragging a room changed the price`);
   await page.getByTestId(`${t}-plan-back`).click().catch(() => v(`NEW4 review 6, ${step}: no way to put the rooms back after a drag`));
+  // A swap without a drag (WCAG 2.5.7): tap the kitchen, "Swap the kitchen with…", tap a bedroom.
+  await board.locator('[data-id="kitchen"]').click();
+  await page.getByTestId(`${t}-plan-swap`).click().catch(() => v(`NEW4 review 9, ${step}: no Swap with… for a picked room`));
+  await expectText(page, v, page.getByTestId(`${t}-plan-hint`), 'Now tap the room to swap the kitchen with.', `NEW4 review 9, ${step}: what to tap to swap`);
+  const spot = () => board.locator('[data-id="kitchen"]').evaluate((r) => `${r.getAttribute('x')},${r.getAttribute('y')}`);
+  const was = await spot();
+  await board.locator('[data-id="bedroom-2"]').click();
+  if ((await spot()) === was) v(`NEW4 review 9, ${step}: the kitchen does not swap with the bedroom tapped`);
+  if ((await page.getByTestId(total).innerText()) !== price) v(`NEW4 review 9, ${step}: swapping rooms changed the price`);
+  await page.getByTestId(`${t}-plan-back`).click().catch(() => v(`NEW4 review 9, ${step}: no way to put the rooms back after a swap`));
   const key = (await page.getByTestId(`${t}-key`).innerText().catch(() => '')).replace(/\s+/g, ' ');
   if (!/^\d+ doors? \d+ windows? (and vents |or vent )\d+ electrical points?$/.test(key)) v(`NEW4 review 3, ${step}: the plan's key reads "${key}"`);
   if (!(await page.getByTestId(`${t}-height`).locator('svg[role="img"]').count())) v(`NEW4 review 3, ${step}: the height is not drawn`);
