@@ -191,3 +191,39 @@ describe('the promoters\' money kept in the business, and an expansion\'s loans 
     expect((projectReport({ ...line, running: [{ ...RUNNING, ratePct: undefined }] }) as { needs: string[] }).needs).toEqual(['Loan already running 1: interest rate (% a year)']);
   });
 });
+
+/** The interest over a loan of equal principal, month by month, the holiday's interest paid as it falls: apart from the
+ * engine, for the interest the fewest instalments save beside the whole years. */
+function interestOver(p: number, ratePct: number, holiday: number, n: number): number {
+  let b = p, i = 0;
+  for (let m = 0; m < holiday; m++) i += (b * ratePct) / 1200;
+  for (let k = 0; k < n; k++) { i += (b * ratePct) / 1200; b -= p / n; }
+  return i;
+}
+
+// TWIN2 (D-POL-24): a longer repayment goes by whole years, the holiday inside, the fewest beside it with the interest it
+// saves. Case R at 70 L (60 instalments, no holiday): the fewest that meet what a longer repayment can are 127 (10 years
+// 7 months); 128 to 131 are not whole years, 132 is 11 and misses no more. Equal principal, the interest over the loan is
+// 25 L × 10% ÷ 12 × (n + 1) ÷ 2, so 132 against 127 costs 25 L × 10% ÷ 12 × 5 ÷ 2 = 52,083.33; the loop above says the same.
+describe('the longer repayment by whole years, the fewest beside it (D-POL-24)', () => {
+  const all = (w: Work) => [...w.keep, ...w.change, ...w.not];
+  it('case R at 70 L: 132 instalments, 11 years; 127 beside, ₹52,083 less interest', () => {
+    const v = way(all(work(R)), 'instalments');
+    expect([v.change, v.least?.change]).toEqual([{ instalments: 132 }, { instalments: 127 }]);
+    expect(v.least?.interestLess).toBeCloseTo(52083.33, 1);
+    expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 0, 132) - interestOver(2500000, 10, 0, 127), 4);
+    const at = (n: number) => misses(withChange(R, { instalments: n }));
+    expect(at(132).every((id) => at(127).includes(id))).toBe(true);
+  });
+  it('with a holiday of 6 months: 90 instalments, 96 months in all, 8 years; 87 beside, ₹31,250 less', () => {
+    const x: ReportInput = { ...R, loan: { ...R.loan, moratoriumMonths: 6 } }, v = way(all(work(x)), 'instalments');
+    expect([v.change, v.least?.change]).toEqual([{ instalments: 90 }, { instalments: 87 }]);
+    // 25 L × 10% ÷ 12 × 3 ÷ 2 = 31,250; the holiday's interest is the same for both.
+    expect(v.least?.interestLess).toBeCloseTo(31250, 1);
+    expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 6, 90) - interestOver(2500000, 10, 6, 87), 4);
+  });
+  it('a fewest that is already whole years has none beside it: 84 instalments at 65 L', () => {
+    const v = way(all(work({ ...R, sales: 6500000 })), 'instalments');
+    expect([v.change, v.least]).toEqual([{ instalments: 84 }, undefined]);
+  });
+});
