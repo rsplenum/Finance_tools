@@ -85,6 +85,32 @@ export interface ReportState {
   heads?: { variable?: Record<string, string>; fixed?: Record<string, string> };
   /** The report's words (REP2, D-AI-02): the three notes, the sections as drafted and changed, and the borrower's tick. */
   words?: ReportWords;
+  /** The owners' own facts for the chapters (WRITE1), as typed on the write-up step; read.ts cleans them for the report
+   * (a record without its first fact, or a buyer without how firm, stays out and is named, never filled in: rule 14). */
+  story?: StoryText;
+  /** The chapters the owners read and said are right, each by the fingerprint of its words then (read.ts): a change in
+   * the words lapses it, a change in a figure alone does not. */
+  read?: Record<string, string>;
+}
+type Pairs = [string, string][];
+/** The story as typed (WRITE1): every field optional, so a draft kept before it still opens (fields.tsx's useKept). */
+export interface StoryText {
+  promoters?: { name: string; role: string; past: string; brings: string }[];
+  enterprise?: Pairs;
+  why?: { this?: string; here?: string; now?: string };
+  /** `firm` is '' until chosen: never a default (rule 14). */
+  buyers?: { who: string; firm: string; said: string; date: string }[];
+  sellers?: { who: string; band: string; note: string }[];
+  market?: string;
+  steps?: Pairs; slowest?: { step?: string; why?: string };
+  ops?: Pairs; site?: Pairs; inputs?: Pairs; people?: Pairs; timetable?: Pairs;
+  quotes?: { building?: string; machinery?: string };
+  papers?: { what: string; date: string }[];
+  risks?: { risk: string; hits: string; sign: string; does: string }[];
+  respond?: { down?: string; severe?: string };
+  open?: [string, string, string][];
+  /** What would cause each case of things going worse, by the case's id. */
+  cases?: Record<string, string>;
 }
 /** The notes as typed; the six sections, by AI from them (`ai`) or as the borrower writes; what the check left out; the tick. */
 /** `fromAnswers`: the sections the AI drafted from the other answers, their note left empty (WORDS1). */

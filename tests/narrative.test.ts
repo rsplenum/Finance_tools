@@ -12,13 +12,13 @@ import REPLY from './fixtures/draft-r.json';
 import BLANKS from './fixtures/draft-r-blank.json';
 import { SECTIONS, SYSTEM, blanksOf, checkDraft, faultOf, fillBlank, inputOf, piecesOf, promptOf, sentencesOf, type NarrativeInput } from '../engine/narrative';
 import { docText, type Doc } from '../site/src/doc/doc';
-import { docStatus, fileName, reportDoc } from '../site/src/report/document';
+import { docStatus, fileName, readAll, reportDoc } from '../site/src/report/document';
 import { EMPTY, preview, type ReportState } from '../site/src/report/model';
 import { NO_NOTES, drafted, narrativeOf, openBlanks, wordsNeeds, wordsSections } from '../site/src/report/words';
 
 const TODAY = '2026-10-21';
 // Case R as tests/report-page.test.ts types it, with the three notes.
-const R: ReportState = {
+const R0: ReportState = {
   ...EMPTY, borrower: 'firm',
   cost: { ...EMPTY.cost, building: '10 L', machinery: '20 L', furniture: '2 L', preliminary: '1 L' },
   loan: { amount: '25 L', ratePct: '10', disbursed: '2026-04', moratoriumMonths: '0', instalments: '60', repayment: 'monthly' },
@@ -26,6 +26,8 @@ const R: ReportState = {
   doc: { name: 'Asha Packaging', activity: 'Manufacture of corrugated boxes', address: 'Plot 4, Example MIDC, Pune', lender: '', preparedBy: '' },
   words: { notes: REPLY.notes },
 };
+// The owners have read and confirmed every chapter (WRITE1).
+const R = readAll(R0, preview(R0));
 const SENT = narrativeOf(R);
 
 describe('what the AI is given', () => {

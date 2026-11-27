@@ -31,7 +31,12 @@ export interface PaperMeta {
   toWrite?: string[];
   /** The borrower's own words, as ticked on the page, printed after chapter 2 under their own headings. */
   words?: [string, string][];
+  /** The chapters of words the owners have not yet read and confirmed (WRITE1): each keeps its number and title, and
+   *  says it prints once confirmed, so the chapters after it keep theirs. */
+  unread?: string[];
 }
+/** In place of a chapter the owners have not yet confirmed (WRITE1). */
+export const UNREAD_LINE = 'This chapter is printed once the owners have read it and confirmed it.';
 
 /** A run of the tree's words as plain text; a break inside a cell or a line reads as a middle dot. */
 export const textOf = (spans: Span[] | undefined): string =>
@@ -142,6 +147,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
   const chapterParts: Part[] = c.chapters.map((ch) => {
     const title = textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
+    if (meta.unread?.includes(ch.id)) return { name: `${ch.no} ${title}`.slice(0, 31), section, blocks: [{ kind: 'title', text: section, small: true }, { kind: 'text', text: UNREAD_LINE }] };
     const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact))];
     if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: 'In the owners’ own words' } as Block, ...words);
     return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };

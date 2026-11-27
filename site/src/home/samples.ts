@@ -12,7 +12,7 @@ import { preview as dscrPreview } from '../dscr/model';
 import { allNeeds as dscrNeeds, statementDoc } from '../dscr/document';
 import { door } from '../dscr/home-case';
 import { preview as reportPreview } from '../report/model';
-import { allNeeds as reportNeeds, pageDoc as reportDoc } from '../report/document';
+import { allNeeds as reportNeeds, pageDoc as reportDoc, readAll } from '../report/document';
 import { planPreview } from '../estimate/plan-model';
 import { planAllNeeds, planDoc } from '../estimate/plan-document';
 import { preview as cmaPreview } from '../cma/model';
@@ -46,7 +46,8 @@ export const SAMPLE_CMA_CASE = { ...CMA_FIXED, doc: { ...CMA_FIXED.doc, lender: 
 /** The samples, made once per build on the day of the build. */
 export function samples(today = todayIso()): Record<SampleId, Sample> {
   const d = SAMPLE_DSCR_CASE, dp = dscrPreview(d);
-  const r = SAMPLE_REPORT_CASE, rp = reportPreview(r);
+  // The sample's chapters are ours, read and confirmed as they read (WRITE1).
+  const rp = reportPreview(SAMPLE_REPORT_CASE), r = readAll(SAMPLE_REPORT_CASE, rp);
   const e = SAMPLE_ESTIMATE_CASE, ep = planPreview(e);
   const c = SAMPLE_CMA_CASE, cp = cmaPreview(c);
   return {

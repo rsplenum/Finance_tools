@@ -94,6 +94,9 @@ export type Block = Marked & (
   | { kind: 'facts'; title?: Span[]; rows: [Cell, Cell][] }
   | { kind: 'table' | 'picture'; name?: string; no?: string; title?: Span[]; note?: Span[]; head: Cell[]; rows: Row[]; axis?: [Span[], Span[]] }
 );
+/** A table, a list or a set of facts with nothing in it says nothing: it stays out of the paper (WRITE1), as a sentence
+ *  whose fact is missing does. What is left to write is listed by the read and confirm, never printed as an empty table. */
+const hollow = (b: Block): boolean => (b.kind === 'list' ? !b.items.length : !('spans' in b) && !b.rows.length);
 /** A chapter; `missing`, the facts its own sentences lacked (as in `Composed.missing`), for the write-up's read and confirm (WRITE1). */
 export interface Chapter { no: string; id: string; title: Span[]; blocks: Block[]; missing?: string[] }
 export type Reading = 'comfortable' | 'tight' | 'short';
@@ -469,13 +472,14 @@ class Composer {
     const f = build[d.id];
     if (!f) throw new Error(`report-compose: no chapter "${d.id}".`);
     this.here = [];
-    const title = this.title(d), blocks = f().filter((b): b is Block => !!b), missing = this.here;
+    const title = this.title(d), blocks = f().filter((b): b is Block => !!b && !hollow(b)), missing = this.here;
     this.here = undefined;
     return { no: d.no, id: d.id, title, blocks, ...(missing.length ? { missing } : {}) };
   }
 
   people(): (Block | undefined)[] {
     const p = this.piece('fact.promoter') as Piece, s = (k: string) => this.say('fact.promoter', k) ?? [];
+    if (!this.story.promoters.length) this.need('fact.promoter: {promoter.name}');
     return [
       ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)], rows: [[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] })),
       this.para('promoters.share'),
@@ -645,6 +649,7 @@ class Composer {
   }
   risks(): (Block | undefined)[] {
     const id = 'table.risks', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    if (!this.story.risks.length) { this.need(`${id}: {risk.1}`); return []; }
     return [
       this.para('lede.risks'),
       { ...this.mark(p), kind: 'table', head: [s('head.risk'), s('head.sign'), s('head.do')], rows: this.story.risks.map((k) => ({ cells: [[typed(k.risk), { t: 'br' }, ...s('hits'), { t: 'text', s: ' ' }, typed(lc1(k.hits))], typedCell(k.sign), typedCell(k.does)] })) },
@@ -802,7 +807,7 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
 export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
   const m = prepare(c);
   if (!(m instanceof Composer)) return m;
-  const cover = m.cover(), summary = m.summary(), chapters = m.chapterDefs().map((d) => m.chapter(d));
+  const cover = m.cover(), summary = m.summary().filter((b) => !hollow(b)), chapters = m.chapterDefs().map((d) => m.chapter(d));
   return { cover, summary, chapters, reading: m.conds['reading.comfortable'] ? 'comfortable' : m.conds['reading.tight'] ? 'tight' : 'short', used: [...m.used].sort(), missing: m.needs };
 }
 
