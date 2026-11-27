@@ -1,0 +1,37 @@
+// The words of the CMA's front (NEW3), in one place, ready for a second language (WORDS1). Sentences built around a
+// figure take it as an argument; the figure is always the engine's.
+export const F = {
+  question: 'How much working-capital limit can your business get?',
+  salesLabel: 'Sales you expect next year',
+  salesHint: 'Without GST. In rupees, or like 80 L or 1.2 Cr.',
+  salesBad: 'Not understood. Type 1,20,00,000 or 1.2 Cr.',
+  salesNil: 'Type the sales you expect, more than 0.',
+  tooLarge: 'That is more than this page takes. Check the figure.',
+  salesPencil: 'In pencil: your books’ growth carried on. Type your own to change it.',
+  firstReading: (limit: string) => `A bank may lend about ${limit} for working capital`,
+  // Above ₹5 crore of limit the turnover method is not the lender's (engine/data/cma.json, turnover.maxLimit): the figure
+  // is shown as the turnover method's, never as what a bank may lend.
+  firstAbove: (limit: string) => `By the turnover method about ${limit}, but above ₹5 crore lenders work the limit out by the working-capital gap instead`,
+  firstBanker: (need: string, margin: string) => `By the turnover method: a quarter of your sales is needed, ${need}; you bring 5%, ${margin}; the bank the rest.`,
+  firstLeaves: 'This leaves out the working capital already in your books, which can only lower it. Give us the audited statement to see it whole.',
+  above: 'This page works out the turnover method only; the CMA’s forms give the lender every figure for the gap method.',
+  statement: 'Give us the audited statement',
+  orType: 'Or type the figures yourself',
+  todayLabel: 'Limit you have today, from all banks',
+  todayHint: '0 if none.',
+  todayNeed: 'The limit you have today (0 if none), for the increase asked',
+  todayBad: 'Not understood. Type 70,00,000 or 70 L.',
+  todayNegative: 'Type a figure of 0 or more.',
+  reading: (limit: string, fy: string) => `A bank may lend ${limit} for working capital in ${fy}`,
+  readingAbove: (limit: string, fy: string) => `By the turnover method ${limit} for ${fy}, but above ₹5 crore lenders work the limit out by the working-capital gap instead`,
+  readingNil: (fy: string) => `Your own working capital covers the need in ${fy}: the turnover method leaves no bank limit`,
+  banker: 'By the turnover method (Form V), from your audited books and the years ahead.',
+  pencil: (n: number) => `${n} figure${n === 1 ? '' : 's'} of the years ahead ${n === 1 ? 'is' : 'are'} in pencil, from your books’ own shape: grey and in italics under More options until you type your own.`,
+  needsTitle: 'Still needed for the whole CMA',
+  aheadTitle: 'The years ahead',
+  aheadSub: 'Each in pencil until you change it',
+  assumedTitle: 'What we assumed',
+  flagsTitle: 'For the lender to look at',
+  more: 'every figure by year, Forms I to VI, the files',
+  sampleNote: 'The limits, in rupees.',
+};

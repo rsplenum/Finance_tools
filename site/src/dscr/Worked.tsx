@@ -207,7 +207,9 @@ export function DscrWorked() {
 
   // A new screen starts at its top; the report's heading takes the focus, so a screen reader starts there too.
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
-  useEffect(() => {
+  // At commit, not after the frame: Preact runs useEffect after the next frame, by which time the browser has dropped the
+  // focus from the last step's button to the page (WCAG 2.4.3; the site check caught the gap under load).
+  useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     // A question opens at its top, wherever the report was scrolled to (DSCR7, point 7: it opened at the old place).
     if (view.at === 'ask') { scrollTo({ top: 0 }); return; }

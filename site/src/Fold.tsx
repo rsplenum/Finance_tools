@@ -111,7 +111,8 @@ export function AnswersOpen({ pre, onDone, children }: { pre: string; onDone: ()
   // The focus goes in with the answers, as a dialog's would (WCAG 2.4.3); Done hands it back to "Change an answer".
   // A link that opened them to land on one answer keeps its focus there.
   const done = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!box.current?.contains(document.activeElement)) done.current?.focus(); }, []);
+  // At commit, not after the frame (Preact's useEffect), so the focus never falls to the page from the hidden opener.
+  useLayoutEffect(() => { if (!box.current?.contains(document.activeElement)) done.current?.focus(); }, []);
   return <div ref={box} data-testid={`${pre}-rail-open`}>
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">Your answers</h2>

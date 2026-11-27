@@ -127,6 +127,17 @@ describe('the paper, for a chapter not confirmed', () => {
   it('the example prints whole', () => {
     expect(docText(reportDoc(X, preview(X), TODAY)!)).not.toContain(UNREAD_LINE);
   });
+  it('still prints the record of how the paper was made, under the closing chapter’s line while it waits', () => {
+    const p = preview(OWN), confirmed = readAll(OWN, p);
+    const record = (t: string) => t.split('\n').filter((l) => l.startsWith('This version was made from the answers '));
+    const open = docText(reportDoc(OWN, p, TODAY)!).split('\n'), done = docText(reportDoc(confirmed, preview(confirmed), TODAY)!);
+    expect(record(done)).toHaveLength(1);
+    expect(record(open.join('\n'))).toHaveLength(1);
+    const at = open.findIndex((l) => l.startsWith('This version was made from the answers '));
+    expect(open[at - 1]).toBe(UNREAD_LINE);
+    // Confirming changes the paper, so it is a new version: the same record would name two different papers.
+    expect(record(done)).not.toEqual(record(open.join('\n')));
+  });
 });
 
 describe('a chapter’s gaps, said once and in place', () => {

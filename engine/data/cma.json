@@ -51,5 +51,19 @@
     { "id": "quasi", "what": "Unsecured loans from promoters", "value": false, "shown": "Counted as borrowing, not as the owners' funds", "why": "On the careful side: a lender counts them as the owners' funds only when they stay in the business till the bank's loan is repaid. Change it under More options" },
     { "id": "days", "what": "Days of stock, debtors and creditors", "shown": "Stock in days of the cost of sales, debtors in days of net sales, creditors in days of the materials consumed, in a year of 365 days", "why": "The materials consumed stand in for purchases, which the figures do not ask" },
     { "id": "band", "what": "When the projection is flagged", "value": 15, "shown": "Sales growing faster than in any audited year, or stock, debtor or creditor days more than 15 days from their audited average", "why": "A flag for the lender to look at, never a limit; 15 days is our own choice, from no published source" }
-  ]
+  ],
+  "ahead": {
+    "date": "2026-11-27",
+    "status": "Set by Claude for NEW3 at the owner's plan (docs/WORKED-PAGE.md §7: the years ahead start as the engine's projection on stated assumptions, in pencil). Our own method, from no published source: each figure follows the latest audited year's own shape, so the borrower's books, not a benchmark, set the pencil. Every one is shown with its reason and can be changed.",
+    "rules": [
+      {"id": "sales", "what": "Sales in the years ahead", "shown": "Your sales expected next year, reached in even yearly steps from the latest audited year; without it, the audited years' yearly growth carried on", "why": "The one fact asked first; the year now running sits between the books and next year"},
+      {"id": "costs", "what": "Costs and other income", "shown": "Each the same share of sales as in the latest audited year", "why": "Your own books' shape, until you change a year"},
+      {"id": "days", "what": "Stock, debtors and creditors", "shown": "Held at the latest audited year's days", "why": "The turnover method and the lender read these days; holding them keeps the projection no bolder than your books"},
+      {"id": "assets", "what": "Fixed assets", "shown": "No new assets bought; depreciated at the latest audited year's rate on the block", "why": "A purchase is yours to state: add it in the year it falls"},
+      {"id": "loans", "what": "Term loans", "shown": "Repaid as the books say falls due within 12 months; interest at the latest audited year's rate on the loans at the start of each year", "why": "From your books' own figures; a new loan is yours to add"},
+      {"id": "bank", "what": "Bank borrowing for working capital", "shown": "Held at the latest audited figure, its interest at that year's rate; it rises only if cash would fall below nil", "why": "Cash is what balances the balance sheet, as a projection usually does"},
+      {"id": "tax", "what": "Tax and drawings", "shown": "Tax the same share of profit before tax as in the latest audited year, and none in a year of loss; if that year itself had no profit before tax, no tax is put ahead until you type it. Drawings or dividend the same share of net profit; if that year had no net profit, held at its rupees", "why": "Your own books' shape"},
+      {"id": "held", "what": "Capital, promoters' loans and the rest", "shown": "Held at the latest audited figure", "why": "Nothing new is assumed coming in or going out"}
+    ]
+  }
 }
