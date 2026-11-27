@@ -190,10 +190,17 @@ export async function measure(page, { phone, keys = true } = {}) {
   return lines;
 }
 
-/** The CMA's forms sit under the page's one More options (NEW3): opened before a state types into them. */
+/** The CMA's forms stand in Professional (CMA2): its tab once past the opening, else the opening's card. */
 const forms = async (page) => {
-  const d = page.locator('#more-options');
-  if (await d.count() && !(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
+  const tab = page.getByTestId('mode-pro');
+  if (await tab.count()) await tab.click(); else await page.getByTestId('start-pro').click();
+  await page.getByTestId('pro').waitFor();
+};
+/** The CMA's Simple walk (CMA2): the way in, then each answer on its own screen. */
+const simple = async (page, way, ...answers) => {
+  await page.getByTestId('start').click();
+  await page.getByTestId(`cma-way-${way}`).click();
+  for (const a of answers) { await page.getByTestId('ask-field').fill(a); await page.getByTestId('ask-next').click(); }
 };
 // A CMA year's boxes are hidden on a phone until its year is picked (UXR6): the year's button first.
 const leave = async (page, sel, value) => {
@@ -363,6 +370,9 @@ export const STATES = {
   // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
   '/cma/': {
     empty: async () => {},
+    // The Simple walk (CMA2): the typed year's 25 boxes on their screen, and the first limit from the sales alone.
+    books: async (page) => { await simple(page, 'type'); },
+    first: async (page) => { await simple(page, 'none', '100 L'); },
     partly: async (page) => { await forms(page); await leave(page, 'field=Net sales (without GST), 2023-24', '300 L'); },
     // The sales of every year and fresh, but no other head: the result says what it still needs.
     provisional: async (page) => { await forms(page);

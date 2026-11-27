@@ -29,3 +29,24 @@ The CMA page rebuilt so a borrower or their accountant gets it at a glance, on t
 ## Done when
 
 Every C-1 point's line in the ledger says how it was answered; the walk at 390 and 1440 px, light and dark, sent to Rahul as screenshots on the draft PR; Rahul says it is better.
+
+## What was built (branch `cma2-plain`)
+
+- **Two ways in** (`site/src/cma/Front.tsx`, the estimate's pattern from NEW4): an opening with the question, a line, the cards Simple and Professional and a picture of what a CMA is (five years as tiles, audited solid, estimate dashed, projection light, then Forms I to VI). Past it, the tabs Simple and Professional, with Undo and Start over beside them. A whole kept draft reopens on the reading; a part-filled one reopens on Professional.
+- **Simple, one question a screen** (`worked/Ask.tsx`, shared with the DSCR and the estimate): (1) where your figures are, as three equal cards: read the audited statement, type last year's figures, or no audited books yet; (2) the books, read or typed (25 boxes on one card, profit and loss then both sides, with the engine's gross and net profit and the totals as they come, and ✓ Balances or ✗ Does not balance by ₹X); (3) the sales you expect next year; (4) the limit today, asked only with books. A year whose sides differ stops at Next and says why. A year left part-empty counts the empty boxes ("type 0 where the books show none").
+- **Sales and GST (point 1):** the box says "Without GST, as your profit and loss account shows sales". Beside it, last audited year's sales from the books as the anchor, and a picture of one invoice (₹1,18,000 at 18% = ₹1,00,000 sale + ₹18,000 GST; a lender counts the sale). "My figure includes GST" turns the box into two: sales with GST and the rate. The engine takes the GST out (`engine/gst.ts`, worked both ways in `tests/gst.test.ts`). With several rates, the help points to the taxable value in the GSTR-3B.
+- **The reading** (the report view): the limit as one sentence, the bars (the limit by turnover against bank borrowing planned and the limit today), the facts as one sentence of tappable figures (each opens its own question and comes back), the chips of what is still needed, the flags, a card leading to Professional with the same picture, and "What we assumed" closed.
+- **Professional:** the statement reader and every year and Form I to VI, as before (the calculator, now without its own Clear all: Start over is in the bar).
+- **Pills centred as a class (point 4):** `BUTTON` and `FILLED` in `site/src/fields.tsx` now centre their label (`inline-flex items-center justify-center text-center`), so every pill on every tool does. The statement's file button dropped its `inline-block`.
+- **Site check:** the CMA's tests now reach the forms through Professional (`toPro`), and NEW3's test walks Simple, the GST way included; no figure changed. Design checks gained the states `books` and `first`.
+
+## For Rahul
+
+1. **Simple's questions (rule 17, yours).** Built and recommended: the way (a choice, not a box), the books (read, or 25 boxes on their own screen), the sales next year, and the limit today (only with books). No screen asks more than 2, the ceiling stays at 2. The typed year's 25 boxes sit in `id="read"`, exempt like the statement reader (NEW3 exempted the books the same way). If you would rather count them, say so: the alternative is to keep typing the books in Professional only.
+2. **Sales that include GST (yours).** Built: the borrower types the figure with GST and the rate they charge; the engine takes the GST out, and the rate is never assumed. With several rates, they type the taxable value from the GSTR-3B. Recommended as is.
+3. **A very large business (money, flag only).** At ₹560 crore of sales the turnover method can say "no bank limit" (the business's own working capital covers 25% of sales). The engine flags the ₹5 crore line only when the limit is above it. A lender would assess a business this size by the working-capital gap. Recommended next row: say so on the reading whenever the need (25% of sales) is above ₹5 crore, not only the limit.
+4. **FILM4** films the CMA page: it must film this rebuilt page.
+
+## Walked
+
+390 and 1440 px, light and dark: the opening, the way, the books (balanced and not), the sales with GST, the limit today, the reading, Professional; extreme cases first: a year that does not balance, ₹500 crore of sales, no audited books.
