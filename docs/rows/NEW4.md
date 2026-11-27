@@ -36,3 +36,26 @@ The estimate takes the DSCR's five parts (docs/WORKED-PAGE.md §4): it opens emp
 
 - Retake the estimate film on the new page (FILM3 retake).
 - The 1440 px layout of the Simple reading puts the picture beside the next step; a second look by Rahul.
+
+## Review at the row's effort (27-11-2026)
+
+**Checked:** the diff whole; rules 12, 13, 14, 17, 19, 20, 21; the page at 390 and 1440 px, odd cases first (a work change mid-way, Start over with a half draft, Professional edits then Undo); the PDF, Word and Excel read back as text.
+
+**Figures worked twice (rule 15):** every level of the renovation strip (8,40,271.24 / 12,47,185.23 / 18,30,110.79 / 28,41,478.94 / 54,71,441.42) and the new G+1 house agree with `architectCheck` to the paisa; interiors Premium ₹17.6 lakh; a 12 lakh budget offers later → ₹11.6 lakh and Standard → ₹10.2 lakh. `tests/budget.test.ts` now pins the renovation and the house, each option against a second working of its own input.
+
+**Found and fixed:**
+- No h1 on Simple's report and Professional, and nothing moved focus or scroll on a change of view: the bar is now the page's h1; each view change scrolls to the top and puts focus on the heading.
+- Changing the work to a new house on the reading waited forever on "Working it out": a reading with a fact missing now says what is still needed, with one button to answer it.
+- Edits in Professional skipped the bar's Undo: every change, from either mode, goes through one recorder.
+- Undo of Start over with a half draft came back to a dead end: it returns to Professional, where each answer shows, as the row's own rule says.
+- Professional under Simple drew its own Clear all beside the bar's Start over (two buttons, one test id): the bar's alone stays.
+- "A Premium interiors" read wrong: "Premium interiors for a 2 BHK flat".
+- The picture's unit sat far below its bars: it now stands by the picture's heading.
+- `later` in `architect.json` carried no date of its own (rule 13): dated 26-11-2026.
+- Unused words left from the example card went.
+
+**Seen, not changed:**
+- When the borrower's own choices raise a level's cost, "a level lower" goes to the next level down; it never offers the same level's package without those choices. Worth a look by Rahul.
+- The budget card's `laterWhy` is a shorter page wording of the data's `why`; they say the same.
+- "As an architect would" in the meta description predates NEW4 and is the work, not a name (rule 21).
+- No word "architect" on the page or in its files; every rate comes from `architect.json` with its source and date; every stated assumption shows its reason.
