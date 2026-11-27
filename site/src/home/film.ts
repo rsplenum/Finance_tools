@@ -1,6 +1,6 @@
 /**
  * A film in its row on home (Film.astro, FILM1, HOME2). With script the browser's controls give way to one button in
- * the film's strip: Play the film, Pause, Play again. The film loads and plays only when asked (H-1 point 16: tool
+ * the line under the film: Play the film, Pause, Play again; while it plays its glow brightens (HOME5). The film loads and plays only when asked (H-1 point 16: tool
  * films load on tap), never by itself, and rests on its last frame, the closing title.
  */
 export function film() {
@@ -17,6 +17,7 @@ function wire(box: HTMLElement) {
   b.hidden = false;
   const show = () => {
     const playing = !v.paused && !v.ended;
+    box.toggleAttribute('data-playing', playing);
     label.textContent = playing ? 'Pause' : v.ended ? 'Play again' : v.currentTime > 0 ? 'Play' : 'Play the film';
     icon('play').toggleAttribute('hidden', playing);
     icon('pause').toggleAttribute('hidden', !playing);

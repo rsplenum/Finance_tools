@@ -2585,7 +2585,7 @@ if (touched('/cma/')) {
   // Above ₹5 crore of limit the turnover method is not the lender's: ₹30 crore of sales gives ₹6 crore by it, never "may lend".
   await page.getByTestId('ask-field').fill('30 Cr');
   await page.getByTestId('ask-next').click();
-  await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but above ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
+  await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but this business needs ₹7,50,00,000 of working capital, over ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
   if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
   // A figure is changed where it shows: its fact opens its own question, and Done comes back to the reading.
   await page.locator('[data-fact="sales"]').click();
@@ -2616,6 +2616,7 @@ if (touched('/cma/')) {
   await page.getByTestId('ask-field').fill('121 L');
   await page.getByTestId('ask-next').click();
   await expectText(page, v, 'reading-text', /no bank limit/, 'NEW3: case M from its books');
+  if (await page.getByTestId('cma-above').count()) v('CMA3: case M, a need of ₹30.25 lakh, says the ₹5 crore line');
   await expectFigures(page, v, 'cma-pencil', '49', 'NEW3: case M\'s years ahead in pencil');
   await layout(page, v, 'NEW3: the CMA from the books, 390 px');
   await toPro(page);
@@ -2633,6 +2634,32 @@ if (touched('/cma/')) {
     return `${e.value}${e.dataset.pencil ? ' in pencil' : ''}`;
   });
   if (quick !== '70,00,000') v(`NEW3: a figure typed just after the sales ahead came back as ${quick}, want 70,00,000 in ink`);
+  await ctx.close();
+}
+
+// CMA3: the ₹5 crore line is tested on the need, not the limit. Fictional case N (tests/cma-ahead.test.ts): case M's audited
+// year × 500, ₹500 crore of sales, and ₹560 crore expected: the need is ₹140 crore, the firm's own working capital
+// (₹181.63 crore) covers it, so no bank limit by the turnover method; but a lender sizes a business this big by the gap,
+// so the reading is provisional and says so, never "no bank limit" as final.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
+  await page.getByTestId('start').click();
+  await page.getByTestId('cma-way-type').click();
+  const N = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2, tlInterest: 1, tax: 3,
+    drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5, netBlock: 18,
+    nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
+  for (const [h, x] of Object.entries(N)) await leave(page, `#fld-cma-a3-${h}`, `${x * 5} Cr`);
+  await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA3: case N\'s year balances');
+  await page.getByTestId('ask-next').click();
+  // From a fresh start the books come first, then the sales expected, then the limit today.
+  await expectText(page, v, page.locator('#ask-q'), /^Sales/, 'CMA3: the sales asked after the books');
+  await page.getByTestId('ask-field').fill('560 Cr');
+  await page.getByTestId('ask-next').click();
+  await page.getByTestId('ask-none').click();
+  await expectText(page, v, 'reading-text', /^By the turnover method no bank limit for 2027-28, but the business needs ₹1,40,00,00,000, over ₹5 crore/, 'CMA3: case N, a nil limit on a need of ₹140 crore');
+  if ((await page.getByTestId('reading').getAttribute('data-state')) !== 'wait') v(`CMA3: case N's reading is ${await page.getByTestId('reading').getAttribute('data-state')}, want provisional (wait)`);
+  if (!(await page.getByTestId('cma-above').count())) v('CMA3: case N, a need of ₹140 crore, does not say it works the turnover method only');
+  await layout(page, v, 'CMA3: a big business with no bank limit, 390 px');
   await ctx.close();
 }
 

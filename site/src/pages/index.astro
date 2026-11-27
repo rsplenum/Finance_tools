@@ -12,7 +12,9 @@
  * - The statement: one sentence, why the figures can be trusted (Rahul's words, 27-11-2026).
  * - The tools in three groups (H-1 14): each row its name, what it gives, for whom, a button that opens it empty (H-1
  *   15), its sample paper, and its picture: its own film where the film's files are, played only on tap (H-1 16); else a
- *   telling page of its own sample. The two coming have no button.
+ *   telling page of its own sample. The two coming have no button. Each film and picture sits on the page itself, no
+ *   panel, set apart by a soft colourful glow (HOME5, global.css `[data-halo]`); on a desktop the rows take turns, the
+ *   picture right then left, and a paper lies a little turned, as papers do.
  * - The papers, after the tools, once the hero film has the stage.
  * - The closing desk, with a button for each tool that works (H-1 6).
  * Without scripts or under reduced motion the page stands finished; scripts/forbidden-checks.mjs holds what a page must
@@ -39,6 +41,8 @@ const BOOK = '[font-weight:var(--font-weight-book)]!';
 const MARK = 'grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink';
 
 const S = samples();
+// The tools that work, in order down the page: odd ones put their picture first on a desktop (HOME5).
+const SIDE = new Map(GROUPS.flatMap((g) => g.tools.filter((t) => t.go)).map((t, k) => [t.id, k % 2]));
 const W = WIDTHS[0], BIG = WIDTHS[WIDTHS.length - 1];
 const isSample = (id: string): id is SampleId => id in S;
 const hero = filmFor('hero');
@@ -59,9 +63,7 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
 
   {hero ? (
     <section data-ag="stage" data-hero-stage data-hero-film aria-label="The tools, in a film" class={`${WRAP} pb-20 sm:pb-32`}>
-      <div class="rounded-panel bg-surface p-3 sm:p-6 lg:p-10">
-        <Film film={hero} name="Four tools, one loan" wide />
-      </div>
+      <Film film={hero} name="Four tools, one loan" wide />
     </section>
   ) : <Papers stage />}
 
@@ -84,10 +86,10 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
             <p class="mt-4 max-w-xl text-pretty text-ink">{t.gives}</p>
             <p class="mt-3 max-w-xl text-pretty text-ink-muted">{t.forWhom}</p>
           </article>;
-          const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside, f = filmOf(t.id);
+          const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside, f = filmOf(t.id), flip = SIDE.get(t.id) === 1;
           return (
             <article data-tool={t.id} data-shows={f ? 'film' : 'page'} class="mt-14 grid gap-8 border-t border-line pt-14 lg:mt-20 lg:grid-cols-12 lg:items-center lg:gap-16 lg:pt-20">
-              <div class="lg:col-span-5">
+              <div class:list={['lg:col-span-5', flip && 'lg:order-2']}>
                 <div data-settle="rise" class="flex items-center gap-4">
                   <span data-tool-mark class={MARK} set:html={markSvg(t.id, 'size-6')} />
                   <h3 class="text-balance text-title text-ink">{t.name}</h3>
@@ -99,12 +101,14 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
                   {s && <a href={s.href} data-sample-link={t.id} class="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">See a sample paper (PDF)</a>}
                 </div>
               </div>
-              <div data-settle="rise" style="--i:1" class="flex justify-center rounded-panel bg-surface px-4 py-8 sm:px-10 sm:py-12 lg:col-span-7 lg:px-12 lg:py-16">
+              <div data-settle="rise" style="--i:1" class:list={['flex justify-center px-2 py-4 sm:px-10 lg:col-span-7 lg:py-8', flip && 'lg:order-1']}>
                 {f ? <Film film={f} name={t.name} /> : s && inside && (
-                  <figure class="m-0 mx-auto w-full max-w-[22rem] sm:max-w-[24rem]">
-                    <img src={picHref(s.file, 'inside', W)} srcset={picSet(s.file, 'inside')} sizes="(min-width: 640px) 24rem, min(22rem, 100vw - 4rem)"
-                      width={BIG} height={a4(BIG)} alt="" loading="lazy" decoding="async" class="block h-auto w-full rounded-[2px] bg-white shadow-paper" />
-                    <figcaption data-sweep class="mt-4 text-pretty text-ink-muted">From the sample: {inside.what[0].toLowerCase() + inside.what.slice(1)}.</figcaption>
+                  <figure class="m-0 mx-auto w-full max-w-[20rem] sm:max-w-[24rem]">
+                    <div data-halo="paper" class={flip ? 'lg:-rotate-[1.5deg]' : 'lg:rotate-[1.5deg]'}>
+                      <img src={picHref(s.file, 'inside', W)} srcset={picSet(s.file, 'inside')} sizes="(min-width: 640px) 24rem, min(20rem, 100vw - 3rem)"
+                        width={BIG} height={a4(BIG)} alt="" loading="lazy" decoding="async" class="block h-auto w-full rounded-[2px] bg-white shadow-paper" />
+                    </div>
+                    <figcaption data-sweep class="mt-8 text-pretty text-ink-muted">From the sample: {inside.what[0].toLowerCase() + inside.what.slice(1)}.</figcaption>
                   </figure>
                 )}
               </div>

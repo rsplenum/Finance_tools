@@ -85,7 +85,9 @@ export interface FundingYear { year: string; kind: YearKind; gap: number; nwc: n
 export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
 /** The DSCR year by year (TWIN3): the years with a year before them, each year's `key` (its id) and kind beside its name. */
 export interface DscrView extends ViewTable { keys: { key: YearId; fy: string; kind: YearKind }[] }
-export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[] }
+export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
+  /** CMA3: the projected year's need, as rupee text, when it is above the turnover method's ₹5 crore line; else absent. */
+  aboveNeed?: string }
 
 export function viewOf(r: Cma, quasi: boolean): CmaView {
   const ys = r.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
@@ -221,6 +223,7 @@ export function viewOf(r: Cma, quasi: boolean): CmaView {
         texts: { gap: inr(gap), nwc: inr(y.nwc), bank: inr(y.f.bankWc), ...(t ? { margin: inr(t.margin) } : {}) } };
     }),
     marginPct: TURNOVER.marginPct,
+    ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },
       { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: `₹${inr(r.proposed)}` },

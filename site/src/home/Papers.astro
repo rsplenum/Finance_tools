@@ -1,7 +1,8 @@
 ---
 /**
- * The four sample papers on the ink desk (HOME2; H-1 point 4), each a picture of its PDF's first page (home/pictures.ts)
- * and a link to the PDF: fanned on a desktop, two by two on a phone. Home's stage until the hero film (HERO1) is there;
+ * The four sample papers (HOME2; H-1 point 4), each a picture of its PDF's first page (home/pictures.ts) and a link to
+ * the PDF: fanned on a desktop, two by two on a phone. They lie on the page itself, no desk under them, each set apart
+ * by a soft colourful glow round its edge (HOME5, global.css `[data-halo]`). Home's stage until the hero film (HERO1) is there;
  * then they stand after the tools, as the papers a lender is handed (HOME3).
  */
 import { samples, type SampleId } from './samples';
@@ -13,23 +14,23 @@ const S = samples();
 const ORDER: SampleId[] = ['dscr', 'report', 'cma', 'estimate'];
 const [W, BIG] = [WIDTHS[0], WIDTHS[WIDTHS.length - 1]];
 ---
-<section data-ag={stage ? 'stage' : 'papers'} data-hero-stage={stage ? '' : undefined} aria-labelledby="papers-title" class="mx-auto max-w-7xl px-4 pb-20 sm:px-8 sm:pb-32">
-  <div class="relative isolate overflow-hidden rounded-panel bg-desk [--focus:var(--marigold)] px-4 pt-10 pb-8 sm:px-10 sm:pt-14 lg:flex lg:aspect-[16/9] lg:flex-col lg:justify-center lg:px-14 lg:py-12">
-    <h2 id="papers-title" data-settle="rise" class="text-center text-title text-on-desk">What you hand the lender</h2>
-    <ul class="mt-8 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-8 lg:mt-12 lg:flex lg:items-start lg:justify-center lg:gap-0">
-      {ORDER.map((id, k) => (
-        <li class="fan lg:w-[23%]" style={`--k:${k};--y:${k === 0 || k === 3 ? 1 : 0}`}>
-          <a href={S[id].href} data-sample={id} data-settle="rise" style={`--i:${k + 1}`} class="group block rounded-sm focus-visible:outline-offset-4">
+<section data-ag={stage ? 'stage' : 'papers'} data-hero-stage={stage ? '' : undefined} aria-labelledby="papers-title" class="mx-auto max-w-7xl px-4 pb-20 sm:px-8 sm:pb-32 lg:pt-8">
+  <h2 id="papers-title" data-settle="rise" class="text-center text-title text-ink">What you hand the lender</h2>
+  <ul class="mx-auto mt-10 grid max-w-md grid-cols-2 gap-x-6 px-2 sm:px-0 gap-y-10 sm:max-w-2xl sm:gap-x-10 lg:mt-16 lg:flex lg:max-w-6xl lg:items-start lg:justify-center lg:gap-0 lg:px-8">
+    {ORDER.map((id, k) => (
+      <li class="fan lg:w-[23%]" style={`--k:${k};--y:${k === 0 || k === 3 ? 1 : 0}`}>
+        <a href={S[id].href} data-sample={id} data-settle="rise" style={`--i:${k + 1}`} class="group block rounded-sm focus-visible:outline-offset-4">
+          <span data-halo="paper" class="block transition-transform duration-300 motion-safe:group-hover:-translate-y-2">
             <img src={picHref(S[id].file, 'first', W)} srcset={picSet(S[id].file, 'first')} sizes="(min-width: 1024px) 18rem, 45vw"
               width={BIG} height={a4(BIG)} alt="" decoding="async" loading={stage ? 'eager' : 'lazy'}
-              class="block h-auto w-full rounded-[2px] bg-white shadow-paper transition-transform duration-300 motion-safe:group-hover:-translate-y-2" />
-            <p class="mt-3 text-center text-sm font-medium text-on-desk">{S[id].label}<span class="font-normal text-on-desk/75"> · sample PDF</span></p>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </div>
-  <p data-sweep class="mx-auto mt-5 max-w-2xl text-center text-pretty text-ink-muted">Each paper as its tool writes it, for a fictional business or family. Open one to read it whole.</p>
+              class="block h-auto w-full rounded-[2px] bg-white shadow-paper" />
+          </span>
+          <p class="mt-5 text-center text-sm font-medium text-ink">{S[id].label}<span class="font-normal text-ink-muted"> · sample PDF</span></p>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p data-sweep class="mx-auto mt-10 max-w-2xl text-center text-pretty text-ink-muted">Each paper as its tool writes it, for a fictional business or family. Open one to read it whole.</p>
 </section>
 <style>
   /* On a desktop the four papers lie fanned on the desk, overlapping a little, each turned its own way; on a phone, two by two and straight. */

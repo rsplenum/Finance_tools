@@ -65,6 +65,10 @@ export interface Cma {
   years: CmaYear[]; flow: FlowYear[]; turnover: Turnover[];
   /** The limit by the turnover method for the projected year, the answer; and the limits now and proposed (Form I). */
   limit: number; existingLimit: number; proposed: number; flags: Flag[];
+  /** CMA3: the projected year's need, 25% of its sales, is above the turnover method's ₹5 crore line (`turnover.maxLimit`),
+   *  so lenders work the limit out by the working-capital gap. The need is never below the limit, so this covers a limit
+   *  above the line too; a nil limit can carry it when the business's own working capital covers a large need. */
+  aboveLine: boolean;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -181,9 +185,13 @@ function flowOf(y: CmaYear, b: CmaYear): FlowYear {
   };
 }
 
+/** CMA3: the turnover method is for fund-based limits up to ₹5 crore; the line is tested on the need (25% of sales), not the
+ *  limit (engine/data/cma.json, turnover.status). One text for the CMA's flag and the first figure. */
+export const aboveLineText = (need: string) => `This business needs ${need} of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method`;
+
 const rsText = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
 
-function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed: number): Flag[] {
+function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed: number, need: number): Flag[] {
   const flags: Flag[] = [], audited = years.filter((y) => y.kind === 'audited'), ahead = years.filter((y) => y.kind !== 'audited');
   const band = (ASSUMPTIONS.find((a) => a.id === 'band') as { value: number }).value;
   if (audited.length < 3) flags.push({ id: 'audited', text: `${audited.length} audited year${audited.length === 1 ? '' : 's'} given of the three asked, so the projection is tested against less of the past` });
@@ -206,7 +214,7 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
   for (const t of turnover) if (t.short > 0)
     flags.push({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rsText(t.nwc)}, is below the borrower’s 5% margin of ${rsText(t.margin)}, short by ${rsText(t.short)}; the limit is worked on the 5% margin` });
   if (proposed > limit + 0.005) flags.push({ id: 'proposed', text: `The projected balance sheet borrows ${rsText(proposed)} from banks for working capital, ${rsText(proposed - limit)} more than the limit by the turnover method` });
-  if (limit > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: `The limit is above ₹5 crore, where lenders assess by the working-capital gap (the second method), not the turnover method` });
+  if (need > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: aboveLineText(rsText(need)) });
   for (const y of years) if (y.netWorth <= 0) flags.push({ id: `worth-${y.id}`, text: `${yearName(y.fy, y.kind)}: the net worth is nil or less, so the ratios on it are not worked out` });
   return flags;
 }
@@ -222,7 +230,7 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
   }
   const flow = years.slice(1).map((y, i) => flowOf(y, years[i]));
   const turnover = years.filter((y) => y.kind !== 'audited').map(turnoverOf);
-  const limit = (turnover.at(-1) as Turnover).limit, proposed = (years.at(-1) as CmaYear).f.bankWc;
+  const limit = (turnover.at(-1) as Turnover).limit, need = (turnover.at(-1) as Turnover).need, proposed = (years.at(-1) as CmaYear).f.bankWc;
 
   const check = cmaCheck(given.map((id) => x.figures[id] as Figures), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv);
   for (const [i, y] of years.entries()) {
@@ -238,7 +246,7 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
     const c = check[years.findIndex((y) => y.fy === t.fy)];
     if (!money(t.limit, c.limit as number)) return blocked(`${t.fy}: the limit by the turnover method`);
   }
-  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed) };
+  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed, need), aboveLine: need > TURNOVER.maxLimit };
 }
 
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
