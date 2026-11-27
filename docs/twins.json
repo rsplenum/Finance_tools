@@ -183,6 +183,7 @@
       "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
       "places": [
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
+        { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
         { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
         { "file": "site/src/ToolHead.astro", "kind": "part", "where": "every tool: the page head, the one line typed" },
         { "file": "site/src/global.css", "kind": "part", "where": "every page: a typed line held from the first paint" },
