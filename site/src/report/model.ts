@@ -366,7 +366,8 @@ function fieldsOf(s: ReportState): ReportInput {
 
 export type RowKind = 'head' | 'total' | 'ratio';
 /** A row: its words for each column, and the engine's exact figures (`fig`: rupees, or a ratio or percentage). */
-export interface ViewRow { label: string; values: string[]; n?: (number | undefined)[]; kind?: RowKind; fig?: 'ratio' }
+/** `id` marks cash available (A) and debt service (B), which the year by year draws (TWIN3). */
+export interface ViewRow { label: string; values: string[]; n?: (number | undefined)[]; kind?: RowKind; fig?: 'ratio'; id?: 'available' | 'service' }
 /** A table: `first` heads the column naming each row; `columns` head the others (the years, or "Rupees"). */
 export interface ViewTable { id: string; title: string; first: string; columns: string[]; rows: ViewRow[] }
 
@@ -536,12 +537,12 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       withTotal(line(ys, 'Profit after tax', (y) => y.pat), pt?.pat), withTotal(line(ys, 'Add: depreciation', (y) => y.depreciation), pt?.depreciation),
       withTotal(line(ys, 'Add: preliminary expenses written off', (y) => y.preliminary), pt?.nonCash), ...(runs ? [withTotal(line(ys, 'Add: interest on the new term loan', (y) => y.tlInterestNew), pt?.interestNew), withTotal(line(ys, 'Add: interest on loans already running', (y) => y.tlInterestRunning), pt?.interestRunning)]
         : [withTotal(line(ys, 'Add: interest on the term loan', (y) => y.tlInterest), pt?.interestTL)]),
-      withTotal(line(ys, 'Cash available (A)', (y) => y.available, 'total'), t?.available),
+      withTotal({ ...line(ys, 'Cash available (A)', (y) => y.available, 'total'), id: 'available' }, t?.available),
       head('Debt service'),
       ...(runs ? [withTotal(line(ys, 'Principal on the new term loan', (y) => y.principal), r.plan.splitTotal?.principalNew), withTotal(line(ys, 'Principal on loans already running', (y) => y.principalRunning), r.plan.splitTotal?.principalRunning)]
         : [withTotal(line(ys, 'Principal', (y) => y.servicePrincipal), t?.figures.principalTL)]),
       withTotal(line(ys, runs ? 'Interest on term loans' : 'Interest on the term loan', (y) => y.tlInterest), t?.figures.interestTL),
-      withTotal(line(ys, 'Debt service (B)', (y) => y.service, 'total'), t?.service),
+      withTotal({ ...line(ys, 'Debt service (B)', (y) => y.service, 'total'), id: 'service' }, t?.service),
       withTotal({ label: 'DSCR (A ÷ B)', values: ys.map((y) => ratio(y.dscr)), n: ys.map((y) => y.dscr), kind: 'ratio', fig: 'ratio' }, r.average, ratio(r.average)),
       // D-POL-25: the average again without the last part year, which a lender reads beside it; its years are the ones before.
       ...(r.without && t ? [withTotal({ label: `Average without ${r.without.fy}, the last part year`, values: ys.map(() => ''), n: ys.map(() => undefined), kind: 'ratio', fig: 'ratio' }, r.without.average, ratio(r.without.average))] : []),
