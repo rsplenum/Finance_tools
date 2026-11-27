@@ -7,7 +7,7 @@
  * figures are worked out and the rules' sources; and the declaration, signed. Built from the page's state and preview
  * only: the tables are the page's (model.ts), every figure the engine's or as typed, none computed here.
  */
-import { scheduleChart } from '../worked/schedule';
+import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
@@ -117,6 +117,27 @@ const UNITS: Record<string, string> = {
 const firstOf = (t: string) => (['Rupees', 'Item', 'Source', 'Value'].includes(t) ? 'Particulars' : t);
 
 /** A table of the page as a table of the document, numbered, the engine's figures beside the words for the Excel copy. */
+/** The term loan month by month (the engine's schedule, `ScheduleView`): its picture by year, then every month under its
+ * year, each figure the engine's own, as the DSCR statement's last chapter prints it. */
+function monthsOf(sch: ScheduleView, no: string): Block[] {
+  const money = (text: string, value: number): Cell => ({ text, figure: { value, kind: 'amount', decimals: 0 } });
+  return [
+    { kind: 'heading', text: `${no} The term loan month by month` },
+    { kind: 'chart', chart: scheduleChart(sch) },
+    { kind: 'table', table: {
+      unit: 'Amounts in rupees, rounded', size: 'small', freeze: 1,
+      columns: ['Month', 'Instalment', 'Balance at start', 'Interest', 'Principal', 'Paid', 'Balance at end'].map((label) => ({ label })),
+      rows: sch.years.flatMap((y) => [
+        { kind: 'head' as const, cells: [{ text: y.fy }] },
+        ...y.months.map((m) => ({ cells: [
+          { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },
+          money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
+        ] })),
+      ]),
+    } },
+  ];
+}
+
 function tableOf(v: ViewTable, no?: string): Block[] {
   const t: Table = {
     unit: UNITS[v.id] ?? 'Amounts in rupees',
@@ -416,13 +437,13 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
   const tail = (id: string, no: string) => (get(id) ? tableOf(get(id) as ViewTable, no) : []);
   // The tree's A.7 is the project's worth, discounted: the page's own copy of it would print the same twice.
   const hasWorth = c.chapters.some((ch) => ch.blocks.some((b) => (b.kind === 'table' || b.kind === 'picture') && b.no === 'A.7'));
-  const annex = old.parts.find((x) => x.name === 'Annex'), schedule = get('schedule');
+  const annex = old.parts.find((x) => x.name === 'Annex');
   const more: Part[] = [{
     name: 'Annex A, more', section: 'Annex A, continued. The loan month by month, and the rules used', blocks: [
       { kind: 'title', text: 'Annex A, continued. The loan month by month, and the rules used', small: true },
       ...tail('collateral', 'A.9'), ...(hasWorth ? [] : tail('worth', 'A.10')),
-      ...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []),
-      ...(schedule ? tableOf(schedule, 'A.11') : []),
+      // The tree prints the loan year by year (its A.8); here it is month by month, as the title says (PAPER2a review).
+      ...(p.schedule ? monthsOf(p.schedule, 'A.11') : []),
       ...(annex?.blocks.slice(1) ?? []),
     ] }];
   const needs = allNeeds(s, p), toWrite = storyNeeds(c.missing);

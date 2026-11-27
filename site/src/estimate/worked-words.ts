@@ -6,8 +6,6 @@ export const E = {
   simpleLine: (n: number) => `${n} questions, one at a time, then the cost.`,
   pro: 'Professional',
   proLine: 'Every room, item and rate on one page, each yours to change.',
-  example: 'See an example worked out',
-  exampleKind: 'An example',
   kept: 'Your answers are kept only in this browser tab, and closing the tab clears them.',
   ask: {
     next: 'Next', done: 'Done', last: 'See the cost', back: 'Back', none: 'None',
@@ -27,15 +25,11 @@ export const E = {
   /** The reading: the cost, then the level and the home in words. */
   reading: (what: string, total: string) => <const>[`${what}: about `, total],
   perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,
-  example1: 'Example',
-  exampleMark: 'An example’s figures. Use your own to make it yours.',
-  yours: 'Use your own figures',
   picture: 'Where the money goes',
   pictureUnit: '₹ lakh',
   download: 'Download the estimate',
   budget: 'Fit my budget',
   every: 'Every room, item and rate',
-  everySub: 'Change any room, item, brand or level',
   assumed: 'What we assumed',
   assumedSub: 'Each with its reason and source',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
@@ -59,6 +53,7 @@ export const E = {
     up: (level: string) => `${level} also fits`,
     upWhy: 'The whole home one level higher, within your budget.',
   },
-  wasBecomes: (was: string, becomes: string) => `${was} → ${becomes}`,
   wait: 'Working it out',
+  needs: (list: string[]) => `Still needed: ${list.join('; ')}.`,
+  answerNext: 'Answer it',
 };

@@ -481,6 +481,7 @@ class Composer {
 
   people(): (Block | undefined)[] {
     const p = this.piece('fact.promoter') as Piece, s = (k: string) => this.say('fact.promoter', k) ?? [];
+    // No one named runs the business: Chapter 1 cannot be whole, so the report lists the name as still to be written.
     if (!this.story.promoters.length) this.need('fact.promoter: {promoter.name}');
     // What an owner has done before is what a lender weighs first: named as missing when not written. A fact left empty is not printed.
     if (this.story.promoters.some((q) => !q.past.trim())) this.need('fact.promoter: {past}');

@@ -170,13 +170,13 @@ Rule `ch.why`.
 | `head` | Why now? |
 | `text` | {why.now} |
 
-#### `lede.buyers` version 1
+#### `lede.buyers` version 2
 
 Rule `ch.buyers`.
 
 | Part | Words |
 |---|---|
-| `text` | Who has said they will buy, how firmly, and how the price compares with what buyers pay today. |
+| `text` | when `sellers`: Who has said they will buy, how firmly, and how the price compares with what buyers pay today.<br>else: Who has said they will buy, and how firmly. |
 
 #### `picture.buyers-by-firmness` version 1
 
@@ -234,13 +234,13 @@ Rule `ch.prices`.
 |---|---|
 | `text` | {market} |
 
-#### `market.limit` version 2
+#### `market.limit` version 3
 
 Rule `ch.prices`.
 
 | Part | Words |
 |---|---|
-| `text` | The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above. |
+| `text` | when `buyers`: The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above.<br>else: The report gives no figure for the size of the market or its growth: none could be backed by a source. |
 
 #### `lede.unit` version 1
 
@@ -742,14 +742,14 @@ Rule `ch.repay`.
 |---|---|
 | `text` | Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the business earns just enough; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan. |
 
-#### `picture.cover-by-year` version 2
+#### `picture.cover-by-year` version 3
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
 | `title` | when `reading.comfortable`: The business covers what it owes the bank with room in every year<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
-| `note` | DSCR, times, each year and over the whole loan, against what lenders usually look for in any one year ({level.low}) and just enough ({just}). |
+| `note` | DSCR, times: each year against what lenders usually look for in any one year ({level.low}), and over the whole loan against the usual {level.avg}. At {just} the business earns just enough. |
 | `head` | Times |
 | `dscr` | DSCR |
 | `over` | Over the loan |
