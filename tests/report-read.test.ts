@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { composeReport, type Block, type Composed } from '../engine/report-compose';
 import { docText } from '../site/src/doc/doc';
-import { allNeeds, docStatus, readAll, readNeeds, readSkip, reportDoc, treeInput, treeOf } from '../site/src/report/document';
+import { allNeeds, docStatus, fileName, readAll, readLine, readNeeds, readSkip, reportDoc, treeInput, treeOf } from '../site/src/report/document';
+import { SECTIONS } from '../engine/narrative';
 import { reportExample } from '../site/src/report/example';
 import { EMPTY, preview, type ReportState } from '../site/src/report/model';
 import { UNREAD_LINE } from '../site/src/report/paper';
@@ -76,10 +77,17 @@ describe('what read and confirm adds to the needs', () => {
     expect(readNeeds(all, q)).toEqual([]);
     expect(allNeeds(all, q)).toEqual([]);
   });
-  it('the bar says chapters to confirm, not questions, when they are all that is left', () => {
-    expect(docStatus(OWN, preview(OWN))).toBe('8 chapters to confirm, for the document');
-    const one = { ...readAll(OWN, preview(OWN)), story: { why: { this: 'Six years at a counter' } } };
-    expect(docStatus(one, preview(one))).toBe('1 chapter to confirm, for the document');
+  it('chapters to confirm are no question and no missing fact: the status stays answered, the file whole, the download counts them', () => {
+    const p = preview(OWN);
+    expect(docStatus(OWN, p)).toBe('All questions answered');
+    expect(allNeeds(OWN, p)).toEqual([]);
+    expect(fileName(OWN, p, 'pdf')).not.toContain('provisional');
+    expect(readLine(OWN, p)).toBe('8 chapters not yet confirmed: each prints as a line saying so');
+    const one = { ...readAll(OWN, p), story: { why: { this: 'Six years at a counter' } } };
+    expect(readLine(one, preview(one))).toBe('1 chapter not yet confirmed: it prints as a line saying so');
+    const all = readAll(OWN, p);
+    expect(readLine(all, preview(all))).toBeUndefined();
+    expect(readLine(EMPTY, preview(EMPTY))).toBeUndefined();
   });
   it('one line before the figures are worked out, as there are no chapters yet', () => {
     expect(readNeeds(EMPTY, preview(EMPTY))).toEqual([READ_WAIT]);
@@ -107,6 +115,14 @@ describe('the paper, for a chapter not confirmed', () => {
     const first = words[0].slice(0, 40);
     expect(done).toContain(first);
     expect(open).not.toContain(first);
+  });
+  it('still prints the words the owners ticked as true: the tick confirmed them', () => {
+    const [first] = SECTIONS, said = 'Run by two partners with eight years in the trade.';
+    const s: ReportState = { ...OWN, words: { notes: { promoter: 'x', process: '', market: '' }, draft: Object.fromEntries(SECTIONS.map((x) => [x.id, x === first ? said : ''])) as never, confirmed: true } };
+    const lines = docText(reportDoc(s, preview(s), TODAY)!).split('\n'), at = lines.indexOf('In the owners’ own words');
+    expect(at).toBeGreaterThan(0);
+    expect(lines.slice(0, at).some((l) => l === UNREAD_LINE)).toBe(true);
+    expect(lines.slice(at, at + 3)).toEqual(['In the owners’ own words', first.label, said]);
   });
   it('the example prints whole', () => {
     expect(docText(reportDoc(X, preview(X), TODAY)!)).not.toContain(UNREAD_LINE);

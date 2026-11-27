@@ -92,14 +92,19 @@ export function readAll(s: ReportState, p: ReportPreview): ReportState {
   const c = treeOf(s, p);
   return c ? { ...s, read: Object.fromEntries(c.chapters.filter((ch) => isRead(ch.id)).map((ch) => [ch.id, fingerprint(ch, readSkip(todayIso()))])) } : s;
 }
-/** What the document needs of the owners themselves: its own fields, the words, the chapters to confirm. */
-export const ownNeeds = (s: ReportState, p: ReportPreview) => [...docNeeds(s.doc, s.words), ...readNeeds(s, p)];
-export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...ownNeeds(s, p)];
-/** Chapters to confirm are not questions: said as what they are when they are all that is left (WRITE1). */
+export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...docNeeds(s.doc, s.words)];
+/**
+ * The chapters left to confirm, in one line (WRITE1). Not a question and not a fact the paper lacks, so never in the
+ * status, the answer bar or the provisional mark (rule 17, CHECK1): each unconfirmed chapter says so in its place on the
+ * paper, and the write-up step, its step's count and the download say how many.
+ */
+export const readLine = (s: ReportState, p: ReportPreview) => {
+  const n = readNeeds(s, p).filter((x) => x !== READ_WAIT).length;
+  return n ? `${n} ${n === 1 ? 'chapter' : 'chapters'} not yet confirmed: ${n === 1 ? 'it prints' : 'each prints'} as a line saying so` : undefined;
+};
 export const docStatus = (s: ReportState, p: ReportPreview) => {
-  const asked = docNeeds(s.doc, s.words).length, own = asked + readNeeds(s, p).length;
-  if (!own || statusText(p) !== ALL_ANSWERED) return statusText(p, own);
-  return asked ? forDocument(own) : `${own} ${own === 1 ? 'chapter' : 'chapters'} to confirm, for the document`;
+  const own = docNeeds(s.doc, s.words).length;
+  return own && statusText(p) === ALL_ANSWERED ? forDocument(own) : statusText(p, own);
 };
 export function fileName(s: ReportState, p: ReportPreview, ext: string): string {
   const name = s.doc.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();

@@ -1849,11 +1849,11 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/report/paper.ts
 
-5 sentences, quoted in `scripts/site-check.mjs`, `tests/narrative.test.ts`, `tests/report-page.test.ts`, `tests/report-paper.test.ts`.
+5 sentences, quoted in `scripts/site-check.mjs`, `tests/narrative.test.ts`, `tests/report-page.test.ts`, `tests/report-paper.test.ts`, `tests/report-read.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
-| In the owners’ own words | `scripts/site-check.mjs`, `tests/narrative.test.ts` |
+| In the owners’ own words | `scripts/site-check.mjs`, `tests/narrative.test.ts`, `tests/report-read.test.ts` (2) |
 | Project report | `tests/report-page.test.ts` |
 | Still to be written | `tests/report-paper.test.ts` |
 | Still to be written by the owners | `tests/report-page.test.ts`, `tests/report-paper.test.ts` |
@@ -1995,11 +1995,11 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/verdict.ts
 
-2 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/estimate-page.test.ts`, `tests/narrative.test.ts`, `tests/plan-page.test.ts`, `tests/report-page.test.ts`, `tests/verdict.test.ts`.
+2 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/estimate-page.test.ts`, `tests/narrative.test.ts`, `tests/plan-page.test.ts`, `tests/report-page.test.ts`, `tests/report-read.test.ts`, `tests/verdict.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
-| All questions answered | `scripts/site-check.mjs` (10), `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/estimate-page.test.ts`, `tests/narrative.test.ts` (2), `tests/plan-page.test.ts`, `tests/report-page.test.ts` (3), `tests/verdict.test.ts` |
+| All questions answered | `scripts/site-check.mjs` (10), `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/estimate-page.test.ts`, `tests/narrative.test.ts` (2), `tests/plan-page.test.ts`, `tests/report-page.test.ts` (3), `tests/report-read.test.ts`, `tests/verdict.test.ts` |
 | Does not work yet | `scripts/site-check.mjs` (3) |
 
 ### site/src/worked/swipe.ts

@@ -20,7 +20,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
 | 7 | [Motion](#motion) | 5 | 8 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
 | 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
-| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 22 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
+| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 23 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
 | 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
 | 11 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
 | 12 | [What is still needed](#what-is-still-needed) | 3 | 10 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
@@ -39,16 +39,16 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [The download and its gate](#the-download-and-its-gate) | 10 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 5 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 23 | 23 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
-| [More options](#more-options) | 9 | 3 | PR-2 8, PR-5 12 |
+| [More options](#more-options) | 10 | 3 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 34 | 22 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 35 | 23 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 21 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 21 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
 | [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
-| [Focus and the keyboard](#focus-and-the-keyboard) | 15 | 8 | D-3 7, D-6 3 |
+| [Focus and the keyboard](#focus-and-the-keyboard) | 16 | 9 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
@@ -240,6 +240,7 @@ Raised in: PR-2 8, PR-5 12.
 | old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (DscrCalculator) | shared |
 | DSCR: words that point to it | `site/src/dscr/levers.ts` | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
+| project report: the write-up step | `site/src/report/Read.tsx` | shared |
 
 Signatures: `\bMoreOptions\b`, `More options`, `\bMoreName\b`.
 
@@ -326,6 +327,7 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 | project report: the specimen | `site/src/pages/project-report/specimen.astro` | copy |
 | the site map | `site/src/pages/site-map.astro` | copy |
 | the policy pages | `site/src/Policy.astro` | copy |
+| project report: the write-up step | `site/src/report/Read.tsx` | copy |
 
 Signatures: `<Section\b`, `function Section\b`, `ToolHead`, `data-type`, `<h[23]\b`.
 
@@ -483,6 +485,7 @@ Raised in: D-3 7, D-6 3.
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | estimate, Simple: the heading after a tapped change of view, never a box | `site/src/estimate/Worked.tsx` | copy |
 | Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
+| project report, the write-up step: confirm moves to the next chapter's heading after a tap | `site/src/report/Read.tsx` | copy |
 
 Signatures: `\bfocusBox\b`, `\.focus\(`, `autoFocus`, `autofocus`.
 
@@ -513,6 +516,8 @@ Raised in: D-9 7, PR-5 2.
 | the part: one question a screen | `site/src/worked/Ask.tsx` | the part |
 | DSCR Expert | `site/src/dscr/Calculator.tsx` (Professionals) | shared |
 | DSCR Simple | `site/src/dscr/Worked.tsx` | shared |
+
+Not places, though they match: `site/src/report/Read.tsx` (Ask there is the type of a fact the owners write, not the step part); `site/src/report/read.ts` (Ask there is the type of a fact the owners write, not the step part).
 
 Signatures: `<Steps\b`, `function Steps\b`, `<Ask\b`, `function Ask\b`.
 

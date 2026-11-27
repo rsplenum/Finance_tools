@@ -27,7 +27,7 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, ownNeeds, paperDoc, PARTS, readNeeds, reportDoc } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc } from './document';
 import { readBox } from './read';
 import { Read } from './Read';
 import { Words } from './Words';
@@ -101,7 +101,7 @@ function goOf(s: ReportState, p: ReportPreview, toBox: (need: string) => (e: Eve
   const n = p.needs.find((x) => boxOf(x));
   if (n) return { to: (boxOf(n) as [string, string])[1], what: n, onClick: toBox(n) };
   if (p.needs.length || !p.view || p.blocked) return undefined;
-  const d = ownNeeds(s, p)[0], to = d && (docBox(d) ?? readBox(d) ?? (ok ? 'download' : undefined));
+  const d = docNeeds(s.doc, s.words)[0], to = d && (docBox(d) ?? (ok ? 'download' : undefined));
   if (to) return { to, what: d, onClick: goTo(to) };
   // All questions answered, the status leaves the screen (CHECK1): the check is a step of its own, not a question left.
   return undefined;
@@ -124,7 +124,7 @@ function verdictOf(p: ReportPreview): { head: string; work: string; text: string
  * document's own facts as its file does (UXR3, UXR1's S4). The loan the business can carry leads the Check step, said once. */
 function barText(s: ReportState, p: ReportPreview) {
   if (p.blocked || !p.view) return statusText(p);
-  const said = p.checks?.length ? verdictOf(p)?.work : undefined, left = p.needs.length + ownNeeds(s, p).length > 0;
+  const said = p.checks?.length ? verdictOf(p)?.work : undefined, left = p.needs.length + docNeeds(s.doc, s.words).length > 0;
   return [said, (left || !said) && docStatus(s, p)].filter(Boolean).join(' · ');
 }
 
@@ -799,7 +799,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   /** In the panel beside the figures, not above them. */
   beside: boolean;
 }) {
-  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? ownNeeds(s, p) : [];
+  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = figures && !p.needs.length ? docNeeds(s.doc, s.words) : [];
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
   const pending = s.pending ? PENDING[s.pending] : undefined;
   return <>
@@ -1097,7 +1097,7 @@ function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, nu
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
 function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; sample: ComponentChildren }) {
-  const own = ownNeeds(s, p), ready = !!p.view && !p.blocked && ok;
+  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok, reads = readLine(s, p), first = reads && readBox(readNeeds(s, p)[0]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
@@ -1125,6 +1125,8 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{docStatus(s, p)}</p>}
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
+      {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
+      {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       <Downloads pre="rep" cards quiet={missed} doc={(today) => reportDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />

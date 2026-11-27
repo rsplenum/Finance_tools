@@ -155,8 +155,9 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
   const chapterParts: Part[] = c.chapters.map((ch) => {
     const title = textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
-    if (meta.unread?.includes(ch.id)) return { name: `${ch.no} ${title}`.slice(0, 31), section, blocks: [{ kind: 'title', text: section, small: true }, { kind: 'text', text: UNREAD_LINE }] };
-    const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact))];
+    const unread = meta.unread?.includes(ch.id);
+    const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...(unread ? [{ kind: 'text', text: UNREAD_LINE } as Block] : ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact)))];
+    // The words the owners ticked as true are confirmed by that tick: they print even while the chapter's own words wait.
     if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: 'In the owners’ own words' } as Block, ...words);
     return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
   });
