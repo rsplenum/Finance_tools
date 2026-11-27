@@ -1,0 +1,32 @@
+{
+  "seconds": 31.1,
+  "width": 1080,
+  "height": 1350,
+  "lines": [
+    {
+      "at": 0,
+      "text": "Your figures in. A bank-ready answer out."
+    },
+    {
+      "at": 2.7,
+      "text": "DSCR statement: Can the profit repay the loan? One press finds a way."
+    },
+    {
+      "at": 9.1,
+      "text": "Project report: The report a bank asks for, for a new unit."
+    },
+    {
+      "at": 14.8,
+      "text": "Construction estimate: What the work will cost, trade by trade."
+    },
+    {
+      "at": 20.8,
+      "text": "CMA data: The bank’s forms, from the firm’s own accounts."
+    },
+    {
+      "at": 27.5,
+      "text": "A bank-ready answer out. Arthaganit.",
+      "sub": "DSCR statement · Construction estimate · Project report · CMA data. arthaganit.com"
+    }
+  ]
+}

@@ -68,7 +68,7 @@ const violations = [];
 const TM = await readFile(fileURLToPath(new URL('../docs/TRADEMARKS.md', import.meta.url)), 'utf8');
 const NOTICE = TM.slice(TM.indexOf('4. This notice')).split('\n').find((l) => l.trim().startsWith('> '))?.trim().slice(2) ?? '(rule 4 not found)';
 const SHORT = NOTICE.split(/(?<=\.) /).slice(0, 2).join(' '); // its first two sentences: the bill names brands but shows none of our prices (D-BIZ-05)
-const OURS = ['favicon.svg', 'film/dscr.jpg'];
+const OURS = ['favicon.svg', 'film/dscr.jpg', 'film/hero.jpg']; // hero.jpg: HERO1's poster, its closing title, no brand (Rahul, 27-11-2026)
 for (const [dir, label] of [[fileURLToPath(new URL('../site/public/', import.meta.url)), 'site/public'], [DIST, 'the built site']]) {
   const images = (await readdir(dir, { recursive: true })).filter((f) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i.test(f) && !OURS.includes(f.replaceAll('\\', '/')) && !/^samples[\\/][a-z-]+-(first|inside)-\d+\.webp$/.test(f));
   if (images.length) violations.push(`${label} holds an image besides the favicon (docs/TRADEMARKS.md, rule 1: no logos or product photos): ${images.join(', ')}`);
