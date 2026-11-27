@@ -44,7 +44,8 @@ function dscrByHand() {
 describe('the sample papers', () => {
   it.each(Object.keys(S) as (keyof typeof S)[])('%s: "Sample" on every page, and complete', async (id) => {
     const pages = await read(id);
-    expect(pages.length).toBeGreaterThan(1);
+    // The eligibility's paper is one page (its answer and how it is worked out); the others run longer.
+    expect(pages.length).toBeGreaterThan(id === 'eligibility' ? 0 : 1);
     for (const p of pages) expect(p.split('\n')[0]).toMatch(/(^| )Sample$/);
     expect(pages.join('\n')).not.toMatch(/Provisional/i);
   });
@@ -70,6 +71,16 @@ describe('the sample papers', () => {
     const lakh = 0.25 * 310 - Math.max(0.05 * 310, 108.3 - 102.95);
     expect(lakh).toBeCloseTo(62, 9);
     expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}`);
+  });
+
+  it('the eligibility: case R1\'s largest loan in tiers, as worked by hand', async () => {
+    // tests/eligibility.test.ts: room ₹1,25,000 a month for months 1 to 180 (both incomes, ₹1,75,000 less ₹50,000 kept),
+    // then ₹60,000 (₹1,00,000 less 40%); their value today at 8.5% (Python, each month's room discounted and summed)
+    // 1,26,93,711.65 + 13,58,332.61 = 1,40,52,044.26, down to the thousand: 1,40,52,000, the first tier's EMI ₹1,25,000.
+    const first = (await read('eligibility'))[0];
+    expect(first).toContain('₹1,40,52,000');
+    expect(first).toContain('₹1,25,000');
+    expect(first).toContain('₹13,59,000 more');
   });
 
   it('the estimate: its total the second computation\'s', async () => {

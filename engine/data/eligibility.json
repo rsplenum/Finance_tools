@@ -1,0 +1,78 @@
+{
+  "title": "Loan eligibility from income: the norms a lender reads",
+  "date": "2026-11-27",
+  "sure": "illustrative",
+  "reviewBy": "2027-11-27",
+  "status": "ELIG1 (D-BIZ-32). The norms are Rahul's, given on 27-11-2026 as the common rules of Indian banking practice: in his words, \"general rules that every bank uses like the common rules in banking industry parlance\", not any one bank's. No bank is named and none of the material is from Rahul's employer bank (rules 19, 20; D-BIZ-02). The loans and their longest tenures, and the rounding, are Claude's planning levels for Rahul to confirm. Each lender sets its own and reads the documents behind each income: unverified against a published lender policy.",
+  "source": "Rahul (the owner), common banking practice in India, 27-11-2026; the loans' longest tenures and the rounding set by Claude for Rahul's review",
+  "unverified": true,
+  "counted": {
+    "what": "How much of an income a lender counts",
+    "verifiablePct": 100,
+    "cashPct": 0,
+    "proof": "bank entries, Form 26AS, or an appointment letter or agreement",
+    "why": "An income counts in full when bank entries, Form 26AS, or an appointment letter or agreement prove it; cash income never counts, as no record proves it"
+  },
+  "rent": {
+    "what": "Rent from a property let out now",
+    "less": "municipal taxes",
+    "why": "Rent counts less only the municipal taxes paid on the property; no standard deduction is taken"
+  },
+  "futureRent": {
+    "what": "Rent the property being bought could earn, once it is let",
+    "yieldPct": 4,
+    "countedPct": 60,
+    "why": "60% of a yearly rent of 4% of the property's market value: the 40% left out allows for municipal taxes, upkeep and months it stands empty, so nothing more is taken off",
+    "when": "Only when at least one applicant already owns a home and the applicants live in it: then they can let the property being bought. If they let their own home and live on rent, the new property's future rent does not count.",
+    "fromPossession": "A property under construction earns no rent until possession"
+  },
+  "takeHome": {
+    "what": "What all the applicants together keep each month, out of the income counted, after every EMI (running and new)",
+    "upToYear": 1500000,
+    "pct": 40,
+    "aboveMonth": 50000,
+    "why": "Up to ₹15 lakh a year of income, the applicants keep 40% of it; above, they keep ₹50,000 a month. EMIs, running and new, may use the rest. Non-residents are treated the same.",
+    "nonResident": "the same"
+  },
+  "exit": {
+    "what": "The oldest an applicant may be when their income stops counting for the loan",
+    "self": { "age": 75, "why": "Income from a business or a profession counts to age 75" },
+    "retire": { "why": "A salary counts to the employer's retirement age" }
+  },
+  "moratorium": {
+    "what": "A property under construction: no instalment until possession",
+    "why": "Until possession only interest runs, paid each month or added to the loan; the instalments start after possession"
+  },
+  "tiers": {
+    "what": "Repaying in tiers by the applicants' exit ages: each tier's EMI is what the income it counts leaves after the take-home and the running EMIs",
+    "most": 4,
+    "mainFromPct": 10,
+    "why": "Tiers raise the loan most when the applicants' ages differ widely. At most four. They are the main answer when they add 10% or more to the loan; when they add less, the page still says how much more they give."
+  },
+  "incomes": [
+    { "id": "salary", "label": "Salary", "period": "month", "counts": "full", "exit": "retire", "hint": "Gross salary a month, before tax, as the salary slip shows", "why": "A salary counts in full when the salary slip, bank entries and Form 26AS show it" },
+    { "id": "director", "label": "Director's salary", "period": "year", "counts": "full", "exit": "self", "hint": "Gross a year, before tax, from Form 16 or 26AS", "why": "A director's salary counts in full when Form 16 or 26AS shows it" },
+    { "id": "business", "label": "Business", "period": "year", "counts": "full", "exit": "self", "hint": "Profit before tax a year, from the last return", "why": "Business profit counts in full when the return and bank entries show it" },
+    { "id": "profession", "label": "Profession (doctor, advocate, CA and others)", "period": "year", "counts": "full", "exit": "self", "hint": "Professional income before tax a year, from the last return; a salary as well goes on its own line", "why": "Professional income counts in full when the return and Form 26AS show it" },
+    { "id": "share", "label": "Partner's share of profit", "period": "year", "counts": "full", "exit": "self", "hint": "Your share of the firm's profit a year, from the return", "why": "A partner's share counts in full when the firm's return and bank entries show it" },
+    { "id": "remuneration", "label": "Partner's remuneration", "period": "year", "counts": "full", "exit": "self", "hint": "Remuneration from the firm a year, from the return", "why": "A partner's remuneration counts in full when the firm's return and bank entries show it" },
+    { "id": "capital", "label": "Interest on capital (partner)", "period": "year", "counts": "full", "exit": "self", "hint": "Interest the firm pays on your capital a year, from the return", "why": "Interest on capital counts in full when the firm's return shows it" },
+    { "id": "commission", "label": "Commission", "period": "year", "counts": "full", "exit": "self", "hint": "Commission a year, as Form 26AS shows it", "why": "Commission counts in full when Form 26AS or bank entries show it" },
+    { "id": "exempt", "label": "Exempt profit", "period": "year", "counts": "full", "exit": "self", "hint": "Profit exempt from tax a year, as the return shows it", "why": "Exempt profit counts in full when the return and bank entries show it" },
+    { "id": "pension", "label": "Pension", "period": "month", "counts": "full", "exit": "self", "hint": "Pension credited a month", "why": "A pension counts in full when bank entries show it" },
+    { "id": "farm", "label": "Farm income", "period": "year", "counts": "full", "exit": "self", "hint": "A year's farm income, as the return and bank entries show it", "why": "Farm income counts in full when the return and bank entries show it" },
+    { "id": "interest", "label": "Interest and dividends", "period": "year", "counts": "full", "exit": "self", "hint": "A year's interest and dividends, from Form 26AS", "why": "Interest and dividends count in full when Form 26AS shows them" },
+    { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less only the municipal taxes paid on the property" },
+    { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, when an applicant owns the home the applicants live in" },
+    { "id": "other", "label": "Other income that can be proved", "period": "year", "counts": "full", "exit": "self", "hint": "A year's income, proved by bank entries, Form 26AS or an agreement", "why": "Any income counts in full when bank entries, Form 26AS or an agreement prove it" },
+    { "id": "cash", "label": "Cash income", "period": "year", "counts": "none", "exit": "self", "hint": "Income received in cash a year", "why": "Cash income never counts: no record proves it" }
+  ],
+  "loans": [
+    { "id": "home", "label": "Home loan", "maxYears": 30, "why": "Home loans run up to 30 years" },
+    { "id": "property", "label": "Loan against property", "maxYears": 15, "why": "Loans against property run up to 15 years" },
+    { "id": "vehicle", "label": "Car or vehicle loan", "maxYears": 7, "why": "Vehicle loans run up to 7 years" },
+    { "id": "personal", "label": "Personal loan", "maxYears": 5, "why": "Personal loans run up to 5 years" }
+  ],
+  "applicantsMost": 4,
+  "round": { "to": 1000, "why": "The largest loan is rounded down to the thousand, so every instalment stays inside the room" }
+}
