@@ -46,10 +46,12 @@ export const SAMPLE_REPORT_CASE = { ...REPORT_FIXED, doc: { ...REPORT_FIXED.doc,
 export const SAMPLE_ESTIMATE_CASE = { ...ESTIMATE_FIXED, doc: { ...ESTIMATE_FIXED.doc, owner: 'Example Family', property: 'Flat 12, Example Towers, Pune' } };
 export const SAMPLE_CMA_CASE = { ...CMA_FIXED, doc: { ...CMA_FIXED.doc, lender: LENDER } };
 
-/** The eligibility's case E1 (tests/eligibility.test.ts, worked by hand there): take-home ₹80,000 and rent ₹20,000 a month,
- *  ₹8,000 of running EMIs, age 35, a home loan at 8.5%, ₹60 lakh wanted. */
-export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', incomes: [{ kind: 'salary', amount: 80000 }, { kind: 'rent', amount: 20000 }],
-  running: 8000, age: 35, ratePct: 8.5, wanted: 6000000 };
+/** The eligibility's case R1, Rahul's two applicants (tests/eligibility.test.ts, worked by hand there in Python): ages 50
+ *  and 60, business income ₹12 lakh and professional fees ₹9 lakh a year, both exiting at 75, a home loan at 8.5%, no running
+ *  EMIs, a 5% step-up asked and ₹2 crore wanted: 15 years on both incomes, then 10 on the younger's, so tiers lead. */
+export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', applicants: [
+  { age: 50, incomes: [{ kind: 'business', amount: 1200000 }] }, { age: 60, incomes: [{ kind: 'profession', amount: 900000 }] }],
+  running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
 
 /** The samples, made once per build on the day of the build. */
 export function samples(today = todayIso()): Record<SampleId, Sample> {

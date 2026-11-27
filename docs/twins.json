@@ -59,6 +59,8 @@
       "raised": ["D-3 5", "D-5 7", "D-6 4", "D-8 3", "PR-3 8", "PR-5 8"],
       "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "copy", "where": "the eligibility: its four ways to repay, a line each, and the tiers drawn as bars a tier (ELIG1); no month-by-month table on the page" },
+        { "file": "site/src/eligibility/document.ts", "kind": "copy", "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the four ways in one table" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
         { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
         { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
@@ -137,6 +139,7 @@
       "raised": ["PR-2 8", "PR-5 12"],
       "signatures": ["\\bMoreOptions\\b", "More options", "\\bMoreName\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: possession and its interest, loans that end, the step-up rise" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "MoreOptions, MoreName" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
@@ -312,6 +315,7 @@
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
       "signatures": ["\\buseStart\\b", "\\bStartLine\\b", "\\buseKept\\b", "\\buseWorkedKept\\b", "\\bKEPT_LINE\\b", "Start fresh"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the kept draft" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "useStart, StartLine, useKept" },
@@ -329,6 +333,7 @@
       "raised": ["D-3 7", "D-6 3"],
       "signatures": ["\\bfocusBox\\b", "\\.focus\\(", "autoFocus", "autofocus"],
       "places": [
+        { "file": "site/src/menu.ts", "kind": "copy", "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "focusBox" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert" },

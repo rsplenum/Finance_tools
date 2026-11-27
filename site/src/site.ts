@@ -34,7 +34,7 @@ export const TOOLS: Tool[] = [
     gives: 'Forms I to VI, the ratios and the turnover-method limit, from five years’ figures.' },
   { name: 'Loan eligibility', short: 'Loan eligibility', status: 'Ready', href: '/eligibility/',
     what: 'The largest loan your income carries, from every kind of income.',
-    gives: 'Every income counted as a lender counts it, the largest loan and its EMI, as PDF, Excel or Word.' },
+    gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, tiers as each retires among them, as PDF, Excel or Word.' },
   { name: 'Repayment schedule', status: 'Soon', row: 'REPAY1',
     what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.' },
   { name: 'Home-loan project cost', status: 'Later', what: 'Free calculator for a home project’s total cost.' },

@@ -2224,9 +2224,10 @@ if (touched('/')) {
   // in (`data-sweep`), and none of it paints whole before it sweeps either.
   const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
   if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
-  // HOME4: the hero's six tools, each its own mark with its name, the four that work linked to their pages, the two coming no links.
+  // HOME4: the hero's six tools, each its own mark with its name, the five that work linked to their pages (ELIG1 adds the
+  // eligibility), the one coming no link.
   const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
-  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,soon,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the four that work, then the two coming`);
+  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,/eligibility/,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the five that work, then the one coming`);
   for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -2756,22 +2757,40 @@ if (touched('/repayment-schedule/')) {
   await ctx.close();
 }
 
-// Loan eligibility (ELIG1, D-BIZ-32), fictional case E1 worked outside the engine in tests/eligibility.test.ts: take-home
-// 80,000 and rent 20,000 a month, running EMIs 8,000, age 35, a home loan at 8.5%: 92,000 counted, 55% FOIR, 25 years to
-// age 60, the largest loan 52,90,000 at an EMI of 42,597. The default path with one income line asks eight fields: the
-// loan, the income's kind and amount, running EMIs, age, rate, tenure and the loan wanted (rule 17).
+// Loan eligibility (ELIG1, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
+// and by scripts/eligibility-model.py: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
+// applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
+// first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
+// (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead. The
+// default path asks eight fields: the loan, age, the income's kind and amount, running EMIs, rate, tenure and the loan
+// wanted (rule 17).
 if (touched('/eligibility/')) {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
-  await ceiling(page, v, 8, 'the eligibility with one income line', '#elig-questions');
+  await ceiling(page, v, 8, 'the eligibility with one applicant and one income', '#elig-questions');
   if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
   await page.locator('label[for="fld-loan-home"]').click();
-  await page.selectOption('#fld-kind-0', 'salary');
-  await page.fill('#fld-amount-0', '80000'); await page.press('#fld-amount-0', 'Tab');
-  await page.getByTestId('elig-add').click();
-  await page.selectOption('#fld-kind-1', 'rent');
-  await page.fill('#fld-amount-1', '20000'); await page.press('#fld-amount-1', 'Tab');
-  for (const [id, t] of [['fld-running', '8000'], ['fld-age', '35'], ['fld-rate', '8.5']]) { await page.fill(`#${id}`, t); await page.press(`#${id}`, 'Tab'); }
-  await expectFigures(page, v, 'elig-largest-line', '52,90,000 42,597 25 8.5%', 'case E1');
+  const type = async (id, t) => { await page.fill(`#${id}`, t); await page.press(`#${id}`, 'Tab'); };
+  await type('fld-age', '50');
+  await page.selectOption('#fld-kind-0', 'business');
+  await type('fld-amount-0', '1200000');
+  await page.getByTestId('elig-add-applicant').click();
+  await type('fld-age-a2', '60');
+  await page.selectOption('#fld-kind-a2-0', 'profession');
+  await type('fld-amount-a2-0', '900000');
+  for (const [id, t] of [['fld-running', '0'], ['fld-rate', '8.5']]) await type(id, t);
+  await expectFigures(page, v, 'elig-largest-line', '1,40,52,000 8.5% 25 2', 'case R1');
+  await expectFigures(page, v, 'elig-tiers', '1 1 180 15 1,25,000 1 2 2 181 300 10 59,999 59,809 1', 'case R1, the tiers');
+  await expectFigures(page, v, 'elig-more', '13,59,000 10.7% 1,26,93,000', 'case R1, what tiers add');
+  // The paper, read back: each tier's months and EMI, PDF, Excel and Word alike (lender-documents).
+  const save = saver(page, v);
+  const pdf = await save('elig-download-pdf');
+  if (pdf.name !== 'home-loan-eligibility.pdf') v(`the eligibility PDF is named "${pdf.name}"`);
+  const text = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
+  if (!/1,40,52,000/.test(text) || !/181 to 300/.test(text) || !/59,999/.test(text)) v(`the eligibility PDF does not read back case R1's tiers: ${text.slice(0, 160)}`);
+  const book = await workbook((await save('elig-download-xlsx')).bytes).catch((e) => v(`the eligibility's Excel copy is not read: ${e.message}`)) ?? [];
+  if (book.map((x) => x.sheet).join('|') !== 'Eligibility|Income') v(`the eligibility's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
+  const { lines, messages } = await docxLines((await save('elig-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
+  if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| 10 years \| ₹59,999/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await ctx.close();
 }
 

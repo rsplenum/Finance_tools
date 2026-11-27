@@ -73,12 +73,14 @@ describe('the sample papers', () => {
     expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}`);
   });
 
-  it('the eligibility: case E1\'s largest loan, as worked by hand', async () => {
-    // tests/eligibility.test.ts: 92,000 counted × 55% − 8,000 = 42,600 a month; its value over 300 months at 8.5%
-    // (Python, each EMI's value today summed) 52,90,433.08, down to the thousand: 52,90,000, at an EMI of 42,597.
+  it('the eligibility: case R1\'s largest loan in tiers, as worked by hand', async () => {
+    // tests/eligibility.test.ts: room ₹1,25,000 a month for months 1 to 180 (both incomes, ₹1,75,000 less ₹50,000 kept),
+    // then ₹60,000 (₹1,00,000 less 40%); their value today at 8.5% (Python, each month's room discounted and summed)
+    // 1,26,93,711.65 + 13,58,332.61 = 1,40,52,044.26, down to the thousand: 1,40,52,000, the first tier's EMI ₹1,25,000.
     const first = (await read('eligibility'))[0];
-    expect(first).toContain('₹52,90,000');
-    expect(first).toContain('₹42,597');
+    expect(first).toContain('₹1,40,52,000');
+    expect(first).toContain('₹1,25,000');
+    expect(first).toContain('₹13,59,000 more');
   });
 
   it('the estimate: its total the second computation\'s', async () => {

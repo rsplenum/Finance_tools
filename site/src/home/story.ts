@@ -179,7 +179,7 @@ const INTRO: Record<Intro['id'], Intro> = {
   estimate: { id: 'estimate', name: 'Construction estimate', gives: 'What the work should cost, room by room, at five quality levels.',
     forWhom: 'For a family building, renovating or doing up interiors, before the contractors’ quotes.', go: open('Construction estimate', 'Open the estimate') },
   eligibility: { id: 'eligibility', name: 'Loan eligibility', gives: tool('Loan eligibility').what,
-    forWhom: 'For anyone about to ask for a loan: salary, business, rent, pension or farm income.', go: open('Loan eligibility', 'Open loan eligibility') },
+    forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: open('Loan eligibility', 'Open loan eligibility') },
   schedule: { id: 'schedule', name: 'Repayment schedule', gives: tool('Repayment schedule').what,
     forWhom: 'For a borrower weighing ways to repay, and the CA who plans them.' },
 };

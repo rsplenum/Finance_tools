@@ -3,7 +3,7 @@
 import Base from '../Base.astro';
 import { EligibilityTool } from '../eligibility/Eligibility';
 ---
-<Base name="Loan eligibility" description="How much loan can your income carry? Salary, business, rent, pension, farm and every other income counted the way a lender counts it: the largest loan, its EMI, and what a wanted loan needs." look="new">
+<Base name="Loan eligibility" description="How much loan can your income carry? Every income counted the way a lender counts it, for up to four applicants: the largest loan four ways (one EMI, tiers as each applicant retires, equal principal, a rising EMI), and what a wanted loan needs." look="new">
   <div data-tool class="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 sm:pt-14 lg:max-w-6xl">
     <EligibilityTool client:load />
   </div>

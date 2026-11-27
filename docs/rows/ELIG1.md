@@ -24,7 +24,7 @@ Rahul, 26-11-2026: "loan eligibility (based on income alone but all types of inc
 - One page with a choice of loan: home, loan against property, vehicle, personal (longest 30, 15, 7, 5 years).
 - Running EMIs are asked; blank keeps the answer provisional (never taken as 0).
 - Default path, 8 fields: loan, income kind and amount, running EMIs, age, rate, tenure (blank = longest), the loan wanted (optional). Each further income adds a line.
-- FOIR by income counted a month: up to ₹30,000 40%, to ₹75,000 50%, to ₹1,50,000 55%, above 60%. Share counted: salary, business, pension, co-borrower 100%; rent 60%; variable pay, farm, interest, other 50%. Loan ends by age 60 (salary), 65 (business), 70 (pension), by the main income counted.
+- ~~FOIR by income counted, shares counted, exit ages 60, 65, 70~~: replaced on 27-11-2026 by Rahul's norms (below, and "Built: Rahul's norms and repayment ways").
 - The largest loan is rounded down to ₹1,000; EMIs rounded up to the rupee. No cap from the property's value ("income alone").
 
 **Decision lines for the roll-up:**
@@ -103,3 +103,36 @@ The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here 
   - So the 10% line holds for offering tiers as the main answer.
   - Whenever tiers would raise the largest loan at all, the page still tells the user: "With tiered repayment you could borrow ₹X more", with the tiers behind it to open.
   - X is the engine's figure (tiered largest loan less the plain one), second-computed like every other.
+
+## Built: Rahul's norms and repayment ways (27-11-2026)
+
+**The norms** are in `engine/data/eligibility.json`, dated 27-11-2026, source Rahul as common Indian banking practice, no bank named (rules 13, 19, 20). They replace Claude's FOIR tiers. 16 kinds of income: Rahul's eleven plus pension, farm, interest and dividends, other, and cash (counted at nothing, shown so the borrower sees why). Verifiable income counts in full; rent less municipal taxes only; future rent at 60% of 4% a year of market value, only when an applicant owns a home and lives in it; the take-home floor of 40% up to ₹15 L a year and ₹50,000 a month above, on all applicants together, residents and non-residents alike; exit at 75, or the employer's retirement age for a salary; a holiday to possession with the interest paid or added.
+
+**Four ways to repay** (`engine/eligibility.ts`, on REPAY1's `engine/schedule.ts` for every schedule): one EMI, tiers by exit ages (at most four; the room in each tier's months, L = Σ EMI_k × a(n_k, r) × v^(months before tier k)), equal principal, and step-up (under More options, the rise a year). Tiers lead when they add 10% or more; when they add anything less, the page and paper say "With tiered repayment you could borrow ₹X more", the tiers behind it. Each way is rounded down to ₹1,000 and lowered until every rounded-up EMI fits its month's room.
+
+**Sure of the maths (Rahul: "you would have to be sure of the math"):**
+- `engine/eligibility-check.ts` works every figure again by another route: the room by the year from the inputs, each way's schedule run again month by month on the balance (it must close, keep every instalment inside its month's room, and add up as each payment's value today to the loan), and what the room carries, tier by tier. Any disagreement withholds the ways.
+- `scripts/eligibility-model.py`, a second computation in Python by summing each month's present value, written apart from the engine. 80 cases from it are kept in `tests/fixtures/eligibility-python.json`; the engine stays within ₹2,000 below Python on every way of every case (the rounding to ₹1,000 and the rupee EMIs).
+- Rahul's example, case R1 (applicants aged 50 and 60, business ₹12 L and professional ₹9 L a year, exit 75, home loan at 8.5%): room ₹1,25,000 for months 1 to 180 and ₹60,000 for 181 to 300. Tiers carry **₹1,40,52,000** (₹1,25,000, then ₹59,999, the last ₹59,809), one EMI ₹1,26,93,000 (EMI ₹1,24,993): tiers add ₹13,59,000, 10.7%, so tiers lead. Equal principal ₹1,04,49,000 over 205 months; step-up at 5% ₹1,69,21,000 over 15 years. Worked by hand in `tests/eligibility.test.ts`, by Python, and walked in the site check.
+- Also tested: four applicants in four tiers (+30.3%), rent and future rent (tiers +0.77%: "you could borrow ₹55,000 more"), possession in 24 months paid and added, the ₹15 L floor's edge, a running loan that ends (tiers rise, +54.6%), ages 74 and 75, no room, cash only, rate 0, ₹500 crore a year, each missing fact, seven tampers the check must catch, and a random sweep of 200.
+
+**The paper** (`site/src/eligibility/document.ts`, PDF, Excel and Word): the answer, each tier's months, EMI and whose income pays it, the four ways side by side, each income and what counts of it, the room month by month, and every working line (the page's own, `working` in `words.ts`). The test that it holds only engine figures checks every amount and every lakh or crore on it, for five cases.
+
+**The phone menu** (`site/src/Base.astro`, `site/src/menu.ts`): below 1024 px the tools sit behind one "Tools" button, so five or more tools no longer grow the sticky header; Escape and a tap outside close it. The design check is unchanged. The shorter header brought home's second row of tool marks into view at load, still fading in, and axe read the half-faded "Construction estimate" as low contrast: the marks now rise at full strength (`data-whole`, `site/src/home/ToolMarks.astro`), as GOTCHAS UX3 says words must. The site check's home row now wants five tools that work and one coming.
+
+**Inputs added, and why (rule 17: the default path still asks 8):** loan, age, the income's kind and amount, running EMIs, rate, tenure, the loan wanted. Shown only when needed: the retirement age, with a salary; the municipal taxes, with a rent; whether an applicant owns a home and lives in it, with future rent; a second to fourth applicant, by "Add an applicant" (each its age, kind and amount). Under More options: months to possession and the interest paid or added; running loans that end (EMI and EMIs left), which lift the room; the step-up rise a year.
+
+**For Rahul (Claude's, to confirm or overrule):**
+- The loans and their longest tenures: home 30 years, loan against property 15, vehicle 7, personal 5.
+- A director's salary exits at 75, like business, not at a retirement age. Pension, farm, interest, rent and other income also exit at 75.
+- Business income is taken as the return's profit before tax; no depreciation is added back (lenders differ; say if it should be).
+- Income is gross, before tax and PF, as your floor reads ("40% of gross").
+- Step-up assumes the income counted rises at the same rate each year.
+- The largest loan is rounded down to ₹1,000; on a tie the longer tenure wins; an applicant's exit is (exit age − age) × 12 months from today.
+- Tiers also form when a running loan ends (the room rises), not only at exit ages.
+- A very small loan may close a month early, as its rupee-rounded EMI pays a little more.
+
+**Decision lines for the roll-up:**
+- ELIG1 (money): the eligibility norms are Rahul's, as common Indian banking practice, 27-11-2026, in `engine/data/eligibility.json`; they replace the FOIR tiers.
+- ELIG1 (product shape): four ways to repay; tiers by exit ages lead at 10% or more, and any gain shows as "With tiered repayment you could borrow ₹X more"; up to four applicants.
+- ELIG1 (design): the phone menu becomes one Tools button below 1024 px, on every page.
