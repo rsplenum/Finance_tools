@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cma, type Cma, type CmaInput, type Figures } from '../engine/cma';
-import { firstLimit, projectAhead, type Ahead, type FirstLimit } from '../engine/cma-ahead';
+import { AHEAD, firstLimit, projectAhead, type Ahead, type FirstLimit } from '../engine/cma-ahead';
 
 const L = 100000;
 
@@ -93,6 +93,22 @@ describe('the years ahead in pencil (NEW3)', () => {
     const t = projectAhead({ ...CASE_M, figures: { a3: inRupees({ ...M, debtors: 60, bankWc: 60 } as Figures) } }, 200 * L) as Ahead;
     for (const id of ['est', 'proj'] as const) expect((t.figures[id] as Figures).cash).toBeGreaterThanOrEqual(0);
     expect((t.raised.proj ?? 0) > 0).toBe(true);
+  });
+  /*
+   * Case M after a year of loss (NEW3 review, 27-11-2026, model-worked by hand, second computation in Python, not Rahul's):
+   * SGA 18.5 instead of 6, no tax, drawings 3. PBT 18 − 18.5 = −0.5: no share of profit to tax, and no net profit to draw a
+   * share of. The years ahead keep SGA at 18.5% of sales. 2026-27: PBT 111.1 − 78.8 − 8.8 − 20.35 − 2 − 1 = 0.15 (₹15,000),
+   * no tax put ahead, drawings held at ₹3,00,000, reserves 10 + 0.15 − 3 = 7.15. 2027-28: PBT 122.21 − 86.32 − 9.68 − 22.385
+   * − 2 − 0.8 = 1.025 (₹1,02,500), no tax, drawings ₹3,00,000, reserves 7.15 + 1.025 − 3 = 5.175. The data file says so.
+   */
+  it('puts no tax ahead and holds the drawings in rupees after a year of loss, as the stated assumption says', () => {
+    const loss = projectAhead({ ...CASE_M, figures: { a3: inRupees({ ...M, sga: 18.5, tax: 0 } as Figures) } }, 121 * L) as Ahead;
+    const e = loss.figures.est as Figures, p = loss.figures.proj as Figures;
+    expect([e.sga, e.tax, e.drawings, e.reserves]).toEqual([2035000, 0, 3 * L, 715000]);
+    expect([p.sga, p.tax, p.drawings, p.reserves]).toEqual([2238500, 0, 3 * L, 517500]);
+    const tax = AHEAD.rules.find((r) => r.id === 'tax')?.shown ?? '';
+    expect(tax).toMatch(/no profit before tax, no tax is put ahead/);
+    expect(tax).toMatch(/no net profit, held at its rupees/);
   });
   it('asks for a whole, balanced audited year first', () => {
     expect('needs' in projectAhead({ ...CASE_M, figures: {} }, 121 * L)).toBe(true);

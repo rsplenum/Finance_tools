@@ -14,8 +14,12 @@ const key = (y: YearId, h: HeadId) => `${y}.${h}`;
 /** The sales expected next year: the projection's net sales, typed in the door's box or the grid's, whichever was last. */
 export const salesText = (s: CmaState) => s.figures.proj.sales;
 export const isPencil = (s: CmaState, p: Pencil, y: YearId, h: HeadId) => p[key(y, h)] !== undefined && s.figures[y][h] === p[key(y, h)];
+/** The most the page takes for one figure, as the DSCR's own bound (dscr/worked.ts): past it the box says so. */
+export const MOST = 1e11;
+/** Sales the years ahead can rest on: a figure above 0 and within the bound; any other is said back at the box. */
+export const usable = (n: number | undefined) => (n !== undefined && n > 0 && n <= MOST ? n : undefined);
 /** The projection's sales when the borrower gave them (ink), never the pencil's own. */
-const inkSales = (s: CmaState, p: Pencil) => (isPencil(s, p, 'proj', 'sales') ? undefined : amountOf(salesText(s)));
+const inkSales = (s: CmaState, p: Pencil) => (isPencil(s, p, 'proj', 'sales') ? undefined : usable(amountOf(salesText(s))));
 
 export function first(s: CmaState, p: Pencil): FirstLimit | undefined {
   const n = inkSales(s, p);

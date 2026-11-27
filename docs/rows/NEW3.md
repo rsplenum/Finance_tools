@@ -24,13 +24,36 @@ At ₹121 L, case M's own working capital (₹37.445 L) covers the need (₹30.2
 
 - **NEW3, rule 14:** `engine/data/cma.json` `ahead` is a third home for stated assumptions, beside `defaults.json` and `architect.json`. It holds the projection's shape (shares of sales, held days, depreciation rate, interest on opening balances, tax and drawings shares, bank borrowing held, cash balancing). Each is shown on the page with its reason, in pencil, and overwritten by any typed figure. CLAUDE.md rule 14 should name it when the roll-up is written.
 - **NEW3, question ceiling (rule 17):** the CMA's default path goes from 127 fields to 2: the sales next year, and the limit today once the books are in. The 127 move under the page's one More options. This lowers the count, so it needs no raise from Rahul.
-- **NEW3, money:** the first limit is the Nayak turnover method, from sales alone: max(0, 20% of sales), marked as leaving out the books' working capital. Above ₹5 crore of limit it says lenders use the gap method.
+- **NEW3, money:** the first limit is the Nayak turnover method, from sales alone: max(0, 20% of sales), marked as leaving out the books' working capital. Above ₹5 crore of limit it gives the figure as the turnover method's, never as what a bank may lend, and says lenders use the gap method there (review, 27-11-2026).
 
 ## Assumed, say if wrong
 
-- **The years ahead are two even steps** of growth, from the latest audited year to the sales typed. With no sales typed, the audited growth rate carries on, which needs two audited years.
+- **The years ahead grow in even yearly steps** (two when the latest audited year is the last one), from the latest audited year to the sales typed. With no sales typed, the audited growth rate carries on, which needs two audited years.
 - **No new fixed assets.** Bank borrowing for working capital is held. Cash balances the sheet, and if cash would go negative, the bank borrowing rises instead, as shown.
 - **The limit by the books is the projection year's** (Form V), as the forms already said.
+
+## Review at the row's effort (27-11-2026)
+
+**Checked.** Every figure was computed a second time outside the engine:
+- The public turnover example (₹100 L of sales gives ₹20 L), and ₹30 Cr of sales, which gives ₹6 Cr.
+- Case M, re-worked in Python and matched to the rupee: estimate cash ₹20,98,333, projection cash ₹25,62,167, NWC ₹37.445 L, no limit.
+- A new loss-year case, by hand and in Python.
+- A books case above ₹5 crore: case M with a thin net worth, ×30. The engine gives ₹6,84,15,000; by hand 907.5 − 223.35 = 684.15 L.
+
+Rules 12, 13, 14, 17 (2 fields, counted by the site check), 19, 20 and 21 hold. Walked at 390 and 1440 px, extreme inputs first: no sideways scroll, no console errors.
+
+**Found and fixed:**
+1. **Odd sales.** The sales box said nothing for −5 or 0, and gave a limit of about ₹2×10¹⁹ for twenty 9s. It now says "more than 0" or "more than this page takes" (the DSCR's 10¹¹ bound), and no reading or pencil rests on such a figure. The limit-today box now says back a negative too.
+2. **Above ₹5 crore.** The reading said "A bank may lend about ₹6,00,00,000" where the turnover method is not the lender's. Both readings, the first and the books', now say "By the turnover method …, but above ₹5 crore lenders work the limit out by the working-capital gap instead". They sit in the waiting state, with a line that the page works out the turnover method only.
+3. **A year of loss.** After one, the years ahead put no tax and held the drawings in rupees, and nothing said so. The stated assumption (`cma.json` `ahead.tax`, now dated 27-11-2026) says it, and a test covers it.
+4. **The pencil note.** It pointed to "For professionals", a label the page does not have, and to a ✎ the grid does not draw. It now says "grey and in italics under More options".
+5. **The paper.** It did not say how the years ahead were made. While any pencil remains, its Ratios part now lists the eight rules under "The years ahead, carried from the latest audited year until changed". This is one argument added in `document.ts`, outside the row's own files, because the row's pencil causes it.
+6. **The sales rule's words.** They said "two even steps", but with a later audited year missing there are three. They now say "even yearly steps".
+
+**Noted, not changed:**
+- The term-loan rate is the latest audited interest over the *closing* loan, applied to each year's *opening* loan. With a falling loan this overstates interest a little, which is the cautious side.
+- The nil-limit reading ("cannot") is unstyled, and "What we assumed" is long and fully open. Both are taste, for Rahul.
+- The `cma-inside` kept key goes unused when the front lifts the state. It is harmless.
 
 ## Left
 

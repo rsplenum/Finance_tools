@@ -12,6 +12,7 @@ import { SITE_NAME } from '../site';
 import { sureLower, type Marked } from '../../../engine/sure';
 import CMA_FILE from '../../../engine/data/cma.json';
 import RATIOS_FILE from '../../../engine/data/ratios.json';
+import { AHEAD } from '../../../engine/cma-ahead';
 import { ASSUMPTIONS, statusText, type CmaFacts, type CmaPreview, type CmaState, type CmaView, type ViewTable } from './model';
 
 export function docNeeds(f: CmaFacts): string[] {
@@ -57,7 +58,8 @@ const fundingChart = (v: CmaView): Block => ({ kind: 'chart', chart: <Chart>{
   rows: v.funding.map((y) => ({ label: y.year, values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
 } });
 
-export function cmaDoc(s: CmaState, p: CmaPreview, today: string): Doc | undefined {
+/** `ahead`: some figure of the years ahead is still the page's pencil (NEW3), so the paper says how they were carried. */
+export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead = false): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const needs = allNeeds(s, p), name = ok(s.doc.name), by = ok(s.doc.preparedBy), table = (id: string) => tableOf(v.tables.find((t) => t.id === id) as ViewTable);
@@ -91,6 +93,8 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string): Doc | undefin
       { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: ASSUMPTIONS.map((a) => `${a.what}: ${a.shown}. ${a.why}.`) },
+        ...(ahead ? [{ kind: 'heading', text: 'The years ahead, carried from the latest audited year until changed' } as Block,
+          { kind: 'list', items: AHEAD.rules.map((r) => `${r.what}: ${r.shown}. ${r.why}.`) } as Block] : []),
         // How sure the rules are (D-DATA-25, TRUST1): a mark never changes a figure.
         { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
           `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}; lenders apply their own norms.`,

@@ -110,7 +110,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
     <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={ASSUMPTIONS.map((a) => ({ ...a,
       ...(a.id === 'quasi' ? { to: 'fld-cma-quasi', go: (e: Event) => { e.preventDefault();
         reach(o.inside ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById('fld-cma-quasi')); }); } } : {}) }))} /></How>
-    <Download s={s} p={p} update={update} />
+    <Download s={s} p={p} update={update} ahead={!!o.pencil && (['est', 'proj'] as YearId[]).some((y) => HEADS.some((h) => o.pencil?.(y, h.id)))} />
     </div>
     {/* The limit and its status on every screen of the forms (review finding 4), as the DSCR's answer bar, from load. */}
     <AnswerBar to="result" testid="cma-answer-bar" text={barText(p, s)} onSee={ready && !f.fold ? f.see : undefined} />
@@ -363,7 +363,7 @@ const docItem = (n: string) => {
   const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
 };
-function Download({ s, p, update }: { s: CmaState; p: CmaPreview; update: Update }) {
+function Download({ s, p, update, ahead }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
@@ -383,7 +383,7 @@ function Download({ s, p, update }: { s: CmaState; p: CmaPreview; update: Update
       ? <div class="mt-5">
         <p data-testid="cma-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
         {own.length > 0 && <ul data-testid="cma-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
-        <Downloads pre="cma" doc={(today) => cmaDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
+        <Downloads pre="cma" doc={(today) => cmaDoc(s, p, today, ahead)} name={(kind) => fileName(s, p, kind)} />
         <InAppNote id="cma-in-app" />
       </div>
       : null}

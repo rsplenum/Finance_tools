@@ -8,17 +8,22 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { inr } from '../../../engine/util';
 import { AHEAD } from '../../../engine/cma-ahead';
+import { TURNOVER } from '../../../engine/cma';
 import { HINT, MoreOptions, Section, TextField, useKept } from '../fields';
 import { AmountBars } from '../worked/Example';
 import { Reading, QUIET } from '../worked/parts';
 import { CmaCalculator } from './Cma';
 import { ReadStatement } from './Read';
-import { first, isPencil, pencilCount, salesText, withAhead, type Pencil } from './ahead';
+import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
 import { amountOf, emptyState, preview, startYearOf, tidyAmount, type CmaState } from './model';
 import { F } from './front-words';
 
 const rs = (n: number) => `₹${inr(n)}`;
-const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
+// What each box says back (the DSCR's class, dscr/worked.ts): not understood, below what it takes, or past the bound.
+const saySales = (t: string) => { if (!t.trim()) return undefined; const n = amountOf(t);
+  return n === undefined ? F.salesBad : n <= 0 ? F.salesNil : n > MOST ? F.tooLarge : undefined; };
+const sayToday = (t: string) => { if (!t.trim()) return undefined; const n = amountOf(t);
+  return n === undefined ? F.todayBad : n < 0 ? F.todayNegative : n > MOST ? F.tooLarge : undefined; };
 type Update = (f: (s: CmaState) => CmaState) => void;
 
 export function CmaPage() {
@@ -40,25 +45,28 @@ export function CmaPage() {
   const left = pencilCount(s, pencil), last = v?.limits.find((l) => l.key === 'limit');
   const salesPencil = isPencil(s, pencil, 'proj', 'sales');
   const fy = v?.years.at(-1)?.replace(/ \(.*$/, '') ?? '';
+  // Above ₹5 crore of limit the turnover method is not the lender's: the figure is the method's, the reading provisional.
+  const above = !!last && last.n > TURNOVER.maxLimit, salesSaid = saySales(salesText(s)), todaySaid = sayToday(s.existingLimit);
 
   return <div data-testid="cma-front">
     <h2 class="sr-only">{F.question}</h2>
     <section id="door" aria-label={F.question} class="max-w-md">
       <TextField id="fld-cma-sales" label={F.salesLabel} hint={salesPencil ? F.salesPencil : F.salesHint} unit="₹" inputMode="decimal"
-        value={salesText(s)} tidy={tidyAmount} invalid={bad(salesText(s))} said={bad(salesText(s)) ? F.salesBad : undefined}
+        value={salesText(s)} tidy={tidyAmount} invalid={!!salesSaid} said={salesSaid}
         onCommit={(t) => update((x) => ({ ...x, figures: { ...x.figures, proj: { ...x.figures.proj, sales: t } } }))} />
     </section>
 
     {/* The reading: from the one fact first, then from the books once the CMA is whole. */}
     <div class="mt-10" aria-live="polite">
-      {v && last ? <Reading state={last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
-        text={last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
+      {v && last ? <Reading state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
+        text={above ? F.readingAbove(last.text, fy) : last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
         {left > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(left)}</p>}
+        {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
       </Reading>
-      : one && <Reading state="wait" pencil text={F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
+      : one && <Reading state="wait" pencil text={one.aboveMethod ? F.firstAbove(rs(one.limit)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
         <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{F.firstLeaves}</p>
-        {one.aboveMethod && <p class={`${HINT} mt-1`}>{F.above}</p>}
+        {one.aboveMethod && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={[
           { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
           { key: 'margin', label: 'Yours, 5% of sales', n: one.margin, text: rs(one.margin) },
@@ -74,7 +82,7 @@ export function CmaPage() {
 
     {books && <section class="mt-10 max-w-md" aria-label={F.todayLabel}>
       <TextField id="fld-cma-today" label={F.todayLabel} hint={F.todayHint} unit="₹" inputMode="decimal" value={s.existingLimit}
-        tidy={tidyAmount} invalid={bad(s.existingLimit)} said={bad(s.existingLimit) ? F.todayBad : undefined}
+        tidy={tidyAmount} invalid={!!todaySaid} said={todaySaid}
         onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} />
     </section>}
 

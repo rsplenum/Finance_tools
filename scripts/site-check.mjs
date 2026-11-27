@@ -2424,6 +2424,16 @@ if (touched('/cma/')) {
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   if (await page.getByTestId('reading').count()) v('NEW3: the CMA page shows a reading before any fact (EMPTY1)');
+  // The box says back what it cannot take, and no reading rests on it (the DSCR's class; NEW3 review, 27-11-2026).
+  for (const [t, want] of [['-5', /more than 0/], ['0', /more than 0/], ['99999999999999999999', /more than this page takes/]]) {
+    await leave(page, '#fld-cma-sales', t);
+    await expectText(page, v, 'fld-cma-sales-said', want, `NEW3: the sales box given ${t}`);
+    if (await page.getByTestId('reading').count()) v(`NEW3: the CMA shows a reading from sales of ${t}`);
+  }
+  // Above ₹5 crore of limit the turnover method is not the lender's: ₹30 crore of sales gives ₹6 crore by it, never "may lend".
+  await leave(page, '#fld-cma-sales', '30 Cr');
+  await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but above ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
+  if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
   await leave(page, '#fld-cma-sales', '100 L');
   await expectFigures(page, v, 'reading-text', '20,00,000', 'NEW3: the first limit from ₹100 lakh of sales');
   await expectFigures(page, v, 'reading-banker', '… 25,00,000 … 5% … 5,00,000 …', 'NEW3: the turnover method worked');
