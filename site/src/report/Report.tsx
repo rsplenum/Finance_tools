@@ -340,7 +340,9 @@ export function ReportCalculator() {
   const [view, setView] = useState<'companion' | 'paper'>('companion'), viewed = useRef(view);
   viewed.current = view;
   const [open, setOpen] = useState(false);
-  useEffect(() => { setOpen(paperOpen()); }, []);
+  // The pages open on `?paper=open` or once this borrower's report is paid (PAY1), and as soon as the payment lands.
+  const file = fileName(s, p, 'pdf');
+  useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
   useEffect(() => {
     setToday(isoDate(new Date()));
     // Widened, the companion stands beside the questions again: a sheet that held it closes; the paper stays open.
@@ -1151,7 +1153,7 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
-      <Downloads pre="rep" cards quiet={missed} doc={(today) => reportDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
+      <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
       <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
       {sample}

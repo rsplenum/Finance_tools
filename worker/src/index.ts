@@ -3,13 +3,14 @@
  * to an AI that only points to where each figure is printed; the figures are still worked in the browser by the engine,
  * and the lines are never logged or stored. POST /draft (REP2, D-AI-02) drafts the project report's words from the
  * user's own inputs, checked on the page before they count. POST /e (UD1, D-TECH-37) stores which steps a visit used, never what was
- * typed, with a nightly cron deleting rows past 400 days. Razorpay orders, webhook checks and download tokens come later. Every path
+ * typed, with a nightly cron deleting rows past 400 days. POST /pay/order and /pay/done (PAY1) open a Razorpay order for a paid paper and hand back its pass. Every path
  * also answers under /api, so the site can call it at its own /api/* (docs/OWNER.md).
  */
 import { events, prune } from './events';
 import { draft } from './draft';
 import { providerOf } from './ai';
 import { read, type ReadEnv } from './read';
+import { pay, type PayEnv } from './pay';
 
 const BINDINGS = ['DB', 'KV', 'EVENTS_LIMIT'] as const;
 
@@ -22,6 +23,11 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST', ...cors });
       return ai(req, env, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }));
+    }
+    if (pathname === '/pay/order' || pathname === '/pay/done') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+      if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST', ...cors });
+      return pay(req, env as PayEnv, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }), pathname);
     }
     if (pathname === '/e') {
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST' });

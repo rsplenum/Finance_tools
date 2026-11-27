@@ -53,6 +53,7 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const head = wrap(doc.header, 'R', 8, WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 8) + 20 : 0))[0];
   L.pages.forEach((ops, i) => {
     const at = new Layout([ops]);
+    if (doc.watermark) at.watermark(doc.watermark);
     if (L.bare.has(i)) { if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8); return; }
     at.text(LEFT, PAGE_H - 36, head, 'R', 8, MUTED);
     if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8);
@@ -81,7 +82,7 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   L.pages.forEach((ops, i) => {
     const content = ops.join('\n'), stream = put(take(), `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const annots = (links.get(i) ?? []).map((l) => put(take(), `<< /Type /Annot /Subtype /Link /Rect [${l.rect.map(num).join(' ')}] /Border [0 0 0] /Dest ${dest(l)} >>`));
-    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R >> >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
+    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R >>${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.1 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
   });
   // Bookmarks: the first page's part (unless it is a section itself), then each section, in order.
   const marks: { title: string; page: number; y: number }[] = [];

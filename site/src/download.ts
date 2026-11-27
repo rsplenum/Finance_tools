@@ -40,10 +40,13 @@ export function download(bytes: Uint8Array<ArrayBuffer>, name: string, type: str
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** Print: the same PDF, opened in a new tab to print from (one layout, not a second one for the web page). */
-export function openPdf(doc: Doc | undefined, now: Date) {
+/**
+ * Print: the same PDF, opened in a new tab to print from (one layout, not a second one for the web page). A paper's free
+ * preview opens the same way, counted as `what` "preview" (PAY1).
+ */
+export function openPdf(doc: Doc | undefined, now: Date, what: 'print' | 'preview' = 'print') {
   if (!doc) return;
-  track('download', 'print');
+  track('download', what);
   const url = (w: Writers) => {
     const u = URL.createObjectURL(new Blob([w.pdf(doc, now)], { type: TYPES.pdf }));
     setTimeout(() => URL.revokeObjectURL(u), 60_000);
