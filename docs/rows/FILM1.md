@@ -211,6 +211,28 @@ Rahul, 26-11-2026: "Fix the bugs in the dscr video currently on the website. Mak
 
 Starter prompt for each: "Read 'The Monday films' in `docs/rows/FILM1.md`, then build <row>."
 
+## FILM1f (27-11-2026): FILM1c's bugs fixed, frame by frame
+
+**Kept:** FILM1c's look, pace, words and length (80.7 s, 2,421 frames at 30 fps; FILM1c was 81.1 s). Same recipe, `scripts/film1-clip.mjs`; FILM1e's rig and demos unused.
+
+**How the bugs were found.** The script now checks every frame at rest (no camera move, no slide, no title or paper over the page) for point 14: each line of words and each box with its own fill, border or shadow must be whole inside the frame (from 0 to the band's top) or wholly out of it. `FILM_CUTS=list` lists them; a plain run stops at the first. The first run with the check found 834 such frames; after the fixes, none.
+
+**What was cut, and the fix:**
+1. **A question's help picture cut by the band** (most frames). The question screens now end at the last gap above the band: a help picture that would be cut is not shown, the screen's own fill below it.
+2. **Camera rests across a line or a box** (the answer, the year bars, Repay over longer, the report form). The camera's rest now slides from the focus asked for to the nearest place where both edges of the frame fall in gaps and the element flown to stays whole. Rows that touch (the year bars) are tried at their exact edges.
+3. **The page re-laid under a still camera:** "Use this" and "Get the report" open what is below them, and the lender's box commits its words on leaving it. The camera now leaves at once after each press, and the box is left before the camera moves, so the move happens on film rather than under a resting frame.
+4. **The PDF close-up** cut a row of figures: it now rests between the paper's rows, read by `pdftotext`.
+
+The check ignores text for screen readers only and anything inside a closed fold (it is not drawn).
+
+**Steps and figures:** all 11 questions seen, in order; every figure on screen and on the paper agrees with the map (`docs/twins.json`, held to the engine by `tests/map.test.ts`), as before.
+
+**Seen, not changed:** faint 1-px vertical lines on some frames (e.g. beside "The report" heading), as in FILM1c. Most likely Chromium's paint of masked layers at the film's 2.7 scale, not part of the page; left as they were.
+
+**For Rahul:**
+- video-studio could not be reached from this session (adding the repository was refused), so FILM1e's archive note there is not written. FILM1f and FILM6 are made with this repo's scripts.
+- Still open from the handoff: the Simple button says "10 questions", case S asks 11 (the film says eleven, which is what it shows).
+
 ## FILM1e (demos made, 26-11-2026): F-2 built, six demos for Rahul's pick
 
 **Archived by Rahul, 26-11-2026** (D-UX-394): "All demos are a big big downgrade from the video that is currently on the website." FILM1c is the base; what follows is kept as a record, not a plan.
