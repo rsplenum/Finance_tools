@@ -113,6 +113,9 @@ export interface Doc {
   /** On every page: at the top left, and in bold at the top right (like "Provisional"). */
   header: string;
   mark?: string;
+  /** Across every page of the PDF, faint, over what is drawn (a free preview, PAY1: "PREVIEW"). The Excel and Word copies
+   * never carry one: only the clean paper is made in those. */
+  watermark?: string;
   /** At the foot of every page, beside the page number. */
   footer: string;
   /** Said once near the top of the Excel copy only, about its cells. */

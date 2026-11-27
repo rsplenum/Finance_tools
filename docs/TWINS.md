@@ -35,7 +35,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [The verdict](#the-verdict) | 11 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 14 | 9 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
 | [The year by year](#the-year-by-year) | 11 | 9 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
-| [The repayment schedule](#the-repayment-schedule) | 17 | 6 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
+| [The repayment schedule](#the-repayment-schedule) | 18 | 7 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
 | [The download and its gate](#the-download-and-its-gate) | 10 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 5 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 23 | 23 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
@@ -48,7 +48,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [What is still needed](#what-is-still-needed) | 21 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
 | [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
-| [Focus and the keyboard](#focus-and-the-keyboard) | 15 | 8 | D-3 7, D-6 3 |
+| [Focus and the keyboard](#focus-and-the-keyboard) | 16 | 9 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
@@ -136,6 +136,7 @@ Raised in: D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8.
 | repayment schedule paper | `site/src/schedule/document.ts` | shared |
 | repayment schedule page: its lead | `site/src/pages/repayment-schedule.astro` | copy |
 | site map: the link till the schedule is Ready | `site/src/pages/site-map.astro` | copy |
+| terms of use: named among what the tools do, free (PAY1) | `site/src/pages/terms.astro` | copy |
 | the part: the view and the papers' chart | `site/src/worked/schedule.ts` | the part |
 | the part on screen, DSCR and project report | `site/src/dscr/Schedule.tsx` | the part |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | shared |
@@ -477,6 +478,7 @@ Raised in: D-3 7, D-6 3.
 | one question a screen: DSCR, project report | `site/src/worked/Ask.tsx` | shared |
 | DSCR Simple: the loan question | `site/src/dscr/LoanAsk.tsx` | copy |
 | project report: the fixes | `site/src/report/FixIt.tsx` | copy |
+| the downloads: after a payment, the first file (it follows the tap that paid) | `site/src/Downloads.tsx` | copy |
 | estimate: the plan | `site/src/estimate/PlanEstimate.tsx` | copy |
 | DSCR Expert: the step bar | `site/src/worked/Steps.tsx` | copy |
 | the worked pages' parts | `site/src/worked/parts.tsx` | copy |

@@ -1,7 +1,10 @@
-/** PAY1: the order is opened at the price file's amount, and a pass is given only for a payment whose signature checks. */
+/**
+ * PAY1: the order is opened at the engine's sum for the paper (its price plus GST at 18%), and a pass is given only for a
+ * payment whose signature checks. Worked by hand: the report Rs. 499 + 18% (Rs. 89.82) = Rs. 588.82, 58882 paise; the
+ * DSCR Rs. 199 + 18% (Rs. 35.82) = Rs. 234.82, 23482 paise.
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
-import PRICE from '../../engine/data/price.json';
 
 const SECRET = 'test_secret';
 const env = { DB: {}, KV: {}, RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: SECRET } as unknown as Env;
@@ -20,20 +23,23 @@ describe('pay', () => {
   it('answers 503 with no keys, and 400 for a free or unknown tool', async () => {
     expect((await call('/pay/order', { tool: 'dscr' }, { DB: {}, KV: {} } as unknown as Env)).status).toBe(503);
     expect((await call('/pay/order', { tool: 'eligibility' })).status).toBe(400);
+    expect((await call('/pay/order', { tool: 'estimate' })).status).toBe(400);
     expect((await call('/pay/order', { tool: 'nope' })).status).toBe(400);
   });
-  it('opens an order at the file\'s price, never the browser\'s', async () => {
-    const f = vi.fn(async () => Response.json({ id: 'order_1', amount: PRICE.rupees * 100, currency: 'INR' }));
+  it('opens an order at the engine\'s sum, never the browser\'s', async () => {
+    const f = vi.fn(async () => Response.json({ id: 'order_1', amount: 58882, currency: 'INR' }));
     vi.stubGlobal('fetch', f);
     const r = await call('/pay/order', { tool: 'report', amount: 1 });
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ order: 'order_1', amount: 49900, currency: 'INR', key: 'rzp_test_x' });
+    expect(await r.json()).toEqual({ order: 'order_1', amount: 58882, currency: 'INR', key: 'rzp_test_x' });
     const sent = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(sent.amount).toBe(49900);
+    expect(sent.amount).toBe(58882);
     expect(sent.notes).toEqual({ tool: 'report' });
+    await call('/pay/order', { tool: 'dscr' });
+    expect(JSON.parse((f.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).amount).toBe(23482);
   });
   it('gives a pass only for a signature that checks, on our order for that tool', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 49900, notes: { tool: 'cma' } })));
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 58882, notes: { tool: 'cma' } })));
     const bad = await call('/pay/done', { tool: 'cma', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_2') });
     expect(bad.status).toBe(400);
     const other = await call('/pay/done', { tool: 'dscr', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_1') });

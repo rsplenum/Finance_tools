@@ -1,15 +1,29 @@
 ---
 import Policy from '../Policy.astro';
+import { DAYS, GST_PCT, HOW_MANY, LIVE, PRICE_LIST } from '../prices';
+// PAY1: the prices from the engine (prices.ts), each plus GST; one payment opens one borrower's paper for DAYS days.
 const sections = [
-  { h: 'Free today', p: [
-    'You can use every tool and download every document without paying. Nothing is charged, so there is nothing to refund.',
+  ...(LIVE ? [] : [{ h: 'Free until paid papers start', p: [
+    'Until Arthaganit starts charging, every tool and every download is free, so there is nothing to refund. What follows applies once papers are paid.',
+  ] }]),
+  { h: 'What you pay for', p: [
+    `${HOW_MANY.charAt(0).toUpperCase()}${HOW_MANY.slice(1)} papers are paid, each priced before GST, which is added at ${GST_PCT}%: ${PRICE_LIST}. The answer on every page stays free.`,
+    `One payment opens one borrower’s paper on the device you paid on, for ${DAYS} days: its PDF, Excel, Word and Print, downloaded again as often as you need while you change its figures.`,
   ] },
-  { h: 'Before anything is charged', p: [
-    'Before Arthaganit charges for anything, this page will set out the price, what you get, when you can have your money back and how long a refund takes. You will see it before you pay.',
+  { h: 'See it before you pay', p: [
+    'Every paid paper has a free preview: the same paper, marked “Preview” on every page. Look it over before you pay; the payment opens it without the mark.',
+  ] },
+  { h: 'When you get all your money back', p: [
+    'If you were charged twice for the same paper, or you paid and the paper’s files did not open, write to us through the [Contact](/contact/) page within 7 days, with the payment’s number from Razorpay’s receipt. We refund the whole sum, its GST too, to the way you paid, within 7 working days of hearing from you; your bank may take a few days more to show it.',
+    'If your browser’s data is cleared, or the device is lost, before the days end, write to us the same way and we will refund the payment.',
+  ] },
+  { h: 'Once the paper is yours', p: [
+    'A paper is made for you from your figures, so once its files have opened a payment is not refunded, but for one reason: a figure on it wrong through our working, not through a figure you typed. Tell us, and we correct the tool and your paper, or refund you in full if we cannot.',
   ] },
   { h: 'If someone asks you to pay', p: [
-    'Arthaganit does not ask anyone to pay by phone, by message or to a personal UPI ID. If someone asks you to pay in Arthaganit’s name, do not pay, and tell us through the [Contact](/contact/) page.',
+    'Arthaganit takes payment only in Razorpay’s window on this site. It does not ask anyone to pay by phone, by message or to a personal UPI ID. If someone asks you to pay in Arthaganit’s name, do not pay, and tell us through the [Contact](/contact/) page.',
   ] },
 ];
+const lead = LIVE ? 'What a paper costs, what one payment opens, and when you get your money back.' : 'Every download is free until paid papers start. This is what will apply then.';
 ---
-<Policy title="Refunds" description="Arthaganit's tools are free today; what will apply before anything is charged." lead="Every tool is free today, so there is nothing to refund." sections={sections} />
+<Policy title="Refunds" description="What a paper costs on Arthaganit, what one payment opens, and when you get your money back." lead={lead} sections={sections} />

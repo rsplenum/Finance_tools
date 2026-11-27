@@ -24,6 +24,41 @@ Rahul sent the file below on 27-11-2026 with the words "For paid plans". It is t
 - **PAY1 (M, Extra):** rework PR #265 (branch `pay1-gate`, built at ₹499 a paper for 30 days) to A: the per-paper prices above, the 30 days as revisions to that one file, the watermarked preview free, Razorpay (D-TECH-01) in test mode, the gate off until go live. Prices live in a dated data file with this file as their source (rule 13). Money paths get the money-maths-checks.
 - **PRO1 (L, Extra), after PAY1 merges:** Pro's licence key on the device, saved client files on the device, the firm's letterhead and a UDIN block on the papers, bank-norm overrides and a sensitivity table, the founding price. Start from brief-first; Rahul's open questions above stay open.
 
+## Rahul's answers of 27-11-2026 (they replace the ones above where they differ)
+
+1. Prices are shown **plus GST**, never with GST in it: the DSCR paper Rs. 199, the project report Rs. 499, the full CMA Rs. 499, each plus GST. The prices live only in `engine/data/price.json` with source and date (rule 13); the GST and the sum come from the engine (`engine/price.ts`, rule 12).
+2. Pro is PRO1's row. Its test price is Rs. 4,999 a year; Rs. 999 a month is held. PAY1 writes nothing for Pro and prices it nowhere on the site.
+3. The Excel copy keeps no formulas (D-DOC-21); the writer is untouched.
+4. The site opens on Monday 30-11-2026 but stays **locked**: `live` stays false until Rahul says "go live". Razorpay stays in test mode.
+5. The Terms and Refunds pages: finished to these prices and to what one payment opens, still drafts; what is legal and unsettled is under "For Rahul" below.
+
+## What PAY1 built (PR #265)
+
+- **One price file, one engine.** `engine/data/price.json` (dated 27-11-2026, `sure` illustrative, GST `sure` review): the three papers in rupees, the 30 days, `live` false, the free tools, and GST at 18% with its source (CBIC's rate list from Notification 11/2017-CT(Rate), and the GST Council's 56th meeting, 03-09-2025). `engine/price.ts` works each sum two ways to the paisa (the GST added; the price times 1.18 in one step) and gives none if they differ: Rs. 199 + Rs. 35.82 = Rs. 234.82 (23482 paise); Rs. 499 + Rs. 89.82 = Rs. 588.82 (58882 paise), held in `tests/price.test.ts`.
+- **A paper is its tool and the borrower named on it.** One payment opens that borrower's paper on the device it was paid on, for 30 days: PDF, Excel, Word and Print, again and again while its figures change. The name is read from the paper's file name (every tool already writes it there); it stays on the device beside the pass and never goes to our server. Another name is another paper.
+- **The gate** (`site/src/Downloads.tsx`, the same on the DSCR, the report and the CMA): the price large ("Rs. 499 + GST"), a small bill under it (the paper, GST at 18%, to pay), what one payment opens, [Pay Rs. 499 + GST] and [See the free preview], "UPI, card or net banking, by Razorpay · Refunds". Each file shows a lock; a tap on one starts the payment. With no name yet it says to add it first. Once paid: "Paid for K Steel Furniture Pvt Ltd. Change a figure and download again, free, until 01-11-2026", and other papers paid on the device are named.
+- **The free preview:** the same PDF with "PREVIEW" faint across every page and "Preview" in the corner mark, opened like Print. Only the PDF carries it; the Excel and Word writers are untouched.
+- **The Worker** charges `price.total` from the engine, never what a browser sends, and checks the order's amount before it signs a pass.
+- **The project report's pages** on the screen open with that borrower's paid report too (`report/gate.ts`), as soon as the payment lands.
+- **Go live is one line:** `live` true in `engine/data/price.json`. The site's footers then show Refunds (`PAID` in `site.ts` follows it), the gate shuts for everyone, and the Terms and Refunds lose their "free until" lines. Until then `?pay=on` shows the gate on a preview, for review.
+- **Checks:** the site check pays for the CMA end to end with a stand-in for Razorpay and the Worker (price, bill, locks, preview marked on every page, the name asked first, paid, another name a new paper) at 390 and 1440 px, and holds the estimate and the schedule free. The privacy page says what a payment sends and keeps.
+
+## For Rahul (PAY1)
+
+These are yours (money, law, customers); nothing waits on them while the gate is off.
+
+1. **GST registration first.** GST can be charged only once the firm is registered, and an invoice must carry the GSTIN. The GSTIN stays off the site and out of the repo (rule 19), so the invoice should come from Razorpay's invoicing or your accountant. Your CA to confirm the rate (18%, read from CBIC) and the heading (9983 or 9984).
+2. **Invoices for professionals.** A CA or DSA paying for a client's paper may want a B2B invoice with their own GSTIN for input credit. Today Razorpay's receipt is all they get. The Terms show a gap for "how a GST invoice reaches you".
+3. **Place of supply.** A buyer in another state means IGST, not CGST + SGST. Razorpay's invoicing can take the buyer's state; the price is the same.
+4. **Paise.** The sum is worked to the paisa (Rs. 234.82), as Razorpay charges. If your CA prefers whole rupees (Rs. 235), say so: it is one line in the engine.
+5. **The refund terms** (drafted on the Refunds page): a full refund if charged twice or if the files did not open, written within 7 days, paid back within 7 working days; a full refund if the browser's data is cleared before the days end; none once the paper has opened, unless a figure is wrong through our working. The 7 and 7 are my proposal.
+6. **A name corrected after paying is a new paper.** Someone who fixes a typo in the borrower's name loses the payment's 30 days for that paper. The Refunds page's "write to us" covers it by hand; an "edit the name once" rule is possible later.
+7. **The estimate stays free** until you say (your file leans that way); the eligibility and the repayment schedule have no paid paper.
+8. **At go live, other pages' words.** The home and other pages say "free" in places other lanes own; read them when you say go live.
+9. **The keys.** `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` go in Cloudflare's secrets for the Worker (test keys now), never in the repo or a chat.
+10. **No webhook yet.** A payment that went through while the browser closed before the pass came back opens nothing; the Refunds page's "files did not open" covers it. A Razorpay webhook would close that gap later.
+11. **PRO1.** Its row starts after PAY1 merges; nothing of Pro's price is on the site.
+
 ## Rahul's file, as sent
 
 # ArthaGanit paid plans for professionals

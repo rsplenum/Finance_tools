@@ -47,9 +47,9 @@ export const privacySections = (counting: boolean): PolicySection[] => [
     'We ask nothing else, and the counts above name no one. Choosing an AI read or draft is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
   ] },
   { h: 'When you pay for a paper', src: ['site/src/pay.ts', 'worker/src/pay.ts', 'engine/data/price.json'], p: [
-    'You do not sign up, and the answer on every page is free. The paper’s files (PDF, Excel, Word and Print) are paid on the DSCR, the project report, the CMA and the estimate. When you pay, our server tells Razorpay only which tool’s paper it is and its price; nothing you typed into the tool goes with it.',
+    'You do not sign up, and the answer on every page is free, as is a marked preview of every paper. The clean paper’s files (PDF, Excel, Word and Print) are paid on the DSCR, the project report and the CMA. When you pay, our server tells Razorpay only which tool’s paper it is and its price; nothing you typed into the tool goes with it, not even the borrower’s name.',
     'You pay in Razorpay’s own window. Your phone number, email and UPI, card or bank details go to Razorpay, an Indian payment company, under its own privacy policy; we never see your card or bank details. Razorpay keeps a record of the payment, which we can see in our account with it; our own server keeps nothing of it.',
-    `Your browser then keeps a pass on your device that opens that tool’s files for ${PRICE.days} days: the tool, the day it ends and the order’s number, nothing that names you.`,
+    `Your browser then keeps a pass on your device that opens that paper’s files for ${PRICE.days} days: the tool, the day it ends and the order’s number, with the borrower’s name beside it so it opens that borrower’s paper only. The name stays on your device: our server never sees it.`,
   ] },
   { h: 'Your rights', src: ['site/src/site.ts', 'site/src/pages/contact.astro'], p: [
     'Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain. Our grievance officer is named there: the person who answers questions about your data. They will answer within {gap:how many days we take, 90 at most}.',

@@ -1,3 +1,5 @@
+import PRICE from '../../engine/data/price.json';
+
 /** Site name (Rahul, 23-11-2026, D-BIZ-31: Arthaganit, arthaganit.com; it replaced Project FinSight) and the tools, in build order
  * (docs/PROJECT.md). A tool gets `href` only once its page exists. */
 export const SITE_NAME = 'Arthaganit';
@@ -63,13 +65,14 @@ export const POLICIES = [
   { href: '/contact/', name: 'Contact' },
 ] as const;
 export const LEGAL_DRAFT = true;
-/** Whether anything on the site has a price (PAY1). Until it does, the tools are free, and the footers leave out Refunds
- * (H-1 point 8): its page stays built for the terms to link, and the site check holds the footers to this. */
-export const PAID = false;
+/** Whether anything on the site has a price (PAY1): Rahul's "go live", `live` in engine/data/price.json. Until then the
+ * tools are free, and the footers leave out Refunds (H-1 point 8): its page stays built for the terms to link, and the
+ * site check holds the footers to the same line. */
+export const PAID = PRICE.live;
 /** The policies each footer links: Refunds only once there is a price. */
 export const FOOTER_POLICIES = POLICIES.filter((p) => PAID || p.href !== '/refunds/');
 /** The day the policies' words last changed; each page shows it. */
-export const POLICY_DATE = '18-10-2026';
+export const POLICY_DATE = '27-11-2026';
 /**
  * The owner's details (18-10-2026, D-BIZ-07), each shown in as few places as the policies need, as the owner asked: the
  * email, the grievance officer and the firm's town on the Contact page only, the courts' town in the terms only. The repo

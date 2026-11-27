@@ -40,6 +40,13 @@ export class Layout {
   right(x: number, baseline: number, t: string, font: Font, size: number, color = INK) {
     this.text(x - textWidth(t, font, size), baseline, t, font, size, color);
   }
+  /** A word across the page from its lower left, centred, faint (pdf.ts gives the page the /WM see-through state). */
+  watermark(t: string) {
+    const size = 96, a = Math.atan2(PAGE_H, PAGE_W) * 0.8, c = Math.cos(a), s = Math.sin(a), w = textWidth(t, 'B', size), h = size * 0.7;
+    // The word's middle on the page's middle: back half its width along the slope, and down half its capitals across it.
+    const x = PAGE_W / 2 - (w / 2) * c + (h / 2) * s, y = PAGE_H / 2 - (w / 2) * s - (h / 2) * c;
+    this.ops.push(`q /WM gs BT 0.11 0.2 0.36 rg /F2 ${size} Tf ${num(c)} ${num(s)} ${num(-s)} ${num(c)} ${num(x)} ${num(y)} Tm <${hex(t)}> Tj ET Q`);
+  }
   rule(x1: number, x2: number, y: number, width = 0.5, gray = 0.6) {
     this.ops.push(`${gray} G ${width} w ${num(x1)} ${num(y)} m ${num(x2)} ${num(y)} l S`);
   }

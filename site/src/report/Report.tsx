@@ -339,7 +339,9 @@ export function ReportCalculator() {
   const [view, setView] = useState<'companion' | 'paper'>('companion'), viewed = useRef(view);
   viewed.current = view;
   const [open, setOpen] = useState(false);
-  useEffect(() => { setOpen(paperOpen()); }, []);
+  // The pages open on `?paper=open` or once this borrower's report is paid (PAY1), and as soon as the payment lands.
+  const file = fileName(s, p, 'pdf');
+  useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
   useEffect(() => {
     setToday(isoDate(new Date()));
     // Widened, the companion stands beside the questions again: a sheet that held it closes; the paper stays open.
