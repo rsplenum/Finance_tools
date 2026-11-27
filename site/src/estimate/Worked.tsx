@@ -6,7 +6,7 @@
  * of tappable figures. Professional is the full page of every room, item and rate (PlanEstimate), on the same answers.
  * Every figure is the engine's (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, openFold, type FactShown } from '../worked/parts';
@@ -111,7 +111,9 @@ export function EstimateWorked() {
 
   // A new screen starts at its top, its heading taking the focus so a screen reader starts there too (as on the DSCR).
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
-  useEffect(() => {
+  // At commit, not after the frame: Preact runs useEffect after the next frame, by which time the browser has dropped the
+  // focus from the last step's button to the page (WCAG 2.4.3; the site check caught the gap under load).
+  useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     scrollTo({ top: 0 });
     if (view.at !== 'ask') heading.current?.focus({ preventScroll: true });
