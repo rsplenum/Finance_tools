@@ -19,6 +19,12 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     near(e.counted, yearly / 12, 'income counted');
     near(e.cap!, e.counted * foirFor(yearly / 12) / 100, 'EMI cap');
   }
+  if (e.split) {
+    // The bar is the whole income counted: its parts add up to it, none below zero.
+    const { running, emi: newEmi, rest } = e.split;
+    if (Math.min(running, newEmi, rest) < 0) notes.push('a part of the income bar is below zero');
+    near(running + newEmi + rest, e.counted!, 'the income bar');
+  }
   if (e.largest !== undefined && e.months && i.ratePct !== undefined) {
     const r = i.ratePct / 1200, n = e.months, room = e.room!;
     // The value today of n EMIs of the room, one by one.

@@ -13,7 +13,7 @@ import { readBack } from '../amount';
 import { BUTTON, Choice, SelectField, SourceNote, TextField } from '../fields';
 import { Downloads } from '../Downloads';
 import { eligibilityDoc } from './document';
-import { MISSING, PER, W, loanName, pct, tenureWhy } from './words';
+import { MISSING, PER, W, loanName, noRoomLine, noTenureLine, pct, tenureWhy } from './words';
 
 interface Line { kind: IncomeKind | ''; amount: string }
 interface State { loan?: LoanKind; lines: Line[]; running: string; age: string; rate: string; years: string; wanted: string }
@@ -36,11 +36,11 @@ function inputOf(s: State): EligInput {
 }
 
 /** The counted income as one bar: running EMIs, the new loan's EMI, and what is left to live on. */
-function Split({ counted, running, emi, left }: { counted: number; running: number; emi: number; left: number }) {
+function Split({ counted, running, emi, left, room }: { counted: number; running: number; emi: number; left: number; room?: boolean }) {
   const w = (n: number) => `${(n / counted) * 100}%`;
   const parts = [
     { n: running, label: 'Running EMIs', cls: 'bg-ink/35' },
-    { n: emi, label: 'New EMI', cls: 'bg-ink' },
+    { n: emi, label: room ? 'Room for a new EMI' : 'New EMI', cls: 'bg-ink' },
     { n: left, label: 'Rest of the income counted', cls: 'bg-ink/10' },
   ].filter((p) => p.n > 0);
   return <figure data-testid="elig-split" class="mt-5">
@@ -67,14 +67,16 @@ export function EligibilityTool() {
         <p class="text-sm text-ink-muted">The largest {loan} your income carries</p>
         <p data-testid="elig-largest" class="mt-1 text-hero leading-none text-ink">{lakhCrore(e.largest)}</p>
         <p data-testid="elig-largest-line" class="mt-3 text-pretty text-ink">{rs(e.largest)} at an EMI of <b>{rs(e.largestEmi!)}</b> a month for {e.tenure!.years} years at {input.ratePct}%.</p>
-      </> : e.noRoom
-        ? <p data-testid="elig-noroom" class="text-pretty text-ink">Your running EMIs of {rs(e.running!)} already take the {pct(e.foirPct!)} of income a lender allows for EMIs ({rs(e.cap!)} a month): no room for a new EMI.</p>
+      </> : e.noTenure
+        ? <p data-testid="elig-notenure" class="text-pretty text-ink">{noTenureLine(e, loan)}</p>
+        : e.noRoom
+        ? <p data-testid="elig-noroom" class="text-pretty text-ink">{noRoomLine(e)}</p>
         : <>
           <p class="text-sm text-ink-muted">Room for a new EMI</p>
           <p data-testid="elig-room" class="mt-1 text-hero leading-none text-ink">{rs(e.room!)}<span class="text-base text-ink-muted"> a month</span></p>
           <p class="mt-3 text-sm text-ink-muted">Give {[!s.loan && 'the loan', input.ratePct === undefined && 'the rate'].filter(Boolean).join(' and ')} for the loan it carries.</p>
         </>}
-      <Split counted={e.counted} running={e.split!.running} emi={e.split!.emi} left={e.split!.rest} />
+      <Split counted={e.counted} running={e.split!.running} emi={e.split!.emi} left={e.split!.rest} room={e.largest === undefined} />
       {e.wanted && <p data-testid="elig-wanted" data-fits={e.wanted.fits} class={`mt-5 border-l-4 pl-3 text-pretty ${e.wanted.fits ? 'border-ink' : 'border-warn'}`}>
         {e.wanted.fits
           ? <>The {lakhCrore(e.wanted.amount)} you want fits: its EMI of {rs(e.wanted.emi)} leaves {rs(e.wanted.spare)} a month of the room.</>

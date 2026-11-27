@@ -76,6 +76,8 @@ export interface Eligibility {
   provisional: boolean;
   /** No room at all: the running EMIs already take the cap. */
   noRoom?: boolean;
+  /** The age leaves no tenure: the borrower is already at the age the loan must end by. */
+  noTenure?: boolean;
 }
 
 /** A month's figure from an amount in its period. */
@@ -139,9 +141,11 @@ export function eligibility(i: EligInput): Eligibility {
     out.tenure = { years, byLoan, byAge, ageAtEnd: byAge === undefined ? undefined : end.age, ageWhy: byAge === undefined ? undefined : end.why,
       asked, capped: asked !== undefined && asked > most, sets };
     out.months = years * 12;
+    if (years <= 0) out.noTenure = true;
   }
 
-  out.rest = Math.max(0, counted - Math.min(cap, running) - (out.noRoom ? 0 : out.room!));
+  // What is left of the income counted once running EMIs (never more than the income) and the room are taken.
+  out.rest = Math.max(0, counted - Math.min(counted, running) - out.room!);
   if (out.months && i.ratePct !== undefined) {
     const n = out.months, r = i.ratePct;
     if (!out.noRoom) {
@@ -152,13 +156,15 @@ export function eligibility(i: EligInput): Eligibility {
         out.largestEmi = emi(largest, r, n);
         out.usedPct = ((out.largestEmi + running) / counted) * 100;
         out.rest = counted - running - out.largestEmi;
-      } else out.noRoom = true;
+      } else { out.noRoom = true; out.rest = counted - Math.min(counted, running); }
     }
     if (i.wanted !== undefined && i.wanted > 0) {
       const e = emi(i.wanted, r, n), need = e + running, incomeNeeded = Math.ceil(incomeFor(need) - 1e-9);
       out.wanted = { amount: i.wanted, emi: e, fits: need <= cap, need, incomeNeeded, more: Math.max(0, Math.ceil(incomeNeeded - counted - 1e-9)), spare: Math.max(0, cap - need) };
     }
   }
-  out.split = { running: Math.min(running, counted), emi: out.largestEmi ?? (out.noRoom ? 0 : out.room!), rest: out.rest! };
+  // No tenure: no new EMI can run, so the room joins the rest.
+  if (out.noTenure) out.rest = counted - Math.min(counted, running);
+  out.split = { running: Math.min(running, counted), emi: out.largestEmi ?? (out.noRoom || out.noTenure ? 0 : out.room!), rest: out.rest! };
   return out;
 }

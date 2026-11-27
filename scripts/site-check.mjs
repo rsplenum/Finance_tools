@@ -2183,16 +2183,16 @@ if (touched('/project-report/')) {
 }
 
 // Home (HOME2, H-1): the six tools once each (D-BIZ-32), in their groups; each that works with two links, its page opened
-// empty (no case, H-1 point 15) and its sample paper; the two coming with none. The stage's four sample papers each link
+// empty (no case, H-1 point 15) and its sample paper; one still coming with none (ELIG1 made the eligibility the fifth). The stage's four sample papers each link
 // a PDF that the site serves, and no button on home opens a tool with a case.
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const blocks = await page.locator('#tools [data-tool]').evaluateAll((els) => els.map((e) => [e.dataset.tool, [...e.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))]));
   const ids = blocks.map(([id]) => id);
   if (ids.join() !== 'dscr,report,cma,estimate,eligibility,schedule') v(`home shows the tool rows ${ids.join(', ')}; want the six, each once, in their groups`);
-  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/' };
+  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', eligibility: '/eligibility/' };
   for (const [id, hrefs] of blocks) {
-    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate' }[id]}.pdf`] : [];
+    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate', eligibility: 'loan-eligibility' }[id]}.pdf`] : [];
     if (hrefs.join() !== want.join()) v(`home's ${id} row links ${hrefs.join(', ') || 'nothing'}; want ${want.join(', ') || 'nothing'}`);
   }
   const papers = await page.locator('[data-sample]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));

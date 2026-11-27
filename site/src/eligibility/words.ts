@@ -1,5 +1,6 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
 import { loanRule, type Eligibility, type Missing } from '../../../engine/eligibility';
+import { rs } from '../../../engine/util';
 
 export const W = {
   kind: 'Loan eligibility',
@@ -27,3 +28,11 @@ export function tenureWhy(e: Eligibility): string {
 }
 
 export const loanName = (k?: Parameters<typeof loanRule>[0]) => (k ? loanRule(k).label.toLowerCase() : 'loan');
+
+/** No room: the running EMIs take all the income a lender lets go to EMIs (or leave less than a ₹1,000 loan's EMI). */
+export const noRoomLine = (e: Eligibility) =>
+  `Your running EMIs of ${rs(e.running ?? 0)} leave no room in the ${pct(e.foirPct!)} of income a lender lets go to EMIs (${rs(e.cap!)} a month): no new loan fits until one of them ends or the income rises.`;
+
+/** No tenure: the borrower is already at the age the loan must end by. */
+export const noTenureLine = (e: Eligibility, loan: string) =>
+  `A ${loan} on this income must end by age ${e.tenure!.ageAtEnd} (${e.tenure!.ageWhy!.charAt(0).toLowerCase()}${e.tenure!.ageWhy!.slice(1)}), so at your age no tenure is left.`;

@@ -78,6 +78,13 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
           <p class="mt-4 text-pretty text-lead text-ink-muted">{g.line}</p>
         </div>
         {g.tools.some((t) => t.go) ? g.tools.map((t) => {
+          // A tool still coming, in a group with one that works: its card, as below, never a row without a picture.
+          if (!t.go) return <article data-tool={t.id} data-soon class="mt-14 rounded-panel border border-dashed border-line p-6 sm:p-8 lg:mt-20">
+            <p class="text-sm font-medium text-ink-muted">Coming soon</p>
+            <h3 class="mt-1 text-balance text-title text-ink">{t.name}</h3>
+            <p class="mt-4 max-w-xl text-pretty text-ink">{t.gives}</p>
+            <p class="mt-3 max-w-xl text-pretty text-ink-muted">{t.forWhom}</p>
+          </article>;
           const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside, f = filmOf(t.id);
           return (
             <article data-tool={t.id} data-shows={f ? 'film' : 'page'} class="mt-14 grid gap-8 border-t border-line pt-14 lg:mt-20 lg:grid-cols-12 lg:items-center lg:gap-16 lg:pt-20">

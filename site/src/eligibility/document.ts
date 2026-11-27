@@ -6,7 +6,7 @@ import type { Doc, Part } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, loanRule, type EligInput, type Eligibility } from '../../../engine/eligibility';
-import { MISSING, PER, pct, tenureWhy } from './words';
+import { MISSING, PER, noRoomLine, noTenureLine, pct, tenureWhy } from './words';
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 
@@ -22,6 +22,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       { label: 'Income a lender counts, a month', value: rs(e.counted) },
       { label: 'Room for the new EMI, a month', value: rs(e.room!), note: `${pct(e.foirPct!)} of the income counted${e.running ? `, less ${rs(e.running)} of running EMIs` : ''}` },
     ] },
+    ...(e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e, loan.toLowerCase()) }] : e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits: its EMI of ${rs(e.wanted.emi)} leaves ${rs(e.wanted.spare)} a month of the room.`
       : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than now.` }] : []),

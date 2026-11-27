@@ -139,7 +139,7 @@ Reaches the engine (30), shared parts (7), the CMA (8), the DSCR (12), the estim
 
 ### eligibility.json
 
-Reaches the engine (1), shared parts (3), the pages (1); tests: `eligibility`.
+Reaches the engine (1), shared parts (3), home (2), the pages (4); tests: `eligibility`, `home-samples`.
 
 | Rule | Read by | Reaches |
 |---|---|---|

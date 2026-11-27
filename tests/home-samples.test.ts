@@ -44,7 +44,8 @@ function dscrByHand() {
 describe('the sample papers', () => {
   it.each(Object.keys(S) as (keyof typeof S)[])('%s: "Sample" on every page, and complete', async (id) => {
     const pages = await read(id);
-    expect(pages.length).toBeGreaterThan(1);
+    // The eligibility's paper is one page (its answer and how it is worked out); the others run longer.
+    expect(pages.length).toBeGreaterThan(id === 'eligibility' ? 0 : 1);
     for (const p of pages) expect(p.split('\n')[0]).toMatch(/(^| )Sample$/);
     expect(pages.join('\n')).not.toMatch(/Provisional/i);
   });
@@ -70,6 +71,14 @@ describe('the sample papers', () => {
     const lakh = 0.25 * 310 - Math.max(0.05 * 310, 108.3 - 102.95);
     expect(lakh).toBeCloseTo(62, 9);
     expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}`);
+  });
+
+  it('the eligibility: case E1\'s largest loan, as worked by hand', async () => {
+    // tests/eligibility.test.ts: 92,000 counted × 55% − 8,000 = 42,600 a month; its value over 300 months at 8.5%
+    // (Python, each EMI's value today summed) 52,90,433.08, down to the thousand: 52,90,000, at an EMI of 42,597.
+    const first = (await read('eligibility'))[0];
+    expect(first).toContain('₹52,90,000');
+    expect(first).toContain('₹42,597');
   });
 
   it('the estimate: its total the second computation\'s', async () => {

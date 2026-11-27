@@ -77,6 +77,17 @@ describe('ELIG1 eligibility', () => {
     const e = checkedEligibility({ ...E1, running: 60000 });
     expect(e.noRoom).toBe(true);
     expect(e.largest).toBeUndefined();
+    // The bar stays the income counted: 60,000 of running EMIs and the 32,000 left (92,000 − 60,000), no new EMI.
+    expect(e.split).toEqual({ running: 60000, emi: 0, rest: 32000 });
+    expect(e.check.ok).toBe(true);
+  });
+
+  it('no tenure when the age is already the age the loan must end by', () => {
+    const e = checkedEligibility({ ...E1, age: 60 });
+    expect(e.noTenure).toBe(true);
+    expect(e.tenure).toMatchObject({ years: 0, byAge: 0, ageAtEnd: 60 });
+    expect(e.largest).toBeUndefined();
+    expect(e.provisional).toBe(false);
   });
 
   it('the income needed is the least whose cap carries the need, across a band', () => {
@@ -92,7 +103,7 @@ describe('ELIG1 eligibility', () => {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let k = 0; k < 400; k++) {
       const i = { loan: loans[k % 4], incomes: [{ kind: kinds[k % 9], amount: Math.round(rnd() * 3e5) + 1000 }, { kind: kinds[(k * 7) % 9], amount: Math.round(rnd() * 1e5) }],
-        running: Math.round(rnd() * 3e4), age: 21 + Math.floor(rnd() * 40), ratePct: 6 + Math.round(rnd() * 120) / 10, wanted: Math.round(rnd() * 1e7) };
+        running: Math.round(rnd() * 1e5), age: 21 + Math.floor(rnd() * 52), ratePct: 6 + Math.round(rnd() * 120) / 10, wanted: Math.round(rnd() * 1e7) };
       const c = checkEligibility(i);
       expect(c.notes).toEqual([]);
     }

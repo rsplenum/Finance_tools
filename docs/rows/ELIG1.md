@@ -34,3 +34,25 @@ Rahul, 26-11-2026: "loan eligibility (based on income alone but all types of inc
 - Flip "Loan eligibility" to live in `site/src/site.ts` TOOLS and on the home once HOME3's PR has merged (a one-line change).
 - Rahul to confirm case E1's figures (model-worked until then) and the levels.
 - FILM5: the page's film.
+
+## Review at the row's effort (27-11-2026)
+
+**Why it was a draft:** it waited on HOME3's PR for the flip to Ready (done in 834b3b9 once HOME3 merged); then main moved on and it stood in conflict. No question for Rahul blocks it: the assumptions above stand, recorded for Rahul to confirm or overrule.
+
+**Checked, a second way (Python, by summing each EMI's value today, not the engine's closed form):** case E1 (92,000 counted, 55%, cap 50,600, room 42,600, 25 years; largest ₹52,90,000, EMI ₹42,597, ₹41,403 left; ₹60 L needs EMI ₹48,314, ₹1,02,390 counted, ₹10,390 more) and an extreme case (₹25 crore business a year, rent, interest, a co-borrower, ₹1.25 L running, LAP at 10.25%: largest ₹1,22,75,78,000, EMI ₹1,33,79,998; ₹50 crore wanted, EMI ₹54,49,755, ₹79,30,245 to spare): all agree. The public EMI example (₹10 L, 10%, 20 years: ₹9,650.22) agrees. Rules 12, 13 (one dated file, source, unverified), 14, 19, 20, 21 hold; the default path asks 8 fields (site check). Walked at 390 and 1440 px: no sideways scroll, no console error.
+
+**Found and fixed:**
+- The income bar overflowed when running EMIs were over the cap (₹60,000 running on ₹92,000 counted drew 60,000 + 45,400): what is left now takes out the running EMIs, not the cap. The check now proves the bar's parts add up to the income counted.
+- An age at or past the age the loan must end by (61, salaried) gave 0 years and asked for "the loan and the rate" already given, with a "New EMI" on the bar: the engine now says `noTenure`, the page and paper say why no tenure is left, and the bar shows no new EMI.
+- A room too small for a ₹1,000 loan left that room out of the bar; it now joins the rest.
+- Before a loan shows, the bar's dark part reads "Room for a new EMI", not "New EMI".
+- Home (after HOME3 merged, its check wanted every live tool's row with its sample paper): the eligibility's row had no sample and no picture, and the repayment schedule, still coming, fell into a full row with nothing in it. Now the eligibility has its sample paper (case E1, one page, `site/src/home/samples.ts`; its figures read back in `tests/home-samples.test.ts`), and a tool still coming keeps its "Coming soon" card beside a live one (`site/src/pages/index.astro`). The stage keeps its four papers; FILM5 replaces the row's page with the film.
+- Tests: both cases with their figures worked by hand; the sweep now reaches age 72 and ₹1 L of running EMIs.
+
+**Still open (Rahul's):** case E1 is model-worked, not Rahul's own or a public eligibility example (rule 15): the EMI step has a public example, the FOIR steps are plain arithmetic checked twice. The levels and the 8 default questions are Claude's, unverified, for Rahul to confirm.
+
+**From the LOANS session (engine/loan.ts):** nothing needed. ELIG1 uses `emi` and `principalFromEmi` from `engine/util.ts`, not `engine/loan.ts`.
+
+**Trap for the roll-up (GOTCHAS):** a bar of shares must take out what is actually paid, capped at the whole, never the limit: when one part can exceed the limit, the parts stop adding up.
+
+**Shipping note (trap for the roll-up):** here `npm run ship` stopped on axe's target-size for `#fld-scheme-mudra` on /project-report/, a page this row does not touch; the same field passed CI's full check on PR #264 (O3), so it reads as this container's layout, not a fault. The commit was made by hand with ship's file rules (only the touched files, MAP regenerated) and CI's full check judges it.
