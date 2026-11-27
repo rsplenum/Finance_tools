@@ -73,7 +73,8 @@ The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here 
 - **Future rent from the proposed property:**
   - It counts at 60% of 4% a year of the property's market value. A month, that is MV × 0.024 / 12.
   - If the property is under construction, a moratorium runs until possession, with interest either paid or added to the loan.
-  - The text mentions owning a residential property; whether that is a condition for counting future rent is to be confirmed with Rahul.
+  - **Condition, Rahul's answer (27-11-2026):** future rent counts only when at least one applicant already owns at least one home and lives in it. The idea: they have a home to live in, so they can let the proposed property. If they let out their existing home (and get rent from it) while living on rent themselves, the proposed property's future rent does not count. The page asks: does an applicant own a home, and do the applicants live in it?
+- **Rent income, Rahul's answer (27-11-2026):** rent counts with only the municipal taxes deducted; no standard deduction (the tax law's 30%) is taken off.
 - **Take-home floor, for all applicants together:**
   - Up to ₹15 L a year of gross income (before tax): they keep 40% of it.
   - Above ₹15 L a year: they keep ₹50,000 a month.
