@@ -13,42 +13,41 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | Rank | Part | Raised | Copies | Merge |
 |---|---|---|---|---|
 | 1 | [The year by year](#the-year-by-year) | 8 | 7 | The year cards and their wheel are one part (`YearByYear`, TWIN3) on the DSCR, the project report and the CMA. The papers still lay out their own year by year as a table, which is the paper's form, not a copy to merge. |
-| 2 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 7 | 9 | The shared part is used only by the old DSCR board, on no page; the three live tools each run a copy. Put the DSCR's `Options`, the project report's `FixIt` and the CMA's `PlanLever` (Board.tsx) on MakeItWork.tsx. |
-| 3 | [Change in place](#change-in-place) | 7 | 3 | The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part. |
-| 4 | [The verdict](#the-verdict) | 6 | 2 | One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words. |
-| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 23 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
-| 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
-| 7 | [Motion](#motion) | 5 | 9 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
-| 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
-| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 23 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
-| 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
-| 11 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
-| 12 | [What is still needed](#what-is-still-needed) | 3 | 10 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
-| 13 | [The running summary](#the-running-summary) | 3 | 4 | The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use. |
-| 14 | [Carry on or start fresh](#carry-on-or-start-fresh) | 2 | 3 | The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`. |
-| 15 | [Reads as ₹12 lakh](#reads-as-12-lakh) | 1 | 2 | The project report writes its own "Reads as": use AmountField. |
+| 2 | [Change in place](#change-in-place) | 7 | 3 | The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part. |
+| 3 | [The verdict](#the-verdict) | 6 | 2 | One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words. |
+| 4 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 23 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
+| 5 | [Motion](#motion) | 5 | 9 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
+| 6 | [Benchmark bars](#benchmark-bars) | 5 | 7 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
+| 7 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
+| 8 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 21 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
+| 9 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
+| 10 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
+| 11 | [What is still needed](#what-is-still-needed) | 3 | 10 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
+| 12 | [The running summary](#the-running-summary) | 3 | 4 | The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use. |
+| 13 | [Carry on or start fresh](#carry-on-or-start-fresh) | 2 | 3 | The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`. |
+| 14 | [Reads as ₹12 lakh](#reads-as-12-lakh) | 1 | 2 | The project report writes its own "Reads as": use AmountField. |
 
 ## The parts
 
 | Part | Places | Copies | Raised in |
 |---|---|---|---|
 | [The verdict](#the-verdict) | 12 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
-| [Make it work and its fixes](#make-it-work-and-its-fixes) | 14 | 9 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
+| [Make it work and its fixes](#make-it-work-and-its-fixes) | 10 | 0 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
 | [The year by year](#the-year-by-year) | 15 | 7 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
 | [The repayment schedule](#the-repayment-schedule) | 17 | 6 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
 | [The download and its gate](#the-download-and-its-gate) | 10 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
 | [Pop-ups and sheets](#pop-ups-and-sheets) | 5 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 23 | 23 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
-| [More options](#more-options) | 11 | 4 | PR-2 8, PR-5 12 |
+| [More options](#more-options) | 10 | 4 | PR-2 8, PR-5 12 |
 | [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
-| [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 36 | 23 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [The running summary](#the-running-summary) | 7 | 4 | D-5 4, PR-5 2, PR-5 11 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 34 | 21 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 19 | 9 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
-| [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
+| [Benchmark bars](#benchmark-bars) | 11 | 7 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 22 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
-| [Carry on or start fresh](#carry-on-or-start-fresh) | 13 | 3 | D-3 8, D-5 1 |
-| [Focus and the keyboard](#focus-and-the-keyboard) | 15 | 8 | D-3 7, D-6 3 |
+| [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
+| [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
@@ -86,20 +85,16 @@ Raised in: PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6.
 
 | Where | File | Kind |
 |---|---|---|
-| the part: used only by the old DSCR board | `site/src/MakeItWork.tsx` | the part |
-| old DSCR board (on no page) | `site/src/dscr/MakeItWork.tsx` | shared |
-| old DSCR board (on no page) | `site/src/dscr/Levels.tsx` | shared |
-| old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (AnswerPanel) | shared |
+| the part: the ways and the levers by hand, DSCR, project report, CMA | `site/src/MakeItWork.tsx` | the part |
 | DSCR: the fixes and their prices, for both the part and Options | `site/src/dscr/rounds.ts` (optionsOf) | shared |
-| DSCR, both modes: the live fixes | `site/src/dscr/Worked.tsx` (Options) | copy |
-| DSCR: the Simple model's fixes | `site/src/dscr/worked.ts` | copy |
-| DSCR: the words | `site/src/dscr/words.ts` | copy |
-| project report: the fixes | `site/src/report/FixIt.tsx` (FixIt) | copy |
-| project report, both modes | `site/src/report/Report.tsx` | copy |
-| project report: the model | `site/src/report/model.ts` | copy |
-| project report: the words | `site/src/report/words.ts` | copy |
-| a second part: the fix rows for the CMA and the project report | `site/src/Board.tsx` (PlanLever) | copy |
-| CMA: its fixes, through Board | `site/src/cma/Levels.tsx` | copy |
+| DSCR, both modes: the ways, on the part | `site/src/dscr/Worked.tsx` (Options) | shared |
+| DSCR: the Simple model's fixes | `site/src/dscr/worked.ts` | shared |
+| DSCR: the words | `site/src/dscr/words.ts` | shared |
+| project report: the mixes, on the part | `site/src/report/FixIt.tsx` (FixIt) | shared |
+| project report, both modes | `site/src/report/Report.tsx` | shared |
+| project report: the model | `site/src/report/model.ts` | shared |
+| project report: the words | `site/src/report/words.ts` | shared |
+| CMA: the plan's levers, on the part, the fewest months beside | `site/src/cma/Levels.tsx` | shared |
 
 Signatures: `Make it work`, `\bMakeItWork\b`, `\bFixIt\b`, `\bPlanLever\b`, `Ways that work`, `Use this`, `<Options\b`, `\boptionsOf\b`.
 
@@ -242,7 +237,6 @@ Raised in: PR-2 8, PR-5 12.
 | CMA | `site/src/cma/Cma.tsx` | shared |
 | CMA: words that point to it | `site/src/cma/levers.ts` | copy |
 | estimate: the full estimate under it | `site/src/pages/estimate.astro` | shared |
-| old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (DscrCalculator) | shared |
 | DSCR: words that point to it | `site/src/dscr/levers.ts` | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
 | CMA, the page’s one More options over the forms (NEW3) | `site/src/cma/Front.tsx` | shared |
@@ -283,7 +277,6 @@ Raised in: D-5 4, PR-5 2, PR-5 11.
 | the part | `site/src/Fold.tsx` | the part |
 | CMA | `site/src/cma/Cma.tsx` | shared |
 | estimate: the plan | `site/src/estimate/PlanEstimate.tsx` | shared |
-| old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (DscrCalculator) | shared |
 | DSCR: the case card | `site/src/dscr/Case.tsx` (CaseCard) | copy |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | copy |
 | project report: the companion | `site/src/report/Companion.tsx` (Companion) | copy |
@@ -319,13 +312,11 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 | DSCR Simple: the loan question | `site/src/dscr/LoanAsk.tsx` | copy |
 | DSCR: the pictures | `site/src/dscr/Pictures.tsx` | copy |
 | the schedule, DSCR and project report | `site/src/dscr/Schedule.tsx` | copy |
-| old DSCR board (on no page) | `site/src/dscr/Levels.tsx` | copy |
 | project report, both modes | `site/src/report/Report.tsx` | copy |
 | project report: the result | `site/src/report/CheckPage.tsx` | copy |
 | project report: the companion | `site/src/report/Companion.tsx` | copy |
 | project report: the specimen page | `site/src/report/SpecimenCopy.tsx` | copy |
 | CMA: the benchmarks | `site/src/cma/Levels.tsx` | copy |
-| Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | the sheet: DSCR | `site/src/worked/Sheet.tsx` | copy |
 | the worked pages' parts: DSCR, project report | `site/src/worked/parts.tsx` | copy |
@@ -387,8 +378,6 @@ Raised in: D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16.
 | CMA: the bar's model | `site/src/board-model.ts` (barOf) | copy |
 | CMA | `site/src/cma/Levels.tsx` | copy |
 | CMA | `site/src/cma/Cma.tsx` | copy |
-| old DSCR board (on no page) | `site/src/dscr/Levels.tsx` | copy |
-| old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (AnswerPanel) | copy |
 
 Signatures: `\blevelScale\b`, `\blevelShare\b`, `<Levels\b`, `function Levels\b`, `<Bars?\b`, `function Bars?\b`, `\bbarOf\b`, `<Benchmarks\b`, `\bbenchmarkFields\b`.
 
@@ -461,7 +450,6 @@ Raised in: D-3 8, D-5 1.
 | CMA | `site/src/cma/Cma.tsx` | shared |
 | estimate: the plan | `site/src/estimate/PlanEstimate.tsx` | shared |
 | estimate: under More options | `site/src/estimate/Estimate.tsx` | shared |
-| old DSCR board (on no page) | `site/src/dscr/Calculator.tsx` (DscrCalculator) | shared |
 | DSCR: its own kept answers | `site/src/worked/kept.ts` (useWorkedKept) | copy |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
@@ -491,7 +479,6 @@ Raised in: D-3 7, D-6 3.
 | the worked pages' parts | `site/src/worked/parts.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | estimate, Simple: the heading after a tapped change of view, never a box | `site/src/estimate/Worked.tsx` | copy |
-| Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
 
 Signatures: `\bfocusBox\b`, `\.focus\(`, `autoFocus`, `autofocus`.
 

@@ -222,6 +222,24 @@ describe('the longer repayment by whole years, the fewest beside it (D-POL-24)',
     expect(v.least?.interestLess).toBeCloseTo(31250, 1);
     expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 6, 90) - interestOver(2500000, 10, 6, 87), 4);
   });
+  // TWIN2's walk: at 77 L a longer repayment works alone (84, or 76 beside), and the pair of some more sales with a longer
+  // repayment said "₹77,00,000 (now ₹77,00,000), and 84 instalments": the repayment alone again. The pair now stops at a
+  // repayment that needs no more sales. By hand at 72 instalments: 25 L ÷ 72 = 34,722.22 a month; the first year's interest
+  // (12 × 25 L − 34,722.22 × 66) × 10% ÷ 12 = 2,30,902.78, with the limit's 55,000; EBIT 35% × 77,92,400 − 18 L − 4.4 L =
+  // 4,87,340, PAT (4,87,340 − 2,85,902.78) × 68.8% = 1,38,588.81; DSCR (1,38,588.81 + 4.4 L + 2,30,902.78) ÷
+  // (4,16,666.67 + 2,30,902.78) = 1.25005. One tenth less, 77,84,700: EBIT 4,84,645, PAT 1,36,734.65, DSCR 1.24718.
+  it('some more sales with a longer repayment never repeats the repayment alone: 77,92,400 and 72 at 77 L, none at 78 L', () => {
+    const x = { ...R, sales: 7700000 }, w77 = work(x), p = way(w77.keep, 'salesLonger');
+    expect(p.change).toEqual({ sales: 7792400, instalments: 72 });
+    expect(way(w77.change, 'instalments').change).toEqual({ instalments: 84 });
+    const d = (pat: number) => (pat + 440000 + 230902.78) / (416666.67 + 230902.78);
+    expect(d((487340 - 285902.78) * 0.688).toFixed(5)).toBe('1.25005');
+    expect(d((484645 - 285902.78) * 0.688).toFixed(5)).toBe('1.24718');
+    expect(check(withChange(x, p.change), 'dscrLowest')).toBeCloseTo(d((487340 - 285902.78) * 0.688), 5);
+    expect(check(withChange(x, { sales: 7784700, instalments: 72 }), 'dscrLowest')).toBeCloseTo(d((484645 - 285902.78) * 0.688), 5);
+    const w78 = work({ ...R, sales: 7800000 });
+    expect([way(w78.keep, 'salesLonger'), way(w78.change, 'instalments').change]).toEqual([undefined, { instalments: 72 }]);
+  });
   it('a fewest that is already whole years has none beside it: 84 instalments at 65 L', () => {
     const v = way(all(work({ ...R, sales: 6500000 })), 'instalments');
     expect([v.change, v.least]).toEqual([{ instalments: 84 }, undefined]);

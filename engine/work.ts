@@ -182,14 +182,18 @@ export function makeWork(x: ReportInput, o: WorkInput = {}): Work | Needs | Bloc
       const s = v.sales, sU = s ? run(at(s.tenths)) : undefined;
       if (s && sU) place(wayOf('sales', { sales: at(s.tenths).sales }, sU, { ask: plant(sU.r) }), meetsAll(sU), keep);
       // Some more sales with a repayment longer by whole years (D-UX-249 (b)): the least sales for each, the least of
-      // them kept, on a tie the shorter repayment; shown only when it asks less than higher sales alone.
+      // them kept, on a tie the shorter repayment; shown only when it asks less than higher sales alone. A repayment that
+      // works with no more sales ends the search: it is "A longer repayment" on its own, and a pair would repeat it with
+      // the sales "now" as they are (TWIN2's walk, case R at 77 L).
       const n0 = x.loan.instalments as number, cap = s && meetsAll(sU) ? s.tenths : 99 * GRID;
       let best: { k: number; n: number } | undefined;
       for (let y = 1; y <= 5 && y * 12 <= room; y++) {
         const n = y * perYear, atN = (k: number) => withLevers(x, { ...AS_TYPED, sales: k, instalments: n });
         const hi = best ? best.k - 1 : cap;
         if (hi < 0 || !meetsAll(run(atN(hi)))) continue;
-        best = { k: least(0, hi, (k) => meetsAll(run(atN(k)))) as number, n };
+        const k = least(0, hi, (k) => meetsAll(run(atN(k)))) as number;
+        if (k === 0) break;
+        best = { k, n };
       }
       if (best && (!meetsAll(sU) || best.k < (s?.tenths ?? Infinity))) {
         const y = withLevers(x, { ...AS_TYPED, sales: best.k, instalments: best.n }), u = run(y) as Run;
