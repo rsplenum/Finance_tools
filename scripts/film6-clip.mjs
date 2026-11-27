@@ -41,7 +41,7 @@ await hold(300);
 await say('<b class="later">₹10 lakh</b> at <b class="later">12%</b> a year.');
 await type('10 L', 4, field('fld-amount'));
 await land(holds('fld-amount', '10 L', '10,00,000'));
-await hold(500);
+// The read-back under the box re-lays the page: the camera leaves at once, never resting across the next box.
 await fly(field('fld-rate'), 1, 600, { dy: 60 });
 await type('12', 5, field('fld-rate'));
 await land(holds('fld-rate', '12'));
