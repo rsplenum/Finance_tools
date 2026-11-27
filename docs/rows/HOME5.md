@@ -23,8 +23,9 @@ The glow: the new look's three colours (ink-blue `spark-1`, `marigold`, `margin`
 
 ## Checked
 
-- Walked at 390 and 1440 px, light and dark, and under reduced motion; screenshots on the PR.
-- Site check (home), `npm run ship`'s checks.
+- Walked at 390 and 1440 px, light and dark, under reduced motion and at 320 px (the narrowest phone): the glow stays inside the screen, labels and captions stand clear of it.
+- Site check (`--quick`, home): 15 pages at 390 px, light and dark, 0 violations; design checks 0 findings; home 436 KB as it loads.
+- Before (left) and after (right): `home5/before-after-1440-light.jpg`, `-1440-dark`, `-390-light`, `-390-dark`.
 
 ## For Rahul
 
