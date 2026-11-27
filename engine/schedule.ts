@@ -137,7 +137,7 @@ export function needsOf(p: Plan): Need[] {
   }
   if (p.kind === 'staggered') {
     const s = p.shares ?? [];
-    if (s.length !== Math.ceil((n * (p.every as number)) / 12) || s.some((x) => !ok(x) || x < 0)) out.push('shares');
+    if (s.length !== repaymentYears(p) || s.some((x) => !ok(x) || x < 0)) out.push('shares');
     else if (Math.abs(s.reduce((a, x) => a + x, 0) - 100) > 0.001) out.push('sharesSum');
   }
   if (p.kind === 'balloon' && (!ok(p.balloon) || p.balloon <= 0 || p.balloon >= base)) out.push('balloon');
@@ -155,6 +155,9 @@ export function needsOf(p: Plan): Need[] {
 /** Instalments in the tenure: the months after the holiday, in periods of `every` months (not whole: the tenure does not fit). */
 export const count = (p: Pick<Plan, 'tenureMonths' | 'holidayMonths' | 'every'>) =>
   ((p.tenureMonths as number) - (p.holidayMonths as number)) / (p.every as number);
+
+/** Years of repayment, the last perhaps part of one: a staggered loan's shares, one a year. */
+export const repaymentYears = (p: Pick<Plan, 'tenureMonths' | 'holidayMonths' | 'every'>) => Math.ceil((count(p) * (p.every as number)) / 12);
 
 /** Instalments in a year of repayment. */
 const perYear = (every: Every) => 12 / every;
@@ -192,7 +195,9 @@ export function levelFrom(p: Plan, balance: number, j0: number, n: number, q: nu
     const s = shapeOf(p, j);
     if (s.fixed !== undefined) fixed += s.fixed * v; else weights += s.weight * v;
   }
-  const balloon = p.kind === 'balloon' ? (p.balloon as number) * v : 0;
+  // The balloon falls with the tenure's last instalment only: a level worked to a nearer end (a prepayment kept the
+  // instalment) has none in it.
+  const balloon = p.kind === 'balloon' && n === count(p) ? (p.balloon as number) * v : 0;
   return weights > 0 ? (balance - fixed - balloon) / weights : 0;
 }
 
@@ -251,14 +256,32 @@ export function repaymentSchedule(p: Plan): Result {
 
   // The instalments, worked again from the balance whenever a rate change or a prepayment asks (to the same end).
   if (p.kind === 'negotiated' && (p.runs as Run[]).slice(0, -1).reduce((a, x) => a + x.count * (x.principal as number), 0) > base) return { needs: ['runsOver'] };
-  let lvl = 0, scale = 1;
+  // `end`: the instalment the loan is planned to end on, the tenure's last until a prepayment that keeps the instalment
+  // brings it nearer; a later rate change works the instalment again to that end, never back to the tenure's (REPAY1 review).
+  let lvl = 0, scale = 1, end = n;
   const solve = (j: number) => {
-    if (level) lvl = roundUp(levelFrom(p, balance, j, n, (rateAt(p, j) * every) / 1200));
+    if (level) lvl = roundUp(levelFrom(p, balance, j, end, (rateAt(p, j) * every) / 1200));
   };
   solve(1);
+  /** The instalment by which the kept level repays `balance`, from instalment `j` at today's rate, worked exact. */
+  const endFrom = (j: number) => {
+    const q = (rateAt(p, j) * every) / 1200;
+    let b = balance;
+    for (let t = j; t <= n; t++) {
+      const s = shapeOf(p, t);
+      b = b * (1 + q) - (s.fixed ?? lvl * s.weight) - (t === n && p.kind === 'balloon' ? (p.balloon as number) : 0);
+      if (b <= 1e-6) return t;
+    }
+    return n;
+  };
+  // A principal kind's principal: equal principal up to the rupee (the stated convention); the others to the nearest rupee
+  // of the balance planned, so a year's or a run's rounding is settled inside it, never carried to the loan's last instalment.
+  let planned = base;
   const plannedPrincipal = (j: number) => {
     const x = principalOf(p, base, j, n) * scale;
-    return p.kind === 'equal-principal' ? roundUp(x) : roundI(x);
+    if (p.kind === 'equal-principal') return roundUp(x);
+    planned -= x;
+    return roundI(balance - planned);
   };
   let paidCount = 0;
   for (let j = 1; j <= n && balance > (p.exact ? 1e-7 : 0); j++) {
@@ -271,12 +294,12 @@ export function repaymentSchedule(p: Plan): Result {
       if (monthly) row.paid = i; else accrued += i;
       if (m === every) {
         // The instalment: a level kind's amount pays the period's interest first; a principal kind's adds it.
-        const last = j === n;
+        const last = j === end;
         let principal: number;
         if (level) {
           const s = shapeOf(p, j);
           const due = s.fixed ?? roundUp(lvl * s.weight);
-          principal = due - accrued + (last && p.kind === 'balloon' ? (p.balloon as number) : 0);
+          principal = due - accrued + (j === n && p.kind === 'balloon' ? (p.balloon as number) : 0);
         } else principal = plannedPrincipal(j);
         if (last || principal >= balance) principal = balance;
         if (principal < 0) grows.push(k);
@@ -289,7 +312,9 @@ export function repaymentSchedule(p: Plan): Result {
         for (const x of pre) {
           const amt = Math.min(x.amount, balance);
           balance -= amt;
+          planned -= amt;
           row.prepaid = (row.prepaid ?? 0) + amt;
+          if (x.then === 'sooner' && balance > 0 && level && j < n) end = endFrom(j + 1);
           if (x.then === 'smaller' && balance > 0) {
             if (level) solve(j + 1);
             else {
@@ -297,6 +322,7 @@ export function repaymentSchedule(p: Plan): Result {
               let due = 0;
               for (let t = j + 1; t <= n; t++) due += principalOf(p, base, t, n) * scale;
               if (due > 0) scale *= balance / due;
+              planned = balance;
             }
           }
         }
@@ -336,4 +362,21 @@ export function repaymentSchedule(p: Plan): Result {
 export function againstEmi(p: Plan): Schedule | undefined {
   const r = repaymentSchedule({ ...p, kind: 'emi', interestMonthly: false, prepay: [], rates: [] });
   return isSchedule(r) ? r : undefined;
+}
+
+/** The schedule set against two others on the same loan (REPAY1 review): the kind against an EMI with the same holiday,
+ * prepayments and rate changes (none when the kind is an EMI); and the interest the prepayments save, against the same
+ * schedule without them. Differences worked here, never on the page (rule 12). */
+export interface Compared { emi?: { interest: number; more: number }; prepaySaves?: number }
+export function compared(p: Plan, s: Schedule): Compared {
+  const out: Compared = {};
+  if (p.kind !== 'emi') {
+    const e = repaymentSchedule({ ...p, kind: 'emi', interestMonthly: false });
+    if (isSchedule(e)) out.emi = { interest: e.interest, more: s.interest - e.interest };
+  }
+  if ((p.prepay ?? []).length) {
+    const w = repaymentSchedule({ ...p, prepay: [] });
+    if (isSchedule(w)) out.prepaySaves = w.interest - s.interest;
+  }
+  return out;
 }

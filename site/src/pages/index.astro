@@ -1,13 +1,15 @@
 ---
 /**
- * The home (HOME3, docs/rows/HOME3.md; from HOME2 and H-1 in docs/REVIEW-LEDGER.md), held beside antigravity.google
- * (docs/design-reference/antigravity.md) for its space, type scale, pacing and restraint, in our own look and words:
- * - The hero: the headline, typed once as theirs is (write.ts: the only lines on home that type are this, the statement
- *   and the closing heading), the three things the tools help with, that they are free and for whom, what stays on the
- *   device, said truly (the step counts are named when they are on, H-1 7), and a quick row of all six tools (D-BIZ-32).
+ * The home (HOME4, docs/rows/HOME4.md, after HOME3; from HOME2 and H-1 in docs/REVIEW-LEDGER.md), held beside
+ * antigravity.google (docs/design-reference/antigravity.md) for its space, type scale, pacing and motion, in our own look
+ * and words. As theirs: the lead lines type (write.ts: the hero headline, the statement and the closing heading), small
+ * text sweeps in left to right (`data-sweep`), and everything else slides up softly as it comes into view (`data-settle="rise"`).
+ * - The hero: the headline, the three things the tools help with, that they are free and for whom, what stays on the
+ *   device, said truly (the step counts are named when they are on, H-1 7), and all six tools (D-BIZ-32), each its own
+ *   mark, floating on a sine wave as theirs float (home/ToolMarks.astro, home/wave.ts).
  * - The stage: the hero film of all the tools (HERO1, D-UX-390) where its files are (home/films.ts); until then the four
  *   sample papers on the ink desk (home/Papers.astro), each a link to its PDF.
- * - The statement: one sentence, why a lender can follow the figures.
+ * - The statement: one sentence, why the figures can be trusted (Rahul's words, 27-11-2026).
  * - The tools in three groups (H-1 14): each row its name, what it gives, for whom, a button that opens it empty (H-1
  *   15), its sample paper, and its picture: its own film where the film's files are, played only on tap (H-1 16); else a
  *   telling page of its own sample. The two coming have no button.
@@ -19,19 +21,22 @@
 import Base from '../Base.astro';
 import Film from '../home/Film.astro';
 import Papers from '../home/Papers.astro';
+import ToolMarks from '../home/ToolMarks.astro';
+import { markSvg } from '../home/marks';
 import { GROUPS } from '../home/story';
 import { filmFor, type FilmId } from '../home/films';
 import { samples, type SampleId } from '../home/samples';
 import { a4, picHref, picSet, WIDTHS } from '../home/pictures';
-import { COUNTING, LAUNCH, READY } from '../site';
+import { COUNTING, READY } from '../site';
 
 const WRAP = 'mx-auto max-w-7xl px-4 sm:px-8';
-const CHIP = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/5 px-5 py-2 font-medium text-ink hover:bg-ink/10';
 const INK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 py-2.5 text-center text-balance font-medium text-canvas hover:bg-ink/85';
 // On the ink desk: a pill drawn in paper's colour, each tool's alike, none above the others (H-1 6).
 const DESK = 'inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 font-medium text-on-desk ring-1 ring-on-desk/40 hover:bg-on-desk/10';
 // Display lines in the book weight with tight tracking, as theirs (antigravity.md: 450, negative tracking).
 const BOOK = '[font-weight:var(--font-weight-book)]!';
+// Each tool's own mark beside its name (home/marks.ts), as on the hero's row.
+const MARK = 'grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink';
 
 const S = samples();
 const W = WIDTHS[0], BIG = WIDTHS[WIDTHS.length - 1];
@@ -43,18 +48,12 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
   <section data-ag="hero">
     <div class={`${WRAP} flex flex-col items-center pt-16 pb-14 text-center sm:pt-28 sm:pb-20 lg:min-h-[min(46rem,calc(100svh-5rem))] lg:justify-center lg:pt-24 lg:pb-24`}>
       <h1 data-type class={`max-w-4xl text-balance text-hero text-ink ${BOOK}`}>Know your loan before the bank does</h1>
-      <p data-answer class="mt-7 max-w-2xl text-pretty text-lead text-ink">Understand your business. Plan your finances. Prepare for funding.</p>
-      <p data-privacy-line class="mt-3 max-w-2xl text-pretty text-ink-muted">
+      <p data-answer data-sweep class="mt-7 max-w-2xl text-pretty text-lead text-ink">Understand your business. Plan your finances. Prepare for funding.</p>
+      <p data-privacy-line data-sweep class="mt-3 max-w-2xl text-pretty text-ink-muted">
         Free tools for entrepreneurs, accountants and families building a home. No sign-up: the figures you type stay in your browser{COUNTING ? '; we count only which steps are used, never what you type' : ''}.{' '}
         <a href="/privacy/" class="inline-flex min-h-6 items-center font-medium whitespace-nowrap text-ink underline underline-offset-4">How we handle them</a>
       </p>
-      <nav aria-label="The six tools" data-quick class="mt-12 w-full">
-        <ul class="flex flex-wrap justify-center gap-2">
-          {LAUNCH.map((t) => <li>{t.href
-            ? <a href={t.href} class={CHIP}>{t.name}</a>
-            : <span class="inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed border-line px-5 py-2 text-ink-muted">{t.name}<span class="text-sm">· soon</span></span>}</li>)}
-        </ul>
-      </nav>
+      <ToolMarks />
     </div>
   </section>
 
@@ -67,35 +66,38 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
   ) : <Papers stage />}
 
   <section data-ag="statement" class={`${WRAP} pb-24 sm:pb-36`}>
-    <p data-type class={`mx-auto max-w-5xl text-center text-balance text-statement text-ink ${BOOK}`}>Every figure follows a written rule, with its source and date, so you can show the lender how you reached it.</p>
+    <p data-type class={`mx-auto max-w-5xl text-center text-balance text-statement text-ink ${BOOK}`}>Figures you can trust: every one follows a written rule and every rule is checked twice.</p>
   </section>
 
   <section id="tools" data-ag="tools" class={`${WRAP} space-y-28 pb-24 sm:space-y-40 sm:pb-36`}>
     {GROUPS.map((g) => (
       <section data-group={g.id} aria-labelledby={`group-${g.id}`}>
         <div class="max-w-3xl">
-          <h2 id={`group-${g.id}`} class={`text-balance text-section text-ink ${BOOK}`}>{g.name}</h2>
-          <p class="mt-4 text-pretty text-lead text-ink-muted">{g.line}</p>
+          <h2 id={`group-${g.id}`} data-settle="rise" class={`text-balance text-section text-ink ${BOOK}`}>{g.name}</h2>
+          <p data-sweep class="mt-4 text-pretty text-lead text-ink-muted">{g.line}</p>
         </div>
         {g.tools.some((t) => t.go) ? g.tools.map((t) => {
           const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside, f = filmOf(t.id);
           return (
             <article data-tool={t.id} data-shows={f ? 'film' : 'page'} class="mt-14 grid gap-8 border-t border-line pt-14 lg:mt-20 lg:grid-cols-12 lg:items-center lg:gap-16 lg:pt-20">
               <div class="lg:col-span-5">
-                <h3 class="text-balance text-title text-ink">{t.name}</h3>
-                <p class="mt-4 max-w-xl text-pretty text-lead text-ink">{t.gives}</p>
-                <p class="mt-3 max-w-xl text-pretty text-ink-muted">{t.forWhom}</p>
-                <div class="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
+                <div data-settle="rise" class="flex items-center gap-4">
+                  <span data-tool-mark class={MARK} set:html={markSvg(t.id, 'size-6')} />
+                  <h3 class="text-balance text-title text-ink">{t.name}</h3>
+                </div>
+                <p data-sweep class="mt-5 max-w-xl text-pretty text-lead text-ink">{t.gives}</p>
+                <p data-sweep class="mt-3 max-w-xl text-pretty text-ink-muted">{t.forWhom}</p>
+                <div data-settle="rise" style="--i:2" class="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
                   {t.go && <a href={t.go.href} class={INK}>{t.go.text}</a>}
                   {s && <a href={s.href} data-sample-link={t.id} class="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">See a sample paper (PDF)</a>}
                 </div>
               </div>
-              <div class="flex justify-center rounded-panel bg-surface px-4 py-8 sm:px-10 sm:py-12 lg:col-span-7 lg:px-12 lg:py-16">
+              <div data-settle="rise" style="--i:1" class="flex justify-center rounded-panel bg-surface px-4 py-8 sm:px-10 sm:py-12 lg:col-span-7 lg:px-12 lg:py-16">
                 {f ? <Film film={f} name={t.name} /> : s && inside && (
                   <figure class="m-0 mx-auto w-full max-w-[22rem] sm:max-w-[24rem]">
                     <img src={picHref(s.file, 'inside', W)} srcset={picSet(s.file, 'inside')} sizes="(min-width: 640px) 24rem, min(22rem, 100vw - 4rem)"
                       width={BIG} height={a4(BIG)} alt="" loading="lazy" decoding="async" class="block h-auto w-full rounded-[2px] bg-white shadow-paper" />
-                    <figcaption class="mt-4 text-pretty text-ink-muted">From the sample: {inside.what[0].toLowerCase() + inside.what.slice(1)}.</figcaption>
+                    <figcaption data-sweep class="mt-4 text-pretty text-ink-muted">From the sample: {inside.what[0].toLowerCase() + inside.what.slice(1)}.</figcaption>
                   </figure>
                 )}
               </div>
@@ -103,12 +105,13 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
           );
         }) : (
           <div class="mt-12 grid gap-6 sm:grid-cols-2">
-            {g.tools.map((t) => (
-              <article data-tool={t.id} data-soon class="rounded-panel border border-dashed border-line p-6 sm:p-8">
-                <p class="text-sm font-medium text-ink-muted">Coming soon</p>
+            {g.tools.map((t, k) => (
+              <article data-tool={t.id} data-soon data-settle="rise" style={`--i:${k}`} class="rounded-panel border border-dashed border-line p-6 sm:p-8">
+                <span data-tool-mark class={`${MARK} bg-transparent text-ink-muted ring-1 ring-line`} set:html={markSvg(t.id, 'size-6')} />
+                <p class="mt-5 text-sm font-medium text-ink-muted">Coming soon</p>
                 <h3 class="mt-1 text-balance text-title text-ink">{t.name}</h3>
-                <p class="mt-4 text-pretty text-ink">{t.gives}</p>
-                <p class="mt-3 text-pretty text-ink-muted">{t.forWhom}</p>
+                <p data-sweep class="mt-4 text-pretty text-ink">{t.gives}</p>
+                <p data-sweep class="mt-3 text-pretty text-ink-muted">{t.forWhom}</p>
               </article>
             ))}
           </div>
@@ -124,9 +127,9 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
       <canvas data-field="stage" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
       <h2 data-type class={`mx-auto max-w-4xl text-balance text-statement text-on-desk ${BOOK}`}>Have the figures ready before you meet the lender</h2>
       <ul class="mt-12 flex flex-wrap justify-center gap-3">
-        {READY.map((t) => <li><a href={t.href} class={DESK}>{t.name}</a></li>)}
+        {READY.map((t, k) => <li data-settle="rise" style={`--i:${k + 1}`}><a href={t.href} class={DESK}>{t.name}</a></li>)}
       </ul>
     </div>
   </section>
 </Base>
-<script>import { start } from '../home/home'; import { film } from '../home/film'; start(); film();</script>
+<script>import { start } from '../home/home'; import { film } from '../home/film'; import { wave } from '../home/wave'; start(); film(); wave();</script>
