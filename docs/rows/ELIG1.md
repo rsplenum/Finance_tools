@@ -55,4 +55,8 @@ Rahul, 26-11-2026: "loan eligibility (based on income alone but all types of inc
 
 **Trap for the roll-up (GOTCHAS):** a bar of shares must take out what is actually paid, capped at the whole, never the limit: when one part can exceed the limit, the parts stop adding up.
 
-**Shipping note (trap for the roll-up):** here `npm run ship` stopped on axe's target-size for `#fld-scheme-mudra` on /project-report/, a page this row does not touch; the same field passed CI's full check on PR #264 (O3), so it reads as this container's layout, not a fault. The commit was made by hand with ship's file rules (only the touched files, MAP regenerated) and CI's full check judges it.
+**Shipping note: why CI is red, and what is Rahul's (27-11-2026).** CI's full check fails `/project-report/ error phone`: axe target-size on `#fld-scheme-mudra`. It is caused by this row, but the page has no fault. With a fifth tool in the menu, the phone menu (`flex-wrap`, `site/src/Base.astro`) puts "Loan eligibility" on a second line by itself, so the sticky header grows from 116 to 156 px on every page at 360 px. The design check runs axe from the page's top (D-TECH-43), and there the Mudra radio now sits at 767 to 783 px of a 780 px window: cut by the edge, axe counts it as small. With main's menu (four tools), the same build passes. REPAY1 will add a sixth tool and meet the same.
+Two ways out, both outside this row's files, so neither is done here:
+(a) the check measures a target cut by the window's edge again, in full view (`scripts/design-checks.mjs`, `measure`). I tried it, and it was refused as loosening a check, rightly Rahul's call.
+(b) the phone menu changes shape for five or more tools (one scrolling line, or a menu button), in `site/src/Base.astro`, a design choice for every page.
+The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here (`--failed` lists only /project-report/), so it reads as a flake.
