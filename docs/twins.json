@@ -44,9 +44,9 @@
       "merge": "The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too.",
       "signatures": ["\\bYearChart\\b", "\\bYearCard\\b", "[Yy]ear by year"],
       "places": [
+        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: a row a year" },
         { "file": "site/src/worked/YearChart.tsx", "kind": "part", "where": "the part: the chart" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the chart" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes: the chart" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes: the statement table's year cards", "at": "StatementTable, YearCard, YearWheel" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
@@ -60,6 +60,10 @@
       "raised": ["D-3 5", "D-5 7", "D-6 4", "D-8 3", "PR-3 8", "PR-5 8"],
       "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
+        { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
+        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
+        { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "site map: the link till the schedule is Ready" },
         { "file": "site/src/worked/schedule.ts", "kind": "part", "where": "the part: the view and the papers' chart" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "part", "where": "the part on screen, DSCR and project report" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
@@ -78,6 +82,7 @@
       "raised": ["PR-1 7", "PR-2 1", "PR-3 1", "PR-5 5", "PR-5 17"],
       "signatures": ["<Downloads\\b", "function Downloads\\b", "\\bopenPdf\\b", "from '[./]*download'", "Get my report", "View sample", "Get the report"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page: no gate, a schedule has no benchmark" },
         { "file": "site/src/Downloads.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/download.ts", "kind": "part", "where": "the part: the files made in the tap" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, both modes", "at": "DownloadSection" },
@@ -104,6 +109,10 @@
       "merge": "One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part.",
       "signatures": ["[Hh]oliday", "[Mm]oratorium"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page: the tenure and holiday asked" },
+        { "file": "site/src/schedule/model.ts", "kind": "copy", "where": "repayment schedule page: the words" },
+        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: the facts" },
+        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
         { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the question, drawn" },
         { "file": "site/src/dscr/AskHelp.tsx", "kind": "copy", "where": "DSCR Simple: the help under it" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
@@ -128,6 +137,7 @@
       "raised": ["PR-2 8", "PR-5 12"],
       "signatures": ["\\bMoreOptions\\b", "More options", "\\bMoreName\\b"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "MoreOptions, MoreName" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
@@ -136,7 +146,8 @@
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "old DSCR board (on no page)", "at": "DscrCalculator" },
         { "file": "site/src/dscr/levers.ts", "kind": "copy", "where": "DSCR: words that point to it" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA, the page’s one More options over the forms (NEW3)" }
+        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA, the page’s one More options over the forms (NEW3)" },
+        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the pencil note, words that point to it (NEW3)" }
       ] },
     { "id": "modes", "name": "Simple and Expert", "what": "Two ways in that differ in how they ask; Simple stays Simple, a step indicator stays in view.",
       "raised": ["D-3 12", "D-9 7", "PR-5 11"],
@@ -174,6 +185,8 @@
       "merge": "Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale.",
       "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
+        { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
         { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
         { "file": "site/src/ToolHead.astro", "kind": "part", "where": "every tool: the page head, the one line typed" },
         { "file": "site/src/global.css", "kind": "part", "where": "every page: a typed line held from the first paint" },
@@ -200,7 +213,6 @@
         { "file": "site/src/MakeItWork.tsx", "kind": "copy", "where": "Make it work (old DSCR board)" },
         { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
         { "file": "site/src/worked/Sheet.tsx", "kind": "copy", "where": "the sheet: DSCR" },
-        { "file": "site/src/worked/Example.tsx", "kind": "copy", "where": "the example beside each tool" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts: DSCR, project report" },
         { "file": "site/src/pages/index.astro", "kind": "copy", "where": "home" },
         { "file": "site/src/home/Papers.astro", "kind": "copy", "where": "home: the sample papers" },
@@ -220,7 +232,6 @@
         { "file": "site/src/Base.astro", "kind": "shared", "where": "every page" },
         { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: the case card" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "shared", "where": "the schedule, DSCR and project report" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/worked/Example.tsx", "kind": "shared", "where": "the example beside each tool" },
         { "file": "site/src/worked/Levels.tsx", "kind": "shared", "where": "the benchmark bars on paper" },
@@ -300,6 +311,7 @@
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
       "signatures": ["\\buseStart\\b", "\\bStartLine\\b", "\\buseKept\\b", "\\buseWorkedKept\\b", "\\bKEPT_LINE\\b", "Start fresh"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the kept draft" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "useStart, StartLine, useKept" },
         { "file": "site/src/ToolHead.astro", "kind": "shared", "where": "every tool: the line under the head" },
@@ -348,8 +360,7 @@
         { "file": "site/src/worked/Steps.tsx", "kind": "part", "where": "the part: named steps" },
         { "file": "site/src/worked/Ask.tsx", "kind": "part", "where": "the part: one question a screen" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert", "at": "Professionals" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" }
+        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" }
       ] },
     { "id": "stresses", "name": "If things go worse", "what": "The stresses and What if, each opening in place with its break point, shown only once every benchmark is met. The stresses' maths is loan-cash-model's.",
       "raised": ["PR-2 4", "PR-3 3", "D-5 8", "D-6 6", "PR-5 18"],
@@ -380,8 +391,7 @@
         { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the area read back" },
         { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own line" }
+        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" }
       ] }
   ],
   "figures": {

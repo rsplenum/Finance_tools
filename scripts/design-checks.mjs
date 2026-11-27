@@ -8,6 +8,8 @@
  * `measure` is also what scripts/design-review.mjs prints for each state of a page.
  */
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { stepped } from './stepped.mjs';
 import './field.mjs';
@@ -319,11 +321,18 @@ const dscrBooks = async (page) => {
   await page.locator('[data-testid^="ask-choice-"]').first().click(); await page.getByTestId('size-no').click(); await page.getByTestId('ask-next').click();
   for (const [k, t] of ['10 L', '2.5 L', '3 L', '1.5 L', '50,000', '4 L'].entries()) await page.getByTestId(`size-0-${['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'][k]}`).fill(t);
 };
+/** A worked case put back as the user's saved draft (EMPTY1: every tool opens empty), from tests/fixtures/drafts.json. */
+const SEEDS = JSON.parse(readFileSync(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8'));
+const seed = async (page, name, key) => {
+  await page.evaluate(([k, d]) => sessionStorage.setItem(k, d), [key, JSON.stringify(SEEDS[name])]);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+};
+const caseK = (page) => seed(page, 'cmaK', 'draft:cma:v1');
 export const STATES = {
   // The DSCR (NEW1b): it opens on what DSCR is and Start; the questions one a screen; then the report.
   '/dscr/': {
     start: async () => {},
-    example: async (page) => { await page.getByTestId('see-example').click(); },
     ask: async (page) => { await page.getByTestId('start').click(); await page.getByTestId('ask-choice-firm').click(); await page.getByTestId('ask-choice-new').click(); await page.getByTestId('ask-field').fill('5 L'); },
     // The audited walk (REV7): the latest year's lines with the base worked under them, then the year ahead.
     books: async (page) => { await dscrBooks(page); },
@@ -333,8 +342,12 @@ export const STATES = {
     // Fictional case S (tests/dscr-worked.test.ts): short of the target, the ways that work under the reading.
     plan: async (page) => facts(page, ['4.5 L', '0', '12 L', '12', '5']),
     used: async (page) => { await facts(page, ['4.5 L', '0', '12 L', '12', '5']); await page.getByTestId('use-longer').click(); },
-    // Professional mode (NEW1c): every field filled in, switched on from the top of the report.
-    pro: async (page) => { await page.getByTestId('see-example').click(); await page.getByTestId('mode-pro').click(); },
+    // Professional mode (NEW1c), case A′'s quick path typed in (tests/dscr-page.test.ts).
+    pro: async (page) => {
+      await page.getByTestId('start-pro').click();
+      for (const [f, x] of [['loanAmount', '12 L'], ['ratePct', '12'], ['disbursed', '2026-04'], ['moratoriumMonths', '6'], ['tenure', '42'], ['pbdit-2026-27', '5 L'], ['pbdit-rate', '10']]) await leave(page, `#fld-${f}`, x);
+      await page.check('#fld-repayment-quarterly');
+    },
     // A case that meets the target with the working open, then the paper with the borrower and the lender named.
     result: async (page) => { await facts(page, ['5 L', '10', '10 L', '12', '5']); await fold(page, 'working'); },
     download: async (page) => {
@@ -347,7 +360,7 @@ export const STATES = {
       await page.locator('#paper').scrollIntoViewIfNeeded();
     },
   },
-  // CMA data (UX1): fictional case K is the worked example (tests/cma.test.ts).
+  // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
   '/cma/': {
     empty: async () => {},
     partly: async (page) => { await forms(page); await leave(page, 'field=Net sales (without GST), 2023-24', '300 L'); },
@@ -364,10 +377,11 @@ export const STATES = {
       await leave(page, 'field=Limit you have today, from all banks', '60 L');
       await page.check('field=A fresh or enhanced limit…');
     },
-    result: async (page) => { await forms(page); await page.getByTestId('cma-example').click(); },
-    plan: async (page) => { await forms(page); await page.getByTestId('cma-example').click(); await page.getByTestId('cma-viable').click(); },
-    download: async (page) => { await forms(page);
-      await page.getByTestId('cma-example').click();
+    // Case K comes back as a saved draft (EMPTY1), then the forms are opened under the page's one More options (NEW3).
+    result: async (page) => { await caseK(page); await forms(page); },
+    plan: async (page) => { await caseK(page); await forms(page); await page.getByTestId('cma-viable').click(); },
+    download: async (page) => {
+      await caseK(page); await forms(page);
       await leave(page, 'field=Business’s name', 'K Steel Furniture Pvt Ltd');
       await page.locator('#download').scrollIntoViewIfNeeded();
     },

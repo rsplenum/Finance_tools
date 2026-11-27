@@ -15,6 +15,8 @@ import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve'
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { STEPPED, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
+import { termsOfCard, type LoanCard } from '../dscr/worked';
+import { runningOf } from '../dscr/model';
 import { BORROWERS } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
 import { testedAverage } from '../../../engine/dscr';
@@ -60,8 +62,10 @@ export interface ReportState {
   /** The most the promoters can bring in all, on the plan's board only (MV3): not an input of the report. */
   promotersMost: string;
   /** The promoters' money kept in the business as cash at the start, beyond their share of the project (OR11d); and in
-   * an expansion, today's loans' instalments a year (OR11c's (1)): expert mode's, both blank by default. */
-  cashAtStart?: string; existingEmis?: string;
+   * an expansion, its loans already running (O3): none (`[]`) or a card each, by their terms, unanswered until asked
+   * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
+   * again by their terms, the old figure named beside the question. */
+  cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
   /** Make it work's questions, inside their cards (D-UX-251 (b)): the plant's sales a year running full and the larger
    * plant's cost. Not inputs of the report. */
   plantSales?: string; plantCost?: string;
@@ -81,9 +85,6 @@ export interface ReportState {
   heads?: { variable?: Record<string, string>; fixed?: Record<string, string> };
   /** The report's words (REP2, D-AI-02): the three notes, the sections as drafted and changed, and the borrower's tick. */
   words?: ReportWords;
-  /** The facts the front door left on the example's figures (NEW2b, door.ts), each as written: in pencil while unchanged,
-   * until "These are right". Not an input of the report. */
-  pencil?: Record<string, string>;
 }
 /** The notes as typed; the six sections, by AI from them (`ai`) or as the borrower writes; what the check left out; the tick. */
 /** `fromAnswers`: the sections the AI drafted from the other answers, their note left empty (WORDS1). */
@@ -162,6 +163,7 @@ export function assumptionsOf(s: ReportState) {
     simpleFixedGrowth: !s.fixedGrowth.trim(), simpleWcRate: !s.wcRate.trim() && limit,
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
     cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
+    runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
@@ -343,7 +345,7 @@ function fieldsOf(s: ReportState): ReportInput {
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
     },
     subsidy: s.scheme === 'pmegp' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
-    ...(s.salesBy === 'expansion' ? { existingEmis: opt(s.existingEmis ?? '') } : {}), collateral: opt(collateralText(s)),
+    ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}), collateral: opt(collateralText(s)),
     salesBy: s.salesBy, monthsToStart: plainOf(s.monthsToStart),
     ...(s.salesBy !== 'drivers' ? { sales: amountOf(s.sales), salesGrowthPct: plainOf(s.salesGrowth) } : {}),
     ...(s.salesBy === 'typed' ? {} : {
@@ -447,6 +449,7 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
   const w = x ? worthOf(r, x) : undefined, worth = w && !('why' in w) ? w : undefined;
   const ys = r.years, years = ys.map((y) => y.fy), any = (f: (y: ReportYear) => number) => ys.some((y) => Math.abs(f(y)) > 0.005);
   const t = r.plan.statement.total, pt = r.plan.profitTotal, total = (x?: number) => (t && x !== undefined ? rupees(x) : '');
+  const runs = r.years.some((y) => y.tlInterestRunning > 0.005 || y.principalRunning > 0.005);
   const cost: ViewTable = {
     id: 'cost', title: 'Cost of the project', first: 'Item', columns: ['Rupees'],
     rows: [...r.cost.map((c) => ({ label: c.label, values: [rupees(c.amount)], n: [c.amount] })),
@@ -491,7 +494,10 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       line(ys, 'Sales', (y) => y.sales), ...costRows(ys),
       line(ys, 'Profit before interest, depreciation and tax', (y) => y.pbdit, 'total'),
       line(ys, 'Less: depreciation', (y) => y.depreciation), line(ys, 'Less: preliminary expenses written off', (y) => y.preliminary),
-      line(ys, 'Less: interest on the term loan', (y) => y.tlInterest), line(ys, 'Less: interest on working capital', (y) => y.wcInterest),
+      // O3: with loans already running, the term-loan interest in two, the new loan's and theirs.
+      ...(runs ? [line(ys, 'Less: interest on the new term loan', (y) => y.tlInterestNew), line(ys, 'Less: interest on loans already running', (y) => y.tlInterestRunning)]
+        : [line(ys, 'Less: interest on the term loan', (y) => y.tlInterest)]),
+      line(ys, 'Less: interest on working capital', (y) => y.wcInterest),
       ...(g ? [line(ys, `Less: guarantee fee (${g.id.toUpperCase()})`, (y) => y.guaranteeFee)] : []),
       line(ys, 'Profit before tax', (y) => y.pbt, 'total'), line(ys, 'Less: tax', (y) => y.tax), line(ys, 'Profit after tax', (y) => y.pat, 'total'),
     ],
@@ -528,10 +534,13 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
     rows: [
       head('Cash available for debt service'),
       withTotal(line(ys, 'Profit after tax', (y) => y.pat), pt?.pat), withTotal(line(ys, 'Add: depreciation', (y) => y.depreciation), pt?.depreciation),
-      withTotal(line(ys, 'Add: preliminary expenses written off', (y) => y.preliminary), pt?.nonCash), withTotal(line(ys, 'Add: interest on the term loan', (y) => y.tlInterest), pt?.interestTL),
+      withTotal(line(ys, 'Add: preliminary expenses written off', (y) => y.preliminary), pt?.nonCash), ...(runs ? [withTotal(line(ys, 'Add: interest on the new term loan', (y) => y.tlInterestNew), pt?.interestNew), withTotal(line(ys, 'Add: interest on loans already running', (y) => y.tlInterestRunning), pt?.interestRunning)]
+        : [withTotal(line(ys, 'Add: interest on the term loan', (y) => y.tlInterest), pt?.interestTL)]),
       withTotal(line(ys, 'Cash available (A)', (y) => y.available, 'total'), t?.available),
       head('Debt service'),
-      withTotal(line(ys, 'Principal', (y) => y.principal), t?.figures.principalTL), withTotal(line(ys, 'Interest on the term loan', (y) => y.tlInterest), t?.figures.interestTL),
+      ...(runs ? [withTotal(line(ys, 'Principal on the new term loan', (y) => y.principal), r.plan.splitTotal?.principalNew), withTotal(line(ys, 'Principal on loans already running', (y) => y.principalRunning), r.plan.splitTotal?.principalRunning)]
+        : [withTotal(line(ys, 'Principal', (y) => y.servicePrincipal), t?.figures.principalTL)]),
+      withTotal(line(ys, runs ? 'Interest on term loans' : 'Interest on the term loan', (y) => y.tlInterest), t?.figures.interestTL),
       withTotal(line(ys, 'Debt service (B)', (y) => y.service, 'total'), t?.service),
       withTotal({ label: 'DSCR (A ÷ B)', values: ys.map((y) => ratio(y.dscr)), n: ys.map((y) => y.dscr), kind: 'ratio', fig: 'ratio' }, r.average, ratio(r.average)),
       // D-POL-25: the average again without the last part year, which a lender reads beside it; its years are the ones before.

@@ -432,17 +432,6 @@ export function InAppNote({ id }: { id: string }) {
   </p>;
 }
 
-/**
- * A tool opened from home's intro (HOME1b, D-UX-114: `?case=home`) starts filled with that intro's fictional case, put in
- * after the page wakes so the page served stays the blank one; the note says so for the visit.
- */
-const homeAsked = () => { try { return new URLSearchParams(location.search).get('case') === 'home'; } catch { return false; } };
-export function useHomeCase<T>(set: (s: T) => void, made: () => T) {
-  const [on, setOn] = useState(false);
-  useEffect(() => { if (homeAsked()) { set(made()); setOn(true); } }, []);
-  return on;
-}
-
 /** The line on what is kept (D-UX-163, one sentence: D-UX-172): under each tool's lead; on the estimate, with its questions (D-UX-169). */
 export const KEPT_LINE = 'Your answers are kept only in this browser tab, and closing the tab clears them.';
 /** The project report's line (BUILD1, D-UX-341): a report takes more than one sitting, so its answers stay on the device until cleared. */
@@ -457,81 +446,64 @@ const shapeOf = (x: unknown): string => Array.isArray(x) ? '[]'
 /**
  * A tool's answers kept in this browser tab (UXR2, D-UX-157 to D-UX-161): what was typed comes back after a reload, Back
  * or a phone dropping the tab, and goes when the tab closes (the project report's stay on the device, D-UX-341). The state holds inputs only, never results or documents
- * (D-UX-158, D-UX-160); a blank state, as after Clear all, empties the draft. A visit with home's fictional case is not
- * kept and does not touch the draft (D-UX-162). Put back after the page wakes, so the page served stays the blank one.
+ * (D-UX-158, D-UX-160); a blank state, as after Clear all, empties the draft. Put back after the page wakes, so the page served stays the blank one.
  */
-export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, device = false) {
+export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, device = false, bring: (s: T) => T = (x) => x) {
   const key = `draft:${tool}:v${DRAFT_VERSION}`, shape = shapeOf(blank), empty = JSON.stringify(blank);
-  const ready = useRef(false), off = useRef(false);
+  const ready = useRef(false);
   // `device` (D-UX-341): kept on the device until cleared, not only for the tab; a draft the tab held before moves over once.
   const store = () => device ? localStorage : sessionStorage;
   useEffect(() => {
-    off.current = homeAsked();
-    if (!off.current) {
+    {
       try {
         const old = device && !localStorage.getItem(key) ? sessionStorage.getItem(key) : null;
         if (old) { localStorage.setItem(key, old); sessionStorage.removeItem(key); }
         const d = JSON.parse(store().getItem(key) ?? 'null') as { shape: string; s: T } | null;
-        if (d && d.shape === shape) set(d.s); else if (d) store().removeItem(key);
+        if (d && d.shape === shape) set(bring(d.s)); else if (d) store().removeItem(key);
       } catch { /* no storage or a broken draft: the blank page */ }
     }
     ready.current = true;
   }, []);
   // Written as soon as the change is drawn, so a reload straight after the last field still finds it.
   useLayoutEffect(() => {
-    if (!ready.current || off.current) return;
+    if (!ready.current) return;
     try {
       if (JSON.stringify(s) === empty) store().removeItem(key);
       else store().setItem(key, JSON.stringify({ shape, s }));
     } catch { /* storage full or blocked: the answers stay for this view only */ }
   }, [s]);
 }
-export const HomeCaseNote = ({ on }: { on: boolean }) => on ? (
-  <p role="status" data-testid="home-case" class="mt-2 text-sm font-medium text-ink">Filled with the fictional case from the home page. Every figure is an example: change each to your own.</p>
-) : null;
-
 /**
- * The start of every tool, the same on all four (UXR5b; UXR1's S16 and P11): the worked example, which fills the tool
- * with its fictional case (each tool's home-case.ts, the CMA's own example), and Clear all, one tap, with an Undo until
- * the next answer. `also` runs on both, for what the tool keeps beside its answers (a plan's marks, a check).
+ * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next
+ * answer. Every tool opens empty, never with an example (EMPTY1, Rahul, 26-11-2026). `also` runs on both, for what the
+ * tool keeps beside its answers (a plan's marks, a check).
  */
-export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () => T, example?: () => T, also?: () => void) {
-  const [cleared, setCleared] = useState<{ s: T; filled: boolean }>(), [filled, setFilled] = useState(false);
+export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () => T, also?: () => void) {
+  const [cleared, setCleared] = useState<{ s: T }>();
   const typed = JSON.stringify(s) !== JSON.stringify(blank());
-  // A figure typed after Clear all drops its Undo, decided as the page draws. Never an effect: the one the worked example
-  // queued ran after a quick Clear all (Preact runs it before the next draw) and took the new Undo with it (S16).
+  // A figure typed after Clear all drops its Undo, decided as the page draws, never in an effect (S16).
   const wasTyped = useRef(typed);
   if (wasTyped.current !== typed) { wasTyped.current = typed; if (typed && cleared) setCleared(undefined); }
   const focus = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-${id}"]`)?.focus());
   return {
-    pre, typed, filled: filled && typed, undoable: !!cleared && !typed,
-    fill: example && (() => { set(example()); setFilled(true); also?.(); }),
-    clear: () => { setCleared({ s, filled }); set(blank()); setFilled(false); also?.(); focus('clear-undo'); },
-    undo: () => { if (cleared) { set(cleared.s); setFilled(cleared.filled); } setCleared(undefined); focus('clear'); },
+    pre, typed, undoable: !!cleared && !typed,
+    clear: () => { setCleared({ s }); set(blank()); also?.(); focus('clear-undo'); },
+    undo: () => { if (cleared) set(cleared.s); setCleared(undefined); focus('clear'); },
   };
 }
 export type Start = ReturnType<typeof useStart>;
-/** A text link that is a button, 44 px tall (the worked example, a tool's other way in): one filled button a screen stays. */
+/** A text link that is a button, 44 px tall (a tool's other way in): one filled button a screen stays. */
 export const LINK_BUTTON = 'inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4';
 
-/** The note on a fictional case while one fills the tool (P11): under the start line, or atop the answer once folded. */
-export const StartNotes = ({ c, home }: { c: Start; home?: boolean }) => <>
-  <HomeCaseNote on={!!home && c.typed && !c.filled} />
-  {c.filled && <p role="status" data-testid="example-case" class="mt-2 text-sm font-medium text-ink">Filled with a fictional worked example. Every figure is an example: change each to your own.</p>}
-</>;
-
-/** Under the tool's lead (S16): the worked example, the tool's other way in (`children`), Clear all or its Undo, and the
- * notes while the answers are open; folded, the tool puts StartNotes atop its answer, where they stay in view. */
-export function StartLine({ c, home, fold, children }: { c: Start; home?: boolean; fold?: boolean; children?: ComponentChildren }) {
+/** Under the tool's lead (S16): the tool's other way in (`children`), and Clear all or its Undo. */
+export function StartLine({ c, children }: { c: Start; children?: ComponentChildren }) {
   return <div data-testid={`${c.pre}-start`}>
     <div class="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
-      {c.fill && <button type="button" data-testid={`${c.pre}-example`} class={LINK_BUTTON} onClick={c.fill}>Fill with the worked example</button>}
       {children}
       {c.typed ? <button type="button" data-testid={`${c.pre}-clear`} class={LINK_BUTTON} onClick={c.clear}>Clear all</button>
         : c.undoable && <p role="status" class="flex items-center gap-3 text-ink">Cleared.
           <button type="button" data-testid={`${c.pre}-clear-undo`} class={BUTTON} onClick={c.undo}>Undo</button></p>}
     </div>
-    {!fold && <StartNotes c={c} home={home} />}
   </div>;
 }
 

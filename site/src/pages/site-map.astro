@@ -5,11 +5,13 @@
  * this page does not link; a new page joins a group here, or a new group.
  */
 import Base from '../Base.astro';
-import { POLICIES, READY, SITE_NAME } from '../site';
+import { POLICIES, READY, SITE_NAME, TOOLS } from '../site';
 
 const groups = [
   { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data in the format lenders expect.' }] },
-  { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
+  // The repayment schedule is built ahead of its flip to Ready (REPAY1, after HOME3): linked here till then, never twice.
+  { h: 'Tools', links: [...READY.map((t) => ({ href: t.href, name: t.name, line: t.what })),
+    ...(READY.some((t) => t.href === '/repayment-schedule/') ? [] : [{ href: '/repayment-schedule/', name: 'Repayment schedule', line: TOOLS.find((t) => t.row === 'REPAY1')?.what }])] },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
   { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for two fictional businesses, as a clean copy and a marked copy.' }] },
 ];

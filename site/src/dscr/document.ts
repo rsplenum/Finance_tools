@@ -66,11 +66,10 @@ export const docStatus = (s: State, p: Preview) => {
   return !p.blocked && own && all.length === own ? forDocument(own) : statusText({ ...p, needs: all, assumed: [] });
 };
 
-/** The file's name: the borrower's, and "(provisional)" while anything is missing; "(example)" while a figure is the
- * worked page's example (NEW1, docs/WORKED-PAGE.md §3: the example's mark on every file made from it). */
-export function fileName(s: State, p: Preview, ext: 'pdf' | 'xlsx' | 'docx', example = false): string {
+/** The file's name: the borrower's, and "(provisional)" while anything is missing. */
+export function fileName(s: State, p: Preview, ext: 'pdf' | 'xlsx' | 'docx'): string {
   const name = s.doc.borrower.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
-  return `DSCR statement${name ? ` - ${name}` : ''}${example ? ' (example)' : allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
+  return `DSCR statement${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
@@ -464,9 +463,9 @@ function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): 
 
 /**
  * The document, or undefined while there is no statement to show (the page says why). `today` is the date it is made
- * on, as 2026-09-30. `example`: a figure is still the worked page's example, so every page is marked Example.
+ * on, as 2026-09-30.
  */
-export function statementDoc(s: State, p: Preview, today: string, example = false): Doc | undefined {
+export function statementDoc(s: State, p: Preview, today: string): Doc | undefined {
   const st = p.statement, def = definitionOf(s) as Definition | undefined;
   if (!st || p.blocked || !def) return undefined;
   const f = s.doc, needs = allNeeds(s, p), y = yearsOf(s), years = st.years;
@@ -481,7 +480,7 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
   if (by) facts.push([['Prepared by', by]]);
 
   const lender = p.lender && hasFigures(p.lender) ? p.lender : undefined;
-  const status = example ? 'Example' : needs.length ? `Provisional: ${needs.length} still needed` : 'Complete';
+  const status = needs.length ? `Provisional: ${needs.length} still needed` : 'Complete';
   const chart = coverOf(s, p), plan = s.source === 'plan';
   const key = keyFigures(s, def, p), repay = repayPicture(s, p), tests = benchmarkTests(def, p);
 
@@ -494,7 +493,7 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
     { kind: 'title', text: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
     { kind: 'facts', lines: [facts[0], ...(asked ? [[['Loan asked', asked]] as [string, string][]] : []), ...facts.slice(1), [['Status', status]]] },
   ];
-  if (needs.length) glance.push({ kind: 'box', title: `${example ? 'Example' : 'Provisional'}: ${needs.length} still needed`, items: needs });
+  if (needs.length) glance.push({ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs });
   if (tests) glance.push(tests);
   if (repay) glance.push({ kind: 'chart', chart: repay.chart }, ...(tests ? [] : [{ kind: 'text', text: repay.said } as Block]));
   glance.push(...debtBlocks(p));
@@ -533,7 +532,7 @@ export function statementDoc(s: State, p: Preview, today: string, example = fals
   return {
     title: `DSCR statement${borrower ? `, ${borrower}` : ''}`,
     header: `DSCR statement${borrower ? ` · ${borrower}` : ''}`,
-    ...(example ? { mark: 'Example' } : needs.length ? { mark: 'Provisional' } : {}),
+    ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice. Not a CA's certificate.`,
     workbookNote: 'Each cell holds the exact figure worked out on the page, shown in whole rupees; there are no formulas.',
     ...(by || borrower ? { author: by || borrower } : {}),

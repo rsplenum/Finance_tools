@@ -120,10 +120,9 @@ export const W = {
  */
 export const N = {
   title: 'Can your business repay the loan?',
-  example: 'Example',
+  provisional: 'Provisional',
   paperLink: 'The report',
   reading: {
-    example: (noun: string) => `The example ${noun}`,
     yours: 'Your business',
     carries: (who: string, asked: string) => `${who} can carry the ${asked} asked.`,
     carriesMore: (who: string, most: string, asked: string) => `${who} can carry up to ${most}, more than the ${asked} asked.`,
@@ -152,13 +151,10 @@ export const N = {
     carries: 'Carries up to', count: (n: number, of: number) => `${n} of ${of} questions answered`,
     go: 'Carry on', see: 'See the answer', fresh: 'Start fresh',
   },
-  noun: { proprietor: 'proprietor', firm: 'firm', company: 'company', none: 'business' },
   who: { proprietor: 'A proprietor', firm: 'A firm', company: 'A company', none: 'A business' },
   mark: {
-    example: 'Example: a fictional firm. Tap any figure to make it yours.',
-    /** Opened from the home page with its case (D-UX-245): still a marked example. */
-    home: 'Example: the home page’s fictional firm. Tap any figure to make it yours.',
-    part: (yours: string, left: string) => `Yours: ${yours}. Still the example’s: ${left}.`,
+    /** What is still to answer (rule 14, D-UX-358): the figures stand on the answers given so far. */
+    part: (left: string) => `Still needed: ${left}.`,
   },
   name: {
     fy: 'the audited year', sizing: 'sizing on the audited years', profit: 'the profit', amount: 'the loan', years: 'the years', rate: 'the rate', borrower: 'who borrows', growth: 'the growth', emis: 'loans running',
@@ -188,7 +184,7 @@ export const N = {
     interest: 'On cash credit or overdraft, this year. Empty if none.',
     repayment: 'The month it is drawn, a holiday if any, and how it is repaid.',
   },
-  kindSpoken: { ink: 'yours', example: 'the example’s', assumed: 'assumed' },
+  kindSpoken: { ink: 'yours', open: 'not yet given', assumed: 'assumed' },
   facts: {
     ownYears: 'its own yearly figures', before: ' a year before interest, depreciation and tax', noLoans: 'no other loans', onOther: ' on other loans',
     loans: (n: number) => (n === 1 ? 'one loan already running' : `${n} loans already running`),
@@ -218,9 +214,6 @@ export const N = {
     lead: (target: string) => `Banks check it with the DSCR: the cash your business earns, divided by the loan repayments due each year. Most look for ${target} or more.`,
     simple: 'Simple', simpleLine: (n: number) => `${n} questions, one at a time, with where to find each answer.`,
     pro: 'Professional', proLine: () => 'Every figure year by year on one form, the method and the lender’s tests.',
-    example: 'See this example worked out',
-    /** The example's years beside the words (O1): what the picture is, in a few words. */
-    exampleKind: 'An example', exampleTitle: 'How many times a fictional firm’s cash covers its repayments, year by year',
   },
   /** The two ways, switched on top of the report. */
   mode: { label: 'Mode', simple: 'Simple', pro: 'Professional' },
@@ -444,7 +437,7 @@ export const N = {
   /** The report: what can be undone and started over sits on top, where it is looked for. */
   report: {
     change: 'Change answers', undo: 'Undo', over: 'Start over', overDone: 'Started over.',
-    example: 'Example: a fictional firm.', home: 'Example: the home page’s fictional firm.', yours: 'Answer the questions',
+    yours: 'Answer the questions',
     paper: 'Get the report',
   },
   tiles: {
@@ -505,5 +498,5 @@ export const N = {
     short: (t: string) => t.replace(/^(This year’s )?[Pp]rofit before interest, depreciation and tax/, 'Profit').replace(/ (for|in) (\d{4}-\d{2})$/, ' · $2')
       .replace(/\s*\([^)]*\)/g, '').replace(/[.:]$/, ''),
   },
-  needs: (what: string) => `Your own figure for ${what} (the example’s stands in)`,
+  needs: (what: string) => `Your answer for ${what}`,
 } as const;

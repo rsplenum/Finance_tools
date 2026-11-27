@@ -10,7 +10,7 @@
  * loan = PAT + depreciation + preliminary + the loan's interest.
  */
 import { describe, it, expect } from 'vitest';
-import { projectReport, type Report, type ReportInput } from '../engine/report';
+import { RUNNING_NEED, projectReport, type Report, type ReportInput } from '../engine/report';
 import { diagnose } from '../engine/ratios';
 import { makeWork, withChange, type Way, type Work } from '../engine/work';
 import { CASE_R } from './report.test';
@@ -160,12 +160,34 @@ describe('the promoters\' money kept in the business, and an expansion\'s loans 
     expect(misses({ ...R, cashAtStart: 176000 })).not.toContain('currentRatio');
   });
 
-  it('today\'s loans add their instalments to every year\'s debt service, and only for an expansion', () => {
+  // O3: an expansion's loan already running, by its terms, is case R's of tests/dscr-running.test.ts, worked there by hand
+  // and by a Python loop: ₹6,00,000 at 12% from 2025-04, 36 equal instalments of principal, interest 37,000 in 2026-27 and
+  // 13,000 in 2027-28, principal 2,00,000 in each, nothing after March 2028. Its interest is a cost before tax: the firm's
+  // 31.2% (tests/report.test.ts) saves 37,000 × 31.2% = 11,544 and 13,000 × 31.2% = 4,056 of tax, so the cash available
+  // rises by that saving alone (the interest is charged, then added back), and the debt service by interest and principal.
+  it('an expansion\'s loans already running count by their terms: interest in the profit apart and set against tax, service until they end', () => {
     const line: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6 };
-    const e = projectReport({ ...line, existingEmis: 240000 }) as Report;
-    // tests/expansion.test.ts: 2026-27's cash for the loan 14,34,260 against 6,07,291.67 (the interest of April to
-    // September, 1,19,791.67, is in the project's cost, D-UX-350); with 2,40,000 a year more.
-    expect(e.years[0].dscr).toBeCloseTo(1434260 / (607291.67 + 240000), 6);
-    expect((projectReport({ ...R, existingEmis: 240000 }) as Report).years[0].dscr).toBe((projectReport(R) as Report).years[0].dscr);
+    const RUNNING = { amount: 600000, ratePct: 12, start: '2025-04', tenureMonths: 36, holidayMonths: 0, frequency: 'monthly', style: 'equal-principal' } as const;
+    const none = projectReport({ ...line, running: [] }) as Report, e = projectReport({ ...line, running: [RUNNING] }) as Report;
+    expect(e.years.map((y) => y.tlInterestRunning)).toEqual([expect.closeTo(37000, 2), expect.closeTo(13000, 2), 0, 0, 0]);
+    expect(e.years.map((y) => y.principalRunning)).toEqual([expect.closeTo(200000, 2), expect.closeTo(200000, 2), 0, 0, 0]);
+    e.years.forEach((y, i) => {
+      const n = none.years[i], interest = [37000, 13000][i] ?? 0, principal = i < 2 ? 200000 : 0;
+      expect(y.tlInterestNew).toBeCloseTo(n.tlInterest, 6);
+      expect(y.tlInterestNew + y.tlInterestRunning).toBeCloseTo(y.tlInterest, 6);
+      expect(y.tax).toBeCloseTo(n.tax - interest * 0.312, 2);
+      expect(y.available).toBeCloseTo(n.available + interest * 0.312, 2);
+      expect(y.service).toBeCloseTo(n.service + interest + principal, 2);
+      expect(y.servicePrincipal).toBeCloseTo(n.servicePrincipal + principal, 2);
+      // The new loan's own repayment and balance stay as they were: the running loans are outside the balance sheet.
+      expect([y.principal, y.termLoan]).toEqual([n.principal, n.termLoan]);
+      expect(y.liabilities).toBeCloseTo(y.assets, 6);
+    });
+    // The same loan through the DSCR's own plan gives the same interest and principal a year (tests/dscr-running.test.ts).
+    expect(e.plan.split.slice(0, 2).map((s) => [s.interestRunning, s.principalRunning])).toEqual([[expect.closeTo(37000, 2), expect.closeTo(200000, 2)], [expect.closeTo(13000, 2), expect.closeTo(200000, 2)]]);
+    // Never for a new unit; and blank is never read as none in an expansion (CLAUDE.md 14).
+    expect((projectReport({ ...R, running: [RUNNING] }) as Report).years[0].dscr).toBe((projectReport(R) as Report).years[0].dscr);
+    expect((projectReport(line) as { needs: string[] }).needs).toEqual([RUNNING_NEED]);
+    expect((projectReport({ ...line, running: [{ ...RUNNING, ratePct: undefined }] }) as { needs: string[] }).needs).toEqual(['Loan already running 1: interest rate (% a year)']);
   });
 });

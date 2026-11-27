@@ -8,22 +8,19 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
-import { focusBox, goTo, Tick, useHomeCase } from '../fields';
+import { focusBox, goTo, Tick } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { useWorkedKept, over } from '../worked/kept';
-import { Example } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { Fold, MAIN, openFold, QUIET, Reading } from '../worked/parts';
 import { Answer, CaseCard, Rupee } from './Case';
 import { Sheet } from '../worked/Sheet';
-import type { ComponentChildren } from 'preact';
 import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
-import { DSCR_HOME } from './home-case';
 import { inr } from '../../../engine/util';
 import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
-  applyOption, barsOf, pastBarsOf, cardsOf, changedFacts, exampleCase, exampleFacts, exampleNeeds, exampleState, FACTS, factProblem, factsOf, factText,
+  applyOption, barsOf, pastBarsOf, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
   type Case, type FactId, type OptionCard,
@@ -38,7 +35,8 @@ const thisMonth = () => isoDate(new Date()).slice(0, 7);
 /** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
  * EMI figure for every running loan no longer stands. Version 3 (REV7, 22-11-2026): the audited accounts and the year
  * ahead are asked; the finance cost comes in its two parts. Where a case opens is worked out from it (`viewOf`). */
-const KEPT_VERSION = 3;
+const KEPT_VERSION = 4;
+/** Version 4 (EMPTY1, 26-11-2026): the page opens empty; an older draft's unanswered facts held the example's figures, now dropped. */
 
 type View = { at: 'intro' } | { at: 'ask'; i: number; from: 'intro' | 'report'; single?: boolean } | { at: 'report' };
 /** Two ways in (NEW1c, Rahul, 12-11-2026): Simple ends on the answer and says what it filled in; Professional on every field. */
@@ -54,32 +52,30 @@ function viewOf(c: Case): View {
   return { at: 'ask', i: Math.max(0, walk.findIndex((id) => !c.mine.includes(id))), from: 'intro' };
 }
 
-/** The old page's draft (kept for the tab) brought forward: each fact it held is the borrower's; the rest stay the example's. */
+/** An older draft brought forward: each fact it held is the borrower's; the rest stay unanswered (EMPTY1). */
 function forward(old: { v: number; c: unknown } | { legacy: unknown }): Case | undefined {
+  const c = forwardOld(old);
+  return c && withoutExample(c, thisMonth());
+}
+function forwardOld(old: { v: number; c: unknown } | { legacy: unknown }): Case | undefined {
   // Version 1: the answers stand, but one EMI figure for all running loans is asked again, loan by loan, and the three new
   // questions are asked (they are not the borrower's yet).
   if (!('legacy' in old)) {
-    if ((old.v !== 1 && old.v !== 2) || !old.c || typeof old.c !== 'object') return undefined;
-    const c = over(exampleCase(thisMonth()), old.c) as Case & { pro?: boolean };
+    if ((old.v < 1 || old.v > 3) || !old.c || typeof old.c !== 'object') return undefined;
+    const c = over(blankCase(thisMonth()), old.c) as Case & { pro?: boolean };
     // Version 2: the answers stand; the audited accounts and the year ahead are new questions, so not yet the borrower's.
-    if (old.v === 2) return c;
+    if (old.v >= 2) return c;
     let s = c.s;
     if (c.mine.includes('emis') && s.modes.otherLoans === 'none') s = writeFact(s, 'emis', '');
     return { ...c, s, mine: c.mine.filter((id) => !(id === 'emis' && s.modes.otherLoans === 'emi')) };
   }
   const d = old.legacy as { s?: unknown } | null;
   if (!d || !d.s || typeof d.s !== 'object') return undefined;
-  const month = thisMonth(), ex = exampleState(month);
-  let s = over(frontDoor(month), d.s) as State;
-  const mine: FactId[] = [];
-  for (const id of ['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'depreciation'] as FactId[]) {
-    if (factText(s, id).trim()) mine.push(id);
-    else s = writeFact(s, id, factText(ex, id));
-  }
-  return { s, mine };
+  const s = over(frontDoor(thisMonth()), d.s) as State;
+  return { s, mine: (['borrower', 'profit', 'growth', 'amount', 'rate', 'years', 'depreciation'] as FactId[]).filter((id) => factText(s, id).trim()) };
 }
 
-/** One question as the screen asks it: the borrower's answer in the box, empty while it is the example's. */
+/** One question as the screen asks it: the borrower's answer in the box, empty until given. */
 function questionOf(c: Case, id: FactId): AskQuestion {
   const mine = c.mine.includes(id), base = { id, question: N.ask.q[id], hint: N.ask.hint[id] };
   if (id === 'borrower') return { ...base, value: mine ? c.s.borrower ?? '' : '', choices: BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label })) };
@@ -101,18 +97,18 @@ function questionOf(c: Case, id: FactId): AskQuestion {
 }
 
 export function DscrWorked() {
-  const [c, setC] = useState<Case>(() => exampleCase(thisMonth()));
+  // Opens empty (EMPTY1, Rahul, 26-11-2026): never an example; a draft the borrower kept comes back.
+  const [c, setC] = useState<Case>(() => blankCase(thisMonth()));
   const [view, setView] = useState<View>({ at: 'intro' });
   // Answers kept from a last visit never open the report by themselves (Rahul, 22-11-2026, point 1: "Opening DSCR
   // immediately fills the form and takes you to output … confusing to a new user"): the start shows, with a card to pick up.
   const [resume, setResume] = useState(false);
   const [mode, setMode] = useState<Mode>('simple');
-  const home = useHomeCase<Case>((x) => { setC(x); setView({ at: 'report' }); }, () => ({ s: DSCR_HOME, mine: [] }));
   // The mode is kept with the answers, so a professional comes back to every field.
   const kept = useMemo<Kept>(() => (mode === 'pro' ? { ...c, pro: true } : c), [c, mode]);
   useWorkedKept<Kept>({
-    tool: 'dscr', version: KEPT_VERSION, blank: () => exampleCase(thisMonth()), forward,
-    isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(exampleState(thisMonth())),
+    tool: 'dscr', version: KEPT_VERSION, blank: () => blankCase(thisMonth()), forward,
+    isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(blankCase(thisMonth()).s),
   }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setResume(true); });
   const p = useMemo(() => previewOf(c.s), [c.s]);
   const [open, setOpen] = useState<FactId>();
@@ -130,7 +126,7 @@ export function DscrWorked() {
   const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; };
   const [used, setUsed] = useState<{ title: string }>();
   const [cleared, setCleared] = useState<Case>();
-  const own = c.mine.length > 0 && !home;
+  const own = c.mine.length > 0;
 
   // A change from Professional mode: whatever fact it touched becomes the borrower's.
   const update: Update = (f) => { remember(c, true); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
@@ -145,7 +141,8 @@ export function DscrWorked() {
     setView({ at: 'ask', i, from, single });
   };
   // Simple walks the questions; Professional opens on the whole form (Rahul, 21-11-2026: the two had become the same).
-  const begin = (m: Mode) => { setResume(false); if (m === 'pro') { toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
+  // Professional from an empty start opens on the empty form, every fact the borrower's to give (`empty`).
+  const begin = (m: Mode) => { setResume(false); if (m === 'pro') { if (!c.mine.length) setC(empty()); toPro(); setView({ at: 'report' }); } else { setMode(m); ask(0, 'intro'); } };
   /** An answer written: the fact is the borrower's, and the next question, or the report. */
   const answerWith = (i: number, write: (x: Case) => Case) => {
     if (view.at !== 'ask') return;
@@ -179,8 +176,7 @@ export function DscrWorked() {
     else { land.current = view.from === 'report' ? 'kept' : undefined; setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' }); }
   };
   const use = (o: OptionCard, least?: boolean) => { remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
-  const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(exampleCase(thisMonth())); setView({ at: 'intro' }); };
-  const example = () => { setResume(false); setC(exampleCase(thisMonth())); setView({ at: 'report' }); };
+  const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(blankCase(thisMonth())); setView({ at: 'intro' }); };
   // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
   const [emptied, setEmptied] = useState<Case>();
   const empty = (): Case => ({ s: frontDoor(thisMonth()), mine: [...FACTS] });
@@ -252,10 +248,10 @@ export function DscrWorked() {
   const target = c.s.target;
   if (view.at === 'intro') {
     const way = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
-    // The first screen alive (O1; Rahul's first review, point 9, and his antigravity.google video): the words write themselves (write.ts), and the
-    // example's years grow beside them, the engine's own figures, so what DSCR means is seen before a question is asked.
+    // The first screen (O1; Rahul's first review, point 9): the words write themselves (write.ts). No example beside them
+    // (EMPTY1, Rahul, 26-11-2026): a figure shows only from the borrower's own answers.
     return <section data-testid="intro" aria-labelledby="dscr-title" class="relative isolate pb-16 pt-6 sm:py-10 lg:min-h-[34rem]">
-      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-center lg:gap-x-16">
+      <div>
         <div class="flex min-h-[62svh] flex-col justify-center sm:min-h-0">
           <div>
           <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
@@ -271,14 +267,13 @@ export function DscrWorked() {
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
         </div>
-        <ExampleYears now={now} onSee={example} />
       </div>
       <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{KEPT}</p>
     </section>;
   }
 
-  const left = exampleFacts(c), pencil = left.length > 0, pro = mode === 'pro';
-  const mark = !pencil ? undefined : !c.mine.length ? (home ? N.report.home : N.report.example) : markOf(c);
+  const left = unanswered(c), pencil = left.length > 0, pro = mode === 'pro';
+  const mark = pencil ? markOf(c) : undefined;
   const levelN = Number(target.minimum);
   const levels = (p.marks ?? []).map((m) => ({
     key: m.fy, label: m.fy, n: m.n, text: m.dscr, below: m.counted && !m.meets, note: !m.counted ? N.years.part : undefined,
@@ -287,10 +282,9 @@ export function DscrWorked() {
   // A year is named only when it falls below the benchmark (the owner, 22-11-2026: "only the year which fails to cover").
   const lowFails = p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
   // The year by year only once every fact is in (Rahul, 21-11-2026, point 1: "it is of course not correct until all
-  // information is obtained from the user"): in Simple, never for a mix of the borrower's answers and the example's
-  // unseen ones; in Professional, where every figure is in sight, on the form's last step.
+  // information is obtained from the user"): in Simple, never while a question is unanswered; in Professional, where every figure is in sight, on the form's last step.
   // Waiting means a figure cannot be worked out yet; a missing target alone leaves the figures right and the verdict open.
-  const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil || !c.mine.length);
+  const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && (pro || !pencil);
   const proLast = proAt.i >= proAt.n - 1;
   // One picture of the years (point 5): each year's cash and dues on one scale with its DSCR at the row's end.
   const markOfYear = new Map((p.marks ?? []).map((m) => [m.fy, m]));
@@ -363,8 +357,7 @@ export function DscrWorked() {
       {own ? <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>
         : <button type="button" data-testid="back-start" class={QUIET} onClick={() => setView({ at: 'intro' })}>{N.ask.back}</button>}
     </nav>
-    {mark && <p key="mark" data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.example}</span>{' '}
-      {home && !c.mine.length ? <span data-testid="home-case">{mark.replace(/^Example: /, '')}</span> : mark.replace(/^Example: /, '')}</p>}
+    {mark && <p key="mark" data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     {pro
       // Professional: every field, filled in, beside the answer it moves (on a phone, the DSCR stays in view as you type).
       ? <div key="pro" class="mt-4 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12">
@@ -419,7 +412,7 @@ export function DscrWorked() {
     <div key="folds" class="mt-12">
       <Fold id="working" title={N.folds.working}><Working s={c.s} p={p} toPro={toPro} /></Fold>
       <Fold id="paper" title={N.folds.paper} class="border-b">
-        <DownloadSection s={c.s} p={p} update={update} example={exampleNeeds(c)} bare />
+        <DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare />
       </Fold>
     </div>
   </div>;
@@ -652,22 +645,6 @@ function Filled({ p, onChange, edit }: { p: Preview; onChange: (where?: string) 
 }
 
 /** Answers kept from a last visit (point 1): the start shows them as one card to pick up, never as the report. */
-/** The example's years on the first screen (O1, O2): the same picture as the report's, drawn from the engine's reading of
- *  the fictional firm, so the opening shows what a DSCR is; its one action opens that example worked out. */
-function ExampleYears({ now, onSee }: { now: string; onSee: () => void }) {
-  const ex = useMemo(() => exampleCase(now), [now]), p = useMemo(() => previewOf(ex.s), [ex]);
-  const level = ex.s.target.minimum, levelN = Number(level), marks = new Map((p.marks ?? []).map((m) => [m.fy, m]));
-  const rows: YearRow[] = barsOf(p).filter((b) => !b.part).map((b) => {
-    const m = marks.get(b.fy), below = !!m && m.counted && !m.meets;
-    return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below,
-      spoken: `${b.fy}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}` };
-  });
-  if (!rows.length) return null;
-  return <Example id="dscr" kind={N.intro.exampleKind} title={N.intro.exampleTitle} action={N.intro.example} onSee={onSee} testid="see-example" class="mt-12 lg:mt-0">
-    <YearChart level={Number.isFinite(levelN) ? levelN : undefined} levelText={level} names={N.chart.names} rows={rows} />
-  </Example>;
-}
-
 function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {
   const walk = walkOf(c.s), done = walk.every((id) => c.mine.includes(id)), asked = amountOf(c.s.loan.amount);
   const who = BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label;

@@ -109,14 +109,15 @@ describe('who pays the interest before the first sale', () => {
     addsUp(r);
   });
   it('an expansion, paid: the business’s own earnings, flagged when its first year’s spare cash does not cover them', () => {
-    const LINE: ReportInput = { ...NEW, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 3 };
+    const LINE: ReportInput = { ...NEW, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 3, running: [] };
     const r = report(LINE);
     expect(r.idc.business).toBeCloseTo(62500, 2);
     expect(r.idc.promoters).toBe(0);
     expect(r.finance.earnings).toBeCloseTo(62500, 2);
     expect(r.idc.short).toBeUndefined();
     addsUp(r);
-    const tight = report({ ...LINE, existingEmis: 50000000 });
+    // A large loan already running (O3): ₹2 crore at 12% from 2025-04, 36 equal instalments of principal, 66,66,666.67 a year.
+    const tight = report({ ...LINE, running: [{ amount: 20000000, ratePct: 12, start: '2025-04', tenureMonths: 36, holidayMonths: 0, frequency: 'monthly', style: 'equal-principal' }] });
     expect(tight.idc.short?.fy).toBe(tight.years[0].fy);
     expect(tight.idc.short!.spare).toBeLessThan(62500);
   });
