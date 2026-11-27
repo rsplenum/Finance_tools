@@ -17,6 +17,7 @@ Rahul is the owner: every "the owner" in this repo means Rahul (D-TECH-98). We a
 
 Everything below, and everything in `docs/`, is what we have learned so far. It is there to make the next piece of work better, never to limit it. When a lesson or a past decision stands in the way of a better result, set it aside and say so in one line; Rahul can overrule.
 
+0. Skills first (D-TECH-119): first on every task, load each matching skill, unasked (`.claude/skills/`); none fits and one would help: ask Rahul to fetch one.
 1. Plain, short words to Rahul, so that they can decide.
 2. Outcome before architecture (D-UX-307, D-UX-309): start from the reference-quality result, never from what we have built; if the machinery cannot produce it, replace the machinery. Build the boldest version that serves the user; scale back only on Rahul's word. Simple for the user, ambitious in the work.
 3. Recommend, don't survey: say in a line or two what you will do and why, then do it. Name a tradeoff only when it could flip Rahul's decision. Ask only what is truly Rahul's: money, law, customers, the name.
@@ -24,10 +25,9 @@ Everything below, and everything in `docs/`, is what we have learned so far. It 
 5. Spend tokens on the work: independent commands in one step.
 6. One deliverable per session: the real thing Rahul can open, rough but real, never a step toward it. Its row in `docs/HANDOFF.md` names it, its size (S, M, L) and its plan. Stop at the budget plus a quarter and hand off the rest (`npm run cost`).
 7. One row at a time, each in a fresh session on its own branch. A branch and its PR are their maker's until Rahul hands them over; a hook guards it.
-8. Gears: start at the row's effort. Think fully on money maths, a red check or a design choice; briefly on docs and bookkeeping. Keep the session's model. The `fetcher` agent runs errands that read much and return little, never a figure, a design or a fix. Never take a figure from WebFetch.
-9. Websites: before reading one, run `npm run hosts -- <hosts>` once and give Rahul the blocked ones to allow first; never try a blocked host (`docs/OWNER.md`).
-10. Do not reopen a settled answer unless Rahul points out a problem or it blocks a better result.
-11. Skills load from `.claude/skills/`; claude.ai copies are in `portable/`.
+8. Gears: the row's effort; `gear-up` and `gear-down` say when to shift. Keep the session's model. The `fetcher` agent runs errands that read much and return little, never a figure, a design or a fix. Never take a figure from WebFetch.
+9. Websites: first run `npm run hosts -- <hosts>` and give Rahul the blocked ones to allow; never try a blocked host (`docs/OWNER.md`).
+10. Never reopen a settled answer unless Rahul finds a problem or it blocks a better result.
 16. Screens use plain words; lists Rahul gives are examples, not the full set; where rules are silent, flag, do not restrict.
 18. Every change: `npm run ship` (checks, commit, push), draft PR, ready when CI's full check is green; Rahul says "merge". Notes alone (handoff, ledger, a row's plan) get no PR of their own: they ride in a row's PR, the handoff before its merge. Checks guard money, law, privacy, accessibility and the question ceiling: never taste. What Rahul sees is done when they say it is better (D-UX-307). A line in `docs/DECISIONS.md` only when Rahul decides something, or for a choice on money, law or the product's shape; the commit holds the rest.
 22. Build for Cloudflare Pages + Workers (D-TECH-02); every branch gets a preview deploy.

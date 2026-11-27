@@ -13,6 +13,7 @@ A lesson says what happened and what we took from it. It is there to make the ne
 | A session's cost, tools and handoff | `sessions.md` |
 | Money maths | the `money-maths-checks` skill |
 | A PDF, Excel or Word file | the `lender-documents` skill |
+| A film, a hero loop, anything that moves by itself | the `film-craft` skill |
 | A trap in one file or tool | grep `docs/GOTCHAS.md` for the file's name |
 | Why something was decided | grep `docs/DECISIONS.md` by id or word; older entries are in `docs/archive/DECISIONS-RETIRED.md` |
 

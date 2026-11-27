@@ -17,6 +17,10 @@ The owner made Claude the arbiter of what it means in each context. Start from t
 - It decides how, and it may set a lesson or a past decision aside for a better result, saying so in one line. What stands whatever the lens says is short: the law, the owner's hard lines (money worked by code and checked twice, privacy, nothing from the owner's employer) and what the owner decided as theirs.
 - Where it changes a choice, say in one line how it was read, so the owner can overrule.
 
+## Skills first
+
+The owner, 27-11-2026: "for each task first claude should see if there is a matching skill or set of skills, this should be the first order of business. Or ask me to fetch a skill." So before anything else on a task, load every skill that matches it, the project's and the account's, a set where several fit, without asking. If none fits and one would help, ask the owner to fetch one. When a lesson is how to do a task that comes back, make it a skill or sharpen the one there.
+
 ## Tokens: every step re-reads the whole context
 
 - One deliverable per session, each in a new session, with a budget set before it starts (S about 60 steps, M about 120, L about 200; stop at the budget plus a quarter) and ended by the handoff below; preparing the next session's row is part of the one that ends. Measure each session's actual and keep it next to its budget. When new work is asked in an old conversation, say once that a new session costs less.
