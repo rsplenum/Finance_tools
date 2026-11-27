@@ -36,3 +36,23 @@ The row: `docs/REPORT-REVIEW.md` §6 row 8 and §9 option (a), D-DOC-26. Rahul o
 - CASE1: the list of reports and versions on the device (reads `records()`).
 - PAPER2b point 4: the provisional draft (`provisionalDraft`) carries no stamp yet. Add one when PAPER2b reworks it.
 - The DSCR, estimate and CMA papers: the same stamp, a small step each (`engine/report-record.ts` is shared).
+
+## Review (27-11-2026, at the row's effort)
+
+Checked:
+
+- **The record's rules**: run on a borrower's own report, the same answers on two days give the same number, version and date back, and one changed answer gives version 2 under the same number (also in the tests). Read in the code: a provisional paper is stamped and not kept; with storage blocked the paper still reads version 1. The number's six letters come from a 32-letter alphabet with no 0, 1, I or O, read from whole bytes (256 ÷ 32 = 8), so every letter is as likely. SHA-256 is tested against the FIPS 180-4 examples and Web Crypto.
+- **The footer read back from the PDF** (pdf.js), on a business named at length: "Report no. FS-2026-…, version 1 · 27 November 2026 · Answers … · Rules and wording …" fits on one line beside "Page 2 of 23", on every page but the cover.
+- Rules 12 (no figure from the record; the stamp is words and hashes), 13, 19 (no PAN, GSTIN or answer on the device or the paper), 20 and 21 hold. Rule 17 not touched. The page's layout is unchanged; the privacy page gains two sentences (the site check walks it at 390 px).
+
+Found and fixed:
+
+- **The business's name stayed on the device in plain words.** The record was kept under the name as typed ("asha snacks"), and it outlives Clear all, while the privacy page said only fingerprints were kept. It is now kept under a fingerprint of the name (`keyOf` in `site/src/report/record.ts`; `recordOf(name)` finds it). The store test looked for "Spice Works" with capitals only, so the lower-cased name slipped past it; it now looks for every word of the example in any case.
+- **The privacy page did not say the record outlives Clear all.** It now says the name is kept only as a fingerprint and that the record stays after Clear all, so the next paper keeps the report's number (`site/src/privacy.ts`, dated 27-11-2026; `tests/privacy.test.ts` holds both sentences).
+- Main brought in (O3, EMPTY1, NEW4): only `docs/MAP.md` conflicted, regenerated.
+
+Noted, not changed:
+
+- "Answers" fingerprints the whole input the tree is made from: the answers and also the engine's statements and the trade's rules. It never misses a changed answer, and a changed engine figure also makes a new version, which is safe; the label reads narrower than it is.
+- A provisional paper for a report already kept reads the next version number without keeping it, so two provisional papers can both read "version 3". They carry the Provisional mark; only a final paper is a version.
+- `site/src/report/document.ts` is also changed by the PAPER2a review (A.11) near the lines REC1 changes: whichever merges second brings main in.

@@ -48,7 +48,7 @@ describe('the project report page', () => {
     expect(p.needs[0]).toBe('Who the borrower is: it sets the tax');
     expect(p.needs).not.toContain('Days of stock, 0 to 365');
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
-    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'drawings', 'tax', 'utilisation', 'price',
+    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
     expect(assumptionsOf(EMPTY).length).toBe(7);
     expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax']);
@@ -591,7 +591,7 @@ describe('check and confirm (OR8)', () => {
 // Case E (tests/expansion.test.ts) as typed on the page: case R selling 70 lakh today, beside a new line of 5,00,000
 // boxes a year at ₹25 used 55%, 70%, 85%, its first sales six months after the loan (D-UX-251 (a), OR11c).
 describe('today\'s sales and a new line, on the page', () => {
-  const E: ReportState = { ...R, salesBy: 'expansion', sales: '70 L', monthsToStart: '6', products: [{ name: 'Boxes', units: '41,666.67', price: '25', unit: '' }], utilisation: '55, 70, 85', priceGrowth: '5' };
+  const E: ReportState = { ...R, salesBy: 'expansion', sales: '70 L', monthsToStart: '6', products: [{ name: 'Boxes', units: '41,666.67', price: '25', unit: '' }], utilisation: '55, 70, 85', priceGrowth: '5', running: [] };
   it('asks both, and the tables show the sales in two', () => {
     const x = inputOf(E);
     expect([x.salesBy, x.sales, x.salesGrowthPct, x.utilisationPct]).toEqual(['expansion', 7000000, 10, [55, 70, 85]]);
@@ -604,6 +604,24 @@ describe('today\'s sales and a new line, on the page', () => {
   });
   it('needs today\'s sales in the line\'s words', () => {
     expect(preview({ ...E, sales: '' }).needs.join(' ')).toContain('Today\'s sales');
+  });
+  // O3: case R's loan already running (tests/dscr-running.test.ts, worked by hand: ₹6,00,000 at 12% from April 2025,
+  // 36 equal monthly principal): 37,000 and 13,000 of interest, 2,00,000 of principal in each of the first two years.
+  it('a loan already running, by its terms: its interest and principal named apart on the page and the paper', () => {
+    const E5 = { ...E, products: [{ name: 'Boxes', units: '50,000', price: '20.8333333', unit: '' }] }, run = { ...E, products: [{ name: 'Boxes', units: '50,000', price: '20.8333333', unit: '' }], running: [{ amount: '6,00,000', rate: '12', taken: '2025-04', tenure: '36', holiday: '0', repayment: 'monthly' as const }] };
+    const p = preview(run);
+    expect(p.needs).toEqual([]);
+    expect(row(p, 'pl', 'Less: interest on loans already running')?.values.slice(0, 3)).toEqual(['37,000', '13,000', '0']);
+    expect(row(p, 'pl', 'Less: interest on the new term loan')).toBeDefined();
+    expect(row(p, 'pl', 'Less: interest on the term loan')).toBeUndefined();
+    expect(assumptionsOf(run).map((a) => a.id)).toContain('runningOutside');
+    expect(assumptionsOf(E).map((a) => a.id)).not.toContain('runningOutside');
+    // An expansion's paper lists its own earnings among the money that meets the cost (it threw before, O3).
+    expect(docText(reportDoc(E5, preview(E5), TODAY)!)).toMatch(/The business’s own earnings \| /);
+    const text = docText(reportDoc(run, p, TODAY)!);
+    expect(text).toMatch(/Interest on loans already running \| 0\.37 \| 0\.13 /);
+    expect(text).toMatch(/Instalments of loans already running \| 2\.00 \| 2\.00 /);
+    expect(preview({ ...run, running: undefined }).needs).toContain('Loans already running: none, or each by its terms');
   });
 });
 

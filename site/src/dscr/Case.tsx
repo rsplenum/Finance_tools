@@ -45,10 +45,10 @@ export function Answer({ hero, open, onTap, bar = true }: { hero: Hero; open?: F
   </div>;
 }
 
-/** A value as the case card shows it: the borrower's own in ink; the example's or an assumption's marked as such. */
+/** A value as the case card shows it: the borrower's own in ink; one not yet given or an assumption's marked as such. */
 const KIND: Record<string, string> = {
   ink: 'text-ink',
-  example: 'text-ink underline decoration-dashed decoration-1 decoration-ink-muted underline-offset-[0.25em]',
+  open: 'text-ink underline decoration-dashed decoration-1 decoration-ink-muted underline-offset-[0.25em]',
   assumed: 'text-ink-muted underline decoration-dotted decoration-1 underline-offset-[0.25em]',
 };
 const monthN = (ym?: string) => (ym && /^\d{4}-\d{2}/.test(ym) ? Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 : undefined);

@@ -7,7 +7,7 @@ import { canonical, edition, fingerprint, numberOf, sha256, shortOf, stampFor } 
 import { reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { preview } from '../site/src/report/model';
-import { RECORD_KEY, records } from '../site/src/report/record';
+import { RECORD_KEY, keyOf, recordOf, records } from '../site/src/report/record';
 
 /** The browser's and Node's own SHA-256 (Web Crypto), the second computation. */
 const node = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -74,9 +74,10 @@ describe('the paper carries its record on every page', () => {
     expect(d2.footer).toContain(`Report no. ${no}, version 2 · 28 November 2026`);
     expect(d2.footer.match(/Answers [0-9A-F-]+/)![0]).not.toBe(d1.footer.match(/Answers [0-9A-F-]+/)![0]);
     expect(reportDoc(a.s, a.p, '2026-12-10')!.footer).toBe(d1.footer);
-    expect(JSON.parse(store.get(RECORD_KEY)!)['example spice works'].versions).toHaveLength(2);
-    expect(store.get(RECORD_KEY)).not.toMatch(/Spice Works|Ahilyanagar|ratePct/);
-    expect(Object.keys(records())).toEqual(['example spice works']);
+    expect(recordOf('  Example   SPICE works ')?.versions).toHaveLength(2);
+    // No word of the borrower's on the device, in any case of letters: the name too is kept only as a fingerprint (REC1 review).
+    expect(store.get(RECORD_KEY)).not.toMatch(/spice|works|example|ahilyanagar|ratePct/i);
+    expect(Object.keys(records())).toEqual([keyOf('Example Spice Works')]);
   });
 
   it('no storage: still stamped, version 1, nothing kept', () => {
