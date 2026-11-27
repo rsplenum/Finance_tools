@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { months, type LoanTerms } from '../engine/loan';
-import { againstEmi, isSchedule, repaymentSchedule, type Kind, type Plan, type Schedule } from '../engine/schedule';
+import { againstEmi, compared, isSchedule, repaymentSchedule, type Kind, type Plan, type Schedule } from '../engine/schedule';
 import { checkSchedule } from '../engine/schedule-check';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -95,6 +95,48 @@ describe('every kind against its worked case (exact, to the paisa)', () => {
     expect(r2(s.rows[6].paid)).toBe(89613.67);
     expect(s.count).toBe(12);
     expect(r2(s.interest)).toBe(70774.78);
+  });
+});
+
+describe('public worked examples (rule 15): Microsoft Excel help pages for PMT, IPMT and PPMT, their own examples', () => {
+  // support.microsoft.com, "PMT function", "IPMT function", "PPMT function": the figures each page works.
+  const plain = (amount: number, ratePct: number, tenureMonths: number, every: 1 | 12 = 1): Plan => ({ amount, ratePct, tenureMonths, holidayMonths: 0, every, kind: 'emi', exact: true });
+  it('PMT(8%/12, 10, 10000) = 1,037.03', () => expect(r2(run(plain(10000, 8, 10)).first)).toBe(1037.03));
+  it('IPMT(10%/12, 1, 36, 8000) = 66.67, the first month’s interest', () => expect(r2(run(plain(8000, 10, 36)).rows[0].interest)).toBe(66.67));
+  it('IPMT(10%, 3, 3, 8000) = 292.45, the last year’s interest of a yearly loan', () => expect(r2(run(plain(8000, 10, 36, 12)).years[2].interest)).toBe(292.45));
+  it('PPMT(10%/12, 1, 24, 2000) = 75.62, the first month’s principal', () => expect(r2(run(plain(2000, 10, 24)).rows[0].principal)).toBe(75.62));
+  it('PPMT(8%, 10, 10, 200000) = 27,598.05, the last year’s principal', () => expect(r2(run(plain(200000, 8, 120, 12)).years[9].principal)).toBe(27598.05));
+});
+
+describe('found in the review (27-11-2026), each worked again in a separate Python model', () => {
+  const L36: Plan = { amount: 1000000, ratePct: 12, tenureMonths: 36, holidayMonths: 0, every: 1, kind: 'emi' };
+  it('a rate change after a prepayment that kept the instalment works the instalment to the nearer end, not back to the tenure’s', () => {
+    // EMI ⌈10,00,000 × 0.01 ÷ (1 − 1.01^−36)⌉ = ⌈33,214.31⌉ = 33,215. ₹3,00,000 prepaid with the 3rd: at 33,215 the loan ends
+    // with the 25th. From the 10th at 14%, the balance then is worked over the 16 left: 31,963 (Python, period by period).
+    const s = run({ ...L36, prepay: [{ at: 3, amount: 300000, then: 'sooner' }], rates: [{ at: 10, ratePct: 14 }] });
+    expect(s.count).toBe(25);
+    expect(s.stretches[0]).toMatchObject({ from: 1, to: 9, amount: 33215 });
+    expect(s.stretches[1]).toMatchObject({ from: 10, to: 24, amount: 31963 });
+  });
+  it('a staggered year settles its own rounding: 100% in the first year ends the loan with its 12th instalment', () => {
+    // 10,00,000 ÷ 12 = 83,333.33 a month; before, each rounded to 83,333 left ₹4 owing for two more years.
+    const s = run({ ...L36, kind: 'staggered', shares: [100, 0, 0] });
+    expect(s.count).toBe(12);
+    expect(s.years.length).toBe(1);
+    expect(s.rows.slice(0, 12).reduce((a, x) => a + x.principal, 0)).toBe(1000000);
+  });
+  it('a balloon loan, prepaid to finish sooner, then repriced: no instalment pays back less than nothing', () => {
+    const s = run({ ...L36, kind: 'balloon', balloon: 300000, prepay: [{ at: 5, amount: 200000, then: 'sooner' }], rates: [{ at: 12, ratePct: 9 }] });
+    expect(s.rows.filter((x) => x.principal < 0)).toEqual([]);
+  });
+  it('the prepayment’s saving, and the kind against an EMI, are the engine’s differences', () => {
+    // Exact: 66,185.46 of interest without the prepayment, 59,127.42 with it (both worked above): it saves 7,058.04.
+    const p: Plan = { ...L10, prepay: [{ at: 6, amount: 200000, then: 'smaller' }] };
+    expect(r2(compared(p, run(p)).prepaySaves as number)).toBe(7058.04);
+    expect(compared(p, run(p)).emi).toBeUndefined();
+    // Equal principal on ₹12 L at 12% for 12 months: ₹78,000 of interest; as an EMI 12 × 1,06,618.546 − 12,00,000 = 79,422.56: 1,422.56 more.
+    const q: Plan = { ...L10, amount: 1200000, kind: 'equal-principal' };
+    expect(r2(compared(q, run(q)).emi!.more)).toBe(-1422.56);
   });
 });
 

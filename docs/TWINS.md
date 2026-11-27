@@ -23,7 +23,7 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 22 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
 | 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
 | 11 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
-| 12 | [What is still needed](#what-is-still-needed) | 3 | 9 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
+| 12 | [What is still needed](#what-is-still-needed) | 3 | 10 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
 | 13 | [The running summary](#the-running-summary) | 3 | 4 | The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use. |
 | 14 | [Carry on or start fresh](#carry-on-or-start-fresh) | 2 | 3 | The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`. |
 | 15 | [Reads as ₹12 lakh](#reads-as-12-lakh) | 1 | 2 | The project report writes its own "Reads as": use AmountField. |
@@ -45,10 +45,10 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [Headings and the line under each](#headings-and-the-line-under-each) | 34 | 22 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
-| [What is still needed](#what-is-still-needed) | 20 | 9 | D-3 1, D-3 2, D-4 6 |
+| [What is still needed](#what-is-still-needed) | 21 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
 | [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
-| [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
+| [Focus and the keyboard](#focus-and-the-keyboard) | 15 | 8 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
@@ -410,6 +410,7 @@ Raised in: D-3 1, D-3 2, D-4 6.
 | CMA paper | `site/src/cma/document.ts` | copy |
 | estimate paper | `site/src/estimate/document.ts` | copy |
 | estimate: the plan's paper | `site/src/estimate/plan-document.ts` | copy |
+| estimate, Simple: the reading with a fact missing | `site/src/estimate/worked-words.ts` | copy |
 
 Signatures: `<Counter\b`, `function Counter\b`, `<Dash\b`, `function Dash\b`, `[Ss]till needed`, `\bquestionsLeft\b`, `\bneedLinks\b`.
 
@@ -477,6 +478,7 @@ Raised in: D-3 7, D-6 3.
 | DSCR Expert: the step bar | `site/src/worked/Steps.tsx` | copy |
 | the worked pages' parts | `site/src/worked/parts.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
+| estimate, Simple: the heading after a tapped change of view, never a box | `site/src/estimate/Worked.tsx` | copy |
 | Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
 
 Signatures: `\bfocusBox\b`, `\.focus\(`, `autoFocus`, `autofocus`.
