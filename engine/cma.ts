@@ -46,7 +46,8 @@ export interface CmaYear {
   stockDays?: number; debtorDays?: number; creditorDays?: number;
   // The lender's ratios beside them (MV4, D-UX-56), off the forms: the DSCR on the year before's term loans due within 12
   // months (none for the first year given), the fixed-asset cover, and the security cover with the collateral's RSV.
-  available: number; service?: number; dscr?: number; facr?: number; security: number; secured: number; securityCover?: number;
+  // The debt service (B) is this year's term-loan interest and `principal`, the year before's due within 12 months (TWIN3).
+  available: number; principal?: number; service?: number; dscr?: number; facr?: number; security: number; secured: number; securityCover?: number;
 }
 /** Form V by the turnover method, for the estimate and the projection. */
 export interface Turnover { fy: string; turnover: number; need: number; margin: number; nwc: number; onMargin: number; onNwc: number; limit: number; short: number }
@@ -152,7 +153,7 @@ function yearOf(id: YearId, fy: string, kind: YearKind, f: Figures, quasi: boole
     currentRatio: ratio(t.currentAssets, t.currentLiabilities), tolTnw: ratio(t.outside, t.netWorth), debtEquity: ratio(t.termLiabilities, t.netWorth),
     interestCover: ratio(pbit + f.depreciation, interest), netMarginPct: f.sales > 0 ? (netProfit / f.sales) * 100 : undefined,
     stockDays: days_(f.stock, costOfSales), debtorDays: days_(f.debtors, f.sales), creditorDays: days_(f.creditors, f.materials),
-    available, ...(service !== undefined ? { service } : {}), dscr: service === undefined ? undefined : ratio(available, service),
+    available, ...(before ? { principal: before.tlDue12 } : {}), ...(service !== undefined ? { service } : {}), dscr: service === undefined ? undefined : ratio(available, service),
     facr: ratio(f.netBlock, f.termLoans), security, secured, securityCover: ratio(security, secured),
   };
 }
@@ -226,7 +227,7 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
     const c = check[i];
     for (const k of ['pbt', 'netProfit', 'pbdit', 'currentLiabilities', 'termLiabilities', 'netWorth', 'outside', 'currentAssets', 'assets', 'nwc', 'available', 'security', 'secured'] as const)
       if (!money(y[k], c[k])) return blocked(`${y.fy}: ${k}`);
-    for (const k of ['currentRatio', 'tolTnw', 'debtEquity', 'interestCover', 'netMarginPct', 'stockDays', 'debtorDays', 'creditorDays', 'growthPct', 'dscr', 'facr', 'securityCover'] as const)
+    for (const k of ['currentRatio', 'tolTnw', 'debtEquity', 'interestCover', 'netMarginPct', 'stockDays', 'debtorDays', 'creditorDays', 'growthPct', 'principal', 'service', 'dscr', 'facr', 'securityCover'] as const)
       if (!same(y[k], c[k])) return blocked(`${y.fy}: ${k}`);
     // Form VI must close: what the flows leave over is what the bank borrowing fell by, from the balance sheets alone.
     if (i > 0 && !money(flow[i - 1].net, -c.bankChange)) return blocked(`${y.fy}: the funds flow`);

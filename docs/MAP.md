@@ -1279,6 +1279,18 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | could not be opened | `tests/dscr-document.test.ts` (2) |
 | This looks scanned: type the figures, or upload the text PDF your CA sends | `scripts/site-check.mjs` |
 
+### site/src/cma/words.ts
+
+5 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/fixtures/statement-k.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Cash available (A) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (2), `tests/report-companion.test.ts`, `tests/report-example.test.ts` |
+| Debt service | `tests/dscr-page.test.ts` |
+| Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| Interest on term loan | `tests/fixtures/statement-k.ts` (2) |
+
 ### site/src/doc/docx.ts
 
 3 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`.
@@ -1321,7 +1333,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/dscr/document.ts
 
-34 sentences, quoted in `scripts/film1-clip.mjs`, `scripts/film1.mjs`, `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/map.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
+34 sentences, quoted in `scripts/film1-clip.mjs`, `scripts/film1.mjs`, `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/map.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1335,7 +1347,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Cover: (A less working capital and capex) ÷ B | `tests/dscr-document.test.ts` |
 | Debt service | `tests/dscr-page.test.ts` |
 | Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
-| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
 | DSCR statement | `scripts/site-check.mjs` (2), `tests/dscr-document.test.ts` (10), `tests/price.test.ts` |
 | Each instalment | `tests/map.test.ts` (2) |
 | Each test is against the benchmarks set on the page. The lender decides on the loan | `tests/dscr-document.test.ts` (4) |
@@ -1380,7 +1392,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/dscr/model.ts
 
-28 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-levers.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr-past.test.ts`, `tests/dscr-running.test.ts`, `tests/dscr.test.ts`, `tests/fixtures/statement-k.ts`, `tests/plan-page.test.ts`, `tests/quote.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report.test.ts`.
+28 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-levers.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr-past.test.ts`, `tests/dscr-running.test.ts`, `tests/dscr.test.ts`, `tests/fixtures/statement-k.ts`, `tests/plan-page.test.ts`, `tests/quote.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1388,7 +1400,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Cash available for debt service | `tests/dscr-page.test.ts` |
 | Debt service | `tests/dscr-page.test.ts` |
 | Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
-| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
 | finance cost not split | `tests/dscr-past.test.ts` |
 | Growth in sales a year (%) | `tests/dscr-page.test.ts` |
 | How DSCR is worked out | `tests/dscr-page.test.ts` |
@@ -1425,7 +1437,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/dscr/words.ts
 
-53 sentences, quoted in `scripts/film1-clip.mjs`, `scripts/film1.mjs`, `scripts/site-check.mjs`, `tests/amount.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr-past-size.test.ts`, `tests/dscr-running.test.ts`, `tests/dscr-worked.test.ts`, `tests/dscr.test.ts`, `tests/estimate-page.test.ts`, `tests/fixtures/statement-k.ts`, `tests/map.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report.test.ts`.
+51 sentences, quoted in `scripts/film1-clip.mjs`, `scripts/film1.mjs`, `scripts/site-check.mjs`, `tests/amount.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr-past-size.test.ts`, `tests/dscr-running.test.ts`, `tests/dscr-worked.test.ts`, `tests/dscr.test.ts`, `tests/estimate-page.test.ts`, `tests/fixtures/statement-k.ts`, `tests/map.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1438,10 +1450,8 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Borrower’s name | `scripts/film1-clip.mjs`, `scripts/film1.mjs` |
 | Cash available (A) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (2), `tests/report-companion.test.ts`, `tests/report-example.test.ts` |
 | Debt service | `tests/dscr-page.test.ts` |
-| Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
 | DSCR statement | `scripts/site-check.mjs` (2), `tests/dscr-document.test.ts` (10), `tests/price.test.ts` |
 | Each instalment | `tests/map.test.ts` (2) |
-| Every year side by side | `scripts/site-check.mjs` |
 | Finance costs | `tests/fixtures/statement-k.ts` |
 | Get the report | `scripts/film1-clip.mjs`, `scripts/site-check.mjs`, `tests/dscr-worked.test.ts` |
 | growing with sales | `tests/dscr-page.test.ts` |
@@ -1704,7 +1714,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/home/story.ts
 
-21 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/estimate-page.test.ts`, `tests/fixtures/statement-k.ts`, `tests/home-story.test.ts`, `tests/plan-page.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
+21 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/estimate-page.test.ts`, `tests/fixtures/statement-k.ts`, `tests/home-story.test.ts`, `tests/plan-page.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1713,7 +1723,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Debt service | `tests/dscr-page.test.ts` |
 | Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
 | Detailed estimate | `tests/estimate-page.test.ts`, `tests/plan-page.test.ts` (2) |
-| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
 | DSCR statement | `scripts/site-check.mjs` (2), `tests/dscr-document.test.ts` (10), `tests/price.test.ts` |
 | Every year worked out | `tests/home-story.test.ts` |
 | For any loan | `tests/home-story.test.ts` |
@@ -1858,7 +1868,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/report/companion.ts
 
-9 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/quote.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
+9 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/quote.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1868,7 +1878,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Cost and finance | `tests/report-companion.test.ts` |
 | Debt service | `tests/dscr-page.test.ts` |
 | Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
-| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
 | The figures show | `tests/report-companion.test.ts` |
 | the two computations | `tests/quote.test.ts` |
 
@@ -1885,7 +1895,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/report/document.ts
 
-25 sentences, quoted in `scripts/film1-clip.mjs`, `scripts/film1.mjs`, `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report-paper.test.ts`, `tests/report.test.ts`.
+25 sentences, quoted in `scripts/film1-clip.mjs`, `scripts/film1.mjs`, `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/price.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report-paper.test.ts`, `tests/report.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1898,7 +1908,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Cost and finance | `tests/report-companion.test.ts` |
 | Debt service | `tests/dscr-page.test.ts` |
 | Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
-| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
 | Fixed costs in a full first year | `tests/report-example.test.ts`, `tests/report.test.ts` |
 | Limit applied for | `tests/report-example.test.ts` |
 | Months from the loan to the first sales | `tests/report-example.test.ts` |
@@ -1935,7 +1945,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/report/model.ts
 
-60 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr-running.test.ts`, `tests/fixtures/statement-k.ts`, `tests/idc.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report-paper.test.ts`, `tests/report.test.ts`.
+60 sentences, quoted in `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr-running.test.ts`, `tests/fixtures/statement-k.ts`, `tests/idc.test.ts`, `tests/report-companion.test.ts`, `tests/report-example.test.ts`, `tests/report-page.test.ts`, `tests/report-paper.test.ts`, `tests/report.test.ts`.
 
 | Sentence | Quoted in |
 |---|---|
@@ -1957,7 +1967,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Current ratio | `tests/report-page.test.ts` |
 | Debt service | `tests/dscr-page.test.ts` |
 | Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
-| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
+| DSCR (A ÷ B) | `scripts/site-check.mjs`, `tests/cma-document.test.ts`, `tests/dscr-document.test.ts` (3), `tests/report-example.test.ts`, `tests/report-page.test.ts` |
 | Earns too little for this loan | `scripts/site-check.mjs` |
 | Fixed costs a month | `tests/report-page.test.ts` |
 | Fixed costs in a full first year | `tests/report-example.test.ts`, `tests/report.test.ts` |
@@ -2139,6 +2149,16 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Sentence | Quoted in |
 |---|---|
 | input, select, textarea | `scripts/site-check.mjs` (3) |
+
+### site/src/worked/YearByYear.tsx
+
+3 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/report-example.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Debt service | `tests/dscr-page.test.ts` |
+| Debt service (B) | `tests/dscr-document.test.ts`, `tests/report-example.test.ts` |
+| Every year side by side | `scripts/site-check.mjs` |
 
 ### site/src/write.ts
 

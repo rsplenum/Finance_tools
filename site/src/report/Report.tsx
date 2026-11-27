@@ -18,6 +18,7 @@ import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HIN
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
+import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { Schedule } from '../dscr/Schedule';
 import { PlanLever } from '../Board';
 import { inSentence, listed } from '../board-model';
@@ -647,24 +648,12 @@ const line = (label: string, value: string | undefined, kind: ViewRow['kind'], k
 /** One of the report's tables as paper, its years across from 640 px; below, a card a year naming its rows (review finding 7,
  * docs/DESIGN.md, Table). The repayment's rows are its years, so a card a row; a table of one column stays a table. */
 function ReportTable({ t }: { t: ViewTable }) {
-  const cols = t.columns.length + 1, byRow = t.first === 'Year', cards = t.columns.length > 1;
-  return <details open={t.id === 'cost' || t.id === 'finance' || t.id === 'dscr'} class="paper mt-4 rounded-card">
+  if (t.id === 'dscr') return <DscrYears t={t} />;
+  const byRow = t.first === 'Year', cards = t.columns.length > 1;
+  return <details open={t.id === 'cost' || t.id === 'finance'} class="paper mt-4 rounded-card">
     <summary class="flex min-h-11 cursor-pointer items-center px-4 py-2 font-medium text-ink">{t.title}</summary>
     <div class={`overflow-x-auto px-4 pb-4 ${cards ? 'max-sm:hidden' : ''}`} tabIndex={0} role="region" aria-label={t.title}>
-      <table data-testid={`rep-${t.id}`} class="w-full border-collapse text-sm">
-        <thead><tr class="border-b border-line">
-          <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
-          {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
-        </tr></thead>
-        <tbody>
-          {t.rows.map((r, i) => r.kind === 'head'
-            ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
-            : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
-              <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
-              {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
-            </tr>)}
-        </tbody>
-      </table>
+      <TableGrid t={t} />
     </div>
     {cards && <div class="space-y-3 px-4 pb-4 text-sm sm:hidden">
       {byRow
@@ -678,6 +667,50 @@ function ReportTable({ t }: { t: ViewTable }) {
         </div>)}
     </div>}
   </details>;
+}
+
+/** A table's rows under its columns, as a project report sets them out. */
+function TableGrid({ t }: { t: ViewTable }) {
+  const cols = t.columns.length + 1;
+  return <table data-testid={`rep-${t.id}`} class="w-full border-collapse text-sm">
+    <thead><tr class="border-b border-line">
+      <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
+      {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
+    </tr></thead>
+    <tbody>
+      {t.rows.map((r, i) => r.kind === 'head'
+        ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
+        : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
+          <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
+          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
+        </tr>)}
+    </tbody>
+  </table>;
+}
+
+/**
+ * The DSCR year by year as the DSCR itself draws it (TWIN3, the shared part): a year's cash against its debt service on
+ * a card, a turn of the wheel to the next year, the Total last; on a wide screen the years side by side a tap away.
+ * Every figure is the engine's row as the paper prints it; the average without the last part year (D-POL-25) goes under
+ * the Total's card.
+ */
+function DscrYears({ t }: { t: ViewTable }) {
+  const [dscr, ...also] = t.rows.filter((r) => r.kind === 'ratio');
+  const lines = t.rows.filter((r) => r.kind !== 'ratio' || r === dscr);
+  const items: YearItem<ViewRow>[] = t.columns.map((c, k) => {
+    const all = c === 'Total';
+    return {
+      key: all ? 'total' : c, lines, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
+      tile: { r: dscr?.values[k] ?? '', ...(all ? { name: Y.allYearsShort } : {}) },
+      ...(all ? { head: Y.allYears } : {}),
+      after: all && also.length > 0 ? <dl class="mt-3 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 px-1 text-sm tabular-nums">
+        {also.map((r) => [<dt key={`t${r.label}`} class={MUTED}>{r.label}</dt>, <dd key={`d${r.label}`} class="text-right font-semibold text-ink">{r.values[k]}</dd>])}
+      </dl> : undefined,
+    };
+  });
+  return <YearByYear pre="rep-dscr-" title={t.title} sub={Y.sum} items={items} start="total" space="mt-4">
+    <SideBySide label={t.title}><TableGrid t={t} /></SideBySide>
+  </YearByYear>;
 }
 
 type RepayRow = NonNullable<ReturnType<typeof repaymentView>>['rows'][number];
