@@ -234,6 +234,17 @@ function monthsStep(at: (m: number) => Run | undefined, room: number, missed: Ra
   return best && { m: best.m, u: best.u };
 }
 
+/** The longer repayment in whole years (D-POL-24): the fewest of 12, 24, 36 … months more, within the room, that meets
+ * every level the fewest months meet; the fewest beside it. None when no whole year does, or the fewest is one. */
+function wholeMonths(at: (m: number) => Run | undefined, room: number, m: { m: number; u: Run }): { m: number; u: Run } | undefined {
+  for (let y = Math.ceil(m.m / 12) * 12; y <= room; y += 12) {
+    if (y === m.m) return undefined;
+    const u = at(y);
+    if (u && [...m.u.met].every((id) => u.met.has(id))) return { m: y, u };
+  }
+  return undefined;
+}
+
 // ---- Each lever alone: the board ----
 
 export interface CmaOutcome { fixes: RatioId[]; still: RatioId[] }
@@ -243,7 +254,8 @@ export interface CmaViability {
   capital?: CmaOutcome & { needed: number }; capitalNone?: string;
   /** Sales in the projection: the least higher (`tenths` > 0), or, when every level meets, how far they can fall (< 0). */
   sales?: CmaOutcome & { tenths: number; fy: string; now: number; needed: number }; salesNone?: string;
-  months?: CmaOutcome & { needed: number; dueNow: number; due: number; room: number }; monthsNone?: string;
+  /** The months more in whole years where one meets what the fewest do; `least`, the fewest months beside it. */
+  months?: CmaOutcome & { needed: number; dueNow: number; due: number; room: number; least?: { needed: number; due: number } }; monthsNone?: string;
   /** The collateral's market value that brings the security cover to its level, and the value typed, if any. */
   collateral?: { now?: number; needed: number };
 }
@@ -309,7 +321,11 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
   else {
     const m = monthsStep((n) => lever({ months: n }), room, missed, kept);
     if (!m) out.monthsNone = `A longer repayment within ${longest} months meets none of the levels missed without losing one met.`;
-    else out.months = { needed: m.m, dueNow: E.tlDue12, due: (m.u.x.figures.est as Figures).tlDue12, room, ...outcome(m.u) };
+    else {
+      const due = (u: Run) => (u.x.figures.est as Figures).tlDue12, w = wholeMonths((n) => lever({ months: n }), room, m);
+      out.months = w ? { needed: w.m, dueNow: E.tlDue12, due: due(w.u), room, ...outcome(w.u), least: { needed: m.m, due: due(m.u) } }
+        : { needed: m.m, dueNow: E.tlDue12, due: due(m.u), room, ...outcome(m.u) };
+    }
   }
   return out;
 }
@@ -327,6 +343,8 @@ export interface CmaPlan {
   works: boolean; still: RatioId[];
   cma: Cma; diagnosis: CmaDiagnosis;
   limits: { promotersMost?: number; monthsRoom: number };
+  /** When the plan's months were taken to whole years (D-POL-24): the fewest months that meet the same. */
+  least?: { months: number };
 }
 export interface CmaPlanInput {
   /** The most the promoters can bring in all, if the borrower gives it. */
@@ -343,6 +361,7 @@ export function makeCmaPlan(x: CmaInput, c: Case, o: CmaPlanInput = {}): CmaPlan
   const held = o.held ?? {}, most = o.promotersMost, free = (id: CmaLeverId) => held[id] === undefined;
   const E = x.figures.est as Figures, P = x.figures.proj as Figures, room = monthsRoom(x);
   const l: CmaLevers = { ...CMA_AS_TYPED, ...held }, atLimit: CmaLeverId[] = [];
+  let fewest: CmaPlan['least'];
   const at = (k: Partial<CmaLevers>) => runOf(withCmaLevers(x, { ...l, ...k }), c, o.levels);
   let cur = at({});
   if (!cur) return { blocked: 'The levers as set leave no figures.' };
@@ -371,7 +390,9 @@ export function makeCmaPlan(x: CmaInput, c: Case, o: CmaPlanInput = {}): CmaPlan
   }
   if (free('months') && room >= 1 && open(cur).length) {
     const m = monthsStep((n) => at({ months: n }), room, open(cur), keptOf(cur));
-    if (m) { l.months = m.m; cur = m.u; if (m.m === room) atLimit.push('months'); }
+    const w = m && wholeMonths((n) => at({ months: n }), room, m), t = w ?? m;
+    if (t) { l.months = t.m; cur = t.u; if (t.m === room) atLimit.push('months'); }
+    if (w && m) fewest = { months: m.m };
   }
   if (free('collateral') && cur.d.checks.find((k) => k.id === 'securityCover')?.meets !== true) {
     const n = cmaCollateralNeeded(cur.r, cur.x, c, o.levels), had = x.collateral ?? 0;
@@ -379,6 +400,6 @@ export function makeCmaPlan(x: CmaInput, c: Case, o: CmaPlanInput = {}): CmaPlan
   }
   return {
     levers: l, atLimit, works: !cur.d.misses.length, still: cur.d.misses, cma: cur.r, diagnosis: cur.d,
-    limits: { ...(most !== undefined ? { promotersMost: most } : {}), monthsRoom: room },
+    limits: { ...(most !== undefined ? { promotersMost: most } : {}), monthsRoom: room }, ...(fewest ? { least: fewest } : {}),
   };
 }
