@@ -2826,6 +2826,8 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
     window.Razorpay = class { constructor(o) { this.o = o; window.__paid = o; } on() {} open() { window.__opens = (window.__opens ?? 0) + 1; this.o.handler({ razorpay_order_id: 'order_T', razorpay_payment_id: 'pay_T', razorpay_signature: 'sig_T' }); } };
     window.open = (u) => { window.__opened = u; return null; };
   });
+  // From NEW3 the CMA's files sit under the page's one More options, with every figure by year and the forms.
+  await openMore(page);
   await gate.waitFor({ timeout: 5000 }).catch(() => v('PAY1: the CMA shows no gate with ?pay=on'));
   await expectText(page, v, `${pre}-pay-price`, 'Rs. 499 + GST', 'PAY1: the price, plus GST');
   const sum = (await page.getByTestId(`${pre}-pay-sum`).textContent()) ?? '';
