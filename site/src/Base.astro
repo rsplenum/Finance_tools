@@ -55,12 +55,23 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
             {READY.map((t) => <a href={t.href} aria-current={on(t.href)} class={`rounded-full px-3 py-2 text-sm hover:bg-surface hover:text-ink ${on(t.href) ? 'font-semibold text-ink underline decoration-2 underline-offset-8' : 'font-medium text-ink-muted'}`}>{t.short}</a>)}
           </nav>
           <div class="ml-auto flex items-center gap-2">
+            {/* Below 1024 px the tools sit behind one button, so the sticky header stays one row however many tools there
+                are (ELIG1: a fifth tool wrapped to a second line and the header grew from 116 to 156 px on every page). The
+                list opens under the header, over the page; Escape or a tap outside closes it (menu.ts). Without scripts the
+                details element still opens and closes. */}
+            <details data-menu class="group lg:hidden">
+              <summary data-testid="menu-button" class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-edge bg-field px-3.5 text-sm font-medium text-ink hover:bg-surface [&::-webkit-details-marker]:hidden">
+                <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current stroke-[1.75]"><path class="group-open:hidden" d="M2 4h12M2 8h12M2 12h12" /><path class="hidden group-open:block" d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>Tools
+              </summary>
+              <nav aria-label="Tools" data-testid="menu" class="absolute inset-x-0 top-full border-y border-line bg-canvas shadow-lg">
+                <ul class="mx-auto grid max-w-7xl gap-1 px-4 py-3 sm:grid-cols-2 sm:px-8">
+                  {READY.map((t) => <li><a href={t.href} aria-current={on(t.href)} class={`flex min-h-12 items-center justify-between gap-3 rounded-control px-3 text-base hover:bg-surface ${on(t.href) ? 'bg-surface font-semibold text-ink' : 'font-medium text-ink'}`}>{t.name}{on(t.href) && <span class="text-sm font-normal text-ink-muted">You are here</span>}</a></li>)}
+                </ul>
+              </nav>
+            </details>
             <ThemeToggle tall />
           </div>
         </div>
-        <nav aria-label="Tools" class="flex flex-wrap justify-center gap-1 px-2 pt-1 pb-2 lg:hidden">
-          {READY.map((t) => <a href={t.href} aria-current={on(t.href)} class={`rounded-full px-2.5 py-2 text-sm hover:bg-surface hover:text-ink ${on(t.href) ? 'font-semibold text-ink underline decoration-2 underline-offset-8' : 'font-medium text-ink-muted'}`}>{t.short}</a>)}
-        </nav>
       </header>
     </>) : (
       <header class="border-b border-line">
@@ -101,6 +112,6 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
         <a href="/site-map/" data-site-map class="inline-flex min-h-6 items-center hover:text-ink">Site map</a>
       </footer>
     )}
-    <script>import { start } from './events'; import { look } from './look'; import { themeToggles } from './theme'; start(); themeToggles(); look();</script>
+    <script>import { start } from './events'; import { look } from './look'; import { themeToggles } from './theme'; import { menus } from './menu'; start(); themeToggles(); menus(); look();</script>
   </body>
 </html>

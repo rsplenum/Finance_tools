@@ -134,7 +134,7 @@ Reaches shared parts (2), the DSCR (13), home (5), the pages (7), the project re
 
 Read whole by `site/src/dscr/Calculator.tsx`, so each rule below reaches what they reach.
 
-Reaches the engine (30), shared parts (7), the CMA (8), the DSCR (12), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-in-place`, `dscr-levers` and 48 more.
+Reaches the engine (32), shared parts (10), the CMA (8), the DSCR (12), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-in-place`, `dscr-levers` and 49 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -147,9 +147,28 @@ Reaches the engine (30), shared parts (7), the CMA (8), the DSCR (12), the estim
 | `benchmarks` | `engine/dscr.ts`, `scripts/rules-doc.mjs`, `tests/dscr.test.ts` | the engine (31), shared parts (7), the CMA (8), the DSCR (14), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 49 more |
 | `pastSizing` | `engine/past-size.ts` | shared parts (2), the DSCR (14), home (5), the pages (7), the project report (14); tests: `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past-size`, `dscr-past`, `dscr-proforma`, `dscr-running`, `dscr-tenure`, `dscr-worked` and 17 more |
 | `planning` | `scripts/rules-doc.mjs`, `tests/dscr-document.test.ts` | the DSCR (1), the pages (1); tests: `dscr-in-place` |
-| `stepped` | `engine/dscr-check.ts`, `engine/loan.ts` | the engine (33), shared parts (7), the CMA (8), the DSCR (14), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 51 more |
+| `stepped` | `engine/dscr-check.ts`, `engine/loan.ts` | the engine (35), shared parts (10), the CMA (8), the DSCR (14), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 52 more |
 | `existingEmis` | `scripts/rules-doc.mjs`, `site/src/dscr/model.ts`, `tests/tax.test.ts` | shared parts (2), the DSCR (13), home (5), the pages (7), the project report (14); tests: `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film` and 15 more |
 | `lender` | `engine/lender.ts` | the engine (1), shared parts (2), the DSCR (14), home (5), the pages (7), the project report (14); tests: `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `dscr.sim`, `fixtures/case-a.ts` and 16 more |
+
+### eligibility.json
+
+Reaches the engine (1), shared parts (3), home (2), the pages (4); tests: `eligibility`, `home-samples`.
+
+| Rule | Read by | Reaches |
+|---|---|---|
+| `unverified` | only the files reading it whole | – |
+| `counted` | `engine/eligibility.ts` | all of the above |
+| `rent` | `engine/eligibility.ts` | all of the above |
+| `futureRent` | `engine/eligibility.ts` | all of the above |
+| `takeHome` | `engine/eligibility.ts` | all of the above |
+| `exit` | `engine/eligibility.ts` | all of the above |
+| `moratorium` | `engine/eligibility.ts` | all of the above |
+| `tiers` | `engine/eligibility.ts` | all of the above |
+| `incomes` | `engine/eligibility.ts` | all of the above |
+| `loans` | `engine/eligibility.ts` | all of the above |
+| `applicantsMost` | `engine/eligibility.ts` | all of the above |
+| `round` | `engine/eligibility.ts` | all of the above |
 
 ### estimate.json
 
@@ -402,13 +421,13 @@ Reaches home (5), the pages (5), the project report (7); tests: `home-films`, `h
 
 ### schedule.json
 
-Reaches the engine (34), shared parts (6), the CMA (8), the DSCR (15), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 51 more.
+Reaches the engine (36), shared parts (9), the CMA (8), the DSCR (15), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 52 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
 | `conventions` | `site/src/schedule/document.ts` | the pages (1), shared parts (1); tests: `schedule-document` |
 | `rounding` | only the files reading it whole | – |
-| `tiersMost` | `engine/schedule.ts` | the engine (34), shared parts (7), the CMA (8), the DSCR (15), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 51 more |
+| `tiersMost` | `engine/schedule.ts` | the engine (36), shared parts (10), the CMA (8), the DSCR (15), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 52 more |
 
 ### solve.json
 
@@ -603,6 +622,15 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Profit before interest, depreciation and tax | `tests/report-example.test.ts` |
 | RBI circular DOR.No.BP.BC/13/21.04.048/2020-21 of 7 September 2020 | `tests/dscr-document.test.ts` |
 | Sales price 5% lower | `tests/dscr-document.test.ts` (2), `tests/lender.test.ts` |
+
+### engine/data/eligibility.json
+
+2 sentences, quoted in `tests/fixtures/statement-k.ts`, `tests/report-example.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Other income | `tests/fixtures/statement-k.ts` (2) |
+| Profit before tax | `tests/fixtures/statement-k.ts`, `tests/report-example.test.ts` |
 
 ### engine/data/estimate.json
 
@@ -1380,6 +1408,14 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Sentence | Quoted in |
 |---|---|
 | Each instalment | `tests/map.test.ts` (2) |
+
+### site/src/eligibility/Eligibility.tsx
+
+1 sentence, quoted in `scripts/site-check.mjs`.
+
+| Sentence | Quoted in |
+|---|---|
+| More options | `scripts/site-check.mjs` (2) |
 
 ### site/src/estimate/document.ts
 
