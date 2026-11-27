@@ -805,15 +805,18 @@ class Composer {
    *  ratio's own two sides (engine/report.ts, ratioParts), and the ratio printed is the engine's, or nothing prints. */
   ratiosWorked(): Block[] {
     const id = 'statement.ratios-worked', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [], ys = this.ys;
-    const d = p.data as { no: string; work: { id: RatioPart; from: string; level?: RatioId; pct?: boolean; top: (keyof ReportYear)[]; bottom: (keyof ReportYear)[] }[] };
+    // A line written "-name" is taken away ("Less preliminary expenses not yet written off", the tangible net worth).
+    type Line = keyof ReportYear | `-${keyof ReportYear & string}`;
+    const d = p.data as { no: string; work: { id: RatioPart; from: string; level?: RatioId; pct?: boolean; top: Line[]; bottom: Line[] }[] };
     const blocks: Block[] = [{ ...this.mark(p), kind: 'para', title: s('title'), spans: s('lede') }];
+    const lineOf = (y: ReportYear, l: Line) => (String(l).startsWith('-') ? -(y[String(l).slice(1) as keyof ReportYear] as number) : (y[l as keyof ReportYear] as number));
     for (const w of d.work) {
-      const side = (lines: (keyof ReportYear)[], k: 'top' | 'bottom') => {
+      const side = (lines: Line[], k: 'top' | 'bottom') => {
         for (const y of ys) {
-          const sum = lines.reduce((t, l) => t + (y[l] as number), 0), want = y.ratioParts[w.id][k];
+          const sum = lines.reduce((t, l) => t + lineOf(y, l), 0), want = y.ratioParts[w.id][k];
           if (Math.abs(sum - want) > 0.01) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: the ${k} lines add to ${sum}, the ratio's ${k} is ${want}.`);
         }
-        const rows: Row[] = lines.map((l) => ({ cells: [s(l as string), ...ys.map((y) => fig(rupees(y[l] as number)))] }));
+        const rows: Row[] = lines.map((l) => ({ cells: [s(l as string), ...ys.map((y) => fig(rupees(lineOf(y, l))))] }));
         if (lines.length > 1) rows.push({ kind: 'total', cells: [s(`${w.id}.${k}`), ...ys.map((y) => fig(rupees(y.ratioParts[w.id][k])))] });
         return rows;
       };

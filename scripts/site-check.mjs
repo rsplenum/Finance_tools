@@ -2214,9 +2214,9 @@ if (touched('/project-report/')) {
 
 // Fix it for me (FIX1, D-UX-346, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json; the plans
 // by hand in tests/solve.test.ts, the page's words in tests/report-page.test.ts): a new unit whose first year holds
-// three months of sales misses five of eight checks and cash runs out. One tap gives the plans that pass: Earn more
-// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of sample-metals.loan, from the map, the use from
-// 80.4%: the average met with and without the last part year, D-POL-25); Borrow less alone leaves interest cover short, so it is not offered. Use this
+// three months of sales misses six of eight checks and cash runs out. One tap gives the plans that pass: Earn more
+// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of sample-metals.loan, from the map, a limit of
+// ₹17,00,000, 54 instalments and the use from 80.6%: the average met with and without the last part year, D-POL-25); Borrow less alone leaves interest cover short, so it is not offered. Use this
 // plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
@@ -2227,24 +2227,24 @@ if (touched('/project-report/')) {
     ['#fld-product-0-name', 'Castings'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '250'], ['field=Months from the loan to the first sales (0 if at once)', '7'], ['field=Use of the capacity by year (%)', '50, 65, 80'],
     ['field=The price: growth a year (%)', '0'], ['field=Materials and other variable costs (% of sales)', '68'], ['field=Fixed costs in a full first year', '36 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Days of debtors', '45'], ['field=Working-capital limit you will ask for', '20 L'], ['field=Its interest rate (% a year)', '11.5']])
     await leave(page, id, value);
-  await expectFigures(page, v, 'rep-misses', '… misses … 5 … 8 …', 'FIX1: the case as typed');
+  await expectFigures(page, v, 'rep-misses', '… misses … 6 … 8 …', 'FIX1: the case as typed');
   await expectFigures(page, v, 'rep-short', '… 2026-27 …', 'FIX1: cash runs out as typed');
   await mixes(page);
   await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 50% … 65% … 80% … 85% … 85% … 85% … 250 … 251.25 …', 'FIX1: Earn more');
-  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 50% … 65% … 80% … 80.4% … 85% … 85% …`, 'FIX1: Balanced');
+  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 20,00,000 … 17,00,000 … 72 … 54 … 50% … 65% … 80% … 80.6% … 85% … 85% …`, 'FIX1: Balanced');
   await expectFigures(page, v, 'rep-fix-passes-balanced', '8', 'FIX1: a plan passes every check');
   await expectText(page, v, 'rep-fix-brings-balanced', /^You bring ₹[\d,]+ more\.$/, 'FIX1: what the promoters bring');
   if (await page.getByTestId('rep-fix-plan-borrowLess').count()) v('FIX1: a plan that leaves a check short is offered');
   await layout(page, v, 'Fix it for me, the plans');
   await page.getByTestId('rep-fix-use-balanced').click();
-  await expectFigures(page, v, 'rep-used-counts', '3 8 8 8', 'FIX1: the checks before and now');
+  await expectFigures(page, v, 'rep-used-counts', '2 8 8 8', 'FIX1: the checks before and now');
   await expectFigures(page, v, 'rep-used', `… ${FIG.metalsLoan} …`, 'FIX1: the plan written under the undo');
   await expectText(page, v, 'rep-verdict', /./, 'FIX1: the verdict once the plan is used');
   if (await page.getByTestId('rep-misses').count() || await page.getByTestId('rep-short').count() || await page.getByTestId('rep-work').count()) v('FIX1: the plan used still misses a check, runs out of cash or shows Make it work');
   if (await page.inputValue('field=Term loan you will ask for') !== FIG.metalsLoan) v(`FIX1: the plan wrote a term loan of ${await page.inputValue('field=Term loan you will ask for')}, want ${FIG.metalsLoan}`);
   await page.getByTestId('rep-undo').click();
   if (!['75 L', '75,00,000'].includes(await page.inputValue('field=Term loan you will ask for')) || await page.inputValue('field=Use of the capacity by year (%)') !== '50, 65, 80') v('FIX1: Undo did not put the answers back');
-  await expectFigures(page, v, 'rep-misses', '… misses … 5 … 8 …', 'FIX1: the case back as typed after Undo');
+  await expectFigures(page, v, 'rep-misses', '… misses … 6 … 8 …', 'FIX1: the case back as typed after Undo');
   // No plan within the limits: one card, the nearest, with what stays short and a button to its box.
   await leave(page, 'field=Materials and other variable costs (% of sales)', '97');
   await mixes(page);
@@ -2606,6 +2606,12 @@ if (touched('/cma/')) {
   const misses = await page.locator('[data-testid^="cma-check-"]', { hasText: 'Misses:' }).count();
   if (misses || await page.getByTestId('cma-misses').count()) v(`the CMA example misses ${misses} of the default benchmark ratios, want none`);
   await expectFigures(page, v, 'cma-check-dscrAverage', '… meets … 5.84 … 2026-27 … 2027-28 …', 'case K\'s average DSCR');
+  // RATIOS fix 4: the ratios block leads with the seven read against a level, its other nine under one closed fold; the
+  // audited years stand for the trend, muted and not judged, so the count names the first year read (2026-27).
+  await expectFigures(page, v, 'cma-ratio-years-count', '7 2026-27', 'RATIOS: case K\'s ratios, all seven met from the first year read');
+  const ledBy = await page.locator('[data-testid="cma-ratio-years-lead"] li[data-verdict]').count(), folded = await page.getByTestId('cma-ratio-years-more').evaluate((d) => d.open);
+  if (ledBy !== 7 || folded) v(`RATIOS: case K's ratios lead with ${ledBy} rows, want 7, and the other ratios' fold is ${folded ? 'open' : 'closed'}, want closed`);
+  await expectText(page, v, 'cma-ratio-years-currentRatio-2024-25', '1.097', 'RATIOS fix 2: an audited 1.0966 against at least 1.10 prints enough places to read below it');
   await page.getByTestId('cma-viable').click();
   await expectFigures(page, v, 'cma-move-sales', '8.4%', 'how far case K\'s sales can fall');
   await expectFigures(page, v, 'cma-text-sales', '… 4,76,32,000 … 5,20,00,000 …', 'case K\'s sales at the edge');

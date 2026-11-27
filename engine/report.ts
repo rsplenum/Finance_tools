@@ -525,7 +525,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const runVariable = (runS[k] * v) / 100;
     const books: Books = {
       fy: r.fy, months: months[k], sales: r.sales, grossProfit: contribution, ebitda: r.pbdit, coverProfit: p.pbt + interest, interest, pbt: p.pbt, pat: p.pat,
-      currentAssets: currentAssets + cash, currentLiabilities: limit + lv.creditors, outside: unsecured + tlLeft + limit + lv.creditors, termDebt: tlLeft, netWorth,
+      currentAssets: currentAssets + cash, currentLiabilities: limit + lv.creditors, outside: unsecured + tlLeft + limit + lv.creditors, termDebt: tlLeft, netWorth, tangibleWorth: netWorth - preliminaryLeft,
       netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft,
       stock: lv.stock, stockBase: runVariable, debtors: lv.debtors, debtorBase: runS[k], creditors: lv.creditors, creditorBase: runVariable,
       ...(st.counted ? { available: st.available, service: st.service } : {}),

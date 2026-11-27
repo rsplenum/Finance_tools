@@ -587,8 +587,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
   const keyRatios: ViewTable = {
     id: 'ratios', title: 'Key ratios', first: 'Ratio', columns: years,
     rows: [
-      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term loan ÷ net worth', (y) => y.debtEquity),
-      ratios(ys, 'Total outside liabilities ÷ net worth', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
+      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term loan ÷ tangible net worth', (y) => y.debtEquity),
+      ratios(ys, 'Total outside liabilities ÷ tangible net worth', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
       ratios(ys, 'Net profit margin', (y) => y.netMarginPct, pct), ratios(ys, 'Net fixed assets ÷ term loan', (y) => y.facr), ratios(ys, 'DSCR', (y) => y.dscr),
       ...(r.collateral ? [ratios(ys, 'Security cover, with the collateral at its realisable value', (y) => y.securityCover)] : []),
     ],

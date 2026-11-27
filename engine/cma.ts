@@ -159,6 +159,9 @@ function yearOf(id: YearId, fy: string, kind: YearKind, f: Figures, quasi: boole
   const books: Books = {
     fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit + f.depreciation, interest, pbt, pat: netProfit,
     currentAssets: t.currentAssets, currentLiabilities: t.currentLiabilities, outside: t.outside, termDebt: t.termLiabilities, netWorth: t.netWorth,
+    // The CMA's heads hold no line for intangible assets (they sit in investments and other non-current assets), so the
+    // tangible net worth is read as the net worth, a stated assumption (cma.json `tnw`): a new head would raise the count.
+    tangibleWorth: t.netWorth,
     netBlock: f.netBlock, termLoans: f.termLoans, assets: t.assets, capitalEmployed: t.netWorth + t.termLiabilities,
     stock: f.stock, stockBase: costOfSales, debtors: f.debtors, debtorBase: f.sales, creditors: f.creditors, creditorBase: f.materials,
     available, ...(service !== undefined ? { service } : {}), security, secured, read: kind !== 'audited',

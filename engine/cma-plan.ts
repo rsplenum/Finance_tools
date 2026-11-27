@@ -44,9 +44,10 @@ function shortfall(id: RatioId, level: number, ys: CmaYear[], y: CmaYear | undef
     case 'dscrLowest': return twice(level * (y.service as number) - y.available, y.dscr === undefined ? undefined : (level - y.dscr) * (y.service as number), 'cash');
     case 'interestCover': return twice(level * y.interest - y.pbdit, y.interestCover === undefined ? undefined : (level - y.interestCover) * y.interest, 'pbdit');
     case 'currentRatio': return twice(level * y.currentLiabilities - y.currentAssets, y.currentRatio === undefined ? undefined : (level - y.currentRatio) * y.currentLiabilities, 'currentAssets');
-    // Net worth at or below nil has no ratio: the second route reads the outside liabilities off the balance sheet's total.
-    case 'tolTnw': return twice(y.outside / level - y.netWorth, (y.assets - y.netWorth) / level - y.netWorth, 'netWorth');
-    case 'debtEquity': return twice(y.termLiabilities / level - y.netWorth, y.debtEquity === undefined ? undefined : y.netWorth * (y.debtEquity / level - 1), 'netWorth');
+    // On the tangible net worth (RATIOS fix 1), which the CMA reads as its net worth (cma.json `tnw`). Tangible net worth
+    // at or below nil has no ratio: the second route reads the outside liabilities off the balance sheet's total.
+    case 'tolTnw': return twice(y.outside / level - y.books.tangibleWorth, (y.assets - y.netWorth) / level - y.books.tangibleWorth, 'netWorth');
+    case 'debtEquity': return twice(y.termLiabilities / level - y.books.tangibleWorth, y.debtEquity === undefined ? undefined : y.books.tangibleWorth * (y.debtEquity / level - 1), 'netWorth');
     case 'facr': return twice(level * y.f.termLoans - y.f.netBlock, y.facr === undefined ? undefined : (level - y.facr) * y.f.termLoans, 'fixedAssets');
     case 'securityCover': return twice(level * y.secured - y.security, y.securityCover === undefined ? undefined : (level - y.securityCover) * y.secured, 'security');
   }
@@ -79,8 +80,8 @@ export function cmaDiagnose(r: Cma, x: CmaInput, c: Case, lv?: Levels): CmaDiagn
       continue;
     }
     if (id === 'tolTnw' || id === 'debtEquity') {
-      const sunk = ys.find((y) => y.netWorth <= 0);
-      if (sunk) { push({ ...base, fy: sunk.fy, meets: false, why: `net worth is at or below nil in ${sunk.fy}` }); continue; }
+      const sunk = ys.find((y) => y.books.tangibleWorth <= 0);
+      if (sunk) { push({ ...base, fy: sunk.fy, meets: false, why: `tangible net worth is at or below nil in ${sunk.fy}` }); continue; }
     }
     if (id === 'securityCover' && x.collateral === undefined) {
       // No collateral typed (as the report, D-UX-93): the business's own assets may meet the level alone, read once; short of

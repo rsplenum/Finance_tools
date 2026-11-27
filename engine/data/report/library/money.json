@@ -228,7 +228,7 @@
       "data": { "cf": "A.3", "dscr": "A.4" }
     },
     {
-      "id": "statement.ratios-worked", "v": 3, "rule": "annex.a.ratios",
+      "id": "statement.ratios-worked", "v": 4, "rule": "annex.a.ratios",
       "parts": {
         "title": "Key ratios, worked out",
         "lede": "Each ratio is set out as a sum on paper. The lines above the rule are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added.",
@@ -245,10 +245,12 @@
         "currentRatio.what": "What the business owns that turns to cash within a year, against what it owes within a year.",
         "currentRatio.top": "Owns, turning to cash within a year",
         "currentRatio.bottom": "Owes within a year",
-        "debtEquity": "Term loan ÷ net worth",
-        "debtEquity.what": "What the bank has lent for every rupee the owners have in the business.",
-        "tolTnw": "Total outside liabilities ÷ net worth",
-        "tolTnw.what": "All the business owes to others, for every rupee the owners have in it.",
+        "debtEquity": "Term loan ÷ tangible net worth",
+        "debtEquity.bottom": "Tangible net worth",
+        "debtEquity.what": "What the bank has lent for every rupee the owners have in the business, leaving out what no buyer would pay for.",
+        "tolTnw": "Total outside liabilities ÷ tangible net worth",
+        "tolTnw.bottom": "Tangible net worth",
+        "tolTnw.what": "All the business owes to others, for every rupee the owners have in it, leaving out what no buyer would pay for.",
         "tolTnw.top": "Owed to others",
         "interestCover": "Interest cover",
         "interestCover.what": "How many times the profit before interest and tax pays the year’s interest.",
@@ -276,7 +278,7 @@
         "dscr": "Debt service coverage (DSCR)",
         "dscr.what": "The cash the year leaves to pay the loan, against what the bank is owed that year.",
         "stock": "Stock", "debtors": "Debtors", "cash": "Cash and bank",
-        "wcLoan": "Working-capital loan", "creditors": "Creditors", "termLoan": "Term loan", "netWorth": "Net worth",
+        "wcLoan": "Working-capital loan", "creditors": "Creditors", "termLoan": "Term loan", "netWorth": "Net worth", "-preliminaryLeft": "Less preliminary expenses not yet written off",
         "unsecured": "Unsecured loans", "pbt": "Profit before tax", "tlInterest": "Interest on the term loan",
         "wcInterest": "Interest on working capital", "guaranteeFee": "Guarantee fee", "pat": "Profit after tax", "sales": "Sales",
         "netBlock": "Net fixed assets", "available": "Cash available (A)", "service": "Debt service (B)"
@@ -285,8 +287,8 @@
         "no": "A.5",
         "work": [
           { "id": "currentRatio", "from": "bs", "level": "currentRatio", "top": ["stock", "debtors", "cash"], "bottom": ["wcLoan", "creditors"] },
-          { "id": "debtEquity", "from": "bs", "level": "debtEquity", "top": ["termLoan"], "bottom": ["netWorth"] },
-          { "id": "tolTnw", "from": "bs", "level": "tolTnw", "top": ["unsecured", "termLoan", "wcLoan", "creditors"], "bottom": ["netWorth"] },
+          { "id": "debtEquity", "from": "bs", "level": "debtEquity", "top": ["termLoan"], "bottom": ["netWorth", "-preliminaryLeft"] },
+          { "id": "tolTnw", "from": "bs", "level": "tolTnw", "top": ["unsecured", "termLoan", "wcLoan", "creditors"], "bottom": ["netWorth", "-preliminaryLeft"] },
           { "id": "interestCover", "from": "pl", "level": "interestCover", "top": ["pbt", "tlInterest", "wcInterest", "guaranteeFee"], "bottom": ["tlInterest", "wcInterest", "guaranteeFee"] },
           { "id": "netMarginPct", "from": "pl", "pct": true, "top": ["pat"], "bottom": ["sales"] },
           { "id": "facr", "from": "bs", "level": "facr", "top": ["netBlock"], "bottom": ["termLoan"] },

@@ -98,10 +98,16 @@ describe('The part first year on Sample Metals with fuller margins (case H)', ()
   });
 });
 
-describe('Sample Metals as typed: five of eight levels miss and the cash runs out', () => {
+describe('Sample Metals as typed: six of eight levels miss and the cash runs out', () => {
   const s = solved(S);
   it('reads the case as it stands', () => {
-    expect(s.base.diagnosis.misses).toEqual(['currentRatio', 'tolTnw', 'dscrAverage', 'dscrLowest', 'interestCover']);
+    expect(s.base.diagnosis.misses).toEqual(['currentRatio', 'tolTnw', 'debtEquity', 'dscrAverage', 'dscrLowest', 'interestCover']);
+    // Debt-equity on the tangible net worth (RATIOS): the loan less four instalments of 1,04,166.67, 70,83,333.33, against
+    // the net worth less what is left of the preliminary expenses (2,00,000 and seven months' interest of 68,750, less a
+    // fifth): 6,81,250 − 1,36,250 = 5,45,000.
+    const y1 = s.base.report.years[0];
+    expect([y1.termLoan.toFixed(2), y1.preliminaryLeft.toFixed(2)]).toEqual(['7083333.33', '545000.00']);
+    expect(y1.debtEquity).toBeCloseTo(7083333.333333333 / (y1.netWorth - 545000), 9);
     expect(s.base.diagnosis.checks.length).toBe(8);
     expect(s.base.report.cashShort?.first).toBe('2026-27');
     expect(s.base.report.finance.termLoan / s.base.report.projectCost).toBeCloseTo(0.73, 1);
@@ -112,7 +118,7 @@ describe('Sample Metals as typed: five of eight levels miss and the cash runs ou
   it('two plans work; Borrow less cannot mend months that earn less than their own costs, and is the nearest', () => {
     expect(s.plans.map((p) => [p.id, p.works])).toEqual([['earnMore', true], ['balanced', true], ['borrowLess', false]]);
     expect(moves(by(s, 'earnMore'))).toEqual([['use', 50, 85], ['price', 250, 251.25]]);
-    expect(moves(by(s, 'balanced'))).toEqual([['loan', 7500000, 5258000], ['use', 50, 80.4]]);
+    expect(moves(by(s, 'balanced'))).toEqual([['loan', 7500000, 5633000], ['wc', 2000000, 1700000], ['instalments', 72, 54], ['use', 50, 80.6]]);
     const near = by(s, 'borrowLess');
     expect([near.still, near.runsOut]).toEqual([['interestCover'], undefined]);
     // By hand: profit before interest in the three months is below nil whatever the loan.

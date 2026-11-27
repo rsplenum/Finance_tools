@@ -1007,7 +1007,7 @@ Rule `annex.a`.
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 3
+#### `statement.ratios-worked` version 4
 
 Rule `annex.a.ratios`.
 
@@ -1028,10 +1028,12 @@ Rule `annex.a.ratios`.
 | `currentRatio.what` | What the business owns that turns to cash within a year, against what it owes within a year. |
 | `currentRatio.top` | Owns, turning to cash within a year |
 | `currentRatio.bottom` | Owes within a year |
-| `debtEquity` | Term loan ÷ net worth |
-| `debtEquity.what` | What the bank has lent for every rupee the owners have in the business. |
-| `tolTnw` | Total outside liabilities ÷ net worth |
-| `tolTnw.what` | All the business owes to others, for every rupee the owners have in it. |
+| `debtEquity` | Term loan ÷ tangible net worth |
+| `debtEquity.bottom` | Tangible net worth |
+| `debtEquity.what` | What the bank has lent for every rupee the owners have in the business, leaving out what no buyer would pay for. |
+| `tolTnw` | Total outside liabilities ÷ tangible net worth |
+| `tolTnw.bottom` | Tangible net worth |
+| `tolTnw.what` | All the business owes to others, for every rupee the owners have in it, leaving out what no buyer would pay for. |
 | `tolTnw.top` | Owed to others |
 | `interestCover` | Interest cover |
 | `interestCover.what` | How many times the profit before interest and tax pays the year’s interest. |
@@ -1067,6 +1069,7 @@ Rule `annex.a.ratios`.
 | `creditors` | Creditors |
 | `termLoan` | Term loan |
 | `netWorth` | Net worth |
+| `-preliminaryLeft` | Less preliminary expenses not yet written off |
 | `unsecured` | Unsecured loans |
 | `pbt` | Profit before tax |
 | `tlInterest` | Interest on the term loan |
@@ -1078,7 +1081,7 @@ Rule `annex.a.ratios`.
 | `available` | Cash available (A) |
 | `service` | Debt service (B) |
 
-Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan"],"bottom":["netWorth"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
+Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
 
 #### `statement.wc-worth-repay` version 2
 
