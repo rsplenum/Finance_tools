@@ -2,11 +2,11 @@
 /**
  * A film on home (FILM1, D-UX-388; HOME2; HOME3): the hero's of all the tools on the wide stage, or a tool's in its row.
  * Which films exist is read at build time (home/films.ts); the page shows this only for one whose files are there.
- * It loads and plays only on tap (H-1 point 16): until then its still shows, under a strip with its name, and the film's
- * one button: Play the film, Pause while it plays (WCAG 2.2.2), Play again once it rests at its end on its closing title
- * (no endless loop). The button sits in the strip, so it never covers the film. No words under it (Rahul, 26-11-2026:
- * the film says its own); they stay as text for a screen reader, out of sight (WCAG 1.2.1). Without script the browser's
- * own controls show.
+ * It loads and plays only on tap (H-1 point 16): until then its still shows. It sits on the page itself, no panel and
+ * no frame, set apart only by a soft colourful glow (HOME5, global.css `[data-halo]`), brighter while it plays. Its one
+ * button stands under it, so it never covers the film: Play the film, Pause while it plays (WCAG 2.2.2), Play again once
+ * it rests at its end on its closing title (no endless loop). No words under it (Rahul, 26-11-2026: the film says its
+ * own); they stay as text for a screen reader, out of sight (WCAG 1.2.1). Without script the browser's own controls show.
  */
 import type { FilmFiles } from './films';
 
@@ -15,22 +15,8 @@ const { film, name, wide = false } = Astro.props;
 const vid = `film-${film.id}`, text = `film-${film.id}-text`;
 ---
 <figure data-film={film.id} class:list={['m-0 w-full', wide ? 'mx-auto' : 'lg:max-w-[24rem]']}
-  style={wide ? `max-width:min(100%, calc((100svh - 10rem) * ${film.width} / ${film.height}))` : undefined}>
-  <div class="overflow-hidden rounded-panel bg-desk shadow-paper ring-1 ring-ink/10 [--focus:var(--marigold)]">
-    <div class="flex min-h-14 items-center justify-between gap-3 py-1.5 pr-1.5 pl-4">
-      <p aria-hidden="true" class="text-sm font-medium text-on-desk">{name}</p>
-      <button
-        type="button"
-        data-film-button
-        hidden
-        aria-controls={vid}
-        class="inline-flex min-h-11 flex-none items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap text-on-desk ring-1 ring-on-desk/40 hover:bg-on-desk/10"
-      >
-        <svg data-film-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
-        <svg data-film-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
-        <span data-film-label>Play the film</span>
-      </button>
-    </div>
+  style={wide ? `max-width:min(100%, calc((100svh - 12rem) * ${film.width} / ${film.height}))` : undefined}>
+  <div data-halo class="rounded-panel">
     <video
       id={vid}
       data-film-video
@@ -43,12 +29,25 @@ const vid = `film-${film.id}`, text = `film-${film.id}-text`;
       poster={film.poster}
       aria-label={`${name}: the film`}
       aria-describedby={text}
-      class="block h-auto w-full cursor-pointer"
+      class="block h-auto w-full cursor-pointer rounded-panel bg-desk"
       style={`aspect-ratio:${film.width}/${film.height}`}
     >
       {film.webm && <source src={film.webm} type="video/webm" />}
       <source src={film.mp4} type="video/mp4" />
     </video>
+  </div>
+  <div class="mt-7 flex justify-center">
+    <button
+      type="button"
+      data-film-button
+      hidden
+      aria-controls={vid}
+      class="inline-flex min-h-11 flex-none items-center gap-2 rounded-full bg-canvas px-5 py-2 text-sm font-medium whitespace-nowrap text-ink ring-1 ring-line hover:bg-surface"
+    >
+      <svg data-film-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
+      <svg data-film-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
+      <span data-film-label>Play the film</span>
+    </button>
   </div>
   <div id={text} class="sr-only">
     <p>The film's words, in order:</p>

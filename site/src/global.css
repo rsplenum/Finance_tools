@@ -873,3 +873,18 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .js [data-land][data-landed]::before { animation: land 1.5s ease-out; }
 @keyframes land { 0% { opacity: 0; } 35% { opacity: calc(var(--land-o) * 2.2); } 100% { opacity: var(--land-o); } }
 @media print { [data-land]::before { display: none; } }
+/* A film or a picture on home sits on the page itself, set apart only by a soft colourful light round its edge (HOME5;
+   Rahul, 27-11-2026: "only differentiated by the colourful glow around it", as antigravity.google's films): no panel, no
+   frame. The light is the new look's colours with a sky between, blurred behind the edge; still, a little brighter while
+   its film plays, never under words, never printed. --halo-s sets how far it reaches (a paper's is closer than a film's). */
+[data-halo] { position: relative; isolation: isolate; --halo-o: 0.62; --halo-s: 1.25rem; --halo-b: 30px; --halo-r: var(--radius-panel, 1.5rem); }
+.dark [data-halo] { --halo-o: 0.5; }
+[data-halo]::before { content: ''; position: absolute; inset: calc(var(--halo-s) * -1); z-index: -1; border-radius: calc(var(--halo-r) + var(--halo-s)); filter: blur(var(--halo-b)); opacity: var(--halo-o); pointer-events: none;
+  background: conic-gradient(from 215deg, var(--spark-1), oklch(0.74 0.12 232), oklch(0.8 0.13 165), var(--marigold), var(--margin), var(--spark-1));
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+[data-halo='paper'] { --halo-s: 0.6rem; --halo-b: 20px; --halo-r: 0.25rem; --halo-o: 0.55; }
+.dark [data-halo='paper'] { --halo-o: 0.42; }
+[data-film][data-playing] [data-halo] { --halo-o: 0.9; }
+.dark [data-film][data-playing] [data-halo] { --halo-o: 0.7; }
+@media (prefers-reduced-motion: reduce) { [data-halo]::before { transition: none; } }
+@media print { [data-halo]::before { display: none; } }
