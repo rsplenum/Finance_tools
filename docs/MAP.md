@@ -886,7 +886,7 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 | Sentence | Quoted in |
 |---|---|
-| Damp weakens stock and boxes in the rains | `tests/report-compose.test.ts` |
+| Damp weakens stock and boxes in the rains | `tests/report-compose.test.ts` (2) |
 
 ### engine/data/report/trades/roasted-snacks.json
 
