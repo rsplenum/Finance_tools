@@ -82,8 +82,8 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | Case | What changes | In the report's words |
 |---|---|---|
 | As planned | nothing: the plan |  |
-| Worse | sales -10%; materials +2 points of sales | sales a tenth lower and materials two points more of sales |
-| Much worse | sales -20%; materials +4 points of sales; sales start 3 months late | sales a fifth lower, materials four points more of sales, sales starting three months late |
+| Worse | sales -10%; materials +2 points of sales | sales {volume} lower and materials {variable} more of sales |
+| Much worse | sales -20%; materials +4 points of sales; sales start 3 months late | sales {volume} lower, materials {variable} more of sales, sales starting {late} late |
 
 ### A unit that does a service: its cases of things going worse
 
@@ -92,8 +92,8 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | Case | What changes | In the report's words |
 |---|---|---|
 | As planned | nothing: the plan |  |
-| Worse | sales -10%; materials +2 points of sales | work a tenth lower and running costs two points more of sales |
-| Much worse | sales -20%; sales start 3 months late; rate +1 points | work a fifth lower, the rates one point higher, the first work three months late |
+| Worse | sales -10%; materials +2 points of sales | work {volume} lower and running costs {variable} more of sales |
+| Much worse | sales -20%; sales start 3 months late; rate +1 points | work {volume} lower, the rates {rate} higher, the first work {late} late |
 
 ## The words
 
@@ -474,6 +474,10 @@ Rule `summary`.
 | `offer.make.many` | {count} products |
 | `offer.do.one` | one service |
 | `offer.do.many` | {count} services |
+| `points.one` | {count} point |
+| `points.many` | {count} points |
+| `months.one` | {count} month |
+| `months.many` | {count} months |
 | `and` | and |
 
 Data: `{"count":["none","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"]}`

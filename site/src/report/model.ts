@@ -578,8 +578,9 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
     rows: [
       line(ys, 'Stock', (y) => y.stock), line(ys, 'Debtors', (y) => y.debtors), line(ys, 'Current assets', (y) => y.currentAssets, 'total'),
       line(ys, 'Less: creditors', (y) => y.creditors), line(ys, 'Working-capital gap', (y) => y.gap, 'total'),
-      line(ys, 'Bank finance, second method (75% of current assets less creditors)', (y) => y.mpbf),
-      line(ys, 'By turnover: working capital, 25% of sales', (y) => y.turnoverNeed), line(ys, 'By turnover: bank finance, 20% of sales', (y) => y.turnoverBank),
+      // The shares are the rule's, read from its dated data (rule 13), as the security cover's are above.
+      line(ys, `Bank finance, second method (${WORKING_CAPITAL.mpbfSharePct}% of current assets less creditors)`, (y) => y.mpbf),
+      line(ys, `By turnover: working capital, ${WORKING_CAPITAL.turnoverNeedPct}% of sales`, (y) => y.turnoverNeed), line(ys, `By turnover: bank finance, ${WORKING_CAPITAL.turnoverBankPct}% of sales`, (y) => y.turnoverBank),
       line(ys, 'Limit applied for', () => r.wcLimit, 'total'),
     ],
   };

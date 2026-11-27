@@ -17,6 +17,10 @@
         "offer.make.many": "{count} products",
         "offer.do.one": "one service",
         "offer.do.many": "{count} services",
+        "points.one": "{count} point",
+        "points.many": "{count} points",
+        "months.one": "{count} month",
+        "months.many": "{count} months",
         "and": "and"
       },
       "data": { "count": ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] }

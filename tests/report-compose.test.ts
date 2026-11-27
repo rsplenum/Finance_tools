@@ -56,10 +56,27 @@ describe('the words', () => {
     expect(digitIn('Chapter 9 and A.7, Annex B')).toBe(false);
     expect(digitIn('a loan of 26 lakh')).toBe(true);
     // A number in words is a figure too (WRITE1, docs/WORKED-PAGE.md §7); an ordinal, "one of" and a unit alone are not.
-    for (const t of ['twenty per cent', 'one lakh', 'sales double', 'twice the cover', 'half the sales', 'thirty-five buyers', 'all three cases'])
+    for (const t of ['twenty per cent', 'one lakh', 'sales double', 'twice the cover', 'half the sales', 'thirty-five buyers', 'all three cases', 'sales a tenth lower', 'a fifth of the work'])
       expect(digitIn(t), t).toBe(true);
     for (const t of ['the first year', 'one of the buyers', 'in ₹ lakh', 'per cent of sales', 'the {cases.n} cases', 'a {pct} share', 'someone', 'often', 'tension'])
       expect(digitIn(t), t).toBe(false);
+  });
+
+  it('as composed, say no number in words outside a figure: the library’s words, the rules’ and the trade’s alike (WRITE1)', () => {
+    const words = (s?: Span[]) => (s ?? []).flatMap((p) => (p.t === 'text' ? [p.s] : []));
+    const cells = (b: Block): string[] => {
+      switch (b.kind) {
+        case 'para': return [...words(b.kick), ...words(b.title), ...words(b.head), ...words(b.spans)];
+        case 'list': return [...words(b.title), ...b.items.flatMap((i) => words(i.spans))];
+        case 'facts': return [...words(b.title), ...b.rows.flatMap(([a, v]) => [...words(a), ...words(v)])];
+        default: return [...words(b.title), ...words(b.note), ...b.head.flatMap(words), ...b.rows.flatMap((w) => w.cells.flatMap(words)), ...(b.axis ?? []).flatMap(words)];
+      }
+    };
+    for (const id of ['snacks', 'laundry'] as const) {
+      const c = specimen(id), all = [...c.cover, ...c.summary, ...c.chapters.flatMap((h) => h.blocks)].flatMap(cells);
+      // The contents' chapter numbers ("9 ") are references, as "Chapter 9" is: the only digits the words may hold.
+      expect(all.filter((t) => digitIn(t) && !/^(\d{1,2}|[A-Z]) $/.test(t)), id).toEqual([]);
+    }
   });
 
   it('leave no slot unfilled, and say no word of the workshop (exhibit, slot, the engine, architect...)', () => {
