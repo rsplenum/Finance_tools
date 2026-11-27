@@ -13,9 +13,10 @@
 import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, AssumedList, type AssumedRow } from '../fields';
+import { afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
+import { Drawn } from './Drawn';
 import { W } from './words';
-import { plain, SHARED } from '../words';
+import { plain, SHARED, beyond } from '../words';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { printable } from '../doc/face';
 import { BRAND_NOTICE } from '../site';
@@ -666,7 +667,7 @@ function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) 
  */
 /** The estimate's assumptions as rows read at a glance (NEW4): Simple's and Professional's alike. */
 export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) => ({
-  id: String(i), what: a.what, value: a.brief, full: a.shown, reason: a.reason, why: a.why, own: a.own,
+  id: String(i), what: a.what, value: a.brief, full: a.shown, reason: a.reason, why: beyond(a.why, a.reason) || undefined, own: a.own,
   sources: a.sources.map((x) => ({ what: x.what, ...(x.url ? { url: x.url } : {}) })),
 }));
 
@@ -675,26 +676,31 @@ function Assumed({ s, v, update }: { s: PlanState; v: PlanView; update: Update }
   const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v.plot;
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
     value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
-  const act = (r: AssumedRow) => r.what === 'Ceiling height' && !height
-    ? <button type="button" data-testid="pl-height-change" aria-label="Change: Ceiling height" class={LINK} onClick={() => setHeight(true)}>Change</button>
-    : r.what === 'The plot' && plot && !plotOpen && !plot.own && !plot.bad
-      ? <button type="button" data-testid="pl-plot-change" aria-label="Change: The plot" class={LINK} onClick={() => setPlot(true)}>Change</button> : null;
-  const extra = (r: AssumedRow) => <>
-    {r.what === 'Ceiling height' && height && <TextField id="fld-height" class="mt-2 max-w-xs" label="Ceiling height, in metres" inputMode="decimal" value={s.height}
-      byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} />}
-    {r.what === 'The plot' && plot && (plotOpen || plot.own || plot.bad) && <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">
-      {plotSide('l')}{plotSide('b')}
-      {plot.own && <button type="button" data-testid="pl-plot-reset" class={BUTTON} onClick={() => update(withPlotReset)}>Planned plot</button>}
-    </div>}
-    {r.what === 'The plot' && plot?.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
-    {r.what === 'Water' && s.kind === 'build' && <label for="fld-sewer" class="mt-2 flex min-h-6 items-center gap-2 text-sm text-ink">
-      <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
-      The city's sewer reaches my plot
-    </label>}
-  </>;
+  // Each box changes its drawing where it stands (smooth-flow 6): the height under the cut, the plot and the sewer under theirs.
+  const act = {
+    height: !height && <button type="button" data-testid="pl-height-change" aria-label="Change: Ceiling height" class={LINK} onClick={() => setHeight(true)}>Change</button>,
+    plot: plot && !plotOpen && !plot.own && !plot.bad && <button type="button" data-testid="pl-plot-change" aria-label="Change: The plot" class={LINK} onClick={() => setPlot(true)}>Change</button>,
+  };
+  const extra = {
+    height: <>
+      {height && <TextField id="fld-height" class="mt-3 max-w-xs" label="Ceiling height, in metres" inputMode="decimal" value={s.height}
+        byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} />}
+      {s.kind === 'build' && <label for="fld-sewer" class="mt-3 flex min-h-6 items-center gap-2 text-sm text-ink">
+        <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
+        The city's sewer reaches my plot
+      </label>}
+    </>,
+    plot: plot && <>
+      {(plotOpen || plot.own || plot.bad) && <div class="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+        {plotSide('l')}{plotSide('b')}
+        {plot.own && <button type="button" data-testid="pl-plot-reset" class={BUTTON} onClick={() => update(withPlotReset)}>Planned plot</button>}
+      </div>}
+      {plot.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
+    </>,
+  };
   return <details id="pl-assumed" data-testid="pl-assumed" class="mt-2">
-    <summary class={SUMMARY}>{W.assumes} ({v.assumed.length})</summary>
-    <AssumedList rows={assumedRows(v)} row="pl-assumed-" act={act} extra={extra} class="mt-2" />
+    <summary class={SUMMARY}>{W.assumes}, drawn</summary>
+    <div class="mt-2"><Drawn v={v.drawn} rows={assumedRows(v)} testid="pl-drawn" part={v.partWhat} act={act} extra={extra} /></div>
   </details>;
 }
 

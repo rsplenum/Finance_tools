@@ -68,7 +68,8 @@ export interface Rules {
   /** The size words, each a point along a room's range: 0 its bottom, 1 its top (R1). */
   sizes: { words: { id: SizeWord; name: string; at: number }[] } & Sourced;
   aspect: Record<RoomKind, number> & Sourced;
-  height: { m: number } & Sourced;
+  /** The ceiling height assumed, and the Code's minimum for a habitable room (drawn beside it). */
+  height: { m: number; min: number } & Sourced;
   minimums: { habitable: number; kitchen: number; bath: number } & Sourced;
   openings: Record<OpeningType, Size> & { windowShare: Valued; walls: { internal: number; external: number } & Sourced };
   is1200: { noDeduction: number; oneFace: number } & Sourced;
@@ -285,6 +286,20 @@ export function ownRooms(rooms: Room[], input: Pick<ArchitectInput, 'rooms' | 'r
   });
 }
 
+
+/** A room's electrical points by the rule for its kind, the main bedroom's extra with them: the lines' count and the drawing's. */
+export function pointsOf(r: Pick<Room, 'kind' | 'master'>): number {
+  return Object.entries(R.points[r.kind]).reduce((s, [k, v]) => s + (k === 'masterExtra' ? (r.master ? v ?? 0 : 0) : v ?? 0), 0);
+}
+
+/** A new house's water for a BHK: the people it houses, their litres a day, the sump (its days, rounded up to the rule's step),
+ * the overhead tank (the next size sold for a day) and the septic tank by the rule; the lines' figures and the drawing's. */
+export function waterOf(bhk: Bhk): { people: number; lpcd: number; day: number; sump: number; tank: number; septic: number } {
+  const w = R.house.water, people = w.persons.by[bhk], day = people * w.persons.lpcd;
+  const sump = Math.ceil((day * w.sump.days) / w.sump.step - 1e-9) * w.sump.step;
+  const tank = w.tank.sizes.find((x) => x >= day * w.tank.days - 1e-9) ?? w.tank.sizes[w.tank.sizes.length - 1];
+  return { people, lpcd: w.persons.lpcd, day, sump, tank, septic: w.septic.litres[bhk] };
+}
 
 /**
  * Doors and windows: each in its own room's wall, a door's other side named; enough windows for a tenth of a habitable room's
@@ -698,8 +713,7 @@ function measure(rule: string, r: Room | null, lv: Level, ctx: Ctx): { base: num
     }
     case 'points': case 'light-points': case 'fan-points': case 'exhaust-points': {
       const p = R.points[r.kind];
-      const n = rule === 'light-points' ? p.lights ?? 0 : rule === 'fan-points' ? p.fans ?? 0 : rule === 'exhaust-points' ? p.exhaust ?? 0
-        : Object.entries(p).reduce((s, [k, v]) => s + (k === 'masterExtra' ? (r.master ? v ?? 0 : 0) : v ?? 0), 0);
+      const n = rule === 'light-points' ? p.lights ?? 0 : rule === 'fan-points' ? p.fans ?? 0 : rule === 'exhaust-points' ? p.exhaust ?? 0 : pointsOf(r);
       return { base: n, how: `${n} ${rule === 'points' ? '' : `${rule.split('-')[0]} `}point${n === 1 ? '' : 's'}, by the rule for a ${KIND_WORD[r.kind] ?? r.kind}` };
     }
     case 'supply-points': case 'drain-points': {
@@ -784,13 +798,13 @@ function measureHouse(rule: string, h: House, ctx: Ctx): { base: number; how: st
     const open = h.plot.sqm - h.footprint;
     return { base: Math.max(0, open), how: `The plot, ${plotWords} = ${f2(h.plot.sqm)} sq m, less the house's ${f2(h.footprint)} sq m: ${f2(open)} sq m` };
   }
-  const w = s.water, people = w.persons.by[ctx.bhk], day = people * w.persons.lpcd;
+  const w = s.water, x = waterOf(ctx.bhk), people = x.people, day = x.day;
   if (rule === 'sump') {
-    const need = day * w.sump.days, litres = Math.ceil(need / w.sump.step - 1e-9) * w.sump.step;
+    const need = day * w.sump.days, litres = x.sump;
     return { base: litres, how: `${people} people × ${w.persons.lpcd} litres a day × ${w.sump.days} days = ${inr(need)} litres, rounded up to ${inr(litres)} litres` };
   }
   if (rule === 'tank') {
-    const need = day * w.tank.days, litres = w.tank.sizes.find((x) => x >= need - 1e-9) ?? w.tank.sizes[w.tank.sizes.length - 1];
+    const need = day * w.tank.days, litres = x.tank;
     return { base: litres, how: `${people} people × ${w.persons.lpcd} litres a day${w.tank.days !== 1 ? ` × ${w.tank.days} days` : ''} = ${inr(need)} litres; the next size sold, ${inr(litres)} litres` };
   }
   if (rule === 'septic') {
@@ -866,8 +880,7 @@ function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null
 function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolean): Assumption[] {
   const hs = R.house, th = hs.thumb, w = hs.water, sqft = (x: number) => Math.round(x * SQFT_PER_SQM);
   const area = (x: number) => (m ? `${f2(x)} sq m` : `${inr(sqft(x))} sq ft`), unit = m ? 'm' : 'ft';
-  const people = w.persons.by[ctx.bhk], day = people * w.persons.lpcd;
-  const sump = Math.ceil((day * w.sump.days) / w.sump.step - 1e-9) * w.sump.step, tank = w.tank.sizes.find((x) => x >= day * w.tank.days - 1e-9) ?? w.tank.sizes[w.tank.sizes.length - 1];
+  const { people, sump, tank } = waterOf(ctx.bhk);
   const pct = (x: number) => `${(x * 100).toFixed(2)}%`, P = 2 * (h.plot.l + h.plot.b), wall = Math.max(0, P - hs.outside.gate.w);
   const plot = `${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, ${area(h.plot.sqm)}`;
   if (h.added) {

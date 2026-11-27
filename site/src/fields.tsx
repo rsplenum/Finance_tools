@@ -345,14 +345,21 @@ function AssumedItem({ r, testid, tapValue, extra, act }: { r: AssumedRow; testi
         class="inline-flex min-h-6 items-center text-link underline underline-offset-4">{open ? SHARED.hideSource : SHARED.source(n)}<span class="sr-only">: {r.what}</span></button>
     </p>
     {extra}
-    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted">
-      {r.full && r.full !== r.value && <p><span class="text-ink">{SHARED.inFull}</span> {r.full}</p>}
-      {r.why && <p>{plain(r.why)}</p>}
-      {n > 0
-        ? <p>{SHARED.from(n)} {r.sources!.map((x, i) => <span key={i}>{i > 0 && '; '}{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer" class="text-link underline underline-offset-4">{x.what}</a> : x.what}</span>)}.</p>
-        : <p>{r.own ?? SHARED.ownRule}</p>}
-    </div>
+    <div id={panel} data-testid={panel} hidden={!open} class="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-ink-muted"><SourceOf r={r} /></div>
   </li>;
+}
+
+/** What a row says on tap: its whole value where the row shortens it, what the whole why adds to its reason, and its
+ * sources, or that it is our own assumption. The list's rows and the estimate's drawings (Drawn.tsx) alike. */
+export function SourceOf({ r }: { r: AssumedRow }) {
+  const n = r.sources?.length ?? 0;
+  return <>
+    {r.full && r.full !== r.value && <p><span class="text-ink">{SHARED.inFull}</span> {r.full}</p>}
+    {r.why && <p>{plain(r.why)}</p>}
+    {n > 0
+      ? <p>{SHARED.from(n)} {r.sources!.map((x, i) => <span key={i}>{i > 0 && '; '}{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer" class="text-link underline underline-offset-4">{x.what}</a> : x.what}</span>)}.</p>
+      : <p>{r.own ?? SHARED.ownRule}</p>}
+  </>;
 }
 
 /**

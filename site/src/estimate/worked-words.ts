@@ -33,7 +33,7 @@ export const E = {
   compare: 'Compare the five levels, section by section',
   compareSub: 'Where a higher level costs more, and where it does not',
   assumed: 'What we assumed',
-  assumedSub: (n: number) => `${n} things, each with its reason; the source on tap`,
+  assumedSub: 'Drawn to scale from the figures it prices: the rooms, the height and the rest',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   facts: 'Your answers. Tap one to change it.',
   budgetSheet: 'Fit my budget',

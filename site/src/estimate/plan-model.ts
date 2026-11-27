@@ -15,6 +15,7 @@ import {
 import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
+import { drawnOf, type DrawnView } from './drawing';
 
 export * from './plan-state';
 import { BHK_CHOICES, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, plotRange, plotSideOf, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
@@ -47,6 +48,8 @@ export const TITLE: Record<WorkKind, string> = { build: 'Estimate of cost of con
 /** A part on its own (D-UX-276): its document's title, and what its cost a sq ft is of. */
 const PART_TITLE: Record<Part, string> = { kitchen: 'Estimate of cost of kitchen renovation', bathrooms: 'Estimate of cost of bathroom renovation', paint: 'Estimate of cost of painting' };
 const PER_NAME: Record<ArchitectEstimate['per'], string> = { 'built-up': 'Built-up area', carpet: 'Carpet area', kitchen: 'The kitchen’s floor', bathrooms: 'The bathrooms’ floors' };
+/** What a part's drawing shows in colour (NEW4). */
+const PART_WHAT: Record<Part, string> = { kitchen: 'The kitchen', bathrooms: 'The bathrooms', paint: 'Every room' };
 /** A part's rooms, or null for every room. */
 const partRooms = (e: ArchitectEstimate) => (e.part ? PARTS.find((x) => x.id === e.part)?.rooms ?? null : null);
 
@@ -146,6 +149,10 @@ export interface PlanView {
   sources: SourceView[]; classes: { id: string; means: string }[];
   /** The bill of quantities for quotes (E4a): each item once with its rooms and summed quantity; no rate or amount of ours. */
   bill: BillView[];
+  /** What the estimate assumes, drawn (NEW4): the rooms as a plan, the height as a cut, a new house on its plot. */
+  drawn: DrawnView;
+  /** A part on its own: what is drawn in colour, as "Your kitchen". */
+  partWhat?: string;
 }
 export interface BillView { no: number; name: string; lines: { no: string; item: string; where: string; qty: string; unit: string; n: { qty: number } }[] }
 /** `working`: every answer is in and the working is still loading (plan-work.ts). */
@@ -230,6 +237,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, over: Recor
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of ${e.lines.length} lines verified at their pages${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e),
+    drawn: drawnOf(e, s.unit !== 'sqm', partRooms(e), e.house ? !!s.sewer && s.kind === 'build' : false), ...(partRooms(e) ? { partWhat: PART_WHAT[e.part as Part] } : {}),
     ratesDate: dmy(LIBRARY_DATE), sources: [...numbered.values()],
     classes: Object.entries(CLASSES).filter(([id]) => [...numbered.values()].some((x) => x.cls === id)).map(([id, means]) => ({ id, means })),
   };

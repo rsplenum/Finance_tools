@@ -11,7 +11,8 @@ import { Ask, type AskQuestion } from '../worked/Ask';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, openFold, type FactShown } from '../worked/parts';
 import { Sheet } from '../worked/Sheet';
-import { AssumedList, useKept } from '../fields';
+import { useKept } from '../fields';
+import { Drawn } from './Drawn';
 import { inr } from '../../../engine/util';
 import { E } from './worked-words';
 import { CompareBody, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
@@ -224,8 +225,8 @@ function Report({ s, v, p, ask, change, toPro }: {
     </div>
     <div class="mt-10 lg:col-span-2">
       <Fold id="est-compare" title={E.compare} sub={E.compareSub}><CompareBody v={v} /></Fold>
-      <Fold id="est-assumed" title={E.assumed} sub={E.assumedSub(v.assumed.length)}>
-        <AssumedList rows={assumedRows(v)} row="est-assumed-" cols />
+      <Fold id="est-assumed" title={E.assumed} sub={E.assumedSub}>
+        <Drawn v={v.drawn} rows={assumedRows(v)} testid="est-drawn" part={v.partWhat} />
       </Fold>
       <Fold id="est-download" title={E.download}><PlanDownload s={s} p={p} update={(f) => change(f(s))} bare /></Fold>
     </div>

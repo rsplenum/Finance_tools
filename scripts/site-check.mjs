@@ -417,6 +417,27 @@ const answerAll = async (page, facts) => {
   return { seen, most };
 };
 /** A closed line on the planning estimate opened by a tap, as a user would (V1): a section, the other things to check, what the estimate assumes. */
+/**
+ * What the estimate assumes, drawn (NEW4 review, point 3): the plan to scale with its key, the height as a cut, no
+ * paragraph past four lines before a tap, the reasons behind one tap per panel, and every drawing inside its column.
+ */
+async function drawnCheck(page, v, t, rooms, step) {
+  const plan = page.getByTestId(`${t}-plan`);
+  if (!(await plan.locator('svg[role="img"]:visible').count())) v(`NEW4 review 3, ${step}: the rooms are not drawn`);
+  const key = (await page.getByTestId(`${t}-key`).innerText().catch(() => '')).replace(/\s+/g, ' ');
+  if (!/^\d+ doors? \d+ windows? (and vents |or vent )\d+ electrical points?$/.test(key)) v(`NEW4 review 3, ${step}: the plan's key reads "${key}"`);
+  if (!(await page.getByTestId(`${t}-height`).locator('svg[role="img"]').count())) v(`NEW4 review 3, ${step}: the height is not drawn`);
+  const walls = await page.getByTestId(t).locator('p').evaluateAll((ps) => ps.filter((p) => p.offsetParent && p.getBoundingClientRect().height > 80).map((p) => p.textContent));
+  if (walls.length) v(`NEW4 review 3, ${step}: a paragraph runs past four lines before a tap: ${walls.join('; ')}`);
+  const wide = await page.getByTestId(t).locator('svg[role="img"]').evaluateAll((ss) => ss.filter((x) => x.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
+  if (wide) v(`NEW4 review 3, ${step}: ${wide} drawing(s) run past the screen`);
+  if (await page.getByTestId(`${t}-plan-why-panel`).isVisible()) v(`NEW4 review 3, ${step}: the rooms' reasons show before a tap`);
+  await page.getByTestId(`${t}-plan-why`).click();
+  await expectText(page, v, page.getByTestId(`${t}-plan-why-panel`).locator('p').first(), rooms, `NEW4 review 3, ${step}: the rooms and their reason on a tap`);
+  await expectText(page, v, page.getByTestId(`${t}-plan-why-panel`).locator('p').nth(1), /^In full: Living and dining/, `NEW4 review 3, ${step}: the rooms in full on a tap`);
+  await page.getByTestId(`${t}-plan-why`).click();
+}
+
 const tap = async (page, id) => {
   const d = page.getByTestId(id);
   // Sources, reasons and assumptions sit in one closed "How this is worked out" (WORDS1, D-UX-344): open it to reach one.
@@ -1299,17 +1320,13 @@ if (touched('/estimate/')) {
   await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: the Simple reading of the Pune flat at Premium');
   if (await page.locator('[data-testid="est-picture"] li').count() < 5) v('NEW4: the picture does not show where the money goes, section by section');
   await layout(page, v, 'NEW4: the estimate\'s Simple reading, 390 px');
-  // Rahul's review of NEW4 (27-11-2026): the five levels compared in Simple too; each assumption a short row with its
-  // reason under it, the whole of it and its source behind one tap; never a code, a file name or "architect" on screen.
+  // Rahul's review of NEW4 (27-11-2026): the five levels compared in Simple too; never a code, a file name or "architect"
+  // on screen. Point 3, "the current form of text magma is just going to drive people away": what we assumed is drawn,
+  // the rooms as a plan to scale with the estimate's doors, windows and points, the height as a cut, a picture or a few
+  // words for the rest, each panel's reasons and sources behind one tap.
   if (!(await page.locator('#est-compare').count())) v('NEW4 review: Simple does not compare the five levels, section by section');
   await page.locator('#est-assumed > summary').click();
-  const assumedRows = page.locator('#est-assumed li.assumed-row');
-  if (await assumedRows.count() < 5) v(`NEW4 review: Simple lists ${await assumedRows.count()} assumptions`);
-  const tall = await assumedRows.evaluateAll((ls) => ls.filter((l) => l.getBoundingClientRect().height > 120).map((l) => l.querySelector('p')?.textContent));
-  if (tall.length) v(`NEW4 review: an assumption runs past four lines at 390 px before a tap: ${tall.join('; ')}`);
-  if (await page.getByTestId('est-assumed-0-source').isVisible()) v('NEW4 review: an assumption\'s source shows before a tap');
-  await page.getByTestId('est-assumed-0-tap').click();
-  if (!(await page.getByTestId('est-assumed-0-source').isVisible())) v('NEW4 review: Source does not open the rooms in full');
+  await drawnCheck(page, v, 'est-drawn', /^Rooms: \d+ rooms, as a usual 2 BHK\. /, 'Simple, 390 px');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
   if (code) v(`NEW4 review: a code, a file name or "architect" on the screen: "${code[0]}"`);
@@ -1370,14 +1387,9 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await expectFigures(page, v, page.getByTestId('pl-choices-1').locator('p').first(), '5', 'the choices at the line\'s level first');
   await layout(page, v, `the estimate with the drawer open, 390 px, ${scheme}`);
   if (scheme === 'dark') { await ctx.close(); continue; }
-  await expectText(page, v, page.getByTestId('pl-assumed').locator(':scope > summary'), /^What the estimate assumes \(\d+\)$/, 'the assumptions behind one line with their count');
+  await expectText(page, v, page.getByTestId('pl-assumed').locator(':scope > summary'), 'What the estimate assumes, drawn', 'the assumptions behind one line');
   await tap(page, 'pl-assumed');
-  // Rahul's review of NEW4 (27-11-2026): a short line each, the rooms in full behind one tap.
-  await expectText(page, v, page.getByTestId('pl-assumed-0').locator('p').first(), /^Rooms: \d+ rooms, as a usual 2 BHK$/, 'the assumptions');
-  if (await page.getByTestId('pl-assumed-0-source').isVisible()) v('NEW4 review: the rooms in full show before a tap');
-  await page.getByTestId('pl-assumed-0-tap').click();
-  await expectText(page, v, page.getByTestId('pl-assumed-0-source').locator('p').first(), /^In full: Living and dining/, 'NEW4 review: the rooms in full on a tap');
-  await page.getByTestId('pl-assumed-0-tap').click();
+  await drawnCheck(page, v, 'pl-drawn', /^Rooms: \d+ rooms, as a usual 2 BHK\. /, 'Professional, 390 px');
   await expectText(page, v, 'pl-rates', /^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of \d+ lines verified at their pages$/, 'the rates as reported, in one line by the total');
 
   // The downloads, at the package as answered.
@@ -1594,7 +1606,8 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   await leave(page, 'field=Plot length, ft', '40');
   await leave(page, 'field=Plot width, ft', '30');
   await expectFigures(page, v, 'pl-what-changed', '… 40 … 30 …', 'what the plot changed');
-  await expectFigures(page, v, page.locator('[data-testid^="pl-assumed-"]', { hasText: 'The plot:' }), '… 40 … 30 … 1,200 …', 'the plot of your own');
+  await expectFigures(page, v, 'pl-drawn-plot-facts', '40 30 1,200 …', 'the plot of your own, over its drawing');
+  if (!(await page.getByTestId('pl-drawn-plot-sketch').getAttribute('aria-label'))?.includes('40 ft by 30 ft, your size')) v('the plot of your own is not drawn at its sides');
   await page.check('field=The city\'s sewer reaches my plot');
   // The septic tank's 84,680 out (tests/architect.test.ts); Pune's own sewer charge is still to be found, so it is said.
   await expectFigures(page, v, 'pl-what-changed', '… 84,680 …', 'what the sewer changed');
