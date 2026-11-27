@@ -28,14 +28,24 @@ type Update = (f: (s: CmaState) => CmaState) => void;
 
 export function CmaPage() {
   const blank = () => emptyState(startYearOf(new Date()));
-  const [s, setS] = useState<CmaState>(blank);
-  const [pencil, setPencil] = useState<Pencil>({});
+  // The books and the pencil the page wrote in them are one state, so the pencil is always worked from the latest books.
+  const [both, setBoth] = useState<{ s: CmaState; pencil: Pencil }>(() => ({ s: blank(), pencil: {} }));
+  const { s, pencil } = both;
+  const setS = (f: CmaState | ((x: CmaState) => CmaState)) => setBoth((b) => { const n = typeof f === 'function' ? f(b.s) : f; return n === b.s ? b : { ...b, s: n }; });
+  const setPencil = (p: Pencil) => setBoth((b) => (p === b.pencil ? b : { ...b, pencil: p }));
   useKept('cma', s, setS, blank());
   useKept('cma-pencil', pencil, setPencil, {});
   const update: Update = (f) => setS(f);
-  // The years ahead follow the books: refilled whenever a figure they rest on moves, never over a figure typed.
+  // The years ahead follow the books: refilled whenever a figure they rest on moves, never over a figure typed. The write
+  // is worked again from the state as it lands, so a figure typed between this render and the write is kept (ink wins).
   const placed = useMemo(() => withAhead(s, pencil), [s, pencil]);
-  useEffect(() => { if (placed.s !== s) setS(placed.s); if (placed.pencil !== pencil) setPencil(placed.pencil); }, [placed]);
+  useEffect(() => {
+    if (placed.s === s && placed.pencil === pencil) return;
+    setBoth((b) => {
+      const r = b.s === s && b.pencil === pencil ? placed : withAhead(b.s, b.pencil);
+      return r.s === b.s && r.pencil === b.pencil ? b : { s: r.s, pencil: r.pencil };
+    });
+  }, [placed]);
 
   const books = !!placed.ahead;
   // The limit by the books never rests on the limit today (only the "today" row does), so the reading shows as soon as
