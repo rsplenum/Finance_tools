@@ -169,12 +169,13 @@
       "id": "table.ratios", "v": 1, "rule": "ch.repay.ratios",
       "parts": {
         "title": "The ratios a lender reads, year by year",
-        "note": "Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a usual level for a new loan, that level; a year that misses it is marked ↓, and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last.",
+        "note": "Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a usual level for a new loan, that level; a year that misses it is marked ↓ (↑ where the level is a most), and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last.",
         "head.what": "Ratio",
         "least": "usual at least",
         "most": "usual at most",
         "sep": ", ",
         "below": "↓",
+        "above": "↑",
         "none": "–"
       }
     },

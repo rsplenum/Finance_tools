@@ -145,16 +145,17 @@ const LABELS: Partial<Record<SetId, string>> = {
  * The ratios year by year for a tool's page and papers: each ratio the tool keeps in any year, in the data's order, with
  * its benchmark and its verdict. A benchmark ratio meets only when every year read meets it, and a dash that fails
  * (net worth at or below nil) falls short, as `diagnose` reads it (engine/ratios.ts); a ratio without one reads its
- * direction only.
+ * direction only. With no case (`null`: the CMA before it is told fresh or renewal) no benchmark is read, never assumed
+ * (CLAUDE.md 14): every ratio then reads its direction.
  */
-export function ratioRows(books: Books[], tool: Tool, c: Case = 'fresh', lv?: Levels): RatioRow[] {
+export function ratioRows(books: Books[], tool: Tool, c: Case | null = 'fresh', lv?: Levels): RatioRow[] {
   const worked = books.map(workYear), rows: RatioRow[] = [];
   for (const w of SET.ratios as Word[]) {
     const id = w.id as SetId;
     if (!worked.some((y) => y[id])) continue;
     if (tool === 'cma' && (id === 'bepPct' || id === 'cashBepPct')) continue;
     const bench = w.benchmark ? BENCH.find((d) => d.id === w.benchmark) : undefined;
-    const level = bench ? levelFor(bench.id as RatioId, c, lv) : undefined, at = bench?.at as 'least' | 'most' | undefined;
+    const level = bench && c ? levelFor(bench.id as RatioId, c, lv) : undefined, at = bench?.at as 'least' | 'most' | undefined;
     const years: RatioCell[] = books.map((b, k) => {
       const x = worked[k][id], read = b.read !== false && !!x;
       const below = level !== undefined && read && (x?.value !== undefined ? (at === 'least' ? x.value < level - EPS : x.value > level + EPS) : !!w.noneFails);
@@ -164,7 +165,7 @@ export function ratioRows(books: Books[], tool: Tool, c: Case = 'fresh', lv?: Le
     const verdict: Verdict = level !== undefined ? (shortIn.length ? 'short' : 'meets') : direction(years);
     rows.push({
       id, group: w.group as Group, unit: w.unit as Unit, ...ratioWords(id, tool),
-      ...(level !== undefined && bench ? { level, at, ...(Math.abs(level - bench[c]) > EPS ? { byDefault: bench[c] } : {}) } : {}),
+      ...(level !== undefined && bench && c ? { level, at, ...(Math.abs(level - bench[c]) > EPS ? { byDefault: bench[c] } : {}) } : {}),
       years, verdict, shortIn,
     });
   }
@@ -188,10 +189,11 @@ export const verdictWord = (v: Verdict): string => (SET.verdicts as Record<Verdi
 /**
  * A year's figure as printed: times to two places, or four where two would put it on the wrong side of its benchmark
  * (1.0996 against 1.10, money-maths-checks); a per cent to one place; days whole. Formatting only, never a sum.
+ * `bare` leaves the unit off, for a page that names it once in the ratio's heading.
  */
-export function ratioFigure(row: Pick<RatioRow, 'unit' | 'level'>, v: number): string {
-  if (row.unit === 'days') return `${Math.round(v)}${SET.units.days}`;
-  if (row.unit === 'pct') return `${v.toFixed(1)}${SET.units.pct}`;
+export function ratioFigure(row: Pick<RatioRow, 'unit' | 'level'>, v: number, bare = false): string {
+  if (row.unit === 'days') return `${Math.round(v)}${bare ? '' : SET.units.days}`;
+  if (row.unit === 'pct') return `${v.toFixed(1)}${bare ? '' : SET.units.pct}`;
   const two = v.toFixed(2), lv = row.level;
   return lv !== undefined && v < lv !== Number(two) < lv ? v.toFixed(4) : two;
 }

@@ -101,3 +101,14 @@ describe('the set’s words', () => {
     expect(ratioWords('interestCover', 'cma').how).toMatch(/depreciation/i);
   });
 });
+
+describe('the CMA before it is told fresh or renewal (CLAUDE.md 14)', () => {
+  it('reads no benchmark and assumes none: every ratio reads its direction', () => {
+    const r = cma(CASE_K) as Cma, books = r.years.map((y) => y.books);
+    const none = ratioRows(books, 'cma', null), fresh = ratioRows(books, 'cma', 'fresh');
+    expect(none.map((w) => w.id)).toEqual(fresh.map((w) => w.id));
+    expect(none.every((w) => w.level === undefined && !['meets', 'short'].includes(w.verdict) && w.years.every((y) => y.below === undefined))).toBe(true);
+    expect(fresh.find((w) => w.id === 'currentRatio')?.level).toBe(1.1);
+    expect(none.some((w) => w.id === 'bepPct')).toBe(false);
+  });
+});

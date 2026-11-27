@@ -672,7 +672,7 @@ class Composer {
         out.push({
           cells: [
             [{ t: 'text', s: w.label }, { t: 'br' }, ...reads, { t: 'br' }, { t: 'text', s: w.what }, ...(why ? [{ t: 'br' } as Span, { t: 'text', s: why } as Span] : [])],
-            ...w.years.map((y): Cell => (y.value === undefined ? s('none') : [...(y.below ? [...s('below'), { t: 'text', s: ' ' } as Span] : []), { t: 'fig', s: ratioFigure(w, y.value) }])),
+            ...w.years.map((y): Cell => (y.value === undefined ? s('none') : [...(y.below ? [...s(w.at === 'most' ? 'above' : 'below'), { t: 'text', s: ' ' } as Span] : []), { t: 'fig', s: ratioFigure(w, y.value) }])),
           ],
         });
       }

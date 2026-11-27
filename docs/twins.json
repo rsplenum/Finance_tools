@@ -192,6 +192,7 @@
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
         { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate, both modes: an h3 over each drawing's panel and each tile", "at": "Panel" },
         { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
+        { "file": "site/src/worked/RatioYears.tsx", "kind": "copy", "where": "project report and CMA: every ratio, year by year (an h3 and its lede, a group's h4)" },
         { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
         { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year cards' heading: DSCR, project report, CMA" },
         { "file": "site/src/ToolHead.astro", "kind": "part", "where": "every tool: the page head, the one line typed" },
@@ -262,6 +263,7 @@
       "places": [
         { "file": "site/src/worked/Levels.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/worked/level-scale.ts", "kind": "part", "where": "the part: the scale" },
+        { "file": "site/src/worked/RatioYears.tsx", "kind": "shared", "where": "project report and CMA: every ratio, year by year, a small bar a year on the level scale" },
         { "file": "site/src/Paper.tsx", "kind": "shared", "where": "the paper on screen" },
         { "file": "site/src/doc/layout.ts", "kind": "shared", "where": "every paper" },
         { "file": "site/src/worked/Bars.tsx", "kind": "copy", "where": "a second drawing: project report, paper", "at": "Bars" },

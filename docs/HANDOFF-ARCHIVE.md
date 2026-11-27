@@ -553,4 +553,13 @@ Parked by D-BIZ-28, their rows kept in `docs/HANDOFF-ARCHIVE.md` ("Rows parked o
 
 | Date | Row | Budget | Actual |
 |---|---|---|---|
+| 27-11-2026 | HERO2's review | S | about 25 steps |
 | 26-11-2026 | FILM1e | L (about 200 steps) | about 400 steps with the merges, the PDF fix (Q1) and the film skills, several compactions; over: the point-14 check on every frame found five traps, each fixed as a class (edgeSpeed, boxesOf and boxBands, snap, settleIn, a frame edge at a band's edge) |
+
+## Moved on 27-11-2026 (RATIOS)
+
+The queue after LIB1, still to build; moved whole to keep `docs/HANDOFF.md` under its cap.
+
+| Row | What | Size | Prompt |
+|---|---|---|---|
+| LIB2, WRITE1, PAPER2a, PAPER2b, REC1, NEW3, NEW4, CASE1, PAY1 | LIB1 done (`docs/rows/LIB1.md`), built to SPEC4 (`docs/design-reference/report-specimen-4/README.md` and SPEC3's README it builds on, "What LIB1 takes from it"); then in the plan's order (`docs/WORKED-PAGE.md` §7, `docs/REPORT-REVIEW.md` §6); each tool page rebuilt (NEW3, NEW4) starts from `docs/PATTERNS.md`: the report factory's core, then its first trade packs (D-DOC-24); the write-up as read and confirm; the paper from the factory's document tree, made on our server at the download (D-DOC-23); every paper its own record (yes, D-DOC-26); the CMA from the audited statement (one question for Rahul there); the estimate; one case across the four tools; the gate at the final launch. CHECKS2 is done inside each rebuilt page (its row: `docs/HANDOFF-ARCHIVE.md`, "Moved on 12-11-2026") | L, Extra each; WRITE1, REC1 and PAY1 M | "Read `docs/WORKED-PAGE.md` §7, `docs/REPORT-REVIEW.md` §6, §10 and §11 and `docs/design-reference/report-specimen-4/README.md`, then build <row>." |
