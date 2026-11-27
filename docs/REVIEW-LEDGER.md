@@ -202,6 +202,18 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 6 | Many "Use this" buttons | One button kind, one place | flow |
 | 7 | Downloadable though ratios are missed | The verdict before the download | flow |
 
+## CMA
+
+**C-1 (27-11-2026), the live CMA page (NEW3) at phone width: a screenshot and an 18 s video, frames in `docs/rows/cma2/`.** "Apply the effective communication skill on CMA module UI/UX." Row CMA2.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "How does a user know sales without GST?": the first question's hint assumes the borrower can strip GST from what they expect to sell | Open, CMA2 | show (words), rule 14 |
+| 2 | "Why no simple and professional mode in CMA module." **Again**: D-UX-360's two ways in, built for the DSCR and the estimate (NEW4), never reached NEW3's page | Open, CMA2 | flow |
+| 3 | "We ask for sales and that's it. Then we ask for read my audited statement and if the user doesn't have that we present more options": the path without an audited statement hides under More options; in the video "Or type the figures yourself" lands among the limit questions, with Clear all and "3 questions left" | Open, CMA2 | flow |
+| 4 | "The UI/UX of other options" (the More options card) "and the alignment of text inside the Read a statement button is off": the label sits high and left in a pill taller than it | Open, CMA2; the button is a class: every pill button on every tool | show |
+| 5 | Effective communication, text and graphics together, on the whole CMA module. **Again**: O2 swept the CMA's limit, needs and funding, not its first screens, the statement step or More options | Open, CMA2 | show |
+
 ## Home
 
 **H-1 (26-11-2026): Rahul's sketch, notebook page 1, and two outside reviews he passed on** (an audit of the live home, and a plan to adapt antigravity.google with the films). Its launch points built in HOME2 (`docs/rows/HOME2.md`), 26-11-2026.
