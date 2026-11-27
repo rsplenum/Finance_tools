@@ -1283,7 +1283,8 @@ if (touched('/dscr/')) {
 // living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833.
 // NEW4: the Simple way in. The door asks nothing; six questions one a screen; the reading, where the money goes, and Fit
 // my budget's whole options, one taken and undone. A 2 BHK flat of 1,000 sq ft in Pune renovated at Premium is ₹18,30,111
-// and at Basic ₹8,40,271 (tests/budget.test.ts, the engine's strip and a brute-force run of each level).
+// and at Basic ₹8,40,271 (tests/budget.test.ts, each worked a second way by architectCheck). The review of 27-11-2026: an
+// edit on Professional is undone from the bar's Undo; a new house chosen from the answers asks its floors next.
 if (touched('/estimate/')) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
   const shown = await page.locator('main').evaluate((m) => [...m.querySelectorAll('input, select, textarea')].filter((e) => e.checkVisibility() && !e.closest('#typed-path')).length);
@@ -1306,6 +1307,16 @@ if (touched('/estimate/')) {
   await page.keyboard.press('Escape');
   await page.getByTestId('to-pro').click();
   await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: Professional on the same answers');
+  if (!(await page.locator('h1#est-title').isVisible())) v('NEW4: Professional has no heading');
+  await page.getByTestId('pl-strip-1').click();
+  await expectText(page, v, 'pl-total', '₹8.4 lakh', 'NEW4: Basic picked on Professional');
+  await page.getByTestId('undo').click();
+  await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: an edit on Professional undone from the bar');
+  await page.getByTestId('mode-report').click();
+  await page.locator('[data-fact="work"]').click();
+  await pick('build');
+  if (!(await page.getByTestId('ask-choice-2').isVisible())) v('NEW4: a new house chosen from the answers does not ask its floors next');
+  else { await pick('2'); await page.getByTestId('reading-total').waitFor(); }
   await ctx.close();
 }
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {

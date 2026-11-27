@@ -289,7 +289,8 @@
         { "file": "site/src/cma/document.ts", "kind": "copy", "where": "CMA paper" },
         { "file": "site/src/estimate/document.ts", "kind": "copy", "where": "estimate paper" },
         { "file": "site/src/estimate/plan-document.ts", "kind": "copy", "where": "estimate: the plan's paper" },
-        { "file": "site/src/cma/front-words.ts", "kind": "shared", "where": "CMA, the page’s words for what is still needed (NEW3)" }
+        { "file": "site/src/cma/front-words.ts", "kind": "shared", "where": "CMA, the page’s words for what is still needed (NEW3)" },
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate, Simple: the reading with a fact missing" }
       ] },
     { "id": "in-place", "name": "Change in place", "what": "A figure changed where it sits, in both modes; a tap never moves the page elsewhere.",
       "raised": ["D-2 6", "D-4 4", "D-4 10", "D-6 6", "D-9 2", "PR-2 3", "PR-2 7"],
@@ -342,6 +343,7 @@
         { "file": "site/src/worked/Steps.tsx", "kind": "copy", "where": "DSCR Expert: the step bar" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts" },
         { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "copy", "where": "estimate, Simple: the heading after a tapped change of view, never a box" },
         { "file": "site/src/MakeItWork.tsx", "kind": "copy", "where": "Make it work (old DSCR board)" }
       ] },
     { "id": "swipe", "name": "Year strips that swipe", "what": "Cards swipe by finger, mouse and trackpad, the year pills following.",
