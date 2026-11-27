@@ -14,13 +14,13 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
+import { afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { Schedule } from '../dscr/Schedule';
-import { PlanLever } from '../Board';
+import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { printable } from '../doc/face';
 import { sectionPages } from '../doc/layout';
@@ -54,7 +54,7 @@ const SALES_BY: { value: ReportState['salesBy']; label: string }[] = [
 const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) === undefined;
 const notUnderstood = (t: string, read: (t: string) => unknown, example: string) => (bad(t, read) ? `Not understood. Type ${example}.` : undefined);
 /** A control that removes itself hands the focus on, after the render (WCAG 2.4.3; docs/DESIGN.md, Focus). */
-const focusNext = (sel: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(sel)?.focus());
+const focusNext = (sel: string) => afterDraw(() => document.querySelector<HTMLElement>(sel)?.focus());
 // The box that changes an assumption, if one does (review finding 8); in simple mode, it opens expert mode first.
 const ASSUMED_BOX: Record<string, string> = {
   days: 'fld-days-stock', utilisation: 'fld-utilisation', price: 'fld-priceGrowth', simpleCost: 'fld-cost-land', simpleFunds: 'fld-unsecured', simpleDrawn: 'fld-tl-disbursed',
@@ -230,7 +230,7 @@ export function ReportCalculator() {
   // A box only expert mode has: switch to it, then focus the box.
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
-  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); requestAnimationFrame(() => reach(id, (el) => { into.current(el); focusBox(el); })); };
+  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); afterDraw(() => reach(id, (el) => { into.current(el); focusBox(el); })); };
   // "Use this plan" (MV3): the fields it wrote, each marked with what it was, until undone or kept.
   const [used, setUsed] = useState<PlanChange[]>([]);
   const use = (l: Levers) => { const a = applyPlan(s, l); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
@@ -271,7 +271,7 @@ export function ReportCalculator() {
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   const c = useStart('rep', s, setS, () => blank, () => { setUsed([]); setChecked(undefined); setSeen(false); });
   // The security cover's row links to the collateral field (review finding 4); in simple mode, property is chosen first.
-  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); requestAnimationFrame(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
+  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
   // A missing figure's link: to its box, in expert mode when only it has one.
   const toBox = (need: string) => (e: Event) => {
     const b = boxOf(need);
@@ -314,7 +314,7 @@ export function ReportCalculator() {
   // The progress line, Back and Next: the step's heading takes the focus, and the page comes back up to the line.
   const go = (id: StepId) => {
     flip(id);
-    requestAnimationFrame(() => {
+    afterDraw(() => {
       const line = root.current?.querySelector('[data-steps]');
       if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
       document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
@@ -780,7 +780,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   const room = roomy && roomOn?.on === base && roomOn.v?.meets ? roomOn.v : undefined;
   const toBenchmarks = (e?: Event) => {
     e?.preventDefault(); setBm(true);
-    requestAnimationFrame(() => {
+    afterDraw(() => {
       const t = document.getElementById('benchmarks');
       t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       t?.focus({ preventScroll: true });
@@ -914,6 +914,9 @@ function Carries({ c, add, ready = true }: { c: CarryView; add: () => void; read
   </div>;
 }
 
+/** The test ids of a way's card in Make it work, as the site check reads them. */
+const WORK_TID = (part: WayPart, id: string) => (part === 'card' ? `rep-work-${id}` : `rep-work-${part}-${id}`);
+
 /** Make it work (OR11d, D-UX-244 to D-UX-253; CHECK1): every way to mend the report in one list, each passing alone
  * (D-UX-352), none marked best (D-UX-229). First the ways that keep the loan as asked, then those that change it, then
  * the mixes of smaller changes (FixIt). "Use this" writes a way into the answers, with an undo; a way's question (the
@@ -923,13 +926,10 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
 }) {
   const keep = w?.keep ?? [], change = w?.change ?? [], single = keep.length + change.length + (repay ? 1 : 0), kept = keep.length > 0 || !!repay;
-  const card = (c: WorkCard) => <li key={c.key} data-testid={`rep-work-${c.key}`} class="rounded-control bg-surface p-3">
-    <p class="font-medium text-ink">{c.head}</p>
-    <p data-testid={`rep-work-text-${c.key}`} class="mt-1 text-sm text-ink">{c.text}</p>
-    {c.notes.map((t) => <p key={t} class={HINT}>{t}</p>)}
-    {c.ask && <p data-testid={`rep-work-ask-${c.key}`} class={HINT}>{c.ask.note}</p>}
-    <button type="button" data-testid={`rep-work-use-${c.key}`} aria-label={`${W.use}: ${c.head}`} class={`mt-2 ${BUTTON}`} onClick={() => useWay(c)}>{W.use}</button>
-  </li>;
+  // Each way on Make it work's card (TWIN2); a repayment taken to whole years has the fewest beside it (D-POL-24).
+  const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, text: c.text, notes: c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
+  const list = (cs: WorkCard[], testid: string, children?: ComponentChildren) => <WayList ways={ways(cs)} tid={WORK_TID} use={W.use} testid={testid} class="mt-2"
+    onUse={(w) => useWay(w.c)} onLeast={(w) => w.c.least && useWay({ ...w.c, change: w.c.least.change })}>{children}</WayList>;
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
     <h3 id="make-it-work-h" class="text-title text-ink">{W.work}</h3>
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>
@@ -937,17 +937,12 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
       {single > 0 && <p data-testid="rep-work-lead" class="mt-1 text-sm text-ink">{p.misses ? (p.short ? W.workLeadBoth : W.workLead) : W.workLeadCash}</p>}
       {kept && <>
         <h4 data-testid="rep-work-keep-h" class="mt-4 font-medium text-ink">{W.keep}</h4>
-        <ul data-testid="rep-work-keep" class="mt-2 space-y-2">{keep.map(card)}
-          {repay && <li data-testid="rep-work-repay" class="rounded-control bg-surface p-3">
-            <p class="font-medium text-ink">{W.repay}</p>
-            <p class="mt-1 text-sm text-ink">{repay.label}: interest over the loan {repay.interest}; {repay.instalments}.</p>
-            <button type="button" data-testid="rep-work-use-repay" aria-label={`${W.use}: ${W.repay}`} class={`mt-2 ${BUTTON}`} onClick={() => useRepay(repay)}>{W.use}</button>
-          </li>}
-        </ul>
+        {list(keep, 'rep-work-keep', repay && <WayCard w={{ id: 'repay', title: W.repay, text: `${repay.label}: interest over the loan ${repay.interest}; ${repay.instalments}.` }}
+          tid={WORK_TID} use={W.use} onUse={() => useRepay(repay)} />)}
       </>}
       {change.length > 0 && <>
         <h4 data-testid="rep-work-less-h" class="mt-4 font-medium text-ink">{kept ? W.less : W.lessOnly}</h4>
-        <ul data-testid="rep-work-less" class="mt-2 space-y-2">{change.map(card)}</ul>
+        {list(change, 'rep-work-less')}
       </>}
       {w?.useCannot && <p data-testid="rep-work-use-cannot" class="mt-2 text-sm text-ink">{w.useCannot}</p>}
       <FixIt s={s} useFix={useFix} toField={toField} auto={!single} />

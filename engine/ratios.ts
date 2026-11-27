@@ -65,6 +65,19 @@ const EPS = 1e-9;
 
 /** The whole term in months: the moratorium and the instalments, monthly or quarterly. */
 export const termMonths = (x: ReportInput) => (x.loan.moratoriumMonths as number) + (x.loan.instalments as number) * (x.loan.frequency === 'quarterly' ? 3 : 1);
+/**
+ * The instalment counts from `from` to `last` whose whole term, the holiday inside it, is a whole number of years, fewest
+ * first (D-POL-24): banks write a tenure in whole years. `each` is the months between instalments. A longer whole term
+ * need not meet where a shorter odd one did (the last part year's weight changes), so a caller tries each in turn.
+ */
+export function wholeYearCounts(holiday: number, each: number, from: number, last: number): number[] {
+  const out: number[] = [];
+  for (let y = Math.ceil((holiday + from * each) / 12); y * 12 <= holiday + last * each; y++) {
+    const k = (y * 12 - holiday) / each;
+    if (Number.isInteger(k) && k >= from) out.push(k);
+  }
+  return out;
+}
 
 /** The worst year of a ratio over the years where it is defined. */
 function worstOf(ys: ReportYear[], f: (y: ReportYear) => number | undefined, at: 'least' | 'most') {

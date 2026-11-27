@@ -66,6 +66,10 @@ export function levelsOf(s: CmaState): LevelsView | undefined {
 
 const chips = (o: CmaOutcome) => ({ fixes: o.fixes.map(labelOf), still: o.still.map(labelOf) });
 const none = { fixes: [], still: [] };
+/** The months more, with the years they make when they are whole years (D-POL-24): "+36 months (3 years)". */
+const monthsMore = (n: number) => `+${n} month${n === 1 ? '' : 's'}${n % 12 ? '' : ` (${n / 12} year${n === 12 ? '' : 's'})`}`;
+/** The fewest months that work, beside the whole years the lever was taken to (D-POL-24). */
+const fewestLine = (n: number, due: string) => `Fewest that work: ${n} months more, ${due} due within 12 months. Banks write a tenure in whole years.`;
 
 export function cmaViableOf(s: CmaState): ViableView | undefined {
   const c = caseOf(s), x = inputOf(s);
@@ -105,7 +109,7 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
     text: `Collateral with a market value of ${rs(cl.needed)} (now ${rs(cl.now)}), for the security cover.`,
     fixes: [labelOf('securityCover')], still: v.diagnosis.misses.filter((id) => id !== 'securityCover').map(labelOf) });
   const m = v.months;
-  if (m) push({ id: 'months', head: HEAD.months, move: `+${m.needed} months`, ...chips(m),
+  if (m) push({ id: 'months', head: HEAD.months, move: monthsMore(m.needed), ...chips(m), ...(m.least ? { note: fewestLine(m.least.needed, rs(m.least.due)) } : {}),
     bars: { now: m.dueNow, to: m.due, nowText: rs(m.dueNow), toText: rs(m.due) },
     text: `Every term loan’s remaining repayment over ${m.needed} months more: ${rs(m.due)} falls due within 12 months of ${e}’s end instead of ${rs(m.dueNow)}, the whole within ${LEVELS.term.longestMonths} months.` }, 'lender');
   else if (v.monthsNone) push({ id: 'months', head: HEAD.months, text: v.monthsNone, ...none }, 'lender');
@@ -122,6 +126,8 @@ export interface CmaCard { id: CmaLeverId; by: 'borrower' | 'lender'; head: stri
 export interface CmaPlanView {
   x: CmaInput; c: 'fresh' | 'renewal'; lv: Levels; levers: CmaLevers; cards: CmaCard[]; limits: string; atLimit?: string;
   most?: number; room: number; alone: Partial<Record<CmaLeverId, number>>; fy: { e: string; p: string };
+  /** The plan's months taken to whole years (D-POL-24): the fewest that meet the same, and the line said of them. */
+  least?: { months: number; line: string };
 }
 
 /** The engine's plan, with the levers in `held` kept as the borrower set them; none until the case is said. */
@@ -139,6 +145,7 @@ export function cmaPlanOf(s: CmaState, held: Partial<CmaLevers> = {}): CmaPlanVi
   };
   return {
     x, c, lv, levers: q.levers, room, alone, fy: fyOf(s), ...(most !== undefined ? { most } : {}),
+    ...(q.least ? { least: { months: q.least.months, line: fewestLine(q.least.months, rs(fig(withCmaLevers(x, { ...q.levers, months: q.least.months }), 'est').tlDue12)) } } : {}),
     cards: CMA_LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'months' ? 'lender' : 'borrower', head: HEAD[id], ...(id === 'quasi' ? { toggle: true } : {}) })),
     limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since the most they can bring is not typed'}; every term loan within ${LEVELS.term.longestMonths} months; interest as typed; sales with no limit known, so a lender will test them against the market.`,
     ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'capital' ? 'the promoters’ money' : 'the term')))}.` } : {}),
@@ -158,7 +165,7 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
     quasi: { move: l.quasi ? 'Counted' : 'As typed', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1 },
     capital: { move: `+${rs(l.capital)}`, to: `Capital of ${rs(E2.capital)} in ${e} (now ${rs(E.capital)})`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)) },
     sales: { move: `+${pct(l.sales)}`, to: `Sales of ${rs(P2.sales)} in ${p} (now ${rs(P.sales)})`, max: 1000 },
-    months: { move: `+${l.months} month${l.months === 1 ? '' : 's'}`, to: `${rs(E2.tlDue12)} due within 12 months of ${e}’s end (now ${rs(E.tlDue12)})`, max: q.room },
+    months: { move: monthsMore(l.months), to: `${rs(E2.tlDue12)} due within 12 months of ${e}’s end (now ${rs(E.tlDue12)})`, max: q.room },
     collateral: { move: `+${rs(l.collateral)}`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * (q.alone.collateral ?? 0), had) },
   };
   for (const id of CMA_LEVER_IDS) moves[id] = { ...moves[id], max: Math.max(0, moves[id].max, l[id]), ...(l[id] ? {} : { move: 'As typed' }) };
