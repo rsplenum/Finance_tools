@@ -8,11 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { docText, drawingText, type Block, type Doc, type Drawing } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
-import { reportDoc } from '../site/src/report/document';
+import { readAll, reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
-import { preview } from '../site/src/report/model';
+import { preview, type ReportState } from '../site/src/report/model';
 import { monthOf, monthsOf, priceOf } from '../site/src/report/places';
-import { paperFromTree } from '../site/src/report/paper';
+import { UNREAD_LINE, paperFromTree } from '../site/src/report/paper';
 import type { Composed } from '../engine/report-compose';
 import { docxLines, pdfPages } from '../scripts/read-doc.mjs';
 
@@ -151,5 +151,33 @@ describe('a picture that cannot be read, or would not fit, prints as its table',
     const all = (await pdfPages(pdfOf(doc, MADE))).join('\n');
     expect(all).toContain('How firm Buyer');
     expect(all).toContain('Written order Buyer 40');
+  });
+});
+
+describe('a borrower’s own paper: drawn only where the owners confirmed, and numbered on every page (WRITE1, REC1)', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00')); });
+  afterEach(() => { vi.useRealTimers(); });
+  // The example's facts under another name: the owners' own report, its chapters theirs to confirm.
+  const X = reportExample(), OWN: ReportState = { ...X, doc: { ...X.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } };
+  const made = (s: ReportState) => reportDoc(s, preview(s), TODAY)!;
+
+  it('a chapter not yet confirmed prints its line and no drawing; once confirmed, its drawing', () => {
+    const waiting = made(OWN);
+    expect(drawings(waiting)).toEqual([]);
+    expect(docText(waiting)).toContain(UNREAD_LINE);
+    const confirmed = made(readAll(OWN, preview(OWN)));
+    expect(docText(confirmed)).not.toContain(UNREAD_LINE);
+    // The trade's own steps, buyers' story and price bands reach only the specimens (WRITE1.md): the owners' paper draws
+    // the months to the first sale.
+    expect(drawings(confirmed).map((b) => b.drawing.kind)).toEqual(['timeline']);
+  });
+
+  it('every page but the cover carries the report number and version, the drawn pages too', async () => {
+    for (const doc of [made(readAll(OWN, preview(OWN))), made(reportExample())]) {
+      const pages = await pdfPages(pdfOf(doc, MADE));
+      expect(pages.length).toBeGreaterThan(10);
+      expect(pages[0]).not.toMatch(/Report no\./);
+      pages.slice(1).forEach((p, i) => expect(p, `page ${i + 2}`).toMatch(/Report no\. \S+, version \d+/));
+    }
   });
 });

@@ -63,6 +63,8 @@ Tests: `tests/report-paper.test.ts` (the monthly schedule by hand, chapter 8's t
 
 **Plan items.** 1 (ask on the page what the paper still needs) came with WRITE1's read-and-confirm step. 2 and 3: done, Annex B's photographs as frames. 4: REC1's report number and version, checked once REC1 merged (below). 5: read back as above.
 
+**REC1 and WRITE1, checked once each merged into this branch.** REC1 numbers the paper in `reportDoc`: the footer reads "Report no. …, version … · date" on every page but the cover. The drawn pages are blocks inside their chapter's part, so they carry the same footer and print no number of their own; the PDF read back shows it on every page after the cover, for the example and for a borrower's own paper. WRITE1 holds a chapter back until the owners confirm it: the drawings are made inside the chapter's blocks, so an unconfirmed chapter prints its title and the unread line, with no drawing, and its drawing once confirmed. A borrower's own paper draws only the months to the first sale: the trade's steps, the buyers' story and the price bands reach only the specimens until the trade is asked (WRITE1.md). Tested in `tests/report-drawn.test.ts`.
+
 **Set aside, in one line each.**
 - Annex C as its own pages: the papers attached stay a list in Chapter 12, as SPEC4 lays it out; a page of their own would repeat it.
 - The trade papers' "Rests on" column: the page passes only the trade's rules to the tree, so a trade pack's steps reach only the specimens (WRITE1.md); that question is a later row's, inside the question ceiling.
