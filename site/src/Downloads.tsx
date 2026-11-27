@@ -14,7 +14,10 @@ import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, pr
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
-/** `doc` makes the document for today's date; `name`, its file's name. `pre` starts the test ids (none on the DSCR). */
+/**
+ * `doc` makes the document for today's date (`preview` for the free preview, which a tool keeps no record of); `name`, its
+ * file's name. `pre` starts the test ids (none on the DSCR).
+ */
 /** Each file as a card (the report's check, Rahul's review of 16-11-2026, point 1): what it is, and who it is for. */
 const CARDS: Record<FileKind | 'print', [string, string, string]> = {
   pdf: ['PDF', 'To hand to the lender', 'PDF'], xlsx: ['Excel', 'For your accountant: every table, to work on', 'XLS'],
@@ -25,7 +28,7 @@ const CARDS: Record<FileKind | 'print', [string, string, string]> = {
 const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const NO_NAME = "Add the borrower's name to the paper first: one payment opens one borrower's paper.";
 
-export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: (today: string) => Doc | undefined; name: (kind: FileKind) => string;
+export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */
   quiet?: boolean;
   /** Each file a card with its use, the PDF first and marked as the one for the lender. */
@@ -55,7 +58,7 @@ export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: 
   };
   // The free preview: the same PDF, every page marked so it cannot stand as the paper, opened like Print.
   const preview = () => {
-    const d = now(), x = doc(isoDate(d));
+    const d = now(), x = doc(isoDate(d), true);
     if (x) openPdf({ ...x, watermark: 'PREVIEW', mark: x.mark ? `Preview · ${x.mark}` : 'Preview' }, d, 'preview');
   };
   const take = (kind: FileKind | 'print') => () => {

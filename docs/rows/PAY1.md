@@ -71,6 +71,11 @@ An independent read of the row's code found five points. Fixed in the PR:
 
 Accepted and written above: the unchecked pass and the reused order (For Rahul 12), and the go-live steps (13).
 
+## Main's rows met on the way (27-11-2026)
+
+- **NEW3** put the CMA's files under the page's one More options, so the site check opens it before the gate.
+- **REC1** numbers each project report and keeps every version made on the device. The free preview makes the same paper, so it is now stamped as the paper would be but never kept: a paper marked PREVIEW is not a version handed to anyone (`reportDoc(…, preview)`, tested in `tests/report-record.test.ts`). The privacy page names both the report's record and the paid pass.
+
 ## Rahul's file, as sent
 
 # ArthaGanit paid plans for professionals

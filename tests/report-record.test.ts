@@ -88,6 +88,16 @@ describe('the paper carries its record on every page', () => {
     expect(Object.keys(records())).toEqual([keyOf('Example Spice Works')]);
   });
 
+  it('the free preview (PAY1) is stamped as the paper would be, but keeps no version', () => {
+    const a = own(), shown = reportDoc(a.s, a.p, '2026-11-26', true)!;
+    expect(shown.footer).toMatch(/version 1 · 26 November 2026$/);
+    expect(store.has(RECORD_KEY)).toBe(false);
+    const d1 = reportDoc(a.s, a.p, '2026-11-26')!, b = own(String(Number(a.s.loan.ratePct) + 0.5));
+    reportDoc(b.s, b.p, '2026-11-27', true);
+    expect(recordOf('Example Spice Works')?.versions).toHaveLength(1);
+    expect(reportDoc(b.s, b.p, '2026-11-28')!.footer).toBe(`${d1.footer.split(',')[0]}, version 2 · 28 November 2026`);
+  });
+
   it('no storage: still stamped, version 1, nothing kept', () => {
     vi.stubGlobal('localStorage', undefined);
     const a = own(), d = reportDoc(a.s, a.p, '2026-11-26')!;
