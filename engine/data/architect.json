@@ -32,7 +32,7 @@
     { "id": "furniture", "name": "Furniture", "slider": true },
     { "id": "furnishings", "name": "Soft furnishings", "slider": true }
   ],
-  "later": { "ids": ["appliances", "smart", "furniture", "furnishings"], "why": "Appliances, smart controls, furniture and soft furnishings can be bought once the work is done, and go with the owner to the next home, so a budget may leave them for later; what is built in cannot wait.", "src": ["own"] },
+  "later": { "ids": ["appliances", "smart", "furniture", "furnishings"], "date": "2026-11-26", "why": "Appliances, smart controls, furniture and soft furnishings can be bought once the work is done, and go with the owner to the next home, so a budget may leave them for later; what is built in cannot wait.", "src": ["own"] },
   "kinds": {
     "build": {
       "label": "Build a new house",
