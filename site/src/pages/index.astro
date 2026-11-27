@@ -7,22 +7,22 @@
  * - The hero: the headline, the three things the tools help with, that they are free and for whom, what stays on the
  *   device, said truly (the step counts are named when they are on, H-1 7), and all six tools (D-BIZ-32), each its own
  *   mark, floating on a sine wave as theirs float (home/ToolMarks.astro, home/wave.ts).
- * - The stage: the hero film of all the tools (HERO1, D-UX-390) where its files are (home/films.ts); until then the four
- *   sample papers on the ink desk (home/Papers.astro), each a link to its PDF.
+ * - The stage: the four sample papers one at a time, each its real first page with its own next pages fanning open
+ *   behind it in the glow's colours, each a link to its PDF (HERO2, home/Fan.astro). The hero film of all the tools
+ *   (HERO1, D-UX-390) stays off home while HERO_FILM is 'replace'; 'open' puts it under the fan once its files are there.
  * - The statement: one sentence, why the figures can be trusted (Rahul's words, 27-11-2026).
  * - The tools in three groups (H-1 14): each row its name, what it gives, for whom, a button that opens it empty (H-1
  *   15), its sample paper, and its picture: its own film where the film's files are, played only on tap (H-1 16); else a
  *   telling page of its own sample. The two coming have no button. Each film and picture sits on the page itself, no
  *   panel, set apart by a soft colourful glow (HOME5, global.css `[data-halo]`); on a desktop the rows take turns, the
  *   picture right then left, and a paper lies a little turned, as papers do.
- * - The papers, after the tools, once the hero film has the stage.
  * - The closing desk, with a button for each tool that works (H-1 6).
  * Without scripts or under reduced motion the page stands finished; scripts/forbidden-checks.mjs holds what a page must
  * never do.
  */
 import Base from '../Base.astro';
 import Film from '../home/Film.astro';
-import Papers from '../home/Papers.astro';
+import Fan from '../home/Fan.astro';
 import ToolMarks from '../home/ToolMarks.astro';
 import { markSvg } from '../home/marks';
 import { GROUPS } from '../home/story';
@@ -45,7 +45,10 @@ const S = samples();
 const SIDE = new Map(GROUPS.flatMap((g) => g.tools.filter((t) => t.go)).map((t, k) => [t.id, k % 2]));
 const W = WIDTHS[0], BIG = WIDTHS[WIDTHS.length - 1];
 const isSample = (id: string): id is SampleId => id in S;
-const hero = filmFor('hero');
+// HERO2, Rahul's to decide (docs/rows/HERO2.md, For Rahul): the fan replaces the hero film ('replace'), or opens it and
+// the film follows under it ('open'), shown once its files are there (home/films.ts).
+const HERO_FILM = 'replace' as 'replace' | 'open';
+const hero = HERO_FILM === 'open' ? filmFor('hero') : undefined;
 const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(id) ? filmFor(id as FilmId) : undefined);
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: DSCR statements, project reports, CMA data and construction estimates, in the format lenders expect.">
@@ -61,11 +64,12 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
     </div>
   </section>
 
-  {hero ? (
-    <section data-ag="stage" data-hero-stage data-hero-film aria-label="The tools, in a film" class={`${WRAP} pb-20 sm:pb-32`}>
+  <Fan />
+  {hero && (
+    <section data-ag="hero-film" data-hero-film aria-label="The tools, in a film" class={`${WRAP} pb-20 sm:pb-32`}>
       <Film film={hero} name="Four tools, one loan" wide />
     </section>
-  ) : <Papers stage />}
+  )}
 
   <section data-ag="statement" class={`${WRAP} pb-24 sm:pb-36`}>
     <p data-type class={`mx-auto max-w-5xl text-center text-balance text-statement text-ink ${BOOK}`}>Figures you can trust: every one follows a written rule and every rule is checked twice.</p>
@@ -131,8 +135,6 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
     ))}
   </section>
 
-  {hero && <Papers />}
-
   <section data-ag="closing" class="px-4 py-12 sm:px-8 sm:py-16">
     <div data-desk class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-panel px-6 py-28 text-center sm:py-40">
       <canvas data-field="stage" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
@@ -143,4 +145,4 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
     </div>
   </section>
 </Base>
-<script>import { start } from '../home/home'; import { film } from '../home/film'; import { wave } from '../home/wave'; start(); film(); wave();</script>
+<script>import { start } from '../home/home'; import { film } from '../home/film'; import { wave } from '../home/wave'; import { fan } from '../home/fan'; start(); film(); wave(); fan();</script>

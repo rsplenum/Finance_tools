@@ -27,6 +27,9 @@ export type SampleId = 'dscr' | 'report' | 'estimate' | 'cma' | 'eligibility';
 export interface Inside { heading: string; what: string }
 export interface Sample { id: SampleId; file: string; href: string; doc: Doc; label: string; inside?: Inside }
 
+/** The four papers on the home's stage, one at a time in this order (HERO2, home/Fan.astro; Rahul, 27-11-2026). */
+export const FAN: SampleId[] = ['dscr', 'report', 'estimate', 'cma'];
+
 /** A fictional lender, never a real bank's name (CLAUDE.md 19, 20). */
 const LENDER = 'Example Bank';
 const MARK = 'Sample';
@@ -43,7 +46,9 @@ export const SAMPLE_DSCR_CASE = (() => {
   return { ...s, doc: { ...s.doc, borrower: 'Example Traders', lender: LENDER } };
 })();
 export const SAMPLE_REPORT_CASE = { ...REPORT_FIXED, doc: { ...REPORT_FIXED.doc, lender: LENDER } };
-export const SAMPLE_ESTIMATE_CASE = { ...ESTIMATE_FIXED, doc: { ...ESTIMATE_FIXED.doc, owner: 'Example Family', property: 'Flat 12, Example Towers, Pune' } };
+// Prepared by a fictional firm, so its signature reads "For Example Engineers" and the page home shows never says
+// "architect" (rule 21; the stage's fan shows this first page, HERO2).
+export const SAMPLE_ESTIMATE_CASE = { ...ESTIMATE_FIXED, doc: { ...ESTIMATE_FIXED.doc, owner: 'Example Family', property: 'Flat 12, Example Towers, Pune', preparedBy: 'Example Engineers' } };
 export const SAMPLE_CMA_CASE = { ...CMA_FIXED, doc: { ...CMA_FIXED.doc, lender: LENDER } };
 
 /** The eligibility's case R1, Rahul's two applicants (tests/eligibility.test.ts, worked by hand there in Python): ages 50

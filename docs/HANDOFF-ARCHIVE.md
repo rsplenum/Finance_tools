@@ -548,3 +548,9 @@ Moved from the handoff on 26-11-2026 (FILM1c, its size cap):
 Parked by D-BIZ-28, their rows kept in `docs/HANDOFF-ARCHIVE.md` ("Rows parked on 09-11-2026"): VID6c (the tour's phone cut) and POL3 (the owner's polish). VID6b too (23-11-2026). From PLAN's review, in no row yet: the film gates for a story film only (before HERO1). Rahul's order (23-11-2026): LAUNCH, HOME2, FILM2 to FILM4, HERO1; on 26-11-2026 he added ELIG1, REPAY1 and every tool's film to the launch (D-BIZ-32, D-UX-390). UXR7 closed the UXR1 rows. SEO2's row is in `docs/ROADMAP.md`: the checks chain runs it after TERMS1 once the owner's five answers are recorded. After Monday (rows in `docs/ROADMAP.md`): COMP1, DTR1, SCOUT1, SEO3, SEO4, P1d.
 | 26-11-2026 | HOME2 | L (about 200 steps) | 180 steps over about 0.6 working hours, 5 compactions; within budget: the home, four sample PDFs drawn as page pictures at build time, the cover mark on every paper |
 | 26-11-2026 | TWIN1 | M (about 120 steps) | about 65 steps, 1 compaction; within budget: the map (22 parts, 240 places), its check in verify and CI, the hook with HOOK1's reminder |
+
+## Moved on 27-11-2026 (a budget line)
+
+| Date | Row | Budget | Actual |
+|---|---|---|---|
+| 26-11-2026 | FILM1e | L (about 200 steps) | about 400 steps with the merges, the PDF fix (Q1) and the film skills, several compactions; over: the point-14 check on every frame found five traps, each fixed as a class (edgeSpeed, boxesOf and boxBands, snap, settleIn, a frame edge at a band's edge) |

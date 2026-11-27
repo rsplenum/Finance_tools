@@ -7,13 +7,13 @@ A lesson says what happened and what we took from it. It is there to make the ne
 | Working on | Read |
 | --- | --- |
 | Anything Rahul will look at: a page, a flow, a paper, a film | `rahul.md` (Rahul's own words) |
+| Anything that moves by itself: a film, a hero loop, a page's animation (a loop is a film) | the `film-craft` skill; Rahul's words in `rahul.md`, its film sections; in the studio, `motion-craft` |
 | A page's layout, look or flow | `design.md`; for a tool's page, `docs/PATTERNS.md` (the project report's settled patterns, to reuse) |
 | The words on a page | `words.md` |
 | A check, a test, or a finding from a review | `checks.md` |
 | A session's cost, tools and handoff | `sessions.md` |
 | Money maths | the `money-maths-checks` skill |
 | A PDF, Excel or Word file | the `lender-documents` skill |
-| A film, a hero loop, anything that moves by itself | the `film-craft` skill |
 | A trap in one file or tool | grep `docs/GOTCHAS.md` for the file's name |
 | Why something was decided | grep `docs/DECISIONS.md` by id or word; older entries are in `docs/archive/DECISIONS-RETIRED.md` |
 
