@@ -14,7 +14,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
+import { afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
@@ -28,7 +28,9 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, reportDoc } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc } from './document';
+import { readBox } from './read';
+import { Read } from './Read';
 import { Words } from './Words';
 import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
@@ -52,7 +54,7 @@ const SALES_BY: { value: ReportState['salesBy']; label: string }[] = [
 const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) === undefined;
 const notUnderstood = (t: string, read: (t: string) => unknown, example: string) => (bad(t, read) ? `Not understood. Type ${example}.` : undefined);
 /** A control that removes itself hands the focus on, after the render (WCAG 2.4.3; docs/DESIGN.md, Focus). */
-const focusNext = (sel: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(sel)?.focus());
+const focusNext = (sel: string) => afterDraw(() => document.querySelector<HTMLElement>(sel)?.focus());
 // The box that changes an assumption, if one does (review finding 8); in simple mode, it opens expert mode first.
 const ASSUMED_BOX: Record<string, string> = {
   days: 'fld-days-stock', utilisation: 'fld-utilisation', price: 'fld-priceGrowth', simpleCost: 'fld-cost-land', simpleFunds: 'fld-unsecured', simpleDrawn: 'fld-tl-disbursed',
@@ -185,14 +187,14 @@ const savedStep = (): StepId | undefined => {
 };
 const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^fld-rep-(note|blank|words)/.test(id) ? 'words' : /^fld-(rep-|borrower)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
+const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
 /** What each step still needs: the engine's needs by their boxes, and the first page's facts on the first step. */
 function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out: Record<StepId, number> = { business: 0, cost: 0, loan: 0, sales: 0, words: 0, check: 0 };
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1]) : 'sales']++; }
   out.business += docNeeds(s.doc, s.words).filter(docBox).length;
-  out.words = wordsNeeds(s.words).length;
+  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked ? readNeeds(s, p).length : 0);
   return out;
 }
 /** The part of the paper a step fills: where the paper stands while the step is open. */
@@ -228,7 +230,7 @@ export function ReportCalculator() {
   // A box only expert mode has: switch to it, then focus the box.
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
-  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); requestAnimationFrame(() => reach(id, (el) => { into.current(el); focusBox(el); })); };
+  const toExpert = (id: string) => (e: Event) => { e.preventDefault(); toMode('expert'); afterDraw(() => reach(id, (el) => { into.current(el); focusBox(el); })); };
   // "Use this plan" (MV3): the fields it wrote, each marked with what it was, until undone or kept.
   const [used, setUsed] = useState<PlanChange[]>([]);
   const use = (l: Levers) => { const a = applyPlan(s, l); setS(a.s); setUsed(a.changes); focusNext('#report-h'); };
@@ -241,7 +243,7 @@ export function ReportCalculator() {
   const useFix = (c: FixCard) => { const a = applySolution(s, c); setS(a.s); setUsed(a.changes); setFixNote({ on: a.changes, text: c.counts }); focusNext('#report-h'); };
   // What the business can carry (CAP1): the whole report run a few dozen times, so worked once the figures rest, shown only
   // on the figures it was worked on; a closer's Use this goes under the same undo.
-  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined }), [s]);
+  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
   const [carried, setCarried] = useState<{ on: string; v: CarryView | undefined }>();
   const live = !!p.view && !p.blocked;
   useEffect(() => {
@@ -269,7 +271,7 @@ export function ReportCalculator() {
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   const c = useStart('rep', s, setS, () => blank, () => { setUsed([]); setChecked(undefined); setSeen(false); });
   // The security cover's row links to the collateral field (review finding 4); in simple mode, property is chosen first.
-  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); requestAnimationFrame(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
+  const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
   // A missing figure's link: to its box, in expert mode when only it has one.
   const toBox = (need: string) => (e: Event) => {
     const b = boxOf(need);
@@ -312,7 +314,7 @@ export function ReportCalculator() {
   // The progress line, Back and Next: the step's heading takes the focus, and the page comes back up to the line.
   const go = (id: StepId) => {
     flip(id);
-    requestAnimationFrame(() => {
+    afterDraw(() => {
       const line = root.current?.querySelector('[data-steps]');
       if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();
       document.getElementById(`step-${id}-h`)?.focus({ preventScroll: true });
@@ -586,8 +588,9 @@ export function ReportCalculator() {
           </>}
         </Group>)}
         {stepOf('words', <>
-          <p class={`mt-2 ${HINT}`}>A few paragraphs in words go before the figures: what the business makes, how, for whom, and who runs it. They are optional.</p>
+          <p class={`mt-2 ${HINT}`}>The report’s chapters in words, as they will print: who runs the business, what it makes, who buys, how it works, what could go wrong. Read each, add what only you know, and confirm it. A chapter not yet confirmed prints a line saying so.</p>
           {/* The write-up is the document's own words, counted with them outside rule 17's ceiling (it sat in the download before NEW2). */}
+          <div id="read"><Read s={s} p={p} update={update} /></div>
           <div id="words"><Words s={s} update={update} /></div>
         </>)}
         {stepOf('check', <>
@@ -746,7 +749,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   // figures rest and paint, and shown only on the figures it was worked on.
   const ask = mendable(p);
   // The paper's facts and words are no input of the figures (Q1): typing the business's name never reworks them.
-  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined }), [s]);
+  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
   const [work, setWork] = useState<{ on: string; w: WorkView | undefined }>();
   useEffect(() => {
     if (!ask) return;
@@ -755,7 +758,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   }, [wbase, ask]);
   const w = ask && work?.on === wbase ? work.w : undefined;
   // The ways to repay compared (OR5): three runs of the report, worked with the figures.
-  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined }), [s]);
+  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
   const ways = useMemo(() => (p.view ? repaymentView(s) : undefined), [base, !!p.view]);
   // One of them stands among the ways to make it work only when the whole report then works: the engine's own run says so.
   const repay = useMemo(() => {
@@ -779,7 +782,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   const room = roomy && roomOn?.on === base && roomOn.v?.meets ? roomOn.v : undefined;
   const toBenchmarks = (e?: Event) => {
     e?.preventDefault(); setBm(true);
-    requestAnimationFrame(() => {
+    afterDraw(() => {
       const t = document.getElementById('benchmarks');
       t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       t?.focus({ preventScroll: true });
@@ -1124,7 +1127,7 @@ function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, nu
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
 function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; sample: ComponentChildren }) {
-  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok;
+  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok, reads = readLine(s, p), first = reads && readBox(readNeeds(s, p)[0]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
@@ -1152,6 +1155,8 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{docStatus(s, p)}</p>}
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
+      {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
+      {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />

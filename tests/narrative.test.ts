@@ -12,13 +12,13 @@ import REPLY from './fixtures/draft-r.json';
 import BLANKS from './fixtures/draft-r-blank.json';
 import { SECTIONS, SYSTEM, blanksOf, checkDraft, faultOf, fillBlank, inputOf, piecesOf, promptOf, sentencesOf, type NarrativeInput } from '../engine/narrative';
 import { docText, type Doc } from '../site/src/doc/doc';
-import { docStatus, fileName, reportDoc } from '../site/src/report/document';
+import { docStatus, fileName, readAll, reportDoc } from '../site/src/report/document';
 import { EMPTY, preview, type ReportState } from '../site/src/report/model';
 import { NO_NOTES, drafted, narrativeOf, openBlanks, wordsNeeds, wordsSections } from '../site/src/report/words';
 
 const TODAY = '2026-10-21';
 // Case R as tests/report-page.test.ts types it, with the three notes.
-const R: ReportState = {
+const R0: ReportState = {
   ...EMPTY, borrower: 'firm',
   cost: { ...EMPTY.cost, building: '10 L', machinery: '20 L', furniture: '2 L', preliminary: '1 L' },
   loan: { amount: '25 L', ratePct: '10', disbursed: '2026-04', moratoriumMonths: '0', instalments: '60', repayment: 'monthly' },
@@ -26,6 +26,8 @@ const R: ReportState = {
   doc: { name: 'Asha Packaging', activity: 'Manufacture of corrugated boxes', address: 'Plot 4, Example MIDC, Pune', lender: '', preparedBy: '' },
   words: { notes: REPLY.notes },
 };
+// The owners have read and confirmed every chapter (WRITE1).
+const R = readAll(R0, preview(R0));
 const SENT = narrativeOf(R);
 
 describe('what the AI is given', () => {
@@ -83,9 +85,13 @@ describe('the check on the reply', () => {
   });
   it('fails a figure the user did not type, and every rupee, percentage, lakh and crore; passes the user’s own numbers', () => {
     const typed = new Set(['20', '3']), told = 'Pharma units within 20 km; talks with 3 buyers.';
-    for (const t of ['It will cost ₹37.86 lakh.', 'Sales grow 10% a year.', 'It earns ₹5,000.', 'Two crore boxes.', 'Ten per cent more.', 'It starts in 2027.', 'Within 25 km.'])
+    // A number in words is a figure as a digit is (WRITE1): "two machines" passes only where the user typed it.
+    for (const t of ['It will cost ₹37.86 lakh.', 'Sales grow 10% a year.', 'It earns ₹5,000.', 'Two crore boxes.', 'Ten per cent more.', 'It starts in 2027.', 'Within 25 km.',
+      'It will run two machines.', 'Sales will double.', 'It earns one lakh a month.', 'Half the boxes go to Nashik.', 'Twenty-five workers.'])
       expect(faultOf(t, typed, told), t).toBe('a figure: the report\'s tables carry every figure');
-    for (const t of ['Within 20 km.', 'Talks with 3 buyers.', 'Mrs. Rao runs it.', 'It will run two machines.']) expect(faultOf(t, typed, told), t).toBeUndefined();
+    for (const t of ['Within 20 km.', 'Talks with 3 buyers.', 'Mrs. Rao runs it.', 'In the first year it sells to one of the buyers.']) expect(faultOf(t, typed, told), t).toBeUndefined();
+    expect(faultOf('It will run two machines.', typed, 'A unit with two machines.'), 'typed in words').toBeUndefined();
+    expect(faultOf('It will run two-colour machines.', typed, 'A unit with two colour machines.'), 'typed with a space').toBeUndefined();
   });
   it('fails each claim a new business cannot have', () => {
     const none = new Set<string>();

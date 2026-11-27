@@ -8,7 +8,7 @@
   "status": "Assumed: sizes chosen for this kind of business, to be set from a dated source. The report says so beside them (Chapter 11).",
   "cases": [
     { "id": "base", "label": "As planned" },
-    { "id": "down", "label": "Worse", "volumePct": -10, "variablePts": 2, "says": "work a tenth lower and running costs two points more of sales" },
-    { "id": "severe", "label": "Much worse", "volumePct": -20, "ratePts": 1, "lateMonths": 3, "says": "work a fifth lower, the rates one point higher, the first work three months late" }
+    { "id": "down", "label": "Worse", "volumePct": -10, "variablePts": 2, "says": "work {volume} lower and running costs {variable} more of sales" },
+    { "id": "severe", "label": "Much worse", "volumePct": -20, "ratePts": 1, "lateMonths": 3, "says": "work {volume} lower, the rates {rate} higher, the first work {late} late" }
   ]
 }
