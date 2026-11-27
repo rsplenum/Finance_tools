@@ -27,5 +27,5 @@ The write-up step shows each chapter of words as it will print, made by the fact
 - **The brief reader** (D-DOC-25): the measurement of Sonnet at high effort against Gemini at medium on the same briefs needs the keys, which live in Cloudflare and not in this container. Its own row.
 - **Photos** kept on the device in IndexedDB: not built; the paper has no photo part yet (PAPER2b).
 - **The machines** are read from the cost step; they have no editor of their own on this step.
-- **Trade packs' steps:** the paper's input passes only the trade's rules, so a pack's process steps reach the chapter only if LIB2 wires them; checked after LIB2 merged (see below).
+- **Trade packs' steps:** checked against LIB2. LIB2 gives each specimen its trade pack (`specimen.ts`), but a borrower's own paper still passes only the general rules for making or for a service (`treeInput` in `document.ts`), so a pack's steps, buyers and usual words reach only the specimens. Asking the borrower's trade is a later row's, inside the question ceiling (rule 17).
 - Out of my files: the estimate lowercases labels with `.toLowerCase()` in a few places, which would break a label starting with two capitals ("GST"); `inSentence` is the fix there.
