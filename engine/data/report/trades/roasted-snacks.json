@@ -1,0 +1,159 @@
+{
+  "id": "roasted-snacks",
+  "title": "Roasted snacks and small food processing",
+  "group": "food",
+  "kind": "make",
+  "date": "2026-11-26",
+  "reviewBy": "2027-11-26",
+  "sure": "drafted",
+  "status": "Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.",
+  "sources": [
+    {
+      "id": "fss-act",
+      "what": "Food Safety and Standards Act, 2006, section 31: no food business without a licence; small operators register",
+      "where": "https://www.fssai.gov.in/docs/food-law/act-2006/Food_Safety_and_Standards_Act_2006.pdf",
+      "date": "2006-08-23",
+      "checked": true,
+      "quote": "No person shall commence or carry on any food business except under a licence."
+    },
+    {
+      "id": "fss-label",
+      "what": "Food Safety and Standards (Labelling and Display) Regulations, 2020, regulation 5(7), 5(9), 5(10)",
+      "where": "https://www.fssai.gov.in/docs/food-law/regulations/5fd87c6a0f6adGazette_Notification_Labelling_Display_14_12_2020.pdf",
+      "date": "2020-11-18",
+      "checked": true,
+      "quote": "'Date of manufacture or packaging' and 'Expiry/Use by' shall be declared on the label."
+    },
+    {
+      "id": "fss-hygiene",
+      "what": "Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011, Schedule 4",
+      "where": "https://www.fssai.gov.in/docs/food-law/regulations/Licensing_Regulations.pdf",
+      "date": "2011-08-01",
+      "checked": true,
+      "quote": "Maintain daily records of production, raw materials utilization and sales separately."
+    },
+    {
+      "id": "udyam",
+      "what": "Udyam registration: online, free, on self-declaration",
+      "where": "https://udyamregistration.gov.in/",
+      "date": "2026-11-26",
+      "checked": true,
+      "quote": "MSME Registration is free, paperless and based on self- declaration"
+    }
+  ],
+  "process": [
+    [
+      "Raw grain in",
+      "Weighed and stored dry, away from damp"
+    ],
+    [
+      "Cleaning and grading",
+      "Stones, dust and broken grain taken out"
+    ],
+    [
+      "Roasting",
+      "Batch by batch, by heat and time"
+    ],
+    [
+      "Seasoning",
+      "Salt and spice in a drum while warm"
+    ],
+    [
+      "Cooling",
+      "Spread out so packs do not sweat"
+    ],
+    [
+      "Packing",
+      "Weighed, sealed and coded by batch"
+    ]
+  ],
+  "parts": {
+    "trade": [
+      {
+        "when": "expansion",
+        "text": "Roasted and fried snacks are a line a food unit can add to what it already sells: the same shops, the same delivery round, one more product on their shelf. Shops reorder them every week, so a line that keeps its taste and its price keeps its place."
+      },
+      {
+        "text": "Roasted and fried snacks are among the commonest first food units: the machines are few and simple, the grain is bought in the open market, and shops reorder every week. What sets one unit apart is a steady taste, a clean pack and a price that holds between the loose product and the brands."
+      }
+    ],
+    "usual": "Units of this kind usually run as many roasting batches as the roaster allows, so the roaster sets the day’s output; packing and cleaning keep pace with it. The cost of the grain moves with each crop, and buyers expect a steady price, so the margin is made or lost at the market yard.",
+    "buyers": [
+      {
+        "when": "expansion",
+        "text": "A unit that already sells usually puts a new snack line through the buyers it has, then widens the round as shops ask for it."
+      },
+      {
+        "text": "Small packed-snack units usually sell first through one wholesaler or distributor, then direct to shops along a delivery route as the name becomes known."
+      }
+    ],
+    "terms": "Wholesalers and distributors usually buy on a few weeks’ credit; small shops on a delivery route usually pay in cash or at the next visit. Grain at the market yard is usually paid for on the day, so the unit pays for its grain before it is paid for its snacks."
+  },
+  "papers": [
+    {
+      "what": "Food safety registration or licence (FSSAI)",
+      "why": "No food business may make or sell without one; a small unit registers, a larger one takes a licence.",
+      "source": "fss-act"
+    },
+    {
+      "what": "Labels as the food labelling rules ask",
+      "why": "Each pack carries the FSSAI logo and licence number, the batch, the date of making or packing and the date to use it by.",
+      "source": "fss-label"
+    },
+    {
+      "what": "Hygiene and making practice",
+      "why": "Clean premises and safe water, with daily records of what is made, bought and sold; the food safety officer may inspect.",
+      "source": "fss-hygiene"
+    },
+    {
+      "what": "Udyam registration",
+      "why": "The unit’s identity as a small enterprise, for lenders and government schemes; online and free.",
+      "source": "udyam"
+    }
+  ],
+  "risks": [
+    {
+      "id": "crop",
+      "risk": "Grain costs more after a poor crop",
+      "sign": "Prices at the market yard above the usual buying range for a month",
+      "words": [
+        "crop",
+        "grain",
+        "groundnut",
+        "chana"
+      ]
+    },
+    {
+      "id": "moisture",
+      "risk": "Packs go stale or damp on the shelf",
+      "sign": "Returns or complaints of taste from shops",
+      "words": [
+        "batch",
+        "moisture",
+        "food-safety",
+        "food safety",
+        "stale"
+      ]
+    },
+    {
+      "id": "one-buyer",
+      "risk": "Most sales go through one wholesaler",
+      "sign": "That buyer’s order falling two months running",
+      "words": [
+        "wholesaler",
+        "take up",
+        "one buyer"
+      ]
+    },
+    {
+      "id": "credit",
+      "risk": "Buyers stretch their credit",
+      "sign": "Payments coming later than the days agreed",
+      "words": [
+        "pay later",
+        "paying after",
+        "credit"
+      ]
+    }
+  ]
+}

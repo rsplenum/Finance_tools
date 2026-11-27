@@ -26,6 +26,10 @@
       "parts": { "text": "{name} will [do?offer|make and sell] {offer}: {products}, priced by the {unit}." }
     },
     {
+      "id": "pack.trade", "v": 1, "rule": "pack", "when": ["pack"],
+      "parts": { "head": "The trade", "text": "{pack.trade}" }
+    },
+    {
       "id": "why.this", "v": 2, "rule": "ch.why",
       "parts": { "head": "Why this?", "text": "{why.this}" }
     },
@@ -70,6 +74,10 @@
     {
       "id": "pack.buyers", "v": 2, "rule": "pack", "when": ["pack"],
       "parts": { "text": "{pack.buyers}" }
+    },
+    {
+      "id": "pack.terms", "v": 1, "rule": "pack", "when": ["pack"],
+      "parts": { "text": "{pack.terms}" }
     },
     {
       "id": "picture.price-ladder", "v": 1, "rule": "ch.prices",
@@ -130,6 +138,15 @@
     {
       "id": "pack.usual", "v": 2, "rule": "pack", "when": ["pack"],
       "parts": { "text": "{pack.usual}" }
+    },
+    {
+      "id": "table.trade-papers", "v": 1, "rule": "pack", "when": ["pack"],
+      "parts": {
+        "title": "What a [do?service|unit] of this kind needs before it [do?opens|sells]",
+        "note": "The usual papers for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service|unit] confirm it.",
+        "head.what": "Paper",
+        "head.why": "Why it is needed"
+      }
     },
     {
       "id": "table.site", "v": 2, "rule": "ch.site",

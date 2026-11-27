@@ -10,7 +10,7 @@ import { SpecimenCopy } from '../../report/SpecimenCopy';
 import { SPECIMEN_STATES, specimen, type SpecimenId } from '../../report/specimen';
 
 const READS = { comfortable: 'comfortable: above what lenders usually look for', tight: 'tight: close to what lenders usually look for', short: 'short: below what lenders usually look for' };
-const CASES = (['snacks', 'laundry'] as SpecimenId[]).map((id) => ({ id, doc: SPECIMEN_STATES[id].doc, c: specimen(id) }));
+const CASES = (['snacks', 'boxes', 'laundry'] as SpecimenId[]).map((id) => ({ id, doc: SPECIMEN_STATES[id].doc, c: specimen(id) }));
 const COPIES = CASES.flatMap(({ id, doc, c }) => [
   { anchor: `${id}-clean`, h: `${doc.name}: the clean copy`, marked: false, doc, c },
   { anchor: `${id}-marked`, h: `${doc.name}: the marked copy`, marked: true, doc, c },
@@ -20,7 +20,7 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
   <div class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:max-w-5xl">
     <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">Specimen · fictional businesses</p>
     <h1 class="mt-2 text-hero text-balance text-ink">The project report, as the library writes it</h1>
-    <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">Two made-up businesses: a snacks unit run by two partners, and a laundry run by one owner. Every figure is worked out from what they typed; every sentence comes from the report library. The marked copy shows beside each block the rule it answers and the piece it uses.</p>
+    <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">Three made-up businesses: a snacks unit and a box plant, each run by two partners, and a laundry run by one owner. Every figure is worked out from what they typed; every sentence comes from the report library. The marked copy shows beside each block the rule it answers and the piece it uses.</p>
     <nav aria-label="The copies" class="mt-8">
       <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
         {CASES.map(({ id, doc, c }) => (

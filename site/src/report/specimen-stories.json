@@ -319,6 +319,315 @@
         "severe": "A poor crop and a late shed together"
       }
     },
+    "boxes": {
+      "oneLine": "A plant to make corrugated boxes for factories in the industrial area",
+      "report": {
+        "no": "FS-2026-BOX-0001",
+        "version": 1,
+        "date": "16 November 2026"
+      },
+      "promoters": [
+        {
+          "name": "Anil Kulkarni",
+          "role": "Partner · the plant, buying paper and quality",
+          "past": "Fourteen years running the corrugation line of a box plant in Pune.",
+          "brings": "His share of the promoters’ money, from savings"
+        },
+        {
+          "name": "Shabana Inamdar",
+          "role": "Partner · sales, accounts and dispatch",
+          "past": "Nine years buying packaging for an auto-parts maker in the same industrial area.",
+          "brings": "Her share, from savings and her family’s help"
+        }
+      ],
+      "enterprise": [
+        [
+          "Constitution",
+          "Partnership firm, deed dated 01-10-2026"
+        ],
+        [
+          "Udyam registration",
+          "Held, dated 08-10-2026 (number on the paper, not printed here)"
+        ],
+        [
+          "Existing loans",
+          "None, in the firm or either partner’s name"
+        ],
+        [
+          "Bank account",
+          "Current account opened in the firm’s name"
+        ]
+      ],
+      "why": {
+        "this": "The partners know both sides of a box: how it is made, and what a factory’s buyer asks of it. Factories in the area buy most of their boxes from plants a day’s drive away and wait for them; a plant inside the area can deliver the same day.",
+        "here": "Example MIDC has some sixty factories making parts, food and medicines, most of which ship in corrugated boxes. The plot is on the area’s main road, close to the paper dealers in the city.",
+        "now": "Two factories have put their orders in writing (Chapter 3), the shed on the leased plot can be ready by January 2027, and the machine maker’s quotation holds until February 2027."
+      },
+      "buyers": [
+        {
+          "who": "An auto-parts maker in Example MIDC",
+          "firm": "order",
+          "said": "Purchase order for 8,000 kg of five-layer boxes a month for a year, from the first sale",
+          "date": "04-11-2026"
+        },
+        {
+          "who": "A spice maker in the same area",
+          "firm": "order",
+          "said": "Purchase order for 5,000 kg of printed three-layer boxes a month",
+          "date": "09-11-2026"
+        },
+        {
+          "who": "A pharmacy distributor in the city",
+          "firm": "letter",
+          "said": "Letter of intent; sizes listed, no quantity",
+          "date": "11-11-2026"
+        },
+        {
+          "who": "Food and plastics units in the area",
+          "firm": "enquiry",
+          "said": "Asked for samples and prices once the plant runs",
+          "date": "—"
+        }
+      ],
+      "sellers": [
+        {
+          "who": "Box plants in Pune and Nashik",
+          "band": "₹48 to ₹54 a kg, three-layer",
+          "note": "Deliver once or twice a week; long lead time for new sizes"
+        },
+        {
+          "who": "Small box makers in the city, sheets bought in",
+          "band": "₹52 to ₹58 a kg",
+          "note": "Quick for small lots; board strength varies"
+        },
+        {
+          "who": "Large plants for national brands",
+          "band": "₹46 to ₹50 a kg",
+          "note": "Only for large, steady orders"
+        }
+      ],
+      "market": "The partners see the plant pricing with the outside plants and winning on delivery: boxes the same day, new sizes within the week. These are the partners’ own observations from their years in the trade and in buying boxes, not a market study.",
+      "slowest": {
+        "step": "Corrugation",
+        "why": "The single facer: cutting, printing and stitching can keep up with more board than it makes"
+      },
+      "ops": [
+        [
+          "Working",
+          "One shift of eight hours, 300 days a year; a second shift when orders allow"
+        ],
+        [
+          "The line",
+          "One single facer, a pasting machine, a rotary cutter and creaser, a two-colour printer, a slotter and a stitcher"
+        ],
+        [
+          "Waste",
+          "Trimmings sold back to the paper dealer as waste paper"
+        ]
+      ],
+      "site": [
+        [
+          "Land",
+          "A plot in Example MIDC leased to the firm, lease dated 15-10-2026"
+        ],
+        [
+          "Building",
+          "A shed to be built: machine hall, paper store, box store"
+        ],
+        [
+          "Power",
+          "A three-phase connection applied for on 20-10-2026"
+        ],
+        [
+          "Water",
+          "From the area’s supply; used only for the paste"
+        ]
+      ],
+      "inputs": [
+        [
+          "Kraft paper",
+          "Reels from two paper dealers in the city, on a fortnight’s credit"
+        ],
+        [
+          "Starch for paste, stitching wire, ink",
+          "From suppliers in the city"
+        ],
+        [
+          "Fuel for the boiler",
+          "Wood briquettes from a maker in the district"
+        ]
+      ],
+      "people": [
+        [
+          "The two partners",
+          "Run the plant full time"
+        ],
+        [
+          "Machine operators",
+          "Four, two of them trained on corrugation lines"
+        ],
+        [
+          "Helpers",
+          "Six, for cutting, stitching and bundling"
+        ],
+        [
+          "Driver",
+          "One, with the firm’s own goods vehicle"
+        ]
+      ],
+      "timetable": [
+        [
+          "Nov 2026 to Jan 2027",
+          "Shed built; power connected"
+        ],
+        [
+          "Feb 2027",
+          "Machines delivered and installed by the maker"
+        ],
+        [
+          "Mar 2027",
+          "Trial runs; samples to the buyers"
+        ]
+      ],
+      "machines": [
+        [
+          "Single facer",
+          "Makes the fluted sheet; sets the day’s output",
+          "Maker’s quotation, 30-10-2026"
+        ],
+        [
+          "Pasting machine",
+          "Pastes sheets into three or five layers",
+          "Same quotation"
+        ],
+        [
+          "Rotary cutter and creaser",
+          "Cuts board to size and creases it",
+          "Same quotation"
+        ],
+        [
+          "Printer, slotter and stitcher",
+          "Prints the boxes, cuts their flaps and stitches them",
+          "Same quotation"
+        ],
+        [
+          "Boiler",
+          "Heats the corrugating rolls",
+          "Same quotation"
+        ],
+        [
+          "Shed",
+          "Machine hall, paper store, box store",
+          "Contractor’s estimate, 22-10-2026"
+        ]
+      ],
+      "quotes": {
+        "building": "Civil contractor’s estimate, 22-10-2026",
+        "machinery": "Machine maker’s quotation, 30-10-2026, valid to 28-02-2027"
+      },
+      "papers": [
+        {
+          "what": "Partnership deed",
+          "date": "01-10-2026"
+        },
+        {
+          "what": "Udyam registration",
+          "date": "08-10-2026"
+        },
+        {
+          "what": "Lease of the plot to the firm",
+          "date": "15-10-2026"
+        },
+        {
+          "what": "Civil contractor’s estimate for the shed",
+          "date": "22-10-2026"
+        },
+        {
+          "what": "Machine maker’s quotation",
+          "date": "30-10-2026"
+        },
+        {
+          "what": "Power connection application",
+          "date": "20-10-2026"
+        },
+        {
+          "what": "Auto-parts maker’s purchase order",
+          "date": "04-11-2026"
+        },
+        {
+          "what": "Spice maker’s purchase order",
+          "date": "09-11-2026"
+        },
+        {
+          "what": "Pharmacy distributor’s letter of intent",
+          "date": "11-11-2026"
+        },
+        {
+          "what": "Consent to establish from the pollution board",
+          "date": "—"
+        },
+        {
+          "what": "Partners’ bank statements, last six months",
+          "date": "—"
+        }
+      ],
+      "risks": [
+        {
+          "risk": "Kraft paper costs more",
+          "hits": "Materials and other variable costs as a share of sales",
+          "sign": "Paper dealers raising prices two months running",
+          "does": "Price clauses in the buyers’ orders for paper; buy ahead when prices dip"
+        },
+        {
+          "risk": "The auto-parts maker cuts its orders",
+          "hits": "Use of the capacity, and sales",
+          "sign": "Its monthly schedule below the order for two months",
+          "does": "Sell to the distributor and the enquiries in the area; no more than a third of sales to one buyer by the third year"
+        },
+        {
+          "risk": "The shed or the machines are late",
+          "hits": "The month sales start",
+          "sign": "The shed not roofed by the end of December 2026",
+          "does": "The maker holds the machines; the partners pay the interest meanwhile"
+        },
+        {
+          "risk": "Buyers pay later than agreed",
+          "hits": "Stock, debtors and creditors days",
+          "sign": "A buyer paying after the agreed days",
+          "does": "Bills each week; the limit sized on the stated days"
+        }
+      ],
+      "respond": {
+        "down": "Hold fixed costs; run one shift only; the partners take no drawings in the first year",
+        "severe": "The partners put in more of their own money; the bank is told before an instalment is missed"
+      },
+      "open": [
+        [
+          "Consent to establish from the pollution board",
+          "Anil Kulkarni",
+          "Before the shed is built"
+        ],
+        [
+          "Partners’ bank statements",
+          "Both partners",
+          "With the application"
+        ],
+        [
+          "Power connection sanctioned",
+          "Anil Kulkarni",
+          "Before the machines arrive"
+        ]
+      ],
+      "photos": [
+        "The plot in Example MIDC",
+        "The single facer, from the maker’s brochure",
+        "Sample boxes from the maker’s trial"
+      ],
+      "cases": {
+        "down": "Paper dearer and the auto-parts maker slower to take up its order, together",
+        "severe": "A paper price rise and a late shed together"
+      }
+    },
     "laundry": {
       "oneLine": "A laundry to wash, dry and press linen for hotels and hospitals",
       "report": {
@@ -621,68 +930,6 @@
         "down": "A buyer slow to send all its linen and fuel dearer",
         "severe": "One of the two buyers lost and consent delayed"
       }
-    }
-  },
-  "packs": {
-    "snacks": {
-      "process": [
-        [
-          "Raw grain in",
-          "Weighed and stored dry, away from damp"
-        ],
-        [
-          "Cleaning and grading",
-          "Stones, dust and broken grain taken out"
-        ],
-        [
-          "Roasting",
-          "Batch by batch, by heat and time"
-        ],
-        [
-          "Seasoning",
-          "Salt and spice in a drum while warm"
-        ],
-        [
-          "Cooling",
-          "Spread out so packs do not sweat"
-        ],
-        [
-          "Packing",
-          "Weighed, sealed and coded by batch"
-        ]
-      ],
-      "usual": "Units of this kind usually run as many roasting batches as the roaster allows, so the roaster sets the day’s output; packing and cleaning keep pace with it. The cost of the grain moves with each crop, and buyers expect a steady price, so the margin is made or lost at the market yard.",
-      "buyers": "Small packed-snack units usually sell first through one wholesaler or distributor, then direct to shops along a delivery route as the name becomes known."
-    },
-    "laundry": {
-      "process": [
-        [
-          "Pickup",
-          "Weighed and tagged at the buyer’s door"
-        ],
-        [
-          "Sorting",
-          "By buyer, fabric and soiling; hospital linen kept apart"
-        ],
-        [
-          "Washing",
-          "In washer-extractors, by programme"
-        ],
-        [
-          "Drying",
-          "Tumble-dried, towels and covers"
-        ],
-        [
-          "Pressing",
-          "Sheets through the flatwork ironer"
-        ],
-        [
-          "Return",
-          "Folded, counted and delivered"
-        ]
-      ],
-      "usual": "Laundries of this kind usually find that pressing, not washing, sets the day’s output; water, power and fuel together are the costs that move. Work comes daily and must go back on time, so pickups and the van’s round matter as much as the machines.",
-      "buyers": "A new commercial laundry usually starts with a few buyers who know the promoter, and grows by the second and third hotel or hospital on the same round."
     }
   }
 }
