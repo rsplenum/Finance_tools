@@ -4,7 +4,7 @@
  * engine's, only formatted (rule 12).
  */
 import { parseAmount } from '../../../engine/parse';
-import { againstEmi, isSchedule, isLevel, repaymentSchedule, TIERS_MOST, type Every, type Kind, type Need, type Plan, type Schedule } from '../../../engine/schedule';
+import { compared, count, isSchedule, isLevel, repaymentSchedule, repaymentYears, TIERS_MOST, type Every, type Kind, type Need, type Plan, type Schedule } from '../../../engine/schedule';
 import { checkSchedule } from '../../../engine/schedule-check';
 import { inr, rs } from '../../../engine/util';
 import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/schedule';
@@ -85,6 +85,18 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   prepay: ['Each prepayment’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
 };
 
+/** A need's words with the count it asks to meet, when the plan has it: "Tiers whose instalments add up to all 78". */
+export function needWords(n: Need, p: Plan): [string, string] {
+  const [t, to] = NEED_WORDS[n];
+  const c = count(p), known = Number.isInteger(c) && c >= 1;
+  if (!known) return [t, to];
+  const y = repaymentYears(p);
+  if (n === 'tierCount') return [`Tiers whose instalments add up to all ${c}`, to];
+  if (n === 'runCount') return [`Runs whose instalments add up to all ${c}`, to];
+  if (n === 'shares') return [`A share for each of the ${y} year${y === 1 ? '' : 's'} of repayment`, to];
+  return [t, to];
+}
+
 const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
 /** The figures shown: to the rupee as a lender rounds, to the paisa when the figures are asked exact. */
 export const shown = (n: number, exact: boolean) => (exact ? rupees(n) : rs(n));
@@ -96,6 +108,8 @@ export interface Answer {
   instalments: string;
   /** The kind set against an EMI on the same loan: its interest, and the difference in words. */
   vsEmi?: { interest: number; text: string };
+  /** The interest the prepayments save, in words. */
+  saves?: string;
   notes: string[];
   view: ScheduleView;
   /** The second computation's disagreements: figures withheld when any (rule 15). */
@@ -107,9 +121,9 @@ export const monthLabel = (s: Schedule, k: number) => {
   return r?.month ? monthShort(r.month) : `Month ${k}`;
 };
 
-export function answerOf(f: Facts): Answer | { needs: Need[] } {
+export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const plan = planOf(f), s = repaymentSchedule(plan);
-  if (!isSchedule(s)) return s;
+  if (!isSchedule(s)) return { needs: s.needs, plan };
   const blocked = checkSchedule(plan, s), exact = Boolean(plan.exact), kind = plan.kind as Kind, every = EVERY_WORD[plan.every as Every];
   const st = s.stretches, many = (n: number) => (n === 1 ? `1 ${every}` : `${n} ${every === 'half year' ? 'half years' : `${every}s`}`);
   const instalments = st.length <= 4
@@ -120,13 +134,16 @@ export function answerOf(f: Facts): Answer | { needs: Need[] } {
   if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
   if (s.added) notes.push(`The holiday’s interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
   if (plan.interestMonthly && !isLevel(kind) && (plan.every as number) > 1) notes.push('Interest is paid every month; the principal falls with each instalment.');
-  const e = kind === 'emi' && !plan.prepay?.length && !plan.rates?.length ? undefined : againstEmi(plan);
+  // Against an EMI and without the prepayments: the engine's differences (engine/schedule.ts `compared`), only said here.
+  const c = compared(plan, s), e = c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same prepayments and rate changes' : '';
   const vsEmi = e && {
     interest: e.interest,
-    text: Math.abs(e.interest - s.interest) < 0.5 ? 'The same interest as an EMI on this loan.'
-      : `${shown(Math.abs(s.interest - e.interest), exact)} ${s.interest < e.interest ? 'less' : 'more'} interest than an EMI on this loan (${shown(e.interest, exact)}).`,
+    text: Math.abs(e.more) < 0.5 ? `The same interest as an EMI on this loan${changes}.`
+      : `${shown(Math.abs(e.more), exact)} ${e.more < 0 ? 'less' : 'more'} interest than an EMI on this loan${changes} (${shown(e.interest, exact)}).`,
   };
-  return { s, plan, every, kind, instalments, ...(vsEmi ? { vsEmi } : {}), notes, view: viewOf(s, plan, instalments), blocked };
+  const saves = c.prepaySaves !== undefined && c.prepaySaves >= 0.5
+    ? `The prepayment${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
+  return { s, plan, every, kind, instalments, ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
 }
 
 /** The schedule as the loan's life picture takes it (site/src/dscr/Schedule.tsx, shared with the DSCR and the report). */
