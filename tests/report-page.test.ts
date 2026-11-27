@@ -106,7 +106,7 @@ describe('the project report to download', () => {
       '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
       '12. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
     ]);
-    expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026 · Answers [0-9A-F-]{14} · Rules and wording [0-9A-F-]{14}$/);
+    expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
     expect(doc.parts.map((x) => x.name).slice(0, 3)).toEqual(['Cover', 'In brief', '1 Who will run the business']);
     expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
     expect(text).not.toMatch(/this page|click/i);

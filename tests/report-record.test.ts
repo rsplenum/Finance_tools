@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { canonical, edition, fingerprint, numberOf, sha256, shortOf, stampFor } from '../engine/report-record';
+import { docText } from '../site/src/doc/doc';
 import { reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { preview } from '../site/src/report/model';
@@ -65,15 +66,22 @@ describe('the paper carries its record on every page', () => {
     return { s, p: preview(s) };
   };
 
+  // What a paper was made from: printed once, in the declaration's chapter, never on the footer (Rahul, 16-11-2026).
+  const made = (d: { parts: { section?: string }[] }) => docText(d as never).match(/^This version was made from the answers ([0-9A-F-]{14}) with the rules and wording ([0-9A-F-]{14})\. /m)?.slice(1);
+
   it('two versions of one report: the same number, version 2 after a change, version 1 remade as it was', () => {
     const a = own(), d1 = reportDoc(a.s, a.p, '2026-11-26')!;
-    expect(d1.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 26 November 2026 · Answers [0-9A-F-]{14} · Rules and wording [0-9A-F-]{14}$/);
+    expect(d1.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 26 November 2026$/);
+    expect(made(d1)).toHaveLength(2);
+    expect(docText(d1).match(/[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}/g)).toHaveLength(2);
     const no = d1.footer.match(/FS-2026-\w{6}/)![0];
     expect(reportDoc(a.s, a.p, '2026-11-28')!.footer).toBe(d1.footer);
     const b = own(String(Number(a.s.loan.ratePct) + 0.5)), d2 = reportDoc(b.s, b.p, '2026-11-28')!;
-    expect(d2.footer).toContain(`Report no. ${no}, version 2 · 28 November 2026`);
-    expect(d2.footer.match(/Answers [0-9A-F-]+/)![0]).not.toBe(d1.footer.match(/Answers [0-9A-F-]+/)![0]);
-    expect(reportDoc(a.s, a.p, '2026-12-10')!.footer).toBe(d1.footer);
+    expect(d2.footer).toBe(`Report no. ${no}, version 2 · 28 November 2026`);
+    expect(made(d2)![0]).not.toBe(made(d1)![0]);
+    expect(made(d2)![1]).toBe(made(d1)![1]);
+    const again = reportDoc(a.s, a.p, '2026-12-10')!;
+    expect([again.footer, made(again)]).toEqual([d1.footer, made(d1)]);
     expect(recordOf('  Example   SPICE works ')?.versions).toHaveLength(2);
     // No word of the borrower's on the device, in any case of letters: the name too is kept only as a fingerprint (REC1 review).
     expect(store.get(RECORD_KEY)).not.toMatch(/spice|works|example|ahilyanagar|ratePct/i);
@@ -83,6 +91,7 @@ describe('the paper carries its record on every page', () => {
   it('no storage: still stamped, version 1, nothing kept', () => {
     vi.stubGlobal('localStorage', undefined);
     const a = own(), d = reportDoc(a.s, a.p, '2026-11-26')!;
-    expect(d.footer).toMatch(/version 1 · 26 November 2026 · Answers /);
+    expect(d.footer).toMatch(/version 1 · 26 November 2026$/);
+    expect(made(d)).toHaveLength(2);
   });
 });

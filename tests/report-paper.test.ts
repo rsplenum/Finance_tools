@@ -27,7 +27,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the worked example: complete, numbered and versioned, every chapter and Annex A in the tree’s order', () => {
     const { doc } = made(), sections = doc.parts.map((x) => x.section).filter(Boolean);
     expect(doc.mark).toBeUndefined();
-    expect(doc.footer).toMatch(/^Report no\. FS-2026-SNK-0001, version 1 · 15 October 2026 · Answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} · Rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+    expect(doc.footer).toBe('Report no. FS-2026-SNK-0001, version 1 · 15 October 2026');
+    // What the paper was made from, once, under "What this report is" in chapter 12; never on the footer (REC1 review).
+    const close = doc.parts.find((x) => x.section?.startsWith('12. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
+    expect(close[close.indexOf('What this report is') + 2]).toMatch(/^This version was made from the answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} with the rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
     expect(sections.slice(0, 2)).toEqual(['The project in brief', '1. Who will run the business']);
     expect(sections).toContain('12. What is still to be done, and the declaration');
     expect(sections.indexOf('Annex A, continued. The loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
@@ -38,7 +41,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const { s, p, doc } = made(), text = docText(doc);
     const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), SITE_NAME].join('\n');
-    const figures = text.replace(/Answers [0-9A-F-]{14} · Rules and wording [0-9A-F-]{14}/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
+    const figures = text.replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(500);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });

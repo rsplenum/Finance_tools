@@ -96,5 +96,9 @@ export function stampFor(rec: ReportRecord | undefined, answers: string, ed: str
   return { stamp: { no, version: v, date: today, answers, edition: ed }, record: { no, versions: [...(rec?.versions ?? []), next] } };
 }
 
-/** The line on every page under the version line: what this paper was made from. */
-export const recordLine = (s: Pick<Stamp, 'answers' | 'edition'>) => `Answers ${s.answers} · Rules and wording ${s.edition}`;
+/**
+ * What this paper was made from, printed once, in the declaration's chapter (the REC1 review: Rahul's SPEC2 review,
+ * 16-11-2026, point 4, keeps fingerprints off the footer; the footer keeps the number, version and date).
+ */
+export const recordLine = (s: Pick<Stamp, 'answers' | 'edition'>) =>
+  `This version was made from the answers ${s.answers} with the rules and wording ${s.edition}. The same answers and rules make the same paper again; a changed answer makes a new version.`;
