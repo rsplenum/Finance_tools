@@ -22,7 +22,7 @@ export function rowOf(title = '', prompt = '') {
 
 const RANK = { low: 0, medium: 1, high: 2, xhigh: 3, max: 4 };
 const ADD_REPO = /^mcp__claude[-_]code[-_]remote__add_repo$/i;
-const KIT = 'A session gets all it needs before it starts (Rahul, 27-11-2026): its row\'s effort, every tool it must call pre-approved in extra_allowed_tools, and its row\'s plan in the prompt; it reports to this session and starts none of its own.';
+const KIT = 'A session gets all it needs before it starts (Rahul, 27-11-2026): its row\'s effort, every tool it must call pre-approved in extra_allowed_tools, and its row\'s plan and the kit of docs/LANES.md in the prompt; three run at a time; it reports to this session and starts none of its own.';
 
 /** Each handoff row's effort: `xhigh` for an Extra row, `high` for a high one (docs/HANDOFF.md, "the effort (high unless Extra)"). */
 export function effortsOf(handoff = '') {
