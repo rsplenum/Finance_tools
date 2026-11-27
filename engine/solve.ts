@@ -29,7 +29,7 @@
  */
 import DATA from './data/solve.json';
 import type { Blocked, Needs } from './dscr';
-import { diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
+import { diagnose, LEVELS, termMonths, wholeYearCounts, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { projectReport, type Report, type ReportInput } from './report';
 
 export const SOLVE = DATA;
@@ -51,6 +51,9 @@ export interface Solution {
   report: Report; diagnosis: Diagnosis;
   /** The promoters' money in all: their share of the project and the cash they keep in the business. */
   promoters: { now: number; plan: number; more: number };
+  /** When the plan's repayment was taken to whole years (D-POL-24): the plan as found, over fewer instalments, and the
+   * interest over the loan it saves. */
+  least?: { moves: Move[]; input: ReportInput; interestLess: number };
 }
 export interface Solved { base: { report: Report; diagnosis: Diagnosis; score: number }; plans: Solution[] }
 export interface SolveInput { levels?: Levels; promotersMost?: number }
@@ -196,9 +199,27 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
       }
       cur = at(ks) as Run;
     }
+    const movesAt = (k: number[]) => all.flatMap((a, i) => (k[i] ? [{ id: a.id, from: a.at(0), to: a.at(k[i]) }] : []));
+    // A plan that moves the repayment ends on whole years (D-POL-24): the nearest count of instalments, its other moves
+    // kept, whose whole term (the holiday inside) is whole years and that still works; the plan as found stays beside it.
+    let least: Solution['least'];
+    const ii = all.findIndex((a) => a.id === 'instalments');
+    if (works(cur) && ii >= 0 && ks[ii] !== 0 && termMonths(cur.y) % 12) {
+      // Longer: the whole years above, nearest first; shorter: those below, nearest first.
+      const each = cur.y.loan.frequency === 'quarterly' ? 3 : 1, n = cur.y.loan.instalments as number, h = cur.y.loan.moratoriumMonths as number;
+      const counts = ks[ii] > 0 ? wholeYearCounts(h, each, n, n + Math.floor((longest - termMonths(cur.y)) / each)) : wholeYearCounts(h, each, n + all[ii].lo - ks[ii], n).reverse();
+      const tries = counts.map((c) => moved(ks, ii, ks[ii] + c - n)).filter((k) => k[ii] <= all[ii].hi && k[ii] >= all[ii].lo);
+      left = Math.max(left, 0) + tries.length;
+      const w = tries.find((k) => { const u = at(k); return !!u && works(u); });
+      if (w) {
+        const wu = at(w) as Run;
+        least = { moves: movesAt(ks), input: cur.y, interestLess: wu.r.loanInterest - cur.r.loanInterest };
+        ks = w; cur = wu;
+      }
+    }
     const total = cur.r.finance.promoter + cur.r.finance.kept;
     return {
-      id, moves: all.flatMap((a, i) => (ks[i] ? [{ id: a.id, from: a.at(0), to: a.at(ks[i]) }] : [])), input: cur.y,
+      id, moves: movesAt(ks), input: cur.y, ...(least ? { least } : {}),
       works: works(cur), still: cur.d.misses, ...(cur.r.cashShort ? { runsOut: cur.r.cashShort.first } : {}), score: cur.score, runs: spent(),
       report: cur.r, diagnosis: cur.d, promoters: { now, plan: total, more: total - now },
     };

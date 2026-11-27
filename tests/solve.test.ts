@@ -8,6 +8,7 @@ import FX from './fixtures/solve-part-year.json';
 import { diagnose, LEVELS, termMonths } from '../engine/ratios';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { MOVE_IDS, SOLVE, solve, type Move, type Solution, type Solved } from '../engine/solve';
+import { CASE_R } from './report.test';
 
 const S = FX.input as ReportInput;
 /** The same unit with fuller margins: only interest cover in the part first year misses. */
@@ -180,5 +181,33 @@ describe('Every plan, on every case', () => {
 
   it('asks for what the report asks for', () => {
     expect(solve({ ...S, loan: { ...S.loan, amount: undefined } } as ReportInput)).toHaveProperty('needs');
+  });
+});
+
+// TWIN2 (D-POL-24): a plan that moves the repayment ends on whole years, the holiday inside, and the plan as found sits
+// beside it. Case R at 75 L (tests/report.test.ts, 25 L at 10%, 60 instalments of equal principal, no holiday): Borrow
+// less finds a loan of 21,29,000 over 66 instalments, 5 years 6 months; 67 to 71 are not whole years, 72 is 6 and still
+// works. The interest over the loan, 21,29,000 × 10% ÷ 12 × (n + 1) ÷ 2, is 21,29,000 × 10% ÷ 12 × 6 ÷ 2 = 53,225 more.
+describe('a plan that moves the repayment ends on whole years (D-POL-24)', () => {
+  const x: ReportInput = { ...CASE_R, sales: 7500000 }, p = by(solved(x), 'borrowLess');
+  it('Borrow less: 72 instalments, 6 years; 66 beside it, ₹53,225 less interest', () => {
+    expect(moves(p)).toEqual([['loan', 2500000, 2129000], ['instalments', 60, 72]]);
+    expect(p.least && moves({ ...p, moves: p.least.moves })).toEqual([['loan', 2500000, 2129000], ['instalments', 60, 66]]);
+    expect([termMonths(p.input) % 12, works(p.input), works(p.least?.input as ReportInput)]).toEqual([0, true, true]);
+    expect(p.least?.interestLess).toBeCloseTo((2129000 * 10 / 1200) * (73 - 67) / 2, 4);
+    expect(p.least?.interestLess).toBeCloseTo(53225, 4);
+  });
+  it('a plan that shortens the repayment goes down to whole years, the longest that works beside it, at more interest', () => {
+    // At 72 L with a holiday of 6 months, Balanced finds 14,38,000, a holiday of 1 and 54 instalments: 55 months; 48, four
+    // years, is 47 instalments and still works. 14,38,000 × 10% ÷ 12 × 7 ÷ 2 = 41,941.67 less interest at 47, so the
+    // plan as found beside it pays that much more.
+    const q = by(solved({ ...CASE_R, sales: 7200000, loan: { ...CASE_R.loan, moratoriumMonths: 6 } }), 'balanced');
+    expect(moves(q)).toEqual([['loan', 2500000, 1438000], ['moratorium', 6, 1], ['instalments', 60, 47]]);
+    expect(q.least && moves({ ...q, moves: q.least.moves })).toEqual([['loan', 2500000, 1438000], ['moratorium', 6, 1], ['instalments', 60, 54]]);
+    expect([termMonths(q.input), works(q.input)]).toEqual([48, true]);
+    expect(q.least?.interestLess).toBeCloseTo(-(1438000 * 10 / 1200) * 7 / 2, 4);
+  });
+  it('a plan on whole years already, or with no repayment moved, has none beside it', () => {
+    for (const q of solved(x).plans) if (q.id !== 'borrowLess') expect(q.least).toBeUndefined();
   });
 });

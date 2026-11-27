@@ -11,7 +11,7 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
 import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
 import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
@@ -19,32 +19,26 @@ import { STEPPED } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
 import { leastSure, sureText, type Marked } from '../../../engine/sure';
 import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
-import { inr, rs } from '../../../engine/util';
+import { rs } from '../../../engine/util';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import TAX_FILE from '../../../engine/data/tax.json';
-import { answerRule, AnswerBar, How, Why, BUTTON, CellInput, Choice, Counter, Dash, docLink, FILLED, focusBox, Folded, goTo, HINT, Ledger, type LedgerRow, Section, SourceNote, STATE, TextField, Tick, InAppNote, Verdict, useKept, useStart, StartLine, MoreOptions } from '../fields';
+import { BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SourceNote, STATE, TextField, Tick, InAppNote} from '../fields';
 import { Downloads } from '../Downloads';
 import { printable } from '../doc/face';
 import { isoDate } from '../download';
-import { verdictWords, workWords } from '../verdict';
+import { verdictWords} from '../verdict';
 import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from './document';
 import {
-  ASSUMED, ASSUMED_SET, BORROWER_CHOICES, checkNext, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, barText, choicesOf, emisAsk, frontDoor, loanRead, modeOf, monthText, numberOf,
-  parseFy, presetText, preview, rowValues, rowsOf, statusText, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
-  changeLoan, runOf, tenureText, withInstalments, withYears, yearsText, wcByOf, growthOf, pctText,
-  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type ScheduleView, type State, type StatementView, type Years,
-} from './model';
-import { Levels } from './Levels';
+  ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
+  parseFy, preview, rowValues, rowsOf, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
+  changeLoan, runOf, tenureText, wcByOf, growthOf,
+  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
 import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
 import { N, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
-import { Rounds } from './MakeItWork';
-import { roundKey, setupOf, termWords, writeTerms } from './rounds';
-import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
-import type { LinkTerms } from '../../../engine/dscr-linked';
 
 export type Update = (f: (s: State) => State) => void;
 /** What round 1 had in a field a later round changed, said under it while the rounds are kept. */
@@ -53,128 +47,6 @@ const showDate = (iso: string) => iso.split('-').reverse().join('-');
 const notUnderstood = (text: string, read: (t: string) => unknown, example: string) =>
   text.trim() && read(text) === undefined ? `Not understood. Type ${example}.` : undefined;
 const MUTED = 'text-ink-muted';
-
-export function DscrCalculator() {
-  const start = () => frontDoor(isoDate(new Date()).slice(0, 7));
-  const [s, setS] = useState<State>(start);
-  useKept('dscr', s, setS, start());
-  const c = useStart('dscr', s, setS, start);
-  const [more, setMore] = useState(false);
-  const update: Update = (f) => setS(f);
-  const y = useMemo(() => yearsOf(s), [s]);
-  const p = useMemo(() => withFrontNeeds(s, preview(s), y.years[0]), [s, y]);
-  const rows = useMemo(() => rowsOf(s), [s]);
-  // The answers fold once given (OR9, D-UX-231): "See the answer" or Make it work folds them to a rail beside the answer
-  // from 1024 px, which opens in place to change them, and on a phone to "Edit answers" and a sheet. While open to change,
-  // they stay folded even if an answer is emptied; closed with one missing, the page unfolds to show what is needed.
-  const ready = s.source === 'plan' && p.started && !p.blocked && !p.needs.length;
-  const f = useFold(ready, 'preview', s.source === 'plan'), fold = f.fold;
-  const openMore = () => {
-    const was = fold;
-    f.unfold(); setMore(true);
-    if (was) requestAnimationFrame(() => document.getElementById('more-options')?.scrollIntoView());
-  };
-  // The rounds (LOOP1b): "See round N" writes the loan's three answers; each round seen is kept, with round 1 the loan
-  // as typed, while nothing else changes, and a tap on one writes it back.
-  const [rounds, setRounds] = useState<{ on: string; list: LinkTerms[] }>();
-  const trail = rounds && rounds.on === roundKey(s) ? rounds.list : [];
-  const see = (t: LinkTerms) => {
-    const now = setupOf(s)?.typed;
-    if (!now) return;
-    const list = trail.length ? trail : [now];
-    if (!list.some((x) => x.amount === t.amount && x.instalments === t.instalments && x.ratePct === t.ratePct)) setRounds({ on: roundKey(s), list: [...list, t] });
-    else setRounds({ on: roundKey(s), list });
-    setS(writeTerms(s, t));
-  };
-  const back = (t: LinkTerms) => setS(writeTerms(s, t));
-  const first = trail.length > 1 ? trail[0] : undefined, typedNow = first && setupOf(s)?.typed;
-  const was: Was = (key) => (first && typedNow && first[key] !== typedNow[key]
-    ? `Round 1 had ${key === 'amount' ? rs(first.amount) : `${first.instalments} instalments`}.` : undefined);
-  // The answer beside the questions from 1024 px (UX8, D-UX-106): its panel spans the front door and More options, and
-  // the working, year by year, runs under both. On a phone the column keeps the old order.
-  const results = <>
-    <AnswerPanel s={s} p={p} update={update} see={see} back={back} trail={trail} fold={fold} onPlan={f.keep} />
-    {p.started && <Working s={s} p={p} openMore={openMore} fold={fold} />}
-  </>;
-  const door = <FrontDoor s={s} update={update} openMore={openMore} was={was} onSee={ready && !fold ? f.see : undefined} />;
-  const bar = <AnswerBar to="preview" testid="answer-bar" text={barText(p)} onSee={ready && !fold ? f.see : undefined} />;
-  // One tree folded or not, each part in its own place, so folding never remounts the answer (Make it work keeps its state).
-  return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool lg:gap-x-12')}>
-    <AnswersColumn f={f} pre="dscr" groups={() => railOf(s)} rows={3} start={<StartLine c={c} />}
-      unfolded={s.source === 'plan' && door}>{door}</AnswersColumn>
-    {/* On the front door the answer comes before More options (review finding 12); with year-by-year figures, after them. */}
-    {s.source === 'plan' && results}
-    {fold ? null : <MoreOptions what={W.moreHolds} open={more} onToggle={setMore} class="mt-12 lg:col-start-1 lg:row-start-2">
-        <Start s={s} update={update} />
-        {p.started && <>
-          {s.source === 'plan' ? <Loan s={s} update={update} y={y} p={p} was={was} /> : <YearsSection s={s} update={update} y={y} />}
-          <Figures s={s} update={update} rows={rows} y={y} p={p} />
-          <TargetSection s={s} update={update} />
-          {s.source === 'plan' && <PastSection s={s} update={update} y={y} />}
-          {s.source === 'plan' && <LenderSection s={s} update={update} y={y} p={p} />}
-        </>}
-    </MoreOptions>}
-    {s.source !== 'plan' && results}
-    {p.started && <div class={fold ? 'lg:col-start-2 lg:row-start-3' : 'lg:col-span-2 lg:row-start-4'}><DownloadSection s={s} p={p} update={update} /></div>}
-    {/* The answer's echo is text; only the arrow is a target, 44 px, so a field under the bar can still be tapped (WCAG 2.5.8; UX3). */}
-    {bar}
-  </div>;
-}
-
-/** The front door's answers as the rail shows them: as typed (tidied), grouped as the mock-up had them (LOOP1). */
-function railOf(s: State): AnswerGroup[] {
-  const months = numberOf(tenureText(s.loan));
-  const emi = s.modes.otherLoans === 'emi' ? s.running[0]?.emi : undefined, dep = s.modes.depreciation === 'none' ? undefined : s.cells.depreciation?.[0];
-  const money = (t?: string) => (t?.trim() ? `₹${t}` : 'None');
-  return [
-    { title: 'You', rows: [['Who is the borrower', BORROWER_CHOICES.find((b) => b.id === s.borrower)?.label ?? '–']] },
-    { title: 'The business', rows: [['Profit this year, before interest, depreciation and tax', money(s.cells.pbdit?.[0])], ['Growth in sales a year', growthOf(s).pct === undefined ? '–' : pctText(growthOf(s).pct as number)],
-      ['EMIs already paid', emi?.trim() ? `₹${emi} a month` : 'None'], ['Depreciation a year', money(dep)]] },
-    { title: 'The loan', rows: [['Loan amount', money(s.loan.amount)], ['Interest rate', `${s.loan.ratePct}% a year`], ['Repay over', months === undefined ? '–' : termWords(months)]] },
-  ];
-}
-
-/**
- * The front door: the owner's eight inputs, written into the same state the detailed form uses, so More options shows
- * them too. Depreciation is optional (empty: none); EMIs already paid are one figure a month (empty: none).
- */
-function FrontDoor({ s, update, openMore, was, onSee }: { s: State; update: Update; openMore: () => void; was: Was; onSee?: () => void }) {
-  // The years are the whole tenure, the holiday inside it (DSCR row C, point 6), as the loan's field in More options.
-  const years = yearsText(s.loan);
-  const emi = s.modes.otherLoans === 'emi' ? s.running[0]?.emi ?? '' : '';
-  const dep = s.modes.depreciation === 'none' ? '' : s.cells.depreciation?.[0] ?? '';
-  // The field tidies what is typed (5 L → 5,00,000), so only what is not understood is said under it.
-  const amountSaid = (t: string) => notUnderstood(t, amountOf, '5,00,000 or 5 L');
-  const first = (key: string, t: string) => (x: State) => ({ ...x, cells: { ...x.cells, [key]: [t, ...(x.cells[key] ?? []).slice(1)] } });
-  return <section id="front-door" aria-label="The loan and the business" class="mt-4 @container">
-    <Choice name="fld-fd-borrower" legend={W.borrower} columns value={s.borrower as string | undefined}
-      options={BORROWER_CHOICES.map((b) => ({ value: b.id, label: b.label }))} onChange={(id) => update((x) => withBorrower(x, id))} />
-    <div class="mt-4 grid gap-4 @md:grid-cols-2">
-      <TextField id="fld-fd-profit" label={W.profit} unit="₹" inputMode="decimal" value={s.cells.pbdit?.[0] ?? ''}
-        tidy={tidyAmount} said={amountSaid(s.cells.pbdit?.[0] ?? '')}
-        onCommit={(t) => update((x) => ({ ...first('pbdit', t)(x), modes: { ...x.modes, pbdit: 'grow' } }))} />
-      <TextField id="fld-fd-growth" label={W.growth} unit="%" inputMode="decimal" hint={W.growthHint} value={s.rates.pbdit ?? ''}
-        said={notUnderstood(s.rates.pbdit ?? '', numberOf, 'a number, like 10')} onCommit={(t) => update((x) => ({ ...x, rates: { ...x.rates, pbdit: t } }))} />
-      <TextField id="fld-fd-emis" label={W.emis} unit="₹" hint={<>{W.emisHint}<Why id="fld-fd-emis-why">{emisAsk(s).replace(/\.?$/, '.')}</Why></>} inputMode="decimal" value={emi} tidy={tidyAmount}
-        said={amountSaid(emi)} onCommit={(t) => update((x) => (t.trim()
-          ? { ...x, modes: { ...x.modes, otherLoans: 'emi' }, running: [{ emi: t, last: x.running[0]?.last ?? '' }, ...x.running.slice(1)] }
-          : { ...x, modes: { ...x.modes, otherLoans: 'none' } }))} />
-      <TextField id="fld-fd-depreciation" label={W.depreciation} unit="₹" hint={W.empty} inputMode="decimal" value={dep} tidy={tidyAmount}
-        said={amountSaid(dep)} onCommit={(t) => update((x) => (t.trim() ? { ...first('depreciation', t)(x), modes: { ...x.modes, depreciation: 'same' } } : { ...x, modes: { ...x.modes, depreciation: 'none' } }))} />
-      <TextField id="fld-fd-amount" label={W.amount} unit="₹" hint={was('amount')} inputMode="decimal" value={s.loan.amount} tidy={tidyAmount}
-        said={amountSaid(s.loan.amount)} onCommit={(t) => update((x) => ({ ...x, loan: { ...x.loan, amount: t } }))} />
-      <TextField id="fld-fd-rate" label={W.rate} unit="%" inputMode="decimal" hint={W.rateHint} value={s.loan.ratePct}
-        said={notUnderstood(s.loan.ratePct, numberOf, 'a number, like 12')} onCommit={(t) => update((x) => ({ ...x, loan: { ...x.loan, ratePct: t } }))} />
-      <TextField id="fld-fd-years" label={W.years} unit="years" hint={was('instalments') ?? W.yearsHint} inputMode="decimal" value={years}
-        said={notUnderstood(years, numberOf, 'a number, like 5')} onCommit={(t) => update((x) => ({ ...x, loan: withYears(x.loan, t) }))} />
-    </div>
-    {s.door && s.loan.disbursed === s.door.month && <p data-testid="fd-loan-note" class={`mt-3 ${HINT}`}>{W.drawn(monthText(s.door.month))}</p>}
-    {/* The way out for experts under the last question, by More options (UXR1's S8): nothing but the lead before the first. */}
-    <p data-testid="fd-more" class={`mt-3 ${HINT}`}>{W.more} <a href="#more-options" onClick={openMore}
-      class="text-link underline underline-offset-4">{W.useMore}</a>.</p>
-    <SeeAnswer pre="dscr" onSee={onSee} />
-  </section>;
-}
 
 const M = N.pro.method;
 /** The parts above and below the line, as the method counts them: what differs from the common way marked. */
@@ -697,14 +569,6 @@ function TargetFields({ s, update }: { s: State; update: Update }) {
   </div>;
 }
 
-/** The box a missing figure is typed in: the first of the needs among the front door's fields `from` to `to`. */
-const boxFor = (s: State, p: Preview, from = 0, to = FRONT.length) => {
-  if (s.source !== 'plan') return undefined;
-  const first = yearsOf(s).years[0];
-  const i = p.needs.map((n) => frontAt(n, first)).find((k) => k >= from && k < to);
-  return i === undefined ? undefined : FRONT[i][2];
-};
-
 /** What is still needed, each in a word or two, with its box where it has one (`to`) and the engine's own words (`full`). */
 export const needLinks = (s: State, p: Preview): { text: string; full: string; to?: string }[] => {
   const first = s.source === 'plan' ? yearsOf(s).years[0] : undefined;
@@ -721,118 +585,6 @@ export const needLinks = (s: State, p: Preview): { text: string; full: string; t
     return { text: N.todo.short(n), full: n };
   });
 };
-
-/** "Answer it" beside the status (OR3, the owner's O7; it replaces audit 7A's "Next:" line): the first answer still needed
- * that has a box. */
-function goOf(s: State, p: Preview) {
-  if (s.source !== 'plan') return undefined;
-  const at = p.needs.map((n) => frontAt(n, yearsOf(s).years[0])).find((i) => i >= 0);
-  return at === undefined ? undefined : { to: FRONT[at][2], what: FRONT[at][1], onClick: goTo(FRONT[at][2]) };
-}
-
-/**
- * The answer, pinned beside the questions from 1024 px (UX8, D-UX-106) and there from load: the verdict as the paper's
- * heading, one counter of what is still needed opening to its links, and the figures' outline with "—" for each one not
- * yet known, never 0 (review finding 2); then the plan used, why it misses and the largest loan or fewest instalments.
- */
-function AnswerPanel({ s, p, update, see, back, trail, fold, onPlan, note }: {
-  s: State; p: Preview; update: Update; see: (t: LinkTerms) => void; back: (t: LinkTerms) => void; trail: LinkTerms[]; fold: boolean; onPlan: () => void; note?: ComponentChildren;
-}) {
-  const largest = p.largest?.amount, fewest = p.fewest?.instalments;
-  const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready';
-  const dash = (what: string, from?: number, to?: number) => <Dash what={what} to={boxFor(s, p, from, to)} />;
-  // The panel pins inside a column that spans the questions' rows, so it never runs over the working below.
-  // Folded (OR9), the answer takes the centre column and scrolls with the page.
-  return <div class={fold ? 'lg:col-start-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1 lg:row-end-3'}>{note}<section id="preview" tabIndex={-1} aria-labelledby="preview-h" class={fold ? 'mt-4 outline-none' : 'answer-panel mt-10 outline-none lg:mt-4'}>
-    <h2 id="preview-h" class="sr-only">Results</h2>
-    {/* The answer as paper, there at once: it changes as the figures are typed (docs/archive/DESIGN-SITE.md, tool pages). */}
-    <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-    {/* The answer is the paper's heading (UX7): a flat claim, its rule solid once final and dashed while provisional. */}
-    {p.verdict && <Verdict id="dscr-verdict" work={workWords(p.verdict.missed)} text={p.verdict.text} rule={answerRule(!p.blocked && !p.needs.length)} />}
-    <Counter id="dscr-status" result={result} text={statusText(p)} rule={!p.verdict} class={p.verdict ? 'mt-2' : ''} plain={!!p.verdict} go={goOf(s, p)}>
-      {p.needs.length > 0 && <ul data-testid="dscr-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{p.needs.map((n) => {
-        const i = s.source === 'plan' ? frontAt(n, yearsOf(s).years[0]) : -1;
-        return <li key={n}>{i < 0 ? n : <a href={`#${FRONT[i][2]}`} onClick={goTo(FRONT[i][2])} class="inline-flex min-h-6 items-center text-link">{FRONT[i][1]}</a>}</li>;
-      })}</ul>}
-    </Counter>
-    {p.blocked && <p data-testid="dscr-blocked" role="alert" class={`mt-4 ${answerRule(true)} text-ink`}>{p.blocked}</p>}
-    {!p.blocked && <dl class="mt-4 grid grid-cols-2 gap-3">
-      <div class="rounded-control bg-surface p-3">
-        <dt class={`text-sm ${MUTED}`}>{W.average}</dt>
-        <dd data-testid="dscr-average" class="figure text-section text-ink">{p.average ?? dash('Average DSCR')}</dd>
-      </div>
-      <div class="rounded-control bg-surface p-3">
-        <dt class={`text-sm ${MUTED}`}>{W.lowest}</dt>
-        <dd class="text-ink">
-          <span data-testid="dscr-lowest" class="figure text-section">{p.lowest ?? dash('Lowest year')}</span>
-          {p.lowestYear && <>{' '}<span data-testid="dscr-lowest-year" class="whitespace-nowrap text-sm">in {p.lowestYear}</span></>}
-        </dd>
-      </div>
-    </dl>}
-    {/* The labels share one row and sit on the figures, so a label on two lines at 360 px never drops its figure below the other (D-UX-222). */}
-    {!p.blocked && s.source === 'plan' && <dl data-testid="dscr-loan-line" class="mt-3 grid grid-cols-2 gap-x-3 text-ink">
-      <div class="row-span-2 grid grid-rows-subgrid gap-0"><dt class={`self-end text-sm ${MUTED}`}>Each instalment</dt><dd data-testid="dscr-instalment" class="font-semibold tabular-nums">{p.loanLine?.instalment ?? dash('Each instalment', 3)}</dd></div>
-      <div class="row-span-2 grid grid-rows-subgrid gap-0"><dt class={`self-end text-sm ${MUTED}`}>Interest over the whole loan</dt><dd data-testid="dscr-total-interest" class="font-semibold tabular-nums">{p.loanLine?.totalInterest ?? dash('Interest over the whole loan', 3)}</dd></div>
-    </dl>}
-    {p.marks && p.marks.length > 0 && <ul data-testid="dscr-marks" class="mt-4 flex flex-wrap gap-2 text-sm">
-      {p.marks.map((m) => <li key={m.fy} data-testid={`mark-${m.fy}`} class={`rounded-full bg-surface px-2.5 py-0.5 ${!m.counted ? 'text-ink-muted' : m.meets ? 'text-good' : 'text-bad'}`}>
-        {m.fy}: {m.dscr}, {!m.counted ? 'not counted' : m.meets ? 'meets the benchmark' : 'below the benchmark'}
-      </li>)}
-    </ul>}
-    {/* Once nothing is still to answer (audit 7D): the one thing to check, and how sure what the verdict rests on is. */}
-    {p.verdict && !p.blocked && !p.needs.length && (() => {
-      const ms = dscrMarks(s);
-      return <div class="mt-4 text-sm">
-        <p data-testid="dscr-check-next" class="text-ink">{checkNext(ms)}</p>
-      </div>;
-    })()}
-    </div>
-    {s.source === 'plan' && trail.length > 1 && <Rounds s={s} list={trail} back={back} />}
-    {s.source === 'plan' && p.started && <Levels s={s} lender={p.lender} update={update} see={see} round={trail.length ? trail.length + 1 : 2} onOpen={onPlan} />}
-    {p.largest && <div class="mt-3 text-sm text-ink">
-      <p data-testid="dscr-largest">{p.largest.text}</p>
-      {largest !== undefined && <button type="button" data-testid="use-amount" class={`mt-1 ${BUTTON}`}
-        onClick={() => update((x) => ({ ...x, loan: { ...x.loan, amount: inr(largest) } }))}>Use {rs(largest)}</button>}
-    </div>}
-    {p.fewest && <div class="mt-3 text-sm text-ink">
-      <p data-testid="dscr-fewest">{p.fewest.text}</p>
-      {fewest !== undefined && <button type="button" data-testid="use-instalments" class={`mt-1 ${BUTTON}`}
-        onClick={() => update((x) => ({ ...x, loan: withInstalments(x.loan, String(fewest)) }))}>Use a tenure of {p.fewest?.tenure} months</button>}
-    </div>}
-  </section></div>;
-}
-
-/** The working under the answer, full width from 1024 px: the lenders' tests, what is assumed, the statement year by year
- * and the repayment schedule. */
-function Working({ s, p, openMore, fold }: { s: State; p: Preview; openMore: () => void; fold: boolean }) {
-  // The method and the target read as one line (D-UX-10: shorter).
-  const method = p.assumed.find((a) => a.id === 'method'), target = p.assumed.find((a) => a.id === 'target');
-  const rows: LedgerRow[] = p.assumed.filter((a) => !(method && target && a.id === 'target')).map((a) => ({
-    ...(a.id === 'method' && target ? { what: 'How DSCR is worked out, and the benchmark', shown: `${a.shown}; ${target.shown.toLowerCase()}`, why: `${a.why}. The benchmark: ${target.why}`,
-      reason: 'As banks usually work it, against the benchmark lenders most often quote.' } : a),
-    own: SHARED.ownSet(ASSUMED_SET), id: a.id, to: a.where, go: (e: Event) => { e.preventDefault(); openMore(); requestAnimationFrame(() => goTo(a.where)(e)); },
-  }));
-  const sure = p.verdict && !p.blocked && !p.needs.length ? sureLine(dscrMarks(s)) : '';
-  return <section id="working" aria-label="How it is worked out" class={fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
-    {p.lender && <LenderLines v={p.lender} openMore={openMore} level={Number.isFinite(Number(s.target.minimum)) && s.target.minimum ? { n: Number(s.target.minimum), text: s.target.minimum } : undefined}
-      base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />}
-    <StatementTable st={p.statement} parts={p.partYears} past={p.past} />
-    <PastTable p={p} />
-    {p.beforeStart && <p data-testid="dscr-before-start" class={`mt-2 ${HINT}`}>{p.beforeStart}</p>}
-    {p.notCounted && <p data-testid="dscr-not-counted" class={`mt-2 ${HINT}`}>{p.notCounted}</p>}
-    {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-    {p.schedule && <Schedule sch={p.schedule} />}
-    <How>
-      <p>{SHARED.twice}</p>
-      {sure && <p data-testid="dscr-sure">{sure}</p>}
-      <p>{SHARED.rounded} {W.nilLines}</p>
-      <Ledger inside id="assumed" testid="dscr-assumed" row="assumed-" rows={rows} />
-      {p.lender && <div><p class="font-medium text-ink">{W.tests}</p>
-        {'assumed' in p.lender.promoters && <p data-testid="lender-promoters">{p.lender.promoters.assumed}.</p>}
-        <p>{LENDER.status} {LENDER.stress.map((x) => `${x.label}: ${x.how}.`).join(' ')} {LENDER.floor.why}.</p></div>}
-    </How>
-  </section>;
-}
 
 /** How the figures are worked out, for the worked page's See the working (NEW1): worked twice, rounding, how far the
  * method was checked, and the lenders' tests with the promoters' loans as assumed. */

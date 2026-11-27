@@ -20,7 +20,7 @@ import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { Schedule } from '../dscr/Schedule';
-import { PlanLever } from '../Board';
+import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { printable } from '../doc/face';
 import { sectionPages } from '../doc/layout';
@@ -340,7 +340,9 @@ export function ReportCalculator() {
   const [view, setView] = useState<'companion' | 'paper'>('companion'), viewed = useRef(view);
   viewed.current = view;
   const [open, setOpen] = useState(false);
-  useEffect(() => { setOpen(paperOpen()); }, []);
+  // The pages open on `?paper=open` or once this borrower's report is paid (PAY1), and as soon as the payment lands.
+  const file = fileName(s, p, 'pdf');
+  useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
   useEffect(() => {
     setToday(isoDate(new Date()));
     // Widened, the companion stands beside the questions again: a sheet that held it closes; the paper stays open.
@@ -911,6 +913,9 @@ function Carries({ c, add, ready = true }: { c: CarryView; add: () => void; read
   </div>;
 }
 
+/** The test ids of a way's card in Make it work, as the site check reads them. */
+const WORK_TID = (part: WayPart, id: string) => (part === 'card' ? `rep-work-${id}` : `rep-work-${part}-${id}`);
+
 /** Make it work (OR11d, D-UX-244 to D-UX-253; CHECK1): every way to mend the report in one list, each passing alone
  * (D-UX-352), none marked best (D-UX-229). First the ways that keep the loan as asked, then those that change it, then
  * the mixes of smaller changes (FixIt). "Use this" writes a way into the answers, with an undo; a way's question (the
@@ -920,13 +925,10 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
 }) {
   const keep = w?.keep ?? [], change = w?.change ?? [], single = keep.length + change.length + (repay ? 1 : 0), kept = keep.length > 0 || !!repay;
-  const card = (c: WorkCard) => <li key={c.key} data-testid={`rep-work-${c.key}`} class="rounded-control bg-surface p-3">
-    <p class="font-medium text-ink">{c.head}</p>
-    <p data-testid={`rep-work-text-${c.key}`} class="mt-1 text-sm text-ink">{c.text}</p>
-    {c.notes.map((t) => <p key={t} class={HINT}>{t}</p>)}
-    {c.ask && <p data-testid={`rep-work-ask-${c.key}`} class={HINT}>{c.ask.note}</p>}
-    <button type="button" data-testid={`rep-work-use-${c.key}`} aria-label={`${W.use}: ${c.head}`} class={`mt-2 ${BUTTON}`} onClick={() => useWay(c)}>{W.use}</button>
-  </li>;
+  // Each way on Make it work's card (TWIN2); a repayment taken to whole years has the fewest beside it (D-POL-24).
+  const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, text: c.text, notes: c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
+  const list = (cs: WorkCard[], testid: string, children?: ComponentChildren) => <WayList ways={ways(cs)} tid={WORK_TID} use={W.use} testid={testid} class="mt-2"
+    onUse={(w) => useWay(w.c)} onLeast={(w) => w.c.least && useWay({ ...w.c, change: w.c.least.change })}>{children}</WayList>;
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
     <h3 id="make-it-work-h" class="text-title text-ink">{W.work}</h3>
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>
@@ -934,17 +936,12 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField }: {
       {single > 0 && <p data-testid="rep-work-lead" class="mt-1 text-sm text-ink">{p.misses ? (p.short ? W.workLeadBoth : W.workLead) : W.workLeadCash}</p>}
       {kept && <>
         <h4 data-testid="rep-work-keep-h" class="mt-4 font-medium text-ink">{W.keep}</h4>
-        <ul data-testid="rep-work-keep" class="mt-2 space-y-2">{keep.map(card)}
-          {repay && <li data-testid="rep-work-repay" class="rounded-control bg-surface p-3">
-            <p class="font-medium text-ink">{W.repay}</p>
-            <p class="mt-1 text-sm text-ink">{repay.label}: interest over the loan {repay.interest}; {repay.instalments}.</p>
-            <button type="button" data-testid="rep-work-use-repay" aria-label={`${W.use}: ${W.repay}`} class={`mt-2 ${BUTTON}`} onClick={() => useRepay(repay)}>{W.use}</button>
-          </li>}
-        </ul>
+        {list(keep, 'rep-work-keep', repay && <WayCard w={{ id: 'repay', title: W.repay, text: `${repay.label}: interest over the loan ${repay.interest}; ${repay.instalments}.` }}
+          tid={WORK_TID} use={W.use} onUse={() => useRepay(repay)} />)}
       </>}
       {change.length > 0 && <>
         <h4 data-testid="rep-work-less-h" class="mt-4 font-medium text-ink">{kept ? W.less : W.lessOnly}</h4>
-        <ul data-testid="rep-work-less" class="mt-2 space-y-2">{change.map(card)}</ul>
+        {list(change, 'rep-work-less')}
       </>}
       {w?.useCannot && <p data-testid="rep-work-use-cannot" class="mt-2 text-sm text-ink">{w.useCannot}</p>}
       <FixIt s={s} useFix={useFix} toField={toField} auto={!single} />
@@ -1156,7 +1153,7 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
-      <Downloads pre="rep" cards quiet={missed} doc={(today) => reportDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
+      <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
       <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
       {sample}

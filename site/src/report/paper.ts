@@ -31,6 +31,9 @@ export interface PaperMeta {
   toWrite?: string[];
   /** The borrower's own words, as ticked on the page, printed after chapter 2 under their own headings. */
   words?: [string, string][];
+  /** What this paper was made from (REC1): the answers' fingerprint and the edition, printed once, after "What this report
+   *  is" in the declaration's chapter. Never on the footer, which keeps the number, version and date (Rahul, 16-11-2026). */
+  record?: string;
 }
 
 /** A run of the tree's words as plain text; a break inside a cell or a line reads as a middle dot. */
@@ -152,6 +155,8 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     const title = textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
     const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact))];
     if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: 'In the owners’ own words' } as Block, ...words);
+    const is = blocks.findIndex((b) => b.kind === 'heading' && b.text === 'What this report is');
+    if (meta.record && is >= 0) blocks.splice(is + 2, 0, { kind: 'text', text: meta.record, small: true });
     return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
   });
   const brief: Part = {

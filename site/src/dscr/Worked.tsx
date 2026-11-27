@@ -31,6 +31,7 @@ import { AskHelp } from './AskHelp';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
 import { N, W } from './words';
+import { Ways, type WayPart } from '../MakeItWork';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 /** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
@@ -208,7 +209,9 @@ export function DscrWorked() {
 
   // A new screen starts at its top; the report's heading takes the focus, so a screen reader starts there too.
   const heading = useRef<HTMLHeadingElement>(null), first = useRef(true);
-  useEffect(() => {
+  // At commit, not after the frame: Preact runs useEffect after the next frame, by which time the browser has dropped the
+  // focus from the last step's button to the page (WCAG 2.4.3; the site check caught the gap under load).
+  useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     // A question opens at its top, wherever the report was scrolled to (DSCR7, point 7: it opened at the old place).
     if (view.at === 'ask') { scrollTo({ top: 0 }); return; }
@@ -493,29 +496,19 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
   </dl>;
 }
 
-/** The engine's whole options that work (D-UX-346): was → becomes, each used in one tap. */
+/** The test ids of a way's card on the DSCR, as the site check reads them. */
+const OPTION_TID = (part: WayPart, id: string) =>
+  ({ card: `option-${id}`, use: `use-${id}`, least: `least-${id}`, 'use-least': `use-${id}-least` } as Partial<Record<WayPart, string>>)[part];
+
+/** The engine's whole options that work (D-UX-346), on Make it work's card (TWIN2): was → becomes, each used in one tap,
+ * the fewest whole years with the shortest that works beside them (D-POL-24). */
 function Options({ options, onUse }: { options: OptionCard[]; onUse: (o: OptionCard, least?: boolean) => void }) {
+  const ways = options.map((o) => ({ id: o.id, title: o.title, rows: o.rows, ...(o.more ? { notes: [o.more] } : {}),
+    ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), o }));
   return <div data-testid="options" class="mb-6">
     <h2 class="font-heading text-xl font-semibold text-ink">{N.options.title}</h2>
     <p class="mt-1 text-base text-ink-muted">{N.options.lead}</p>
-    <ul class="mt-3 space-y-3">
-      {options.map((o) => <li key={o.id} data-testid={`option-${o.id}`} class="rounded-card border border-line bg-surface p-4">
-        <h3 class="font-semibold text-ink">{o.title}</h3>
-        <dl class="mt-2 space-y-1 text-base">
-          {o.rows.map((x) => <div key={x.label} class="flex flex-wrap justify-between gap-x-3">
-            <dt class="text-ink-muted">{x.label}</dt>
-            <dd class="text-right tabular-nums text-ink">{x.was && <><span class="text-ink-muted line-through decoration-1">{x.was}</span><span aria-hidden="true" class="mx-1.5 text-ink-muted">→</span><span class="sr-only"> becomes </span></>}
-              <span class={x.was ? 'font-semibold' : ''}>{x.now}</span></dd>
-          </div>)}
-        </dl>
-        {o.more && <p class="mt-2 text-sm text-ink-muted">{o.more}</p>}
-        {o.least && <p data-testid={`least-${o.id}`} class="mt-2 text-sm text-ink-muted">{o.least.line}</p>}
-        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button type="button" data-testid={`use-${o.id}`} class="inline-flex min-h-11 items-center rounded-full bg-ink/8 px-5 font-semibold text-ink hover:bg-ink/14" onClick={() => onUse(o)}>{N.options.use}</button>
-          {o.least && <button type="button" data-testid={`use-${o.id}-least`} class="inline-flex min-h-11 items-center rounded-full px-3 text-base text-ink underline decoration-1 underline-offset-[0.2em] hover:bg-ink/6" onClick={() => onUse(o, true)}>{N.options.useLeast(o.least.term)}</button>}
-        </div>
-      </li>)}
-    </ul>
+    <Ways class="mt-3" h="h3" ways={ways} tid={OPTION_TID} use={N.options.use} onUse={(w) => onUse(w.o)} onLeast={(w) => onUse(w.o, true)} />
   </div>;
 }
 

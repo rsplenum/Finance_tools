@@ -31,6 +31,8 @@ import { assumptionsOf, inputOf } from './model';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
+import { stampPaper } from './record';
+import { edition, fingerprint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
 import { composeReport, type ComposeInput, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
@@ -344,7 +346,7 @@ const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
 function storyOf(s: ReportState, today: string): ReportStory {
   const f = s.doc;
   return {
-    name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) },
+    name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) } /* numbered by REC1 in reportDoc */,
     promoters: [], enterprise: [], why: { this: '', here: '', now: '' }, buyers: [], sellers: [], market: '', ops: [], site: [], inputs: [], people: [],
     timetable: [], machines: [], quotes: {}, papers: [], risks: [], respond: { down: '', severe: '' }, open: [], photos: [], cases: {},
     assumed: assumptionsOf(s).map((a) => a.id),
@@ -391,10 +393,18 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
  * tree does not print yet kept whole after Annex A: the repayment month by month, collateral and net worth, how the
  * figures are worked out and the rules' sources. Provisional, with what is missing, while the page or the tree lacks a fact.
  */
-export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
+export function reportDoc(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
-  const c = composeReport(treeInput(s, p, today));
+  const input = treeInput(s, p, today), first = composeReport(input);
+  if ('needs' in first || 'blocked' in first) return old;
+  // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
+  // number, the report's number and version from this device's record, kept once the paper is final. The free preview
+  // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
+  const needs = allNeeds(s, p), answers = fingerprint({ ...input, story: { ...input.story, report: undefined } });
+  const ed = edition(first.used, input.trade.rules), example = isExample(s);
+  const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length && !preview);
+  const c = stamp ? composeReport({ ...input, story: { ...input.story, report: { no: stamp.no, version: stamp.version, date: longDate(stamp.date) } } }) : first;
   if ('needs' in c || 'blocked' in c) return old;
   const get = (id: string) => v.tables.find((t) => t.id === id);
   const exact = Object.fromEntries(Object.entries(EXACT).flatMap(([no, id]) => (get(id) ? [[no, { rows: get(id)!.rows }]] : [])));
@@ -410,11 +420,11 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
       ...(p.schedule ? monthsOf(p.schedule, 'A.11') : []),
       ...(annex?.blocks.slice(1) ?? []),
     ] }];
-  const needs = allNeeds(s, p), toWrite = storyNeeds(c.missing);
+  const toWrite = storyNeeds(c.missing);
   const f = s.doc, name = ok(f.name), by = ok(f.preparedBy);
   const paper = paperFromTree(c, {
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
-    needs, toWrite, exact, more, words: wordsSections(s.words),
+    needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...(testsOf(p) ? [testsOf(p) as Block] : [])],
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.

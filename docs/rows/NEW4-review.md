@@ -13,7 +13,7 @@ Branch `new4-assumed`. Written here, not in `docs/REVIEW-LEDGER.md` or `docs/HAN
 
 - **Estimate**, Simple (the report's fold, two columns from 1024 px) and Professional (the plan's "What we assumed", its Change buttons for the height and the plot kept on their rows).
 - **Project report**, the check page: the same rows; the value still a tap to change it.
-- **DSCR**, Professional ("How this is worked out") through `Ledger`; Simple's own list (a copy, changed in place) gets the reason under each line and the whole of it on tap.
+- **DSCR**: since TWIN2 (#274) one list in both modes, "We filled in the rest" in `site/src/dscr/Worked.tsx` (a copy, changed in place): the reason under each line, and on tap only what the whole why adds, the date it was set and Change.
 - **CMA**, "How this is worked out", through `Ledger`.
 - Each reason is written once, beside its long text: `reason` (and `brief` where the value is long) in `engine/data/defaults.json`, `report.json`, `cma.json`; the estimate's in `engine/architect.ts` (`REASON`), as some depend on the case.
 - The papers (estimate PDF, DSCR, report and CMA documents) keep the whole wording, unchanged: a lender reads the paper in full.

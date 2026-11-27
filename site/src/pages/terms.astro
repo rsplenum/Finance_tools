@@ -1,12 +1,19 @@
 ---
 import Policy from '../Policy.astro';
 import { COURTS, FIRM } from '../site';
+import { DAYS, GST_PCT, HOW_MANY, LIVE, PRICE_LIST } from '../prices';
 const sections = [
   { h: 'Who we are', p: [
     `Arthaganit is run by ${FIRM.name}, ${FIRM.kind}. By using this site you agree to these terms; if you do not, please do not use it.`,
   ] },
   { h: 'What the tools do', p: [
-    'The tools work out DSCR statements, CMA data, construction estimates and project reports from the figures you type, using rules and rates from public sources, each shown with its source and date. They are free to use today.',
+    'The tools work out DSCR statements, CMA data, construction estimates, loan eligibility, repayment schedules and project reports from the figures you type, using rules and rates from public sources, each shown with its source and date.',
+    `The answer on every page is free, with no sign-up, and so is a preview of every paper, marked as one. The clean paper of ${HOW_MANY} tools is paid, as set out below.${LIVE ? '' : ' Until we start charging, every download is free too.'}`,
+  ] },
+  { h: 'Paying for a paper', p: [
+    `Each price is shown before GST, which is added at ${GST_PCT}%: ${PRICE_LIST}. The sum to pay, with its GST, is shown before you pay. A price may change; you pay the one shown when you pay.`,
+    `One payment opens one borrower’s paper on the device you paid on, for ${DAYS} days: its PDF, Excel, Word and Print. In those days you may change its figures and download it again as often as you need, free. The paper is known by the borrower’s name on it, so a paper for another borrower, or under another name, is a new payment.`,
+    'You pay in Razorpay’s own window, by UPI, card or net banking; Razorpay sends you a receipt. {gap:how a GST invoice reaches you} The pass that opens the paper is kept in your browser, and a private window forgets it when you close it: if it is cleared or forgotten before the days end, [Refunds](/refunds/) says what to do.',
   ] },
   { h: 'Your part', p: [
     'You are responsible for the figures you type and for what you hand to a lender. Check every document before you sign it or hand it over.',
@@ -16,7 +23,7 @@ const sections = [
     'The results are worked out from your figures, not advice, and they do not mean a loan will be sanctioned: each lender decides by its own rules. [Not advice](/not-advice/) says more.',
   ] },
   { h: 'What belongs to whom', p: [
-    'The documents you make are yours to print, keep and share. The site’s design, words and code belong to Arthaganit. Brand names shown in the estimate belong to their owners.',
+    'The documents you make, and pay for where a paper is paid, are yours to print, keep and share. The site’s design, words and code belong to Arthaganit. Brand names shown in the estimate belong to their owners.',
   ] },
   { h: 'The limits of our responsibility', p: [
     'We take care that the figures are right and test them against worked examples. Even so, the tools are given as they are, and so far as the law allows we are not responsible for a loss that comes from relying on them.',

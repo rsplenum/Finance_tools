@@ -98,7 +98,7 @@ describe('the project report to download', () => {
   it('the cover, the contents, the brief, chapters 1 to 12 and Annex A, in the tree’s order', () => {
     expect(lines.slice(3, 10)).toEqual([
       'Project report', 'Asha Packaging', 'A term loan of ₹25.00 lakh and a working-capital limit of ₹5.00 lakh, for a project costing ₹37.86 lakh',
-      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', 'Report: No. not yet numbered, version 1', 'Prepared by the partners. Made using Arthaganit',
+      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
     ]);
     expect(lines.slice(10, 26)).toEqual([
       'Contents', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
@@ -106,7 +106,7 @@ describe('the project report to download', () => {
       '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
       '12. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
     ]);
-    expect(doc.footer).toBe('Report no. not yet numbered, version 1 · 2 October 2026');
+    expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
     expect(doc.parts.map((x) => x.name).slice(0, 3)).toEqual(['Cover', 'In brief', '1 Who will run the business']);
     expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
     expect(text).not.toMatch(/this page|click/i);
@@ -418,6 +418,18 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     expect([a.s.pending, a.s.plantCost, a.s.cost.machinery]).toEqual([undefined, '3 Cr', '2,50,00,000']);
     expect(a.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Machinery: 2 Cr → 2,50,00,000']);
     expect(undoPlan(a.s, a.changes)).toEqual({ ...t, pending: undefined, plantCost: '3 Cr' });
+  });
+  // TWIN2 (D-POL-24), the page's words for the way TWIN2's walk drew at 77 L (tests/work.test.ts): 84 instalments, a term
+  // of 7 years, 76 beside it; 25 L × 10% ÷ 12 × (84 − 76) ÷ 2 = 83,333.33 less interest. The pair of more sales and a
+  // longer repayment no longer repeats the repayment alone: ₹77,92,400 over 72.
+  it('a longer repayment in whole years, the fewest beside it with its own button (case R at 77 L)', () => {
+    const w = workView({ ...R, sales: '77 L' })!, c = w.change.find((k) => k.id === 'instalments')!;
+    expect([c.head, c.text, c.least?.line, c.least?.use, c.least?.change]).toEqual(['A longer repayment',
+      '84 instalments, a term of 7 years (now 60 instalments), if the lender agrees.',
+      'Shortest that works: 76 instalments, a term of 6 years 4 months, ₹83,333 less interest. Banks write a tenure in whole years.',
+      'Use 76 instalments', { instalments: 76 }]);
+    expect((2500000 * 0.1 / 12) * (84 - 76) / 2).toBeCloseTo(83333.33, 2);
+    expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales of ₹77,92,400 in a full first year (now ₹77,00,000), and 72 instalments (now 60), if the lender agrees.');
   });
 });
 

@@ -1,10 +1,11 @@
 /**
  * The board (D-UX-51, D-UX-52), shared by the project report and the CMA: each ratio as a bar against its level, each
- * lever's card worked alone, and each lever's slider in the plan. Test ids carry the page's prefix (`rep`, `cma`).
+ * lever's card worked alone (the slider in the plan is Make it work's, site/src/MakeItWork.tsx). Test ids carry the
+ * page's prefix (`rep`, `cma`).
  * Words and figures come from board-model.ts and the page's own model; none is worked out here.
  */
 import type { ComponentChildren } from 'preact';
-import type { BenchmarkField, BoardMove, CheckRow, ViableLine } from './board-model';
+import type { BenchmarkField, CheckRow, ViableLine } from './board-model';
 import { BUTTON, HINT, TextField } from './fields';
 
 const MUTED = 'text-ink-muted';
@@ -89,24 +90,4 @@ export function Said({ l, alone, pre = 'rep' }: { l: ViableLine; alone?: boolean
     <p class="mt-1.5 text-sm text-ink">{alone && <span class={MUTED}>Alone: </span>}<span data-testid={`${pre}-text-${l.id}`}>{l.text}</span></p>
     {l.note && <p class={`mt-0.5 text-sm ${MUTED}`}>{l.note}</p>}
   </>;
-}
-
-/** A lever in the plan (MV3): its slider, set where the plan puts it; how far it moves and the figure it gives, live;
- * and what it does alone (MV2b). A lever that is on or off (`toggle`) is a checkbox. */
-export function PlanLever({ id, head, m, value, alone, set, pre = 'rep', toggle }: {
-  id: string; head: string; m: BoardMove; value: number; alone?: ViableLine; set: (n: number) => void; pre?: string; toggle?: boolean;
-}) {
-  return <li data-testid={`${pre}-lever-${id}`} class="rounded-lg border border-line p-3 new:border-0 new:bg-surface">
-    <div class="flex items-baseline justify-between gap-2">
-      {toggle
-        ? <label class="flex items-start gap-2 font-medium text-ink"><input id={`${pre}-slider-${id}`} type="checkbox" class="mt-1" checked={value > 0}
-          onChange={(e) => set((e.currentTarget as HTMLInputElement).checked ? 1 : 0)} />{head}</label>
-        : <label for={`${pre}-slider-${id}`} class="font-medium text-ink">{head}</label>}
-      <span data-testid={`${pre}-move-${id}`} class="shrink-0 text-lg font-semibold tabular-nums text-ink">{m.move}</span>
-    </div>
-    {!toggle && m.max > (m.min ?? 0) && <input id={`${pre}-slider-${id}`} type="range" min={m.min ?? 0} max={m.max} step={1} value={value} aria-valuetext={`${m.move}: ${m.to}`}
-      onInput={(e) => set(Number((e.currentTarget as HTMLInputElement).value))} class="mt-2 h-6 w-full accent-ink" />}
-    <p data-testid={`${pre}-to-${id}`} class="text-sm tabular-nums text-ink">{m.to}</p>
-    {alone && <Said l={alone} alone pre={pre} />}
-  </li>;
 }
