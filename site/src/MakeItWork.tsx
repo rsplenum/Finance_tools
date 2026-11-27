@@ -1,130 +1,95 @@
 /**
- * Make it work, one part for every tool (LOOP1c, D-UX-227 to D-UX-229, D-UX-230): what the borrower can bring, the ready
- * plans with their cost (none marked best), then linked sliders (the one moved stays, one other follows, the rest stay),
- * "See round N" and the rounds tried. The tool hands in a `Linked` (its engine's plans and moves, in words) and the
- * part draws them; it works out no figure (CLAUDE.md). The DSCR page's is site/src/dscr/MakeItWork.tsx.
+ * Make it work, one part for every tool (TWIN2, D-UX-346, D-POL-24), in its two modes. The ready ways: each a card of
+ * what it changes, as "was → becomes" rows or as lines, the notes it carries, what the promoters bring and the checks it
+ * passes, with one "Use this"; when its repayment was taken to whole years, the fewest that work sits beside it with its
+ * own button. By hand: each lever as a slider, its move and the figure it gives (`PlanLever`). The DSCR's ways, the
+ * project report's ways, mixes and sliders, and the CMA's plan all draw here. Each tool hands in its engine's figures as
+ * words and the part works out none (rule 12). Test ids come from the tool (`tid`), so each keeps its own.
  */
-import { useMemo, useState } from 'preact/hooks';
-import { afterDraw, BUTTON, Choice, FILLED, HINT } from './fields';
+import type { ComponentChildren } from 'preact';
+import type { BoardMove, ViableLine } from './board-model';
+import { Said } from './Board';
+import { BUTTON } from './fields';
 
-/** One line of figures, its parts joined by " · ": `ok` reads in the link's tone, `bad` in the miss's. */
-export type Said = { text: string; tone?: 'ok' | 'bad'; strong?: boolean }[];
-export interface Lever { id: string; label: string; min: number; max: number; step: number; ends: [string, string]; words: (v: number) => string; note?: string }
-export interface Plan<T> { id: string; title: string; terms: T; lines: [string, string][]; more?: string }
-/** Where the sliders stand: each lever's value, which one followed the last move, the figures, and why a move stopped. */
-export interface Live<T> { terms: T; values: Record<string, number>; follower?: string; figures: Said; lines: string[]; stop?: string }
-/** A tool's Make it work. `P` is the sliders' place as the tool keeps it (its homes and order); the part only holds it. */
-export interface Linked<T, P> {
-  /** The terms it starts from; a new value starts the sliders afresh. */
-  from: string;
-  question: string;
-  choices: { value: string; label: string }[];
-  plans: (most: number) => Plan<T>[];
-  /** Why a plan is missing, said above them. */
-  plansNote?: (most: number, shown: Plan<T>[]) => string | undefined;
-  levers: (most: number) => Lever[];
-  begin: (t: T | undefined, most: number) => P | undefined;
-  move: (at: P, id: string, v: number, done: boolean, most: number) => P | undefined;
-  view: (at: P) => Live<T>;
+/** A line of a way: what moves, from what it was to what it becomes; `was` left out, a fact that stays. */
+export interface WayRow { label: string; was?: string; now: string }
+export interface Way {
+  id: string; title: string;
+  /** What it changes, as rows (the DSCR's), lines (the report's mixes) or one sentence (the report's ways). */
+  rows?: WayRow[]; lines?: string[]; text?: string;
+  notes?: string[];
+  /** A question the way leaves open, said in a line (the report's plant). */
+  ask?: string;
+  brings?: string; passes?: string;
+  /** The fewest that work, beside a way taken to whole years (D-POL-24): its line and its button's words. */
+  least?: { line: string; use: string };
 }
+/** The parts of a card a test reads, each given its id by the tool. */
+export type WayPart = 'card' | 'rows' | 'text' | 'lines' | 'ask' | 'brings' | 'passes' | 'use' | 'least' | 'use-least';
 
-const tone = (t?: 'ok' | 'bad') => (t === 'ok' ? 'text-link' : t === 'bad' ? 'text-bad' : 'text-ink');
-export function SaidLine({ said, testid, class: c = '' }: { said: Said; testid?: string; class?: string }) {
-  return <p data-testid={testid} class={`text-sm tabular-nums ${c}`}>{said.map((x, i) => <>{i > 0 && ' · '}<span class={`${tone(x.tone)}${x.strong ? ' font-medium' : ''}`}>{x.text}</span></>)}</p>;
-}
+const LEAST = 'inline-flex min-h-11 items-center rounded-full px-3 text-sm text-ink underline decoration-1 underline-offset-[0.2em] hover:bg-ink/6';
 
-/**
- * Worked on a tap. `on` names the case apart from the terms the sliders move: a change of it closes the part, any other
- * keeps it open on the new answer. `most` is what the borrower can bring, kept by the tool (undefined until asked).
- */
-export function MakeItWork<T, P>({ pre, on, link, missing, most, setMost, see, round, onOpen }: {
-  pre: string; on: string; link?: Linked<T, P>; missing: string; most?: number; setMost: (v: string) => void; see: (t: T) => void; round: number;
-  /** Told when the part opens: a page that folds its answers then (OR9) does it here. */
-  onOpen?: () => void;
+export function WayCard({ w, tid, use, onUse, onLeast, h }: {
+  w: Way; tid: (part: WayPart, id: string) => string | undefined; use: string; onUse: () => void; onLeast?: () => void;
+  /** The title's heading level where the page's outline wants one (the DSCR's ways sit under its h2); else a line. */
+  h?: 'h3' | 'h4' | 'h5';
 }) {
-  const [open, setOpen] = useState<string>();
-  const asked = most !== undefined, m = most ?? 0, u = open === on ? link : undefined;
-  const plans = useMemo(() => (u && asked ? u.plans(m) : []), [u, asked, m]);
-  const levers = useMemo(() => u?.levers(m) ?? [], [u, m]);
-  type At = { on: string; p: P; moved?: string };
-  const [at, setAt] = useState<At>();
-  const key = u ? `${u.from}|${m}` : '';
-  const here: At | undefined = at && at.on === key ? at : u ? (() => { const p = u.begin(undefined, m); return p && { on: key, p }; })() : undefined;
-  const id = (x: string) => `${pre}-${x}`;
-
-  if (open !== on) {
-    // The one filled button on a short result (docs/DESIGN.md, principle 6); it removes itself, so the focus moves on (WCAG 2.4.3).
-    return <button type="button" data-testid={id('viable')} class={`mt-2 ${FILLED}`} onClick={() => {
-      setOpen(on); setAt(undefined); onOpen?.();
-      afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${id('plan')}"]`)?.focus());
-    }}>Make it work</button>;
-  }
-  if (!u) return <p data-testid={id('plan')} tabIndex={-1} class="mt-2 text-sm text-ink">{missing}</p>;
-
-  const move = (l: string, v: number, done: boolean) => {
-    const p = here && u.move(here.p, l, v, done, m);
-    if (p) setAt({ on: key, p, moved: l });
-  };
-  const start = (t: T) => { const p = u.begin(t, m); if (p) setAt({ on: key, p }); };
-  const live = here && u.view(here.p), note = asked ? u.plansNote?.(m, plans) : undefined;
-
-  return <div data-testid={id('plan')} tabIndex={-1} class="mt-6 border-t-2 border-ink pt-4">
-    <h3 class="text-title text-ink">Make it work</h3>
-    <Choice name={id('own')} legend={u.question} columns options={u.choices} value={asked ? String(m) : undefined} onChange={setMost} />
-    {asked && <>
-      <h4 class="mt-4 text-sm font-medium text-ink">Ready plans</h4>
-      <p class={HINT}>Each meets the bank’s figures. Their cost differs; which suits you is yours to weigh.</p>
-      {note && <p data-testid={id('plans-own-short')} class="mt-1 text-sm text-ink">{note}</p>}
-      {plans.length === 0 && <p data-testid={id('plans-none')} class="mt-2 text-sm text-bad">No plan within the limits meets the bank’s figures. The sliders show how near each lever comes.</p>}
-      <ul data-testid={id('plans')} class="mt-2 grid gap-2 sm:grid-cols-3">{plans.map((o) => <li key={o.id} data-testid={id(`plan-${o.id}`)} class="rounded-card border border-line p-3 new:border-0 new:bg-surface">
-        <h5 class="font-medium text-ink">{o.title}</h5>
-        <dl class="mt-1 text-sm tabular-nums">{o.lines.map(([k, v]) => <div key={k} class="flex justify-between gap-2"><dt class="text-ink-muted">{k}</dt><dd class="text-right text-ink">{v}</dd></div>)}</dl>
-        {o.more && <p class={HINT}>{o.more}</p>}
-        <button type="button" data-testid={id(`plan-from-${o.id}`)} class={`mt-2 scroll-mb-40 ${BUTTON}`} onClick={() => start(o.terms)}>Start from this plan</button>
-      </li>)}</ul>
-
-      <h4 class="mt-4 text-sm font-medium text-ink">Try it with your own hands</h4>
-      <p class={HINT}>Move one: it stays where you put it, one other follows to keep the plan meeting the bank’s figures, and the rest stay.</p>
-      {live && <ul class="mt-2 space-y-2">{levers.map((l) => {
-        const v = live.values[l.id], badge = here?.moved === l.id ? 'You set this' : live.follower === l.id ? 'Follows' : undefined;
-        return <li key={l.id} data-testid={id(`lever-${l.id}`)} class="rounded-lg border border-line p-3 new:border-0 new:bg-surface">
-          <div class="flex items-baseline justify-between gap-2">
-            <label for={id(`slider-${l.id}`)} class="font-medium text-ink">{l.label}
-              {badge && <span data-testid={id(`badge-${l.id}`)} class="ml-2 rounded-full bg-canvas px-2 py-0.5 text-xs font-normal text-ink-muted">{badge}</span>}</label>
-            <span data-testid={id(`move-${l.id}`)} class="shrink-0 text-lg font-semibold tabular-nums text-ink">{l.words(v)}</span>
-          </div>
-          <input id={id(`slider-${l.id}`)} type="range" min={l.min} max={l.max} step={l.step} value={v} aria-valuetext={l.words(v)}
-            onInput={(e) => move(l.id, Number((e.currentTarget as HTMLInputElement).value), false)}
-            onChange={(e) => move(l.id, Number((e.currentTarget as HTMLInputElement).value), true)} class="mt-2 h-6 w-full scroll-mb-40 accent-ink" />
-          <div class="flex justify-between text-xs text-ink-muted tabular-nums"><span>{l.ends[0]}</span><span>{l.ends[1]}</span></div>
-          {l.note && <p class={HINT}>{l.note}</p>}
-        </li>;
-      })}</ul>}
-      {live && <div data-testid={id('plan-line')} aria-live="polite" class="sticky bottom-10 mt-2 border-t border-line bg-canvas py-2">
-        <SaidLine said={live.figures} testid={id('plan-figures')} />
-        {live.lines.map((x) => <p key={x} class="text-sm tabular-nums text-ink">{x}</p>)}
-        {live.stop && <p data-testid={id('plan-stop')} class="text-sm text-bad">{live.stop}</p>}
-      </div>}
-      {live && <button type="button" data-testid={id('plan-use')} class={`mt-2 ${FILLED}`} onClick={() => see(live.terms)}>See round {round}</button>}
-      <p class={HINT}>This writes the plan into your answers, so the whole answer and the downloads follow it. Your earlier rounds stay listed to go back to.</p>
-    </>}
-  </div>;
+  const t = (p: WayPart) => tid(p, w.id), Title = h ?? 'p';
+  return <li data-testid={t('card')} class="rounded-card bg-surface p-4">
+    <Title class="font-semibold text-ink">{w.title}</Title>
+    {w.rows && <dl data-testid={t('rows')} class="mt-2 space-y-1 text-sm">{w.rows.map((x) => <div key={x.label} class="flex flex-wrap justify-between gap-x-3">
+      <dt class="text-ink-muted">{x.label}</dt>
+      <dd class="text-right tabular-nums text-ink">{x.was && <><span class="text-ink-muted line-through decoration-1">{x.was}</span><span aria-hidden="true" class="mx-1.5 text-ink-muted">→</span><span class="sr-only"> becomes </span></>}
+        <span class={x.was ? 'font-semibold' : ''}>{x.now}</span></dd>
+    </div>)}</dl>}
+    {w.text && <p data-testid={t('text')} class="mt-1 text-sm text-ink">{w.text}</p>}
+    {w.lines && <ul data-testid={t('lines')} class="mt-1 space-y-0.5 text-sm tabular-nums text-ink">{w.lines.map((x) => <li key={x}>{x}</li>)}</ul>}
+    {w.notes?.map((x) => <p key={x} class="mt-1 text-sm text-ink-muted">{x}</p>)}
+    {w.ask && <p data-testid={t('ask')} class="mt-1 text-sm text-ink-muted">{w.ask}</p>}
+    {w.brings && <p data-testid={t('brings')} class="mt-1 text-sm text-ink">{w.brings}</p>}
+    {w.passes && <p data-testid={t('passes')} class="mt-1 text-sm text-good">{w.passes}</p>}
+    {w.least && <p data-testid={t('least')} class="mt-2 text-sm text-ink-muted">{w.least.line}</p>}
+    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="button" data-testid={t('use')} aria-label={`${use}: ${w.title}`} class={BUTTON} onClick={onUse}>{use}</button>
+      {w.least && onLeast && <button type="button" data-testid={t('use-least')} class={LEAST} onClick={onLeast}>{w.least.use}</button>}
+    </div>
+  </li>;
 }
 
-/** A round tried: what it changed from the first, its figures, and whether it is the one on the page now. */
-export interface RoundView<T> { terms: T; changed: string; lines: string[]; figures: Said; now: boolean }
-/** The rounds tried (LOOP1b): a tap on an earlier one writes it back. */
-export function Rounds<T>({ pre, list, back }: { pre: string; list: RoundView<T>[]; back: (t: T) => void }) {
-  return <div data-testid={`${pre}-rounds`} class="mt-4">
-    <h3 class="text-title text-ink">Your rounds</h3>
-    <ol class="mt-1 divide-y divide-line">{list.map((r, i) => <li key={i} data-testid={`${pre}-round-${i + 1}`} class="py-2">
-      <div class="flex items-baseline justify-between gap-2">
-        <p class="font-medium text-ink">Round {i + 1}{r.now ? ' (on the page now)' : ''}</p>
-        {!r.now && <button type="button" data-testid={`${pre}-round-back-${i + 1}`} class={BUTTON} onClick={() => back(r.terms)}>Go back to this</button>}
-      </div>
-      <p class="text-sm text-ink">{r.changed}</p>
-      {r.lines.map((x) => <p key={x} class="text-sm tabular-nums text-ink">{x}</p>)}
-      <SaidLine said={r.figures} testid={`${pre}-round-${i + 1}-figures`} />
-    </li>)}</ol>
-  </div>;
+/** The ways as one list; `children`, a card of the tool's own at the end. */
+export function Ways<W extends Way>({ ways, tid, use, onUse, onLeast, h, testid, class: c = '', children }: {
+  ways: W[]; tid: (part: WayPart, id: string) => string | undefined; use: string; onUse: (w: W) => void; onLeast?: (w: W) => void;
+  h?: 'h3' | 'h4' | 'h5'; testid?: string; class?: string; children?: ComponentChildren;
+}) {
+  return <ul data-testid={testid} class={`space-y-2 ${c}`}>
+    {ways.map((w) => <WayCard key={w.id} w={w} tid={tid} use={use} {...(h ? { h } : {})} onUse={() => onUse(w)} {...(onLeast ? { onLeast: () => onLeast(w) } : {})} />)}
+    {children}
+  </ul>;
+}
+
+/** A lever by hand (MV3): its slider, set where the plan puts it; how far it moves and the figure it gives, live; what
+ * it does alone (MV2b); and, when the plan took it to whole years, the fewest that work with their own button
+ * (D-POL-24). A lever that is on or off (`toggle`) is a checkbox. */
+export function PlanLever({ id, head, m, value, alone, set, pre = 'rep', toggle, least }: {
+  id: string; head: string; m: BoardMove; value: number; alone?: ViableLine; set: (n: number) => void; pre?: string; toggle?: boolean;
+  least?: { line: string; use: string; value: number };
+}) {
+  return <li data-testid={`${pre}-lever-${id}`} class="rounded-card bg-surface p-4">
+    <div class="flex items-baseline justify-between gap-2">
+      {toggle
+        ? <label class="flex items-start gap-2 font-medium text-ink"><input id={`${pre}-slider-${id}`} type="checkbox" class="mt-1" checked={value > 0}
+          onChange={(e) => set((e.currentTarget as HTMLInputElement).checked ? 1 : 0)} />{head}</label>
+        : <label for={`${pre}-slider-${id}`} class="font-medium text-ink">{head}</label>}
+      <span data-testid={`${pre}-move-${id}`} class="shrink-0 text-lg font-semibold tabular-nums text-ink">{m.move}</span>
+    </div>
+    {!toggle && m.max > (m.min ?? 0) && <input id={`${pre}-slider-${id}`} type="range" min={m.min ?? 0} max={m.max} step={1} value={value} aria-valuetext={`${m.move}: ${m.to}`}
+      onInput={(e) => set(Number((e.currentTarget as HTMLInputElement).value))} class="mt-2 h-6 w-full accent-ink" />}
+    <p data-testid={`${pre}-to-${id}`} class="text-sm tabular-nums text-ink">{m.to}</p>
+    {least && <div class="mt-1 flex flex-wrap items-center gap-x-3">
+      <p data-testid={`${pre}-least-${id}`} class="text-sm text-ink-muted">{least.line}</p>
+      <button type="button" data-testid={`${pre}-use-least-${id}`} class={LEAST} onClick={() => set(least.value)}>{least.use}</button>
+    </div>}
+    {/* With the fewest beside the slider, the line alone drops its own copy of it (TWIN2's walk: the CMA said it twice). */}
+    {alone && <Said l={least ? { ...alone, note: undefined } : alone} alone pre={pre} />}
+  </li>;
 }

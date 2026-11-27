@@ -421,6 +421,18 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     expect(a.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Machinery: 2 Cr → 2,50,00,000']);
     expect(undoPlan(a.s, a.changes)).toEqual({ ...t, pending: undefined, plantCost: '3 Cr' });
   });
+  // TWIN2 (D-POL-24), the page's words for the way TWIN2's walk drew at 77 L (tests/work.test.ts): 84 instalments, a term
+  // of 7 years, 76 beside it; 25 L × 10% ÷ 12 × (84 − 76) ÷ 2 = 83,333.33 less interest. The pair of more sales and a
+  // longer repayment no longer repeats the repayment alone: ₹77,92,400 over 72.
+  it('a longer repayment in whole years, the fewest beside it with its own button (case R at 77 L)', () => {
+    const w = workView({ ...R, sales: '77 L' })!, c = w.change.find((k) => k.id === 'instalments')!;
+    expect([c.head, c.text, c.least?.line, c.least?.use, c.least?.change]).toEqual(['A longer repayment',
+      '84 instalments, a term of 7 years (now 60 instalments), if the lender agrees.',
+      'Shortest that works: 76 instalments, a term of 6 years 4 months, ₹83,333 less interest. Banks write a tenure in whole years.',
+      'Use 76 instalments', { instalments: 76 }]);
+    expect((2500000 * 0.1 / 12) * (84 - 76) / 2).toBeCloseTo(83333.33, 2);
+    expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales of ₹77,92,400 in a full first year (now ₹77,00,000), and 72 instalments (now 60), if the lender agrees.');
+  });
 });
 
 // Simple mode (D-UX-112) on case P's products, the day being 15-10-2026: sales from January 2027, so the loan is drawn
