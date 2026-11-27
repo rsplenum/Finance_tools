@@ -251,8 +251,9 @@ const BAR_A = '0.1 g', BAR_B = '0.62 0.65 0.7 rg', COVER_CASH = '0.8 0.82 0.86 r
 
 /** Each year's two amounts as bars from a common start, the figure at each bar's end, the tightest year shaded and named. */
 function chart(L: Layout, c: Chart) {
-  // The label column fits the longest label (a stage's name), never under a year's 76 pt.
-  const label = Math.min(150, Math.max(76, ...c.rows.map((r) => textWidth(r.label, 'B', 8.5) + 8))), room = 64, most = Math.max(1, ...c.rows.flatMap((r) => r.values)), span = WIDTH - label - room;
+  // The label column fits the longest label (a stage's name) and the note under it (a break-even share: cut, it lost its
+  // figure, PAPER2a review), never under a year's 76 pt.
+  const label = Math.min(150, Math.max(76, ...c.rows.map((r) => Math.max(textWidth(r.label, 'B', 8.5), noteOf(c, r) ? textWidth(noteOf(c, r), 'B', 7) : 0) + 8))), room = 64, most = Math.max(1, ...c.rows.flatMap((r) => r.values)), span = WIDTH - label - room;
   const bar = c.rows.length > 10 ? 5 : 7, gap = 2, row = 2 * bar + gap + (c.rows.length > 10 ? 6 : 9);
   L.y -= 10;
   L.room(16 + 16 + Math.min(c.rows.length, 6) * row);

@@ -1,0 +1,35 @@
+---
+/**
+ * The hero's row of all six tools (HOME4, Rahul, 27-11-2026, note 4; D-BIZ-32), each its own mark on a round soft badge
+ * with its name beneath, floating on a sine wave as antigravity.google's icon row floats (measured on Rahul's recording:
+ * each icon keeps its place across and moves only up and down, the wave travelling through the row, about one wavelength
+ * to the row). Ours floats for 4.5 s each time the row comes into view and then rests on the wave's shape (WCAG 2.2.2:
+ * motion that starts by itself stops within 5 s), and comes to rest at once under the pointer or the focus, so a tap
+ * never chases a moving target (wave.ts). Without scripts, or under reduced motion, it stands still on the same shape.
+ * A phone shows the six three by three, a wider screen in one row. The two coming are marked so and are no links.
+ */
+import { GROUPS } from './story';
+import { markSvg } from './marks';
+
+const TOOLS = GROUPS.flatMap((g) => g.tools);
+const BADGE = 'grid size-16 place-items-center sm:size-20 rounded-full transition-colors duration-200';
+---
+<nav aria-label="The six tools" data-quick data-wave class="mx-auto mt-12 w-full max-w-5xl lg:mt-16">
+  <ul class="grid grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-6">
+    {TOOLS.map((t, i) => (
+      <li data-settle="rise" class="py-(--amp)" style={`--i:${i + 3};--i3:${i % 3};--i6:${i}`}>
+        {t.go ? (
+          <a href={t.go.href} data-bob class="group flex flex-col items-center gap-3 rounded-2xl px-1 py-2 text-center">
+            <span class={`${BADGE} bg-surface text-ink group-hover:bg-ink/10`} set:html={markSvg(t.id, 'size-7 sm:size-8')} />
+            <span class="text-balance font-medium leading-snug text-ink">{t.name}</span>
+          </a>
+        ) : (
+          <span data-bob data-soon class="flex flex-col items-center gap-3 px-1 py-2 text-center">
+            <span class={`${BADGE} border border-dashed border-line text-ink-muted`} set:html={markSvg(t.id, 'size-7 sm:size-8')} />
+            <span class="text-balance leading-snug text-ink-muted">{t.name}<span class="block">Soon</span></span>
+          </span>
+        )}
+      </li>
+    ))}
+  </ul>
+</nav>

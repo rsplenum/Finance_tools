@@ -1,0 +1,31 @@
+# Lanes: how the orchestrator starts and runs sessions
+
+Rahul, 27-11-2026: "You are the orchestrator and they are your Minions... whatever they need, if it's justified for high quality work, you give them." "Run three sessions at a time so that you can better oversee them... later sessions build on the work of earlier sessions, no conflicts and no chicken and egg."
+
+## The rules
+
+- **Three at a time.** A new lane starts only when fewer than three are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
+- **Order by what builds on what.** A film starts after its page has merged; a review of a PR before the row that builds on it; the roll-up last.
+- **Everything before the start:** the row's effort (docs/HANDOFF.md: Extra is xhigh, else high), every tool it must call in `extra_allowed_tools` (the session guard checks the effort, and add_repo for a film), the kit below in the prompt.
+- **Check in every 30 to 40 minutes:** a lane idle with work left and no progress is stuck: read its last events, give it what it lacks, or restart it clean. Merge what is green and reviewed. Read `rate_limit_info`.
+
+## The kit: the start of every lane's prompt
+
+Fill the angle brackets; leave nothing out.
+
+> You are a lane under the orchestrator session. Rahul has given his word for this whole lane: work it through to merged PRs without stopping.
+>
+> - **Your rows**, in order: `<ROWS>`. Do only these. Plans: `<docs/rows/... and the HANDOFF rows>`. The quality bar: CLAUDE.md, the row's plan and the skills it names (brief-first, money-maths-checks for any figure, lender-documents for papers, show-dont-tell, smooth-flow), at 390 and 1440 px with extreme cases first.
+> - **Branches:** you have Rahul's explicit permission to push to `<BRANCHES>` (PRs `<NUMBERS>`) and to make row branches named `<row>-<word>`. Never push to main. Leave other lanes' branches and PRs alone: `<LIST>`.
+> - **Merging:** Rahul's standing word is to merge green PRs. When your PR's full check is green on its latest commit, it has no conflict and your review is done, mark it ready and merge it with a merge commit. Behind main: merge origin/main in, run the checks, wait for CI again.
+> - **No conflicts:** docs/HANDOFF.md and docs/DECISIONS.md belong to the roll-up; write your notes, decisions and anything for Rahul in `docs/rows/<ROW>.md`.
+> - **Never wait on anyone.** Nobody answers AskUserQuestion. Decide by the plan and CLAUDE.md; what is truly Rahul's (money, law, customers, the name) goes under "For Rahul" in the row file, and the work carries on around it. The cost guard's "wait for their word" is answered: the word is given. At the budget plus a quarter, push what works and write the rest in the row file.
+> - **Tools are pre-approved.** If a call is refused, take the allowed route (git through Bash, say) and name the refusal in your report.
+> - Start no sessions and no scheduled tasks; `send_later` into yourself is fine.
+> - **Report:** end with your PRs and their state, what merged, what is left, and anything for Rahul.
+
+For a film, add:
+
+> First attach the studio: `add_repo` (owner rsplenum, repo video-studio, access push), clone it as the result says, beside this repo, then `register_repo_root`. Its CLAUDE.md and skills load from it; the film gate needs its main.
+
+And pass in `extra_allowed_tools`: `mcp__claude-code-remote__add_repo`, `mcp__claude-code-remote__register_repo_root`, `mcp__Claude_Code_Remote__add_repo`, `mcp__Claude_Code_Remote__register_repo_root`, `mcp__github__create_pull_request`, `mcp__github__update_pull_request`, `mcp__github__merge_pull_request`, `mcp__github__pull_request_read`, `mcp__github__subscribe_pr_activity`, `mcp__github__get_job_logs`, `mcp__github__actions_list`.

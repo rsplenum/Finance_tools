@@ -56,7 +56,7 @@ export interface Rules {
   /** A section with `kinds` is shown only for those kinds of work. */
   sections: { id: string; name: string; slider: boolean; kinds?: WorkKind[] }[];
   /** The sections a budget may leave for later (NEW4's fit my budget): bought once the work is done, never built in. */
-  later: { ids: string[] } & Sourced;
+  later: { ids: string[]; date: string } & Sourced;
   kinds: Record<WorkKind, { label: string; on: string[]; why: string }>;
   /** One part renovated on its own: the kinds of room it takes (null, every room), its sections on, and the whole home's
    * families it keeps, each measured over its rooms (D-UX-276). */

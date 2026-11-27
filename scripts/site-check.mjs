@@ -1283,7 +1283,8 @@ if (touched('/dscr/')) {
 // living room's floor is 303.03 sq ft of tiles at ₹111.65 = ₹33,833.
 // NEW4: the Simple way in. The door asks nothing; six questions one a screen; the reading, where the money goes, and Fit
 // my budget's whole options, one taken and undone. A 2 BHK flat of 1,000 sq ft in Pune renovated at Premium is ₹18,30,111
-// and at Basic ₹8,40,271 (tests/budget.test.ts, the engine's strip and a brute-force run of each level).
+// and at Basic ₹8,40,271 (tests/budget.test.ts, each worked a second way by architectCheck). The review of 27-11-2026: an
+// edit on Professional is undone from the bar's Undo; a new house chosen from the answers asks its floors next.
 if (touched('/estimate/')) {
   const { ctx, page, v } = await open('/estimate/', { scheme: 'light' });
   const shown = await page.locator('main').evaluate((m) => [...m.querySelectorAll('input, select, textarea')].filter((e) => e.checkVisibility() && !e.closest('#typed-path')).length);
@@ -1306,6 +1307,16 @@ if (touched('/estimate/')) {
   await page.keyboard.press('Escape');
   await page.getByTestId('to-pro').click();
   await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: Professional on the same answers');
+  if (!(await page.locator('h1#est-title').isVisible())) v('NEW4: Professional has no heading');
+  await page.getByTestId('pl-strip-1').click();
+  await expectText(page, v, 'pl-total', '₹8.4 lakh', 'NEW4: Basic picked on Professional');
+  await page.getByTestId('undo').click();
+  await expectText(page, v, 'pl-total', '₹18.3 lakh', 'NEW4: an edit on Professional undone from the bar');
+  await page.getByTestId('mode-report').click();
+  await page.locator('[data-fact="work"]').click();
+  await pick('build');
+  if (!(await page.getByTestId('ask-choice-2').isVisible())) v('NEW4: a new house chosen from the answers does not ask its floors next');
+  else { await pick('2'); await page.getByTestId('reading-total').waitFor(); }
   await ctx.close();
 }
 for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
@@ -2209,19 +2220,25 @@ if (touched('/')) {
     if (shows === 'page' && !pic) v(`home's ${id} row has neither its film nor a page of its sample`);
   }
   // HOME3, as antigravity.google: only the hero headline, the statement and the closing heading type (Rahul, 26-11-2026:
-  // "Do not overdo"); and none paints whole before it types (the flicker, caught at 390 px).
+  // "Do not overdo"); and none paints whole before it types (the flicker, caught at 390 px). HOME4: small text sweeps
+  // in (`data-sweep`), and none of it paints whole before it sweeps either.
   const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
   if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
+  // HOME4: the hero's six tools, each its own mark with its name, the four that work linked to their pages, the two coming no links.
+  const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
+  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,soon,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the four that work, then the two coming`);
+  for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     const seen = new Map();
     const look = () => {
       const reg = CSS.highlights?.get('unwritten');
-      for (const el of document.querySelectorAll('[data-type]')) {
+      for (const el of document.querySelectorAll('[data-type], [data-sweep]')) {
         const r = el.getBoundingClientRect();
         if (r.bottom < 0 || r.top > innerHeight || !r.height) continue;
-        let held = getComputedStyle(el).webkitTextFillColor === 'rgba(0, 0, 0, 0)';
-        if (reg) for (const x of reg) if (el.contains(x.startContainer) && !x.collapsed) held = true;
+        const s = getComputedStyle(el);
+        let held = el.matches('[data-sweep]') ? (s.maskImage || s.webkitMaskImage || 'none') !== 'none' : s.webkitTextFillColor === 'rgba(0, 0, 0, 0)';
+        if (reg && el.matches('[data-type]')) for (const x of reg) if (el.contains(x.startContainer) && !x.collapsed) held = true;
         const was = seen.get(el) ?? '';
         if (was.at(-1) !== (held ? 'H' : 'S')) seen.set(el, was + (held ? 'H' : 'S'));
       }
@@ -2231,9 +2248,31 @@ if (touched('/')) {
     requestAnimationFrame(look);
   });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(3000);
+  const bobs = () => page.locator('[data-bob]').evaluateAll((els) => els.map((b) => getComputedStyle(b).translate).join());
+  const born = Date.now(), at = (ms) => page.waitForTimeout(Math.max(0, ms - (Date.now() - born)));
+  // HOME4: the tool marks float on their wave as the page opens, and rest within 5 s of starting (WCAG 2.2.2), on rAF so
+  // the forbidden checks' animation count cannot see them: hence these lines. Timed from the float's own start
+  // (`data-floating`), never from the page's load, which a busy machine delays.
+  const floatAt = () => document.querySelector('[data-wave][data-floating]')?.getAttribute('data-floating');
+  const began = Number(await page.waitForFunction(floatAt, null, { timeout: 3000 }).then((h) => h.jsonValue(), () => 0));
+  if (!began) v('home\'s tool marks do not float as the page opens (HOME4)');
+  const early = await bobs();
+  await page.waitForTimeout(400);
+  if (began && early === (await bobs())) v('home\'s tool marks carry data-floating but do not move (HOME4)');
+  const rested = began && await page.waitForFunction((b) => !document.querySelector('[data-wave][data-floating]') || performance.now() - b > 5000, began, { timeout: 8000 })
+    .then(() => page.evaluate(() => !document.querySelector('[data-wave][data-floating]')), () => false);
+  if (began && !rested) v('home\'s tool marks still float 5 s after they began (WCAG 2.2.2)');
+  const rest = await bobs();
+  await page.waitForTimeout(600);
+  if (rested && rest !== (await bobs())) v('home\'s tool marks move after their float ended (HOME4)');
+  await at(3000);
   const runs = await page.evaluate(() => window.__typed ?? []);
-  if (runs.some((r) => /S.*H/.test(r))) v(`a typed line on home paints whole before it types at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
+  if (runs.some((r) => /S.*H/.test(r))) v(`a typed or swept line on home paints whole before it is written at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
+  // Scrolled through on a phone, every swept line stands whole, its mask gone (as forbidden-checks.mjs reads `data-settle`).
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } });
+  await page.waitForTimeout(2500);
+  const unswept = await page.locator('[data-sweep]').evaluateAll((els) => els.filter((e) => { const s = getComputedStyle(e); return (s.maskImage || s.webkitMaskImage || 'none') !== 'none'; }).map((e) => e.textContent.trim().slice(0, 30)));
+  for (const x of unswept.slice(0, 3)) v(`home: "${x}" is still held after scrolling through at 390 px (HOME4)`);
   await ctx.close();
 }
 // EMPTY1 (Rahul, 26-11-2026): every tool opens empty: no field holds a value, no example on the page, even from an old
