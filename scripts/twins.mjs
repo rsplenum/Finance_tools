@@ -5,13 +5,16 @@
  * (it uses the part, so a fix in the part reaches it) or a copy (its own code doing the same job, so the fix is made there
  * too). This script keeps the map true and writes `docs/TWINS.md` from it, as rules-doc writes RULES.md:
  *   (none)       writes docs/TWINS.md and checks the map against site/src; exits 1 on a violation (in `npm run verify`).
- *   --check      CI: the same check, and fails when docs/TWINS.md is out of date; writes nothing.
+ *   --check      CI: the same check, and fails when docs/TWINS.md or docs/MAP.md is committed; writes nothing.
+ * The two pages are written on each machine (at session start, by verify) and never committed: committed, every pull
+ * request that moved a place rewrote them, and any two open at once conflicted on them (27-11-2026).
  *   --draft      prints, for each part, the files that match it and are not on its row, with a guessed kind, to add.
  *   --self-test  its cases on a planted tree.
  * A part's signatures are regular expressions over a file with its comments taken out: its component or function names,
  * its class or data attribute, and its words on screen, since a copy shares no import with the part it copies. The check
  * is about places, never taste (CLAUDE.md 18): it says where a part is, not whether it looks right.
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -558,10 +561,12 @@ function main(argv) {
   const map = load(ROOT);
   if (argv.includes('--draft')) { draft(map, ROOT); return 0; }
   const bad = [...violations(map, ROOT), ...figureViolations(map, ROOT)];
-  for (const [name, doc] of [[DOC, markdown(map)], [PAGE, mapPage(map, ROOT)]]) {
-    const file = path.join(ROOT, name), stale = !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== doc;
-    if (argv.includes('--check')) { if (stale) bad.push(`${name} is out of date: run npm run twins and commit it in this commit`); }
-    else if (stale) fs.writeFileSync(file, doc);
+  if (argv.includes('--check')) {
+    const tracked = spawnSync('git', ['ls-files', '--', DOC, PAGE], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+    for (const name of tracked) bad.push(`${name} is written on each machine, never committed: run git rm --cached ${name} and commit that`);
+  } else for (const [name, doc] of [[DOC, markdown(map)], [PAGE, mapPage(map, ROOT)]]) {
+    const file = path.join(ROOT, name);
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== doc) fs.writeFileSync(file, doc);
   }
   for (const v of bad) console.log(v);
   const places = map.parts.reduce((n, p) => n + p.places.length, 0);

@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { readBySite } from './site-pages.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const GENERATED = ['docs/RULES.md', 'docs/LIBRARY.md', 'docs/REPORT-LIBRARY.md', 'docs/TWINS.md', 'docs/MAP.md'];
+const GENERATED = ['docs/RULES.md', 'docs/LIBRARY.md', 'docs/REPORT-LIBRARY.md'];
 const EVERY = () => true;
 
 /** The checks in their tiers, cheapest first. A slow check keeps its last pass in `memo` (the build and the site check

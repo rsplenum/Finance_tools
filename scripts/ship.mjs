@@ -5,7 +5,9 @@
  *      reruns only what failed (verify's `--failed`).
  *   2. Commits only the files the change touched: tracked changes, and new files under a folder the repo already
  *      tracks; never `git add -A`, never `.env`, `.dev.vars`, a key, scratch or `.claude/settings.local.json`. The
- *      message is taken whole, so the session gives its own attribution lines.
+ *      message is taken whole, so the session gives its own attribution lines. A file taken off git but kept on disk
+ *      (`git rm --cached`, as for a page now written on each machine) is committed as taken off: the commit takes the
+ *      index whole then, and stops if the index holds anything beyond the change.
  *   3. Pushes the branch (never main, never forced), retrying a network error 4 times after 2, 4, 8 and 16 s; a push
  *      the remote rejects (it holds commits this branch lacks) stops with one line.
  *   4. Prints one line: the commit, the branch, "open the draft PR" (GitHub's tools open it; this script cannot), and
@@ -13,7 +15,7 @@
  *   --self-test  its cases in a planted repo, run by `npm run verify`.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,17 +30,21 @@ const gitIn = (cwd) => (...args) => spawnSync('git', args, { cwd, encoding: 'utf
 const lines = (t) => (t ?? '').split('\n').filter(Boolean);
 const lastLine = (r) => lines(`${r.stderr}\n${r.stdout}`).filter((l) => !/^(To |hint:)/.test(l)).at(-1) ?? `exit ${r.status}`;
 
-/** The files to commit, and the new ones left out (a root file or an unknown folder: scratch, until a folder is made). */
+/** The files to commit, the new ones left out (a root file or an unknown folder: scratch, until a folder is made), and
+ *  the ones taken off git but kept on disk (a commit naming them would put them back). */
 export function touchedFiles(cwd) {
   const git = gitIn(cwd);
   const own = new Set(lines(git('ls-tree', '-d', '--name-only', 'HEAD').stdout));
-  const tracked = lines(git('diff', '--name-only', 'HEAD').stdout);
-  const fresh = lines(git('ls-files', '--others', '--exclude-standard').stdout);
+  const untrack = lines(git('diff', '--cached', '--name-only', '--diff-filter=D', 'HEAD').stdout).filter((f) => existsSync(join(cwd, f)));
+  const kept = (f) => !untrack.includes(f);
+  const tracked = lines(git('diff', '--name-only', 'HEAD').stdout).filter(kept);
+  const fresh = lines(git('ls-files', '--others', '--exclude-standard').stdout).filter(kept);
   const safe = (f) => !NEVER.some((r) => r.test(f));
   const under = (f) => f.includes('/') && own.has(f.split('/')[0]);
   return {
     files: [...new Set([...tracked.filter(safe), ...fresh.filter((f) => safe(f) && under(f))])].sort(),
     left: [...tracked.filter((f) => !safe(f)), ...fresh.filter((f) => !safe(f) || !under(f))].sort(),
+    untrack,
   };
 }
 
@@ -73,14 +79,16 @@ export function ship({ cwd = ROOT, message, failed = false, verify = () => spawn
     return { code: 1, out: [...failing, 'ship: stopped on the checks above; nothing committed'].join('\n') };
   }
 
-  const { files, left } = touchedFiles(cwd);
+  const { files, left, untrack } = touchedFiles(cwd);
   const kept = said.filter((l) => l.startsWith('skip ')).map((l) => l.slice(5).split(':')[0]);
   const note = `${kept.length ? `; skipped, passed on these files: ${kept.join(', ')}` : ''}${left.length ? ` (left out: ${left.join(', ')})` : ''}`;
   let made = '';
-  if (files.length) {
-    const add = git('add', '--', ...files);
+  if (files.length || untrack.length) {
+    const add = files.length ? git('add', '--', ...files) : { status: 0 };
     if (add.status !== 0) return { code: 1, out: `ship: git add failed: ${lastLine(add)}` };
-    const commit = git('commit', '-q', '-m', message, '--', ...files);
+    const extra = untrack.length ? lines(git('diff', '--cached', '--name-only', 'HEAD').stdout).filter((f) => !files.includes(f) && !untrack.includes(f)) : [];
+    if (extra.length) return { code: 1, out: `ship: staged beyond the change, so ${untrack.join(', ')} cannot be taken off git in this commit: ${extra.join(', ')}; git restore --staged them first` };
+    const commit = git('commit', '-q', '-m', message, ...(untrack.length ? [] : ['--', ...files]));
     if (commit.status !== 0) return { code: 1, out: `ship: commit failed: ${lastLine(commit)}` };
     made = git('rev-parse', '--short', 'HEAD').stdout.trim();
   }
@@ -151,6 +159,11 @@ function selfTest() {
   const rejected = ship({ cwd: work, message: 'R1: once more', verify: pass, wait });
   const remoteLog = lines(run(remote, 'log', '--format=%s', 'row1-thing').stdout);
   check('a rejected push stops with one line, never forced', [rejected.code, waits.length, lines(rejected.out).length, rejected.out.includes('push rejected'), remoteLog[0]], [1, 0, 1, true, 'theirs']);
+
+  run(work, 'checkout', '-qb', 'row2-untrack', 'origin/main');
+  put(work, '.gitignore', '.env\ndocs/a.md\n'); run(work, 'rm', '-q', '--cached', 'docs/a.md'); put(work, 'site/b.ts', 'row2\n');
+  const untracked = ship({ cwd: work, message: 'R2: a page off git', verify: pass, wait });
+  check('a file taken off git but kept on disk is committed as taken off', [untracked.code, committed(), run(work, 'ls-files', 'docs/a.md').stdout, existsSync(join(work, 'docs/a.md'))], [0, ['.gitignore', 'docs/a.md', 'site/b.ts'], '', true]);
 
   run(work, 'checkout', '-q', 'main');
   check('never from main', ship({ cwd: work, message: 'x', verify: pass, wait }).out.includes('never from main'), true);

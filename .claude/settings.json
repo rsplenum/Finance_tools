@@ -154,6 +154,12 @@
         "hooks": [
           {
             "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/twins.mjs\" >/dev/null 2>&1 || true",
+            "timeout": 30,
+            "statusMessage": "Writing the map of linked files"
+          },
+          {
+            "type": "command",
             "command": "[ ! -f \"${CLAUDE_PROJECT_DIR}/.claude/skills/impeccable/scripts/impeccable\" ] || \"${CLAUDE_PROJECT_DIR}/.claude/skills/impeccable/scripts/impeccable\" hook",
             "timeout": 5,
             "statusMessage": "Preparing build session"
