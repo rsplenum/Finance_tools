@@ -79,7 +79,7 @@ describe('fictional case R', () => {
     expect(Math.abs(-wx.project.flows[0].amount - (rx.projectCost - rx.interestBeforeStart))).toBeLessThan(0.01);
   });
   it('an expansion is not read', () => {
-    const x: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6 };
+    const x: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6, running: [] };
     const rx = projectReport(x);
     expect('years' in rx).toBe(true);
     expect(worthOf(rx as Report, x)).toMatchObject({ why: expect.stringMatching(/expansion/) });

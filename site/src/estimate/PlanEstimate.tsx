@@ -13,11 +13,9 @@
 import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useHomeCase, useKept, KeptLine, useStart, StartLine, StartNotes, LINK_BUTTON } from '../fields';
+import { answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON } from '../fields';
 import { W } from './words';
-import { Example } from '../worked/Example';
 import { plain, SHARED } from '../words';
-import { ESTIMATE_HOME } from './home-case';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { printable } from '../doc/face';
 import { BRAND_NOTICE } from '../site';
@@ -72,15 +70,13 @@ function toTyped(e: Event) {
   d.scrollIntoView();
 }
 
-/** The example on the first screen (O2), worked out by the engine when the page is built (pages/estimate.astro), so it is
- *  there before the estimate's own working loads. */
-export interface EstimateExample { title: string; strip: PlanView['strip']; line: string }
-
-export function PlanEstimate({ example }: { example?: EstimateExample }) {
-  const [s, setS] = useState<PlanState>(EMPTY_PLAN);
-  const home = useHomeCase(setS, () => ESTIMATE_HOME);
-  useKept('plan', s, setS, EMPTY_PLAN);
-  const c = useStart('pl', s, setS, () => EMPTY_PLAN, () => ESTIMATE_HOME, () => setUndo(null));
+/** Alone it keeps its own answers; under the Simple page (NEW4, `Worked.tsx`) it is Professional, on the page's answers. */
+export function PlanEstimate({ state, onState }: { state?: PlanState; onState?: (f: (s: PlanState) => PlanState) => void }) {
+  const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
+  const s = state ?? own, mine = !onState;
+  const setS = (x: PlanState | ((s: PlanState) => PlanState)) => (onState ? onState(typeof x === 'function' ? x : () => x) : setOwn(x));
+  useKept('plan', s, mine ? setS : () => {}, EMPTY_PLAN);
+  const c = useStart('pl', s, setS, () => EMPTY_PLAN, () => setUndo(null));
   const update: Update = (f) => setS(f);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]);
   const place = useAnswerPlace('pl-result');
@@ -104,15 +100,6 @@ export function PlanEstimate({ example }: { example?: EstimateExample }) {
     // The Undo button goes, so the focus moves to the level chosen again (docs/DESIGN.md, Focus).
     requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid^="pl-strip-"][aria-pressed="true"]')?.focus());
   };
-  // The example shows while nothing is typed, and carries the worked example's one action (no second link beside it); on a
-  // phone under the links, from 1024 px where the answer will stand (show-dont-tell, "A first screen"). Both wrappers stand
-  // whatever the width, only the card moves: the server cannot know the width, and hydrating a tree of another shape
-  // puts the questions inside the hidden one (GOTCHAS, hydration).
-  const shown = !!example && !c.typed && !!c.fill;
-  const card = shown && example && <Example id="pl" title={example.title} action={W.example} onSee={() => c.fill?.()} testid="pl-example">
-    <LevelColumns strip={example.strip} tall />
-    <p class={`mt-3 text-sm ${MUTED}`}>{example.line}</p>
-  </Example>;
   const questions = <>
     <Questions s={s} update={update} p={p} toLevel={toLevel} see={v && !p.blocked && !f.fold ? f.see : undefined} />
     {p.blocked && <p data-testid="pl-blocked" role="alert" class={`mt-4 ${answerRule(true)} py-2 text-sm text-ink`}>{p.blocked}</p>}
@@ -120,12 +107,11 @@ export function PlanEstimate({ example }: { example?: EstimateExample }) {
   // From 1024 px the questions and the sections stand left and the answer panel right (UX8, D-UX-106); folded, the rail
   // stands left and the answer and the sections take the rest. One tree folded or not (GOTCHAS, folding).
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool lg:gap-x-12')}>
-    <AnswersColumn f={f} pre="pl" groups={() => (v ? railOf(s, v) : [])} summary={v?.summary} rows={3} start={<>{!f.fold && <KeptLine />}<StartLine c={shown ? { ...c, fill: undefined } : c} home={home} fold={f.fold}>
-      <a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>Have a contractor’s quotation?</a></StartLine>
-      {shown && <div class="mt-6 lg:hidden">{!f.wide && card}</div>}</>}
+    <AnswersColumn f={f} pre="pl" groups={() => (v ? railOf(s, v) : [])} summary={v?.summary} rows={3} start={<>{!f.fold && <KeptLine />}<StartLine c={c}>
+      <a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>Have a contractor’s quotation?</a></StartLine></>}
       unfolded={questions}>{questions}</AnswersColumn>
     {/* The answer as paper, there from load as its outline, and the one sheet with a shadow (docs/archive/DESIGN-SITE.md, tool pages). */}
-    <div class={f.fold ? 'lg:col-start-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1 lg:row-end-3'}>{f.fold && <StartNotes c={c} home={home} />}{shown && <div class="mt-6 hidden lg:mt-4 lg:block">{f.wide && card}</div>}<section id="pl-result" aria-labelledby="pl-result-h" class={f.fold ? 'mt-4' : 'answer-panel mt-6 lg:mt-4'}>
+    <div class={f.fold ? 'lg:col-start-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1 lg:row-end-3'}><section id="pl-result" aria-labelledby="pl-result-h" class={f.fold ? 'mt-4' : 'answer-panel mt-6 lg:mt-4'}>
       <h2 id="pl-result-h" tabIndex={-1} class="sr-only text-section">The estimate</h2>
       <div class="paper shadow-paper rounded-card p-3 sm:p-6">{v ? <Answer v={v} toLevel={toLevel} /> : <Outline p={p} />}</div>
     </section></div>
@@ -135,7 +121,7 @@ export function PlanEstimate({ example }: { example?: EstimateExample }) {
       <Rooms s={s} v={v} update={update} />
     </div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-3' : 'lg:col-span-2 lg:row-start-3'}>
-      {v ? <Download s={s} p={p} update={update} />
+      {v ? <PlanDownload s={s} p={p} update={update} />
         : <Folded id="pl-download" title="Download the planning estimate">{SHARED.wait}</Folded>}
     </div>
     {/* The answer bar (D-UX-84), from load as on every tool (UX8, review finding 13): text read out as it changes, one 44 px
@@ -268,27 +254,21 @@ function Answer({ v, toLevel }: { v: PlanView; toLevel: (l: Level) => void }) {
 }
 
 /** The five levels as columns (O2: a run of five totals became a picture): each its total's height on one scale, the
- *  level chosen in ink. In the answer each column is the button that switches the package; in the example, a picture. */
-function LevelColumns({ strip, pick, tall }: { strip: PlanView['strip']; pick?: (l: Level) => void; tall?: boolean }) {
+ *  level chosen in ink; each column is the button that switches the package. */
+function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
   const top = Math.max(1, ...strip.map((x) => x.n));
-  // In the example the five columns rise once in view, from the plainest to the finest (ANIM1); in the answer, still.
-  const grow = !pick;
-  const inside = (x: PlanView['strip'][number], i: number) => <>
-    <span aria-hidden="true" class={`flex items-end justify-center ${tall ? 'h-24' : 'h-12'}`}>
-      <span data-bar={grow || undefined} data-up={grow || undefined} class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%`, '--d': grow ? `${i * 80}ms` : undefined }} /></span>
+  const inside = (x: PlanView['strip'][number]) => <>
+    <span aria-hidden="true" class="flex h-12 items-end justify-center">
+      <span class={`w-1/2 rounded-t-sm ${x.current ? 'bg-ink' : 'bg-ink/20'}`} style={{ height: `${Math.max(3, (x.n / top) * 100).toFixed(1)}%` }} /></span>
     <span class={`mt-1 block text-xs leading-tight sm:text-sm ${x.current ? 'font-semibold' : ''} ${INK}`}>{x.name}</span>
     <span class={`block text-xs leading-tight tabular-nums sm:text-sm ${MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
   </>;
   {/* Edged, never filled: the chosen level takes an edge in ink (UX7: the accent is for links alone) (principle 6; F4 asks a filled control to be a pill).
       The five totals read as a chart's labels: 12 px on a phone, where "Standard" at 14 px overflows its fifth of 360 px. */}
-  return pick
-    ? <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
-      {strip.map((x, i) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
-        class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x, i)}</button>)}
-    </div>
-    : <ul aria-label="The total at each level, ₹ lakh" data-settle data-grow class="grid grid-cols-5 gap-1 text-center" style={{ '--t': '0.7s' }}>
-      {strip.map((x, i) => <li key={x.level} class="min-w-0">{inside(x, i)}</li>)}
-    </ul>;
+  return <div role="group" aria-label="The total at each level; choose one to switch the package" class="-mx-1 mt-4 grid grid-cols-5 gap-0.5 sm:mx-0 sm:gap-1">
+      {strip.map((x) => <button key={x.level} type="button" data-testid={`pl-strip-${x.level}`} aria-pressed={x.current} onClick={() => pick(x.level)}
+        class={`min-h-11 min-w-0 rounded-control px-0 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>{inside(x)}</button>)}
+    </div>;
 }
 
 /** The level's range as a bar (UX8, review finding 5): its ends rounded as the headline, the total a mark on it. */
@@ -727,7 +707,7 @@ function Checks({ s, v, update }: { s: PlanState; v: PlanView; update: Update })
 /** The estimate's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The lender', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
-function Download({ s, p, update }: { s: PlanState; p: PlanPreview; update: Update }) {
+export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = planDocNeeds(f);
@@ -737,7 +717,7 @@ function Download({ s, p, update }: { s: PlanState; p: PlanPreview; update: Upda
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
     <TextField id={`fld-pl-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
-  return <Section id="pl-download" title="Download the planning estimate">
+  const body = <>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       {field('owner', W.owner)}
@@ -759,6 +739,7 @@ function Download({ s, p, update }: { s: PlanState; p: PlanPreview; update: Upda
         <button type="button" data-testid="pl-bill-docx" class={BUTTON} onClick={() => bill('docx')}>Bill as Word</button>
       </div>
     </div>
-  </Section>;
+  </>;
+  return bare ? <div id="pl-download">{body}</div> : <Section id="pl-download" title="Download the planning estimate">{body}</Section>;
 }
 

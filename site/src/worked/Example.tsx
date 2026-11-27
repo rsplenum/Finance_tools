@@ -1,23 +1,7 @@
 /**
- * A tool's example on its first screen (O1, O2; show-dont-tell step 2, "A first screen"): beside or under the words, a
- * picture of the answer the tool gives, drawn from the engine's reading of the tool's own fictional case, and one action
- * that opens that case worked out. The DSCR's and the project report's years, the estimate's five levels, the CMA's limit.
- * Its chart acts out the answer once as it comes into view, with the engine's own figures, and the soft glow under it
- * (`data-aura`) brightens as the last mark lands, then all stands still by 1.5 s (ANIM1, D-UX-388; global.css). It shows
- * only while nothing is typed (smooth-flow 2): once the borrower answers, their own figures take its place.
+ * Amounts side by side on one scale, drawn from the engine's figures (the CMA's limit, the report's working capital).
+ * The first-screen example card that lived here went with EMPTY1 (27-11-2026): every tool opens empty.
  */
-import type { ComponentChildren } from 'preact';
-import { QUIET } from './parts';
-
-export function Example(p: { id: string; title: string; action: string; onSee: () => void; testid: string; kind?: string; class?: string; children: ComponentChildren }) {
-  return <aside data-testid={`${p.id}-intro-example`} data-aura aria-labelledby={`${p.id}-example-title`} class={`rounded-panel border border-line bg-surface p-5 sm:p-6 ${p.class ?? ''}`}>
-    <p class="caps text-ink-muted">{p.kind ?? 'An example'}</p>
-    <h2 id={`${p.id}-example-title`} class="mt-1 font-heading text-lg font-semibold text-ink text-balance">{p.title}</h2>
-    <div class="mt-4">{p.children}</div>
-    <div class="mt-3 -ml-3"><button type="button" data-testid={p.testid} class={QUIET} onClick={p.onSee}>{p.action}</button></div>
-  </aside>;
-}
-
 /** Amounts side by side on one scale (the CMA's limit against today's and the borrowing planned): one bar each, its figure
  *  at the end, the one that is the answer in ink. Nothing worked out here but each bar's share of the longest. In an
  *  example (`grow`) the bars grow once in view, the answer last (ANIM1); the figures stand whole from the start. */

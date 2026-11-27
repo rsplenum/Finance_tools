@@ -6,8 +6,8 @@
  * checked by report-check.ts. Nothing is returned unless both agree and the balance sheet balances.
  */
 import DATA from './data/report.json';
-import { PRESETS, amortization, isFy, loanTimeline, planStatement, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
-import { fyOf, monthAfter, type HolidayInterest, type LoanTerms } from './loan';
+import { PRESETS, amortization, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
+import { fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
 import { monthsOf, series } from './project';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } from './guarantee';
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
@@ -90,10 +90,12 @@ export interface ReportInput {
   /** The promoters' money kept in the business as cash at the start, beyond their share of the project (OR11d): it adds
    * to the capital and the opening cash, never to the project's cost or its means of finance. */
   cashAtStart?: number;
-  /** An expansion's loans already running (OR11c's first tradeoff): their instalments a year, interest and principal
-   * together, counted in full in every year's debt service, as the DSCR statement counts existing EMIs. Today's balance
-   * sheet is not asked, so these loans stand outside the balance sheet and the cash flow. */
-  existingEmis?: number;
+  /** An expansion's loans already running, by their terms (O3, D-POL-18): none (`[]`) or each as engine/loan.ts takes it,
+   * scheduled and checked by the DSCR's plan (dscr.ts). Each one's interest is charged in the profit apart from the new
+   * loan's, set against tax and added back; its interest and principal are debt service until it ends. Today's balance
+   * sheet is not asked, so their balance and principal stand outside the balance sheet and the cash flow (report.json
+   * `runningOutside`). Absent in an expansion, it is needed: blank is never read as none (CLAUDE.md 14). */
+  running?: Partial<RunningTerms>[];
 }
 
 export interface CostLine { id: HeadId | 'margin' | 'idc' | 'fee'; label: string; amount: number }
@@ -112,12 +114,16 @@ export interface ReportYear {
   /** The variable and fixed costs by head, when they were given by head: they add up to `variable` and `fixed`. */
   heads?: { variable: HeadAmount[]; fixed: HeadAmount[] };
   pbdit: number; depreciation: number; preliminary: number; tlInterest: number; wcInterest: number;
+  /** `tlInterest` in two (O3): on the new term loan and on the loans already running; they add up to it. */
+  tlInterestNew: number; tlInterestRunning: number;
   /** The guarantee fee in the year, a finance cost (0 without a guarantee). */
   guaranteeFee: number; pbt: number; tax: number; pat: number;
   capital: number; subsidy: number; retained: number; netWorth: number; unsecured: number; termLoan: number; wcLoan: number; creditors: number; liabilities: number;
   grossBlock: number; accumulated: number; netBlock: number; preliminaryLeft: number; stock: number; debtors: number; cash: number; assets: number;
   flow: Flow;
-  available: number; service: number; principal: number; dscr?: number; counted: boolean;
+  /** `principal`, the new loan's, repaid in the cash flow; `principalRunning`, the loans already running's, in the debt
+   * service only (O3); `servicePrincipal`, all term-loan principal in the debt service. */
+  available: number; service: number; principal: number; principalRunning: number; servicePrincipal: number; dscr?: number; counted: boolean;
   /** Sales less variable costs; fixed costs with depreciation, the write-off and all interest: break-even's two sides. */
   contribution: number; fixedAll: number; bepPct?: number; bepSales?: number; cashBepPct?: number;
   currentRatio?: number; debtEquity?: number; tolTnw?: number; interestCover?: number; netMarginPct: number; facr?: number;
@@ -304,9 +310,15 @@ export function reportNeeds(x: ReportInput): string[] {
   if (isNum(x.wcLimit) && x.wcLimit > 0 && !isNum(x.wcRatePct)) needs.push('The working-capital limit: its interest rate');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral\'s market value: a figure of 0 or more');
   if (x.cashAtStart !== undefined && !(isNum(x.cashAtStart) && x.cashAtStart >= 0)) needs.push('Your own money kept in the business: a figure of 0 or more');
-  if (x.existingEmis !== undefined && !(isNum(x.existingEmis) && x.existingEmis >= 0)) needs.push('Today\'s loans: their instalments a year, a figure of 0 or more');
+  if (x.salesBy === 'expansion') {
+    if (!Array.isArray(x.running)) needs.push(RUNNING_NEED);
+    else x.running.forEach((r, i) => needs.push(...runningNeeds(r).map((t) => `Loan already running ${i + 1}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`)));
+  }
   return needs;
 }
+
+/** An expansion's question on its loans already running, unanswered (O3). */
+export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
 
 export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const needs = reportNeeds(x);
@@ -426,11 +438,13 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   });
   const proj: ProjectionYear[] = rows.map((r) => ({
     fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
-    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: expansion ? x.existingEmis ?? 0 : 0, taxBy: x.taxBy,
+    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy,
   }));
   if (early > 0) proj[0].interestFromCost = early;
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
-  const plan = planStatement(proj, loan, DSCR_METHOD, first > when.years[0] ? first : undefined);
+  // An expansion's loans already running go beside the new loan (O3): the DSCR's plan schedules, splits and checks them.
+  const running = expansion ? (x.running ?? []) as RunningTerms[] : [];
+  const plan = planStatement(proj, running.length ? { ...loan, alongside: { running } } : loan, DSCR_METHOD, first > when.years[0] ? first : undefined);
   if (!('statement' in plan)) return plan;
   // Worked a second way: the whole years before from the statement's own schedule, the months of the first year from the
   // loan in closed form (dscr-check.ts).
@@ -505,10 +519,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     }, q = (k: RatioPart) => ratioParts[k].top / ratioParts[k].bottom;
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, preliminary: r.preliminary,
-      tlInterest: p.interestTL, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, tax: p.tax, pat: p.pat,
+      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, tax: p.tax, pat: p.pat,
       capital, subsidy, retained, netWorth, unsecured, termLoan: tlLeft, wcLoan: limit, creditors: lv.creditors, liabilities,
       grossBlock: fixedAssets, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
-      available: st.available, service: st.service, principal, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
+      available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
       ...(limit + lv.creditors > 0 ? { currentRatio: q('currentRatio') } : {}),
       ...(netWorth > 0 ? { debtEquity: q('debtEquity'), tolTnw: q('tolTnw') } : {}),

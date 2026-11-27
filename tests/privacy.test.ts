@@ -49,14 +49,14 @@ describe('the privacy page against the code', () => {
     expect(stores.sort()).toEqual(['site/src/fields.tsx', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
     // Answers stay on the device for two tools: the project report (D-UX-341) and the DSCR made new (NEW1,
     // docs/WORKED-PAGE.md §4, under `worked:dscr`): the pages and the privacy page say so.
-    const device = site.filter((f) => /useKept\([^)]*, true\)/.test(read(f)));
+    const device = site.filter((f) => /useKept\([^)]*, true[,)]/.test(read(f)));
     expect(device).toEqual(['site/src/report/Report.tsx']);
     expect(read('site/src/fields.tsx')).toMatch(/const store = \(\) => device \? localStorage : sessionStorage;/);
     expect(read('site/src/pages/project-report.astro')).toMatch(/kept="device"/);
     expect(text).toMatch(/On the project report they are saved in your browser until you press Clear all/);
     expect(read('site/src/worked/kept.ts')).toMatch(/const key = `worked:\$\{spec\.tool\}`/);
     expect(read('site/src/dscr/Worked.tsx')).toMatch(/tool: 'dscr'/);
-    expect(text).toMatch(/on the DSCR until you press Start again from the example/);
+    expect(text).toMatch(/on the DSCR until you press Start over/);
   });
   it('sends to our server only the counts, a statement’s lines and the draft’s inputs', () => {
     const calls = site.filter((f) => /\bfetch\(|sendBeacon/.test(read(f)));
