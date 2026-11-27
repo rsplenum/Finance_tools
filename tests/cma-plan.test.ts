@@ -112,11 +112,13 @@ describe('Each lever alone, case M (the board)', () => {
     expect(meets({ sales: 34 }, 'interestCover')).toBe(true); expect(meets({ sales: 33 }, 'interestCover')).toBe(false);
   });
 
-  it('a longer repayment: 30 months more cuts 2027-28’s due to 2,82,353; 29 misses the average DSCR', () => {
+  it('a longer repayment in whole years: 36 months more cuts 2027-28’s due to 2,66,667; the fewest, 30, beside it', () => {
     // 72 months left; 12 × 24 L ÷ 102 = 2,82,352.94, up to 2,82,353; service 7 + 2.5 + 2.82353 = 12.32353 L × 1.5 ≤ 18.5.
-    // 29: 12 × 24 L ÷ 101 = 2,85,149; × 1.5 = 18.527 > 18.5. Room: 180 − 72 = 108 months.
+    // 29: 12 × 24 L ÷ 101 = 2,85,149; × 1.5 = 18.527 > 18.5. Room: 180 − 72 = 108 months. Whole years (D-POL-24, TWIN2):
+    // 36, three years: 12 × 24 L ÷ 108 = 2,66,666.67, up to 2,66,667; 7 + 2.5 + 2.66667 = 12.16667 L × 1.5 = 18.25 ≤ 18.5.
     expect(monthsRoom(M)).toBe(108);
-    expect(fresh.months).toMatchObject({ needed: 30, dueNow: 400000, due: 282353, room: 108, fixes: ['dscrAverage'] });
+    expect(fresh.months).toMatchObject({ needed: 36, dueNow: 400000, due: 266667, room: 108, fixes: ['dscrAverage'], least: { needed: 30, due: 282353 } });
+    expect(meets({ months: 36 }, 'dscrAverage')).toBe(true);
     expect(meets({ months: 29 }, 'dscrAverage')).toBe(false);
   });
 
@@ -164,8 +166,8 @@ describe('The levers together, case M (the plan)', () => {
 
   it('keeps a lever the borrower holds and works the rest around it', () => {
     const p = makeCmaPlan(M, 'renewal', { held: { sales: 0 } }) as CmaPlan;
-    expect(p.levers).toMatchObject({ sales: 0, months: 30, collateral: 311112 });
-    expect(p.works).toBe(true);
+    expect(p.levers).toMatchObject({ sales: 0, months: 36, collateral: 311112 });
+    expect([p.works, p.least]).toEqual([true, { months: 30 }]);
   });
 });
 

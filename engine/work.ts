@@ -17,7 +17,7 @@
  * The rest do not reach, each with its reason (D-UX-252 (3)). The security cover is set aside: the collateral meets it.
  * Pure, no DOM.
  */
-import { diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioCheck, type RatioId } from './ratios';
+import { diagnose, LEVELS, termMonths, wholeYearCounts, type Diagnosis, type Levels, type RatioCheck, type RatioId } from './ratios';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
 import { fixOf } from './fix';
@@ -59,6 +59,9 @@ export interface Way {
   at85?: boolean;
   /** The promoters' money more it takes (a smaller loan, the fix, the larger plant's cost). */
   promotersMore?: number;
+  /** A longer repayment over the fewest whole years that work (D-POL-24): the fewest instalments that work, when they are
+   * not whole years, with the interest over the loan they save against the whole-year way. */
+  least?: { change: Change; interestLess: number };
   years: WayYear[];
 }
 export interface Work {
@@ -179,14 +182,18 @@ export function makeWork(x: ReportInput, o: WorkInput = {}): Work | Needs | Bloc
       const s = v.sales, sU = s ? run(at(s.tenths)) : undefined;
       if (s && sU) place(wayOf('sales', { sales: at(s.tenths).sales }, sU, { ask: plant(sU.r) }), meetsAll(sU), keep);
       // Some more sales with a repayment longer by whole years (D-UX-249 (b)): the least sales for each, the least of
-      // them kept, on a tie the shorter repayment; shown only when it asks less than higher sales alone.
+      // them kept, on a tie the shorter repayment; shown only when it asks less than higher sales alone. A repayment that
+      // works with no more sales ends the search: it is "A longer repayment" on its own, and a pair would repeat it with
+      // the sales "now" as they are (TWIN2's walk, case R at 77 L).
       const n0 = x.loan.instalments as number, cap = s && meetsAll(sU) ? s.tenths : 99 * GRID;
       let best: { k: number; n: number } | undefined;
       for (let y = 1; y <= 5 && y * 12 <= room; y++) {
         const n = y * perYear, atN = (k: number) => withLevers(x, { ...AS_TYPED, sales: k, instalments: n });
         const hi = best ? best.k - 1 : cap;
         if (hi < 0 || !meetsAll(run(atN(hi)))) continue;
-        best = { k: least(0, hi, (k) => meetsAll(run(atN(k)))) as number, n };
+        const k = least(0, hi, (k) => meetsAll(run(atN(k)))) as number;
+        if (k === 0) break;
+        best = { k, n };
       }
       if (best && (!meetsAll(sU) || best.k < (s?.tenths ?? Infinity))) {
         const y = withLevers(x, { ...AS_TYPED, sales: best.k, instalments: best.n }), u = run(y) as Run;
@@ -269,7 +276,19 @@ export function makeWork(x: ReportInput, o: WorkInput = {}): Work | Needs | Bloc
     if (u) place(wayOf(id, c, u, more !== undefined ? { promotersMore: more } : {}), meetsAll(u), change);
   };
   if (v.moratorium) alone('moratorium', { moratoriumMonths: v.moratorium.needed });
-  if (v.instalments) alone('instalments', { instalments: v.instalments.needed });
+  // A longer repayment over the fewest whole years that meet what the fewest instalments meet, the holiday inside
+  // (D-POL-24), the fewest beside it with the interest it saves; when no whole year within the longest does, the fewest.
+  if (v.instalments) {
+    const k = v.instalments.needed, lu = run(withChange(x, { instalments: k }));
+    const each = 12 / perYear, last = (x.loan.instalments as number) + Math.floor(room / each);
+    const w = lu && wholeYearCounts(x.loan.moratoriumMonths as number, each, k, last).find((n) => {
+      const u = run(withChange(x, { instalments: n }));
+      return !!u && u.misses.every((id) => lu.misses.includes(id)) && (!u.r.cashShort || !!lu.r.cashShort);
+    });
+    const wu = lu && w !== undefined && w !== k ? run(withChange(x, { instalments: w })) : undefined;
+    if (lu && wu) place(wayOf('instalments', { instalments: w as number }, wu, { least: { change: { instalments: k }, interestLess: wu.r.loanInterest - lu.r.loanInterest } }), meetsAll(wu), change);
+    else alone('instalments', { instalments: k });
+  }
   if (v.wc) alone('wc', { wcLimit: v.wc.largest }, v.wc.more);
   if (!fixes.length && v.loan) alone('loan', { amount: v.loan.largest }, v.loan.more);
   // The lender's terms and a smaller limit that reach none of the levels missed: their farthest, for the line that says so.
