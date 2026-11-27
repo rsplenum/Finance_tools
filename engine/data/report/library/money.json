@@ -166,14 +166,14 @@
       }
     },
     {
-      "id": "lede.cases", "v": 1, "rule": "ch.cases",
-      "parts": { "text": "Three cases, each worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}|the partners] would do." }
+      "id": "lede.cases", "v": 2, "rule": "ch.cases",
+      "parts": { "text": "Each of the {cases.n} cases is worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}|the partners] would do." }
     },
     {
-      "id": "picture.three-cases", "v": 1, "rule": "ch.cases",
+      "id": "picture.three-cases", "v": 2, "rule": "ch.cases",
       "parts": {
         "title": [
-          { "when": "severeSafe", "text": "The loan is paid in every year in all three cases" },
+          { "when": "severeSafe", "text": "The loan is paid in every year in all {cases.n} cases" },
           { "when": "downSafe", "text": "Paid in every year if things go worse; not if they go much worse" },
           { "text": "The cover in each case, year by year" }
         ],
@@ -214,7 +214,7 @@
       "data": { "cf": "A.3", "dscr": "A.4" }
     },
     {
-      "id": "statement.ratios-worked", "v": 1, "rule": "annex.a.ratios",
+      "id": "statement.ratios-worked", "v": 2, "rule": "annex.a.ratios",
       "parts": {
         "title": "Key ratios, worked out",
         "lede": "Each ratio is set out as a sum on paper. The lines above the rule are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added.",
@@ -240,7 +240,7 @@
         "interestCover.top": "Profit before interest and tax",
         "interestCover.bottom": "All interest",
         "netMarginPct": "Net profit margin",
-        "netMarginPct.what": "What is left as profit after tax from each hundred rupees of sales: the top divided by the bottom, times a hundred.",
+        "netMarginPct.what": "What is left as profit after tax from each rupee of sales, as a per cent: the top divided by the bottom.",
         "facr": "Net fixed assets ÷ term loan",
         "facr.what": "The building and machines, after wear, against the term loan still owed.",
         "facr.none": "Loan repaid",

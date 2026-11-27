@@ -7,7 +7,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { BUTTON, FILLED, opensAnswers } from './fields';
+import { afterDraw, BUTTON, FILLED, opensAnswers } from './fields';
 
 export interface AnswerGroup { title: string; rows: [string, string][] }
 const WIDE = '(min-width: 64rem)';
@@ -45,7 +45,7 @@ export function useFold(ready: boolean, answer: string, on = true) {
     /** Folds without moving the focus, as Make it work does from its own button. */
     keep: () => { if (ready) setFolded(true); },
     /** Folds and takes the focus to the answer. */
-    see: () => { setFolded(true); setEditing(false); requestAnimationFrame(() => land(answer)); },
+    see: () => { setFolded(true); setEditing(false); afterDraw(() => land(answer)); },
   };
 }
 
@@ -111,12 +111,13 @@ export function AnswersOpen({ pre, onDone, children }: { pre: string; onDone: ()
   // The focus goes in with the answers, as a dialog's would (WCAG 2.4.3); Done hands it back to "Change an answer".
   // A link that opened them to land on one answer keeps its focus there.
   const done = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (!box.current?.contains(document.activeElement)) done.current?.focus(); }, []);
+  // At commit, not after the frame (Preact's useEffect), so the focus never falls to the page from the hidden opener.
+  useLayoutEffect(() => { if (!box.current?.contains(document.activeElement)) done.current?.focus(); }, []);
   return <div ref={box} data-testid={`${pre}-rail-open`}>
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-xs font-medium tracking-wide text-ink-muted uppercase">Your answers</h2>
       <button ref={done} type="button" data-testid={`${pre}-rail-done`} class={FILLED} onClick={() => {
-        onDone(); requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-rail-change"]`)?.focus());
+        onDone(); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-rail-change"]`)?.focus());
       }}>Done</button>
     </div>
     {children}

@@ -82,8 +82,8 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | Case | What changes | In the report's words |
 |---|---|---|
 | As planned | nothing: the plan |  |
-| Worse | sales -10%; materials +2 points of sales | sales a tenth lower and materials two points more of sales |
-| Much worse | sales -20%; materials +4 points of sales; sales start 3 months late | sales a fifth lower, materials four points more of sales, sales starting three months late |
+| Worse | sales -10%; materials +2 points of sales | sales {volume} lower and materials {variable} more of sales |
+| Much worse | sales -20%; materials +4 points of sales; sales start 3 months late | sales {volume} lower, materials {variable} more of sales, sales starting {late} late |
 
 ### A unit that does a service: its cases of things going worse
 
@@ -92,8 +92,8 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | Case | What changes | In the report's words |
 |---|---|---|
 | As planned | nothing: the plan |  |
-| Worse | sales -10%; materials +2 points of sales | work a tenth lower and running costs two points more of sales |
-| Much worse | sales -20%; sales start 3 months late; rate +1 points | work a fifth lower, the rates one point higher, the first work three months late |
+| Worse | sales -10%; materials +2 points of sales | work {volume} lower and running costs {variable} more of sales |
+| Much worse | sales -20%; sales start 3 months late; rate +1 points | work {volume} lower, the rates {rate} higher, the first work {late} late |
 
 ## The trade packs
 
@@ -109,7 +109,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 | `usual` | Units of this kind usually find that the single facer, the machine that makes the fluted sheet, sets the day’s output. Kraft paper is most of the cost and its price moves with waste paper and pulp, so the margin is made or lost in buying paper well and in how quickly a rise is passed on to buyers. |
 | `buyers` | when `expansion`: A plant that already sells usually fills new capacity first from its own buyers’ other sizes, then from the next factories in the same industrial area.<br>else: Box plants usually sell to factories nearby, each ordering its own sizes; a new plant starts with a few buyers it knows and grows by the next factory in the same industrial area. A few buyers often take most of the sales, so losing one shows at once. |
 | `terms` | Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its paper before it is paid for its boxes, and the working capital carries the gap. |
-| `process` | Paper reels in: Kraft paper stored dry, by strength<br>Corrugation: The single facer makes the fluted sheet<br>Pasting: Sheets pasted into three or five layers of board<br>Cutting and creasing: Board cut to size and creased to the box’s design<br>Printing: The buyer’s name and marks, when asked<br>Slotting and stitching: Flaps slotted; the box stitched or glued<br>Bundling: Counted, bundled and loaded by order |
+| `process` | Paper reels in: Kraft paper stored dry, by strength<br>Corrugation: The single facer makes the fluted sheet<br>Pasting: Sheets pasted into board of as many layers as the box needs<br>Cutting and creasing: Board cut to size and creased to the box’s design<br>Printing: The buyer’s name and marks, when asked<br>Slotting and stitching: Flaps slotted; the box stitched or glued<br>Bundling: Counted, bundled and loaded by order |
 
 | Paper | Why | Source |
 |---|---|---|
@@ -119,7 +119,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 | Usual risk | First sign | Not shown when the borrower's risks name |
 |---|---|---|
-| Kraft paper costs more | Mills raising paper prices two months running | paper, kraft |
+| Kraft paper costs more | Mills raising paper prices month after month | paper, kraft |
 | A large buyer moves to another plant | That buyer’s orders falling, or new sizes going elsewhere | buyer moves, large buyer, cuts its orders, one buyer |
 | Buyers stretch their credit | Payments coming later than the days agreed | pay later, paying after, credit |
 | Damp weakens stock and boxes in the rains | Boxes returned as soft or crushed | damp, rain, monsoon |
@@ -130,10 +130,10 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 | Part | Words |
 |---|---|
-| `trade` | when `expansion`: A garment unit that adds machines usually does so because its buyers have more work than its line can stitch. The buyers are known; what the new line has to prove is the same quality and the same delivery dates at the larger size.<br>else: Ready-made garments are made by thousands of small units, most working to orders from a brand, an exporter or a wholesaler. A unit wins and keeps work by delivering on the day promised, to the size chart, with few pieces sent back. |
+| `trade` | when `expansion`: A garment unit that adds machines usually does so because its buyers have more work than its line can stitch. The buyers are known; what the new line has to prove is the same quality and the same delivery dates at the larger size.<br>else: Ready-made garments are made by many small units, most working to orders from a brand, an exporter or a wholesaler. A unit wins and keeps work by delivering on the day promised, to the size chart, with few pieces sent back. |
 | `usual` | Units of this kind usually find that stitching sets the day’s output, and that the line grows faster over its first months as the tailors learn each style. After fabric, the tailors’ wages are the cost that matters most, and the work is seasonal: orders rise before the festivals and the school term. |
-| `buyers` | when `expansion`: A unit that already sells usually fills new machines first with more work from its own buyers, then with a second exporter or wholesaler.<br>else: A new garment unit usually starts with job work or orders from one or two wholesalers or exporters, and adds its own label only once the line runs steadily. |
-| `terms` | Wholesalers and exporters usually pay after delivery, often a month or two later; fabric dealers give some credit to buyers they know, so the working capital carries fabric, the line and the buyers’ credit. |
+| `buyers` | when `expansion`: A unit that already sells usually fills new machines first with more work from its own buyers, then with a second exporter or wholesaler.<br>else: A new garment unit usually starts with job work or orders from a few wholesalers or exporters, and adds its own label only once the line runs steadily. |
+| `terms` | Wholesalers and exporters usually pay after delivery, often a month or more later; fabric dealers give some credit to buyers they know, so the working capital carries fabric, the line and the buyers’ credit. |
 | `process` | Fabric in: Checked for flaws and shade, stored by lot<br>Cutting: Laid in layers and cut to the pattern<br>Stitching: On single-needle and overlock machines, in a line<br>Checking: Each piece checked; faults sent back to the line<br>Finishing: Threads trimmed, pieces pressed<br>Packing: Tagged, folded and packed by size |
 
 | Paper | Why | Source |
@@ -167,7 +167,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 | Usual risk | First sign | Not shown when the borrower's risks name |
 |---|---|---|
-| Water, power or fuel cost more | The cost per kilogram washed rising two months running | water, power, fuel |
+| Water, power or fuel cost more | The cost per kilogram washed rising month after month | water, power, fuel |
 | A large hotel or hospital takes its linen elsewhere | That buyer’s weight falling, or complaints of lost pieces | hotel, hospital, buyer |
 | Linen is lost or damaged | Claims from a buyer for missing or torn pieces | lost, damage, torn |
 
@@ -194,7 +194,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 |---|---|---|
 | Grain costs more after a poor crop | Prices at the market yard above the usual buying range for a month | crop, grain, groundnut, chana |
 | Packs go stale or damp on the shelf | Returns or complaints of taste from shops | batch, moisture, food-safety, food safety, stale |
-| Most sales go through one wholesaler | That buyer’s order falling two months running | wholesaler, take up, one buyer |
+| Most sales go through one wholesaler | That buyer’s order falling month after month | wholesaler, take up, one buyer |
 | Buyers stretch their credit | Payments coming later than the days agreed | pay later, paying after, credit |
 
 ## The words
@@ -281,13 +281,13 @@ Rule `ch.why`.
 | `head` | Why now? |
 | `text` | {why.now} |
 
-#### `lede.buyers` version 1
+#### `lede.buyers` version 2
 
 Rule `ch.buyers`.
 
 | Part | Words |
 |---|---|
-| `text` | Who has said they will buy, how firmly, and how the price compares with what buyers pay today. |
+| `text` | when `sellers`: Who has said they will buy, how firmly, and how the price compares with what buyers pay today.<br>else: Who has said they will buy, and how firmly. |
 
 #### `picture.buyers-by-firmness` version 1
 
@@ -353,13 +353,13 @@ Rule `ch.prices`.
 |---|---|
 | `text` | {market} |
 
-#### `market.limit` version 2
+#### `market.limit` version 3
 
 Rule `ch.prices`.
 
 | Part | Words |
 |---|---|
-| `text` | The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above. |
+| `text` | when `buyers`: The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above.<br>else: The report gives no figure for the size of the market or its growth: none could be backed by a source. |
 
 #### `lede.unit` version 1
 
@@ -613,6 +613,10 @@ Rule `summary`.
 | `offer.make.many` | {count} products |
 | `offer.do.one` | one service |
 | `offer.do.many` | {count} services |
+| `points.one` | {count} point |
+| `points.many` | {count} points |
+| `months.one` | {count} month |
+| `months.many` | {count} months |
 | `and` | and |
 
 Data: `{"count":["none","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"]}`
@@ -921,21 +925,21 @@ Rule `ch.repay`.
 | `principalRunning` | Instalments of loans already running |
 | `service` | Owed to the bank in the year |
 
-#### `lede.cases` version 1
+#### `lede.cases` version 2
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `text` | Three cases, each worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}\|the partners] would do. |
+| `text` | Each of the {cases.n} cases is worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}\|the partners] would do. |
 
-#### `picture.three-cases` version 1
+#### `picture.three-cases` version 2
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `title` | when `severeSafe`: The loan is paid in every year in all three cases<br>when `downSafe`: Paid in every year if things go worse; not if they go much worse<br>else: The cover in each case, year by year |
+| `title` | when `severeSafe`: The loan is paid in every year in all {cases.n} cases<br>when `downSafe`: Paid in every year if things go worse; not if they go much worse<br>else: The cover in each case, year by year |
 | `note` | when `lateCases`: DSCR, times, by year, in each case. A late start moves the last instalments into one more year.<br>else: DSCR, times, by year, in each case. |
 | `head` | Times |
 
@@ -986,7 +990,7 @@ Rule `annex.a`.
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 1
+#### `statement.ratios-worked` version 2
 
 Rule `annex.a.ratios`.
 
@@ -1016,7 +1020,7 @@ Rule `annex.a.ratios`.
 | `interestCover.top` | Profit before interest and tax |
 | `interestCover.bottom` | All interest |
 | `netMarginPct` | Net profit margin |
-| `netMarginPct.what` | What is left as profit after tax from each hundred rupees of sales: the top divided by the bottom, times a hundred. |
+| `netMarginPct.what` | What is left as profit after tax from each rupee of sales, as a per cent: the top divided by the bottom. |
 | `facr` | Net fixed assets ÷ term loan |
 | `facr.what` | The building and machines, after wear, against the term loan still owed. |
 | `facr.none` | Loan repaid |

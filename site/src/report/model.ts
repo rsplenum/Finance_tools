@@ -85,6 +85,32 @@ export interface ReportState {
   heads?: { variable?: Record<string, string>; fixed?: Record<string, string> };
   /** The report's words (REP2, D-AI-02): the three notes, the sections as drafted and changed, and the borrower's tick. */
   words?: ReportWords;
+  /** The owners' own facts for the chapters (WRITE1), as typed on the write-up step; read.ts cleans them for the report
+   * (a record without its first fact, or a buyer without how firm, stays out and is named, never filled in: rule 14). */
+  story?: StoryText;
+  /** The chapters the owners read and said are right, each by the fingerprint of its words then (read.ts): a change in
+   * the words lapses it, a change in a figure alone does not. */
+  read?: Record<string, string>;
+}
+type Pairs = [string, string][];
+/** The story as typed (WRITE1): every field optional, so a draft kept before it still opens (fields.tsx's useKept). */
+export interface StoryText {
+  promoters?: { name: string; role: string; past: string; brings: string }[];
+  enterprise?: Pairs;
+  why?: { this?: string; here?: string; now?: string };
+  /** `firm` is '' until chosen: never a default (rule 14). */
+  buyers?: { who: string; firm: string; said: string; date: string }[];
+  sellers?: { who: string; band: string; note: string }[];
+  market?: string;
+  steps?: Pairs; slowest?: { step?: string; why?: string };
+  ops?: Pairs; site?: Pairs; inputs?: Pairs; people?: Pairs; timetable?: Pairs;
+  quotes?: { building?: string; machinery?: string };
+  papers?: { what: string; date: string }[];
+  risks?: { risk: string; hits: string; sign: string; does: string }[];
+  respond?: { down?: string; severe?: string };
+  open?: [string, string, string][];
+  /** What would cause each case of things going worse, by the case's id. */
+  cases?: Record<string, string>;
 }
 /** The notes as typed; the six sections, by AI from them (`ai`) or as the borrower writes; what the check left out; the tick. */
 /** `fromAnswers`: the sections the AI drafted from the other answers, their note left empty (WORDS1). */
@@ -579,8 +605,9 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
     rows: [
       line(ys, 'Stock', (y) => y.stock), line(ys, 'Debtors', (y) => y.debtors), line(ys, 'Current assets', (y) => y.currentAssets, 'total'),
       line(ys, 'Less: creditors', (y) => y.creditors), line(ys, 'Working-capital gap', (y) => y.gap, 'total'),
-      line(ys, 'Bank finance, second method (75% of current assets less creditors)', (y) => y.mpbf),
-      line(ys, 'By turnover: working capital, 25% of sales', (y) => y.turnoverNeed), line(ys, 'By turnover: bank finance, 20% of sales', (y) => y.turnoverBank),
+      // The shares are the rule's, read from its dated data (rule 13), as the security cover's are above.
+      line(ys, `Bank finance, second method (${WORKING_CAPITAL.mpbfSharePct}% of current assets less creditors)`, (y) => y.mpbf),
+      line(ys, `By turnover: working capital, ${WORKING_CAPITAL.turnoverNeedPct}% of sales`, (y) => y.turnoverNeed), line(ys, `By turnover: bank finance, ${WORKING_CAPITAL.turnoverBankPct}% of sales`, (y) => y.turnoverBank),
       line(ys, 'Limit applied for', () => r.wcLimit, 'total'),
     ],
   };
@@ -873,6 +900,8 @@ export interface WorkCard {
   id: WayId; key: string; head: string; text: string; notes: string[]; fixes: string[]; still: string[]; reaches: boolean; ask?: WorkAsk;
   /** The figures Use this writes. */
   change: Change;
+  /** A repayment taken to whole years (D-POL-24): the fewest instalments that work, the line said of them, their button. */
+  least?: { line: string; use: string; change: Change };
 }
 export interface WorkView {
   held: { cause: Cause; head: string; text: string; rows: CheckRow[] }[]; misses: number;
@@ -895,6 +924,8 @@ export function workView(s: ReportState): WorkView | undefined {
   if ('needs' in w || 'blocked' in w || (w.meets && !w.cash)) return undefined;
   const rs = (n?: number) => `₹${rupees(n ?? 0)}`, label = (ids: RatioId[]) => ids.map(labelOf);
   const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, n0 = x.loan.instalments as number, prods = x.products ?? [];
+  // The term a bank writes: the holiday and the instalments together (D-POL-24).
+  const hold = x.loan.moratoriumMonths ?? 0, termOf = (n: number) => years(hold + (n * 12) / perYear, 12);
   const unit = soldBy(s.products[0]?.unit), first = w.years[0], most = LEVELS.capacity.mostUsePct;
   const at85 = (c: Change) => (c.utilisationPct ? `, with the use of the capacity at ${most}% in every year (now ${usesOf(x.utilisationPct)})` : '');
   const each = (c: Change, f: 'price' | 'unitsMonth') => (c.products ?? []).map((p, i) => {
@@ -919,7 +950,7 @@ export function workView(s: ReportState): WorkView | undefined {
     loan: (c) => ['Borrow less', `A term loan of ${rs(c.amount)} (now ${rs(x.loan.amount)}).`],
     wc: (c) => ['A smaller working-capital limit', `A working-capital limit of ${rs(c.wcLimit)} (now ${rs(x.wcLimit)}).`],
     moratorium: (c) => ['A longer holiday', `A holiday of ${c.moratoriumMonths} months before the first instalment (now ${x.loan.moratoriumMonths}), if the lender agrees.`],
-    instalments: (c) => ['A longer repayment', `${c.instalments} instalments, ${years(c.instalments as number, perYear)} (now ${n0}), if the lender agrees.`],
+    instalments: (c) => ['A longer repayment', `${c.instalments} instalments${hold ? ` after the ${hold}-month holiday` : ''}, a term of ${termOf(c.instalments as number)} (now ${n0} instalments), if the lender agrees.`],
   };
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
     id: a.id, label: 'What can the plant sell in a year, running full? (₹)', hint: `At most ${most}% of it in the busiest year.`, value: s.plantSales ?? '',
@@ -935,7 +966,9 @@ export function workView(s: ReportState): WorkView | undefined {
     if (v.cashNeed) notes.push(`Cash still runs out: the promoters would need ₹${upRupees(v.cashNeed)} more at the start.`);
     // A part first year (D-UX-252 (5)): kept as the engine reads it, and said on the card that moves it.
     if (v.id === 'use1' && first && first.months < 12) notes.push(`${first.fy} has ${first.months} month${first.months === 1 ? '' : 's'} of sales: its use counts for those months only. Whether a part year counts is the lender’s rule.`);
-    return { id: v.id, key: `${v.id}-${k}`, head, text, notes, fixes: label(v.fixes), still: label(v.still), reaches: !v.still.length, change: v.change, ...(v.ask ? { ask: askOf(v.ask) } : {}) };
+    const l = v.least, ln = l?.change.instalments as number;
+    return { id: v.id, key: `${v.id}-${k}`, head, text, notes, fixes: label(v.fixes), still: label(v.still), reaches: !v.still.length, change: v.change, ...(v.ask ? { ask: askOf(v.ask) } : {}),
+      ...(l ? { least: { change: l.change, use: `Use ${ln} instalments`, line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} that works: ${ln} instalments, a term of ${termOf(ln)}, ${rs(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks write a tenure in whole years.` } } : {}) };
   };
   const dl = w.diagnosis.checks.find((c) => c.id === 'dscrLowest')?.level;
   const cards = (ws: WorkWay[]) => ws.map(card), notOf = (loan: boolean) => cards(w.not.filter((v) => LOAN_WAYS.has(v.id) === loan));
@@ -1177,7 +1210,9 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
 
 /** A plan as a card: each move as "was → becomes", what the promoters bring, the checks it passes, and the figures "Use
  * this plan" writes; `counts` is the strip once it is used. */
-export interface FixCard { id: PlanId; title: string; lines: string[]; brings?: string; passes: string; counts: string; change: Change }
+export interface FixCard { id: PlanId; title: string; lines: string[]; brings?: string; passes: string; counts: string; change: Change;
+  /** A plan whose repayment was taken to whole years (D-POL-24): the plan as found, its line and its button. */
+  least?: { line: string; use: string; card: FixCard } }
 /** The plans that pass; or, when none does, the nearest and what it leaves short, each with the box that moves it. */
 export interface FixView { plans: FixCard[]; nearest?: { still: { text: string; field: string; box: string }[] } }
 const FIX_BOX: Record<RatioId, [string, string]> = {
@@ -1207,27 +1242,36 @@ export function solvedOf(s: ReportState): FixView | undefined {
     const read = (d: { checks: RatioCheck[] }) => d.checks.filter((c) => c.meets !== undefined), met = (d: { checks: RatioCheck[] }) => d.checks.filter((c) => c.meets).length;
     const before = `${met(q.base.diagnosis)} of ${read(q.base.diagnosis).length}`, names = s.products.map((r, i) => r.name.trim() || `line ${i + 1}`);
     const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`, money = (n: number) => (n ? `₹${figText(n)}` : 'none');
-    const plans = q.plans.filter((p) => p.works).flatMap((p): FixCard[] => {
-      const change = changeOf(p), y = inputOf(applyWay(s, { change }).s), r = projectReport(y);
-      if ('needs' in r || 'blocked' in r) return [];
+    const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, termOf = (y: ReportInput) => years((y.loan.moratoriumMonths ?? 0) + ((y.loan.instalments as number) * 12) / perYear, 12);
+    const cardOf = (p: Pick<Solution, 'id' | 'moves' | 'input' | 'promoters'>): FixCard | undefined => {
+      const change = changeOf(p as Solution), y = inputOf(applyWay(s, { change }).s), r = projectReport(y);
+      if ('needs' in r || 'blocked' in r) return undefined;
       const d = diagnose(r, y, 'fresh', lv);
-      if (d.misses.length || r.cashShort) return [];
+      if (d.misses.length || r.cashShort) return undefined;
       const lines = p.moves.flatMap((m): string[] => {
         switch (m.id) {
           case 'loan': return [`Term loan: ${money(m.from)} → ${money(m.to)}`];
           case 'cash': return [`Your own money kept in the business: ${money(m.from)} → ${money(m.to)}`];
           case 'wc': return [`Working-capital limit: ${money(m.from)} → ${money(m.to)}`];
           case 'moratorium': return [`Holiday before the first instalment: ${months(m.from)} → ${months(m.to)}`];
-          case 'instalments': return [`Instalments: ${m.from} → ${m.to}`];
+          case 'instalments': return [`Instalments: ${m.from} → ${m.to}, a term of ${termOf(y)}`];
           case 'use': return [`Use of the capacity by year: ${usesOf(x.utilisationPct)} → ${usesOf(y.utilisationPct)}`];
           case 'price': return (y.products ?? []).map((n, i) => `Price${names.length > 1 ? `, ${names[i]}` : ''}: ${priceText(x.products?.[i]?.price as number)} → ${priceText(n.price as number)}`);
           default: return [`Prices rise a year: ${pctOf(m.from)} → ${pctOf(m.to)}`];
         }
       });
       const more = r.finance.promoter + r.finance.kept - p.promoters.now, n = read(d).length;
-      return [{ id: p.id, title: SOLVE.plans.find((k) => k.id === p.id)?.label ?? p.id, lines, change,
+      return { id: p.id, title: SOLVE.plans.find((k) => k.id === p.id)?.label ?? p.id, lines, change,
         ...(Math.abs(more) >= 0.5 ? { brings: more > 0 ? `You bring ₹${upRupees(more)} more.` : `You bring ₹${rupees(-more)} less.` } : {}),
-        passes: `Passes all ${n} checks${q.base.report.cashShort ? ', and cash never runs out' : ''}`, counts: `Before: ${before}. Now: ${met(d)} of ${n}.` }];
+        passes: `Passes all ${n} checks${q.base.report.cashShort ? ', and cash never runs out' : ''}`, counts: `Before: ${before}. Now: ${met(d)} of ${n}.` };
+    };
+    const plans = q.plans.filter((p) => p.works).flatMap((p): FixCard[] => {
+      const c = cardOf(p);
+      if (!c) return [];
+      // The plan as found sits beside the one in whole years, only where it too passes once written into the answers.
+      const l = p.least, lc = l && cardOf({ ...p, moves: l.moves, input: l.input }), ln = l?.input.loan.instalments as number;
+      return [{ ...c, ...(l && lc ? { least: { card: lc, use: `Use ${ln} instalments`,
+        line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} that works: ${ln} instalments, a term of ${termOf(l.input)}, ₹${rupees(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks write a tenure in whole years.` } } : {}) }];
     });
     if (plans.length) return { plans };
     const near = q.plans.find((p) => !p.works), sales: [string, string] = s.salesBy === 'typed' ? ['fld-sales', 'Sales'] : ['fld-utilisation', 'Use of the capacity'];

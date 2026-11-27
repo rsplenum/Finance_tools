@@ -1,0 +1,25 @@
+{
+  "title": "What a paper costs, and what one payment opens (PAY1)",
+  "date": "2026-11-27",
+  "sure": "illustrative",
+  "reviewBy": "2027-05-27",
+  "status": "Rahul's prices for pay per paper (option A of his file, D-BIZ-29). Each price is shown plus GST, never with GST in it; the GST and the sum to pay come from engine/price.ts, worked twice. The answer on every page and a watermarked preview of every paper stay free with no sign-up; only the clean paper's files (PDF, Excel, Word, Print) are paid. One payment opens one borrower's paper on the device it was paid on for `days` days, so the figures can be revised and the paper downloaded again. The Worker charges from this file, never from what a browser sends. `live` false keeps every download free until Rahul says go live; `?pay=on` shows the gate on a preview for review, with Razorpay in test mode.",
+  "source": "Rahul's file 'ArthaGanit paid plans for professionals' (27-11-2026, docs/rows/PAY1.md), option A: the DSCR Rs. 199, the project report Rs. 499, the full CMA (Forms I to VI) Rs. 499, one clean PDF, Excel and Word and 30 days of free revisions to that file, a watermarked preview free; and Rahul's answers of 27-11-2026: prices shown plus GST, the gate off until he says go live, Razorpay in test mode",
+  "live": false,
+  "currency": "INR",
+  "days": 30,
+  "papers": {
+    "dscr": { "what": "DSCR statement", "rupees": 199 },
+    "report": { "what": "Project report", "rupees": 499, "holds": "the DSCR and a CMA summary inside it" },
+    "cma": { "what": "CMA data, Forms I to VI", "rupees": 499 }
+  },
+  "free": ["estimate", "eligibility", "repayment"],
+  "freeWhy": "Rahul's file leans to the estimate staying free (homeowners will not buy a professional plan): free until he says. The eligibility and the repayment schedule are not in the file: free, with no paid paper.",
+  "gst": {
+    "pct": 18,
+    "sure": "review",
+    "on": "the paper's price; the sum to pay is the price and the GST, in paise, as Razorpay charges",
+    "source": "CBIC, GST rates for services (cbic-gst.gov.in/hindi/gst-goods-services-rates.html, last updated 05-08-2025, read 27-11-2026), from Notification No. 11/2017-Central Tax (Rate), 28-06-2017: heading 9983 (ii) other professional, technical and business services, 9984 (ii) information supply services, and 9997 services nowhere else classified, each 9% CGST + 9% SGST (18% IGST); and the GST Council's 56th meeting (PIB, 03-09-2025): 'a Standard Rate of 18%', its services' changes from 22-09-2025 listing none of these headings",
+    "why": "Rahul: prices are shown plus GST (27-11-2026). Which heading applies, and whether the firm's registration lets it charge GST yet, is for Rahul's CA; needs review until the CA confirms."
+  }
+}

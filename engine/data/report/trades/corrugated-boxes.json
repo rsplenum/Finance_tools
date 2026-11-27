@@ -42,7 +42,7 @@
     ],
     [
       "Pasting",
-      "Sheets pasted into three or five layers of board"
+      "Sheets pasted into board of as many layers as the box needs"
     ],
     [
       "Cutting and creasing",
@@ -104,7 +104,7 @@
     {
       "id": "paper",
       "risk": "Kraft paper costs more",
-      "sign": "Mills raising paper prices two months running",
+      "sign": "Mills raising paper prices month after month",
       "words": [
         "paper",
         "kraft"

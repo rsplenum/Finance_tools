@@ -5,7 +5,8 @@
  * engine/cma-plan.ts only, via levers.ts.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Bar, Benchmarks, Lever, PlanLever } from '../Board';
+import { Bar, Benchmarks, Lever } from '../Board';
+import { PlanLever } from '../MakeItWork';
 import { BUTTON, FILLED, HINT, TextField } from '../fields';
 import { amountOf, tidyAmount, type CmaState } from './model';
 import {
@@ -66,7 +67,9 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
     return cs.length > 0 && b && <>
       <h4 class="mt-3 text-sm font-medium text-ink">{title}</h4>
       <ul class="mt-1 space-y-2">{cs.map((c) => <PlanLever key={c.id} id={c.id} head={c.head} m={b.moves[c.id]} value={lv[c.id]} set={(n) => move(c.id, n)}
-        pre="cma" toggle={c.toggle} alone={v?.lines.find((l) => l.id === ALONE[c.id])} />)}</ul>
+        pre="cma" toggle={c.toggle} alone={v?.lines.find((l) => l.id === ALONE[c.id])}
+        // The fewest months beside the whole years, while the slider stands where the plan put it (D-POL-24).
+        {...(c.id === 'months' && plan?.least && lv.months === plan.levers.months ? { least: { line: plan.least.line, use: `Use ${plan.least.months} months`, value: plan.least.months } } : {})} />)}</ul>
     </>;
   };
   const bad = !!s.promotersMost.trim() && amountOf(s.promotersMost) === undefined;

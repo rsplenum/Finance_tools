@@ -79,8 +79,9 @@ for (const [dir, label] of [[fileURLToPath(new URL('../site/public/', import.met
 const SITE_TS = await readFile(fileURLToPath(new URL('../site/src/site.ts', import.meta.url)), 'utf8');
 const policyHrefs = [...(SITE_TS.match(/export const POLICIES = \[([\s\S]*?)\] as const/)?.[1] ?? '').matchAll(/href: '([^']+)'/g)].map((m) => m[1]);
 const legalDraft = /export const LEGAL_DRAFT = true;/.test(SITE_TS);
-// H-1 point 8: no Refunds link in any footer while nothing has a price (PAID false in site.ts); its page stays built.
-const paid = /export const PAID = true;/.test(SITE_TS);
+// H-1 point 8: no Refunds link in any footer while nothing has a price (PAID in site.ts follows Rahul's "go live", `live`
+// in engine/data/price.json, PAY1); its page stays built.
+const paid = JSON.parse(await readFile(fileURLToPath(new URL('../engine/data/price.json', import.meta.url)), 'utf8')).live === true;
 const footerHrefs = policyHrefs.filter((h) => paid || h !== '/refunds/');
 const own = (name) => SITE_TS.match(new RegExp(`export const ${name} = '([^']+)'`))?.[1];
 const contactOnly = [['the contact email', own('CONTACT_EMAIL')], ['the grievance officer’s name', own('GRIEVANCE_OFFICER')]];
@@ -2806,6 +2807,72 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
     return !!document.querySelector(`[data-testid="${p}-clear-undo"]`);
   }, pre);
   if (!quickUndo) v('UXR5 (S16): a quick Clear all, Undo, Clear all lost the Undo');
+  await ctx.close();
+}
+
+// PAY1: the gate at a paid paper's downloads, on a preview with ?pay=on (`live` false in engine/data/price.json keeps every
+// download free). The CMA, end to end with a stand-in for Razorpay's window and our Worker: the engine's price plus GST and
+// the sum to pay (hand-worked in tests/price.test.ts: Rs. 499 + Rs. 89.82 = Rs. 588.82), a lock on every file, the free
+// preview (a PDF marked PREVIEW on every page), the borrower's name asked before a payment, then paid: the files open for
+// that borrower only, and another name is a new paper. A free tool (the estimate, the schedule) shows no gate.
+const PAY_DAY = 86_400_000;
+for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estimate/', 'pl', 'pl-', 'estimateHome'], ['/repayment-schedule/', 'schedule', 'schedule-', 'scheduleExample']].filter(([p]) => touched(p))) for (const width of [390, 1440]) {
+  const { ctx, page, v } = await open(`${path}?pay=on`, { draft });
+  if (width !== 390) await page.setViewportSize({ width, height: 900 });
+  if (pre === 'pl') await page.getByTestId('mode-pro').click();
+  const gate = page.getByTestId(`${pre}-pay`);
+  if (pre !== 'cma') {
+    await page.getByTestId(`${dl}download-pdf`).waitFor({ timeout: 5000 }).catch(() => v('PAY1: no downloads to check'));
+    if (await gate.count()) v(`PAY1: a free tool's downloads show the gate`);
+    await ctx.close();
+    continue;
+  }
+  await ctx.route('**/api/pay/order', (r) => r.fulfill({ json: { order: 'order_T', amount: 58882, currency: 'INR', key: 'rzp_test_T' } }));
+  const pass = Buffer.from(JSON.stringify({ tool: 'cma', until: new Date(FIXED_AT).getTime() + 30 * PAY_DAY, order: 'order_T' })).toString('base64');
+  // The first check fails after Razorpay took the money: an answer with no pass, as from a line cut mid-reply (an error
+  // status would trip this check's own watch on failed requests); the next check passes.
+  let checks = 0;
+  await ctx.route('**/api/pay/done', (r) => r.fulfill({ json: ++checks === 1 ? {} : { pass: `${pass}.sig` } }));
+  await page.evaluate(() => {
+    window.Razorpay = class { constructor(o) { this.o = o; window.__paid = o; } on() {} open() { window.__opens = (window.__opens ?? 0) + 1; this.o.handler({ razorpay_order_id: 'order_T', razorpay_payment_id: 'pay_T', razorpay_signature: 'sig_T' }); } };
+    window.open = (u) => { window.__opened = u; return null; };
+  });
+  // From NEW3 the CMA's files sit under the page's one More options, with every figure by year and the forms.
+  await openMore(page);
+  await gate.waitFor({ timeout: 5000 }).catch(() => v('PAY1: the CMA shows no gate with ?pay=on'));
+  await expectText(page, v, `${pre}-pay-price`, 'Rs. 499 + GST', 'PAY1: the price, plus GST');
+  const sum = (await page.getByTestId(`${pre}-pay-sum`).textContent()) ?? '';
+  for (const want of ['Rs. 499', 'GST at 18%', 'Rs. 89.82', 'To pay', 'Rs. 588.82']) if (!sum.includes(want)) v(`PAY1: the sum to pay leaves out "${want}": ${sum}`);
+  await layout(page, v, `PAY1: the gate, ${width} px`);
+  // The free preview: the paper, every page marked.
+  await page.getByTestId(`${pre}-pay-preview`).click();
+  const shown = await page.waitForFunction(() => window.__opened, null, { timeout: 5000 }).then(() => page.evaluate(async () => {
+    const b = new Uint8Array(await (await fetch(window.__opened)).arrayBuffer()); let t = ''; for (const x of b) t += String.fromCharCode(x); return btoa(t);
+  })).catch(() => '');
+  const preview = shown ? await pdfPages(Buffer.from(shown, 'base64')).catch((e) => [`(not read: ${e.message})`]) : [];
+  if (!preview.length || !preview.every((t) => /PREVIEW/.test(t))) v(`PAY1: the free preview is not marked PREVIEW on every page (${preview.length} pages)`);
+  // No name: the files stay shut and the gate says what to add, without opening the payment.
+  await page.getByTestId(`${dl}download-pdf`).click();
+  if (!/Add the borrower's name/.test((await gate.textContent()) ?? '') || await page.evaluate(() => !!window.__paid)) v('PAY1: a paper with no name went to pay, or did not say to add the name');
+  await leave(page, 'field=Business’s name', 'K Steel Furniture Pvt Ltd');
+  await page.getByTestId(`${pre}-pay-button`).click();
+  // Paid, but the check failed: the payment's number shows, the button checks it again, and no second payment opens.
+  await page.getByRole('alert').filter({ hasText: 'pay_T' }).waitFor({ timeout: 5000 }).catch(() => v('PAY1: a payment whose check failed does not give its number'));
+  if (!/Open the paper you paid for/.test((await page.getByTestId(`${pre}-pay-button`).textContent()) ?? '')) v('PAY1: after a failed check, the button still asks to pay');
+  await page.getByTestId(`${pre}-pay-button`).click();
+  await page.getByTestId(`${pre}-paid`).waitFor({ timeout: 5000 }).catch(() => v('PAY1: once paid, no line says until when'));
+  if ((await page.evaluate(() => window.__opens)) !== 1) v('PAY1: a check that failed opened a second payment');
+  const paid = (await page.getByTestId(`${pre}-paid`).textContent().catch(() => '')) ?? '';
+  // The pass ends 30 days after the check's fixed day, 02-10-2026 at 10 am: 01-11-2026.
+  if (!paid.includes('Paid for K Steel Furniture Pvt Ltd') || !paid.includes('until 01-11-2026')) v(`PAY1: the paid line reads "${paid}"`);
+  if (await gate.count()) v('PAY1: the gate stays once paid');
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => undefined), page.getByTestId(`${dl}download-pdf`).click()]);
+  if (!file) v('PAY1: once paid, Download PDF gives no file');
+  await layout(page, v, `PAY1: paid, ${width} px`);
+  // Another borrower is another paper: the gate comes back, and the one paid for is named.
+  await leave(page, 'field=Business’s name', 'Asha Traders');
+  await gate.waitFor({ timeout: 3000 }).catch(() => v('PAY1: another borrower\'s paper opened on the first one\'s payment'));
+  if (!/K Steel Furniture Pvt Ltd/.test((await page.getByTestId(`${pre}-paid-others`).textContent().catch(() => '')) ?? '')) v('PAY1: the paper paid for is not named beside the gate');
   await ctx.close();
 }
 

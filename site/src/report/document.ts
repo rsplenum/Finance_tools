@@ -19,7 +19,7 @@ import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
 import type { Block, Cell, Chart, Doc, Table, Test } from '../doc/doc';
 import { levelFor } from '../../../engine/ratios';
-import { levelsOf } from '../board-model';
+import { inSentence, levelsOf } from '../board-model';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { printable } from '../doc/face';
@@ -31,8 +31,11 @@ import { assumptionsOf, inputOf } from './model';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
+import { stampPaper } from './record';
+import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
-import { composeReport, type ComposeInput, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
+import { composeReport, type ComposeInput, type Composed, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
+import { READ_WAIT, fingerprint, isRead, readNeed, storyFrom, unread } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
 
@@ -63,7 +66,44 @@ export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
   ask(f.preparedBy, 'Prepared by', false);
   return [...needs, ...wordsNeeds(w)];
 }
+/**
+ * The factory's tree for the page as it stands (engine/report-compose.ts), worked once a preview: the write-up step reads
+ * it and the needs count it, many times a render. None before the figures are worked out.
+ */
+const trees = new WeakMap<ReportPreview, { s: ReportState; c: Composed | undefined }>();
+export function treeOf(s: ReportState, p: ReportPreview): Composed | undefined {
+  const hit = trees.get(p);
+  if (hit?.s === s) return hit.c;
+  const r = p.view && !p.blocked ? composeReport(treeInput(s, p, todayIso())) : undefined, c = r && !('needs' in r) && !('blocked' in r) ? r : undefined;
+  trees.set(p, { s, c });
+  return c;
+}
+/** The words that change by themselves, left out of a chapter's fingerprint: the report's date (read.ts). */
+export const readSkip = (today: string) => [longDate(today)];
+/**
+ * The chapters of words the owners have still to read and confirm as they now read (WRITE1, read.ts): none for the
+ * example, which is ours; one line before the figures are worked out, as there are no chapters yet.
+ */
+export function readNeeds(s: ReportState, p: ReportPreview): string[] {
+  if (isExample(s)) return [];
+  const c = treeOf(s, p);
+  return c ? unread(c.chapters, s.read, readSkip(todayIso())).map(readNeed) : [READ_WAIT];
+}
+/** Every chapter read and confirmed as it now reads: for a state brought in whole, and for the tests. */
+export function readAll(s: ReportState, p: ReportPreview): ReportState {
+  const c = treeOf(s, p);
+  return c ? { ...s, read: Object.fromEntries(c.chapters.filter((ch) => isRead(ch.id)).map((ch) => [ch.id, fingerprint(ch, readSkip(todayIso()))])) } : s;
+}
 export const allNeeds = (s: ReportState, p: ReportPreview) => [...p.needs, ...(p.short ? [p.short] : []), ...docNeeds(s.doc, s.words)];
+/**
+ * The chapters left to confirm, in one line (WRITE1). Not a question and not a fact the paper lacks, so never in the
+ * status, the answer bar or the provisional mark (rule 17, CHECK1): each unconfirmed chapter says so in its place on the
+ * paper, and the write-up step, its step's count and the download say how many.
+ */
+export const readLine = (s: ReportState, p: ReportPreview) => {
+  const n = readNeeds(s, p).filter((x) => x !== READ_WAIT).length;
+  return n ? `${n} ${n === 1 ? 'chapter' : 'chapters'} not yet confirmed: ${n === 1 ? 'it prints' : 'each prints'} as a line saying so` : undefined;
+};
 export const docStatus = (s: ReportState, p: ReportPreview) => {
   const own = docNeeds(s.doc, s.words).length;
   return own && statusText(p) === ALL_ANSWERED ? forDocument(own) : statusText(p, own);
@@ -129,17 +169,17 @@ function proposal(s: ReportState): [string, string][] {
   const month = parseMonth(l.disbursed), m = plainOf(l.moratoriumMonths);
   if (s.scheme === 'pmegp') {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
-    pairs.push(['Scheme', `PMEGP; ${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category; ${label(AREA_CHOICES, s.area).toLowerCase()}; ${label(ACTIVITY_CHOICES, s.activity).toLowerCase()}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
+    pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, s.activity))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
   if (s.scheme === 'mudra') pairs.push(['Scheme', `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}`]);
-  pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep.toLowerCase()}`]);
+  pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   const worked = wcByOf(s) === 'worked', lim = worked ? limitOf(s) : undefined, rate = plainOf(e.wcRate);
   const limit = worked ? (lim ? `₹${inr(lim)}` : 'Worked out once the questions are answered') : amount(s.wcLimit);
   pairs.push(['Working-capital limit applied for', `${limit}${(worked ? lim : plainOf(s.wcLimit)) && rate !== undefined ? ` at ${rate}% a year` : ''}`]);
   const g = guaranteeOf(s);
-  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => t.split(',')[0].toLowerCase()).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
+  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
   if (s.collateral.trim()) pairs.push(['Collateral: market value', amount(s.collateral)]);
@@ -333,20 +373,19 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
 
 const EXAMPLE_DOC = reportExample().doc;
 /** The page's worked example, as long as it is the example's business: it carries the specimen's story (LIB1). */
-const isExample = (s: ReportState) => (['name', 'activity', 'address'] as const).every((k) => s.doc[k].trim() === EXAMPLE_DOC[k]);
+export const isExample = (s: ReportState) => (['name', 'activity', 'address'] as const).every((k) => s.doc[k].trim() === EXAMPLE_DOC[k]);
 const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
- * The story the factory is given from the page: the business's name, address and line as typed, nothing more until the
- * write-up asks for it (WRITE1); what a chapter lacks drops its sentence and is listed as missing. Not yet numbered: the
- * record's number comes with REC1.
+ * The story the factory is given from the page: the business's name, address and line as typed, and the owners' facts
+ * from the write-up step (WRITE1), cleaned by read.ts; what a chapter lacks drops its sentence and is listed as missing.
+ * Not yet numbered: the record's number comes with REC1.
  */
 function storyOf(s: ReportState, today: string): ReportStory {
   const f = s.doc;
   return {
-    name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) },
-    promoters: [], enterprise: [], why: { this: '', here: '', now: '' }, buyers: [], sellers: [], market: '', ops: [], site: [], inputs: [], people: [],
-    timetable: [], machines: [], quotes: {}, papers: [], risks: [], respond: { down: '', severe: '' }, open: [], photos: [], cases: {},
+    name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) } /* numbered by REC1 in reportDoc */,
+    ...storyFrom(s.story),
     assumed: assumptionsOf(s).map((a) => a.id),
   };
 }
@@ -359,14 +398,18 @@ export function treeInput(s: ReportState, p: ReportPreview, today: string): Comp
   }
   const statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
-  return { input: inputOf(s), story: storyOf(s, today), statements, trade: { rules: (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules } };
+  return { input: inputOf(s), story: storyOf(s, today), statements, trade: { rules: rulesOf(s) } };
 }
 
+/** The trade's rules the factory works by: a service's, or a maker's. */
+const rulesOf = (s: ReportState) => (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules;
+/** The worse cases the trade works, each a cause for the owners to write (chapter 9). */
+export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base');
 /** The story's facts the tree found missing ("piece.part: {slot}"), in plain words, each once. */
 const STORY_NEEDS: Record<string, string> = {
   'promoter.name': 'The name of the owner or the first partner', who: 'The name of the owner or the first partner',
   past: 'What the owners have done before', 'use.1': 'How full the unit runs in its first year, and why',
-  'risk.1': 'The main risk the owners see', products: 'What the unit makes, in the owners’ words', unit: 'The unit each product is sold by',
+  'risk.1': 'The main risk the owners see', 'buyer.1': 'Who has said they will buy, and how firmly', products: 'What the unit makes, in the owners’ words', unit: 'The unit each product is sold by',
   'why.this': 'Why this business', 'why.here': 'Why this place', 'why.now': 'Why now', market: 'What the owners know of their market',
   'respond.down': 'What the owners would do if things go worse', 'respond.severe': 'What the owners would do if things go much worse',
 };
@@ -391,10 +434,20 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
  * tree does not print yet kept whole after Annex A: the repayment month by month, collateral and net worth, how the
  * figures are worked out and the rules' sources. Provisional, with what is missing, while the page or the tree lacks a fact.
  */
-export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
+export function reportDoc(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
-  const c = composeReport(treeInput(s, p, today));
+  const input = treeInput(s, p, today), first = composeReport(input);
+  if ('needs' in first || 'blocked' in first) return old;
+  // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
+  // number, the report's number and version from this device's record, kept once the paper is final. The free preview
+  // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
+  // A chapter confirmed changes the paper as an answer does (WRITE1), so the chapters still waiting are part of the answers.
+  const waiting = isExample(s) ? [] : unread(first.chapters, s.read, readSkip(today)).map((ch) => ch.id);
+  const needs = allNeeds(s, p), answers = answersPrint({ ...input, story: { ...input.story, report: undefined }, waiting });
+  const ed = edition(first.used, input.trade.rules), example = isExample(s);
+  const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length && !preview);
+  const c = stamp ? composeReport({ ...input, story: { ...input.story, report: { no: stamp.no, version: stamp.version, date: longDate(stamp.date) } } }) : first;
   if ('needs' in c || 'blocked' in c) return old;
   const get = (id: string) => v.tables.find((t) => t.id === id);
   const exact = Object.fromEntries(Object.entries(EXACT).flatMap(([no, id]) => (get(id) ? [[no, { rows: get(id)!.rows }]] : [])));
@@ -410,11 +463,12 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc 
       ...(p.schedule ? monthsOf(p.schedule, 'A.11') : []),
       ...(annex?.blocks.slice(1) ?? []),
     ] }];
-  const needs = allNeeds(s, p), toWrite = storyNeeds(c.missing);
+  const toWrite = storyNeeds(c.missing);
   const f = s.doc, name = ok(f.name), by = ok(f.preparedBy);
   const paper = paperFromTree(c, {
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
-    needs, toWrite, exact, more, words: wordsSections(s.words),
+    needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
+    unread: waiting,
     brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...(testsOf(p) ? [testsOf(p) as Block] : [])],
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.

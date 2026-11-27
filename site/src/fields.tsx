@@ -209,6 +209,21 @@ export function focusBox(el: Element | null | undefined, opt: FocusOptions = {})
   else if (document.activeElement instanceof HTMLElement && document.activeElement.matches(TYPED)) document.activeElement.blur();
 }
 
+/**
+ * A focus move made once the page has drawn what an act changed, `frames` frames on: a step's heading, the next chapter,
+ * the plans. It gives way when the focus has meanwhile left where the act was (`from`) for anything but the page itself:
+ * taken from a box being typed into, the box is left half-typed and commits what it holds. A quick hand can do it, and the
+ * site check on a slow runner did (27-11-2026: the larger plant's cost typed on the project report lost its box to the
+ * report's heading a frame after "Use", and the box closed under it).
+ */
+export function afterDraw(move: () => void, frames = 1, from: Element | null = document.activeElement) {
+  requestAnimationFrame(() => {
+    if (frames > 1) { afterDraw(move, frames - 1, from); return; }
+    const now = document.activeElement;
+    if (!now || now === from || now === document.body) move();
+  });
+}
+
 /** Takes the focus to a box, so a link to a missing figure lands where it is typed: a field itself, or in a group of
  * them (a fieldset, a form's grid) the first one still empty. */
 export const goTo = (id: string) => (e: Event) => {
@@ -219,7 +234,7 @@ export const goTo = (id: string) => (e: Event) => {
     for (let d = box.closest('details'); d; d = d.parentElement?.closest('details') ?? null) d.open = true;
     // A box hidden with its year (the CMA on a phone, UXR6) asks its page to show it, then takes the focus once drawn.
     if (box.getClientRects().length) focusBox(box);
-    else { box.dispatchEvent(new Event('reveal', { bubbles: true })); requestAnimationFrame(() => requestAnimationFrame(() => focusBox(box))); }
+    else { box.dispatchEvent(new Event('reveal', { bubbles: true })); afterDraw(() => focusBox(box), 2); }
   })) e.preventDefault();
 };
 
@@ -484,7 +499,7 @@ export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () =>
   // A figure typed after Clear all drops its Undo, decided as the page draws, never in an effect (S16).
   const wasTyped = useRef(typed);
   if (wasTyped.current !== typed) { wasTyped.current = typed; if (typed && cleared) setCleared(undefined); }
-  const focus = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-${id}"]`)?.focus());
+  const focus = (id: string) => afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-${id}"]`)?.focus());
   return {
     pre, typed, undoable: !!cleared && !typed,
     clear: () => { setCleared({ s }); set(blank()); also?.(); focus('clear-undo'); },

@@ -4,6 +4,7 @@
  * nothing out: the tool's view builder (like `dscr/worked.ts`) says the figures, from its engine.
  */
 import type { ComponentChildren } from 'preact';
+import { afterDraw } from '../fields';
 
 /** Ink once the borrower typed or confirmed it; pencil while it is the example's or a stated assumption (§3). */
 export type FactKind = 'ink' | 'example' | 'assumed';
@@ -65,7 +66,7 @@ export function openFold(id: string, focus = true) {
   const d = document.getElementById(id);
   if (!(d instanceof HTMLDetailsElement)) return;
   d.open = true;
-  requestAnimationFrame(() => {
+  afterDraw(() => {
     d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (focus) d.querySelector('summary')?.focus({ preventScroll: true });
   });
