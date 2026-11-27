@@ -434,18 +434,19 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
  * tree does not print yet kept whole after Annex A: the repayment month by month, collateral and net worth, how the
  * figures are worked out and the rules' sources. Provisional, with what is missing, while the page or the tree lacks a fact.
  */
-export function reportDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
+export function reportDoc(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
   const input = treeInput(s, p, today), first = composeReport(input);
   if ('needs' in first || 'blocked' in first) return old;
   // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
-  // number, the report's number and version from this device's record, kept once the paper is final.
+  // number, the report's number and version from this device's record, kept once the paper is final. The free preview
+  // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
   // A chapter confirmed changes the paper as an answer does (WRITE1), so the chapters still waiting are part of the answers.
   const waiting = isExample(s) ? [] : unread(first.chapters, s.read, readSkip(today)).map((ch) => ch.id);
   const needs = allNeeds(s, p), answers = answersPrint({ ...input, story: { ...input.story, report: undefined }, waiting });
   const ed = edition(first.used, input.trade.rules), example = isExample(s);
-  const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length);
+  const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length && !preview);
   const c = stamp ? composeReport({ ...input, story: { ...input.story, report: { no: stamp.no, version: stamp.version, date: longDate(stamp.date) } } }) : first;
   if ('needs' in c || 'blocked' in c) return old;
   const get = (id: string) => v.tables.find((t) => t.id === id);
