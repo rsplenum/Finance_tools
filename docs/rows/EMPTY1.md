@@ -21,3 +21,7 @@ Rahul, 26-11-2026: "Every module like DSCR, project report, construction estimat
 **DECISIONS line (for the roll-up):** D-UX-…: Every tool opens empty (Rahul, 26-11-2026): no worked example on opening, no example card, and the project report's five-question door with its pencil answers removed. Supersedes NEW1's worked page and NEW2b's door (D-UX-342); the sample papers stay.
 
 **HANDOFF carry-over:** EMPTY1 merged: all four tools open empty, a saved draft comes back. HOME3 to reword any "open it filled" button and drop the dead pencil and example CSS.
+
+**Review at the row's effort (27-11-2026):** checked the diff whole and each tool (DSCR, project report, estimate, CMA) at 390 and 1440 px, from a plain link and from `?case=home`. All four open with no field filled and no example; a draft comes back; Clear all and its Undo work. Nothing to fix in EMPTY1's own lines. Seen, not changed:
+- The DSCR's resume card says "N of 11 questions answered" where its door says 10 questions (the walk counts one more step than the audited list); this predates EMPTY1.
+- `useKept` (`fields.tsx`) and `useWorkedKept` (`kept.ts`) keep a bare `{ try … }` block where an `if` went: harmless, a tidy-up for whoever next edits them.

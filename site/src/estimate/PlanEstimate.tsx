@@ -104,11 +104,13 @@ export function PlanEstimate({ state, onState }: { state?: PlanState; onState?: 
     <Questions s={s} update={update} p={p} toLevel={toLevel} see={v && !p.blocked && !f.fold ? f.see : undefined} />
     {p.blocked && <p data-testid="pl-blocked" role="alert" class={`mt-4 ${answerRule(true)} py-2 text-sm text-ink`}>{p.blocked}</p>}
   </>;
+  // Under the Simple page its bar holds Start over and Undo, so Professional draws no Clear all of its own (NEW4 review).
+  const typedLink = <a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>Have a contractor’s quotation?</a>;
   // From 1024 px the questions and the sections stand left and the answer panel right (UX8, D-UX-106); folded, the rail
   // stands left and the answer and the sections take the rest. One tree folded or not (GOTCHAS, folding).
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool lg:gap-x-12')}>
-    <AnswersColumn f={f} pre="pl" groups={() => (v ? railOf(s, v) : [])} summary={v?.summary} rows={3} start={<>{!f.fold && <KeptLine />}<StartLine c={c}>
-      <a href="#typed-path" data-testid="pl-to-typed" class={LINK_BUTTON} onClick={toTyped}>Have a contractor’s quotation?</a></StartLine></>}
+    <AnswersColumn f={f} pre="pl" groups={() => (v ? railOf(s, v) : [])} summary={v?.summary} rows={3} start={<>{!f.fold && <KeptLine />}{mine ? <StartLine c={c}>{typedLink}</StartLine>
+      : <div class="mt-2 flex flex-wrap items-center gap-x-5 text-sm">{typedLink}</div>}</>}
       unfolded={questions}>{questions}</AnswersColumn>
     {/* The answer as paper, there from load as its outline, and the one sheet with a shadow (docs/archive/DESIGN-SITE.md, tool pages). */}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-1' : 'lg:col-start-2 lg:row-start-1 lg:row-end-3'}><section id="pl-result" aria-labelledby="pl-result-h" class={f.fold ? 'mt-4' : 'answer-panel mt-6 lg:mt-4'}>
