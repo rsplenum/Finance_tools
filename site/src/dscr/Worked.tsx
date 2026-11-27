@@ -8,6 +8,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
+import { SHARED, beyond, plain } from '../words';
 import { focusBox, goTo, Tick } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { useWorkedKept, over } from '../worked/kept';
@@ -18,7 +19,7 @@ import { Sheet } from '../worked/Sheet';
 import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
-import { BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
+import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
   applyOption, barsOf, pastBarsOf, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
@@ -559,9 +560,6 @@ function Working({ s, p, toPro }: { s: State; p: Preview; toPro: (where?: string
   </div>;
 }
 
-/** A reason as the borrower reads it: the pointer to our own files (its source, kept in the data) left off the screen. */
-const plain = (why: string) => why.replace(/\s*\([^()]*\b[\w/.-]+\.(?:md|json)\)/g, '');
-
 /** The assumptions in their data file's order, so a line changed in place keeps its place. */
 const IN_ORDER = DEFAULTS_FILE.assumptions.map((a) => a.id);
 
@@ -611,9 +609,12 @@ function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string)
               <span class="terms-what">{a.what}</span>{' '}
               <span class="terms-value">{a.mine ? <span class="inline-flex items-center gap-1.5"><Tick />{F.mine}</span> : a.shown}</span>
               <svg aria-hidden="true" viewBox="0 0 16 16" class="assumed-chev"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              {/* Why, in one sentence, at a glance; the whole of it and where it comes from on tap (NEW4). */}
+              {a.reason && !a.mine && <span data-testid={`assumed-${a.id}-reason`} class="terms-reason">{a.reason}</span>}
             </summary>
             <div class="terms-why">
-              <p>{a.why}.</p>
+              {beyond(a.why, a.mine ? undefined : a.reason) && <p>{beyond(a.why, a.mine ? undefined : a.reason).replace(/\.?$/, '.')}</p>}
+              <p class="mt-1">{SHARED.ownSet(ASSUMED_SET)}</p>
               {a.where && open !== a.id && (edit && changedInPlace(a.id)
                 ? <button type="button" data-testid={`change-${a.id}`} class={`${QUIET} -ml-3`} onClick={() => change(a)}>{F.change1}<span class="sr-only">: {a.what}</span></button>
                 : <a href={`#${a.where}`} class={`${QUIET} -ml-3`} onClick={(e) => { e.preventDefault(); change(a); }}>{F.change1}<span class="sr-only">: {a.what}</span></a>)}

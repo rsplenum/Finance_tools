@@ -647,7 +647,9 @@ export function withPlanStart(s: State, start?: string): State {
 }
 
 /** An assumption the answer still rests on: what, as assumed, why, and where on the page to change it. */
-export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string }
+export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string; /** In a few words, and why in one sentence (NEW4). */ brief?: string; reason?: string }
+/** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
+export const ASSUMED_SET = DEFAULTS.date.split('-').reverse().join('-');
 
 const WHERE: Record<string, string> = {
   method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
@@ -661,10 +663,10 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   // loan's card left on EMI is the one exception: the card asks no more, so the assumption is listed however the page began.
   // The rate an estimate implies (REV7) is a stated assumption however the page began: shown with the rate.
   const g = s.ahead?.by === 'estimate' ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
-  const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} a year`, why: ahead.why, where: WHERE.aheadEstimate }];
+  const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} a year`, brief: `${ahead.brief}: ${pctText(g)} a year`, why: ahead.why, reason: ahead.reason, where: WHERE.aheadEstimate }];
   if (!s.assume) {
     const a = DEFAULTS.assumptions.find((x) => x.id === 'runningEmi');
-    return [...implied, ...(a && runningTermsOf(s).some((t) => t.repaymentAssumed) ? [{ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }] : [])];
+    return [...implied, ...(a && runningTermsOf(s).some((t) => t.repaymentAssumed) ? [{ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[a.id] }] : [])];
   }
   const plan = s.source === 'plan', at = (key: string) => s.modes[key] === ASSUMED_MODES[key];
   const target = assumedValue<Target>('target');
@@ -685,7 +687,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     promoters: plan && !(s.lender?.promoters ?? []).some((t) => t.trim()),
     runningEmi: runningTermsOf(s).some((t) => t.repaymentAssumed),
   };
-  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, why: a.why, where: WHERE[a.id] }))];
+  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[a.id] }))];
 }
 /** A rate as said: two places, the sign kept, no trailing zeros (8.33%, 5%, −2.5%). */
 export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x).toFixed(2))}%`;
@@ -1001,7 +1003,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   if (assumed.length) {
     v.split = `The accounts do not split the finance cost for ${andList(assumed)}: all of it is counted as interest on term loans, added back and in the debt service.`;
     const a = ASSUMPTION.pastSplit;
-    p.assumed.push({ id: a.id, what: a.what, shown: `${a.shown}: ${andList(assumed)}`, why: a.why, where: `fld-past-interestTL-${years.indexOf(assumed[0])}` });
+    p.assumed.push({ id: a.id, what: a.what, shown: `${a.shown}: ${andList(assumed)}`, brief: `${a.brief ?? a.shown}: ${andList(assumed)}`, why: a.why, reason: a.reason, where: `fld-past-interestTL-${years.indexOf(assumed[0])}` });
   }
   const profit: ProfitYear[] = r.profit.map((x) => ({
     fy: x.fy, pbdit: x.pbdit, assetIncome: 0, depreciation: x.depreciation, nonCash: x.nonCash, interestTL: x.interestTL, interestNew: 0,

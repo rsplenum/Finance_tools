@@ -11,10 +11,10 @@ import { Ask, type AskQuestion } from '../worked/Ask';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, openFold, type FactShown } from '../worked/parts';
 import { Sheet } from '../worked/Sheet';
-import { useKept } from '../fields';
+import { AssumedList, useKept } from '../fields';
 import { inr } from '../../../engine/util';
 import { E } from './worked-words';
-import { PlanEstimate, PlanDownload } from './PlanEstimate';
+import { CompareBody, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
 import {
   BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, PART_CHOICES, WORK_CHOICES, areaLabel, builds, floorsQuestion, plainOf,
   withBhk, withKind, withLevel, withPart, type PlanState,
@@ -221,9 +221,9 @@ function Report({ s, v, p, ask, change, toPro }: {
       <div class="mt-2 -ml-3"><button type="button" data-testid="to-pro" class={QUIET} onClick={toPro}>{E.every}</button></div>
     </div>
     <div class="mt-10 lg:col-span-2">
-      <Fold id="est-assumed" title={E.assumed} sub={E.assumedSub}>
-        <ul class="space-y-3">{v.assumed.map((a) => <li key={a.what} class="text-base text-ink"><span class="font-semibold">{a.what}:</span> {a.shown}
-          <span class="block text-sm text-ink-muted">{a.why}</span></li>)}</ul>
+      <Fold id="est-compare" title={E.compare} sub={E.compareSub}><CompareBody v={v} /></Fold>
+      <Fold id="est-assumed" title={E.assumed} sub={E.assumedSub(v.assumed.length)}>
+        <AssumedList rows={assumedRows(v)} row="est-assumed-" cols />
       </Fold>
       <Fold id="est-download" title={E.download}><PlanDownload s={s} p={p} update={(f) => change(f(s))} bare /></Fold>
     </div>

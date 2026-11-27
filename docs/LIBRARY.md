@@ -2,7 +2,7 @@
 
 Generated from `engine/data/library/` by `npm run rules-doc`; edit the data files, not this page.
 
-Dated 04-10-2026. Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the architect's rules, are as reported and not yet checked.
+Dated 04-10-2026. Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the estimate's rules of thumb, are as reported and not yet checked.
 
 594 items in 103 families, from 467 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
 

@@ -467,7 +467,7 @@ if (touched('/dscr/')) {
   await page.locator('#fld-loanAmount').waitFor({ timeout: 3000 }).catch(() => v('the loan is not asked at once'));
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'the assumed target');
   // The target listed among the assumptions, with its two levels.
-  await expectFigures(page, v, 'assumed-target', '1.50 1.25', 'the assumptions listed');
+  await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary, p').first(), '1.50 1.25', 'the assumptions listed');
 
   // The loan amount field, kept from P0: read back in figures and words while typing; long words wrap.
   const field = page.locator('#fld-loanAmount');
@@ -710,7 +710,7 @@ if (touched('/dscr/')) {
   await expectFigures(page, v, 'dscr-status', '9', 'the quick path');
   await expectFigures(page, v, 'dscr-average', '1.16', 'the quick path');
   await expectFigures(page, v, 'dscr-lowest', '0.84', 'the quick path');
-  await expectFigures(page, v, 'assumed-tax', '31.2%', 'the quick path');
+  await expectFigures(page, v, page.getByTestId('assumed-tax').locator('summary, p').first(), '31.2%', 'the quick path');
   await layout(page, v, 'the quick path, 390 px');
 
   // The statement to download, at 390 px. Without the borrower's name and the lender it is provisional, and says so.
@@ -936,7 +936,8 @@ if (touched('/dscr/')) {
   if (await page.locator('#more-options').count()) v('Professional mode opened by itself');
   // Simple mode says what it filled in, under the answer, each with its reason and a way to its field.
   if (!(await page.getByTestId('filled').isVisible())) v('Simple mode does not say what it filled in');
-  await expectFigures(page, v, 'assumed-target', '1.50 1.25', 'the target among the assumptions');
+  await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary'), '1.50 1.25', 'the target among the assumptions');
+  if (!(await page.getByTestId('assumed-target-reason').isVisible())) v('NEW4 review: Simple\'s filled-in line has no reason under it');
   // Asked now, not assumed: the month drawn, the loans running, working-capital interest (points 10, 11, 14).
   for (const id of ['loanStart', 'otherLoans', 'interestNone']) if (await page.getByTestId(`assumed-${id}`).count()) v(`asked, yet still listed as filled in: ${id}`);
   await layout(page, v, 'the questions answered, 375 px');
@@ -1297,6 +1298,21 @@ if (touched('/estimate/')) {
   await expectText(page, v, 'reading-total', '₹18.3 lakh', 'NEW4: the Simple reading of the Pune flat at Premium');
   if (await page.locator('[data-testid="est-picture"] li').count() < 5) v('NEW4: the picture does not show where the money goes, section by section');
   await layout(page, v, 'NEW4: the estimate\'s Simple reading, 390 px');
+  // Rahul's review of NEW4 (27-11-2026): the five levels compared in Simple too; each assumption a short row with its
+  // reason under it, the whole of it and its source behind one tap; never a code, a file name or "architect" on screen.
+  if (!(await page.locator('#est-compare').count())) v('NEW4 review: Simple does not compare the five levels, section by section');
+  await page.locator('#est-assumed > summary').click();
+  const assumedRows = page.locator('#est-assumed li.assumed-row');
+  if (await assumedRows.count() < 5) v(`NEW4 review: Simple lists ${await assumedRows.count()} assumptions`);
+  const tall = await assumedRows.evaluateAll((ls) => ls.filter((l) => l.getBoundingClientRect().height > 120).map((l) => l.querySelector('p')?.textContent));
+  if (tall.length) v(`NEW4 review: an assumption runs past four lines at 390 px before a tap: ${tall.join('; ')}`);
+  if (await page.getByTestId('est-assumed-0-source').isVisible()) v('NEW4 review: an assumption\'s source shows before a tap');
+  await page.getByTestId('est-assumed-0-tap').click();
+  if (!(await page.getByTestId('est-assumed-0-source').isVisible())) v('NEW4 review: Source does not open the rooms in full');
+  const said = await page.locator('main').innerText();
+  const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
+  if (code) v(`NEW4 review: a code, a file name or "architect" on the screen: "${code[0]}"`);
+  await page.locator('#est-assumed > summary').click();
   await page.getByTestId('budget').click();
   await page.getByTestId('budget-in').fill('10 lakh'); await page.getByTestId('budget-see').click();
   await expectText(page, v, 'budget-way-level', /₹18\.3 lakh → ₹8\.4 lakh/, 'NEW4: Fit my budget offers Basic whole');
@@ -1355,7 +1371,12 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   if (scheme === 'dark') { await ctx.close(); continue; }
   await expectText(page, v, page.getByTestId('pl-assumed').locator(':scope > summary'), /^What the estimate assumes \(\d+\)$/, 'the assumptions behind one line with their count');
   await tap(page, 'pl-assumed');
-  await expectText(page, v, 'pl-assumed-0', /^Rooms: Living and dining/, 'the assumptions');
+  // Rahul's review of NEW4 (27-11-2026): a short line each, the rooms in full behind one tap.
+  await expectText(page, v, page.getByTestId('pl-assumed-0').locator('p').first(), /^Rooms: \d+ rooms, as a usual 2 BHK$/, 'the assumptions');
+  if (await page.getByTestId('pl-assumed-0-source').isVisible()) v('NEW4 review: the rooms in full show before a tap');
+  await page.getByTestId('pl-assumed-0-tap').click();
+  await expectText(page, v, page.getByTestId('pl-assumed-0-source').locator('p').first(), /^In full: Living and dining/, 'NEW4 review: the rooms in full on a tap');
+  await page.getByTestId('pl-assumed-0-tap').click();
   await expectText(page, v, 'pl-rates', /^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of \d+ lines verified at their pages$/, 'the rates as reported, in one line by the total');
 
   // The downloads, at the package as answered.

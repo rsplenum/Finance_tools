@@ -309,7 +309,7 @@
     { "id": "in-place", "name": "Change in place", "what": "A figure changed where it sits, in both modes; a tap never moves the page elsewhere.",
       "raised": ["D-2 6", "D-4 4", "D-4 10", "D-6 6", "D-9 2", "PR-2 3", "PR-2 7"],
       "merge": "The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part.",
-      "signatures": ["\\bInPlace\\b", "\\bchangedInPlace\\b", "\\btoExpert\\b", "\\bgoTo\\(", "\\breach\\("],
+      "signatures": ["\\bInPlace\\b", "\\bchangedInPlace\\b", "\\btoExpert\\b", "\\bgoTo\\(", "\\breach\\(", "\\btapValue\\b"],
       "places": [
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: go to a question", "at": "goTo, reach" },
         { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
@@ -411,6 +411,21 @@
         { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" }
+      ] },
+    { "id": "assumed", "name": "What we assumed", "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, the whole why and the source on tap; codes and file names never on screen.",
+      "raised": ["PR-2, 15-11-2026", "NEW4 1"],
+      "signatures": ["\\bAssumedList\\b", "<Ledger\\b", "What we assumed", "\\bassumedOf\\b", "function Assumed\\b"],
+      "places": [
+        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: AssumedList, and Ledger over it" },
+        { "file": "site/src/words.ts", "kind": "part", "where": "the words: Source, In full, From, our own assumption" },
+        { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the check page" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the report's fold" },
+        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate Professional, with its own Change controls" },
+        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: how it is worked out", "at": "Working" },
+        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA: how it is worked out" },
+        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR Simple: what we filled in, changed in place", "at": "Assumed" },
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the words" },
+        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words" }
       ] }
   ],
   "figures": {

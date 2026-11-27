@@ -19,6 +19,8 @@ import RATIOS from './data/ratios.json';
 
 export const HEADS = DATA.heads;
 export const ASSUMPTIONS = DATA.assumptions;
+/** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
+export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const METHOD = DATA.method;
 export type HeadId = (typeof DATA.heads)[number]['id'];
 /** Costs by head (expert mode, D-UX-112): those that vary with sales, as a % of sales; the rest in rupees a month. */

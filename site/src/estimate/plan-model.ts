@@ -84,7 +84,9 @@ export interface SectionView {
 }
 export interface StripView { level: Level; name: string; total: string; full: string; n: number; current: boolean }
 export interface BarView { id: string; name: string; amount: string; n: number; width: number }
-export interface AssumedView { what: string; shown: string; why: string; sources: SourceView[] }
+/** An assumption (NEW4): its value in brief and its reason in one sentence, read at a glance; the whole of both and the
+ * sources on tap. `own`: what is said where it has no source of its own, or beside the sources where it is partly ours. */
+export interface AssumedView { what: string; brief: string; shown: string; reason: string; why: string; sources: SourceView[]; own?: string }
 /** A room in the list (A8): its size and area now, its sides as typed and as planned, its own level. */
 export interface RoomView {
   id: string; name: string; size: string; area: string; typed: boolean; level: Level | null;
@@ -206,7 +208,8 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, over: Recor
   const split = e.split.movable || e.split.appliance
     ? (['fixed', 'movable', 'appliance'] as ItemKind[]).filter((k) => e.split[k]).map((k) => ({ label: KIND_WORD[k], amount: rupees(e.split[k]), n: e.split[k] }))
     : undefined;
-  const assumed = e.assumptions.map((a) => ({ what: a.what, shown: a.shown, why: a.why, sources: a.src.filter((x) => x !== 'own').map(sourceOf) }));
+  const assumed = e.assumptions.map((a): AssumedView => ({ what: a.what, brief: a.brief, shown: a.shown, reason: a.reason, why: a.why, sources: a.src.filter((x) => x !== 'own').map(sourceOf),
+    ...(a.src.length === 0 ? { own: 'Each item’s rate has its own source, listed with the item.' } : a.src.includes('own') ? { own: 'Our own rule, where no source gives one.' } : {}) }));
   const listed = CITIES.some((c) => c.id === e.city), city = listed ? e.cityName : 'Another place';
   // The area as typed: the carpet area, or a new house's built-up area.
   const sqm = e.house ? e.house.builtSqm : e.carpetSqm, sqft = e.house ? e.house.builtSqm * SQFT_PER_SQM : e.carpetSqft;

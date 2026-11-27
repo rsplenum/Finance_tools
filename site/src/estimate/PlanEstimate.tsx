@@ -13,7 +13,7 @@
 import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON } from '../fields';
+import { answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, AssumedList, type AssumedRow } from '../fields';
 import { W } from './words';
 import { plain, SHARED } from '../words';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
@@ -466,7 +466,9 @@ function Drawer({ s, l, d, groups, setGroup, update }: { s: PlanState; l: LineVi
  * reads first; the sections the same at every level share one line. Every figure is still in the table one tap below.
  */
 type CompareRow = PlanView['compare']['rows'][number];
-function Compare({ v }: { v: PlanView }) {
+/** The five levels side by side, section by section (Rahul liked it; NEW4 shows it in Simple too): a dot scale a section,
+ * where the level matters most first, then the sections the level does not move, then every figure as a table. */
+export function CompareBody({ v }: { v: PlanView }) {
   const moves = (r: CompareRow) => { const ns = r.cells.map((c) => c.n); return Math.max(...ns) - Math.min(...ns); };
   const rows = v.compare.rows.filter((r) => moves(r) >= 1).sort((a, b) => moves(b) - moves(a));
   const same = v.compare.rows.filter((r) => moves(r) < 1);
@@ -474,9 +476,7 @@ function Compare({ v }: { v: PlanView }) {
   const at = (n: number) => `${((n / top) * 100).toFixed(2)}%`;
   const cell = (c: CompareCell, name: string, i: number) => <td key={i} aria-label={`${name}, ${LEVEL_NAMES[i]}: ₹${c.full}${c.mine ? ', your level' : ''}`}
     class={`px-1 py-1 text-right ${c.mine ? 'rounded-control bg-surface font-semibold' : ''}`}>{c.text}</td>;
-  return <details data-testid="pl-compare" class="mt-3">
-    <summary class={SUMMARY}>Compare the five levels, section by section</summary>
-    <div class="@container mt-2">
+  return <div class="@container mt-2">
       <p class={`flex flex-wrap items-center gap-x-3 text-sm ${MUTED}`}>
         <span>Where the level matters most first, in ₹ lakh, the least and the most at the ends</span>
         <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />your level</span>
@@ -522,7 +522,13 @@ function Compare({ v }: { v: PlanView }) {
           </table>
         </div>
       </details>
-    </div>
+    </div>;
+}
+
+function Compare({ v }: { v: PlanView }) {
+  return <details data-testid="pl-compare" class="mt-3">
+    <summary class={SUMMARY}>{W.compare}</summary>
+    <CompareBody v={v} />
   </details>;
 }
 /** The text of the cell holding n (the engine's own lakh figure, never one worked here). */
@@ -658,32 +664,37 @@ function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) 
  * What the estimate assumes, each with its reason (D-UX-08, D-UX-18), behind one line with its count (V1, the owner's
  * answer of 03-10-2026); the ceiling height, a new house's plot and its sewer can be changed here.
  */
+/** The estimate's assumptions as rows read at a glance (NEW4): Simple's and Professional's alike. */
+export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) => ({
+  id: String(i), what: a.what, value: a.brief, full: a.shown, reason: a.reason, why: a.why, own: a.own,
+  sources: a.sources.map((x) => ({ what: x.what, ...(x.url ? { url: x.url } : {}) })),
+}));
+
 function Assumed({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
   const [height, setHeight] = useState(false), [plotOpen, setPlot] = useState(false);
   const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v.plot;
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
     value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
+  const act = (r: AssumedRow) => r.what === 'Ceiling height' && !height
+    ? <button type="button" data-testid="pl-height-change" aria-label="Change: Ceiling height" class={LINK} onClick={() => setHeight(true)}>Change</button>
+    : r.what === 'The plot' && plot && !plotOpen && !plot.own && !plot.bad
+      ? <button type="button" data-testid="pl-plot-change" aria-label="Change: The plot" class={LINK} onClick={() => setPlot(true)}>Change</button> : null;
+  const extra = (r: AssumedRow) => <>
+    {r.what === 'Ceiling height' && height && <TextField id="fld-height" class="mt-2 max-w-xs" label="Ceiling height, in metres" inputMode="decimal" value={s.height}
+      byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} />}
+    {r.what === 'The plot' && plot && (plotOpen || plot.own || plot.bad) && <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">
+      {plotSide('l')}{plotSide('b')}
+      {plot.own && <button type="button" data-testid="pl-plot-reset" class={BUTTON} onClick={() => update(withPlotReset)}>Planned plot</button>}
+    </div>}
+    {r.what === 'The plot' && plot?.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
+    {r.what === 'Water' && s.kind === 'build' && <label for="fld-sewer" class="mt-2 flex min-h-6 items-center gap-2 text-sm text-ink">
+      <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
+      The city's sewer reaches my plot
+    </label>}
+  </>;
   return <details id="pl-assumed" data-testid="pl-assumed" class="mt-2">
     <summary class={SUMMARY}>{W.assumes} ({v.assumed.length})</summary>
-    <ul class="mt-3 space-y-2">
-      {v.assumed.map((a, i) => <li key={a.what} data-testid={`pl-assumed-${i}`} class={`text-sm ${INK}`}>
-        <span class="font-medium">{a.what}:</span> {a.shown}
-        {a.what === 'Ceiling height' && !height && <> <button type="button" data-testid="pl-height-change" class={LINK} onClick={() => setHeight(true)}>Change</button></>}
-        {a.what === 'Ceiling height' && height && <TextField id="fld-height" class="mt-2 max-w-xs" label="Ceiling height, in metres" inputMode="decimal" value={s.height}
-          byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => ({ ...x, height: t }))} />}
-        {a.what === 'The plot' && plot && !plotOpen && !plot.own && !plot.bad && <> <button type="button" data-testid="pl-plot-change" class={LINK} onClick={() => setPlot(true)}>Change</button></>}
-        {a.what === 'The plot' && plot && (plotOpen || plot.own || plot.bad) && <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">
-          {plotSide('l')}{plotSide('b')}
-          {plot.own && <button type="button" data-testid="pl-plot-reset" class={BUTTON} onClick={() => update(withPlotReset)}>Planned plot</button>}
-        </div>}
-        {a.what === 'The plot' && plot?.bad && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{plot.bad} Until then the planned plot is used.</p>}
-        {a.what === 'Water' && s.kind === 'build' && <label for="fld-sewer" class="mt-2 flex items-center gap-2 text-sm">
-          <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
-          The city's sewer reaches my plot
-        </label>}
-        <SourceNote what="Why">{plain(a.why)}{a.sources.length ? ` Sources: ${a.sources.map((x) => x.what).join('; ')}.` : ''}</SourceNote>
-      </li>)}
-    </ul>
+    <AssumedList rows={assumedRows(v)} row="pl-assumed-" act={act} extra={extra} class="mt-2" />
   </details>;
 }
 

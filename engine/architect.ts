@@ -170,7 +170,9 @@ export interface Line {
 }
 export interface Unpriced { key: string; roomName: string; section: string; name: string; entry: string; entryName: string; spec: string; brands: string[]; qty: number; unit: Unit; at: Level; chosen: boolean }
 export interface SectionTotal { id: string; name: string; on: boolean; slider: boolean; level: Level | null; amount: number; lines: number }
-export interface Assumption { what: string; shown: string; why: string; src: string[] }
+/** An assumption (NEW4): `brief` its value in a few words and `reason` why in one short sentence, read at a glance; `shown`
+ * the whole value and `why` the whole reason, with its sources, on tap. */
+export interface Assumption { what: string; brief: string; shown: string; reason: string; why: string; src: string[] }
 /**
  * Something to check (A8). `decides` when the answers raised it, a figure outside what the rules or the sources expect or
  * an item with no rate, so it can change the decision; the rest hold for every estimate of its kind. `n` is the rupees of
@@ -800,6 +802,38 @@ function measureHouse(rule: string, h: House, ctx: Ctx): { base: number; how: st
   return null;
 }
 
+/** Each assumption's reason in one short sentence (NEW4), drawn from its whole reason in engine/data/architect.json; no
+ * figure here that is not composed from the data. */
+const REASON = {
+  rooms: 'Each room at the middle of its reported size, sharing out your carpet area.',
+  roomsTyped: 'Your sizes as typed; the other rooms keep their planned share.',
+  roomsWords: 'Each room where its size word puts it, sharing out your carpet area.',
+  baths: 'One for each bedroom, as reported layouts have.',
+  height: 'Flats are usually built a little above the Code’s minimum.',
+  kinds: {
+    build: 'A whole new house; things often bought later start off.',
+    extend: 'New floors on the house; what the house already has is not priced.',
+    renovate: 'A renovation renews finishes and services; things bought separately start off.',
+    interiors: 'The floors, bathrooms and services are done; interiors fit out and furnish.',
+  } as Record<WorkKind, string>,
+  parts: { kitchen: 'Just the kitchen, from its floor to its paint.', bathrooms: 'Just the bathrooms, from waterproofing to fittings.', paint: 'Just the paint on the walls and ceilings.' } as Record<Part, string>,
+  city: 'Labour costs differ by city; a product costs the same across India.',
+  noCity: 'No reported figure for this place, so the rates stand as they are.',
+  rates: 'The middle of each item’s reported price range.',
+  openings: 'Usual door sizes, and windows enough to light each room.',
+  points: 'Set so a home’s total falls inside the range reported for its size.',
+  shape: 'An outline a little longer than wide, as on a usual plot.',
+  floor: 'A slab of the usual thickness for a house’s spans.',
+  plot: 'The house with the usual open space round it.',
+  plotOwn: 'The size you typed.',
+  thumb: 'Rules of thumb for an RCC house, until an engineer’s design.',
+  thumbAdded: 'A whole house’s rules of thumb, less the foundation the new floors do without.',
+  outside: 'A compound wall and gate for a car, the open ground paved.',
+  water: 'Sized for the people a home of this size houses.',
+  stages: 'As a construction loan pays out, stage by stage.',
+  added: 'New floors stand on the house’s columns, so they need no foundation.',
+};
+
 function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null): Assumption[] {
   const p = R.programmes[bhk], sqft = (x: number) => Math.round(x * SQFT_PER_SQM);
   const m = ctx.input.areaUnit === 'sqm', side = (x: number) => String(+(m ? x : x * FT_PER_M).toFixed(2));
@@ -811,17 +845,20 @@ function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null
   const added = R.extras.filter((x) => ctx.rooms.some((r) => r.kind === x.kind)), addedWhy = added.map((x) => ` ${x.why}`).join('');
   const baths = ctx.rooms.filter((r) => r.kind === 'bath').length;
   const on = R.sections.filter((s) => ctx.on(s.id)).map((s) => s.name).join(', ');
-  const h = ctx.house;
+  const h = ctx.house, typed = ctx.rooms.filter((r) => r.typed).length, label = BHKS.find((x) => x.id === bhk)?.label ?? '';
+  const can = R.sections.filter((s) => sectionFor(s.id, ctx.kind, ctx.part)), nOn = can.filter((s) => ctx.on(s.id)).length, off = can.length - nOn;
   return [
     ...(h ? houseAssumed(ctx, h, side, m) : []),
-    { what: 'Rooms', shown: rooms, why: `${p.why}${addedWhy}${words} ${R.shares.passage.why} ${R.shares.walls.why}${own}`, src: [...new Set([...p.src, ...added.flatMap((x) => x.src), ...R.shares.passage.src, ...(words ? R.sizes.src : [])])] },
-    { what: 'Bathrooms', shown: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, why: R.bathrooms.why, src: R.bathrooms.src },
-    { what: 'Ceiling height', shown: `${f2(ctx.H)} m`, why: R.height.why, src: R.height.src },
-    { what: 'Sections', shown: on, why: ctx.part ? R.parts[ctx.part].why : R.kinds[ctx.kind].why, src: ['own'] },
-    { what: 'City', shown: factor === null ? `${cityName}: no city figure, so the rates are used as they are` : `${cityName}: labour and fitted rates × ${factor.toFixed(3)}`, why: R.cities.why, src: R.cities.src },
-    { what: 'Rates', shown: `As reported on ${LIBRARY_DATE.split('-').reverse().join('-')}, the middle of each range`, why: LIBRARY_STATUS, src: [] },
-    { what: 'Doors and windows', shown: `Main door 1000 mm, bedroom doors 900 mm, bathroom doors 750 mm${added.map((x) => `, ${x.kind === 'utility' ? 'the utility\'s opening' : `the ${x.name.toLowerCase()}'s door`} ${R.openings[x.kind].w} mm`).join('')}, all 2100 mm high; 4 × 4 ft windows, at least a tenth of each room's floor`, why: `${R.openings.windowShare.why}`, src: [...new Set([...R.openings.main.src, ...added.flatMap((x) => R.openings[x.kind].src), ...R.openings.windowShare.src])] },
-    { what: 'Electrical points', shown: 'By the room: a 2BHK about 40, a 3BHK about 50', why: R.points.why, src: R.points.src },
+    { what: 'Rooms', brief: `${ctx.rooms.length} rooms, as a usual ${label}${typed ? `; ${typed} sized by you` : ''}`, shown: rooms,
+      reason: typed ? REASON.roomsTyped : words ? REASON.roomsWords : REASON.rooms,
+      why: `${p.why}${addedWhy}${words} ${R.shares.passage.why} ${R.shares.walls.why}${own}`, src: [...new Set([...p.src, ...added.flatMap((x) => x.src), ...R.shares.passage.src, ...(words ? R.sizes.src : [])])] },
+    { what: 'Bathrooms', brief: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, shown: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, reason: ctx.input.baths ? 'As you chose.' : REASON.baths, why: R.bathrooms.why, src: R.bathrooms.src },
+    { what: 'Ceiling height', brief: `${f2(ctx.H)} m`, shown: `${f2(ctx.H)} m`, reason: ctx.input.heightM !== undefined ? 'As you gave it.' : REASON.height, why: R.height.why, src: R.height.src },
+    { what: 'Sections', brief: `${nOn} on${off ? `, ${off} off` : ''}`, shown: on, reason: ctx.part ? REASON.parts[ctx.part] : REASON.kinds[ctx.kind], why: ctx.part ? R.parts[ctx.part].why : R.kinds[ctx.kind].why, src: ['own'] },
+    { what: 'City', brief: factor === null ? `${cityName}: rates as they are` : `${cityName}: labour × ${factor.toFixed(3)}`, shown: factor === null ? `${cityName}: no city figure, so the rates are used as they are` : `${cityName}: labour and fitted rates × ${factor.toFixed(3)}`, reason: factor === null ? REASON.noCity : REASON.city, why: R.cities.why, src: R.cities.src },
+    { what: 'Rates', brief: `As reported, ${LIBRARY_DATE.split('-').reverse().join('-')}`, shown: `As reported on ${LIBRARY_DATE.split('-').reverse().join('-')}, the middle of each range`, reason: REASON.rates, why: LIBRARY_STATUS, src: [] },
+    { what: 'Doors and windows', brief: 'The Code’s sizes', shown: `Main door 1000 mm, bedroom doors 900 mm, bathroom doors 750 mm${added.map((x) => `, ${x.kind === 'utility' ? 'the utility\'s opening' : `the ${x.name.toLowerCase()}'s door`} ${R.openings[x.kind].w} mm`).join('')}, all 2100 mm high; 4 × 4 ft windows, at least a tenth of each room's floor`, reason: REASON.openings, why: `${R.openings.windowShare.why}`, src: [...new Set([...R.openings.main.src, ...added.flatMap((x) => R.openings[x.kind].src), ...R.openings.windowShare.src])] },
+    { what: 'Electrical points', brief: 'By the room', shown: 'By the room: a 2BHK about 40, a 3BHK about 50', reason: REASON.points, why: R.points.why, src: R.points.src },
   ];
 }
 
@@ -838,21 +875,21 @@ function houseAssumed(ctx: Ctx, h: House, side: (x: number) => string, m: boolea
     const keep = 1 - stageShare('foundation'), x = hs.extension, frame = stageShare('frame') / (stageShare('frame') + stageShare('walls'));
     const n = (k: 'cement' | 'steel' | 'sand' | 'aggregate' | 'bricks') => String(+(th[k] * keep).toFixed(2));
     return [
-      { what: 'The new floors', shown: `${FLOORS_ADDED[h.floors - 1].label} on the house: ${h.floors > 1 ? `${h.floors} floors, each ` : ''}${sqft(h.footprint)} sq ft, ${f2(h.l)} × ${f2(h.b)} m outside with ${R.openings.walls.external} mm outer walls, and a ${hs.stair.w} × ${hs.stair.l} m stair on each new floor, the top one rising to a ${f2(hs.cabin.h)} m cabin on the new terrace; ${sqft(h.carpetSqm)} sq ft of carpet area left for the rooms`, why: `${x.why} ${hs.stair.why} ${hs.cabin.why}`, src: [...new Set([...x.src, ...hs.stair.src, ...hs.cabin.src])] },
-      { what: 'Floor to floor', shown: `${f2(h.floorToFloor)} m: the ceiling and a ${hs.slab.m * 1000} mm slab; a ${f2(hs.parapet.m)} m parapet on the new terrace`, why: `${hs.slab.why} ${hs.parapet.why}`, src: [...hs.slab.src, ...hs.parapet.src] },
-      { what: 'Structure', shown: `For each sq ft of built-up area and of the stair cabin, a whole house's rules of thumb less the foundation and plinth's ${pct(stageShare('foundation'))}: ${n('cement')} bags of cement, ${n('steel')} kg of steel, ${n('sand')} cft of sand, ${n('aggregate')} cft of aggregate and ${n('bricks')} bricks, and the labour by stage without the foundation's`, why: `${th.why} ${x.why}`, src: [...new Set([...th.src, ...x.src])] },
-      { what: 'Water', shown: `${people} people at ${w.persons.lpcd} litres a day: an overhead tank of ${inr(tank)} litres (a day) for the new home on the new terrace; the sump, the septic tank or sewer and the rainwater pit are the house's own`, why: `${w.persons.why} ${w.tank.why}`, src: [...new Set([...w.persons.src, ...w.tank.src])] },
-      { what: 'Stages', shown: `The old terrace taken up first, from its own lines; no foundation, so the rest of the structure is split ${pct(frame)} to the frame and slabs, alike for each new floor, and ${pct(1 - frame)} to the walls and plaster; the finishes and the overhead tank from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
+      { what: 'The new floors', brief: `${h.floors} new floor${h.floors > 1 ? 's' : ''}, ${sqft(h.footprint)} sq ft${h.floors > 1 ? ' each' : ''}`, reason: REASON.added, shown: `${FLOORS_ADDED[h.floors - 1].label} on the house: ${h.floors > 1 ? `${h.floors} floors, each ` : ''}${sqft(h.footprint)} sq ft, ${f2(h.l)} × ${f2(h.b)} m outside with ${R.openings.walls.external} mm outer walls, and a ${hs.stair.w} × ${hs.stair.l} m stair on each new floor, the top one rising to a ${f2(hs.cabin.h)} m cabin on the new terrace; ${sqft(h.carpetSqm)} sq ft of carpet area left for the rooms`, why: `${x.why} ${hs.stair.why} ${hs.cabin.why}`, src: [...new Set([...x.src, ...hs.stair.src, ...hs.cabin.src])] },
+      { what: 'Floor to floor', brief: `${f2(h.floorToFloor)} m`, reason: REASON.floor, shown: `${f2(h.floorToFloor)} m: the ceiling and a ${hs.slab.m * 1000} mm slab; a ${f2(hs.parapet.m)} m parapet on the new terrace`, why: `${hs.slab.why} ${hs.parapet.why}`, src: [...hs.slab.src, ...hs.parapet.src] },
+      { what: 'Structure', brief: 'Rules of thumb, no foundation', reason: REASON.thumbAdded, shown: `For each sq ft of built-up area and of the stair cabin, a whole house's rules of thumb less the foundation and plinth's ${pct(stageShare('foundation'))}: ${n('cement')} bags of cement, ${n('steel')} kg of steel, ${n('sand')} cft of sand, ${n('aggregate')} cft of aggregate and ${n('bricks')} bricks, and the labour by stage without the foundation's`, why: `${th.why} ${x.why}`, src: [...new Set([...th.src, ...x.src])] },
+      { what: 'Water', brief: `An overhead tank of ${inr(tank)} litres`, reason: REASON.water, shown: `${people} people at ${w.persons.lpcd} litres a day: an overhead tank of ${inr(tank)} litres (a day) for the new home on the new terrace; the sump, the septic tank or sewer and the rainwater pit are the house's own`, why: `${w.persons.why} ${w.tank.why}`, src: [...new Set([...w.persons.src, ...w.tank.src])] },
+      { what: 'Stages', brief: 'Terrace, frame, walls, finishes', reason: REASON.stages, shown: `The old terrace taken up first, from its own lines; no foundation, so the rest of the structure is split ${pct(frame)} to the frame and slabs, alike for each new floor, and ${pct(1 - frame)} to the walls and plaster; the finishes and the overhead tank from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
     ];
   }
   return [
-    { what: 'The house', shown: `${FLOORS[h.floors - 1].label}: ${h.floors} floor${h.floors > 1 ? 's' : ''} of ${sqft(h.footprint)} sq ft, ${f2(h.l)} × ${f2(h.b)} m outside with ${R.openings.walls.external} mm outer walls, and a ${hs.stair.w} × ${hs.stair.l} m stair on each floor, the top one rising to a ${f2(hs.cabin.h)} m cabin on the terrace; ${sqft(h.carpetSqm)} sq ft of carpet area left for the rooms`, why: `${hs.shape.why} ${hs.stair.why} ${hs.cabin.why}`, src: [...hs.shape.src, ...hs.stair.src, ...hs.cabin.src] },
-    { what: 'Floor to floor', shown: `${f2(h.floorToFloor)} m: the ceiling and a ${hs.slab.m * 1000} mm slab; a ${f2(hs.parapet.m)} m parapet on the terrace`, why: `${hs.slab.why} ${hs.parapet.why}`, src: [...hs.slab.src, ...hs.parapet.src] },
-    { what: 'The plot', shown: h.plot.own ? `${plot}, your size${h.plot.fits ? '' : ', smaller than the house\'s outline'}` : `${plot}: the house's outline with ${hs.plot.front} m in front, ${hs.plot.rear} m behind and ${hs.plot.side} m on each side`, why: hs.plot.why, src: hs.plot.src },
-    { what: 'Structure', shown: `For each sq ft of built-up area and of the stair cabin: ${th.cement} bags of cement, ${th.steel} kg of steel, ${th.sand} cft of sand, ${th.aggregate} cft of aggregate and ${th.bricks} bricks, and the labour by stage`, why: th.why, src: th.src },
-    { what: 'Outside works', shown: `A brick compound wall ${f2(hs.outside.wall)} m high round the plot, ${f2(wall)} m with a ${f2(hs.outside.gate.w)} m gate, painted on both faces; the open ground round the house paved, ${area(Math.max(0, h.plot.sqm - h.footprint))}`, why: hs.outside.why, src: hs.outside.src },
-    { what: 'Water', shown: `${people} people at ${w.persons.lpcd} litres a day: a sump of ${inr(sump)} litres (${w.sump.days} days), an overhead tank of ${inr(tank)} litres (a day), ${ctx.input.sewer ? 'the city\'s sewer in place of a septic tank' : `a septic tank of ${inr(w.septic.litres[ctx.bhk])} litres with a soak pit`}, and a rainwater recharge pit`, why: `${w.persons.why} ${w.sump.why} ${w.tank.why} ${w.septic.why} ${w.rwh.why}`, src: [...new Set([...w.persons.src, ...w.sump.src, ...w.tank.src, ...w.septic.src, ...w.rwh.src])] },
-    { what: 'Stages', shown: `The structure split ${pct(stageShare('foundation'))} to the foundation and plinth, ${pct(stageShare('frame'))} to the frame and slabs, alike for each floor, and ${pct(stageShare('walls'))} to the walls and plaster; the finishes, outside works and water from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
+    { what: 'The house', brief: `${h.floors} floor${h.floors > 1 ? 's' : ''} of ${sqft(h.footprint)} sq ft`, reason: REASON.shape, shown: `${FLOORS[h.floors - 1].label}: ${h.floors} floor${h.floors > 1 ? 's' : ''} of ${sqft(h.footprint)} sq ft, ${f2(h.l)} × ${f2(h.b)} m outside with ${R.openings.walls.external} mm outer walls, and a ${hs.stair.w} × ${hs.stair.l} m stair on each floor, the top one rising to a ${f2(hs.cabin.h)} m cabin on the terrace; ${sqft(h.carpetSqm)} sq ft of carpet area left for the rooms`, why: `${hs.shape.why} ${hs.stair.why} ${hs.cabin.why}`, src: [...hs.shape.src, ...hs.stair.src, ...hs.cabin.src] },
+    { what: 'Floor to floor', brief: `${f2(h.floorToFloor)} m`, reason: REASON.floor, shown: `${f2(h.floorToFloor)} m: the ceiling and a ${hs.slab.m * 1000} mm slab; a ${f2(hs.parapet.m)} m parapet on the terrace`, why: `${hs.slab.why} ${hs.parapet.why}`, src: [...hs.slab.src, ...hs.parapet.src] },
+    { what: 'The plot', brief: `${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, ${area(h.plot.sqm)}`, reason: h.plot.own ? (h.plot.fits ? REASON.plotOwn : 'The size you typed, smaller than the house’s outline.') : REASON.plot, shown: h.plot.own ? `${plot}, your size${h.plot.fits ? '' : ', smaller than the house\'s outline'}` : `${plot}: the house's outline with ${hs.plot.front} m in front, ${hs.plot.rear} m behind and ${hs.plot.side} m on each side`, why: hs.plot.why, src: hs.plot.src },
+    { what: 'Structure', brief: 'Rules of thumb a sq ft', reason: REASON.thumb, shown: `For each sq ft of built-up area and of the stair cabin: ${th.cement} bags of cement, ${th.steel} kg of steel, ${th.sand} cft of sand, ${th.aggregate} cft of aggregate and ${th.bricks} bricks, and the labour by stage`, why: th.why, src: th.src },
+    { what: 'Outside works', brief: 'Wall, gate and paving', reason: REASON.outside, shown: `A brick compound wall ${f2(hs.outside.wall)} m high round the plot, ${f2(wall)} m with a ${f2(hs.outside.gate.w)} m gate, painted on both faces; the open ground round the house paved, ${area(Math.max(0, h.plot.sqm - h.footprint))}`, why: hs.outside.why, src: hs.outside.src },
+    { what: 'Water', brief: `${people} people; ${ctx.input.sewer ? 'the city’s sewer' : 'a septic tank'}`, reason: REASON.water, shown: `${people} people at ${w.persons.lpcd} litres a day: a sump of ${inr(sump)} litres (${w.sump.days} days), an overhead tank of ${inr(tank)} litres (a day), ${ctx.input.sewer ? 'the city\'s sewer in place of a septic tank' : `a septic tank of ${inr(w.septic.litres[ctx.bhk])} litres with a soak pit`}, and a rainwater recharge pit`, why: `${w.persons.why} ${w.sump.why} ${w.tank.why} ${w.septic.why} ${w.rwh.why}`, src: [...new Set([...w.persons.src, ...w.sump.src, ...w.tank.src, ...w.septic.src, ...w.rwh.src])] },
+    { what: 'Stages', brief: 'Foundation, frame, walls', reason: REASON.stages, shown: `The structure split ${pct(stageShare('foundation'))} to the foundation and plinth, ${pct(stageShare('frame'))} to the frame and slabs, alike for each floor, and ${pct(stageShare('walls'))} to the walls and plaster; the finishes, outside works and water from the estimate's own lines`, why: hs.stages.why, src: hs.stages.src },
   ];
 }
 
