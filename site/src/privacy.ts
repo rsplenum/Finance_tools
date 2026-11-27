@@ -12,7 +12,7 @@ export const KEEP_DAYS = 400;
 export const CAP_DAYS = 2;
 
 /** The day these words last changed. */
-export const PRIVACY_DATE = '25-10-2026';
+export const PRIVACY_DATE = '27-11-2026';
 
 /** What a draft of the report's words sends (engine/narrative.ts, NarrativeInput), in words. */
 export const DRAFT_SENDS = 'the business’s name, address, activity, constitution, scheme and products, whether it is a new unit or a new line, the loan’s uses and sources, and your notes';
@@ -38,7 +38,7 @@ export const privacySections = (counting: boolean): PolicySection[] => [
   ] },
   { h: 'Who else sees your visit', src: ['worker/wrangler.jsonc', 'site/src/theme.ts', 'site/src/report/Report.tsx', 'site/src/fields.tsx'], p: [
     'Cloudflare hosts this site and our server, and may hold the counts outside India. Like any host, it receives your internet address and browser details when a page loads. Its own privacy policy covers them. Our server’s error notes say only what kind of failure it was. From launch we will also use Cloudflare Web Analytics, which counts page views without cookies.',
-    'Your browser remembers two choices on your device: light or dark, and the project report’s simple or expert view. It also keeps your answers: the project report’s on your device until you press Clear all, with the step you were on; the other tools’ for this tab only, cleared when you close it. Uploaded documents and results are never kept. We show no ads today.',
+    'Your browser remembers two choices on your device: light or dark, and the project report’s simple or expert view. It also keeps your answers: the project report’s on your device until you press Clear all, with the step you were on; the other tools’ for this tab only, cleared when you close it. For each project report you download, it also keeps the report’s number and, for each version, its date and a short fingerprint of the answers it was made from: never the answers themselves, and the business’s name only as a fingerprint. The same answers give the same version again, and a changed answer makes a new one. These stay after Clear all, so the next paper keeps the report’s number. Uploaded documents and results are never kept. We show no ads today.',
   ] },
   { h: 'What this means under India’s data law', src: ['site/src/privacy.ts'], p: [
     'The Digital Personal Data Protection Act, 2023 and its 2025 Rules cover personal data: anything that names you or could. What we may hold of it, and why:',

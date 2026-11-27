@@ -76,7 +76,7 @@ function BlockView({ b, marked, top }: { b: Block; marked: boolean; top: boolean
   }
 }
 
-function Blocks({ blocks, marked, topFirst }: { blocks: Block[]; marked: boolean; topFirst: boolean }) {
+export function Blocks({ blocks, marked, topFirst }: { blocks: Block[]; marked: boolean; topFirst: boolean }) {
   const first = topFirst ? blocks.findIndex((b) => 'title' in b && hasText(b.title)) : -1;
   return <>{blocks.map((b, i) => (
     marked

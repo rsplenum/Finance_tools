@@ -27,6 +27,9 @@ import { worse, type WorseCase } from './what-if';
 import { monthAfter } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { inr } from './util';
+import { numberWordIn } from './words-check';
+import type { PackPhrase, TradePack } from './report-trades';
+export type { TradePack } from './report-trades';
 
 /* ---------- What goes in ---------- */
 
@@ -65,10 +68,10 @@ export interface ReportStory {
   assumed: string[];
 }
 /** A trade's cases of things going worse (engine/data/report/rules/manufacturing.json, service.json). */
+/** `says`: the case in the report's words, its sizes as slots filled from its own numbers ({volume}, {variable}, {rate},
+ *  {late}), so the words cannot say other figures than the case works (WRITE1's words check). */
 export interface TradeCase extends WorseCase { id: string; label: string; says?: string }
 export interface TradeRules { kind: 'make' | 'do'; cases: TradeCase[] }
-/** How units of this kind usually work (LIB2's trade pack): never this borrower's fact until confirmed. */
-export interface TradePack { process: [string, string][]; usual: string; buyers: string }
 /** A statement as the site lays it out from the same report (site/src/report/model.ts, viewOf). */
 export interface StatementTable { title: string; first: string; columns: string[]; rows: { label: string; values: string[]; kind?: string }[] }
 export type StatementId = 'pl' | 'bs' | 'cf' | 'dscr' | 'wc';
@@ -91,7 +94,12 @@ export type Block = Marked & (
   | { kind: 'facts'; title?: Span[]; rows: [Cell, Cell][] }
   | { kind: 'table' | 'picture'; name?: string; no?: string; title?: Span[]; note?: Span[]; head: Cell[]; rows: Row[]; axis?: [Span[], Span[]] }
 );
-export interface Chapter { no: string; id: string; title: Span[]; blocks: Block[] }
+/** A table, a list or a set of facts with nothing in it says nothing: it stays out of the paper (WRITE1), as a sentence
+ *  whose fact is missing does. What is left to write is listed by the read and confirm, never printed as an empty table. */
+const hollow = (b: Block): boolean => (b.kind === 'list' ? !b.items.length
+  : !('spans' in b) && !b.rows.length && !(b.kind === 'facts' && b.title?.some((x) => x.t === 'typed'))); // an owner named, with no more facts, says who
+/** A chapter; `missing`, the facts its own sentences lacked (as in `Composed.missing`), for the write-up's read and confirm (WRITE1). */
+export interface Chapter { no: string; id: string; title: Span[]; blocks: Block[]; missing?: string[] }
 export type Reading = 'comfortable' | 'tight' | 'short';
 export interface Composed {
   cover: Block[]; summary: Block[]; chapters: Chapter[];
@@ -132,14 +140,17 @@ const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
-  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort',
+  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
+  'packRisks',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
 
-/** The words, with every [x?a|b] resolved, hold no digit outside a slot or a reference to a chapter. */
+/** The words, with every [x?a|b] resolved, hold no digit and no number in words ("twenty per cent", "one lakh",
+ *  "double": engine/words-check.ts, WRITE1) outside a slot or a reference to a chapter. */
 export function digitIn(text: string): boolean {
-  return /\d/.test(text.replace(SLOT, '').replace(REFS, ''));
+  const t = text.replace(SLOT, ' ').replace(REFS, ' ');
+  return /\d/.test(t) || numberWordIn(t) !== undefined;
 }
 
 /* ---------- Figures, as printed ---------- */
@@ -159,7 +170,8 @@ const noDot = (s: string) => s.trim().replace(/[.。]+$/, '');
 /* ---------- The compiler ---------- */
 
 interface CaseRun { c: TradeCase; r: Report; minCash: number }
-type Slot = { t: 'text' | 'fig' | 'typed'; s: string };
+/** A slot's filling: one span, or several (a count in words is a figure beside its words: {count} buyers have). */
+type Slot = { t: 'text' | 'fig' | 'typed'; s: string } | Span[];
 type Extra = Record<string, Slot | undefined>;
 
 class Composer {
@@ -212,11 +224,14 @@ class Composer {
       patGrows: ys.every((y, i) => i === 0 || y.pat >= ys[i - 1].pat),
       pricesFlat: (x.priceGrowthPct ?? 0) === 0,
       written: story.buyers.some((b) => writtenIds.includes(b.firm)),
+      buyers: story.buyers.length > 0, sellers: story.sellers.length > 0,
       severeSafe: safe('severe'), downSafe: safe('down'), severeShort: short('severe'), downShort: short('down'),
       irr: !('why' in this.worth) && this.worth.project.irrPct !== undefined,
       machines: story.machines.length > 0,
       lateCases: this.cases.some((k) => k.r.years.length > ys.length),
       pack: !!trade.pack,
+      expansion: x.salesBy === 'expansion',
+      packRisks: this.packRisks(trade.pack).length > 0,
       quotes: !!story.quotes.building && !!story.quotes.machinery,
       'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
       slowestSaid: !!story.slowest && steps.some(([s]) => s.toLowerCase() === story.slowest?.step.toLowerCase()),
@@ -234,6 +249,23 @@ class Composer {
   all(when?: string | string[]) { return [when ?? []].flat().every((c) => this.is(c)); }
 
   steps(): [string, string][] { return this.story.steps ?? this.trade.pack?.process ?? []; }
+  /** A pack's phrase: the first variant whose conditions hold, its [x?a|b] resolved; never a digit (rule 12). */
+  packSays(k: keyof TradePack['parts']): Slot | undefined {
+    const pack = this.trade.pack as TradePack, ph: PackPhrase = pack.parts[k];
+    const raw = typeof ph === 'string' ? ph : ph.find((v) => this.all(v.when))?.text;
+    if (raw === undefined) return undefined;
+    const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
+    if (digitIn(t)) throw new Error(`report-compose: the trade pack ${pack.id}'s ${k} has a figure in its words: "${t}".`);
+    return { t: 'text', s: t };
+  }
+  /** The trade's usual risks the borrower has not named (a risk is named when the borrower's words hold one of its words). */
+  packRisks(pack?: TradePack) {
+    if (!pack) return [];
+    // A word counts from the start of the borrower's word, so "rain" is named by "rains", never by "training" or "drain".
+    const told = this.story.risks.map((k) => `${k.risk} ${k.hits} ${k.sign}`.toLowerCase()).join(' | ');
+    const named = (w: string) => new RegExp(`(?<!\\p{L})${w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(told);
+    return pack.risks.filter((k) => !k.words.some(named));
+  }
 
   fillSlots() {
     const { x, r, story, ys } = this, s = this.slots;
@@ -257,6 +289,8 @@ class Composer {
       'fixed.growth': fig(pct(x.fixedGrowthPct ?? 0)), 'price.growth': fig(pct(x.priceGrowthPct ?? 0)),
       'days.stock': fig(`${x.days?.stock ?? 0} days`), 'days.debtors': fig(`${x.days?.debtors ?? 0} days`), 'days.creditors': fig(`${x.days?.creditors ?? 0} days`),
       building: fig(lakh(x.cost.building ?? 0)), machinery: fig(lakh(x.cost.machinery ?? 0)),
+      // How many cases chapter 9 works, the plan with them: a count, so a slot (WRITE1's words check).
+      'cases.n': fig(this.count(this.cases.length)),
     });
     for (const k of this.cases) {
       const low = k.r.lowest, sh = k.r.cashShort;
@@ -277,17 +311,17 @@ class Composer {
       'respond.down': typed(noDot(story.respond.down)), 'respond.severe': typed(noDot(story.respond.severe)),
       market: typed(story.market), 'why.this': typed(story.why.this), 'why.here': typed(story.why.here), 'why.now': typed(story.why.now),
       'quote.building': typed(story.quotes.building && lc1(story.quotes.building)), 'quote.machinery': typed(story.quotes.machinery && lc1(story.quotes.machinery)),
-      'pack.buyers': this.trade.pack ? text(this.trade.pack.buyers) : undefined, 'pack.usual': this.trade.pack ? text(this.trade.pack.usual) : undefined,
+      ...Object.fromEntries((['trade', 'buyers', 'usual', 'terms'] as const).map((k) => [`pack.${k}`, this.trade.pack ? this.packSays(k) : undefined])),
       taxBy: text(lc1((TAX.borrowers.find((b) => b.id === x.taxBy) ?? { label: '' }).label)),
     });
     const written = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
     const w = story.buyers.filter((b) => written.includes(b.firm));
     s['written.names'] = w.length ? typed(this.join(w.map((b) => lc1(b.who)))) : undefined;
-    s['written.lead'] = w.length ? text(this.word(w.length === 1 ? 'written.lead.one' : 'written.lead.many', w.length, true)) : undefined;
-    s['written.few'] = text(this.word(w.length === 0 ? 'written.few.none' : w.length === 1 ? 'written.few.one' : 'written.few.many', w.length));
+    s['written.lead'] = w.length ? this.word(w.length === 1 ? 'written.lead.one' : 'written.lead.many', w.length, true) : undefined;
+    s['written.few'] = this.word(w.length === 0 ? 'written.few.none' : w.length === 1 ? 'written.few.one' : 'written.few.many', w.length);
     const kind = this.trade.rules.kind, np = (x.products ?? []).length;
-    s.offer = text(this.word(`offer.${kind}.${np === 1 ? 'one' : 'many'}`, np));
-    s['steps.n'] = text(this.count(this.steps().length));
+    s.offer = this.word(`offer.${kind}.${np === 1 ? 'one' : 'many'}`, np);
+    s['steps.n'] = fig(this.count(this.steps().length));
     for (const a of DATA.assumptions as { id: string; shown: string; why: string }[]) {
       if (!story.assumed.includes(a.id)) continue;
       s[`shown.${a.id}`] = text(a.shown);
@@ -298,9 +332,22 @@ class Composer {
   }
 
   count(n: number) { const c = (PIECES.get('words')?.data as { count: string[] }).count; return c[n] ?? String(n); }
-  word(part: string, n: number, cap = false) {
-    const t = this.flat(this.say('words', part, { count: { t: 'text', s: this.count(n) } }) ?? []);
-    return cap ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  /** A count with its words ("{count} buyers have"): the count a figure, in words to twelve (rule 12), the words the
+   *  library's; `cap` starts a sentence with it. */
+  word(part: string, n: number, cap = false): Span[] {
+    const t = this.say('words', part, { count: { t: 'fig', s: this.count(n) } }) ?? [];
+    const [a, ...rest] = t;
+    return cap && a && a.t !== 'br' ? [{ ...a, s: a.s.charAt(0).toUpperCase() + a.s.slice(1) }, ...rest] : t;
+  }
+  /** A case of things going worse in the report's words, each size a figure from the case's own numbers. */
+  caseSays(c: TradeCase): Span[] {
+    const n = (k: 'points' | 'months', v: number) => this.word(`${k}.${v === 1 ? 'one' : 'many'}`, v);
+    return this.spans(c.says ?? '', `the case "${c.label}"`, {
+      volume: c.volumePct ? { t: 'fig', s: pct(Math.abs(c.volumePct)) } : undefined,
+      variable: c.variablePts ? n('points', Math.abs(c.variablePts)) : undefined,
+      rate: c.ratePts ? n('points', Math.abs(c.ratePts)) : undefined,
+      late: c.lateMonths ? n('months', c.lateMonths) : undefined,
+    }) ?? [];
   }
   /** A list in a sentence: "a and b", "a, b and c"; with "; " between when an item has a comma of its own. */
   join(items: string[]) {
@@ -333,7 +380,7 @@ class Composer {
   }
   spans(raw: string, where: string, extra: Extra = {}): Span[] | undefined {
     const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
-    if (digitIn(t)) throw new Error(`report-compose: ${where} has a figure in its words: "${t}". A figure is always a slot.`);
+    if (digitIn(t)) throw new Error(`report-compose: ${where} has a figure in its words: "${t}". A figure is always a slot, in digits or in words.`);
     const out: Span[] = [];
     let at = 0, missing = false;
     for (const m of t.matchAll(SLOT)) {
@@ -343,13 +390,19 @@ class Composer {
         if (!(name in extra) && !(name in this.slots)) throw new Error(`report-compose: ${where} names no slot "${name}".`);
         this.need(`${where}: {${name}}`);
         missing = true;
-      } else out.push(v);
+      } else if (Array.isArray(v)) out.push(...v);
+      else out.push(v);
       at = m.index + m[0].length;
     }
     if (at < t.length) out.push({ t: 'text', s: t.slice(at) });
     return missing ? undefined : merge(out);
   }
-  need(n: string) { if (!this.needs.includes(n)) this.needs.push(n); }
+  need(n: string) {
+    if (!this.needs.includes(n)) this.needs.push(n);
+    if (this.here && !this.here.includes(n)) this.here.push(n);
+  }
+  /** The facts the chapter being put together lacks, each once, though the cover or an earlier chapter lacked it too. */
+  here?: string[];
 
   /* ---------- Blocks ---------- */
 
@@ -440,22 +493,28 @@ class Composer {
     };
     const f = build[d.id];
     if (!f) throw new Error(`report-compose: no chapter "${d.id}".`);
-    return { no: d.no, id: d.id, title: this.title(d), blocks: f().filter((b): b is Block => !!b) };
+    this.here = [];
+    const title = this.title(d), blocks = f().filter((b): b is Block => !!b && !hollow(b)), missing = this.here;
+    this.here = undefined;
+    return { no: d.no, id: d.id, title, blocks, ...(missing.length ? { missing } : {}) };
   }
 
   people(): (Block | undefined)[] {
     const p = this.piece('fact.promoter') as Piece, s = (k: string) => this.say('fact.promoter', k) ?? [];
     // No one named runs the business: Chapter 1 cannot be whole, so the report lists the name as still to be written.
     if (!this.story.promoters.length) this.need('fact.promoter: {promoter.name}');
+    // What an owner has done before is what a lender weighs first: named as missing when not written. A fact left empty is not printed.
+    if (this.story.promoters.some((q) => !q.past.trim())) this.need('fact.promoter: {past}');
     return [
-      ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)], rows: [[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] })),
+      ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)],
+        rows: ([[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] as [Cell, Cell][]).filter(([, v]) => v.length) })),
       this.para('promoters.share'),
       this.facts('table.enterprise', this.say('table.enterprise', 'title'), this.story.enterprise),
       this.para('fact.privacy'),
     ];
   }
   what(): (Block | undefined)[] {
-    return [this.para('what.products'), this.para('why.this', 'text', { head: 'head' }), this.para('why.here', 'text', { head: 'head' }), this.para('why.now', 'text', { head: 'head' })];
+    return [this.para('what.products'), this.para('pack.trade', 'text', { head: 'head' }), this.para('why.this', 'text', { head: 'head' }), this.para('why.here', 'text', { head: 'head' }), this.para('why.now', 'text', { head: 'head' })];
   }
   buyers(): (Block | undefined)[] {
     const id = 'picture.buyers-by-firmness', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
@@ -469,11 +528,14 @@ class Composer {
     const ours: Row[] = (this.x.products ?? []).map((q) => ({
       kind: 'mark', cells: [l('ours', { product: { t: 'typed', s: q.name ?? '' } }), l('ours.price', { price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' } }), []],
     }));
+    // No buyer named is a fact still to write, never a table of "None yet" (rule 14); no seller named, no price ladder.
+    if (!this.story.buyers.length) this.need(`${id}: {buyer.1}`);
     return [
       this.para('lede.buyers'),
-      { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] },
+      this.story.buyers.length ? { ...this.mark(p), kind: 'picture', name: 'buyers-by-firmness', title: s('title'), note: s('note'), head: [s('head.firm'), s('head.who'), s('head.said'), s('head.date')], rows, axis: [s('firmer'), s('looser')] } : undefined,
       this.para('pack.buyers'),
-      { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] },
+      this.para('pack.terms'),
+      this.story.sellers.length ? { ...this.mark(pl), kind: 'picture', name: 'price-ladder', title: l('title'), note: l('note'), head: [l('head.who'), l('head.band'), l('head.note')], rows: [...this.story.sellers.map((v): Row => ({ cells: [typedCell(v.who), typedCell(v.band), typedCell(v.note)] })), ...ours] } : undefined,
       this.para('market.reading'),
       this.para('market.limit'),
     ];
@@ -490,6 +552,7 @@ class Composer {
       { ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head.what'), c('head.month')], rows: (this.x.products ?? []).map((q) => ({ cells: [typedCell(q.name ?? ''), [fig(inr(q.unitsMonth ?? 0))[0], { t: 'text', s: ' ' }, typed(q.unit ?? '')]] })) },
       this.facts('table.operating', this.say('table.operating', 'title'), this.story.ops),
       this.para('pack.usual'),
+      this.packPapers(),
       this.facts('table.site', this.say('table.site', 'title'), this.story.site),
       this.facts(ip, this.say(ip, 'inputs'), this.story.inputs),
       this.facts(ip, this.say(ip, 'people'), this.story.people),
@@ -598,7 +661,7 @@ class Composer {
       if (k.c.id === 'base') return [...label(k), { t: 'br' }, ...t('base.why')];
       const cause = this.story.cases[k.c.id];
       if (!cause?.trim()) this.need(`${tid}: the cause of the case "${k.c.label}"`);
-      return [...label(k), { t: 'br' }, ...(cause?.trim() ? [typed(cause.trim()), { t: 'text', s: ': ' } as Span] : []), { t: 'text', s: k.c.says ?? '' }];
+      return [...label(k), { t: 'br' }, ...(cause?.trim() ? [typed(cause.trim()), { t: 'text', s: ': ' } as Span] : []), ...this.caseSays(k.c)];
     };
     const cash = (k: CaseRun): Cell => (k.r.cashShort ? [...fig(lk(k.r.cashShort.need)), { t: 'text', s: ` ${this.flat(t('short'))} ` }, ...fig(k.r.cashShort.first)] : fig(lk(k.minCash)));
     const does = (k: CaseRun): Cell => (k.c.id === 'base' ? t('base.do') : this.story.respond[k.c.id as 'down' | 'severe'] !== undefined ? typedCell(noDot(this.story.respond[k.c.id as 'down' | 'severe'])) : []);
@@ -616,10 +679,27 @@ class Composer {
   }
   risks(): (Block | undefined)[] {
     const id = 'table.risks', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    if (!this.story.risks.length) { this.need(`${id}: {risk.1}`); return []; }
     return [
       this.para('lede.risks'),
       { ...this.mark(p), kind: 'table', head: [s('head.risk'), s('head.sign'), s('head.do')], rows: this.story.risks.map((k) => ({ cells: [[typed(k.risk), { t: 'br' }, ...s('hits'), { t: 'text', s: ' ' }, typed(lc1(k.hits))], typedCell(k.sign), typedCell(k.does)] })) },
+      this.packRiskList(),
     ];
+  }
+  /** What a unit of this kind usually needs before it sells, from the pack, each from the rule named in its source. */
+  packPapers(): Block | undefined {
+    const id = 'table.trade-papers', p = this.piece(id), pack = this.trade.pack;
+    if (!p || !pack || !pack.papers.length) return undefined;
+    const s = (k: string) => this.say(id, k) ?? [], t = (v: string): Cell => [{ t: 'text', s: v }];
+    for (const x of pack.papers) if (digitIn(x.what) || digitIn(x.why)) throw new Error(`report-compose: the trade pack ${pack.id}'s paper "${x.what}" has a figure in its words.`);
+    return { ...this.mark(p), kind: 'table', title: s('title'), note: s('note'), head: [s('head.what'), s('head.why')], rows: pack.papers.map((x) => ({ cells: [t(x.what), t(x.why)] })) };
+  }
+  /** The trade's usual risks the borrower has not named, with their first sign. */
+  packRiskList(): Block | undefined {
+    const id = 'pack.risks', p = this.piece(id), rs = this.packRisks(this.trade.pack);
+    if (!p || !rs.length) return undefined;
+    for (const k of rs) if (digitIn(k.risk) || digitIn(k.sign)) throw new Error(`report-compose: the trade pack's risk "${k.risk}" has a figure in its words.`);
+    return { ...this.mark(p), kind: 'list', title: this.say(id, 'title'), items: rs.map((k) => ({ spans: [{ t: 'text', s: `${k.risk}: ` }, ...(this.say(id, 'sign') ?? []), { t: 'text', s: ` ${lc1(k.sign)}.` }] })) };
   }
   assumptions(): (Block | undefined)[] {
     const { x, ys } = this, id = 'table.assumptions', p = this.piece(id) as Piece, s = (k: string, e?: Extra) => this.say(id, k, e);
@@ -648,7 +728,7 @@ class Composer {
       has('drawings') ? row('drawings', s('drawings.value')) : undefined,
       has('tax') ? row('tax', s('tax.value')) : undefined,
       row('assets', s('assets.value')),
-      ...this.cases.filter((k) => k.c.id !== 'base').map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': { t: 'text', s: k.c.says ?? '' } }))),
+      ...this.cases.filter((k) => k.c.id !== 'base').map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) }))),
     ].filter((v): v is Row => !!v);
     return [this.para('lede.assume'), { ...this.mark(p), kind: 'table', head: [s('head.what') ?? [], s('head.value') ?? [], s('head.backs') ?? []], rows }];
   }
@@ -673,7 +753,7 @@ class Composer {
       if (!st) { this.need(`${pid}: the statement ${no}`); return undefined; }
       return {
         ...this.mark(p), kind: 'table', no, title: this.say(pid, part), head: [[{ t: 'text', s: st.first }], ...st.columns.map((c) => fig(c))],
-        rows: st.rows.map((w) => ({ kind: w.kind === 'head' || w.kind === 'total' ? w.kind : undefined, cells: [[{ t: 'text', s: w.label }], ...w.values.map((v) => fig(v))] })),
+        rows: st.rows.map((w) => ({ kind: w.kind === 'head' || w.kind === 'total' ? w.kind : undefined, cells: [labelCell(w.label), ...w.values.map((v) => fig(v))] })),
       };
     };
     out.push(statement('statement.pl-bs', 'pl'), statement('statement.pl-bs', 'bs'), statement('statement.cf-dscr', 'cf'), statement('statement.cf-dscr', 'dscr'));
@@ -743,6 +823,8 @@ const BORROWER_PIECE = (id: string) => (BORROWER as unknown as Library).pieces.f
 const typed = (s: string): Span => ({ t: 'typed', s });
 const typedCell = (s: string): Cell => (s.trim() ? [typed(s.trim())] : []);
 const fig = (s: string): Cell => [{ t: 'fig', s }];
+/** A statement's row label as the page shows it, a rule's share in it ("75% of current assets") a figure, as its values are. */
+const labelCell = (label: string): Cell => merge(label.split(/(\d[\d,.]*%?)/).filter(Boolean).map((s): Span => (/^\d/.test(s) ? { t: 'fig', s } : { t: 'text', s })));
 function merge(spans: Span[]): Span[] {
   const out: Span[] = [];
   for (const p of spans) {
@@ -771,7 +853,7 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
 export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
   const m = prepare(c);
   if (!(m instanceof Composer)) return m;
-  const cover = m.cover(), summary = m.summary(), chapters = m.chapterDefs().map((d) => m.chapter(d));
+  const cover = m.cover(), summary = m.summary().filter((b) => !hollow(b)), chapters = m.chapterDefs().map((d) => m.chapter(d));
   return { cover, summary, chapters, reading: m.conds['reading.comfortable'] ? 'comfortable' : m.conds['reading.tight'] ? 'tight' : 'short', used: [...m.used].sort(), missing: m.needs };
 }
 

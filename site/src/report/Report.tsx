@@ -18,6 +18,7 @@ import { answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HIN
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
+import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { Schedule } from '../dscr/Schedule';
 import { PlanLever } from '../Board';
 import { inSentence, listed } from '../board-model';
@@ -27,7 +28,9 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, reportDoc } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc } from './document';
+import { readBox } from './read';
+import { Read } from './Read';
 import { Words } from './Words';
 import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
@@ -184,14 +187,14 @@ const savedStep = (): StepId | undefined => {
 };
 const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^fld-rep-(note|blank|words)/.test(id) ? 'words' : /^fld-(rep-|borrower)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
+const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
 /** What each step still needs: the engine's needs by their boxes, and the first page's facts on the first step. */
 function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out: Record<StepId, number> = { business: 0, cost: 0, loan: 0, sales: 0, words: 0, check: 0 };
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1]) : 'sales']++; }
   out.business += docNeeds(s.doc, s.words).filter(docBox).length;
-  out.words = wordsNeeds(s.words).length;
+  out.words = wordsNeeds(s.words).length + (p.view && !p.blocked ? readNeeds(s, p).length : 0);
   return out;
 }
 /** The part of the paper a step fills: where the paper stands while the step is open. */
@@ -240,7 +243,7 @@ export function ReportCalculator() {
   const useFix = (c: FixCard) => { const a = applySolution(s, c); setS(a.s); setUsed(a.changes); setFixNote({ on: a.changes, text: c.counts }); focusNext('#report-h'); };
   // What the business can carry (CAP1): the whole report run a few dozen times, so worked once the figures rest, shown only
   // on the figures it was worked on; a closer's Use this goes under the same undo.
-  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined }), [s]);
+  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
   const [carried, setCarried] = useState<{ on: string; v: CarryView | undefined }>();
   const live = !!p.view && !p.blocked;
   useEffect(() => {
@@ -583,8 +586,9 @@ export function ReportCalculator() {
           </>}
         </Group>)}
         {stepOf('words', <>
-          <p class={`mt-2 ${HINT}`}>A few paragraphs in words go before the figures: what the business makes, how, for whom, and who runs it. They are optional.</p>
+          <p class={`mt-2 ${HINT}`}>The report’s chapters in words, as they will print: who runs the business, what it makes, who buys, how it works, what could go wrong. Read each, add what only you know, and confirm it. A chapter not yet confirmed prints a line saying so.</p>
           {/* The write-up is the document's own words, counted with them outside rule 17's ceiling (it sat in the download before NEW2). */}
+          <div id="read"><Read s={s} p={p} update={update} /></div>
           <div id="words"><Words s={s} update={update} /></div>
         </>)}
         {stepOf('check', <>
@@ -645,24 +649,12 @@ const line = (label: string, value: string | undefined, kind: ViewRow['kind'], k
 /** One of the report's tables as paper, its years across from 640 px; below, a card a year naming its rows (review finding 7,
  * docs/DESIGN.md, Table). The repayment's rows are its years, so a card a row; a table of one column stays a table. */
 function ReportTable({ t }: { t: ViewTable }) {
-  const cols = t.columns.length + 1, byRow = t.first === 'Year', cards = t.columns.length > 1;
-  return <details open={t.id === 'cost' || t.id === 'finance' || t.id === 'dscr'} class="paper mt-4 rounded-card">
+  if (t.id === 'dscr') return <DscrYears t={t} />;
+  const byRow = t.first === 'Year', cards = t.columns.length > 1;
+  return <details open={t.id === 'cost' || t.id === 'finance'} class="paper mt-4 rounded-card">
     <summary class="flex min-h-11 cursor-pointer items-center px-4 py-2 font-medium text-ink">{t.title}</summary>
     <div class={`overflow-x-auto px-4 pb-4 ${cards ? 'max-sm:hidden' : ''}`} tabIndex={0} role="region" aria-label={t.title}>
-      <table data-testid={`rep-${t.id}`} class="w-full border-collapse text-sm">
-        <thead><tr class="border-b border-line">
-          <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
-          {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
-        </tr></thead>
-        <tbody>
-          {t.rows.map((r, i) => r.kind === 'head'
-            ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
-            : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
-              <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
-              {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
-            </tr>)}
-        </tbody>
-      </table>
+      <TableGrid t={t} />
     </div>
     {cards && <div class="space-y-3 px-4 pb-4 text-sm sm:hidden">
       {byRow
@@ -676,6 +668,50 @@ function ReportTable({ t }: { t: ViewTable }) {
         </div>)}
     </div>}
   </details>;
+}
+
+/** A table's rows under its columns, as a project report sets them out. */
+function TableGrid({ t }: { t: ViewTable }) {
+  const cols = t.columns.length + 1;
+  return <table data-testid={`rep-${t.id}`} class="w-full border-collapse text-sm">
+    <thead><tr class="border-b border-line">
+      <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
+      {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
+    </tr></thead>
+    <tbody>
+      {t.rows.map((r, i) => r.kind === 'head'
+        ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
+        : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
+          <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
+          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
+        </tr>)}
+    </tbody>
+  </table>;
+}
+
+/**
+ * The DSCR year by year as the DSCR itself draws it (TWIN3, the shared part): a year's cash against its debt service on
+ * a card, a turn of the wheel to the next year, the Total last; on a wide screen the years side by side a tap away.
+ * Every figure is the engine's row as the paper prints it; the average without the last part year (D-POL-25) goes under
+ * the Total's card.
+ */
+function DscrYears({ t }: { t: ViewTable }) {
+  const [dscr, ...also] = t.rows.filter((r) => r.kind === 'ratio');
+  const lines = t.rows.filter((r) => r.kind !== 'ratio' || r === dscr);
+  const items: YearItem<ViewRow>[] = t.columns.map((c, k) => {
+    const all = c === 'Total';
+    return {
+      key: all ? 'total' : c, lines, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
+      tile: { r: dscr?.values[k] ?? '', ...(all ? { name: Y.allYearsShort } : {}) },
+      ...(all ? { head: Y.allYears } : {}),
+      after: all && also.length > 0 ? <dl class="mt-3 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 px-1 text-sm tabular-nums">
+        {also.map((r) => [<dt key={`t${r.label}`} class={MUTED}>{r.label}</dt>, <dd key={`d${r.label}`} class="text-right font-semibold text-ink">{r.values[k]}</dd>])}
+      </dl> : undefined,
+    };
+  });
+  return <YearByYear pre="rep-dscr-" title={t.title} sub={Y.sum} items={items} start="total" space="mt-4">
+    <SideBySide label={t.title}><TableGrid t={t} /></SideBySide>
+  </YearByYear>;
 }
 
 type RepayRow = NonNullable<ReturnType<typeof repaymentView>>['rows'][number];
@@ -711,7 +747,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   // figures rest and paint, and shown only on the figures it was worked on.
   const ask = mendable(p);
   // The paper's facts and words are no input of the figures (Q1): typing the business's name never reworks them.
-  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined }), [s]);
+  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
   const [work, setWork] = useState<{ on: string; w: WorkView | undefined }>();
   useEffect(() => {
     if (!ask) return;
@@ -720,7 +756,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   }, [wbase, ask]);
   const w = ask && work?.on === wbase ? work.w : undefined;
   // The ways to repay compared (OR5): three runs of the report, worked with the figures.
-  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined }), [s]);
+  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
   const ways = useMemo(() => (p.view ? repaymentView(s) : undefined), [base, !!p.view]);
   // One of them stands among the ways to make it work only when the whole report then works: the engine's own run says so.
   const repay = useMemo(() => {
@@ -1094,7 +1130,7 @@ function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, nu
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
 function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; sample: ComponentChildren }) {
-  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok;
+  const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok, reads = readLine(s, p), first = reads && readBox(readNeeds(s, p)[0]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
@@ -1122,6 +1158,8 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{docStatus(s, p)}</p>}
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
+      {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
+      {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       <Downloads pre="rep" cards quiet={missed} doc={(today) => reportDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />

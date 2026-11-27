@@ -17,7 +17,7 @@ export interface CmaCheckYear {
   pbt: number; netProfit: number; pbdit: number; currentLiabilities: number; termLiabilities: number; netWorth: number; outside: number;
   currentAssets: number; assets: number; nwc: number; currentRatio?: number; tolTnw?: number; debtEquity?: number; interestCover?: number;
   netMarginPct?: number; stockDays?: number; debtorDays?: number; creditorDays?: number; growthPct?: number; limit: number; bankChange: number;
-  available: number; dscr?: number; facr?: number; security: number; secured: number; securityCover?: number;
+  available: number; principal?: number; service?: number; dscr?: number; facr?: number; security: number; secured: number; securityCover?: number;
 }
 
 const sum = (f: F, heads: string[]) => heads.reduce((a, h) => a + f[h], 0);
@@ -47,7 +47,8 @@ export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct
       creditorDays: f.materials > 0 ? (f.creditors * daysInYear) / f.materials : undefined,
       growthPct: before && before.sales > 0 ? (100 * (f.sales - before.sales)) / before.sales : undefined,
       limit: Math.max(0, need - Math.max(margin, nwc)), bankChange: before ? f.bankWc - before.bankWc : 0,
-      available, dscr: before ? over(available, f.tlInterest + before.tlDue12) : undefined, facr: over(f.netBlock, secured - f.bankWc),
+      available, principal: before?.tlDue12, service: before ? f.tlInterest + before.tlDue12 : undefined,
+      dscr: before ? over(available, f.tlInterest + before.tlDue12) : undefined, facr: over(f.netBlock, secured - f.bankWc),
       security, secured, securityCover: over(security, secured),
     };
   });

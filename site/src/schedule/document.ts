@@ -59,7 +59,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
   const months: Row[] = s.rows.map((r) => ({ cells: [{ text: monthLabel(s, r.k) }, { text: r.instalment ? String(r.instalment) : r.k <= (plan.holidayMonths ?? 0) ? 'Holiday' : '' },
     amount(r.opening, exact), amount(r.interest, exact), amount(r.principal, exact), amount(r.paid, exact), ...(s.prepaid ? [amount(r.prepaid ?? 0, exact)] : []), amount(r.closing, exact)] }));
   const blocks: Block[] = [
-    { kind: 'heading', text: 'The loan' }, { kind: 'facts', lines: [facts] },
+    { kind: 'heading', text: 'The loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },
     ...a.notes.map((t): Block => ({ kind: 'text', text: t })),
     { kind: 'chart', chart: scheduleChart(a.view) },
   ];

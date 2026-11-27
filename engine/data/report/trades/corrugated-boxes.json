@@ -1,0 +1,145 @@
+{
+  "id": "corrugated-boxes",
+  "title": "Corrugated boxes and cartons",
+  "group": "paper-packaging",
+  "kind": "make",
+  "date": "2026-11-26",
+  "reviewBy": "2027-11-26",
+  "sure": "drafted",
+  "status": "Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.",
+  "sources": [
+    {
+      "id": "bis-boxes",
+      "what": "IS 2771 (Part 1), Corrugated fibreboard boxes: Specification (Bureau of Indian Standards); title and status not yet found on bis.gov.in",
+      "where": "https://www.bis.gov.in/",
+      "date": "2026-11-26",
+      "checked": false
+    },
+    {
+      "id": "udyam",
+      "what": "Udyam registration: online, free, on self-declaration",
+      "where": "https://udyamregistration.gov.in/",
+      "date": "2026-11-26",
+      "checked": true,
+      "quote": "MSME Registration is free, paperless and based on self- declaration"
+    },
+    {
+      "id": "local",
+      "what": "State rules for factories, pollution consent and fire safety: they differ by state and by the unit's size; confirm with the state's offices for this unit",
+      "where": "",
+      "date": "2026-11-26",
+      "checked": false
+    }
+  ],
+  "process": [
+    [
+      "Paper reels in",
+      "Kraft paper stored dry, by strength"
+    ],
+    [
+      "Corrugation",
+      "The single facer makes the fluted sheet"
+    ],
+    [
+      "Pasting",
+      "Sheets pasted into board of as many layers as the box needs"
+    ],
+    [
+      "Cutting and creasing",
+      "Board cut to size and creased to the box’s design"
+    ],
+    [
+      "Printing",
+      "The buyer’s name and marks, when asked"
+    ],
+    [
+      "Slotting and stitching",
+      "Flaps slotted; the box stitched or glued"
+    ],
+    [
+      "Bundling",
+      "Counted, bundled and loaded by order"
+    ]
+  ],
+  "parts": {
+    "trade": [
+      {
+        "when": "expansion",
+        "text": "A box plant that adds machines usually does so because its buyers want more sizes, more layers or printing it cannot yet give. The buyers are already known; what the new line has to prove is that it can deliver on time at the new volume."
+      },
+      {
+        "text": "Corrugated boxes carry almost everything that is sold packed: food, medicines, electrical goods, parts. Every factory that ships goods needs boxes cut to its own sizes, often at short notice, so a plant close to its buyers wins on delivery and on boxes made to order."
+      }
+    ],
+    "usual": "Units of this kind usually find that the single facer, the machine that makes the fluted sheet, sets the day’s output. Kraft paper is most of the cost and its price moves with waste paper and pulp, so the margin is made or lost in buying paper well and in how quickly a rise is passed on to buyers.",
+    "buyers": [
+      {
+        "when": "expansion",
+        "text": "A plant that already sells usually fills new capacity first from its own buyers’ other sizes, then from the next factories in the same industrial area."
+      },
+      {
+        "text": "Box plants usually sell to factories nearby, each ordering its own sizes; a new plant starts with a few buyers it knows and grows by the next factory in the same industrial area. A few buyers often take most of the sales, so losing one shows at once."
+      }
+    ],
+    "terms": "Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its paper before it is paid for its boxes, and the working capital carries the gap."
+  },
+  "papers": [
+    {
+      "what": "Udyam registration",
+      "why": "The unit’s identity as a small enterprise, for lenders and government schemes; online and free.",
+      "source": "udyam"
+    },
+    {
+      "what": "The Indian Standard for corrugated boxes",
+      "why": "Not needed to sell, but many factories buy boxes tested to it: the strength of the board, its layers and how much load it carries.",
+      "source": "bis-boxes"
+    },
+    {
+      "what": "Factory, pollution and fire permissions",
+      "why": "Set by the state, by the number of workers and the power used; to be confirmed with the state’s offices for this unit.",
+      "source": "local"
+    }
+  ],
+  "risks": [
+    {
+      "id": "paper",
+      "risk": "Kraft paper costs more",
+      "sign": "Mills raising paper prices month after month",
+      "words": [
+        "paper",
+        "kraft"
+      ]
+    },
+    {
+      "id": "big-buyer",
+      "risk": "A large buyer moves to another plant",
+      "sign": "That buyer’s orders falling, or new sizes going elsewhere",
+      "words": [
+        "buyer moves",
+        "large buyer",
+        "cuts its orders",
+        "one buyer"
+      ]
+    },
+    {
+      "id": "credit",
+      "risk": "Buyers stretch their credit",
+      "sign": "Payments coming later than the days agreed",
+      "words": [
+        "pay later",
+        "paying after",
+        "credit"
+      ]
+    },
+    {
+      "id": "damp",
+      "risk": "Damp weakens stock and boxes in the rains",
+      "sign": "Boxes returned as soft or crushed",
+      "words": [
+        "damp",
+        "rain",
+        "monsoon"
+      ]
+    }
+  ]
+}

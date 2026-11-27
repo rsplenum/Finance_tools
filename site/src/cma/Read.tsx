@@ -28,7 +28,7 @@ async function ask(lines: Line[]): Promise<Answer | string> {
   } catch { return 'The reader could not be reached: type the figures, or try again.'; }
 }
 
-export function ReadStatement({ s, update }: { s: CmaState; update: Update }) {
+export function ReadStatement({ s, update, title = 'Or read your audited statement' }: { s: CmaState; update: Update; title?: string }) {
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
   const [unit, setUnit] = useState<number>();
   const got = stage.kind === 'read' ? stage : undefined;
@@ -51,7 +51,7 @@ export function ReadStatement({ s, update }: { s: CmaState; update: Update }) {
     return { ...x, figures };
   });
 
-  return <Section id="read" title="Or read your audited statement">
+  return <Section id="read" title={title}>
     <p class={HINT}>A text PDF from your CA. Only its text leaves this device; each figure is shown with its page and line, and counts only once you tick it.</p>
     <label class={`mt-3 inline-block cursor-pointer ${BUTTON}`}>
       Read a statement (PDF)

@@ -155,3 +155,31 @@ describe('CMA, a year’s subtotals as it is typed (UX9, review finding 3)', () 
     expect((t.assets as number) - (t.liabilities as number)).toBe(5000);
   });
 });
+
+/*
+ * The DSCR year by year (TWIN3), case K by hand from the rows above, in lakh. Cash available (A) is the net profit with
+ * the depreciation and the term-loan interest added back; debt service (B) the same interest and the principal, the year
+ * before's term-loan instalments due within 12 months (6 L each year before the projection's 8).
+ *   2024-25: P&L sales 345; cost of sales 224 + 34 + 6 = 264; gross 81; less 22 and 17: PBIT 42; interest 6 + 3 = 9;
+ *     33 + 2 = PBT 35; tax 8.8; net profit 26.2. A = 26.2 + 6 + 3 = 35.2; B = 3 + 6 = 9; DSCR 3.9111.
+ *   2025-26: 390; 253 + 39 + 7 = 299; 91; less 25 and 19: 47; 7 + 2.5 = 9.5; 37.5 + 3 = 40.5; tax 10.1; 30.4.
+ *     A = 30.4 + 7 + 2.5 = 39.9; B = 2.5 + 6 = 8.5; DSCR 4.6941.
+ *   2026-27: 445; 289 + 44 + 8 = 341; 104; less 28 and 22: 54; 8 + 2 = 10; 44 + 3 = 47; tax 11.8; 35.2.
+ *     A = 35.2 + 8 + 2 = 45.2; B = 2 + 6 = 8; DSCR 5.65.
+ *   2027-28: 520; 338 + 52 + 9 = 399; 121; less 31 and 25: 65; 9 + 3 = 12; 53 + 3 = 56; tax 14; 42.
+ *     A = 42 + 9 + 3 = 54; B = 3 + 6 = 9; DSCR 6.
+ * The first year given, 2023-24, has no year before it, so no principal, no debt service and no DSCR.
+ */
+describe('CMA, case K: the DSCR year by year', () => {
+  const r = ok(CASE_K);
+  const want = [[35.2, 6, 3, 9, 35.2 / 9], [39.9, 6, 2.5, 8.5, 39.9 / 8.5], [45.2, 6, 2, 8, 5.65], [54, 6, 3, 9, 6]];
+  it('works each year’s cash available, principal, interest and debt service as by hand', () => {
+    expect(r.years[0]).not.toHaveProperty('principal'); expect(r.years[0].service).toBeUndefined(); expect(r.years[0].dscr).toBeUndefined();
+    for (const [i, [a, p, int, b, dscr]] of want.entries()) {
+      const y = r.years[i + 1];
+      expect(y.available).toBeCloseTo(a * L, 4); expect(y.principal).toBeCloseTo(p * L, 4); expect(y.f.tlInterest).toBeCloseTo(int * L, 4);
+      expect(y.service).toBeCloseTo(b * L, 4); expect(y.dscr).toBeCloseTo(dscr, 9);
+      expect((y.service as number) - y.f.tlInterest).toBeCloseTo(y.principal as number, 4);
+    }
+  });
+});

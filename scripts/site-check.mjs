@@ -1746,6 +1746,9 @@ if (touched('/project-report/')) {
     const got = await cells(table, label);
     if (got[0] !== want) v(`the report's ${table} "${label}" shows ${JSON.stringify(got.slice(0, 2))}, want ${want} first`);
   }
+  // TWIN3: the report's DSCR is the DSCR's own strip, opening on all the years together; its first year's tile carries 2.51.
+  if (!(await page.getByTestId('rep-dscr-card-total').isVisible())) v('the report\'s DSCR year by year does not open on all the years together');
+  await expectFigures(page, v, page.locator('[data-testid="rep-dscr-year-wheel"] [data-key]').first().locator('.figure'), '2.51', 'the report\'s DSCR, its first year\'s tile');
   // The lender's levels and Make it viable (D-UX-50 to D-UX-52): case R meets every level that can be read, so the button
   // asks how far sales can fall (tests/viable.test.ts by hand); the security cover meets on the project's own assets, read once (UX5b).
   if (await page.getByTestId('rep-misses').count()) v('case R is said to miss a lender\'s level');
@@ -2194,16 +2197,16 @@ if (touched('/project-report/')) {
 }
 
 // Home (HOME2, H-1): the six tools once each (D-BIZ-32), in their groups; each that works with two links, its page opened
-// empty (no case, H-1 point 15) and its sample paper; the two coming with none. The stage's four sample papers each link
+// empty (no case, H-1 point 15) and its sample paper; one still coming with none (ELIG1 made the eligibility the fifth). The stage's four sample papers each link
 // a PDF that the site serves, and no button on home opens a tool with a case.
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const blocks = await page.locator('#tools [data-tool]').evaluateAll((els) => els.map((e) => [e.dataset.tool, [...e.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))]));
   const ids = blocks.map(([id]) => id);
   if (ids.join() !== 'dscr,report,cma,estimate,eligibility,schedule') v(`home shows the tool rows ${ids.join(', ')}; want the six, each once, in their groups`);
-  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/' };
+  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', eligibility: '/eligibility/' };
   for (const [id, hrefs] of blocks) {
-    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate' }[id]}.pdf`] : [];
+    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate', eligibility: 'loan-eligibility' }[id]}.pdf`] : [];
     if (hrefs.join() !== want.join()) v(`home's ${id} row links ${hrefs.join(', ') || 'nothing'}; want ${want.join(', ') || 'nothing'}`);
   }
   const papers = await page.locator('[data-sample]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
@@ -2224,9 +2227,10 @@ if (touched('/')) {
   // in (`data-sweep`), and none of it paints whole before it sweeps either.
   const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
   if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
-  // HOME4: the hero's six tools, each its own mark with its name, the four that work linked to their pages, the two coming no links.
+  // HOME4: the hero's six tools, each its own mark with its name, the five that work linked to their pages (ELIG1 adds the
+  // eligibility), the one coming no link.
   const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
-  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,soon,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the four that work, then the two coming`);
+  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,/eligibility/,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the five that work, then the one coming`);
   for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
@@ -2388,6 +2392,7 @@ if (touched('/estimate/')) {
 // opens in place with the years as cards; a link to an answer while folded opens them and lands on it.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark', draft: 'cmaHome' });
+  await openMore(page); // NEW3: the forms sit under the page's one More options
   await expectText(page, v, 'cma-status', 'All questions answered', 'case W, a saved draft');
   await page.evaluate(() => scrollTo(0, 0));
   await page.getByTestId('cma-answer-bar-see').click();
@@ -2396,7 +2401,7 @@ if (touched('/cma/')) {
   await page.locator('dialog[open] >> field=Limit you have today, from all banks').waitFor();
   await layout(page, v, 'the CMA\'s sheet, 390 px');
   await page.keyboard.press('Escape');
-  await page.locator('field=Limit you have today, from all banks').waitFor({ state: 'detached', timeout: 5000 }).catch(() => v('UXR5: Esc leaves the CMA\'s sheet open'));
+  await page.locator('dialog[open] >> field=Limit you have today, from all banks').waitFor({ state: 'detached', timeout: 5000 }).catch(() => v('UXR5: Esc leaves the CMA\'s sheet open'));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.evaluate(() => scrollTo(0, 0));
   await expectText(page, v, 'cma-rail', /^Your answersThe limitLimit you have today.*Net sales.*Balance sheet.*Balances at ₹[\d,]+.*More options/, 'UXR5, the CMA\'s rail at 1280 px');
@@ -2413,12 +2418,13 @@ if (touched('/cma/')) {
 // CMA data (C1, D-UX-46), fictional case K worked outside the engine in tests/cma.test.ts: sales 300 to 520 L over
 // 2023-24 to 2027-28. In 2027-28 the balance sheet totals 2,96,80,000 on both sides and the limit by the turnover method
 // is 1,04,00,000 (25% of 520 L less the 5% margin of 26 L, the net working capital of 23.8 L being less). The default
-// path is the owner's short CMA: 25 heads for each of five years, the limit now and, from MV4 (D-UX-56), fresh or renewal:
-// 127 fields (D-UX-12's count).
+// path was the owner's short CMA, 127 fields; from NEW3 the page opens on one question, the sales expected next year, and
+// asks the limit today once the books are in: 2. The short CMA's 127 sit under the page's one More options.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
   if (await page.locator('#more-options').evaluate((d) => d.open)) v('the CMA page opens with More options open');
-  await ceiling(page, v, 127, 'the CMA page (25 heads × 5 years, the limit now, fresh or renewal)');
+  await ceiling(page, v, 2, 'the CMA page (NEW3: the sales expected next year, the limit today)');
+  await openMore(page);
   await expectFigures(page, v, 'cma-years', '… 2023-24 … 2024-25 … 2025-26 … 2026-27 … 2027-28 …', 'the CMA years');
   await expectFigures(page, v, 'cma-status', '3', 'the empty CMA page');
   // UXR6 (UXR1's S20): on a phone one year's card a form, picked by its button; a link to a box in another year opens
@@ -2440,6 +2446,7 @@ if (touched('/cma/')) {
 // Case K as a saved draft (EMPTY1): the limit, the flags, Form III's totals, the benchmarks and how far sales can fall.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
+  await openMore(page); // NEW3: the forms sit under the page's one More options
   await expectText(page, v, 'cma-status', 'All questions answered', 'the CMA example');
   await expectFigures(page, v, 'cma-key-0', '1,04,00,000', 'the CMA limit');
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
@@ -2450,6 +2457,14 @@ if (touched('/cma/')) {
     const got = await page.getByTestId('cma-form3').locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents();
     if (got.at(-1) !== '2,96,80,000') v(`the CMA Form III "${label}" ends ${JSON.stringify(got.at(-1))}, want 2,96,80,000`);
   }
+  // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, 54 ÷ 9 = 6.00
+  // (tests/cma.test.ts by hand); each tile carries its year's DSCR, and 2023-24, with no year before it, is left out.
+  const dscrTiles = await page.locator('[data-testid="cma-dscr-year-wheel"] [data-key]').evaluateAll((xs) => xs.map((x) => `${x.dataset.key} ${x.querySelector('.figure')?.textContent}`));
+  if (dscrTiles.join() !== 'a2 3.91,a3 4.69,est 5.65,proj 6.00') v(`case K's DSCR tiles read ${JSON.stringify(dscrTiles)}, want a2 3.91, a3 4.69, est 5.65, proj 6.00`);
+  if (!(await page.getByTestId('cma-dscr-card-proj').isVisible())) v('case K\'s DSCR year by year does not open on the projection');
+  await page.getByTestId('cma-dscr-year-est').click();
+  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('[data-line="dscr"]'), '5.65', 'case K\'s DSCR in 2026-27, on its card');
+  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('dd[data-line="service"]'), '8,00,000', 'case K\'s debt service in 2026-27: 2 L of interest and the 6 L due a year before');
   // MV4 (D-UX-56): case K is fresh and meets every level in its worse year; the room is how far its sales can fall.
   const misses = await page.locator('[data-testid^="cma-check-"]', { hasText: 'Misses:' }).count();
   if (misses || await page.getByTestId('cma-misses').count()) v(`the CMA example misses ${misses} of the default benchmark ratios, want none`);
@@ -2485,12 +2500,65 @@ if (touched('/cma/')) {
   await ctx.close();
 }
 
+// The CMA from one fact, then from the books (NEW3). The turnover method's public worked example: ₹100 lakh of sales
+// needs ₹25 lakh, the borrower brings ₹5 lakh, the bank ₹20 lakh (tests/cma-ahead.test.ts). Then fictional case M of the
+// same test, one audited year typed: at ₹121 lakh the business's own working capital (₹37.445 lakh) covers the need of
+// ₹30.25 lakh, so no limit; the 49 other figures of the two years ahead are in pencil, and the page asks the limit today.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  if (await page.getByTestId('reading').count()) v('NEW3: the CMA page shows a reading before any fact (EMPTY1)');
+  // The box says back what it cannot take, and no reading rests on it (the DSCR's class; NEW3 review, 27-11-2026).
+  for (const [t, want] of [['-5', /more than 0/], ['0', /more than 0/], ['99999999999999999999', /more than this page takes/]]) {
+    await leave(page, '#fld-cma-sales', t);
+    await expectText(page, v, 'fld-cma-sales-said', want, `NEW3: the sales box given ${t}`);
+    if (await page.getByTestId('reading').count()) v(`NEW3: the CMA shows a reading from sales of ${t}`);
+  }
+  // Above ₹5 crore of limit the turnover method is not the lender's: ₹30 crore of sales gives ₹6 crore by it, never "may lend".
+  await leave(page, '#fld-cma-sales', '30 Cr');
+  await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but above ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
+  if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
+  await leave(page, '#fld-cma-sales', '100 L');
+  await expectFigures(page, v, 'reading-text', '20,00,000', 'NEW3: the first limit from ₹100 lakh of sales');
+  await expectFigures(page, v, 'reading-banker', '… 25,00,000 … 5% … 5,00,000 …', 'NEW3: the turnover method worked');
+  if (!(await page.getByTestId('cma-first-leaves').count())) v('NEW3: the first limit does not say what it leaves out (D-UX-358)');
+  if (await page.locator('#fld-cma-today').count()) v('NEW3: the limit today is asked before the books');
+  await leave(page, '#fld-cma-sales', '121 L');
+  await openMore(page);
+  const M = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2, tlInterest: 1, tax: 3,
+    drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5, netBlock: 18,
+    nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
+  for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
+  await page.locator('#more-options > summary').click();
+  await expectText(page, v, 'reading-text', /no bank limit/, 'NEW3: case M from its books');
+  await expectFigures(page, v, 'cma-pencil', '49', 'NEW3: case M\'s years ahead in pencil');
+  await expectValue(page, v, '#fld-cma-proj-cash', '25,62,167', 'NEW3: case M\'s 2027-28 cash, in pencil');
+  if (!(await page.locator('#fld-cma-today').count())) v('NEW3: the limit today is not asked once the books are in');
+  await ceiling(page, v, 2, 'the CMA page from the books (NEW3)');
+  await layout(page, v, 'NEW3: the CMA from the books, 390 px');
+  // Ink wins at speed too: a cell typed after the render of the one before it, but before the page writes its pencil,
+  // keeps its figure (CI, 27-11-2026: case M lost a typed cell to the pencil this way and missed 3 levels, not 5).
+  await openMore(page);
+  if (!(await page.locator('#fld-cma-proj-sales').isVisible())) await page.getByTestId('cma-year-proj').click();
+  const quick = await page.evaluate(async () => {
+    const set = (id, t) => { const e = document.getElementById(id); e.focus(); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); e.blur(); };
+    set('fld-cma-proj-sales', '150 L');
+    await new Promise((r) => setTimeout(r, 0));
+    set('fld-cma-proj-materials', '70 L');
+    await new Promise((r) => setTimeout(r, 600));
+    const e = document.getElementById('fld-cma-proj-materials');
+    return `${e.value}${e.dataset.pencil ? ' in pencil' : ''}`;
+  });
+  if (quick !== '70,00,000') v(`NEW3: a figure typed just after the sales ahead came back as ${quick}, want 70,00,000 in ink`);
+  await ctx.close();
+}
+
 // Make it viable on the CMA (MV4, D-UX-56): fictional case M worked by hand in tests/cma-plan.test.ts, a fresh limit with
 // no collateral. It misses five levels; the plan counts the promoters' loans, raises 2027-28's sales 5.2% to 2,52,48,000
 // and asks collateral of 3,11,112, still short on the current ratio; with the promoters' most at 10 L it brings 5,45,455
 // of capital instead of the collateral and meets every level. "Use this plan" writes the cells; Undo puts them back.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  await openMore(page);
   const M = { sales: [150, 165, 180, 200, 240], otherIncome: [0, 0, 0, 0, 0], materials: [103, 114, 126, 140, 170], otherDirect: [15, 17, 18, 20, 25],
     employees: [9, 10, 11, 12, 14], sga: [6, 7, 7, 8, 10], depreciation: [5, 5, 5, 5, 5], wcInterest: [7.5, 8, 8.5, 9, 12.5], tlInterest: [4.5, 4, 3.5, 3, 2.5],
     tax: [0, 0, 0.25, 0.75, 0.25], drawings: [0, 0, 0.75, 1.25, 0.75], capital: [20, 20, 20, 20, 20], reserves: [4, 4, 4, 5, 5], promoterLoans: [10, 10, 10, 10, 10],
@@ -2500,7 +2568,7 @@ if (touched('/cma/')) {
   await leave(page, 'field=Limit you have today, from all banks', '60 L');
   await expectText(page, v, 'cma-levels-ask', /whether the limit is fresh or enhanced, or a renewal/, 'case M before fresh or renewal');
   await page.locator('field=A fresh or enhanced limit…').check();
-  await page.locator('#more-options').evaluate((d) => d.open = true);
+  await page.locator('#cma-more').evaluate((d) => d.open = true);
   await leave(page, 'field=Collateral’s market value (0 if none)', '0');
   await expectFigures(page, v, 'cma-misses', '… misses … 5 … 8 …', 'case M fresh');
   await expectFigures(page, v, 'cma-short-currentRatio', '… short … 5,60,000 …', 'case M\'s current ratio');
@@ -2532,7 +2600,8 @@ if (touched('/cma/')) {
   const answer = await readFile(fixture('statement-k.answer.json'), 'utf8');
   let sent;
   await page.route('**/api/read', (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"answer":${answer}}` }); });
-  const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim()).length);
+  // Ink only: the years ahead the page pencils in from a whole audited year (NEW3) are not the borrower's figures.
+  const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim() && !e.dataset.pencil).length);
   await page.setInputFiles('#read-file', fixture('statement-k.pdf'));
   if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('statement K was not read');
   else {
@@ -2543,7 +2612,7 @@ if (touched('/cma/')) {
     if (ties !== 8) v(`${ties} of statement K's 8 checks tie`);
     if (await filled()) v(`${await filled()} CMA cells were filled before any tick`);
     await expectFigures(page, v, 'cma-status', '3', 'statement K read, nothing ticked');
-    await ceiling(page, v, 127, 'the CMA page with a statement read');
+    await ceiling(page, v, 2, 'the CMA page with a statement read');
     await page.getByTestId('read-a3-sales').check();
     await expectValue(page, v, 'field=Net sales (without GST), 2025-26', '3,90,00,000', 'one figure ticked');
     if (await filled() !== 1) v(`one tick filled ${await filled()} cells`);
@@ -2657,7 +2726,7 @@ const filledCount = (page) => page.evaluate(() => [...document.querySelectorAll(
 // What the tab holds (D-UX-173): only the five drafts (the estimate's two islands keep one each, D-UX-171), each small and
 // holding no document; nothing in localStorage but the theme and the report's mode (preferences, not answers), and, on
 // the project report alone, its draft and the step left: its answers are saved on the device until cleared (D-UX-341).
-const DRAFT_KEY = /^draft:(dscr|cma|report|plan|quote):v1$/;
+const DRAFT_KEY = /^draft:(dscr|cma|cma-pencil|report|plan|quote):v1$/;
 const stored = (page) => page.evaluate(() => ({ s: Object.keys(sessionStorage).map((k) => [k, sessionStorage.getItem(k) ?? '']), l: Object.keys(localStorage).map((k) => [k, localStorage.getItem(k) ?? '']) }));
 const KEPT = [
   { path: '/cma/', key: 'cma', clear: ['cma-clear'] },
@@ -2692,6 +2761,7 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
   if (await filledCount(page) !== typed) v('UXR2: an old ?case=home link lost the kept answers');
   if (t.clear) {
+    if (t.path === '/cma/') await openMore(page); // NEW3: the forms and their Clear all sit under the one More options
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
@@ -2714,9 +2784,10 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   const { ctx, page, v } = await open(path, { draft });
   if (width !== 390) await page.setViewportSize({ width, height: 900 });
   if (pre === 'pl') await page.getByTestId('mode-pro').click(); // NEW4: a whole draft opens on its reading; the boxes are in Professional
-  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
+  const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
   if (more.length !== 1 || more[0]) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; one, closed, is meant`);
   if (!(await anyTyped(page))) v('EMPTY1: the saved draft did not come back');
+  if (pre === 'cma') await openMore(page); // NEW3: the forms, their downloads and Clear all sit under the one More options
   if (pre !== 'rep') for (const id of [`${dl}download-pdf`, `${dl}download-xlsx`, `${dl}download-docx`, `${dl}print`]) {
     if (await page.getByTestId(id).count() !== 1) v(`UXR5 (P10): no ${id} once a case is in`);
   }
@@ -2753,6 +2824,43 @@ if (touched('/repayment-schedule/')) {
   const level = await page.locator('#answer').innerText();
   if (!level.includes('₹44,359 a month for 77 months')) v('repayment schedule: the example does not read "₹44,359 a month for 77 months"');
   if (!level.includes('78 instalments')) v('repayment schedule: the example does not read "78 instalments"');
+  await ctx.close();
+}
+
+// Loan eligibility (ELIG1, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
+// and by scripts/eligibility-model.py: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
+// applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
+// first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
+// (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead. The
+// default path asks eight fields: the loan, age, the income's kind and amount, running EMIs, rate, tenure and the loan
+// wanted (rule 17).
+if (touched('/eligibility/')) {
+  const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
+  await ceiling(page, v, 8, 'the eligibility with one applicant and one income', '#elig-questions');
+  if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
+  await page.locator('label[for="fld-loan-home"]').click();
+  const type = async (id, t) => { await page.fill(`#${id}`, t); await page.press(`#${id}`, 'Tab'); };
+  await type('fld-age', '50');
+  await page.selectOption('#fld-kind-0', 'business');
+  await type('fld-amount-0', '1200000');
+  await page.getByTestId('elig-add-applicant').click();
+  await type('fld-age-a2', '60');
+  await page.selectOption('#fld-kind-a2-0', 'profession');
+  await type('fld-amount-a2-0', '900000');
+  for (const [id, t] of [['fld-running', '0'], ['fld-rate', '8.5']]) await type(id, t);
+  await expectFigures(page, v, 'elig-largest-line', '1,40,52,000 8.5% 25 2', 'case R1');
+  await expectFigures(page, v, 'elig-tiers', '1 1 180 15 1,25,000 1 2 2 181 300 10 59,999 59,809 1', 'case R1, the tiers');
+  await expectFigures(page, v, 'elig-more', '13,59,000 10.7% 1,26,93,000', 'case R1, what tiers add');
+  // The paper, read back: each tier's months and EMI, PDF, Excel and Word alike (lender-documents).
+  const save = saver(page, v);
+  const pdf = await save('elig-download-pdf');
+  if (pdf.name !== 'home-loan-eligibility.pdf') v(`the eligibility PDF is named "${pdf.name}"`);
+  const text = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
+  if (!/1,40,52,000/.test(text) || !/181 to 300/.test(text) || !/59,999/.test(text)) v(`the eligibility PDF does not read back case R1's tiers: ${text.slice(0, 160)}`);
+  const book = await workbook((await save('elig-download-xlsx')).bytes).catch((e) => v(`the eligibility's Excel copy is not read: ${e.message}`)) ?? [];
+  if (book.map((x) => x.sheet).join('|') !== 'Eligibility|Income') v(`the eligibility's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
+  const { lines, messages } = await docxLines((await save('elig-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
+  if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| 10 years \| ₹59,999/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await ctx.close();
 }
 

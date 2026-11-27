@@ -14,6 +14,10 @@
       "parts": { "head.risk": "Risk, and what it would hit", "head.sign": "First sign", "head.do": "What is done", "hits": "Hits:" }
     },
     {
+      "id": "pack.risks", "v": 1, "rule": "pack", "when": ["pack", "packRisks"],
+      "parts": { "title": "[do?Services|Units] of this kind also usually watch for", "sign": "the first sign is" }
+    },
+    {
       "id": "lede.assume", "v": 1, "rule": "ch.assume",
       "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper, the owners’ own estimate, or an assumption with its reason." }
     },

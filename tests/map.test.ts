@@ -17,6 +17,7 @@ import { exampleCase, optionsFor, previewOf } from '../site/src/dscr/worked';
 import { CMA_FIX, ESTIMATE_CASE, REPORT_FIX, STORY_FIX, estimateTotal } from '../site/src/home/story';
 import { solve, type Solved } from '../engine/solve';
 import type { ReportInput } from '../engine/report';
+import { answerOf, blank } from '../site/src/schedule/model';
 // @ts-expect-error plain JavaScript, no types
 import { figuresOf, MAP, ROOT } from '../scripts/figures.mjs';
 // @ts-expect-error plain JavaScript, no types
@@ -28,6 +29,11 @@ const row = (rows: { label: string; now: string; was?: string }[], label: string
 const amount = (t: string) => Number(t.replace(/[^\d.]/g, ''));
 const eight = () => previewOf(door('96'));
 const target = (id: TargetRow['id']) => eight().verdict!.rows!.find((r) => r.id === id)!;
+const caseR = (kind: 'emi' | 'equal-principal') => {
+  const a = answerOf({ ...blank(), amount: '10 L', rate: '12', tenure: '18', holiday: '6', holidayInterest: 'added', every: '1', kind });
+  if ('needs' in a) throw new Error(a.needs.join());
+  return a;
+};
 const sampleMetals = () => (solve(FX.input as ReportInput) as Solved).plans.find((p) => p.id === 'balanced')!.moves.find((m) => m.id === 'loan')!.to;
 
 /** Each figure on the map, worked by the engine from its case. */
@@ -50,6 +56,17 @@ const WORK: Record<string, () => number> = {
   'case-s.least-saved': () => amount(/₹([\d,]+) less interest/.exec(longer().least!.line)![1]),
   'case-s.story-more': () => Number(/\+(\d+) instalments/.exec(STORY_FIX.move)![1]),
   'case-a.largest': () => preview({ ...CASE_A, target: TARGETS }).largest?.amount ?? NaN,
+  // Case R (FILM6): worked again in Python, each month's interest to the rupee: holiday 61,520 (10,000 + 10,100 + 10,201
+  // + 10,303 + 10,406 + 10,510); EMI 10,61,520 × 0.01 / (1 − 1.01^−12) = 94,314.37, up to 94,315, the last 94,312;
+  // interest 61,520 + 70,257 = 1,31,777. Equal principal 88,460 a month: first 88,460 + 10,615 = 99,075, last 88,460 + 885
+  // = 89,345; interest 61,520 + 68,999 (10,615 + 9,731 + … + 885) = 1,30,519, so 1,258 less than the EMI.
+  'case-r.added': () => caseR('emi').s.added,
+  'case-r.emi': () => caseR('emi').s.first,
+  'case-r.emi-last': () => caseR('emi').s.last,
+  'case-r.interest': () => caseR('emi').s.interest,
+  'case-r.ep-first': () => caseR('equal-principal').s.first,
+  'case-r.ep-last': () => caseR('equal-principal').s.last,
+  'case-r.ep-less': () => amount(/₹([\d,]+) less interest/.exec(caseR('equal-principal').vsEmi!.text)![1]),
   'example.carries': () => previewOf(exampleCase('2026-11').s).largest?.most ?? NaN,
   'sample-metals.loan': sampleMetals,
   'home-report.sales': () => amount(REPORT_FIX.sales),

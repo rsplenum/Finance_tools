@@ -8,7 +8,7 @@ import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
-import { allNeeds, docStatus, fileName, reportDoc, treeInput } from '../site/src/report/document';
+import { allNeeds, docStatus, fileName, readAll, reportDoc, treeInput } from '../site/src/report/document';
 import { composeReport } from '../engine/report-compose';
 import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, workView, type ReportState } from '../site/src/report/model';
 import { compareRepayments } from '../engine/repayment';
@@ -25,13 +25,15 @@ import { SOLD_BY, soldBy } from '../engine/sold-by';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
 const TODAY = '2026-10-02', MADE = new Date('2026-10-02T10:00:00Z');
-const R: ReportState = {
+const R0: ReportState = {
   ...EMPTY, borrower: 'firm',
   cost: { ...EMPTY.cost, building: '10 L', machinery: '20 L', furniture: '2 L', preliminary: '1 L' },
   loan: { amount: '25 L', ratePct: '10', disbursed: '2026-04', moratoriumMonths: '0', instalments: '60', repayment: 'monthly' },
   salesBy: 'typed', monthsToStart: '0', sales: '1.2 Cr', salesGrowth: '10', variablePct: '65', fixed: '18 L', fixedGrowth: '5', wcLimit: '5 L', wcRate: '11',
   doc: { name: 'Asha Packaging', activity: 'Manufacture of corrugated boxes', address: 'Plot 4, Example MIDC, Pune', lender: '', preparedBy: '' },
 };
+// The owners have read and confirmed every chapter (WRITE1).
+const R = readAll(R0, preview(R0));
 // Case P by products (tests/report.test.ts) as typed: two lines, three months to the first sales, PMEGP.
 const P: ReportState = {
   ...EMPTY, borrower: 'firm', scheme: 'pmegp', category: 'general', area: 'rural', activity: 'manufacturing', pmegpConfirmed: true,
@@ -98,7 +100,7 @@ describe('the project report to download', () => {
   it('the cover, the contents, the brief, chapters 1 to 12 and Annex A, in the tree’s order', () => {
     expect(lines.slice(3, 10)).toEqual([
       'Project report', 'Asha Packaging', 'A term loan of ₹25.00 lakh and a working-capital limit of ₹5.00 lakh, for a project costing ₹37.86 lakh',
-      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', 'Report: No. not yet numbered, version 1', 'Prepared by the partners. Made using Arthaganit',
+      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
     ]);
     expect(lines.slice(10, 26)).toEqual([
       'Contents', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
@@ -106,7 +108,7 @@ describe('the project report to download', () => {
       '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
       '12. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
     ]);
-    expect(doc.footer).toBe('Report no. not yet numbered, version 1 · 2 October 2026');
+    expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
     expect(doc.parts.map((x) => x.name).slice(0, 3)).toEqual(['Cover', 'In brief', '1 Who will run the business']);
     expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
     expect(text).not.toMatch(/this page|click/i);

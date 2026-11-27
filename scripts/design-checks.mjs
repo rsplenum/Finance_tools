@@ -190,6 +190,11 @@ export async function measure(page, { phone, keys = true } = {}) {
   return lines;
 }
 
+/** The CMA's forms sit under the page's one More options (NEW3): opened before a state types into them. */
+const forms = async (page) => {
+  const d = page.locator('#more-options');
+  if (await d.count() && !(await d.evaluate((x) => x.open))) await d.locator(':scope > summary').click();
+};
 // A CMA year's boxes are hidden on a phone until its year is picked (UXR6): the year's button first.
 const leave = async (page, sel, value) => {
   const y = /^#fld-cma-(a1|a2|a3|est|proj)-/.exec(sel)?.[1];
@@ -358,24 +363,25 @@ export const STATES = {
   // CMA data (UX1): fictional case K (tests/cma.test.ts), put back as a saved draft.
   '/cma/': {
     empty: async () => {},
-    partly: async (page) => leave(page, 'field=Net sales (without GST), 2023-24', '300 L'),
+    partly: async (page) => { await forms(page); await leave(page, 'field=Net sales (without GST), 2023-24', '300 L'); },
     // The sales of every year and fresh, but no other head: the result says what it still needs.
-    provisional: async (page) => {
+    provisional: async (page) => { await forms(page);
       for (const [y, v] of [['a1', '300 L'], ['a2', '340 L'], ['a3', '390 L'], ['est', '450 L'], ['proj', '520 L']]) await leave(page, `#fld-cma-${y}-sales`, v);
       await page.check('field=A fresh or enhanced limit…');
     },
-    error: async (page) => leave(page, 'field=Net sales (without GST), 2023-24', 'seventy'),
+    error: async (page) => { await forms(page); await leave(page, 'field=Net sales (without GST), 2023-24', 'seventy'); },
     // Fictional case M (tests/cma-plan.test.ts), fresh, the collateral left empty: it misses four levels and the security
     // cover, 1.17 on its own assets, waits for the collateral (DESIGN-LESSONS 11: the case that breaks, UX5c).
-    missed: async (page) => {
+    missed: async (page) => { await forms(page);
       for (const [i, y] of ['a1', 'a2', 'a3', 'est', 'proj'].entries()) for (const [h, xs] of Object.entries(CASE_M)) await leave(page, `#fld-cma-${y}-${h}`, `${xs[i]} L`);
       await leave(page, 'field=Limit you have today, from all banks', '60 L');
       await page.check('field=A fresh or enhanced limit…');
     },
-    result: async (page) => caseK(page),
-    plan: async (page) => { await caseK(page); await page.getByTestId('cma-viable').click(); },
+    // Case K comes back as a saved draft (EMPTY1), then the forms are opened under the page's one More options (NEW3).
+    result: async (page) => { await caseK(page); await forms(page); },
+    plan: async (page) => { await caseK(page); await forms(page); await page.getByTestId('cma-viable').click(); },
     download: async (page) => {
-      await caseK(page);
+      await caseK(page); await forms(page);
       await leave(page, 'field=Business’s name', 'K Steel Furniture Pvt Ltd');
       await page.locator('#download').scrollIntoViewIfNeeded();
     },
