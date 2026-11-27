@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
-import { buy, DAYS, gateOn, LIVE, locked, nameOf, paidPapers, paperKey, priceFor, toolOf } from './pay';
+import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -41,6 +41,8 @@ export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: 
   const shut = mounted ? locked(pre, file) : LIVE && !!price;
   const held = mounted && tool && price && gateOn() ? paidPapers(tool) : [], mine = held.find((h) => h.paper === paper);
   const others = held.filter((h) => h.paper !== paper);
+  // Paid, but the check did not come back: the gate's one button checks it again, with no second payment (pay.ts).
+  const due = mounted && !!tool && owed(tool, paper);
   useEffect(() => setErr(''), [paper]);
 
   const now = () => new Date();
@@ -62,7 +64,7 @@ export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: 
     if (kind === 'print') openPdf(doc(isoDate(d)), d); else save(doc(isoDate(d)), kind, name(kind), d);
   };
   const top = <>
-    {shut && price && <Gate id={id('pay')} price={price} paying={paying} err={err} named={!!paper} onPay={pay} onPreview={preview} />}
+    {shut && price && <Gate id={id('pay')} price={price} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
     {!shut && mine && <p data-testid={id('paid')} class="mt-3 text-sm text-ink">Paid for {mine.name}. Change a figure and download again, free, until {day(mine.until)}.</p>}
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
       Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A paper for another borrower is a new payment.</p>}
@@ -89,7 +91,7 @@ export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: 
  * The gate (PAY1): the price as Rahul has it shown, plus GST; the sum it comes to, as a small bill, before anyone pays
  * (show-dont-tell); what one payment opens; the one button to pay, and the free preview beside it.
  */
-function Gate({ id, price, paying, err, named, onPay, onPreview }: { id: string; price: PaperPrice; paying: boolean; err: string; named: boolean;
+function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: string; price: PaperPrice; paying: boolean; err: string; named: boolean; due: boolean;
   onPay: () => void; onPreview: () => void }) {
   const row = 'flex justify-between gap-6';
   return <section data-testid={id} aria-labelledby={`${id}-h`} class="mt-3 rounded-card border border-line bg-surface p-4">
@@ -106,7 +108,7 @@ function Gate({ id, price, paying, err, named, onPay, onPreview }: { id: string;
     {!named && <p class="mt-3 text-sm text-ink">{NO_NAME}</p>}
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <button type="button" data-testid={`${id}-button`} class={FILLED} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>
-        {paying ? 'Opening the payment…' : `Pay ${priceLine(price)}`}</button>
+        {paying ? (due ? 'Checking the payment…' : 'Opening the payment…') : due ? 'Open the paper you paid for' : `Pay ${priceLine(price)}`}</button>
       <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>
     </div>
     <p class="mt-2 text-sm text-ink-muted">UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>

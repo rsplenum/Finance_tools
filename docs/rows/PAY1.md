@@ -58,6 +58,18 @@ These are yours (money, law, customers); nothing waits on them while the gate is
 9. **The keys.** `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` go in Cloudflare's secrets for the Worker (test keys now), never in the repo or a chat.
 10. **No webhook yet.** A payment that went through while the browser closed before the pass came back opens nothing; the Refunds page's "files did not open" covers it. A Razorpay webhook would close that gap later.
 11. **PRO1.** Its row starts after PAY1 merges; nothing of Pro's price is on the site.
+12. **What a determined user could do (accepted, as D-TECH-31 accepts the files being made in the browser).** Nothing checks the pass's signature, and the pass does not name the paper: someone who edits their browser's storage can open a paper unpaid. Our server keeps no list of the orders it has already checked, so one payment's numbers sent again give a fresh pass. Closing that takes a store on the Worker (Cloudflare KV) and a pass that names the paper by a hash. It is worth doing if paid papers sell; at Rs. 199 to Rs. 499 it is not needed before go live. Our server also does not check that Razorpay captured the payment; keep Razorpay's automatic capture on.
+13. **Go live is three lines, not one.** Set `live` to true in `engine/data/price.json`, and change the test that holds it false (`tests/price.test.ts`). The site check also downloads the DSCR's files without paying (`scripts/site-check.mjs`, its DSCR download steps): at go live they need a paid pass seeded first. The row that goes live does both in one commit.
+
+## The review of PAY1 (27-11-2026)
+
+An independent read of the row's code found five points. Fixed in the PR:
+- **A payment whose check failed could be paid twice.** If the line dropped after Razorpay took the money, the ids were lost and the button asked to pay again. Now the ids are kept in the browser before the check; the button reads "Open the paper you paid for" and checks again with no new payment, and the error gives the payment number for Refunds. The site check walks it: the first check fails, the second opens the paper, and Razorpay opens once.
+- **Two tabs could lose a pass.** Each tab now reads the browser's storage afresh, and keeps its own copy only when storage refuses.
+- **The paper's key dropped letters' marks.** "राम" and "रोम" were one paper; now marks are kept, and é typed either way is one é.
+- **A private window forgets the pass when it closes.** The Terms, Refunds and Privacy pages now say so.
+
+Accepted and written above: the unchecked pass and the reused order (For Rahul 12), and the go-live steps (13).
 
 ## Rahul's file, as sent
 

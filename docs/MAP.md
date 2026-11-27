@@ -1203,12 +1203,13 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 
 ### site/src/Downloads.tsx
 
-2 sentences, quoted in `scripts/film1.mjs`, `scripts/site-check.mjs`.
+3 sentences, quoted in `scripts/film1.mjs`, `scripts/site-check.mjs`.
 
 | Sentence | Quoted in |
 |---|---|
 | Add the borrower's name | `scripts/site-check.mjs` |
 | Download PDF | `scripts/film1.mjs` |
+| Open the paper you paid for | `scripts/site-check.mjs` |
 
 ### site/src/dscr/Calculator.tsx
 
@@ -1705,6 +1706,14 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 |---|---|
 | Project report | `tests/price.test.ts`, `tests/report-page.test.ts` |
 | Repayment schedule | `tests/dscr-document.test.ts` (6) |
+
+### site/src/pay.ts
+
+1 sentence, quoted in `scripts/site-check.mjs`.
+
+| Sentence | Quoted in |
+|---|---|
+| Open the paper you paid for | `scripts/site-check.mjs` |
 
 ### site/src/policy.ts
 

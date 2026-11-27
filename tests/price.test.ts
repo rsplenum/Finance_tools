@@ -52,4 +52,10 @@ describe('a paper is its tool and the borrower named on it (PAY1)', () => {
     expect(paperKey('Ramesh Traders')).not.toBe(paperKey('Ramesh Trader'));
     expect(paperKey('')).toBe('');
   });
+  it("keeps a letter's marks, so names in an Indian script stay apart, and é typed either way is one paper (review of PAY1)", () => {
+    expect(paperKey('राम ट्रेडर्स')).not.toBe(paperKey('रोम ट्रेडर्स'));
+    expect(paperKey('राम  ट्रेडर्स.')).toBe(paperKey('राम ट्रेडर्स'));
+    expect(paperKey('Rene\u0301e Traders')).toBe(paperKey('Renée Traders'));
+    expect(paperKey('Renée Traders')).toBe('renée traders');
+  });
 });

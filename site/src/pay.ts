@@ -27,15 +27,37 @@ export function nameOf(file: string): string {
   const m = file.replace(/\.[a-z]+$/i, '').replace(/ \(provisional\)$/, '').match(/^[^-]+? - (.+)$/);
   return m ? m[1].trim() : '';
 }
-/** The name as a paper's key: case, spaces and marks aside, so "Ramesh  Traders." is the same paper. */
-export const paperKey = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/**
+ * The name as a paper's key: case, spacing and stops aside, so "Ramesh  Traders." is the same paper. Letters keep their
+ * marks: an Indian script's vowel signs tell names apart (राम, रोम), and é typed either way is one é (NFKC).
+ */
+export const paperKey = (name: string) => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 const API = (import.meta.env.PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 const KEY = (tool: string) => `pay:${tool}`;
 /** One paid paper on this device: the Worker's pass, and the name it opens (kept here only). */
 interface Held { pass: string; paper: string; name: string }
-/** Passes kept for this visit too, for a browser that refuses storage (a private window). */
-const memory = new Map<string, Held[]>();
+/**
+ * A payment Razorpay took whose check has not come back (the line dropped, or our server or Razorpay erred): its ids, kept
+ * before the check, so the next tap checks it again and never opens a second payment (the review of PAY1).
+ */
+interface Owed { order: string; payment: string; signature: string; paper: string; name: string }
+const OWED = (tool: string) => `pay:${tool}:owed`;
+
+// The browser's storage, which every tab shares, read afresh each time; this tab's own copy only once storage refuses
+// (a private window, a full disk), so a pass paid for here still opens the paper for this visit.
+const memory = new Map<string, unknown[]>(), refused = new Set<string>();
+function read(key: string): unknown[] {
+  if (!refused.has(key)) {
+    try { const list = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown; return Array.isArray(list) ? list : []; } catch { refused.add(key); }
+  }
+  return memory.get(key) ?? [];
+}
+function write(key: string, list: unknown[]) {
+  memory.set(key, list);
+  if (refused.has(key)) return;
+  try { if (list.length) localStorage.setItem(key, JSON.stringify(list)); else localStorage.removeItem(key); } catch { refused.add(key); }
+}
 
 /** Whether the gate is shut at all: Rahul's "go live", or `?pay=on` on a preview. */
 export function gateOn(): boolean {
@@ -43,14 +65,12 @@ export function gateOn(): boolean {
   try { return new URLSearchParams(location.search).get('pay') === 'on'; } catch { return false; }
 }
 
-function held(tool: string): Held[] {
-  const kept = memory.get(tool);
-  if (kept) return kept;
-  try {
-    const list = JSON.parse(localStorage.getItem(KEY(tool)) ?? '[]') as unknown;
-    return Array.isArray(list) ? list.filter((h): h is Held => !!h && typeof h.pass === 'string' && typeof h.paper === 'string') : [];
-  } catch { return []; }
-}
+const held = (tool: string): Held[] =>
+  read(KEY(tool)).filter((h): h is Held => !!h && typeof (h as Held).pass === 'string' && typeof (h as Held).paper === 'string');
+const owedOf = (tool: string): Owed[] =>
+  read(OWED(tool)).filter((o): o is Owed => !!o && ['order', 'payment', 'signature', 'paper'].every((k) => typeof (o as Record<string, unknown>)[k] === 'string'));
+/** Whether this paper was paid for but its check has not come back: the next tap checks it again and charges nothing. */
+export const owed = (tool: string, paper: string): boolean => !!paper && owedOf(tool).some((o) => o.paper === paper);
 const until = (tool: string, h: Held): number | undefined => {
   try {
     const c = JSON.parse(atob(h.pass.split('.')[0])) as { tool?: string; until?: number };
@@ -93,17 +113,34 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 function keep(tool: string, h: Held) {
-  const list = [...held(tool).filter((x) => x.paper !== h.paper && until(tool, x)), h];
-  memory.set(tool, list);
-  try { localStorage.setItem(KEY(tool), JSON.stringify(list)); } catch { /* kept for this visit */ }
+  write(KEY(tool), [...held(tool).filter((x) => x.paper !== h.paper && until(tool, x)), h]);
   // The report's pages on the screen open with its paper (report/gate.ts); they listen for this.
   dispatchEvent(new Event('paid'));
 }
 
-/** Opens Razorpay's checkout for the paper named in `file`; resolves true once paid and checked, false when closed unpaid. */
+/** Has our server check a payment Razorpay took, and keeps its pass; on failure the ids stay for the next tap. */
+async function check(tool: PaidTool, o: Owed): Promise<true> {
+  let pass: string;
+  try {
+    ({ pass } = await post<{ pass: string }>('/pay/done', { tool, order: o.order, payment: o.payment, signature: o.signature }));
+    if (typeof pass !== 'string' || !pass) throw new Error('no pass');
+  } catch {
+    throw new Error(`Your payment went through, but we could not check it yet. Tap “Open the paper you paid for” to check it again: you will not be charged again. If it still does not open, write to us with the payment number ${o.payment}.`);
+  }
+  write(OWED(tool), owedOf(tool).filter((x) => x.payment !== o.payment));
+  keep(tool, { pass, paper: o.paper, name: o.name });
+  return true;
+}
+
+/**
+ * Opens Razorpay's checkout for the paper named in `file`; resolves true once paid and checked, false when closed unpaid.
+ * A payment for this paper already taken but not yet checked is checked again instead, with no new payment.
+ */
 export async function buy(pre: string, file: string): Promise<boolean> {
   const tool = toolOf(pre), name = nameOf(file), paper = paperKey(name), price = tool && priceOf(tool);
   if (!tool || !price || !paper) return false;
+  const due = owedOf(tool).find((x) => x.paper === paper);
+  if (due) return check(tool, due);
   const [Razorpay, o] = await Promise.all([loadCheckout(), post<{ order: string; amount: number; currency: string; key: string }>('/pay/order', { tool })]);
   if (o.amount !== price.total) throw new Error('The price did not match. Reload the page and try again.');
   return new Promise<boolean>((done, fail) => {
@@ -111,9 +148,10 @@ export async function buy(pre: string, file: string): Promise<boolean> {
       key: o.key, amount: o.amount, currency: o.currency, order_id: o.order, name: 'Arthaganit', description: price.what,
       modal: { ondismiss: () => done(false) },
       handler: (p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-        post<{ pass: string }>('/pay/done', { tool, order: p.razorpay_order_id, payment: p.razorpay_payment_id, signature: p.razorpay_signature })
-          .then(({ pass }) => { keep(tool, { pass, paper, name }); done(true); })
-          .catch(fail);
+        // Razorpay has the money now: its ids are kept before the check, so a check that fails never costs a second payment.
+        const due: Owed = { order: p.razorpay_order_id, payment: p.razorpay_payment_id, signature: p.razorpay_signature, paper, name };
+        write(OWED(tool), [...owedOf(tool).filter((x) => x.payment !== due.payment), due]);
+        check(tool, due).then(done, fail);
       },
     });
     r.on('payment.failed', () => { /* Razorpay shows the failure and lets the borrower try again */ });

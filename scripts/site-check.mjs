@@ -2758,9 +2758,12 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
   }
   await ctx.route('**/api/pay/order', (r) => r.fulfill({ json: { order: 'order_T', amount: 58882, currency: 'INR', key: 'rzp_test_T' } }));
   const pass = Buffer.from(JSON.stringify({ tool: 'cma', until: new Date(FIXED_AT).getTime() + 30 * PAY_DAY, order: 'order_T' })).toString('base64');
-  await ctx.route('**/api/pay/done', (r) => r.fulfill({ json: { pass: `${pass}.sig` } }));
+  // The first check fails after Razorpay took the money: an answer with no pass, as from a line cut mid-reply (an error
+  // status would trip this check's own watch on failed requests); the next check passes.
+  let checks = 0;
+  await ctx.route('**/api/pay/done', (r) => r.fulfill({ json: ++checks === 1 ? {} : { pass: `${pass}.sig` } }));
   await page.evaluate(() => {
-    window.Razorpay = class { constructor(o) { this.o = o; window.__paid = o; } on() {} open() { this.o.handler({ razorpay_order_id: 'order_T', razorpay_payment_id: 'pay_T', razorpay_signature: 'sig_T' }); } };
+    window.Razorpay = class { constructor(o) { this.o = o; window.__paid = o; } on() {} open() { window.__opens = (window.__opens ?? 0) + 1; this.o.handler({ razorpay_order_id: 'order_T', razorpay_payment_id: 'pay_T', razorpay_signature: 'sig_T' }); } };
     window.open = (u) => { window.__opened = u; return null; };
   });
   await gate.waitFor({ timeout: 5000 }).catch(() => v('PAY1: the CMA shows no gate with ?pay=on'));
@@ -2780,7 +2783,12 @@ for (const [path, pre, dl, draft] of [['/cma/', 'cma', 'cma-', 'cmaK'], ['/estim
   if (!/Add the borrower's name/.test((await gate.textContent()) ?? '') || await page.evaluate(() => !!window.__paid)) v('PAY1: a paper with no name went to pay, or did not say to add the name');
   await leave(page, 'field=Business’s name', 'K Steel Furniture Pvt Ltd');
   await page.getByTestId(`${pre}-pay-button`).click();
+  // Paid, but the check failed: the payment's number shows, the button checks it again, and no second payment opens.
+  await page.getByRole('alert').filter({ hasText: 'pay_T' }).waitFor({ timeout: 5000 }).catch(() => v('PAY1: a payment whose check failed does not give its number'));
+  if (!/Open the paper you paid for/.test((await page.getByTestId(`${pre}-pay-button`).textContent()) ?? '')) v('PAY1: after a failed check, the button still asks to pay');
+  await page.getByTestId(`${pre}-pay-button`).click();
   await page.getByTestId(`${pre}-paid`).waitFor({ timeout: 5000 }).catch(() => v('PAY1: once paid, no line says until when'));
+  if ((await page.evaluate(() => window.__opens)) !== 1) v('PAY1: a check that failed opened a second payment');
   const paid = (await page.getByTestId(`${pre}-paid`).textContent().catch(() => '')) ?? '';
   // The pass ends 30 days after the check's fixed day, 02-10-2026 at 10 am: 01-11-2026.
   if (!paid.includes('Paid for K Steel Furniture Pvt Ltd') || !paid.includes('until 01-11-2026')) v(`PAY1: the paid line reads "${paid}"`);
