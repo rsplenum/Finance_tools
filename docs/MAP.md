@@ -419,6 +419,30 @@ Reaches home (5), the pages (5), the project report (7); tests: `home-films`, `h
 | `accept` | `scripts/rules-doc.mjs`, `tests/report-compose.test.ts` | all of the above |
 | `factoryWords` | `scripts/rules-doc.mjs` | home (5), the pages (5), the project report (7); tests: `home-films`, `home-samples`, `home-story`, `map`, `narrative`, `report-companion`, `report-compose`, `report-example`, `report-page`, `report-paper`, `verdict` |
 
+### report/trades/corrugated-boxes.json
+
+Read whole by `engine/report-trades.ts`, so each rule below reaches what they reach.
+
+Reaches the engine (1), home (5), the pages (5), the project report (7); tests: `home-films`, `home-samples`, `home-story`, `map`, `narrative`, `report-companion`, `report-compose`, `report-example`, `report-page`, `report-paper`, `verdict`.
+
+### report/trades/garments.json
+
+Read whole by `engine/report-trades.ts`, so each rule below reaches what they reach.
+
+Reaches the engine (1), home (5), the pages (5), the project report (7); tests: `home-films`, `home-samples`, `home-story`, `map`, `narrative`, `report-companion`, `report-compose`, `report-example`, `report-page`, `report-paper`, `verdict`.
+
+### report/trades/laundry.json
+
+Read whole by `engine/report-trades.ts`, so each rule below reaches what they reach.
+
+Reaches the engine (1), home (5), the pages (5), the project report (7); tests: `home-films`, `home-samples`, `home-story`, `map`, `narrative`, `report-companion`, `report-compose`, `report-example`, `report-page`, `report-paper`, `verdict`.
+
+### report/trades/roasted-snacks.json
+
+Read whole by `engine/report-trades.ts`, so each rule below reaches what they reach.
+
+Reaches the engine (1), home (5), the pages (5), the project report (7); tests: `home-films`, `home-samples`, `home-story`, `map`, `narrative`, `report-companion`, `report-compose`, `report-example`, `report-page`, `report-paper`, `verdict`.
+
 ### schedule.json
 
 Reaches the engine (36), shared parts (9), the CMA (8), the DSCR (15), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place` and 52 more.
@@ -900,6 +924,24 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Sentence | Quoted in |
 |---|---|
 | If things go worse | `tests/dscr-document.test.ts` |
+
+### engine/data/report/trades/corrugated-boxes.json
+
+1 sentence, quoted in `tests/report-compose.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Damp weakens stock and boxes in the rains | `tests/report-compose.test.ts` (2) |
+
+### engine/data/report/trades/roasted-snacks.json
+
+3 sentences, quoted in `tests/report-compose.test.ts`, `tests/report-page.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Roasted and fried snacks are a line a food unit can add | `tests/report-compose.test.ts` |
+| Roasted and fried snacks are among the commonest first food units | `tests/report-compose.test.ts` |
+| Roasted snacks | `tests/report-page.test.ts` |
 
 ### engine/data/schedule.json
 
