@@ -1,47 +1,120 @@
 /**
  * The four ways to take a tool's document, the same on all four tools (UXR5b, UXR1's P10): a PDF, an Excel copy, a Word
  * copy and Print, the same PDF opened to print (download.ts). The writers load when the buttons show, so each file is
- * made in the tap itself and phones allow the download.
+ * made in the tap itself and phones allow the download. A paid tool's files wait behind the gate (PAY1, pay.ts): its
+ * price plus GST and the sum to pay, from the engine; a free preview of the paper, watermarked; and one payment that
+ * opens this borrower's paper on this device for its days. Once paid, a tap makes the file at once as before.
  */
 import type { Doc } from './doc/doc';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
+import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
-/** `doc` makes the document for today's date; `name`, its file's name. `pre` starts the test ids (none on the DSCR). */
+/**
+ * `doc` makes the document for today's date (`preview` for the free preview, which a tool keeps no record of); `name`, its
+ * file's name. `pre` starts the test ids (none on the DSCR).
+ */
 /** Each file as a card (the report's check, Rahul's review of 16-11-2026, point 1): what it is, and who it is for. */
 const CARDS: Record<FileKind | 'print', [string, string, string]> = {
   pdf: ['PDF', 'To hand to the lender', 'PDF'], xlsx: ['Excel', 'For your accountant: every table, to work on', 'XLS'],
   docx: ['Word', 'To edit the words before you send it', 'DOC'], print: ['Print', 'The PDF, opened to print', '⎙'],
 };
 
-export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: (today: string) => Doc | undefined; name: (kind: FileKind) => string;
+/** A day as the site writes it: 27-12-2026. */
+const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
+const NO_NAME = "Add the borrower's name to the paper first: one payment opens one borrower's paper.";
+
+export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */
   quiet?: boolean;
   /** Each file a card with its use, the PDF first and marked as the one for the lender. */
   cards?: boolean }) {
   const id = (k: string) => (pre ? `${pre}-${k}` : k);
   useEffect(() => void warm(), []);
-  const now = () => new Date(), take = (kind: FileKind | 'print') => () => {
+  // The gate reads the address and this browser's passes, so only once mounted: until then it stands as the file says
+  // (shut when live), and the server's page and the first paint agree (GOTCHAS: hydration). A payment re-reads it.
+  const [mounted, setMounted] = useState(false), [, seen] = useState(0), [paying, setPaying] = useState(false), [err, setErr] = useState('');
+  useEffect(() => { setMounted(true); const f = () => seen((n) => n + 1); addEventListener('paid', f); return () => removeEventListener('paid', f); }, []);
+  const files = useRef<HTMLDivElement>(null);
+  const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre), paper = paperKey(nameOf(file));
+  const shut = mounted ? locked(pre, file) : LIVE && !!price;
+  const held = mounted && tool && price && gateOn() ? paidPapers(tool) : [], mine = held.find((h) => h.paper === paper);
+  const others = held.filter((h) => h.paper !== paper);
+  // Paid, but the check did not come back: the gate's one button checks it again, with no second payment (pay.ts).
+  const due = mounted && !!tool && owed(tool, paper);
+  useEffect(() => setErr(''), [paper]);
+
+  const now = () => new Date();
+  const pay = () => {
+    if (paying) return;
+    if (!paper) return setErr(NO_NAME);
+    setPaying(true); setErr('');
+    buy(pre, file).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
+      .catch((e: Error) => setErr(e.message || 'The payment could not start. Try again.')).finally(() => setPaying(false));
+  };
+  // The free preview: the same PDF, every page marked so it cannot stand as the paper, opened like Print.
+  const preview = () => {
+    const d = now(), x = doc(isoDate(d), true);
+    if (x) openPdf({ ...x, watermark: 'PREVIEW', mark: x.mark ? `Preview · ${x.mark}` : 'Preview' }, d, 'preview');
+  };
+  const take = (kind: FileKind | 'print') => () => {
+    if (shut) return pay();
     const d = now();
     if (kind === 'print') openPdf(doc(isoDate(d)), d); else save(doc(isoDate(d)), kind, name(kind), d);
   };
-  if (cards) return <ul class="dl-cards mt-3">
+  const top = <>
+    {shut && price && <Gate id={id('pay')} price={price} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
+    {!shut && mine && <p data-testid={id('paid')} class="mt-3 text-sm text-ink">Paid for {mine.name}. Change a figure and download again, free, until {day(mine.until)}.</p>}
+    {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
+      Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A paper for another borrower is a new payment.</p>}
+  </>;
+  if (cards) return <>{top}<div ref={files}><ul class="dl-cards mt-3">
     {([...KINDS.map(([k]) => k), 'print'] as const).map((kind) => {
-      const [title, use, tag] = CARDS[kind], main = kind === 'pdf' && !quiet;
+      const [title, use, tag] = CARDS[kind], main = kind === 'pdf' && !quiet && !shut;
       return <li key={kind}><button type="button" data-testid={id(kind === 'print' ? 'print' : `download-${kind}`)} data-main={main || undefined}
         class="dl-card" onClick={take(kind)}>
         <span class="dl-tag" data-kind={kind} aria-hidden="true">{tag}</span>
         <span class="min-w-0 flex-1"><span class="dl-title">{kind === 'print' ? 'Print' : `Download ${title}`}</span><span class="dl-use">{use}</span></span>
-        <span class="dl-arrow" aria-hidden="true">{kind === 'print' ? '→' : '↓'}</span>
+        <span class="dl-arrow" aria-hidden="true">{shut ? '🔒' : kind === 'print' ? '→' : '↓'}</span>
       </button></li>;
     })}
-  </ul>;
-  return <div class="mt-3 flex flex-wrap gap-2">
-    {KINDS.map(([kind, label]) => <button key={kind} type="button" data-testid={id(`download-${kind}`)} class={kind === 'pdf' && !quiet ? FILLED : BUTTON}
-      onClick={() => { const now = new Date(); save(doc(isoDate(now)), kind, name(kind), now); }}>{label}</button>)}
-    <button type="button" data-testid={id('print')} class={BUTTON} onClick={() => { const now = new Date(); openPdf(doc(isoDate(now)), now); }}>Print</button>
-  </div>;
+  </ul></div></>;
+  return <>{top}<div ref={files} class="mt-3 flex flex-wrap gap-2">
+    {KINDS.map(([kind, label]) => <button key={kind} type="button" data-testid={id(`download-${kind}`)} class={kind === 'pdf' && !quiet && !shut ? FILLED : BUTTON}
+      onClick={take(kind)}>{shut && <span aria-hidden="true">🔒 </span>}{label}</button>)}
+    <button type="button" data-testid={id('print')} class={BUTTON} onClick={take('print')}>{shut && <span aria-hidden="true">🔒 </span>}Print</button>
+  </div></>;
+}
+
+/**
+ * The gate (PAY1): the price as Rahul has it shown, plus GST; the sum it comes to, as a small bill, before anyone pays
+ * (show-dont-tell); what one payment opens; the one button to pay, and the free preview beside it.
+ */
+function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: string; price: PaperPrice; paying: boolean; err: string; named: boolean; due: boolean;
+  onPay: () => void; onPreview: () => void }) {
+  const row = 'flex justify-between gap-6';
+  return <section data-testid={id} aria-labelledby={`${id}-h`} class="mt-3 rounded-card border border-line bg-surface p-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <p id={`${id}-h`} class="text-base font-semibold text-ink">The clean paper, for the lender</p>
+      <p data-testid={`${id}-price`} class="text-xl font-semibold tabular-nums text-ink">{priceLine(price)}</p>
+    </div>
+    <p class="mt-1 text-sm text-ink">One payment opens this paper's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>
+    <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm tabular-nums">
+      <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>Rs. {rupeesOf(price.price)}</dd></div>
+      <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>Rs. {rupeesOf(price.gst)}</dd></div>
+      <div class={`${row} mt-1 border-t border-line pt-1 font-semibold text-ink`}><dt>To pay</dt><dd>Rs. {rupeesOf(price.total)}</dd></div>
+    </dl>
+    {!named && <p class="mt-3 text-sm text-ink">{NO_NAME}</p>}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <button type="button" data-testid={`${id}-button`} class={FILLED} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>
+        {paying ? (due ? 'Checking the payment…' : 'Opening the payment…') : due ? 'Open the paper you paid for' : `Pay ${priceLine(price)}`}</button>
+      <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>
+    </div>
+    <p class="mt-2 text-sm text-ink-muted">UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
+    {err && <p role="alert" class="mt-2 text-sm text-bad">{err}</p>}
+  </section>;
 }
