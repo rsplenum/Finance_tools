@@ -29,7 +29,7 @@ The write-up step shows each chapter of words as it will print, made by the fact
 
 - **The summary still reads facts from chapters not yet confirmed** (the cover and the decision brief quote the owners' words before their chapter is confirmed). The next paper row should take the summary's words only from confirmed chapters, or mark them.
 - **The brief reader** (D-DOC-25): the measurement of Sonnet at high effort against Gemini at medium on the same briefs needs the keys, which live in Cloudflare and not in this container. Its own row.
-- **Photos** kept on the device in IndexedDB: not built; the paper has no photo part yet (PAPER2b).
+- **Photos** kept on the device in IndexedDB: not built. Since PAPER2b the paper draws each photograph's frame with what it should show, for the borrower to fill on the printed paper.
 - **The machines** are read from the cost step; they have no editor of their own on this step.
 - **Trade packs' steps:** checked against LIB2. LIB2 gives each specimen its trade pack (`specimen.ts`), but a borrower's own paper still passes only the general rules for making or for a service (`treeInput` in `document.ts`), so a pack's steps, buyers and usual words reach only the specimens. Asking the borrower's trade is a later row's, inside the question ceiling (rule 17).
 - Out of my files: the estimate lowercases labels with `.toLowerCase()` in a few places, which would break a label starting with two capitals ("GST"); `inSentence` is the fix there.

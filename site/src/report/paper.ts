@@ -10,7 +10,8 @@
  * so the working is never cut.
  */
 import type { Block as TreeBlock, Composed, Row as TreeRow, Span } from '../../../engine/report-compose';
-import type { Block, Cell, Chart, Doc, Part, Row, RowKind, Table } from '../doc/doc';
+import type { Block, Cell, Chart, Doc, Drawing, Part, Row, RowKind, Table } from '../doc/doc';
+import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
 
 /** A table the page shows, with the engine's exact figures (model.ts `ViewTable`), matched to Annex A's by its rows. */
 export interface ExactTable { rows: { label: string; n?: (number | undefined)[] }[]; kinds?: ('amount' | 'ratio')[] }
@@ -45,6 +46,13 @@ export const UNREAD_LINE = 'This chapter is printed once the owners have read it
 export const textOf = (spans: Span[] | undefined): string =>
   (spans ?? []).map((s) => (s.t === 'br' ? ' · ' : s.s)).join('').replace(/\s+/g, ' ').trim();
 
+/** A cell's lines, split where the tree breaks it ("Written order", "A dated order, with a quantity"). */
+const partsOf = (spans: Span[] | undefined): string[] => {
+  const out = [''];
+  for (const s of spans ?? []) if (s.t === 'br') out.push(''); else out[out.length - 1] += s.s;
+  return out.map((x) => x.replace(/\s+/g, ' ').trim());
+};
+
 /** The number a printed figure shows ("₹18.00 lakh", "−53.86", "70.2%", "2.31"), only to size a bar: NaN when none. */
 export const shown = (t: string): number => {
   const m = t.replace(/,/g, '').replace(/−/g, '-').match(/-?\d+(\.\d+)?/);
@@ -78,7 +86,7 @@ const levelsIn = (c: Composed) => {
   return (dial?.rows ?? []).map((r) => ({ label: textOf(r.cells[0]), value: textOf(r.cells[1]), level: textOf(r.cells[2]) }));
 };
 
-/** A picture drawn as a chart (the pictures the money chapters carry); undefined for one PAPER2b draws, kept as its table. */
+/** A picture drawn as a chart (the money chapters') or a drawing of words (PAPER2b); undefined for one kept as its table. */
 function drawn(b: Pic, c: Composed): Block[] | undefined {
   const title = textOf(b.title), note = textOf(b.note), head = b.head.map(textOf), cells = (r: TreeRow) => r.cells.map((x) => textOf(x));
   // The lowest year is read against the one-year level, the whole loan against the average's (the dial's own two rows).
@@ -109,6 +117,69 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
         ? [{ label: fy, values: [shown(sales[i + 1]), shown(need[i + 1])], texts: [sales[i + 1], need[i + 1]], ...(share?.[i + 1] ? { note: `${share[0].toLowerCase()} ${share[i + 1]}` } : {}) }] : []));
       return [{ kind: 'chart', chart: { title, unit: head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
     }
+    default: {
+      const d = drawingOf(b);
+      return d && [{ kind: 'drawing', drawing: d, plain: [...(title ? [{ kind: 'heading', text: title } as Block] : []), { kind: 'table', table: tableOf(b) }] }, ...under];
+    }
+  }
+}
+
+/** The longest a timeline is drawn across, in months: a longer one prints as its table. */
+const MONTHS_ACROSS = 24;
+
+/**
+ * The words-only pictures as drawings (SPEC4's chapters 3 to 5): the steps as a flow, the buyers by how firm they are,
+ * the months to the first sale, and the price bands on one scale. Every word is the tree's; the months and prices are
+ * read back only to place a bar, and a picture whose words cannot be read is kept as its table.
+ */
+function drawingOf(b: Pic): Drawing | undefined {
+  const title = textOf(b.title), parts = (r: TreeRow, i: number) => partsOf(r.cells[i]);
+  switch (b.name) {
+    case 'process':
+      return { kind: 'flow', title, steps: b.rows.map((r) => {
+        const [does, ...flag] = r.cells.slice(1).flatMap((c) => partsOf(c));
+        return { name: textOf(r.cells[0]), does: does ?? '', ...(flag.length ? { flag: flag.join(' · ') } : {}), ...(r.kind === 'mark' ? { mark: true } : {}) };
+      }) };
+    case 'buyers-by-firmness': {
+      const levels: Extract<Drawing, { kind: 'firmness' }>['levels'] = [];
+      for (const r of b.rows) {
+        const [name, ...means] = parts(r, 0), card = { who: textOf(r.cells[1]), said: textOf(r.cells[2]), date: textOf(r.cells[3]) };
+        const at = levels.find((l) => l.name === name);
+        if (at) at.cards.push(card); else levels.push({ name, means: means.join(' · '), cards: [card] });
+      }
+      if (levels.length > 5) return undefined;
+      return { kind: 'firmness', title, ...(b.axis ? { axis: [textOf(b.axis[0]), textOf(b.axis[1])] as [string, string] } : {}), levels };
+    }
+    case 'timeline': {
+      // The first row (the loan first drawn) and the mark (the first sale) are days, as dots; the owners' steps, bars.
+      let prev: Month | undefined;
+      const read = b.rows.map((r, i) => {
+        const when = textOf(r.cells[0]), ms = monthsOf(when, prev);
+        if (ms.length) prev = ms[ms.length - 1];
+        const at = ms.length && ms[ms.length - 1] >= ms[0] ? [ms[0], ms[ms.length - 1]] as [Month, Month] : undefined;
+        return { label: textOf(r.cells[1]), when, at, event: i === 0 || r.kind === 'mark', mark: r.kind === 'mark' };
+      });
+      const first = read[0]?.at, last = read[read.length - 1]?.at;
+      if (!first || !last) return undefined;
+      const from = Math.min(...read.flatMap((r) => (r.at ? [r.at[0]] : []))), to = Math.max(...read.flatMap((r) => (r.at ? [r.at[1]] : [])));
+      if (to - from + 1 > MONTHS_ACROSS) return undefined;
+      const months = Array.from({ length: to - from + 1 }, (_, i): [string, string] => { const [m, y] = monthName(from + i); return [m, i === 0 || m === 'Jan' ? y : '']; });
+      return { kind: 'timeline', title, months, rows: read.map(({ at, event, mark, ...r }) => ({ ...r, ...(at ? { at: [at[0] - from, at[1] - from] as [number, number] } : {}), ...(event ? { event } : {}), ...(mark ? { mark } : {}) })) };
+    }
+    case 'price-ladder': {
+      // Every band and mark must read, in one unit, or the ladder is its table: a bar in the wrong place says a wrong price.
+      const bands = b.rows.filter((r) => r.kind !== 'mark'), marks = b.rows.filter((r) => r.kind === 'mark');
+      const read = (r: TreeRow) => priceOf(textOf(r.cells[1]));
+      const prices = [...bands, ...marks].map(read);
+      if (!bands.length || prices.some((x) => !x) || new Set(prices.map((x) => (x as Price).unit)).size > 1) return undefined;
+      const markPrices = marks.map(read) as Price[];
+      if (markPrices.some((x) => x.open || x.lo !== x.hi)) return undefined;
+      return {
+        kind: 'bands', title,
+        rows: bands.map((r, i) => { const x = prices[i] as Price; return { label: textOf(r.cells[0]), how: textOf(r.cells[2]), text: textOf(r.cells[1]), lo: x.lo, hi: x.hi, ...(x.open ? { open: true } : {}) }; }),
+        marks: marks.map((r, i) => ({ label: textOf(r.cells[0]), text: textOf(r.cells[1]), value: markPrices[i].lo })),
+      };
+    }
     default:
       return undefined;
   }
@@ -125,7 +196,11 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
     case 'list': {
       // A list with nothing in it prints nothing, its heading too: an empty "Still to be done" reads as a gap in the paper.
       const items = b.items.map((i) => textOf(i.spans)).filter(Boolean);
-      return items.length ? [...heading(b.title), { kind: 'list', items }] : [];
+      if (!items.length) return [];
+      const plain: Block[] = [...heading(b.title), { kind: 'list', items }];
+      // The photographs: a frame for each, its caption and the line under it, as SPEC4's Annex B.
+      if (/^photos@/.test(b.piece)) return [{ kind: 'drawing', drawing: { kind: 'frames', title: textOf(b.title), items: b.items.map((i) => { const [caption, ...note] = partsOf(i.spans); return note.length ? { caption, note: note.join(' · ') } : { caption: '', note: caption }; }).filter((i) => i.caption || i.note) }, plain }];
+      return plain;
     }
     case 'facts': {
       const pairs = b.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]).filter(([k]) => k);
