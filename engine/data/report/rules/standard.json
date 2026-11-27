@@ -38,6 +38,7 @@
     { "id": "ch.cost", "says": "Every report." },
     { "id": "ch.sales", "says": "Every report; products when sales are by product." },
     { "id": "ch.repay", "says": "A term loan: the cover by year against the usual levels, and the reading (comfortable, tight or short)." },
+    { "id": "ch.repay.ratios", "says": "A term loan: every ratio a lender reads, year by year, each with a line on what it means, against the usual level where lenders set one (RATIOS)." },
     { "id": "ch.cases", "says": "A term loan: the cases from the trade's rule file, each worked again in full." },
     { "id": "ch.risks", "says": "Every report: each risk with what it hits, an early sign and a response (who acts and the case that tests it stay in the data)." },
     { "id": "ch.assume", "says": "Every report: each assumption with its value and what backs it, in words." },

@@ -26,6 +26,7 @@ import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
 import { monthAfter } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
+import { GROUPS, ratioFigure, ratioRows, verdictWord } from './ratio-set';
 import { inr } from './util';
 import { numberWordIn } from './words-check';
 import type { PackPhrase, TradePack } from './report-trades';
@@ -650,7 +651,33 @@ class Composer {
           row('interest', interest), ...(runs ? [row('principalNew', ys.map((y) => y.principal)), row('principalRunning', ys.map((y) => y.principalRunning))] : [row('principal', ys.map((y) => y.servicePrincipal))]), row('service', ys.map((y) => y.service), 'total'),
         ],
       },
+      this.ratiosTable(),
     ];
+  }
+  /** Chapter 8's table of every ratio a lender reads (RATIOS): a row a ratio under its group, each with what it means, its
+   *  figure each year (a dash and the reason where its bottom is nil), the usual level where lenders set one and the
+   *  verdict, all from engine/ratio-set.ts as the page shows them. */
+  ratiosTable(): Block {
+    const { r } = this, id = 'table.ratios', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    const rows = ratioRows(r.years.map((y) => y.books), 'report', 'fresh'), fys = r.years.map((y) => y.fy), out: Row[] = [];
+    for (const g of GROUPS) {
+      const of = rows.filter((w) => w.group === g.id);
+      if (!of.length) continue;
+      out.push({ kind: 'head', cells: [[{ t: 'text', s: g.label }], ...fys.map((): Cell => [])] });
+      for (const w of of) {
+        // Each reason once, after the dash it explains ("– no interest this year").
+        const why = [...new Set(w.years.filter((y) => y.value === undefined && y.none).map((y) => y.none as string))].map((n) => `${this.flat(s('none'))} ${n}`).join('; ');
+        // How it reads stands under its name, the years beside it: on A4 six years fit one table, never split from their verdict.
+        const reads: Span[] = [{ t: 'text', s: verdictWord(w.verdict) }, ...(w.level !== undefined ? [...s('sep'), ...s(w.at === 'most' ? 'most' : 'least'), { t: 'text', s: ' ' } as Span, { t: 'fig', s: ratioFigure(w, w.level) } as Span] : [])];
+        out.push({
+          cells: [
+            [{ t: 'text', s: w.label }, { t: 'br' }, ...reads, { t: 'br' }, { t: 'text', s: w.what }, ...(why ? [{ t: 'br' } as Span, { t: 'text', s: why } as Span] : [])],
+            ...w.years.map((y): Cell => (y.value === undefined ? s('none') : [...(y.below ? [...s(w.at === 'most' ? 'above' : 'below'), { t: 'text', s: ' ' } as Span] : []), { t: 'fig', s: ratioFigure(w, y.value) }])),
+          ],
+        });
+      }
+    }
+    return { ...this.mark(p), kind: 'table', name: 'ratios', title: s('title'), note: s('note'), head: [s('head.what'), ...fys.map((f) => fig(f))], rows: out };
   }
   casesChapter(): (Block | undefined)[] {
     const id = 'picture.three-cases', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];

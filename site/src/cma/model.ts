@@ -4,6 +4,8 @@
  * Pure, no DOM. Figures: engine/cma.ts only.
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
+import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
+import { levelsOf as levelsTyped } from '../board-model';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
@@ -87,9 +89,14 @@ export interface LimitBar { key: string; label: string; n: number; text: string;
 export interface DscrView extends ViewTable { keys: { key: YearId; fy: string; kind: YearKind }[] }
 export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
   /** CMA3: the projected year's need, as rupee text, when it is above the turnover method's ₹5 crore line; else absent. */
-  aboveNeed?: string }
+  aboveNeed?: string;
+  /** Every ratio, year by year (RATIOS), from the one ratio set the project report shares; read against the benchmarks once
+   *  the case is told. */
+  ratios: RatioRow[];
+  /** Why the ratios are not yet read against the usual levels, while the case is not told. */
+  ratiosWait?: string }
 
-export function viewOf(r: Cma, quasi: boolean): CmaView {
+export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | 'benchmarks'>): CmaView {
   const ys = r.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
   const formI: ViewTable = {
     id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
@@ -223,6 +230,8 @@ export function viewOf(r: Cma, quasi: boolean): CmaView {
         texts: { gap: inr(gap), nwc: inr(y.nwc), bank: inr(y.f.bankWc), ...(t ? { margin: inr(t.margin) } : {}) } };
     }),
     marginPct: TURNOVER.marginPct,
+    ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
+    ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against the usual level once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },
@@ -238,7 +247,7 @@ export function preview(s: CmaState): CmaPreview {
   const r = cma(inputOf(s));
   if ('blocked' in r) return { needs: [], blocked: r.blocked };
   if ('needs' in r) return { needs: r.needs };
-  return { needs: [], view: viewOf(r, s.quasi) };
+  return { needs: [], view: viewOf(r, s.quasi, s) };
 }
 
 export const statusText = (p: CmaPreview, more = 0) =>

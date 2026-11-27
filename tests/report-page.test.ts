@@ -236,6 +236,17 @@ describe('changed benchmarks on the page (BEN1)', () => {
     expect(p.benchmarks).toBe('Your benchmarks for current ratio and DSCR in the lowest year, in place of the defaults. Looser than the default for current ratio and DSCR in the lowest year: a pass here is one a bank may not give.');
     expect(preview(weak).benchmarks).toBeUndefined();
   });
+  it('every ratio, year by year (RATIOS): the page reads the user’s benchmarks, as the check does', () => {
+    const own = preview({ ...weak, benchmarks: { dscrLowest: '0.8', currentRatio: '0.9' } }), plain = preview(weak);
+    const at = (p: typeof own, id: string) => p.ratios?.find((w) => w.id === id);
+    expect([at(plain, 'currentRatio')?.level, at(own, 'currentRatio')?.level, at(own, 'currentRatio')?.byDefault, at(own, 'dscr')?.level]).toEqual([1.1, 0.9, 1.1, 0.8]);
+    // Readings agree: each benchmark ratio's verdict is the check's.
+    for (const [cid, rid] of [['currentRatio', 'currentRatio'], ['dscrLowest', 'dscr'], ['interestCover', 'interestCover']]) {
+      const c = own.checks?.find((k) => k.id === cid);
+      expect([rid, at(own, rid)?.verdict]).toEqual([rid, ({ meets: 'meets', misses: 'short' } as Record<string, string>)[c?.verdict ?? '']]);
+    }
+    expect(own.checks?.find((k) => k.id === 'interestCover')?.verdict).toBe('misses');
+  });
 });
 
 describe('the lender\'s levels and make it viable, in words', () => {

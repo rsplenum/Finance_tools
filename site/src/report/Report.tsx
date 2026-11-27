@@ -18,6 +18,7 @@ import { afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox
 import { PLAIN, SHORT, W } from './words';
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
+import { RatioYears } from '../worked/RatioYears';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { Schedule } from '../dscr/Schedule';
 import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
@@ -811,6 +812,9 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
       {figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />}
       {/* The loan's life (O2), as the DSCR draws it: what it costs, the balance falling, each payment's split, the years. */}
       {figures && p.schedule && <div id="loan-life"><Schedule sch={p.schedule} /></div>}
+      {/* Every ratio, year by year (RATIOS): chapter 8's table on the papers, drawn. */}
+      {figures && p.ratios && <RatioYears rows={p.ratios} id="ratios-years" testid="rep-ratio-years" title="Every ratio, year by year"
+        lede="How the business stands each year: what it owes against what it owns, what it earns, how fast its money turns, and where it breaks even." />}
       {children}
     </div>
   </section>;
@@ -820,7 +824,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
 function partsOf(p: ReportPreview) {
   return [
     { id: 'check', label: 'Your figures' }, { id: 'benchmarks', label: 'The benchmark ratios' }, { id: 'what-if', label: 'What if' },
-    ...(mendable(p) ? [{ id: 'make-it-work', label: W.work }] : []), { id: 'fine-tune', label: W.tune }, { id: 'download', label: 'Download' },
+    ...(mendable(p) ? [{ id: 'make-it-work', label: W.work }] : []), { id: 'fine-tune', label: W.tune },
+    ...(p.ratios?.length ? [{ id: 'ratios-years', label: 'Every ratio, year by year' }] : []), { id: 'download', label: 'Download' },
   ];
 }
 

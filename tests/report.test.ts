@@ -269,3 +269,27 @@ describe('the working-capital limit worked out', () => {
     expect(workedLimit({ ...CASE_R, sales: undefined })).toBeUndefined();
   });
 });
+
+// The ratios a lender reads (RATIOS, engine/ratio-set.ts), year 1 by hand from the figures above. Gross margin 42,00,000
+// ÷ 1,20,00,000 = 35.00%; operating (EBITDA) 24,00,000 ÷ 1,20,00,000 = 20.00%; net 11,54,406.67 ÷ 1,20,00,000 = 9.62%.
+// All interest 2,27,083.33 + 55,000 = 2,82,083.33; with profit before tax, 19,60,000. Capital employed: net worth
+// 24,40,708.04 + the term loan 20,00,000 = 44,40,708.04, and again from the other side, assets 55,81,803.93 less the limit
+// 5,00,000 and creditors 6,41,095.89 = 44,40,708.04: ROCE 44.14%. ROE 11,54,406.67 ÷ 24,40,708.04 = 47.30%. Asset turnover
+// 1,20,00,000 ÷ 55,81,803.93 = 2.1498. Stock, debtors and creditors were set at 30 days each: 30, 30 and 30.
+describe('fictional case R, year 1: the profitability and efficiency ratios by hand', () => {
+  it('margins, returns, turnover and days', () => {
+    expect([y1.grossMarginPct, y1.ebitdaMarginPct, y1.netMarginPct, y1.roce, y1.roe].map((x) => x?.toFixed(2))).toEqual(['35.00', '20.00', '9.62', '44.14', '47.30']);
+    expect([y1.assetTurnover?.toFixed(4), y1.stockDays?.toFixed(6), y1.debtorDays?.toFixed(6), y1.creditorDays?.toFixed(6)]).toEqual(['2.1498', '30.000000', '30.000000', '30.000000']);
+    expect(y1.ratioParts.roce.bottom.toFixed(2)).toBe('4440708.04');
+    expect(y1.ratioParts.roce.top.toFixed(2)).toBe('1960000.00');
+  });
+  it('every later year by the second route: capital employed from the assets, days as set, gross margin from the variable share', () => {
+    for (const y of r.years) {
+      expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors, 4);
+      expect(y.grossMarginPct as number).toBeCloseTo(100 - 65, 9);
+      expect([y.stockDays, y.debtorDays, y.creditorDays].map((d) => (d as number).toFixed(6))).toEqual(['30.000000', '30.000000', '30.000000']);
+      expect(y.roe as number).toBeCloseTo((y.pat / y.netWorth) * 100, 9);
+      expect(y.assetTurnover as number).toBeCloseTo(y.sales / y.liabilities, 9);
+    }
+  });
+});

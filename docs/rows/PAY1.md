@@ -6,7 +6,7 @@ Rahul sent the file below on 27-11-2026 with the words "For paid plans". It is t
 
 - **Two prices at launch, A and C; B (credit packs) is held** until DSAs ask.
 - **A, pay per paper:** the DSCR ₹199; the project report ₹499 (it carries the DSCR and a CMA summary); the full CMA (Forms I to VI) ₹499. One clean PDF, Excel and Word, and **30 days of free revisions to that file** (banks ask for changes).
-- **C, ArthaGanit Pro:** ₹8,999 a year or ₹999 a month; a founding price of ₹4,999 for year one to the first 100 professionals; a firm add-on at ₹17,999 a year for 3 users and white-label. Unlocked by a licence key, not an account, so no login and nothing leaves the device.
+- **C, ArthaGanit Pro:** ₹8,999 a year or ₹999 a month; a founding price of ₹4,999 for year one to the first 100 professionals; a firm add-on at ₹17,999 a year for 3 users and white-label. Unlocked by a licence key, not an account, so no login and nothing leaves the device. *Superseded by D-BIZ-34 (27-11-2026): accounts, optional; the key may ride on one.*
 - **Free stays free:** all the tools with results on screen and no login, the DSCR eligibility answer, the home's demo, and a watermarked preview of every paper.
 - Still off until the final launch (D-BIZ-29): the gate is built and tested, and every download stays free until Rahul says go live.
 

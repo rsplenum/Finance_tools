@@ -2,7 +2,7 @@
 
 Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.
 
-The project report's form, the trades' cases of things going worse, and every piece of its wording: 67 pieces in 4 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
+The project report's form, the trades' cases of things going worse, and every piece of its wording: 68 pieces in 4 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
 
 ## The form
 
@@ -48,6 +48,7 @@ The standard project report: its chapters in story order, and when each part app
 | `ch.cost` | always | Every report. |
 | `ch.sales` | always | Every report; products when sales are by product. |
 | `ch.repay` | always | A term loan: the cover by year against the usual levels, and the reading (comfortable, tight or short). |
+| `ch.repay.ratios` | always | A term loan: every ratio a lender reads, year by year, each with a line on what it means, against the usual level where lenders set one (RATIOS). |
 | `ch.cases` | always | A term loan: the cases from the trade's rule file, each worked again in full. |
 | `ch.risks` | always | Every report: each risk with what it hits, an early sign and a response (who acts and the case that tests it stay in the data). |
 | `ch.assume` | always | Every report: each assumption with its value and what backs it, in words. |
@@ -925,6 +926,22 @@ Rule `ch.repay`.
 | `principalRunning` | Instalments of loans already running |
 | `service` | Owed to the bank in the year |
 
+#### `table.ratios` version 1
+
+Rule `ch.repay.ratios`.
+
+| Part | Words |
+|---|---|
+| `title` | The ratios a lender reads, year by year |
+| `note` | Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a usual level for a new loan, that level; a year that misses it is marked ↓ (↑ where the level is a most), and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last. |
+| `head.what` | Ratio |
+| `least` | usual at least |
+| `most` | usual at most |
+| `sep` | ,  |
+| `below` | ↓ |
+| `above` | ↑ |
+| `none` | – |
+
 #### `lede.cases` version 2
 
 Rule `ch.cases`.
@@ -990,7 +1007,7 @@ Rule `annex.a`.
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 2
+#### `statement.ratios-worked` version 3
 
 Rule `annex.a.ratios`.
 
@@ -1006,6 +1023,7 @@ Rule `annex.a.ratios`.
 | `bs` | the balance sheet, A.2 |
 | `pl` | profit and loss, A.1 |
 | `a4` | A.4, where each side is built up |
+| `plbs` | profit and loss, A.1, and the balance sheet, A.2 |
 | `currentRatio` | Current ratio |
 | `currentRatio.what` | What the business owns that turns to cash within a year, against what it owes within a year. |
 | `currentRatio.top` | Owns, turning to cash within a year |
@@ -1024,6 +1042,22 @@ Rule `annex.a.ratios`.
 | `facr` | Net fixed assets ÷ term loan |
 | `facr.what` | The building and machines, after wear, against the term loan still owed. |
 | `facr.none` | Loan repaid |
+| `grossMarginPct` | Gross margin |
+| `grossMarginPct.what` | What is left of each rupee of sales once the materials and other costs that move with sales are paid, as a per cent. |
+| `grossMarginPct.top` | Sales less the costs that move with sales |
+| `ebitdaMarginPct` | Operating margin (EBITDA) |
+| `ebitdaMarginPct.what` | What the business earns from running it, before interest, wear and tax, on each rupee of sales, as a per cent. |
+| `roce` | Return on capital employed (ROCE) |
+| `roce.what` | What the business earns before interest and tax on all the long-term money in it, the owners’ and the lenders’, as a per cent. |
+| `roce.top` | Profit before interest and tax |
+| `roce.bottom` | Capital employed |
+| `roe` | Return on equity (ROE) |
+| `roe.what` | What the owners earn after tax on the money they have in the business, as a per cent. |
+| `assetTurnover` | Asset turnover |
+| `assetTurnover.what` | The sales each rupee of assets brings in a year. |
+| `pbdit` | Profit before interest, depreciation and tax |
+| `fixed` | Fixed costs |
+| `assets` | Total assets |
 | `dscr` | Debt service coverage (DSCR) |
 | `dscr.what` | The cash the year leaves to pay the loan, against what the bank is owed that year. |
 | `stock` | Stock |
@@ -1044,7 +1078,7 @@ Rule `annex.a.ratios`.
 | `available` | Cash available (A) |
 | `service` | Debt service (B) |
 
-Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan"],"bottom":["netWorth"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]}]}`
+Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan"],"bottom":["netWorth"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
 
 #### `statement.wc-worth-repay` version 2
 

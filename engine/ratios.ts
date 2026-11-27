@@ -6,20 +6,13 @@
  */
 import DATA from './data/ratios.json';
 import { testedAverage } from './dscr';
+import { levelFor, type Case, type Levels, type RatioId } from './ratio-set';
 import { projectReport, type Report, type ReportInput, type ReportYear } from './report';
 
 export const RATIOS = DATA.ratios;
 export const LEVELS = DATA;
-export type Case = keyof typeof DATA.cases;
-export type RatioId = (typeof DATA.ratios)[number]['id'];
-/** Benchmarks the user changed (BEN1, D-UX-101): a ratio's id to its figure, over ratios.json's fresh or renewal value. */
-export type Levels = Partial<Record<RatioId, number>>;
-
-/** A ratio's benchmark: the user's when it is a figure above nil, else the default for the case. */
-export function levelFor(id: RatioId, c: Case, lv?: Levels): number {
-  const v = lv?.[id];
-  return v !== undefined && Number.isFinite(v) && v > 0 ? v : (RATIOS.find((d) => d.id === id) as (typeof RATIOS)[number])[c];
-}
+export { levelFor };
+export type { Case, Levels, RatioId };
 /** A check's head: the ratio, its benchmark and, when the user changed it, the default it replaced. */
 export function checkHead(id: RatioId, c: Case, lv?: Levels): Pick<RatioCheck, 'id' | 'label' | 'at' | 'level' | 'byDefault'> {
   const d = RATIOS.find((k) => k.id === id) as (typeof RATIOS)[number], level = levelFor(id, c, lv);

@@ -22,6 +22,7 @@ import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
+import { RatioYears } from '../worked/RatioYears';
 import type { HeadId, YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
@@ -363,6 +364,8 @@ function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
       <h3 class="text-title text-ink">To look at</h3>
       <ul data-testid="cma-flags" class="mt-1 max-w-prose list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{v.flags.map((f) => <li key={f}>{f}</li>)}</ul>
     </div>}
+    <RatioYears rows={v.ratios} id="cma-ratio-years" wait={v.ratiosWait} testid="cma-ratio-years" title="Every ratio, year by year"
+      lede="How the business stands each year, audited and ahead: what it owes against what it owns, what it earns and how fast its money turns." />
     {v.tables.map((t) => <FormTable key={t.id} t={t} wide={wide} />)}
     {v.dscr && <DscrYears t={v.dscr} />}
   </section>;
