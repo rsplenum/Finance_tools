@@ -21,10 +21,11 @@ Rahul, 27-11-2026, with a screen recording of antigravity.google: "I like 'Figur
 ## Checked
 
 - `tests/home-films.test.ts`: the sweep's pace and mask layers, a mark for each of the six tools.
-- Site check (home): the six marks in order with their links; every frame of the typed and swept lines at 390 px held until its turn (no flicker); the marks float at 1.5 to 2.5 s and rest by 6 s; after a scroll-through nothing is still masked or unrisen.
+- Site check (home): the six marks in order with their links; every frame of the typed and swept lines at 390 px held until its turn (no flicker); the marks float from the first screen, timed from their own start (`data-floating`), and rest within 5 s; a line that leaves view unfinished is shown whole; after a scroll-through nothing is still masked or unrisen.
 - Walked at 390 and 1440 px, light and dark, and still under reduced motion (screenshots sent to Rahul on the PR).
 
 ## Left for later
 
+- **HOME5**, Rahul, 27-11-2026, on this row's screenshots: "The dscr video sites in a frame doesn't look good. The anti gravity videos sits on the white Canvas of the website and is only differentiated by the colourful glow around it. The placements of images and videos should look organic. Not an after thought." So: take off the tinted panels round each tool's film or page and the sample papers' dark box; each sits on the page with a soft colourful glow, as a class across the home. This sets aside antigravity.md's "the glow means the engine is working" for films and pictures.
 - The tool pages' `data-settle` could rise the same way (not this row's files).
 - A Pause button on the row, if Rahul wants it to float always.
