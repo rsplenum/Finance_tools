@@ -181,3 +181,17 @@ function direction(years: RatioCell[]): Verdict {
   if (Math.abs(z - a) <= (SET.steadyPct / 100) * Math.abs(a) + EPS) return 'steady';
   return z > a ? 'rising' : 'falling';
 }
+
+/** A verdict in words, the page's and the papers' alike. */
+export const verdictWord = (v: Verdict): string => (SET.verdicts as Record<Verdict, string>)[v];
+
+/**
+ * A year's figure as printed: times to two places, or four where two would put it on the wrong side of its benchmark
+ * (1.0996 against 1.10, money-maths-checks); a per cent to one place; days whole. Formatting only, never a sum.
+ */
+export function ratioFigure(row: Pick<RatioRow, 'unit' | 'level'>, v: number): string {
+  if (row.unit === 'days') return `${Math.round(v)}${SET.units.days}`;
+  if (row.unit === 'pct') return `${v.toFixed(1)}${SET.units.pct}`;
+  const two = v.toFixed(2), lv = row.level;
+  return lv !== undefined && v < lv !== Number(two) < lv ? v.toFixed(4) : two;
+}

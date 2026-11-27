@@ -8,6 +8,8 @@
   "daysInYear": 365,
   "steadyPct": 5,
   "steadyWhy": "A placeholder: a ratio with no benchmark reads Steady when its last full year is within 5% of its first, else Rising or Falling. Words of direction only, never good or bad: whether a rise helps depends on the ratio and the trade",
+  "verdicts": { "meets": "Meets", "short": "Falls short", "rising": "Rising", "falling": "Falling", "steady": "Steady", "one": "One year" },
+  "units": { "times": "", "pct": "%", "days": " days" },
   "groups": [
     { "id": "solvency", "label": "Solvency and liquidity", "what": "Can the business pay what it owes, this year and over the loan" },
     { "id": "profit", "label": "Profitability and efficiency", "what": "What the business earns on its sales and its money, and how fast its money turns" },

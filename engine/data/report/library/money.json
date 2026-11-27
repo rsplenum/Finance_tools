@@ -166,6 +166,19 @@
       }
     },
     {
+      "id": "table.ratios", "v": 1, "rule": "ch.repay.ratios",
+      "parts": {
+        "title": "The ratios a lender reads, year by year",
+        "note": "Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a usual level for a new loan, that level; a year that misses it is marked ↓, and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last.",
+        "head.what": "Ratio",
+        "least": "usual at least",
+        "most": "usual at most",
+        "sep": ", ",
+        "below": "↓",
+        "none": "–"
+      }
+    },
+    {
       "id": "lede.cases", "v": 2, "rule": "ch.cases",
       "parts": { "text": "Each of the {cases.n} cases is worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}|the partners] would do." }
     },
@@ -214,7 +227,7 @@
       "data": { "cf": "A.3", "dscr": "A.4" }
     },
     {
-      "id": "statement.ratios-worked", "v": 2, "rule": "annex.a.ratios",
+      "id": "statement.ratios-worked", "v": 3, "rule": "annex.a.ratios",
       "parts": {
         "title": "Key ratios, worked out",
         "lede": "Each ratio is set out as a sum on paper. The lines above the rule are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added.",
@@ -226,6 +239,7 @@
         "bs": "the balance sheet, A.2",
         "pl": "profit and loss, A.1",
         "a4": "A.4, where each side is built up",
+        "plbs": "profit and loss, A.1, and the balance sheet, A.2",
         "currentRatio": "Current ratio",
         "currentRatio.what": "What the business owns that turns to cash within a year, against what it owes within a year.",
         "currentRatio.top": "Owns, turning to cash within a year",
@@ -244,6 +258,20 @@
         "facr": "Net fixed assets ÷ term loan",
         "facr.what": "The building and machines, after wear, against the term loan still owed.",
         "facr.none": "Loan repaid",
+        "grossMarginPct": "Gross margin",
+        "grossMarginPct.what": "What is left of each rupee of sales once the materials and other costs that move with sales are paid, as a per cent.",
+        "grossMarginPct.top": "Sales less the costs that move with sales",
+        "ebitdaMarginPct": "Operating margin (EBITDA)",
+        "ebitdaMarginPct.what": "What the business earns from running it, before interest, wear and tax, on each rupee of sales, as a per cent.",
+        "roce": "Return on capital employed (ROCE)",
+        "roce.what": "What the business earns before interest and tax on all the long-term money in it, the owners’ and the lenders’, as a per cent.",
+        "roce.top": "Profit before interest and tax",
+        "roce.bottom": "Capital employed",
+        "roe": "Return on equity (ROE)",
+        "roe.what": "What the owners earn after tax on the money they have in the business, as a per cent.",
+        "assetTurnover": "Asset turnover",
+        "assetTurnover.what": "The sales each rupee of assets brings in a year.",
+        "pbdit": "Profit before interest, depreciation and tax", "fixed": "Fixed costs", "assets": "Total assets",
         "dscr": "Debt service coverage (DSCR)",
         "dscr.what": "The cash the year leaves to pay the loan, against what the bank is owed that year.",
         "stock": "Stock", "debtors": "Debtors", "cash": "Cash and bank",
@@ -261,7 +289,12 @@
           { "id": "interestCover", "from": "pl", "level": "interestCover", "top": ["pbt", "tlInterest", "wcInterest", "guaranteeFee"], "bottom": ["tlInterest", "wcInterest", "guaranteeFee"] },
           { "id": "netMarginPct", "from": "pl", "pct": true, "top": ["pat"], "bottom": ["sales"] },
           { "id": "facr", "from": "bs", "level": "facr", "top": ["netBlock"], "bottom": ["termLoan"] },
-          { "id": "dscr", "from": "a4", "level": "dscrLowest", "top": ["available"], "bottom": ["service"] }
+          { "id": "dscr", "from": "a4", "level": "dscrLowest", "top": ["available"], "bottom": ["service"] },
+          { "id": "grossMarginPct", "from": "pl", "pct": true, "top": ["pbdit", "fixed"], "bottom": ["sales"] },
+          { "id": "ebitdaMarginPct", "from": "pl", "pct": true, "top": ["pbdit"], "bottom": ["sales"] },
+          { "id": "roce", "from": "plbs", "pct": true, "top": ["pbt", "tlInterest", "wcInterest", "guaranteeFee"], "bottom": ["netWorth", "unsecured", "termLoan"] },
+          { "id": "roe", "from": "plbs", "pct": true, "top": ["pat"], "bottom": ["netWorth"] },
+          { "id": "assetTurnover", "from": "plbs", "top": ["sales"], "bottom": ["assets"] }
         ]
       }
     },

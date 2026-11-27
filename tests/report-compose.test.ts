@@ -18,6 +18,7 @@ import { TRADES, packWords } from '../engine/report-trades';
 
 const S = specimenInput('snacks'), L = specimenInput('laundry'), B = specimenInput('boxes');
 const text = (s?: Span[]) => (s ?? []).map((p) => (p.t === 'br' ? ' ' : p.s)).join('');
+const lines = (s?: Span[]) => (s ?? []).reduce((a, p) => (p.t === 'br' ? [...a, ''] : [...a.slice(0, -1), a[a.length - 1] + p.s]), ['']);
 const blocks = (c: Composed): Block[] => [...c.cover, ...c.summary, ...c.chapters.flatMap((h) => h.blocks)];
 const byPiece = (c: Composed, id: string) => blocks(c).filter((b) => b.piece.startsWith(`${id}@`));
 const chapter = (c: Composed, id: string) => c.chapters.find((h) => h.id === id)!;
@@ -36,7 +37,7 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|worth$|what-if$|loan$|ratios$|util$|dscr$|words-check$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
@@ -224,6 +225,12 @@ describe('the figures, as printed: worked a second way by hand', () => {
       netMarginPct: (y) => (y.pat / y.sales) * 100,
       facr: (y) => y.netBlock / y.termLoan,
       dscr: (y) => (y.dscr === undefined ? undefined : y.available / y.service),
+      // RATIOS, each by a second route: the variable costs, the other side of the balance sheet, its total.
+      grossMarginPct: (y) => ((y.sales - y.variable) / y.sales) * 100,
+      ebitdaMarginPct: (y) => ((y.sales - y.variable - y.fixed) / y.sales) * 100,
+      roce: (y) => ((y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.assets - y.wcLoan - y.creditors)) * 100,
+      roe: (y) => (y.pat / y.netWorth) * 100,
+      assetTurnover: (y) => y.sales / y.liabilities,
     };
     for (const k of [S, L]) {
       const ys = report(k).years, comp = composeReport(k) as Composed, a5 = chapter(comp, 'annexA').blocks.filter((b): b is Extract<Block, { kind: 'table' | 'picture' }> => b.kind === 'table' && !!b.name);
@@ -338,3 +345,46 @@ describe('the trade packs (LIB2)', () => {
   });
 });
 
+
+describe('chapter 8’s ratios, year by year (RATIOS)', () => {
+  it('every ratio under its group, its figures the engine’s, its verdict as the check reads it, a dash with its reason', () => {
+    for (const k of [S, L]) {
+      const r = report(k), c = composeReport(k) as Composed;
+      const t = chapter(c, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
+      const heads = t.rows.filter((w) => w.kind === 'head').map((w) => text(w.cells[0]));
+      expect(heads).toEqual(['Solvency and liquidity', 'Profitability and efficiency', 'Break-even']);
+      expect(t.head.map((h) => text(h))).toEqual(['Ratio', ...r.years.map((y) => y.fy)]);
+      const row = (label: string) => t.rows.find((w) => text(w.cells[0]).startsWith(`${label} `))!;
+      // The figures are the year's own, worked here again from its lines.
+      r.years.forEach((y, j) => {
+        expect(text(row('Gross margin').cells[j + 1])).toBe(`${(((y.sales - y.variable) / y.sales) * 100).toFixed(1)}%`);
+        expect(text(row('Debtor days').cells[j + 1])).toBe(`${Math.round((y.debtors / (y.books.debtorBase)) * 365)} days`);
+        const cr = (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors);
+        expect(text(row('Current ratio').cells[j + 1]).replace('↓ ', '')).toMatch(new RegExp(`^${cr.toFixed(2)}`));
+      });
+      // Under each name, how it reads: the verdict, and the usual level where lenders set one.
+      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Falls short)(, usual at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|One year)$/);
+      expect(lines(row('Current ratio').cells[0])[1]).toBe('Meets, usual at least 1.10');
+      expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, usual at most /);
+      expect(plainText(c)).not.toMatch(/undefined|NaN/);
+    }
+    // The laundry's first full year: interest cover 0.84 and a DSCR of 1.24, both under their levels, as the check reads them.
+    const t = chapter(composeReport(L) as Composed, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
+    const row = (label: string) => t.rows.find((w) => text(w.cells[0]).startsWith(`${label} `))!;
+    expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, usual at least 1.50');
+    expect(text(row('Interest cover').cells[1])).toBe('↓ 0.84');
+    expect(lines(row('DSCR').cells[0])[1]).toBe('Falls short, usual at least 1.25');
+    expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
+    expect(text(row('DSCR').cells[2])).toBe('1.76');
+  });
+  it('a year with its term loan repaid shows a dash and says why', () => {
+    const c = composeReport(L) as Composed, r = report(L);
+    const t = chapter(c, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
+    const facr = t.rows.find((w) => text(w.cells[0]).startsWith('Fixed-asset cover'))!;
+    const repaid = r.years.findIndex((y) => y.termLoan < 0.5);
+    expect(repaid).toBeGreaterThan(0); // the laundry's loan ends inside its six years
+    expect(text(facr.cells[repaid + 1])).toBe('–');
+    expect(lines(facr.cells[0])).toContain('– term loan repaid');
+    expect(text(facr.cells[repaid])).not.toBe('–');
+  });
+});
