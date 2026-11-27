@@ -107,6 +107,7 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
         rows={c.rows.map((r) => ({ key: r.label, label: r.label, a: r.values[0], b: r.values[1], aText: r.texts[0], bText: r.texts[1], tight: r.tight, note: r.note,
           spoken: `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}` }))} />;
     }
+    case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
     default: return <div class="sheet-sign">{b.lines.map((l, i) => <p key={i}>{l || ' '}</p>)}</div>;
   }
 }

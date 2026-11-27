@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Limits, type Part, type Row, type Table, type Test } from './doc';
+import { limitScale, noteOf, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test } from './doc';
 import { levelShare } from '../worked/level-scale';
 import { glyphs, textWidth, wrap, type Font } from './face';
 
@@ -238,6 +238,9 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     case 'limits':
       limits(L, b.limits);
+      return;
+    case 'drawing':
+      drawing(L, b, entries);
       return;
     case 'chart':
       if (b.chart.kind === 'level') levelChart(L, b.chart);
@@ -610,3 +613,189 @@ function limits(L: Layout, l: Limits) {
   }
   L.y -= 4;
 }
+
+
+// ---- Drawings of words (PAPER2b, after SPEC4's chapters 3 to 5 and Annex B) ----
+
+type Plan = { h: number; draw: (top: number) => void };
+type Kind<K extends Drawing['kind']> = Extract<Drawing, { kind: K }>;
+const ARROW = '0.55 g', HAIR = '0.85 G', LIGHT = '0.965 g', FADE = ['0.72 0.75 0.79 rg', '0.82 0.84 0.87 rg', '0.9 0.91 0.93 rg'];
+const box = (x: number, top: number, w: number, h: number, fill: string, stroke?: string) =>
+  `q ${fill} ${stroke ? `${stroke} 0.8 w ` : ''}${num(x)} ${num(top - h)} ${num(w)} ${num(h)} re ${stroke ? 'B' : 'f'} Q`;
+
+/** A drawing under its title, kept on one page; its title and table instead where it would not fit on one. */
+function drawing(L: Layout, b: Extract<Block, { kind: 'drawing' }>, entries: string[]) {
+  const d = b.drawing, plan = PLANS[d.kind](L, d as never), title = wrap(d.title, 'B', 11, WIDTH), head = title.length * 14 + 5;
+  if (head + plan.h > TOP - BOTTOM - 20) { b.plain.forEach((x, i) => block(L, x, b.plain[i + 1], entries)); return; }
+  L.y -= 10;
+  L.room(head + plan.h);
+  title.forEach((line, i) => L.text(LEFT, L.y - 11 - i * 14, line, 'B', 11));
+  L.y -= head;
+  plan.draw(L.y);
+  L.y -= plan.h + 8;
+}
+
+/** The steps as boxes left to right (six to a row at most), an arrow between each; the slowest on the warning tint. */
+function flow(L: Layout, d: Kind<'flow'>): Plan {
+  const n = d.steps.length, per = Math.ceil(n / Math.ceil(n / 6)), arrow = 14, pad = 6, w = (WIDTH - (per - 1) * arrow) / per, tw = w - 2 * pad;
+  const boxes = d.steps.map((s) => ({ s, name: wrap(s.name, 'B', 8.5, tw), does: wrap(s.does, 'R', 7.5, tw), flag: s.flag ? wrap(s.flag, 'B', 7, tw) : [] }));
+  const hOf = (x: (typeof boxes)[number]) => 2 * pad + x.name.length * 10.5 + (x.does.length ? 2 + x.does.length * 9 : 0) + (x.flag.length ? 3 + x.flag.length * 8.5 : 0);
+  const rows = Array.from({ length: Math.ceil(n / per) }, (_, r) => boxes.slice(r * per, (r + 1) * per)), hs = rows.map((r) => Math.max(...r.map(hOf)));
+  return {
+    h: hs.reduce((a, b) => a + b, 0) + (rows.length - 1) * 10,
+    draw: (top) => rows.forEach((row, r) => {
+      const t = top - hs.slice(0, r).reduce((a, b) => a + b + 10, 0), h = hs[r];
+      row.forEach((x, i) => {
+        const left = LEFT + i * (w + arrow);
+        L.ops.push(x.s.mark ? box(left, t, w, h, WARN_TINT, MARIGOLD) : box(left, t, w, h, SHADE));
+        let y = t - pad - 8;
+        for (const line of x.name) { L.text(left + pad, y, line, 'B', 8.5); y -= 10.5; }
+        y -= 1.5;
+        for (const line of x.does) { L.text(left + pad, y, line, 'R', 7.5, MUTED); y -= 9; }
+        y -= 2;
+        for (const line of x.flag) { L.text(left + pad, y, line, 'B', 7, WARN); y -= 8.5; }
+        if (i < row.length - 1) { const ax = left + w + 3.5, mid = t - h / 2; L.ops.push(`${ARROW} ${num(ax)} ${num(mid + 4)} m ${num(ax)} ${num(mid - 4)} l ${num(ax + 7)} ${num(mid)} l f`); }
+      });
+    }),
+  };
+}
+
+/** A column for each level, firmer to looser: its name over a band shaded from navy to light, its buyers as cards under it. */
+function firmness(L: Layout, d: Kind<'firmness'>): Plan {
+  const k = d.levels.length, gap = 6, pad = 6, cw = (WIDTH - (k - 1) * gap) / k, tw = cw - 2 * pad, strip = d.axis ? 15 : 0;
+  const heads = d.levels.map((l) => ({ name: wrap(l.name, 'B', 8.5, tw), means: l.means ? wrap(l.means, 'R', 7, tw) : [] }));
+  const headH = Math.max(...heads.map((x) => 2 * pad + x.name.length * 10.5 + x.means.length * 8.5));
+  const cards = d.levels.map((l) => l.cards.map((c) => ({ who: wrap(c.who, 'B', 8, tw), said: wrap(c.said, 'R', 7.5, tw), date: c.date })));
+  const cardH = (c: (typeof cards)[number][number]) => 2 * pad - 1 + c.who.length * 10 + c.said.length * 9 + (c.date ? 9.5 : 0);
+  const colH = cards.map((cs) => cs.reduce((a, c) => a + cardH(c) + 4, 0));
+  // From navy (the firmest) to a light grey-blue (the loosest): white words on the dark half, ink on the light.
+  const tint = (i: number) => { const t = k > 1 ? i / (k - 1) : 0, c = [0.11, 0.2, 0.36].map((v, j) => v + ([0.86, 0.88, 0.92][j] - v) * t); return { fill: `${c.map(num).join(' ')} rg`, dark: t < 0.5 }; };
+  return {
+    h: strip + headH + 4 + Math.max(...colH),
+    draw: (top) => {
+      if (d.axis) {
+        const [a, b] = d.axis, x1 = LEFT + textWidth(a, 'B', 7.5) + 6, x2 = LEFT + WIDTH - textWidth(b, 'B', 7.5) - 6;
+        L.text(LEFT, top - 8, a, 'B', 7.5, MUTED);
+        L.right(LEFT + WIDTH, top - 8, b, 'B', 7.5, MUTED);
+        L.ops.push(`q 0.6 G 0.6 w ${num(x1)} ${num(top - 5.5)} m ${num(x2 - 5)} ${num(top - 5.5)} l S Q`, `${ARROW} ${num(x2 - 6)} ${num(top - 2.5)} m ${num(x2 - 6)} ${num(top - 8.5)} l ${num(x2)} ${num(top - 5.5)} l f`);
+      }
+      const t0 = top - strip;
+      d.levels.forEach((_, i) => {
+        const x = LEFT + i * (cw + gap), { fill, dark } = tint(i);
+        L.ops.push(box(x, t0, cw, headH, fill));
+        let y = t0 - pad - 8;
+        for (const line of heads[i].name) { L.text(x + pad, y, line, 'B', 8.5, dark ? '1 g' : INK); y -= 10.5; }
+        for (const line of heads[i].means) { L.text(x + pad, y, line, 'R', 7, dark ? '0.86 0.89 0.94 rg' : INK); y -= 8.5; }
+        let ct = t0 - headH - 4;
+        for (const c of cards[i]) {
+          const h = cardH(c);
+          L.ops.push(box(x, ct, cw, h, '1 g', '0.75 G'));
+          let cy = ct - pad - 7;
+          for (const line of c.who) { L.text(x + pad, cy, line, 'B', 8); cy -= 10; }
+          for (const line of c.said) { L.text(x + pad, cy, line, 'R', 7.5); cy -= 9; }
+          if (c.date) L.text(x + pad, cy - 0.5, c.date, 'R', 7, MUTED);
+          ct -= h + 4;
+        }
+      });
+    },
+  };
+}
+
+/** Months across, shaded in turn; each row's label and its "when" as written, a bar over its months or a dot on its day. */
+function timeline(L: Layout, d: Kind<'timeline'>): Plan {
+  const label = 170, m = d.months.length, cw = (WIDTH - label) / m, x0 = LEFT + label, head = 24, ms = cw < 24 ? 6.5 : 7.5;
+  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, r.mark ? 'B' : 'R', 8.5, label - 12), when: wrap(r.when, 'R', 7, label - 12) }));
+  const hOf = (x: (typeof rows)[number]) => Math.max(21, 7 + x.label.length * 10.5 + x.when.length * 8.5 + 3), hs = rows.map(hOf), body = hs.reduce((a, b) => a + b, 0);
+  return {
+    h: head + body,
+    draw: (top) => {
+      d.months.forEach(([name, year], i) => {
+        const cx = x0 + (i + 0.5) * cw;
+        if (i % 2 === 0) L.shade(x0 + i * cw, top - head + 4, cw, body + 4, '0.955 g');
+        L.text(cx - textWidth(name, 'B', ms) / 2, top - 9, name, 'B', ms, MUTED);
+        if (year) L.text(cx - textWidth(year, 'R', 6.5) / 2, top - 18, year, 'R', 6.5, MUTED);
+      });
+      let t = top - head;
+      rows.forEach((x, i) => {
+        const h = hs[i], mid = t - 10;
+        L.ops.push(`q ${HAIR} 0.4 w ${num(LEFT)} ${num(t)} m ${num(LEFT + WIDTH)} ${num(t)} l S Q`);
+        let y = t - 13;
+        for (const line of x.label) { L.text(LEFT, y, line, x.r.mark ? 'B' : 'R', 8.5); y -= 10.5; }
+        for (const line of x.when) { L.text(LEFT, y + 1, line, 'R', 7, MUTED); y -= 8.5; }
+        const at = x.r.at;
+        if (at && x.r.event) L.ops.push(`q ${x.r.mark ? GOOD : NAVY} ${circle(x0 + (at[0] + 0.5) * cw, mid, 4.2)} f Q`);
+        else if (at) L.ops.push(`${BAR_B} ${num(x0 + at[0] * cw + 2)} ${num(mid - 4)} ${num((at[1] - at[0] + 1) * cw - 4)} 8 re f`);
+        t -= h;
+      });
+    },
+  };
+}
+
+/** The price bands on one scale from nought, each with its price as written; our prices as marigold lines across them. */
+function bands(L: Layout, d: Kind<'bands'>): Plan {
+  const label = 170, x0 = LEFT + label, span = WIDTH - label - 4, markH = d.marks.length ? d.marks.length * 11 + 4 : 0;
+  // An open band ("Above ₹400 a kg") gets a third past its start, so it reads as running on rather than as a sliver.
+  const most = Math.max(1, ...d.rows.flatMap((r) => (r.open ? [r.lo * 1.35] : [r.lo * 1.15, r.hi * 1.15])), ...d.marks.map((m) => m.value * 1.15));
+  const at = (v: number) => x0 + (Math.max(0, v) / most) * span;
+  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, 'B', 8.5, label - 12), how: r.how ? wrap(r.how, 'R', 7, label - 12) : [] }));
+  const hs = rows.map((x) => Math.max(28, 6 + x.label.length * 10.5 + x.how.length * 8.5 + 4)), body = hs.reduce((a, b) => a + b, 0);
+  const tops = hs.map((_, i) => hs.slice(0, i).reduce((a, b) => a + b, 0));
+  return {
+    h: markH + body,
+    draw: (top) => {
+      const b0 = top - markH, end = b0 - body;
+      // The tracks and bars, then the marks' lines over them, then the words on white so no line crosses a price.
+      rows.forEach(({ r }, i) => {
+        const t = b0 - tops[i], lo = at(r.lo), hi = r.open ? x0 + span : Math.max(at(r.hi), lo + 3);
+        L.ops.push(`0.95 g ${num(x0)} ${num(t - 22)} ${num(span)} 8 re f`);
+        if (r.open) {
+          const solid = Math.max(3, hi - lo - 3 * 9);
+          L.ops.push(`${BAR_B} ${num(lo)} ${num(t - 22)} ${num(solid)} 8 re f`);
+          FADE.forEach((f, k) => L.ops.push(`${f} ${num(lo + solid + k * 9)} ${num(t - 22)} 9 8 re f`));
+        } else L.ops.push(`${BAR_B} ${num(lo)} ${num(t - 22)} ${num(hi - lo)} 8 re f`);
+        L.ops.push(`q ${HAIR} 0.4 w ${num(LEFT)} ${num(t - hs[i])} m ${num(LEFT + WIDTH)} ${num(t - hs[i])} l S Q`);
+      });
+      d.marks.forEach((mk, i) => {
+        const mx = at(mk.value), base = top - 8 - i * 11;
+        L.ops.push(`q ${MARIGOLD} 1.4 w ${num(mx)} ${num(base + 6)} m ${num(mx)} ${num(end + 2)} l S Q`);
+      });
+      rows.forEach((x, i) => {
+        const { r } = x, t = b0 - tops[i], tw = textWidth(r.text, 'R', 7.5), tx = Math.min(at(r.lo), x0 + span - tw);
+        let y = t - 11;
+        for (const line of x.label) { L.text(LEFT, y, line, 'B', 8.5); y -= 10.5; }
+        for (const line of x.how) { L.text(LEFT, y + 1, line, 'R', 7, MUTED); y -= 8.5; }
+        L.shade(tx - 2, t - 2.5, tw + 4, 9.5, '1 g');
+        L.text(tx, t - 9.5, r.text, 'R', 7.5);
+      });
+      // Each mark named on a line of its own above the bands, its line running from there down through them all.
+      d.marks.forEach((mk, i) => {
+        const mx = at(mk.value), w = textWidth(`${mk.label}  ${mk.text}`, 'B', 7.5), base = top - 8 - i * 11;
+        const tx = mx + 4 + w <= LEFT + WIDTH ? mx + 4 : mx - 4 - w;
+        L.text(tx, base, mk.label, 'B', 7.5, TAG);
+        L.text(tx + textWidth(`${mk.label}  `, 'B', 7.5), base, mk.text, 'B', 7.5);
+      });
+    },
+  };
+}
+
+/** A frame for each photograph, three to a row: dashed, hatched, its caption and the line under it in the middle. */
+function frames(L: Layout, d: Kind<'frames'>): Plan {
+  const gap = 10, w = (WIDTH - 2 * gap) / 3, fh = 92, n = d.items.length, rows = Math.ceil(n / 3);
+  return {
+    h: rows * fh + (rows - 1) * gap,
+    draw: (top) => d.items.forEach((it, i) => {
+      const x = LEFT + (i % 3) * (w + gap), t = top - Math.floor(i / 3) * (fh + gap);
+      const cap = it.caption ? wrap(it.caption, 'B', 8.5, w - 24).slice(0, 3) : [], note = wrap(it.note, 'R', 7.5, w - 24).slice(0, 2);
+      const hatch = Array.from({ length: Math.ceil((w + fh) / 9) }, (_, k) => { const s = x - fh + k * 9; return `${num(s)} ${num(t - fh)} m ${num(s + fh)} ${num(t)} l`; }).join(' ');
+      L.ops.push(`q ${LIGHT} ${num(x)} ${num(t - fh)} ${num(w)} ${num(fh)} re f ${num(x)} ${num(t - fh)} ${num(w)} ${num(fh)} re W n 0.9 G 0.4 w ${hatch} S Q`);
+      const th = cap.length * 10.5 + note.length * 9.5 + 10, ty = t - (fh - th) / 2;
+      L.ops.push(box(x + 8, ty, w - 16, th, LIGHT));
+      L.ops.push(`q 0.6 G 0.7 w [3 2] 0 d ${num(x)} ${num(t - fh)} ${num(w)} ${num(fh)} re S Q`);
+      let y = ty - 5 - 8;
+      for (const line of cap) { L.text(x + (w - textWidth(line, 'B', 8.5)) / 2, y, line, 'B', 8.5); y -= 10.5; }
+      for (const line of note) { L.text(x + (w - textWidth(line, 'R', 7.5)) / 2, y, line, 'R', 7.5, MUTED); y -= 9.5; }
+    }),
+  };
+}
+
+const PLANS: { [K in Drawing['kind']]: (L: Layout, d: Kind<K>) => Plan } = { flow, firmness, timeline, bands, frames };
