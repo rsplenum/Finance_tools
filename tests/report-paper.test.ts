@@ -52,6 +52,38 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('2027-28: 2.31 | Usual level 1.25');
   });
 
+  it('the loan month by month in the annex, worked by hand; the year by year only once, as A.8 (PAPER2a review)', () => {
+    const { doc } = made(), lines = docText(doc).split('\n');
+    // ₹18,00,000 at 10% over 60 months: EMI 38,244.68 (tests/report-example.test.ts); the first month's interest
+    // 18,00,000 × 10% ÷ 12 = 15,000, principal 38,244.68 − 15,000 = 23,244.68, balance 17,76,755.32; the last month's
+    // interest 37,928.61 × 10% ÷ 12 = 316.07, and nothing left.
+    expect(lines).toContain('A.11 The term loan month by month');
+    expect(lines).toContain('Apr 2027 | 1 | 18,00,000 | 15,000 | 23,245 | 38,245 | 17,76,755');
+    expect(lines).toContain('Mar 2032 | 60 | 37,929 | 316 | 37,929 | 38,245 | 0');
+    expect(lines.filter((l) => /Repayment of the term loan$/.test(l))).toEqual(['A.8 Repayment of the term loan']);
+  });
+
+  it('chapter 8 reads the whole loan against the average’s level, as the summary’s dial does', () => {
+    const part = made().doc.parts.find((x) => x.section === '8. Can the business repay the loan?')!;
+    const chart = part.blocks.find((b) => b.kind === 'chart');
+    const rows = chart?.kind === 'chart' ? chart.chart.rows.map((r) => `${r.label}: ${r.texts.join(' | ')}`) : [];
+    expect(rows[0]).toBe('2027-28: 2.31 | Usual level 1.25');
+    expect(rows[rows.length - 1]).toBe('Over the loan: 2.91 | Usual level 1.50');
+  });
+
+  it('a borrower’s own report: no heading over an empty list or table; the names still to be written are listed', () => {
+    const s0 = reportExample(), s = { ...s0, doc: { ...s0.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } }, doc = reportDoc(s, preview(s), TODAY)!;
+    const text = docText(doc);
+    expect(text).toMatch(/Still to be written by the owners\n(?:.+\n)*?The name of the owner or the first partner\n/);
+    expect(text).not.toMatch(/^(?:Still to be done|Papers with this report)$/m);
+    for (const part of doc.parts) part.blocks.forEach((b, i) => {
+      if (b.kind !== 'heading') return;
+      const next = part.blocks[i + 1];
+      const empty = !next || next.kind === 'title' || (next.kind === 'list' && !next.items.length) || (next.kind === 'table' && !next.table.rows.length);
+      expect(empty, `${part.name}: "${b.text}" has nothing under it`).toBe(false);
+    });
+  });
+
   it('a bar is sized from the figure as printed, never worked out', () => {
     expect([shown('₹18.00 lakh'), shown('−53.86'), shown('70.2%'), shown('2,31,000'), shown('—')]).toEqual([18, -53.86, 70.2, 231000, NaN]);
     expect(textOf([{ t: 'text', s: 'Cash' }, { t: 'br' }, { t: 'fig', s: '2.31' }])).toBe('Cash · 2.31');
@@ -64,6 +96,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(pages[0]).toContain('Meera Foods');
     expect(all).toContain('Sales 79,20,000');
     expect(all).toContain('DSCR (A ÷ B) 2.31');
+    // The break-even chart's note keeps its figure (cut at the label column's width, it lost it: PAPER2a review).
+    expect(all).toContain('break-even, share of sales 70.3%');
     for (const page of pages.slice(1)) expect(page).toMatch(/Report no\. FS-2026-SNK-0001, version 1/);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);

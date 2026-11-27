@@ -738,14 +738,14 @@ Rule `ch.repay`.
 |---|---|
 | `text` | Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the business earns just enough; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan. |
 
-#### `picture.cover-by-year` version 2
+#### `picture.cover-by-year` version 3
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
 | `title` | when `reading.comfortable`: The business covers what it owes the bank with room in every year<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
-| `note` | DSCR, times, each year and over the whole loan, against what lenders usually look for in any one year ({level.low}) and just enough ({just}). |
+| `note` | DSCR, times: each year against what lenders usually look for in any one year ({level.low}), and over the whole loan against the usual {level.avg}. At {just} the business earns just enough. |
 | `head` | Times |
 | `dscr` | DSCR |
 | `over` | Over the loan |

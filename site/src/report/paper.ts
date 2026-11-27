@@ -75,7 +75,8 @@ const levelsIn = (c: Composed) => {
 /** A picture drawn as a chart (the pictures the money chapters carry); undefined for one PAPER2b draws, kept as its table. */
 function drawn(b: Pic, c: Composed): Block[] | undefined {
   const title = textOf(b.title), note = textOf(b.note), head = b.head.map(textOf), cells = (r: TreeRow) => r.cells.map((x) => textOf(x));
-  const level = levelsIn(c)[0]?.level ?? '';
+  // The lowest year is read against the one-year level, the whole loan against the average's (the dial's own two rows).
+  const levels = levelsIn(c), level = levels[0]?.level ?? '', whole = levels[1]?.level || level;
   const levelRow = (label: string, value: string, lvl: string, rowNote?: string): Chart['rows'][number] =>
     ({ label, values: [shown(value), shown(lvl)], texts: [value, `Usual level ${lvl}`], ...(shown(value) < shown(lvl) ? { tight: true } : {}), ...(rowNote ? { note: rowNote } : {}) });
   const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', names: ['DSCR', 'Usual level'], tightName: 'below the usual level', rows } });
@@ -85,8 +86,10 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
       return [levelChart(b.rows.map((r) => { const [l, v, lv] = cells(r); return levelRow(l, v, lv); })), ...under];
     case 'cover-by-year': {
       if (!level) return undefined;
-      const [row] = b.rows, values = cells(row);
-      return [levelChart(head.slice(1).flatMap((fy, i) => (values[i + 1] ? [levelRow(fy, values[i + 1], level)] : []))), ...under];
+      // The last column is the whole loan (and the part-year row only fills it): read against the average's level.
+      const last = head.length - 2;
+      const rows = b.rows.flatMap((r) => { const v = cells(r); return head.slice(1).flatMap((col, i) => (v[i + 1] ? [levelRow(i === last && r !== b.rows[0] ? v[0] : col, v[i + 1], i === last ? whole : level)] : [])); });
+      return [levelChart(rows), ...under];
     }
     case 'three-cases': {
       if (!level) return undefined;
@@ -113,8 +116,11 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
       const kick = textOf(b.kick), body = textOf(b.spans);
       return [...heading(b.title), ...heading(b.head), ...(body ? [{ kind: 'text', text: kick ? `${kick} ${body}` : body } as Block] : [])];
     }
-    case 'list':
-      return [...heading(b.title), { kind: 'list', items: b.items.map((i) => textOf(i.spans)).filter(Boolean) }];
+    case 'list': {
+      // A list with nothing in it prints nothing, its heading too: an empty "Still to be done" reads as a gap in the paper.
+      const items = b.items.map((i) => textOf(i.spans)).filter(Boolean);
+      return items.length ? [...heading(b.title), { kind: 'list', items }] : [];
+    }
     case 'facts': {
       const pairs = b.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]).filter(([k]) => k);
       return pairs.length ? [...heading(b.title), { kind: 'pairs', pairs }] : [];
@@ -125,6 +131,8 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
     }
     // falls through: a picture not drawn yet prints as its table, every row of it
     case 'table': {
+      // A table with no rows prints nothing (its heading, header and note too), as a list with no items.
+      if (!b.rows.some((r) => r.cells.some((x) => textOf(x)))) return [];
       const no = b.no && !b.name ? b.no : undefined, note = textOf(b.note);
       return [...heading(b.title, no), { kind: 'table', table: tableOf(b, no ? exact?.[no] : undefined) }, ...(note ? [{ kind: 'text', text: note, small: true } as Block] : [])];
     }
