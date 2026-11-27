@@ -19,13 +19,14 @@ import { ReadStatement } from './Read';
 import { Levels } from './Levels';
 import { W } from './words';
 import { AmountBars } from '../worked/Example';
+import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
 import type { HeadId, YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
   ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
-  type CmaFacts, type CmaPreview, type CmaState, type FundingYear, type ViewTable,
+  type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
 } from './model';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
@@ -212,28 +213,47 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
 
 /** One of the forms, its years across; it scrolls sideways inside itself on a phone. */
 function FormTable({ t, wide }: { t: ViewTable; wide: boolean }) {
-  const cols = t.columns.length + 1;
   // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
   // Forms I and V open from 1024 px; on a phone all six closed, so the download is near the answer (UXR6, S20).
   return <details open={wide && (t.id === 'form1' || t.id === 'form5')} class="paper mt-4 rounded-card">
     <summary class="flex min-h-11 cursor-pointer items-center px-4 py-2 font-medium text-ink">{t.title}</summary>
-    <div class="overflow-x-auto px-4 pb-4" tabIndex={0} role="region" aria-label={t.title}>
-      <table data-testid={`cma-${t.id}`} class="w-full border-collapse text-sm">
-        <thead><tr class="border-b border-line">
-          <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
-          {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
-        </tr></thead>
-        <tbody>
-          {t.rows.map((r, i) => r.kind === 'head'
-            ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
-            : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
-              <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
-              {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
-            </tr>)}
-        </tbody>
-      </table>
-    </div>
+    <div class="overflow-x-auto px-4 pb-4" tabIndex={0} role="region" aria-label={t.title}><FormGrid t={t} /></div>
   </details>;
+}
+
+/** A form's rows under its columns. */
+function FormGrid({ t }: { t: ViewTable }) {
+  const cols = t.columns.length + 1;
+  return <table data-testid={`cma-${t.id}`} class="w-full border-collapse text-sm">
+    <thead><tr class="border-b border-line">
+      <th scope="col" class="py-2 pr-3 text-left font-medium text-ink-muted">{t.first}</th>
+      {t.columns.map((c) => <th key={c} scope="col" class="px-2 py-2 text-right font-medium whitespace-nowrap text-ink-muted">{c}</th>)}
+    </tr></thead>
+    <tbody>
+      {t.rows.map((r, i) => r.kind === 'head'
+        ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
+        : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
+          <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
+          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
+        </tr>)}
+    </tbody>
+  </table>;
+}
+
+/**
+ * The DSCR year by year, the strip the DSCR and the project report draw (TWIN3): each year's cash available (A) against
+ * its debt service (B) on a card, a turn of the wheel to the next year; it opens on the projection. The years side by side
+ * on a wide screen, a tap away. Every figure is the engine's (engine/cma.ts), as the view model words it.
+ */
+function DscrYears({ t }: { t: DscrView }) {
+  const dscr = t.rows.find((r) => r.kind === 'ratio');
+  const items: YearItem<ViewRow>[] = t.keys.map((y, k) => ({
+    key: y.key, lines: t.rows, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
+    tile: { r: dscr?.values[k] ?? '', name: y.fy, kind: KIND[y.kind] }, head: t.columns[k],
+  }));
+  return <YearByYear pre="cma-dscr-" title={t.title} sub={<>{W.dscr.sub} {Y.sum}</>} items={items} start="proj">
+    <SideBySide label={t.title}><FormGrid t={t} /></SideBySide>
+  </YearByYear>;
 }
 
 /**
@@ -344,6 +364,7 @@ function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
       <ul data-testid="cma-flags" class="mt-1 max-w-prose list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{v.flags.map((f) => <li key={f}>{f}</li>)}</ul>
     </div>}
     {v.tables.map((t) => <FormTable key={t.id} t={t} wide={wide} />)}
+    {v.dscr && <DscrYears t={v.dscr} />}
   </section>;
 }
 
