@@ -97,4 +97,7 @@ The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here 
   - Here a(n, r) is the present value of n monthly payments of ₹1 at rate r, and v = 1/(1 + r).
   - Each tier's EMI room is what its income leaves after the take-home floor and the running EMIs still running then.
   - The paper shows each tier's months, EMI and whose income pays it.
-- **Open for Rahul:** what counts as "significant" before a tier is offered. The proposed default is that a tier must raise the largest loan by at least 10%. Rahul to confirm.
+- **Significant, Rahul's answer (27-11-2026):** "Yes that's about right but we can display it to the user that in tiered repayment you can get this much more."
+  - So the 10% line holds for offering tiers as the main answer.
+  - Whenever tiers would raise the largest loan at all, the page still tells the user: "With tiered repayment you could borrow ₹X more", with the tiers behind it to open.
+  - X is the engine's figure (tiered largest loan less the plain one), second-computed like every other.
