@@ -40,3 +40,21 @@ describe('CMA document, case K', () => {
     expect(await formulaParts(bytes)).toEqual([]);
   });
 });
+
+describe('CMA page, case K: the DSCR year by year (TWIN3)', () => {
+  const v = preview(exampleState(emptyState(2026))).view!;
+  it('shows the four years with a year before, each sum adding up, the DSCR as tests/cma.test.ts works it by hand', () => {
+    const t = v.dscr!;
+    expect(t.keys.map((k) => k.key)).toEqual(['a2', 'a3', 'est', 'proj']);
+    const row = (id: string) => t.rows.find((r) => r.id === id || r.label === id)!;
+    expect(row('available').values).toEqual(['35,20,000', '39,90,000', '45,20,000', '54,00,000']);
+    expect(row('service').values).toEqual(['9,00,000', '8,50,000', '8,00,000', '9,00,000']);
+    expect(row('DSCR (A ÷ B)').values).toEqual(['3.91', '4.69', '5.65', '6.00']);
+    // Each subtotal is the lines above it: A from the three before it, B from the two between them.
+    const n = t.rows.map((r) => r.n as number[]), [ai, bi] = [t.rows.indexOf(row('available')), t.rows.indexOf(row('service'))];
+    for (let k = 0; k < 4; k++) {
+      expect(n[0][k] + n[1][k] + n[2][k]).toBeCloseTo(n[ai][k], 4);
+      expect(n[ai + 1][k] + n[ai + 2][k]).toBeCloseTo(n[bi][k], 4);
+    }
+  });
+});
