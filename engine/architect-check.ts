@@ -91,20 +91,66 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
     const w = Q.sizes.words.find((y) => y.id === input.roomWords?.[x.id]) ?? medium;
     return { ...x, size: x.range[1] * w.at + x.range[0] * (1 - w.at) };
   });
-  const open = 1 - Q.shares.walls.value - Q.shares.passage.value, sizes = listed.map((x) => x.size).reduce((a, b) => a + b, 0);
-  const scale = (carpet * open) / sizes;
+  const open = 1 - Q.shares.walls.value - Q.shares.passage.value;
+  // Each room's floor (D-UX-396). Every way of putting each bedroom other than the main one (with the bathrooms that open
+  // into it) and the study on a floor is counted through as a number in base `levels`, the first such room its leading
+  // digit; the main bedroom and its bathrooms are on the floor above the entrance floor, the other rooms that are neither a
+  // bedroom, a bathroom nor the study on the entrance floor. Then the common bathrooms in turn, from the entrance floor up,
+  // one on each floor with a bedroom that has no bathroom of its own, any left over on the entrance floor. A way that leaves
+  // a floor empty under one with rooms is passed over; of the rest, the one with the least sum over the floors of the
+  // squared log of the floor's open area over its rooms' sizes (in sq ft), a floor left empty counting the rule's weight,
+  // is kept, the first on a tie.
+  const levels = shell ? shell.floors : 1, onFloor = new Map<string, number>(listed.map((x) => [x.id, 0]));
+  if (levels > 1) {
+    const openFt = ((carpet / levels) * open) / SQ_FOOT, weight = Q.house.floors.open;
+    const bathsOf = (id: string) => listed.filter((x) => x.kind === 'bath' && x.of === id);
+    const movers = listed.filter((x) => (x.kind === 'bedroom' && !x.master) || x.kind === 'study');
+    const main = listed.find((x) => x.kind === 'bedroom' && x.master);
+    let kept: Map<string, number> | null = null, least = Infinity;
+    for (let code = 0; code < levels ** movers.length; code++) {
+      const at = new Map<string, number>(listed.map((x) => [x.id, 0]));
+      if (main) { at.set(main.id, 1); for (const b of bathsOf(main.id)) at.set(b.id, 1); }
+      movers.forEach((x, k) => {
+        const f = Math.floor(code / levels ** (movers.length - 1 - k)) % levels;
+        at.set(x.id, f); for (const b of bathsOf(x.id)) at.set(b.id, f);
+      });
+      const spare = listed.filter((x) => x.kind === 'bath' && x.of === null);
+      for (let f = 0; f < levels; f++) if (spare.length && listed.some((b) => b.kind === 'bedroom' && at.get(b.id) === f && !bathsOf(b.id).length)) at.set((spare.shift() as typeof listed[number]).id, f);
+      for (const x of spare) at.set(x.id, 0);
+      const sums: number[] = new Array(levels).fill(0);
+      for (const x of listed) sums[at.get(x.id) as number] += x.size;
+      let gap = false;
+      for (let f = 1; f < levels; f++) if (sums[f] > 0 && sums[f - 1] === 0) gap = true;
+      if (gap) continue;
+      let c = 0;
+      for (const t of sums) c += t > 0 ? Math.log(openFt / t) ** 2 : weight;
+      if (c < least - 1e-12) { least = c; kept = at; }
+    }
+    for (const [id, f] of kept as Map<string, number>) onFloor.set(id, f);
+  }
+  // A floor's rooms take its open share in proportion to their sizes; an upper floor with none is an open terrace.
+  const floorCarpet = carpet / levels, floorSizes = Array.from({ length: levels }, (_, f) => listed.filter((x) => onFloor.get(x.id) === f).reduce((t, x) => t + x.size, 0));
   const spaces: Space[] = [];
-  const make = (id: string, k: RoomKind, sqm: number, master = false, of: string | null = null) => {
+  const make = (id: string, k: RoomKind, sqm: number, master = false, of: string | null = null, f = 0) => {
     const wide = Math.sqrt(sqm / Q.aspect[k]);
+    onFloor.set(id, f);
     spaces.push({ id, kind: k, master, of, sqm, len: sqm / wide, wide });
   };
-  for (const x of listed) make(x.id, x.kind, x.size * scale, x.master, x.of);
-  make('passage', 'passage', Q.shares.passage.value * carpet);
+  for (const x of listed) { const f = onFloor.get(x.id) as number; make(x.id, x.kind, x.size * ((floorCarpet * open) / floorSizes[f]), x.master, x.of, f); }
+  const hallOf = (f: number) => (f ? `passage-${f}` : 'passage');
+  for (let f = 0; f < levels; f++) {
+    make(hallOf(f), 'passage', Q.shares.passage.value * floorCarpet, false, null, f);
+    if (floorSizes[f] === 0) make(`terrace-${f}`, 'balcony', open * floorCarpet, false, null, f);
+  }
   if (prog.balcony > 0 && input.balcony !== false) make('balcony', 'balcony', prog.balcony * SQ_FOOT);
-  // Each room's share of the carpet area in closed form: a planned room its part of the open share by its size, the
-  // passage its rule; a room of the user's own size, that size over the carpet area. The balcony is outside the carpet area.
-  const shares = new Map<string, number>(listed.map((x) => [x.id, (open * x.size) / sizes]));
-  shares.set('passage', Q.shares.passage.value);
+  // Each room's share of the carpet area in closed form: a planned room its part of its floor's open share by its size,
+  // over the floors; each floor's passage its rule over the floors, and an open terrace the open share over the floors; a
+  // room of the user's own size, that size over the carpet area. The balcony or sit-out is outside the carpet area.
+  const shares = new Map<string, number>(listed.map((x) => [x.id, (open * x.size) / floorSizes[onFloor.get(x.id) as number] / levels]));
+  for (let f = 0; f < levels; f++) {
+    shares.set(hallOf(f), Q.shares.passage.value / levels);
+    if (floorSizes[f] === 0) shares.set(`terrace-${f}`, open / levels);
+  }
   // A room's own size after the plan: the shorter side its breadth.
   for (const s of spaces) {
     const own = input.rooms?.[s.id];
@@ -124,19 +170,22 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
     holes.push({ w: s.w / 1000, h: s.h / 1000, sill: (s.sill ?? 0) / 1000, door: t !== 'window' && t !== 'kitchenWindow' && t !== 'ventilator', owner, other, kind: t });
   };
   const winArea = (size('window').w * size('window').h) / 1e6;
+  // A new house's balcony is the sit-out at its front door, which opens onto it; elsewhere a balcony opens off the living room.
+  const front = kind === 'build' && exists('balcony'), hall = (id: string) => hallOf(onFloor.get(id) ?? 0);
   for (const s of spaces) {
     const nWin = Math.max(1, Math.ceil((s.sqm / winArea) * Q.openings.windowShare.value - 1e-9));
-    if (s.kind === 'passage') put('main', s.id, null);
-    if (s.kind === 'bedroom') { put('bedroom', s.id, exists('passage') ? 'passage' : null); for (let i = 0; i < nWin; i++) put('window', s.id, null); }
-    if (s.kind === 'living') { for (let i = 0; i < nWin; i++) put('window', s.id, null); if (exists('balcony')) put('balcony', s.id, 'balcony'); }
+    if (s.id === 'passage') put('main', s.id, front ? 'balcony' : null);
+    if (s.id.startsWith('terrace-')) put('balcony', hall(s.id), s.id);
+    if (s.kind === 'bedroom') { put('bedroom', s.id, hall(s.id)); for (let i = 0; i < nWin; i++) put('window', s.id, null); }
+    if (s.kind === 'living') { for (let i = 0; i < nWin; i++) put('window', s.id, null); if (exists('balcony') && !front) put('balcony', s.id, 'balcony'); }
     if (s.kind === 'kitchen') { put('kitchen', s.id, exists('living') ? 'living' : 'passage'); put('kitchenWindow', s.id, null); }
-    if (s.kind === 'bath') { put('bath', s.id, s.of ?? 'passage'); put('ventilator', s.id, null); }
+    if (s.kind === 'bath') { put('bath', s.id, s.of ?? hall(s.id)); put('ventilator', s.id, null); }
     // The added rooms (R2b): a study's door to the passage and its windows; a pooja room's door to the living room (the
     // passage in a 1 RK); a utility's opening to the kitchen and a ventilator; a store's door to the passage.
-    if (s.kind === 'study') { put('study', s.id, exists('passage') ? 'passage' : null); for (let i = 0; i < nWin; i++) put('window', s.id, null); }
+    if (s.kind === 'study') { put('study', s.id, hall(s.id)); for (let i = 0; i < nWin; i++) put('window', s.id, null); }
     if (s.kind === 'pooja') put('pooja', s.id, exists('living') ? 'living' : 'passage');
     if (s.kind === 'utility') { put('utility', s.id, exists('kitchen') ? 'kitchen' : 'passage'); put('ventilator', s.id, null); }
-    if (s.kind === 'store') put('store', s.id, exists('passage') ? 'passage' : null);
+    if (s.kind === 'store') put('store', s.id, hall(s.id));
   }
 
   // One part on its own (D-UX-276): looked up afresh, its kinds of room as a set, the whole home's families it keeps, and
@@ -257,7 +306,7 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
         }
         let net = sides(s).reduce((a, x) => a + x * H, 0);
         for (const o of holes) {
-          const a = o.w * o.h, thick = (o.other === null || o.other === 'balcony' ? Q.openings.walls.external : Q.openings.walls.internal) / 1000;
+          const a = o.w * o.h, thick = (o.other === null || o.other === 'balcony' || o.other.startsWith('terrace-') ? Q.openings.walls.external : Q.openings.walls.internal) / 1000;
           if (o.owner === s.id) { if (a > small) net -= a; if (a > big) net += thick * (o.h + o.h + o.w + (o.door ? 0 : o.w)); }
           if (o.other === s.id && a > big) net -= a;
         }
@@ -290,7 +339,7 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
       case 'window-count': return own.filter((o) => o.kind === 'window').length;
       case 'shower-screen': return Q.showerScreen.w * Q.showerScreen.h;
       case 'door': return own.filter((o) => o.kind === s.kind).length;
-      case 'main-door': return s.kind === 'passage' ? 1 : 0;
+      case 'main-door': return own.filter((o) => o.kind === 'main').length;
       case 'one': return 1;
       case 'ac': return s.kind === 'living' ? (lv >= Q.ac.from ? 1 : 0) : s.kind !== 'bedroom' ? 0 : lv >= (s.master ? Q.ac.from : Q.ac.allBedroomsFrom) ? 1 : 0;
       case 'points': {
@@ -311,7 +360,8 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
       }
       default: {
         const u = Q.wardrobes.units[rule.replace('unit:', '')];
-        return u && s.kind === u.room && lv >= u.from ? (u.w * u.h) / 1e6 : 0;
+        // The shoe rack stands by the main door only.
+        return u && s.kind === u.room && lv >= u.from && (u.room !== 'passage' || own.some((o) => o.kind === 'main')) ? (u.w * u.h) / 1e6 : 0;
       }
     }
   };
@@ -377,7 +427,7 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
   }
   const rooms = new Map(spaces.map((s) => [s.id, { sqm: s.sqm, len: s.len, wide: s.wide }]));
   let roomsSqm = 0;
-  for (const s of spaces) if (s.kind !== 'balcony') roomsSqm += s.wide * s.len;
+  for (const s of spaces) if (s.kind !== 'balcony' || s.id.startsWith('terrace-')) roomsSqm += s.wide * s.len;
 
   // A new house's stages: the structure by the published shares (each the low end plus half the width of its range, over
   // their sum), each floor's slab alike; the finishing as its own rows added up; the outside works and water; movable items.

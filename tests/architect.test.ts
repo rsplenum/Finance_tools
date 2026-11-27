@@ -144,7 +144,7 @@ describe('a new house: G+1, 2,000 sq ft built up, 3 BHK, in Pune at Basic, by ha
   it('the cost a sq ft is of the built-up area; the flags say the structure is by rules of thumb, how the rooms are planned, what is not in yet and the city\'s reported range', () => {
     expect(e.per).toBe('built-up');
     expect(e.perSqft).toBeCloseTo(e.total / 2000, 2);
-    for (const start of ['The structure\'s materials and labour are rules of thumb', 'The rooms are planned as one home of 1570 sq ft', 'Not in this estimate yet: a borewell', 'The compound wall runs round all four sides'])
+    for (const start of ['The structure\'s materials and labour are rules of thumb', 'The rooms are planned floor by floor: each of the 2 floors has 785 sq ft of carpet area', 'Not in this estimate yet: a borewell', 'The compound wall runs round all four sides'])
       expect(e.flags.some((f) => f.text.startsWith(start)), start).toBe(true);
     // With the outside works and the water in (E5), Basic comes inside Pune's ₹1,550–2,040 a sq ft (checked in E2), so no range flag; Bespoke goes above it.
     expect(e.perSqft > 1550 && e.perSqft < 2040).toBe(true);
@@ -296,8 +296,8 @@ describe('E5b: a floor added on a house, 1,000 sq ft, 2 BHK, Pune, Basic, by han
   });
   it('two floors of 2,000 sq ft: the same old terrace, two slabs alike, and both computations agree on every line and stage', () => {
     const two = ext({ floors: 2, area: 2000 });
-    expect((two.stages as Stage[]).map((s) => [s.id, s.name, s.amount])).toEqual([['terrace', 'Old terrace taken up', 29164.64], ['slab-1', 'First new floor\'s roof slab', 455384.45], ['slab-2', 'Second new floor\'s roof slab', 455384.45], ['walls', 'Walls and plaster', 708375.82], ['finishing', 'Finishing', 1253274.49], ['water', 'Overhead tank', 7125]]);
-    expect(two.total).toBe(2908708.85);
+    expect((two.stages as Stage[]).map((s) => [s.id, s.name, s.amount])).toEqual([['terrace', 'Old terrace taken up', 29164.64], ['slab-1', 'First new floor\'s roof slab', 455384.45], ['slab-2', 'Second new floor\'s roof slab', 455384.45], ['walls', 'Walls and plaster', 708375.82], ['finishing', 'Finishing', 1273031.17], ['water', 'Overhead tank', 7125]]);
+    expect(two.total).toBe(2928465.53);
     for (const i of [input, { ...input, floors: 2, area: 2000 }, { ...input, level: 4 as Level, bhk: '3' as Bhk, area: 1400 }]) {
       const x = architect(i) as ArchitectEstimate, c = architectCheck(i);
       for (const l of x.lines) expect(c.lines.get(l.key)?.qty, l.key).toBeCloseTo(l.qty, 2);
@@ -755,16 +755,16 @@ describe('V1: the flags that can change the decision, largest first', () => {
   it('a new house\'s standing notes never decide: the structure, the rooms, the compound, the rainwater pit, what is not in yet, its bedrooms\' usual area and the paint', () => {
     const e = build({});
     expect(decides(e)).toEqual([]);
-    for (const start of ['The structure\'s materials', 'The rooms are planned as one home', 'The compound wall', 'Rainwater harvesting', 'Not in this estimate yet', 'A 3 BHK is usually', 'The walls and ceilings to paint'])
+    for (const start of ['The structure\'s materials', 'The rooms are planned floor by floor', 'The compound wall', 'Rainwater harvesting', 'Not in this estimate yet', 'A 3 BHK is usually', 'The walls and ceilings to paint'])
       expect(e.flags.find((f) => f.text.startsWith(start))?.decides, start).toBe(false);
   });
   it('the city\'s range decides outside it at Basic or Standard and below it at any level; above it at Premium and up it is a note', () => {
     // A G+0 of 900 sq ft, 2 BHK, comes to ₹3,160 a sq ft at Standard, above Pune's ₹1,550–2,040 (E2); a G+2 of 8,000 sq ft
-    // at Basic to ₹1,484, below it.
+    // at Basic to ₹1,482, below it; its rooms fill two floors, the third an open terrace that decides (D-UX-396).
     const small = build({ floors: 1, area: 900, bhk: '2', level: 2 }), big = build({ floors: 3, area: 8000, bhk: '4', level: 1 }), prem = build({ floors: 1, area: 900, bhk: '2', level: 3 });
     expect(decides(small)).toEqual([`This estimate comes to ₹${inr(Math.round(small.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish are reported at ₹1,550–2,040 a sq ft (as reported).`]);
     expect(small.perSqft > 2040 && big.perSqft < 1550 && prem.perSqft > 2040).toBe(true);
-    expect(decides(big)).toEqual([`This estimate comes to ₹${inr(Math.round(big.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish are reported at ₹1,550–2,040 a sq ft (as reported).`]);
+    expect(decides(big)).toEqual([`This estimate comes to ₹${inr(Math.round(big.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish are reported at ₹1,550–2,040 a sq ft (as reported).`, 'No room is on the second floor: its 2032 sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.']);
     expect(decides(prem)).toEqual([]);
     expect(prem.flags.find((f) => f.text.startsWith('At Premium this estimate comes to'))?.decides).toBe(false);
   });
@@ -845,5 +845,55 @@ describe('a flat\'s area against the usual for its bedrooms, with 10% slack (UX9
   it('a few sq ft off says nothing; past the slack it is a flag', () => {
     expect([859, 935, 585, 590].map(said)).toEqual([false, false, false, false]);
     expect([936, 584, 1000].map(said)).toEqual([true, true, true]);
+  });
+});
+
+describe('D-UX-396: a house is planned floor by floor; its balcony at the door is a sit-out; a floor with no room is an open terrace', () => {
+  const build = (x: Partial<ArchitectInput> = {}) => architect({ kind: 'build', floors: 2, city: 'pune', area: 2000, bhk: '3', level: 1, ...x }) as ArchitectEstimate;
+  const on = (x: ArchitectEstimate, f: number) => x.rooms.filter((r) => r.floor === f);
+  const inside = (x: ArchitectEstimate, f: number) => on(x, f).filter((r) => r.kind !== 'passage' && r.kind !== 'balcony');
+  const sum = (rs: { sqm: number }[]) => rs.reduce((a, r) => a + r.sqm, 0);
+  const e = build();
+  it('G+1, 3 BHK: the shared rooms on the ground floor, the bedrooms on the first, each named once and numbered by floor', () => {
+    expect(on(e, 0).map((r) => r.name)).toEqual(['Living and dining', 'Kitchen', 'Bathroom 1', 'Passage and foyer', 'Sit-out']);
+    expect(on(e, 1).map((r) => r.name)).toEqual(['Main bedroom', 'Bedroom 2', 'Bedroom 3', 'Bathroom 2 (attached)', 'Bathroom 3', 'Passage (first floor)']);
+  });
+  it('each floor\'s rooms share its 85% of the floor\'s carpet area by their Medium sizes: below 500 + 150 + 70 = 720 sq ft, above 215 + 175 + 175 + 70 + 70 = 705', () => {
+    const c = e.carpetSqm / 2, by = (id: string) => e.rooms.find((r) => r.id === id)?.sqm as number;
+    expect(sum(inside(e, 0))).toBeCloseTo(c * 0.85, 9);
+    expect(sum(inside(e, 1))).toBeCloseTo(c * 0.85, 9);
+    expect(by('living')).toBeCloseTo((c * 0.85 * 500) / 720, 9);
+    expect(by('bedroom-1')).toBeCloseTo((c * 0.85 * 215) / 705, 9);
+    expect(by('passage')).toBeCloseTo(c * 0.1, 9);
+    expect(by('passage-1')).toBeCloseTo(c * 0.1, 9);
+    expect(e.roomsSqm).toBeCloseTo(e.carpetSqm * 0.95, 9);
+  });
+  it('the balcony of a new house is the sit-out at the front door: the main door opens onto it and the living room has no balcony door; a flat\'s balcony is off its living room', () => {
+    const sit = e.rooms.find((r) => r.id === 'balcony');
+    expect([sit?.name, sit?.floor, Math.round((sit?.sqm as number) / SQ)]).toEqual(['Sit-out', 0, 115]);
+    expect(e.openings.find((o) => o.type === 'main')).toMatchObject({ room: 'passage', other: 'balcony' });
+    expect(e.openings.some((o) => o.type === 'balcony' && o.room === 'living')).toBe(false);
+    expect(e.flags.some((f) => f.text.startsWith('A ground floor has no balcony: the balcony is the sit-out at the front door'))).toBe(true);
+    const flat = run();
+    expect(flat.rooms.find((r) => r.id === 'balcony')?.name).toBe('Balcony');
+    expect(flat.rooms.every((r) => r.floor === 0)).toBe(true);
+    expect(flat.openings.find((o) => o.type === 'main')?.other).toBe(null);
+    expect(flat.openings.some((o) => o.type === 'balcony' && o.room === 'living')).toBe(true);
+  });
+  it('a floor left with no room is an open terrace inside the carpet area, with a door from its passage, and a flag that decides', () => {
+    const t = build({ floors: 3, area: 1500, bhk: '1' }), c = t.carpetSqm / 3;
+    expect(on(t, 2).map((r) => [r.id, r.name, r.kind])).toEqual([['passage-2', 'Passage (second floor)', 'passage'], ['terrace-2', 'Open terrace (second floor)', 'balcony']]);
+    expect(t.rooms.find((r) => r.id === 'terrace-2')?.sqm).toBeCloseTo(c * 0.85, 9);
+    expect(t.openings.find((o) => o.other === 'terrace-2')).toMatchObject({ type: 'balcony', room: 'passage-2' });
+    expect(t.roomsSqm).toBeCloseTo(t.carpetSqm * 0.95, 9);
+    const flag = t.flags.find((f) => f.text.startsWith('No room is on the second floor'));
+    expect(flag?.decides).toBe(true);
+    expect(flag?.text).toContain(`its ${Math.round((c * 0.85) / SQ)} sq ft is priced as an open terrace`);
+  });
+  it('an extension of two floors: the shared rooms on the first new floor, its balcony off the living room; both computations agree', () => {
+    const x = architect({ kind: 'extend', floors: 2, city: 'pune', area: 2000, bhk: '2', level: 1 }) as ArchitectEstimate;
+    expect(on(x, 0).map((r) => r.name)).toEqual(['Living and dining', 'Kitchen', 'Passage and foyer', 'Balcony']);
+    expect(on(x, 1).map((r) => r.name)).toEqual(['Main bedroom', 'Bedroom 2', 'Bathroom 1 (attached)', 'Bathroom 2', 'Passage (first floor)']);
+    expect(x.flags.some((f) => f.text.includes('the shared rooms on the first new floor'))).toBe(true);
   });
 });

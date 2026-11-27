@@ -301,6 +301,11 @@
     "src": ["own"], "why": "A contractor's rate is flagged to check when it is more than 20% below the low end, or above the high end, of the band at its line's level: the lowest to the highest reported price of the level's choices, with wastage, fixing and your city. The bands rest on reported ranges and many items are still as reported, so a strict edge would flag ordinary differences between cities and shops."
   },
   "house": {
+    "floors": {
+      "open": 0.5,
+      "src": ["own"],
+      "why": "A house's rooms are placed floor by floor (D-UX-396), so that on each floor they come as near their planned sizes as can be: the shared rooms on the ground floor, the main bedroom on the first floor, the other bedrooms, their bathrooms and the study where they fit best. A floor no room needs is left as an open terrace, from the top down, when filling it would make the rooms on the floors far larger than planned (about 1.5 times); 0.5 is that weight, against the squared log of each floor's rooms over their planned sizes."
+    },
     "shape": { "aspect": 1.25, "src": ["own"], "why": "A new house's outline about 1.25 times as long as it is wide, as on a 30 × 40 ft plot after its setbacks; its outer walls one brick (230 mm) thick, as for the reveals." },
     "slab": { "m": 0.15, "src": ["own"], "why": "Each floor's slab 150 mm thick, usual for a house's spans, so a floor is the ceiling height plus 150 mm." },
     "parapet": { "m": 1.0, "src": ["own", "jivial-parapet"], "why": "A 1.0 m parapet round the terrace, painted on both faces; minimums of 1.0 to 1.2 m are reported." },

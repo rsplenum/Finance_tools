@@ -1,5 +1,5 @@
 # Handoff — start here in a new session
-State at 26-11-2026: **Rahul archived FILM1e's six demos: "All demos are a big big downgrade from the video that is currently on the website" (D-UX-394). FILM1c, the DSCR film on the site, is the base for every film. The site goes up on Monday 30-11-2026: FILM1f fixes FILM1c's bugs, FILM2 to FILM4 and HERO1 are made FILM1c's way, each in its own session, all at once.** The report PDF's download time is fixed (Q1, PR #252). Still open: the Simple button says "10 questions", case S asks 11. 27-11-2026: HOME4 (PR #271, D-UX-395) waits on Rahul's word; next HOME5. HERO2's fan merged (PR #287); HERO2b next. CMA2 (Rahul's CMA review) runs in its own session.
+State at 26-11-2026: **Rahul archived FILM1e's six demos: "All demos are a big big downgrade from the video that is currently on the website" (D-UX-394). FILM1c, the DSCR film on the site, is the base for every film. The site goes up on Monday 30-11-2026: FILM1f fixes FILM1c's bugs, FILM2 to FILM4 and HERO1 are made FILM1c's way, each in its own session, all at once.** The report PDF's download time is fixed (Q1, PR #252). NEW4's plan review (points 10 to 17, D-UX-396, skill `home-plan`) waits on Rahul's word. Still open: the Simple button says "10 questions", case S asks 11. 27-11-2026: HOME4 (PR #271, D-UX-395) waits on Rahul's word; next HOME5. HERO2's fan merged (PR #287); HERO2b next. CMA2 (Rahul's CMA review) runs in its own session.
 
 ## Where things are
 - Live site: https://arthaganit.com (www too; also https://finance-tools-9if.pages.dev, Pages project `finance-tools`, built from `main`); each branch previews at `https://<branch>.finance-tools-9if.pages.dev`, linked on its pull request. Worker `finance-tools-api`: https://api.arthaganit.com (also https://finance-tools-api.rsplenum.workers.dev) (`/health`, `POST /api/e` for the site's batches, origins in `READ_ORIGINS`); its `POST /read` (U1) and `POST /draft` (REP2) answers "not switched on" until the `ANTHROPIC_API_KEY` secret is set. Repo: rsplenum/Finance_tools.
@@ -40,5 +40,4 @@ One row runs at a time and writes the shared docs itself (D-TECH-70). Bring `mai
 ## Budgets and actuals
 | Date | Row | Budget | Actual |
 |---|---|---|---|
-| 27-11-2026 | HERO2's review | S | about 25 steps |
-| 27-11-2026 | HOME4 | L (about 200 steps) | about 115 steps, 2 compactions; the sweep's mask per line and the wave's rest (WCAG 2.2.2) took most of it |
+| 27-11-2026 | NEW4's plan review (points 10 to 17) | L (about 200 steps) | about 245 steps, 2 compactions; the layout took most |
