@@ -72,6 +72,7 @@ The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here 
   - Cash income never counts.
 - **Future rent from the proposed property:**
   - It counts at 60% of 4% a year of the property's market value. A month, that is MV × 0.024 / 12.
+  - **Rahul's answer (27-11-2026):** no municipal taxes are taken off future rent; the 40% haircut already allows for them.
   - If the property is under construction, a moratorium runs until possession, with interest either paid or added to the loan.
   - **Condition, Rahul's answer (27-11-2026):** future rent counts only when at least one applicant already owns at least one home and lives in it. The idea: they have a home to live in, so they can let the proposed property. If they let out their existing home (and get rent from it) while living on rent themselves, the proposed property's future rent does not count. The page asks: does an applicant own a home, and do the applicants live in it?
 - **Rent income, Rahul's answer (27-11-2026):** rent counts with only the municipal taxes deducted; no standard deduction (the tax law's 30%) is taken off.
