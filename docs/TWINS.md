@@ -12,18 +12,18 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 
 | Rank | Part | Raised | Copies | Merge |
 |---|---|---|---|---|
-| 1 | [The year by year](#the-year-by-year) | 8 | 8 | The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too. |
+| 1 | [The year by year](#the-year-by-year) | 8 | 9 | The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too. |
 | 2 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 7 | 9 | The shared part is used only by the old DSCR board, on no page; the three live tools each run a copy. Put the DSCR's `Options`, the project report's `FixIt` and the CMA's `PlanLever` (Board.tsx) on MakeItWork.tsx. |
 | 3 | [Change in place](#change-in-place) | 7 | 3 | The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part. |
 | 4 | [The verdict](#the-verdict) | 6 | 2 | One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words. |
-| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 19 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
+| 5 | [The tenure and the holiday](#the-tenure-and-the-holiday) | 5 | 23 | One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part. |
 | 6 | [Benchmark bars](#benchmark-bars) | 5 | 9 | Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale. |
 | 7 | [Motion](#motion) | 5 | 8 | Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes. |
 | 8 | [If things go worse](#if-things-go-worse) | 5 | 7 | The DSCR's "If things go worse" and the project report's "What if" are one block said two ways: one part. |
-| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 20 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
+| 9 | [Headings and the line under each](#headings-and-the-line-under-each) | 4 | 22 | Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale. |
 | 10 | [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx. |
-| 11 | [Simple and Expert](#simple-and-expert) | 3 | 9 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
-| 12 | [What is still needed](#what-is-still-needed) | 3 | 8 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
+| 11 | [Simple and Expert](#simple-and-expert) | 3 | 10 | The DSCR and the project report each switch modes their own way: one switch and one step indicator for both. |
+| 12 | [What is still needed](#what-is-still-needed) | 3 | 9 | The DSCR makes its own chips (`needLinks`) and each paper writes its own "Still needed": both from `Counter` and verdict.ts. |
 | 13 | [The running summary](#the-running-summary) | 3 | 4 | The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use. |
 | 14 | [Carry on or start fresh](#carry-on-or-start-fresh) | 2 | 3 | The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`. |
 | 15 | [Reads as ₹12 lakh](#reads-as-12-lakh) | 1 | 2 | The project report writes its own "Reads as": use AmountField. |
@@ -32,22 +32,22 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 
 | Part | Places | Copies | Raised in |
 |---|---|---|---|
-| [The verdict](#the-verdict) | 10 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
+| [The verdict](#the-verdict) | 11 | 2 | PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5 |
 | [Make it work and its fixes](#make-it-work-and-its-fixes) | 14 | 9 | PR-1 2, PR-1 5, PR-1 6, PR-2 3, PR-5 6, H-1 12, F-1 6 |
-| [The year by year](#the-year-by-year) | 11 | 8 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
-| [The repayment schedule](#the-repayment-schedule) | 13 | 4 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
-| [The download and its gate](#the-download-and-its-gate) | 9 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
-| [Pop-ups and sheets](#pop-ups-and-sheets) | 4 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
-| [The tenure and the holiday](#the-tenure-and-the-holiday) | 19 | 19 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
-| [More options](#more-options) | 8 | 3 | PR-2 8, PR-5 12 |
-| [Simple and Expert](#simple-and-expert) | 9 | 9 | D-3 12, D-9 7, PR-5 11 |
+| [The year by year](#the-year-by-year) | 11 | 9 | D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7 |
+| [The repayment schedule](#the-repayment-schedule) | 17 | 6 | D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8 |
+| [The download and its gate](#the-download-and-its-gate) | 10 | 1 | PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17 |
+| [Pop-ups and sheets](#pop-ups-and-sheets) | 5 | 2 | D-2 6, D-5 4, D-6 2, D-7 b |
+| [The tenure and the holiday](#the-tenure-and-the-holiday) | 23 | 23 | PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13 |
+| [More options](#more-options) | 9 | 3 | PR-2 8, PR-5 12 |
+| [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 8 | 4 | D-5 4, PR-5 2, PR-5 11 |
-| [Headings and the line under each](#headings-and-the-line-under-each) | 31 | 20 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
+| [Headings and the line under each](#headings-and-the-line-under-each) | 34 | 22 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
 | [Motion](#motion) | 18 | 8 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 13 | 9 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
-| [What is still needed](#what-is-still-needed) | 19 | 8 | D-3 1, D-3 2, D-4 6 |
+| [What is still needed](#what-is-still-needed) | 20 | 9 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
-| [Carry on or start fresh](#carry-on-or-start-fresh) | 10 | 3 | D-3 8, D-5 1 |
+| [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
 | [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
@@ -63,6 +63,7 @@ Raised in: PR-1 4, PR-2 5, PR-2 6, PR-3 6, D-4 3, D-4 5.
 
 | Where | File | Kind |
 |---|---|---|
+| estimate Simple: the reading | `site/src/estimate/Worked.tsx` | shared |
 | every tool: the words of the line | `site/src/verdict.ts` | the part |
 | the line as drawn | `site/src/fields.tsx` (Verdict) | the part |
 | a second drawing of the line, for the worked pages | `site/src/worked/parts.tsx` (Reading) | copy |
@@ -109,9 +110,9 @@ Raised in: D-2 7, D-3 3, D-5 5, D-5 6, D-6 5, D-8 1, D-9 3, F-1 7.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule paper: a row a year | `site/src/schedule/document.ts` | copy |
 | the part: the chart | `site/src/worked/YearChart.tsx` | the part |
 | DSCR, both modes: the chart | `site/src/dscr/Worked.tsx` | shared |
-| project report, both modes: the chart | `site/src/report/Report.tsx` | shared |
 | DSCR, both modes: the statement table's year cards | `site/src/dscr/Calculator.tsx` (StatementTable, YearCard, YearWheel) | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
 | project report: the words | `site/src/report/words.ts` | copy |
@@ -131,6 +132,10 @@ Raised in: D-3 5, D-5 7, D-6 4, D-8 3, PR-3 8, PR-5 8.
 
 | Where | File | Kind |
 |---|---|---|
+| the repayment schedule page (REPAY1) | `site/src/schedule/RepaySchedule.tsx` | shared |
+| repayment schedule paper | `site/src/schedule/document.ts` | shared |
+| repayment schedule page: its lead | `site/src/pages/repayment-schedule.astro` | copy |
+| site map: the link till the schedule is Ready | `site/src/pages/site-map.astro` | copy |
 | the part: the view and the papers' chart | `site/src/worked/schedule.ts` | the part |
 | the part on screen, DSCR and project report | `site/src/dscr/Schedule.tsx` | the part |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | shared |
@@ -155,6 +160,7 @@ Raised in: PR-1 7, PR-2 1, PR-3 1, PR-5 5, PR-5 17.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page: no gate, a schedule has no benchmark | `site/src/schedule/RepaySchedule.tsx` | shared |
 | the part | `site/src/Downloads.tsx` | the part |
 | the part: the files made in the tap | `site/src/download.ts` | the part |
 | DSCR, both modes | `site/src/dscr/Calculator.tsx` (DownloadSection) | shared |
@@ -175,6 +181,7 @@ Raised in: D-2 6, D-5 4, D-6 2, D-7 b.
 
 | Where | File | Kind |
 |---|---|---|
+| estimate Simple: Fit my budget | `site/src/estimate/Worked.tsx` | shared |
 | the part | `site/src/worked/Sheet.tsx` | the part |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | shared |
 | project report: its own dialog | `site/src/report/Report.tsx` (showModal) | copy |
@@ -190,6 +197,10 @@ Raised in: PR-1 3, D-1 6, D-3 11, D-4 12, PR-5 13.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page: the tenure and holiday asked | `site/src/schedule/RepaySchedule.tsx` | copy |
+| repayment schedule page: the words | `site/src/schedule/model.ts` | copy |
+| repayment schedule paper: the facts | `site/src/schedule/document.ts` | copy |
+| repayment schedule page: its lead | `site/src/pages/repayment-schedule.astro` | copy |
 | DSCR Simple: the question, drawn | `site/src/dscr/LoanAsk.tsx` | copy |
 | DSCR Simple: the help under it | `site/src/dscr/AskHelp.tsx` | copy |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` | copy |
@@ -220,6 +231,7 @@ Raised in: PR-2 8, PR-5 12.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | shared |
 | the part | `site/src/fields.tsx` (MoreOptions, MoreName) | the part |
 | project report | `site/src/report/Report.tsx` | shared |
 | CMA | `site/src/cma/Cma.tsx` | shared |
@@ -239,6 +251,8 @@ Raised in: D-3 12, D-9 7, PR-5 11.
 
 | Where | File | Kind |
 |---|---|---|
+| estimate: the words | `site/src/estimate/worked-words.ts` | copy |
+| estimate: the door, Simple and the switch to Professional | `site/src/estimate/Worked.tsx` | shared |
 | DSCR: the switch and Simple | `site/src/dscr/Worked.tsx` | copy |
 | DSCR Expert: its steps | `site/src/dscr/Calculator.tsx` (Professionals) | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
@@ -272,17 +286,20 @@ Signatures: `\bAnswersRail\b`, `\bAnswersColumn\b`, `\bEditAnswers\b`, `\bAnswer
 
 ## Headings and the line under each
 
-Each heading read alone, its size from the scale, the line under it writing itself (write.ts). A tool's page head is ToolHead.astro.
+Each heading read alone, its size from the scale, only a lead line typed (write.ts, data-type). A tool's page head is ToolHead.astro.
 
 Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 
 | Where | File | Kind |
 |---|---|---|
-| every page: headings and their lines write themselves | `site/src/write.ts` | the part |
+| repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | copy |
+| project report: loans already running | `site/src/report/Running.tsx` | copy |
+| every page: a lead line marked data-type types itself | `site/src/write.ts` | the part |
+| every tool: the page head, the one line typed | `site/src/ToolHead.astro` | the part |
+| every page: a typed line held from the first paint | `site/src/global.css` | the part |
 | the part | `site/src/fields.tsx` (Section) | the part |
 | project report: the page head | `site/src/pages/project-report.astro` | shared |
 | CMA: the page head | `site/src/pages/cma.astro` | shared |
-| estimate: the page head | `site/src/pages/estimate.astro` | shared |
 | project report: the check step | `site/src/CheckStep.tsx` | shared |
 | CMA | `site/src/cma/Cma.tsx` | shared |
 | CMA: the reading | `site/src/cma/Read.tsx` | shared |
@@ -303,14 +320,14 @@ Raised in: PR-3 4, PR-4 4, PR-5 14, D-8 2.
 | Make it work (old DSCR board) | `site/src/MakeItWork.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | the sheet: DSCR | `site/src/worked/Sheet.tsx` | copy |
-| the example beside each tool | `site/src/worked/Example.tsx` | copy |
 | the worked pages' parts: DSCR, project report | `site/src/worked/parts.tsx` | copy |
 | home | `site/src/pages/index.astro` | copy |
+| home: the sample papers | `site/src/home/Papers.astro` | copy |
 | project report: the specimen | `site/src/pages/project-report/specimen.astro` | copy |
 | the site map | `site/src/pages/site-map.astro` | copy |
 | the policy pages | `site/src/Policy.astro` | copy |
 
-Signatures: `<Section\b`, `function Section\b`, `ToolHead`, `data-write`, `<h[23]\b`.
+Signatures: `<Section\b`, `function Section\b`, `ToolHead`, `data-type`, `<h[23]\b`.
 
 ## Motion
 
@@ -320,12 +337,12 @@ Raised in: D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15.
 
 | Where | File | Kind |
 |---|---|---|
+| estimate: the door | `site/src/estimate/Worked.tsx` | shared |
 | every page: what moves and when | `site/src/look.ts` | the part |
 | every page: how it moves, and still under reduced motion | `site/src/global.css` | the part |
 | every page | `site/src/Base.astro` | shared |
 | DSCR: the case card | `site/src/dscr/Case.tsx` | shared |
 | the schedule, DSCR and project report | `site/src/dscr/Schedule.tsx` | shared |
-| estimate: the plan | `site/src/estimate/PlanEstimate.tsx` | shared |
 | project report: the result | `site/src/report/CheckPage.tsx` | shared |
 | the example beside each tool | `site/src/worked/Example.tsx` | shared |
 | the benchmark bars on paper | `site/src/worked/Levels.tsx` | shared |
@@ -384,6 +401,7 @@ Raised in: D-3 1, D-3 2, D-4 6.
 | estimate: under More options | `site/src/estimate/model.ts` | shared |
 | DSCR: the page model | `site/src/dscr/model.ts` | shared |
 | every paper: the count | `site/src/doc/doc.ts` | shared |
+| project report paper from the tree: Provisional, N still needed | `site/src/report/paper.ts` | copy |
 | DSCR, both modes: its own chips; Counter on the old board | `site/src/dscr/Calculator.tsx` (needLinks) | copy |
 | DSCR, both modes | `site/src/dscr/Worked.tsx` (needLinks) | copy |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
@@ -423,6 +441,8 @@ Raised in: D-3 8, D-5 1.
 
 | Where | File | Kind |
 |---|---|---|
+| repayment schedule page | `site/src/schedule/RepaySchedule.tsx` | shared |
+| estimate: the kept draft | `site/src/estimate/Worked.tsx` | shared |
 | the part | `site/src/fields.tsx` (useStart, StartLine, useKept) | the part |
 | every tool: the line under the head | `site/src/ToolHead.astro` | shared |
 | project report | `site/src/report/Report.tsx` | shared |
@@ -483,11 +503,11 @@ Raised in: D-9 7, PR-5 2.
 
 | Where | File | Kind |
 |---|---|---|
+| estimate Simple: the six questions | `site/src/estimate/Worked.tsx` | shared |
 | the part: named steps | `site/src/worked/Steps.tsx` | the part |
 | the part: one question a screen | `site/src/worked/Ask.tsx` | the part |
 | DSCR Expert | `site/src/dscr/Calculator.tsx` (Professionals) | shared |
 | DSCR Simple | `site/src/dscr/Worked.tsx` | shared |
-| project report | `site/src/report/Report.tsx` | shared |
 
 Signatures: `<Steps\b`, `function Steps\b`, `<Ask\b`, `function Ask\b`.
 
@@ -531,9 +551,9 @@ Raised in: F-1 9.
 
 | Where | File | Kind |
 |---|---|---|
+| estimate Simple: the area read back | `site/src/estimate/worked-words.ts` | copy |
 | the part | `site/src/AmountField.tsx` | the part |
 | DSCR Expert: the loan step | `site/src/dscr/Calculator.tsx` (Loan) | shared |
 | DSCR: the words | `site/src/dscr/words.ts` | copy |
-| project report: its own line | `site/src/report/Report.tsx` | copy |
 
 Signatures: `\bAmountField\b`, `Reads as`, `\bamountWords\b`.

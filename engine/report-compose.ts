@@ -507,6 +507,8 @@ class Composer {
     const f = r.finance, loan = f.termLoan + f.interestAdded;
     const funds: [string, number, Cell][] = [
       ['promoter', f.promoter, s('promoter.note')], ['loan', loan, s('loan.note')],
+      // An expansion pays the interest before its first sale from its own earnings (engine/report.ts `earnings`).
+      ...(f.earnings > 0.5 ? [['earnings', f.earnings, s('earnings.note')] as [string, number, Cell]] : []),
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
     ];
     const sum = funds.reduce((t, [, v]) => t + v, 0);
@@ -543,7 +545,9 @@ class Composer {
         rows: [
           { cells: [s('use'), ...ys.map((y) => fig(y.utilisationPct !== undefined ? pct(y.utilisationPct) : '—'))] },
           ...products,
-          line('sales', 'total'), line('variable'), line('fixed'), line('pbdit', 'total'), line('tlInterest'),
+          line('sales', 'total'), line('variable'), line('fixed'), line('pbdit', 'total'),
+          // O3: with loans already running, the term-loan interest in two, the new loan's and theirs.
+          ...(any('tlInterestRunning') ? [line('tlInterestNew'), line('tlInterestRunning')] : [line('tlInterest')]),
           ...(any('wcInterest') ? [line('wcInterest')] : []), ...(any('guaranteeFee') ? [line('guaranteeFee')] : []),
           line('depreciation'), ...(any('preliminary') ? [line('preliminary')] : []), line('pbt', 'total'), line('tax'), line('pat', 'total'),
         ],
@@ -563,7 +567,7 @@ class Composer {
     const { r } = this, ys = this.covered, id = 'picture.cover-by-year', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
     const cid = 'table.cash-for-loan', cp = this.piece(cid) as Piece, c = (k: string) => this.say(cid, k) ?? [];
     const other = ys.map((y) => y.available - y.pat - y.depreciation - y.preliminary - y.tlInterest);
-    const interest = ys.map((y) => y.service - y.principal);
+    const interest = ys.map((y) => y.service - y.servicePrincipal), runs = ys.some((y) => y.tlInterestRunning > 0.5 || y.principalRunning > 0.5);
     const row = (k: string, vs: number[], kind?: Row['kind']): Row => ({ kind, cells: [c(k), ...vs.map((v) => fig(lk(v)))] });
     return [
       this.para('lede.repay'),
@@ -576,9 +580,9 @@ class Composer {
         rows: [
           row('pat', ys.map((y) => y.pat)), row('depreciation', ys.map((y) => y.depreciation)),
           ...(ys.some((y) => y.preliminary > 0.5) ? [row('preliminary', ys.map((y) => y.preliminary))] : []),
-          row('tlInterest', ys.map((y) => y.tlInterest)), ...(other.some((v) => Math.abs(v) > 0.5) ? [row('other', other)] : []),
+          ...(runs ? [row('tlInterestNew', ys.map((y) => y.tlInterestNew)), row('tlInterestRunning', ys.map((y) => y.tlInterestRunning))] : [row('tlInterest', ys.map((y) => y.tlInterest))]), ...(other.some((v) => Math.abs(v) > 0.5) ? [row('other', other)] : []),
           row('available', ys.map((y) => y.available), 'total'),
-          row('interest', interest), row('principal', ys.map((y) => y.principal)), row('service', ys.map((y) => y.service), 'total'),
+          row('interest', interest), ...(runs ? [row('principalNew', ys.map((y) => y.principal)), row('principalRunning', ys.map((y) => y.principalRunning))] : [row('principal', ys.map((y) => y.servicePrincipal))]), row('service', ys.map((y) => y.service), 'total'),
         ],
       },
     ];

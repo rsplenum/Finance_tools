@@ -8,7 +8,8 @@ import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
-import { allNeeds, docStatus, fileName, reportDoc } from '../site/src/report/document';
+import { allNeeds, docStatus, fileName, reportDoc, treeInput } from '../site/src/report/document';
+import { composeReport } from '../engine/report-compose';
 import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, workView, type ReportState } from '../site/src/report/model';
 import { compareRepayments } from '../engine/repayment';
 import { inr } from '../engine/util';
@@ -47,7 +48,7 @@ describe('the project report page', () => {
     expect(p.needs[0]).toBe('Who the borrower is: it sets the tax');
     expect(p.needs).not.toContain('Days of stock, 0 to 365');
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
-    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'drawings', 'tax', 'utilisation', 'price',
+    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
     expect(assumptionsOf(EMPTY).length).toBe(7);
     expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax']);
@@ -91,55 +92,66 @@ describe('the project report page', () => {
   });
 });
 
+// The download is the report factory's paper (PAPER2a): the tree (engine/report-compose.ts) printed by paper.ts.
 describe('the project report to download', () => {
   const p = preview(R), doc = reportDoc(R, p, TODAY)!, text = docText(doc), lines = text.split('\n');
-  it('a cover, the contents, then sections 1 to 7, the annex and the declaration, signed', () => {
-    expect(lines.slice(3, 11)).toEqual([
-      'Project report', 'Asha Packaging', 'Manufacture of corrugated boxes', 'Term loan of ₹25,00,000 and a working-capital limit of ₹5,00,000',
-      'Projections for 2026-27 to 2030-31', 'Address: Plot 4, Example MIDC, Pune', 'Constitution: Partnership firm or LLP', 'Prepared on: 02-10-2026',
+  it('the cover, the contents, the brief, chapters 1 to 12 and Annex A, in the tree’s order', () => {
+    expect(lines.slice(3, 10)).toEqual([
+      'Project report', 'Asha Packaging', 'A term loan of ₹25.00 lakh and a working-capital limit of ₹5.00 lakh, for a project costing ₹37.86 lakh',
+      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', 'Report: No. not yet numbered, version 1', 'Prepared by the partners. Made using Arthaganit',
     ]);
-    expect(lines.slice(11, 21)).toEqual([
-      'Contents', '1. The project at a glance', '2. Promoters and the business', '3. Cost of the project and means of finance',
-      '4. The basis of the projections', '5. Projected financial statements', '6. DSCR, break-even, ratios and working capital',
-      '7. Repayment of the term loan', 'Annex. How the figures are worked out, and the rules’ sources', 'Declaration',
+    expect(lines.slice(10, 26)).toEqual([
+      'Contents', 'The project in brief', '1. Who will run the business', '2. What it will make, and why here and now', '3. Who will buy, and at what price',
+      '4. How the unit will work', '5. From the loan to the first sale', '6. What it costs and how it is paid for', '7. Sales and profit',
+      '8. Can the business repay the loan?', '9. If things go worse', '10. What could go wrong, and what is done about it', '11. What the figures assume',
+      '12. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The loan month by month, and the rules used',
     ]);
-    expect(lines).toContain('Cost of the project: ₹37,86,301');
-    expect(lines).toContain('Total cost of the project | 37,86,301');
-    expect(lines).toContain('Amounts in rupees; DSCR in times');
-    expect(lines).toContain('For Asha Packaging');
-    expect(text).not.toMatch(/FinSight|Arthaganit|website|this page|tick|click/i);
-    expect(doc.parts.map((x) => x.name)).toEqual(['Cover', '1 At a glance', '2 Business', '3 Cost and finance', '4 Basis', '5 Statements', '6 DSCR and ratios', '7 Repayment', 'Annex', 'Declaration']);
+    expect(doc.footer).toBe('Report no. not yet numbered, version 1 · 2 October 2026');
+    expect(doc.parts.map((x) => x.name).slice(0, 3)).toEqual(['Cover', 'In brief', '1 Who will run the business']);
+    expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
+    expect(text).not.toMatch(/this page|click/i);
     expect(docStatus(R, p)).toBe('All questions answered');
     expect(fileName(R, p, 'pdf')).toBe('Project report - Asha Packaging.pdf');
   });
-  it('the projections in brief show both A and B above the DSCR that divides them', () => {
-    const at = lines.findIndex((l) => l.startsWith('DSCR (A ÷ B) | '));   // its first table is the brief in section 1
-    expect(lines.indexOf('The projections in brief')).toBeLessThan(at);
-    expect(lines[at - 2]).toMatch(/^Cash available \(A\) \| /);
-    expect(lines[at - 1]).toMatch(/^Debt service \(B\) \| /);
+  it('the page complete: no Provisional mark; the story the page does not ask yet is listed in plain words', () => {
+    expect(doc.mark).toBeUndefined();
+    const brief = docText({ ...doc, parts: [doc.parts[1]] }).split('\n');
+    expect(brief).toContain('Still to be written by the owners');
+    expect(brief).toContain('Why this business');
+    expect(brief.filter((l) => /\{|\}|\.text|summary\./.test(l))).toEqual([]);
+    expect(brief).toContain('The proposal, as asked');
+  });
+  it('the lender’s working: A and B above the DSCR that divides them, in Annex A.4', () => {
+    const a4 = lines.indexOf('A.4 Debt service coverage, as the lender works it'), at = lines.findIndex((l, i) => i > a4 && l.startsWith('DSCR (A ÷ B) | '));
+    expect(a4).toBeGreaterThan(0);
+    const a = lines.findIndex((l, i) => i > a4 && l.startsWith('Cash available (A) | ')), b = lines.findIndex((l, i) => i > a4 && l.startsWith('Debt service (B) | '));
+    expect(a4 < a && a < b && b < at).toBe(true);
+    expect(lines[a]).toMatch(/^Cash available \(A\) \| 18,21,490 /);
+    expect(lines[b]).toMatch(/^Debt service \(B\) \| 7,27,083 /);
     const num = (l: string) => Number(l.split(' | ')[1].replace(/,/g, ''));
-    expect((num(lines[at - 2]) / num(lines[at - 1])).toFixed(2)).toBe(lines[at].split(' | ')[1]);
+    expect((num(lines[a]) / num(lines[b])).toFixed(2)).toBe(lines[at].split(' | ')[1]);
   });
-  it('carries no assumptions list and no jargon beyond the tables\' own names', () => {
-    expect(text).not.toMatch(/assum|Tandon|Nayak|MPBF|(?<!cross-)checked/i);
+  it('carries no jargon beyond the tables\' own names', () => {
+    expect(text).not.toMatch(/Tandon|Nayak|MPBF/i);
   });
-  it('holds no figure the page did not show or the user did not type', () => {
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), '02-10-2026', SITE_NAME].join('\n');
-    // Section numbers (1., 5.1, section 4) are the document's own, not figures.
-    const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
+  it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
+    const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), tree, '02-10-2026', SITE_NAME].join('\n');
+    // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures.
+    const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(300);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
   it('the PDF, the Excel copy and the Word copy read back the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     expect(pages[0]).toContain('Asha Packaging');
-    expect(pages[1]).toMatch(/1\. The project at a glance[ .]*3/);
-    expect(pages.join('\n')).toContain('Total cost of the project 37,86,301');
+    expect(pages.slice(0, 2).join('\n')).toMatch(/1\. Who will run the business[ .]*\d/);
     expect(pages.join('\n')).toContain('Total assets 55,81,804');
+    expect(pages.join('\n')).toContain('DSCR (A ÷ B) 2.51 2.98 3.57 4.31 5.27 3.62');
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(doc.parts.map((x) => x.name));
-    const pat = book[5].data.find((r) => r[0] === 'Profit after tax')?.filter((c) => c !== null);
+    const pat = book.find((x) => x.sheet === 'Annex A')!.data.find((r) => r[0] === 'Profit after tax')?.filter((c) => c !== null);
     expect((pat?.[1] as number).toFixed(2)).toBe('1154406.67');
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
@@ -152,15 +164,22 @@ describe('the project report to download', () => {
     expect(pages[0]).toContain('Provisional: 1 still needed');
     for (const page of pages.slice(1)) expect(page.split('\n')[0]).toBe('Asha Packaging · Project report Provisional');
   });
+  it('an empty page: the draft, Provisional, with what is still needed', async () => {
+    const d = reportDoc(EMPTY, preview(EMPTY), TODAY)!;
+    expect(d.mark).toBe('Provisional');
+    const first = docText({ ...d, parts: [d.parts[0]] });
+    expect(first).toMatch(/Provisional: \d+ still needed/);
+    expect((await pdfPages(pdfOf(d, MADE)))[0]).toMatch(/Provisional: \d+ still needed/);
+  });
 });
 
 describe('the PMEGP report to download', () => {
   const p = preview(P), doc = reportDoc(P, p, TODAY)!, text = docText(doc);
   it('names the scheme, the drivers and the rules used, with their source and date', () => {
     expect(text).toContain('Scheme: PMEGP; general category; a village; manufacturing');
-    expect(text).toContain('Sales: Roasted chana: 2,500 pieces a month at full running, at ₹200 a piece');
+    expect(text).toContain('₹200 a piece, roasted chana; ₹200 a piece, roasted peanuts');
     expect(text).toContain('Sales by product');
-    expect(text).toContain('Months from the loan to the first sales: 3');
+    expect(text).toContain('3 months from the first draw of the loan to the first sale');
     expect(text).toContain('PMEGP: the rules used');
     expect(text).toContain('The guideline of 2023: verified at its source on 20-10-2026.');
     expect(docStatus(P, p)).toBe('All questions answered');
@@ -511,7 +530,8 @@ describe('sold by (OR6)', () => {
     expect([row(b, 'sales', 'Kg sold')?.values[0], row(b, 'sales', 'Price a kg')?.values[0]]).toEqual([row(a, 'sales', 'Pieces sold')?.values[0], row(a, 'sales', 'Price a piece')?.values[0]]);
     expect(preview({ ...kg, products: [{ ...kg.products[0], price: '' }] }).needs).toContain('Sales, line 1: the price a kg');
     const pk = { ...P, products: P.products.map((p) => ({ ...p, unit: 'kg' })) };
-    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('Sales: Roasted chana: 2,500 kg a month at full running, at ₹200 a kg');
+    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('2,500 kg a month of roasted chana; 1,500 kg a month of roasted peanuts');
+    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('₹200 a kg, roasted chana');
   });
   it('every unit has its words, and an unknown or missing one is the piece', () => {
     expect(SOLD_BY.map((u) => u.id)).toEqual(['piece', 'kg', 'tonne', 'litre', 'metre', 'sqft', 'hour', 'day', 'job', 'month']);
@@ -571,7 +591,7 @@ describe('check and confirm (OR8)', () => {
 // Case E (tests/expansion.test.ts) as typed on the page: case R selling 70 lakh today, beside a new line of 5,00,000
 // boxes a year at ₹25 used 55%, 70%, 85%, its first sales six months after the loan (D-UX-251 (a), OR11c).
 describe('today\'s sales and a new line, on the page', () => {
-  const E: ReportState = { ...R, salesBy: 'expansion', sales: '70 L', monthsToStart: '6', products: [{ name: 'Boxes', units: '41,666.67', price: '25', unit: '' }], utilisation: '55, 70, 85', priceGrowth: '5' };
+  const E: ReportState = { ...R, salesBy: 'expansion', sales: '70 L', monthsToStart: '6', products: [{ name: 'Boxes', units: '41,666.67', price: '25', unit: '' }], utilisation: '55, 70, 85', priceGrowth: '5', running: [] };
   it('asks both, and the tables show the sales in two', () => {
     const x = inputOf(E);
     expect([x.salesBy, x.sales, x.salesGrowthPct, x.utilisationPct]).toEqual(['expansion', 7000000, 10, [55, 70, 85]]);
@@ -584,6 +604,24 @@ describe('today\'s sales and a new line, on the page', () => {
   });
   it('needs today\'s sales in the line\'s words', () => {
     expect(preview({ ...E, sales: '' }).needs.join(' ')).toContain('Today\'s sales');
+  });
+  // O3: case R's loan already running (tests/dscr-running.test.ts, worked by hand: ₹6,00,000 at 12% from April 2025,
+  // 36 equal monthly principal): 37,000 and 13,000 of interest, 2,00,000 of principal in each of the first two years.
+  it('a loan already running, by its terms: its interest and principal named apart on the page and the paper', () => {
+    const E5 = { ...E, products: [{ name: 'Boxes', units: '50,000', price: '20.8333333', unit: '' }] }, run = { ...E, products: [{ name: 'Boxes', units: '50,000', price: '20.8333333', unit: '' }], running: [{ amount: '6,00,000', rate: '12', taken: '2025-04', tenure: '36', holiday: '0', repayment: 'monthly' as const }] };
+    const p = preview(run);
+    expect(p.needs).toEqual([]);
+    expect(row(p, 'pl', 'Less: interest on loans already running')?.values.slice(0, 3)).toEqual(['37,000', '13,000', '0']);
+    expect(row(p, 'pl', 'Less: interest on the new term loan')).toBeDefined();
+    expect(row(p, 'pl', 'Less: interest on the term loan')).toBeUndefined();
+    expect(assumptionsOf(run).map((a) => a.id)).toContain('runningOutside');
+    expect(assumptionsOf(E).map((a) => a.id)).not.toContain('runningOutside');
+    // An expansion's paper lists its own earnings among the money that meets the cost (it threw before, O3).
+    expect(docText(reportDoc(E5, preview(E5), TODAY)!)).toMatch(/The business’s own earnings \| /);
+    const text = docText(reportDoc(run, p, TODAY)!);
+    expect(text).toMatch(/Interest on loans already running \| 0\.37 \| 0\.13 /);
+    expect(text).toMatch(/Instalments of loans already running \| 2\.00 \| 2\.00 /);
+    expect(preview({ ...run, running: undefined }).needs).toContain('Loans already running: none, or each by its terms');
   });
 });
 

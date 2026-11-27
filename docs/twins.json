@@ -6,6 +6,7 @@
       "merge": "One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words.",
       "signatures": ["\\bverdictWords\\b", "\\bworkWords\\b", "<Verdict\\b", "function Verdict\\b", "<Reading\\b", "function Reading\\b"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the reading" },
         { "file": "site/src/verdict.ts", "kind": "part", "where": "every tool: the words of the line" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the line as drawn", "at": "Verdict" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "a second drawing of the line, for the worked pages", "at": "Reading" },
@@ -42,9 +43,9 @@
       "merge": "The DSCR's statement table draws its own year cards and wheel (`YearCard`, `YearWheel`) beside the shared chart: make the cards a part the project report and the CMA use too.",
       "signatures": ["\\bYearChart\\b", "\\bYearCard\\b", "[Yy]ear by year"],
       "places": [
+        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: a row a year" },
         { "file": "site/src/worked/YearChart.tsx", "kind": "part", "where": "the part: the chart" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the chart" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes: the chart" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes: the statement table's year cards", "at": "StatementTable, YearCard, YearWheel" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
@@ -58,6 +59,10 @@
       "raised": ["D-3 5", "D-5 7", "D-6 4", "D-8 3", "PR-3 8", "PR-5 8"],
       "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
+        { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
+        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
+        { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "site map: the link till the schedule is Ready" },
         { "file": "site/src/worked/schedule.ts", "kind": "part", "where": "the part: the view and the papers' chart" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "part", "where": "the part on screen, DSCR and project report" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
@@ -76,6 +81,7 @@
       "raised": ["PR-1 7", "PR-2 1", "PR-3 1", "PR-5 5", "PR-5 17"],
       "signatures": ["<Downloads\\b", "function Downloads\\b", "\\bopenPdf\\b", "from '[./]*download'", "Get my report", "View sample", "Get the report"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page: no gate, a schedule has no benchmark" },
         { "file": "site/src/Downloads.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/download.ts", "kind": "part", "where": "the part: the files made in the tap" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, both modes", "at": "DownloadSection" },
@@ -91,6 +97,7 @@
       "merge": "The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx.",
       "signatures": ["<Sheet\\b", "function Sheet\\b", "\\bAnswersSheet\\b", "showModal", "<dialog\\b"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: Fit my budget" },
         { "file": "site/src/worked/Sheet.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
         { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own dialog", "at": "showModal" },
@@ -101,6 +108,10 @@
       "merge": "One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part.",
       "signatures": ["[Hh]oliday", "[Mm]oratorium"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page: the tenure and holiday asked" },
+        { "file": "site/src/schedule/model.ts", "kind": "copy", "where": "repayment schedule page: the words" },
+        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: the facts" },
+        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
         { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the question, drawn" },
         { "file": "site/src/dscr/AskHelp.tsx", "kind": "copy", "where": "DSCR Simple: the help under it" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
@@ -125,6 +136,7 @@
       "raised": ["PR-2 8", "PR-5 12"],
       "signatures": ["\\bMoreOptions\\b", "More options", "\\bMoreName\\b"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "MoreOptions, MoreName" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
@@ -139,6 +151,8 @@
       "merge": "The DSCR and the project report each switch modes their own way: one switch and one step indicator for both.",
       "signatures": ["Professional", "'expert'", "'simple'", "\\btoPro\\b"],
       "places": [
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate: the words" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the door, Simple and the switch to Professional" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR: the switch and Simple" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR Expert: its steps", "at": "Professionals" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
@@ -163,16 +177,19 @@
         { "file": "site/src/report/Companion.tsx", "kind": "copy", "where": "project report: the companion", "at": "Companion" },
         { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes" }
       ] },
-    { "id": "headings", "name": "Headings and the line under each", "what": "Each heading read alone, its size from the scale, the line under it writing itself (write.ts). A tool's page head is ToolHead.astro.",
+    { "id": "headings", "name": "Headings and the line under each", "what": "Each heading read alone, its size from the scale, only a lead line typed (write.ts, data-type). A tool's page head is ToolHead.astro.",
       "raised": ["PR-3 4", "PR-4 4", "PR-5 14", "D-8 2"],
       "merge": "Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale.",
-      "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-write", "<h[23]\\b"],
+      "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
       "places": [
-        { "file": "site/src/write.ts", "kind": "part", "where": "every page: headings and their lines write themselves" },
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
+        { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
+        { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
+        { "file": "site/src/ToolHead.astro", "kind": "part", "where": "every tool: the page head, the one line typed" },
+        { "file": "site/src/global.css", "kind": "part", "where": "every page: a typed line held from the first paint" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
         { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
         { "file": "site/src/pages/cma.astro", "kind": "shared", "where": "CMA: the page head" },
-        { "file": "site/src/pages/estimate.astro", "kind": "shared", "where": "estimate: the page head" },
         { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
         { "file": "site/src/cma/Read.tsx", "kind": "shared", "where": "CMA: the reading" },
@@ -193,9 +210,9 @@
         { "file": "site/src/MakeItWork.tsx", "kind": "copy", "where": "Make it work (old DSCR board)" },
         { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
         { "file": "site/src/worked/Sheet.tsx", "kind": "copy", "where": "the sheet: DSCR" },
-        { "file": "site/src/worked/Example.tsx", "kind": "copy", "where": "the example beside each tool" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts: DSCR, project report" },
         { "file": "site/src/pages/index.astro", "kind": "copy", "where": "home" },
+        { "file": "site/src/home/Papers.astro", "kind": "copy", "where": "home: the sample papers" },
         { "file": "site/src/pages/project-report/specimen.astro", "kind": "copy", "where": "project report: the specimen" },
         { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "the site map" },
         { "file": "site/src/Policy.astro", "kind": "copy", "where": "the policy pages" }
@@ -205,12 +222,12 @@
       "merge": "Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes.",
       "signatures": ["prefers-reduced-motion", "\\bstill\\(\\)", "@keyframes", "\\.animate\\(", "data-settle", "data-grow", "data-land"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the door" },
         { "file": "site/src/look.ts", "kind": "part", "where": "every page: what moves and when" },
         { "file": "site/src/global.css", "kind": "part", "where": "every page: how it moves, and still under reduced motion" },
         { "file": "site/src/Base.astro", "kind": "shared", "where": "every page" },
         { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: the case card" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "shared", "where": "the schedule, DSCR and project report" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/worked/Example.tsx", "kind": "shared", "where": "the example beside each tool" },
         { "file": "site/src/worked/Levels.tsx", "kind": "shared", "where": "the benchmark bars on paper" },
@@ -259,6 +276,7 @@
         { "file": "site/src/estimate/model.ts", "kind": "shared", "where": "estimate: under More options" },
         { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model" },
         { "file": "site/src/doc/doc.ts", "kind": "shared", "where": "every paper: the count" },
+        { "file": "site/src/report/paper.ts", "kind": "copy", "where": "project report paper from the tree: Provisional, N still needed" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes: its own chips; Counter on the old board", "at": "needLinks" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "needLinks" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
@@ -288,6 +306,8 @@
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
       "signatures": ["\\buseStart\\b", "\\bStartLine\\b", "\\buseKept\\b", "\\buseWorkedKept\\b", "\\bKEPT_LINE\\b", "Start fresh"],
       "places": [
+        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the kept draft" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "useStart, StartLine, useKept" },
         { "file": "site/src/ToolHead.astro", "kind": "shared", "where": "every tool: the line under the head" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
@@ -330,11 +350,11 @@
       "raised": ["D-9 7", "PR-5 2"],
       "signatures": ["<Steps\\b", "function Steps\\b", "<Ask\\b", "function Ask\\b"],
       "places": [
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the six questions" },
         { "file": "site/src/worked/Steps.tsx", "kind": "part", "where": "the part: named steps" },
         { "file": "site/src/worked/Ask.tsx", "kind": "part", "where": "the part: one question a screen" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert", "at": "Professionals" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" }
+        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" }
       ] },
     { "id": "stresses", "name": "If things go worse", "what": "The stresses and What if, each opening in place with its break point, shown only once every benchmark is met. The stresses' maths is loan-cash-model's.",
       "raised": ["PR-2 4", "PR-3 3", "D-5 8", "D-6 6", "PR-5 18"],
@@ -362,10 +382,10 @@
       "merge": "The project report writes its own \"Reads as\": use AmountField.",
       "signatures": ["\\bAmountField\\b", "Reads as", "\\bamountWords\\b"],
       "places": [
+        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the area read back" },
         { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own line" }
+        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" }
       ] }
   ],
   "figures": {
