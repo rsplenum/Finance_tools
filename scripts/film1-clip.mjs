@@ -87,6 +87,30 @@ await p.addInitScript(() => {
     Element.prototype[k] = function (...a) { if (!window.__film.still) e.apply(this, a); };
   }
 });
+// What the camera must not cut (point 14): each line of words and each box with its own fill, border or shadow on a
+// layer, as [top, bottom] in the layer's own CSS px; a box taller than the window h counts only through its words.
+await p.addInitScript(() => {
+  window.__filmSolid = (L, h) => {
+    const k = new DOMMatrix(getComputedStyle(L).transform).a || 1, bb = L.getBoundingClientRect();
+    const y = (v) => (v - bb.top) / k;
+    const shown = (x) => { for (; x && x !== document.documentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.visibility === 'hidden' || +cs.opacity < 0.05 || cs.display === 'none' || (cs.position === 'absolute' && (cs.clip === 'rect(0px, 0px, 0px, 0px)' || parseFloat(cs.width) <= 1)) || (x.parentElement?.matches('details:not([open])') && x.tagName !== 'SUMMARY')) return false; } return true; };
+    const solid = [];
+    const walk = document.createTreeWalker(L, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      if (!t.textContent.trim() || !shown(t.parentElement)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      for (const r of rg.getClientRects()) if (r.height > 0) solid.push([y(r.top) - 2.5, y(r.bottom) + 2.5]);
+    }
+    for (const x of L.querySelectorAll('*')) {
+      const r = x.getBoundingClientRect();
+      if (!r.height || r.height / k > h * 0.95) continue;
+      const cs = getComputedStyle(x);
+      const paint = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Top', 'Bottom', 'Left', 'Right'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && !/, 0\)$/.test(cs[`border${s}Color`]));
+      if (paint && shown(x)) solid.push([y(r.top), y(r.bottom)]);
+    }
+    return solid;
+  };
+});
 await p.clock.install({ time: new Date('2026-10-15T10:00:00+05:30') });
 await p.goto(`${BASE}/dscr/`, { waitUntil: 'networkidle' });
 const btn = (text) => p.locator('main button:visible', { hasText: text }).first();
@@ -176,9 +200,49 @@ const step = async () => {
     b.style.transform = `translate(${fit(W, bw, c.cx)}px,${fit(HP, bh, c.cy)}px) scale(${c.s})`;
   }, [DT, c, W, HP]);
   if (!rolling) return;
+  await cutCheck();
   last = await p.screenshot({ type: 'png' });
   if (!ff.stdin.write(last)) await new Promise((r) => ff.stdin.once('drain', r));
   frames++;
+};
+/* Point 14 (F-1, Rahul): "If a frame is shown, make sure there is nothing important that is cropped." On every frame
+ * at rest (no camera move, no slide, no title over the page, no paper), each line of words and each box with its own
+ * fill, border or shadow on the layer on film is whole inside the frame (0 to the band's top) or wholly out of it. A box
+ * taller or wider than the frame counts only through its words. The run stops at the first frame that shows part of one. */
+const cuts = [];
+const cutCheck = async () => {
+  if (cam.tw) return;
+  const found = await p.evaluate(([W, HP, BAND]) => {
+    if (document.getElementById('film-held') || document.getElementById('film-paper')) return null;
+    if (document.getElementById('film-band').getBoundingClientRect().height > BAND + 1) return null;
+    const ov = [...document.querySelectorAll('section.fixed.inset-0')].find((x) => getComputedStyle(x).display !== 'none');
+    const root = ov ?? document.querySelector('main') ?? document.body;
+    if (root.getAnimations({ subtree: false }).some((a) => a.playState === 'running' && a.effect?.getKeyframes?.().some((k) => k.translate || k.transform))) return null;
+    const shown = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.visibility === 'hidden' || +cs.opacity < 0.05 || cs.display === 'none' || (cs.position === 'absolute' && (cs.clip === 'rect(0px, 0px, 0px, 0px)' || parseFloat(cs.width) <= 1)) || (x.parentElement?.matches('details:not([open])') && x.tagName !== 'SUMMARY')) return false; } return true; };
+    const clip = root.dataset.filmClip ? root.getBoundingClientRect().top + +root.dataset.filmClip * (new DOMMatrix(getComputedStyle(root).transform).a || 1) : Infinity;
+    const foot = Math.min(HP, clip);
+    const cut = (r) => r.width > 0 && r.height > 0 && r.bottom > 1 && r.top < foot - 1 && r.right > 1 && r.left < W - 1 && (r.top < -1 || r.bottom > foot + 1 || r.left < -1 || r.right > W + 1);
+    const out = [];
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t && out.length < 3; t = walk.nextNode()) {
+      if (!t.textContent.trim() || !shown(t.parentElement)) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      for (const r of rg.getClientRects()) if (cut(r)) { out.push(`words "${t.textContent.trim().slice(0, 40)}" at ${Math.round(r.top)} to ${Math.round(r.bottom)}`); break; }
+    }
+    for (const e of root.querySelectorAll('*')) {
+      if (out.length >= 3) break;
+      const r = e.getBoundingClientRect();
+      if (r.height > HP * 0.9 || r.width > W + 2 || !cut(r)) continue;
+      const cs = getComputedStyle(e);
+      const paint = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/^rgba\(.*, 0\)$/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Top', 'Bottom', 'Left', 'Right'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && !/, 0\)$/.test(cs[`border${s}Color`]));
+      if (paint && shown(e)) out.push(`box <${e.tagName.toLowerCase()}> "${(e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)}" at ${Math.round(r.top)} to ${Math.round(r.bottom)}`);
+    }
+    return out;
+  }, [W, HP, BAND]);
+  if (!found?.length) return;
+  const at = `${(frames / FPS).toFixed(2)} s`;
+  if (process.env.FILM_CUTS === 'list') { cuts.push(`${at}: ${found.join('; ')}`); return; }
+  throw new Error(`Point 14: at ${at} the frame shows part of ${found.join('; ')}.`);
 };
 const hold = async (ms) => { for (let i = Math.round(ms / DT); i > 0; i--) await step(); };
 /** Where the point fx across, fy down the element (moved dy CSS px) lies in its layer's own coordinates. */
@@ -189,9 +253,40 @@ const spot = (el, { fx = 0.5, fy = 0.5, dy = 0 } = {}) => el.evaluate((e, [fx, f
   const r = e.getBoundingClientRect(), bb = b.getBoundingClientRect();
   return { cx: (r.left + r.width * fx - bb.left) / k, cy: (r.top + r.height * fy - bb.top) / k + dy };
 }, [fx, fy, dy]);
+/* Where the camera rests (point 14): the frame's top and bottom edges fall in gaps of the layer on film, never across a
+ * line of words or a box with its own fill, border or shadow, and the element flown to stays whole in it (when it fits).
+ * From the focus asked for, the rest slides to the nearest place that does both; the check on every frame holds it. */
+const snap = (el, b) => el.evaluate((e, [b, W, HP]) => {
+  const ov = [...document.querySelectorAll('section.fixed.inset-0')].find((x) => getComputedStyle(x).display !== 'none' && x.contains(e));
+  const L = ov ?? document.body;
+  const k = new DOMMatrix(getComputedStyle(L).transform).a || 1, bb = L.getBoundingClientRect();
+  const bh = Math.max(L.scrollHeight, L.offsetHeight), h = HP / b.s;
+  if (bh * b.s <= HP) return b;
+  const y = (v) => (v - bb.top) / k;
+  const solid = window.__filmSolid(L, h);
+  const free = (v) => !solid.some(([a, z]) => v > a + 0.5 && v < z - 0.5);
+  const r = e.getBoundingClientRect(), ta = y(r.top), tz = y(r.bottom), keep = tz - ta < h - 8;
+  const max = bh - h, t0 = Math.min(max, Math.max(0, b.cy - h / 2));
+  const ok = (t) => t >= 0 && t <= max && (t === 0 || free(t)) && (t === max || free(t + h)) && (!keep || (ta >= t + 2 && tz <= t + h - 2));
+  const tries = [t0, 0, max];
+  for (const [a, z] of solid) tries.push(a - 4, z + 4, a - 4 - h, z + 4 - h, a, z, a - h, z - h);
+  const best = tries.filter(ok).sort((m, n) => Math.abs(m - t0) - Math.abs(n - t0))[0];
+  if (best === undefined || Math.abs(best - t0) > h * 0.6) return { ...b, miss: `${e.tagName.toLowerCase()} "${(e.innerText || '').trim().slice(0, 30)}"` };
+  return { ...b, cy: best + h / 2 };
+}, [b, W, HP]);
 /** Moves the camera to the element in ms, at scale s; dip pulls it back mid-way, so a long move shows where it goes. */
 const fly = async (el, s, ms, o = {}) => {
-  const b = { ...(await spot(el, o)), s };
+  const b0 = o.snap === false ? { ...(await spot(el, o)), s } : await snap(el, { ...(await spot(el, o)), s });
+  const { miss, ...b } = b0;
+  if (miss) console.log(`snap: no rest with both edges in gaps near ${miss} at ${(frames / FPS).toFixed(2)} s`);
+  // A question screen's curtain (top) opens with any later move on it, so what the camera goes to is there to see and press.
+  await el.evaluate((e, ms) => {
+    const L = [...document.querySelectorAll('section.fixed.inset-0')].find((x) => getComputedStyle(x).display !== 'none' && x.contains(e));
+    if (!L?.dataset.filmClip) return;
+    const from = L.style.clipPath;
+    delete L.dataset.filmClip; L.style.clipPath = '';
+    L.animate([{ clipPath: from }, { clipPath: 'inset(0 0 0px 0)' }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.65,0,.35,1)' });
+  }, ms);
   if (!ms) { Object.assign(cam, b); cam.tw = null; return; }
   cam.tw = { a: { cx: cam.cx, cy: cam.cy, s: cam.s }, b, f0: frameNo, n: Math.max(1, Math.round(ms / DT)), dip: o.dip ?? 0 };
 };
@@ -309,7 +404,11 @@ const reach = async (el) => {
   while (cam.tw) await step(); // a finger lands only on a still page
   const r = await el.boundingBox();
   if (!r) throw new Error('A press on something not on the page.');
-  if (r.y > 8 && r.y + r.height < HP - 8) return;
+  const foot = await el.evaluate((e, HP) => {
+    const L = [...document.querySelectorAll('section.fixed.inset-0')].find((x) => getComputedStyle(x).display !== 'none' && x.contains(e));
+    return L?.dataset.filmClip ? Math.min(HP, L.getBoundingClientRect().top + +L.dataset.filmClip) : HP;
+  }, HP);
+  if (r.y > 8 && r.y + r.height < foot - 8) return;
   await fly(el, cam.s, 650, { dy: -HP * 0.18 });
   await hold(800);
 };
@@ -334,7 +433,20 @@ const press = async (el) => {
   await p.mouse.move(x, y); await p.mouse.down(); await step(); await step(); await p.mouse.up();
 };
 const screen = () => p.locator('section.fixed.inset-0:visible').first();
-const top = () => fly(screen(), 1, 0, { fy: 0, dy: HP / 2 });
+/** A question screen from its top, at phone size. What runs past the band ends at the last gap above it: a help picture
+ * that would be cut by the frame's edge is not shown at all (point 14), the screen's own fill below it. */
+const top = async () => {
+  await fly(screen(), 1, 0, { fy: 0, dy: HP / 2, snap: false });
+  await screen().evaluate((L, HP) => {
+    L.style.clipPath = ''; delete L.dataset.filmClip;
+    const solid = window.__filmSolid(L, HP), hit = solid.filter(([a, z]) => a < HP - 1 && z > HP + 1);
+    if (!hit.length) return;
+    const g = Math.min(...hit.map(([a]) => a));
+    const above = solid.filter(([, z]) => z <= g).reduce((m, [, z]) => Math.max(m, z), 0);
+    L.dataset.filmClip = String(Math.ceil(above + 6));
+    L.style.clipPath = `inset(0 0 calc(100% - ${L.dataset.filmClip}px) 0)`;
+  }, HP);
+};
 /** A press that answers the question and moves the form on: the finger lands, then the next screen slides in. The press
  * itself happens under the held picture, so the next screen is seen once, as it slides in. */
 const choose = async (el, next = top, wait = 300) => {
@@ -458,7 +570,7 @@ await say(`A way that works: repay over <b>${F.longer}</b>.`);
 await hold(1200);
 await readOut();
 await glow('work');
-await press(use); await hold(400);
+await press(use); // the press re-lays the page: the camera leaves at once, never resting on it mid-change
 
 // 9. The camera flies back up to the verdict, pulling back on the way so the eye keeps its place.
 await fly(card, 1, 1600, { fy: 0.5, dy: 30, dip: 0.28 });
@@ -486,15 +598,18 @@ const get = btn('Get the report');
 await fly(get, 1, 1800, { dip: 0.3 });
 await hold(500);
 await say('Then the paper to hand the bank.');
-await press(get);
-await hold(600);
 const paper = p.locator('#paper');
 const nameBox = paper.getByLabel('Borrower’s name'), lenderBox = paper.getByLabel('Lender', { exact: true });
+await press(get); // the press opens the form below and re-lays the page: the camera leaves for it at once
+await nameBox.waitFor();
 await fly(nameBox, 1, 900, { dy: 70 });
-await hold(400);
+await hold(1000);
 await type(PAPER.name, 2, nameBox);
 await hold(300);
 await type(PAPER.lender, 2, lenderBox);
+// The box keeps its words on leaving it, and the form below re-lays: that happens here, under a still camera on the
+// boxes, not under the press on the PDF button, so the camera flies to where the button is after it.
+await lenderBox.evaluate((e) => e.blur());
 await hold(400);
 const pdfButton = p.getByTestId('download-pdf');
 await fly(pdfButton, 1, 800, { dy: -40 });
@@ -531,6 +646,15 @@ const sheet = { left: (W - sheetW) / 2, top: 12, w: sheetW, h: sheetH };
 const k = (W - 24) / ((zone.x1 - zone.x0) * (sheetW / pageSize[0]));
 const zx = ((zone.x0 + zone.x1) / 2) * (sheetW / pageSize[0]), zy = ((zone.y0 + zone.y1) / 2) * (sheetH / pageSize[1]);
 const to = { x: W / 2 - sheet.left - k * zx, y: HP / 2 - sheet.top - k * zy };
+{ // Point 14 on the paper: the close-up's top and bottom edges fall between lines of the page, the benchmarks whole in it.
+  const ppx = sheetH / pageSize[1], win = HP / (k * ppx), top0 = (zone.y0 + zone.y1) / 2 - win / 2;
+  const rows = wordsAt.map((w) => [w.y0, w.y1]);
+  const free = (v) => !rows.some(([a, z]) => v > a - 2 && v < z + 2);
+  const ok = (t) => t <= zone.y0 && t + win >= zone.y1 && free(t) && free(t + win);
+  const best = [top0, ...rows.flatMap(([a, z]) => [a - 3, z + 3, a - 3 - win, z + 3 - win])].filter(ok).sort((m, n) => Math.abs(m - top0) - Math.abs(n - top0))[0];
+  if (best === undefined) throw new Error('Point 14: no close-up of the paper\'s benchmarks has its edges between lines.');
+  to.y = -sheet.top - k * ppx * best;
+}
 await p.evaluate(([src, s, HP]) => new Promise((res) => {
   const d = Object.assign(document.createElement('div'), { id: 'film-paper', innerHTML: '<div class="shade"></div><div class="sheet"><img alt=""></div>' });
   const sh = d.querySelector('.sheet');
@@ -580,5 +704,6 @@ if (process.argv.includes('--site')) {
   const kb = (f) => Math.round(statSync(`${SITE}${f}`).size / 1024);
   console.log(`The home's copies: dscr.webm ${kb('dscr.webm')} kB, dscr.mp4 ${kb('dscr.mp4')} kB, dscr.jpg ${kb('dscr.jpg')} kB; ${words.length} lines in site/src/home/film.json.`);
 }
+if (cuts.length) { console.log(`Point 14: ${cuts.length} frames show part of something`); for (const c of cuts) console.log(`  ${c}`); }
 for (const w of words) console.log(`${String(w.at).padStart(5)}  ${w.text}${w.sub ? ` | ${w.sub}` : ''}`);
 console.log(`FILM1 clip: ${(frames / FPS).toFixed(2)} s, ${frames} frames at ${OUT}/film1-clip.mp4; questions seen ${seen.map(([a]) => a).join(',')} of ${asked}; every figure on screen and on the paper agrees with the map.`);
