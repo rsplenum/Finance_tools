@@ -45,7 +45,7 @@ export function useFold(ready: boolean, answer: string, on = true) {
     /** Folds without moving the focus, as Make it work does from its own button. */
     keep: () => { if (ready) setFolded(true); },
     /** Folds and takes the focus to the answer. */
-    see: () => { setFolded(true); setEditing(false); requestAnimationFrame(() => land(answer)); },
+    see: () => { setFolded(true); setEditing(false); afterDraw(() => land(answer)); },
   };
 }
 
