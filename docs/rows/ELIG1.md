@@ -82,3 +82,19 @@ The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here 
 - **Exit age:**
   - Business and professional income: 75.
   - Salary: the employer's retirement age, entered by the user (58, 60, 65, 70…).
+
+**Rahul's repayment ways (27-11-2026, his words in short):**
+- **Ways to repay:** equal EMI, equal principal, progressive (step-up) EMI, and tiered by the applicants' income and exit ages.
+- **Tiered, worked example:** two applicants aged 50 and 60, both with exit age 75.
+  - Tier 1 is 15 years and uses both incomes.
+  - Tier 2 is the next 10 years and uses only the younger applicant's income.
+  - So the loan runs 25 years.
+- **Take-home floor in every tier:** each tier keeps the take-home floor on the income it counts. That is ₹50,000 a month when that income is over ₹15 L a year, or 40% of gross when it is under.
+- **How many tiers:** at most four, and only when they add significantly to the loan. Tiering exists to raise eligibility, which matters mostly when the ages differ widely.
+- **Rahul: "you would have to be sure of the math".**
+- **The maths to build (and second-compute):**
+  - The largest loan is the sum of each tier's EMI room, each tier's stream discounted back to the start: L = Σ_k EMI_k × a(n_k, r) × v^(months before tier k).
+  - Here a(n, r) is the present value of n monthly payments of ₹1 at rate r, and v = 1/(1 + r).
+  - Each tier's EMI room is what its income leaves after the take-home floor and the running EMIs still running then.
+  - The paper shows each tier's months, EMI and whose income pays it.
+- **Open for Rahul:** what counts as "significant" before a tier is offered. The proposed default is that a tier must raise the largest loan by at least 10%. Rahul to confirm.
