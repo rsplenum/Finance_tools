@@ -1,5 +1,5 @@
 # Handoff — start here in a new session
-State at 26-11-2026: **Rahul archived FILM1e's six demos: "All demos are a big big downgrade from the video that is currently on the website" (D-UX-394). FILM1c, the DSCR film on the site, is the base for every film. The site goes up on Monday 30-11-2026: FILM1f fixes FILM1c's bugs, FILM2 to FILM4 and HERO1 are made FILM1c's way, each in its own session, all at once.** The report PDF's download time is fixed (Q1, PR #252). Still open: the Simple button says "10 questions", case S asks 11.
+State at 26-11-2026: **Rahul archived FILM1e's six demos: "All demos are a big big downgrade from the video that is currently on the website" (D-UX-394). FILM1c, the DSCR film on the site, is the base for every film. The site goes up on Monday 30-11-2026: FILM1f fixes FILM1c's bugs, FILM2 to FILM4 and HERO1 are made FILM1c's way, each in its own session, all at once.** The report PDF's download time is fixed (Q1, PR #252). Still open: the Simple button says "10 questions", case S asks 11. 27-11-2026: HOME4 built the home's second pass after antigravity.google (`docs/rows/HOME4.md`, D-UX-395): Rahul's trust statement, small text swept in, the rest rising into view, the six tools' own marks floating in the hero; waits on Rahul's word on the screenshots and on a Pause button for the float.
 
 ## Where things are
 - Live site: https://arthaganit.com (www too; also https://finance-tools-9if.pages.dev, Pages project `finance-tools`, built from `main`); each branch previews at `https://<branch>.finance-tools-9if.pages.dev`, linked on its pull request. Worker `finance-tools-api`: https://api.arthaganit.com (also https://finance-tools-api.rsplenum.workers.dev) (`/health`, `POST /api/e` for the site's batches, origins in `READ_ORIGINS`); its `POST /read` (U1) and `POST /draft` (REP2) answers "not switched on" until the `ANTHROPIC_API_KEY` secret is set. Repo: rsplenum/Finance_tools.
@@ -37,5 +37,6 @@ One row runs at a time and writes the shared docs itself (D-TECH-70). Bring `mai
 ## Budgets and actuals
 | Date | Row | Budget | Actual |
 |---|---|---|---|
+| 27-11-2026 | HOME4 | L (about 200 steps) | about 115 steps, 2 compactions; the sweep's mask per line and the wave's rest (WCAG 2.2.2) took most of it |
 | 26-11-2026 | FILM1e | L (about 200 steps) | about 400 steps with the merges, the PDF fix (Q1) and the film skills, several compactions; over: the point-14 check on every frame found five traps, each fixed as a class (edgeSpeed, boxesOf and boxBands, snap, settleIn, a frame edge at a band's edge) |
 | 26-11-2026 | FILM1d | L (about 200 steps) | about 165 steps, 4 compactions; the rig (point 14 on every rest) took most of it; three page re-lays framed late, each found by the check |

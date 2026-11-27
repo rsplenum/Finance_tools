@@ -2209,19 +2209,25 @@ if (touched('/')) {
     if (shows === 'page' && !pic) v(`home's ${id} row has neither its film nor a page of its sample`);
   }
   // HOME3, as antigravity.google: only the hero headline, the statement and the closing heading type (Rahul, 26-11-2026:
-  // "Do not overdo"); and none paints whole before it types (the flicker, caught at 390 px).
+  // "Do not overdo"); and none paints whole before it types (the flicker, caught at 390 px). HOME4: small text sweeps
+  // in (`data-sweep`), and none of it paints whole before it sweeps either.
   const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
   if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
+  // HOME4: the hero's six tools, each its own mark with its name, the four that work linked to their pages, the two coming no links.
+  const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
+  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,soon,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the four that work, then the two coming`);
+  for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     const seen = new Map();
     const look = () => {
       const reg = CSS.highlights?.get('unwritten');
-      for (const el of document.querySelectorAll('[data-type]')) {
+      for (const el of document.querySelectorAll('[data-type], [data-sweep]')) {
         const r = el.getBoundingClientRect();
         if (r.bottom < 0 || r.top > innerHeight || !r.height) continue;
-        let held = getComputedStyle(el).webkitTextFillColor === 'rgba(0, 0, 0, 0)';
-        if (reg) for (const x of reg) if (el.contains(x.startContainer) && !x.collapsed) held = true;
+        const s = getComputedStyle(el);
+        let held = el.matches('[data-sweep]') ? (s.maskImage || s.webkitMaskImage || 'none') !== 'none' : s.webkitTextFillColor === 'rgba(0, 0, 0, 0)';
+        if (reg && el.matches('[data-type]')) for (const x of reg) if (el.contains(x.startContainer) && !x.collapsed) held = true;
         const was = seen.get(el) ?? '';
         if (was.at(-1) !== (held ? 'H' : 'S')) seen.set(el, was + (held ? 'H' : 'S'));
       }
@@ -2231,9 +2237,31 @@ if (touched('/')) {
     requestAnimationFrame(look);
   });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(3000);
+  const bobs = () => page.locator('[data-bob]').evaluateAll((els) => els.map((b) => getComputedStyle(b).translate).join());
+  const born = Date.now(), at = (ms) => page.waitForTimeout(Math.max(0, ms - (Date.now() - born)));
+  // HOME4: the tool marks float on their wave as the page opens, and rest within 5 s of starting (WCAG 2.2.2), on rAF so
+  // the forbidden checks' animation count cannot see them: hence these lines. Timed from the float's own start
+  // (`data-floating`), never from the page's load, which a busy machine delays.
+  const floatAt = () => document.querySelector('[data-wave][data-floating]')?.getAttribute('data-floating');
+  const began = Number(await page.waitForFunction(floatAt, null, { timeout: 3000 }).then((h) => h.jsonValue(), () => 0));
+  if (!began) v('home\'s tool marks do not float as the page opens (HOME4)');
+  const early = await bobs();
+  await page.waitForTimeout(400);
+  if (began && early === (await bobs())) v('home\'s tool marks carry data-floating but do not move (HOME4)');
+  const rested = began && await page.waitForFunction((b) => !document.querySelector('[data-wave][data-floating]') || performance.now() - b > 5000, began, { timeout: 8000 })
+    .then(() => page.evaluate(() => !document.querySelector('[data-wave][data-floating]')), () => false);
+  if (began && !rested) v('home\'s tool marks still float 5 s after they began (WCAG 2.2.2)');
+  const rest = await bobs();
+  await page.waitForTimeout(600);
+  if (rested && rest !== (await bobs())) v('home\'s tool marks move after their float ended (HOME4)');
+  await at(3000);
   const runs = await page.evaluate(() => window.__typed ?? []);
-  if (runs.some((r) => /S.*H/.test(r))) v(`a typed line on home paints whole before it types at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
+  if (runs.some((r) => /S.*H/.test(r))) v(`a typed or swept line on home paints whole before it is written at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
+  // Scrolled through on a phone, every swept line stands whole, its mask gone (as forbidden-checks.mjs reads `data-settle`).
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } });
+  await page.waitForTimeout(2500);
+  const unswept = await page.locator('[data-sweep]').evaluateAll((els) => els.filter((e) => { const s = getComputedStyle(e); return (s.maskImage || s.webkitMaskImage || 'none') !== 'none'; }).map((e) => e.textContent.trim().slice(0, 30)));
+  for (const x of unswept.slice(0, 3)) v(`home: "${x}" is still held after scrolling through at 390 px (HOME4)`);
   await ctx.close();
 }
 // EMPTY1 (Rahul, 26-11-2026): every tool opens empty: no field holds a value, no example on the page, even from an old
