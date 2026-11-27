@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { docText } from '../site/src/doc/doc';
-import { answerOf, blank } from '../site/src/schedule/model';
+import { answerOf, blank, needWords } from '../site/src/schedule/model';
 import { scheduleDoc } from '../site/src/schedule/document';
 
 // ₹10 L at 12% over 12 months, EMI monthly, no holiday. Hand: EMI = 10,00,000 × 0.01 / (1 − 1.01^−12) = 88,848.79, banks
@@ -19,5 +19,26 @@ describe('the repayment schedule paper', () => {
   it('makes no paper before the facts are in', () => {
     expect('needs' in answerOf(blank())).toBe(true);
     expect(scheduleDoc(undefined, '2026-11-26')).toBeUndefined();
+  });
+  it('says every term typed beyond the default path, and the year table carries the prepaid (review, 27-11-2026)', () => {
+    const a = answerOf({ ...facts, prepay: [{ at: '6', amount: '2 L', then: 'smaller' }], rates: [{ at: '9', rate: '13' }] });
+    if ('needs' in a) throw new Error(a.needs.join());
+    const doc = scheduleDoc(a, '2026-11-27')!, text = docText(doc);
+    expect(text).toContain('₹2,00,000 with instalment 6, then the end kept, a smaller instalment');
+    expect(text).toContain('13% a year from instalment 9');
+    expect(text).toContain('As a lender rounds');
+    const byYear = doc.parts.find((p) => p.name === 'By year')!.blocks.find((b) => b.kind === 'table') as { table: { columns: { label: string }[] } };
+    expect(byYear.table.columns.map((c) => c.label)).toContain('Prepaid');
+  });
+});
+
+describe('what is missing says how many it asks for', () => {
+  it('the tiers and the shares name the count to meet', () => {
+    const t = answerOf({ ...facts, tenure: '84', holiday: '6', holidayInterest: 'paid', kind: 'tiered', tiers: [{ count: '12', amount: '30000' }, { count: '12', amount: '' }] });
+    if (!('needs' in t)) throw new Error('worked');
+    expect(needWords(t.needs[0], t.plan)[0]).toBe('Tiers whose instalments add up to all 78');
+    const s = answerOf({ ...facts, tenure: '84', holiday: '6', holidayInterest: 'paid', kind: 'staggered', shares: '50, 50' });
+    if (!('needs' in s)) throw new Error('worked');
+    expect(needWords(s.needs[0], s.plan)[0]).toBe('A share for each of the 7 years of repayment');
   });
 });

@@ -12,8 +12,8 @@ import { Downloads } from '../Downloads';
 import { BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, StartLine, TextField, useKept, useStart } from '../fields';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
-import { isSchedule, repaymentSchedule, KINDS, TIERS_MOST, type Kind, type Plan } from '../../../engine/schedule';
-import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, NEED_WORDS, type Facts, type Pair } from './model';
+import { isSchedule, repaymentSchedule, KINDS, TIERS_MOST, type Kind, type Need, type Plan } from '../../../engine/schedule';
+import { answerOf, blank, EVERY_OPTIONS, KIND_WORDS, monthsOf, needWords, type Facts, type Pair } from './model';
 import { fileName, scheduleDoc } from './document';
 
 /** Each way of repaying drawn from the engine on one stock loan, so its shape is seen before it is chosen: bars only, no figure. */
@@ -112,12 +112,13 @@ export function RepaySchedule() {
       </form>
 
       <section id="answer" aria-live="polite" class="mt-10 min-w-0 lg:mt-0">
-        {'needs' in a ? <Needs needs={a.needs} /> : a.blocked.length ? (
+        {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
           <p data-testid="schedule-blocked" class="rounded-card bg-surface p-4 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
           {a.vsEmi && <p data-testid="schedule-vs-emi" class="mt-2 text-sm text-ink">{a.vsEmi.text}</p>}
+          {a.saves && <p data-testid="schedule-saves" class="mt-2 text-sm text-ink">{a.saves}</p>}
           {a.notes.map((t) => <p key={t} class="mt-2 text-sm text-ink">{t}</p>)}
-          <div class={a.vsEmi || a.notes.length ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
+          <div class={a.vsEmi || a.saves || a.notes.length ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
           <div id="download" class="mt-10">
             <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />
           </div>
@@ -128,11 +129,11 @@ export function RepaySchedule() {
   </div>;
 }
 
-function Needs({ needs }: { needs: string[] }) {
+function Needs({ needs, plan }: { needs: Need[]; plan: Plan }) {
   return <div data-testid="schedule-needs">
     <h2 class="text-sm font-medium text-ink-muted">{needs.length === 1 ? '1 fact left' : `${needs.length} facts left`} for the schedule</h2>
     <ul class="mt-3 flex flex-wrap gap-2">
-      {needs.map((n) => { const [t, to] = NEED_WORDS[n as keyof typeof NEED_WORDS]; return <li key={n}>
+      {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
         <a href={`#${to}`} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</a></li>; })}
     </ul>
   </div>;

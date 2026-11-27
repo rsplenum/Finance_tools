@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { architect, strip, type ArchitectEstimate, type ArchitectInput } from '../engine/architect';
 import { fitBudget, type BudgetFit } from '../engine/budget';
 import { R } from '../engine/architect-rules';
+import { architectCheck } from '../engine/architect-check';
 
 const FLAT: ArchitectInput = { kind: 'interiors', property: 'flat', city: 'pune', area: 1000, areaUnit: 'sqft', bhk: '2', level: 3 };
 const est = (i: ArchitectInput) => architect(i) as ArchitectEstimate;
@@ -80,5 +81,49 @@ describe('fit my budget', () => {
 
   it('passes on what the estimate needs', () => {
     expect(fitBudget({ ...FLAT, area: undefined }, 500000)).toHaveProperty('needs');
+  });
+});
+
+/** The renovation and the new house the page's checks quote (NEW4 review, 27-11-2026): every figure worked a second way by
+ *  `architectCheck` (engine/architect-check.ts, its own walk of the rooms and the library), never by the engine that made it. */
+describe('fit my budget: a renovation and a new house, each figure worked twice', () => {
+  const RENO: ArchitectInput = { kind: 'renovate', property: 'flat', city: 'pune', area: 1000, areaUnit: 'sqft', bhk: '2', level: 3 };
+  const HOUSE: ArchitectInput = { kind: 'build', floors: 2, city: 'pune', area: 2000, areaUnit: 'sqft', bhk: '3', level: 3 };
+  const second = (i: ArchitectInput) => architectCheck(i).total;
+  const agrees = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(0.01);
+
+  it('the renovation the site check quotes: Premium ₹18,30,110.79; a 10 lakh budget, Basic whole at ₹8,40,271.24', () => {
+    agrees(est(RENO).total, 1830110.79);
+    agrees(second(RENO), 1830110.79);
+    agrees(second({ ...RENO, level: 1 }), 840271.24);
+    agrees(second({ ...RENO, level: 2 }), 1247185.23);
+    const ten = fit(RENO, 10_00_000);
+    expect(ten.over).toBeCloseTo(1830110.79 - 10_00_000, 2);
+    const pkg = ten.options.find((o) => o.way === 'level');
+    expect(pkg?.level).toBe(1);
+    agrees(pkg?.becomes as number, 840271.24);
+    // A renovation has no appliances, smart controls, furniture or soft furnishings to leave for later.
+    expect(ten.options.find((o) => o.way === 'later')).toBeUndefined();
+    const fifteen = fit(RENO, 15_00_000).options.find((o) => o.way === 'level');
+    expect(fifteen?.level).toBe(2);
+    agrees(fifteen?.becomes as number, 1247185.23);
+  });
+
+  it('a new G+1 house: each option fits, and is the second working of its own input', () => {
+    const total = second(HOUSE), lower = second({ ...HOUSE, level: 2 });
+    agrees(est(HOUSE).total, total);
+    const budget = Math.round((lower + total) / 2);
+    const f = fit(HOUSE, budget);
+    expect(f.fits).toBe(false);
+    expect(f.options.length).toBeGreaterThan(0);
+    for (const o of f.options) {
+      expect(o.becomes, o.way).toBeLessThanOrEqual(budget);
+      agrees(o.becomes, second(o.input));
+    }
+    expect(f.options.find((o) => o.way === 'level')?.level).toBe(2);
+    // Within a budget just over Luxury: room to go up to Luxury, and no further.
+    const up = fit(HOUSE, Math.ceil(second({ ...HOUSE, level: 4 })) + 1);
+    expect(up.fits).toBe(true);
+    expect(up.options.map((o) => [o.way, o.level])).toEqual([['up', 4]]);
   });
 });
