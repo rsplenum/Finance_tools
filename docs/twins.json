@@ -436,6 +436,15 @@
     { "id": "case-a", "name": "Case A", "where": "tests/fixtures/case-a.ts", "about": "docs/GOLDEN-CASES.md's case A: ₹12 lakh at 12% from April 2026, a 6-month holiday, 12 quarterly instalments.", "figures": [
         {"id": "case-a.largest", "name": "the largest loan", "as": "rupees", "value": 976352}
       ] },
+    { "id": "case-r", "name": "Case R, the repayment schedule's film case", "where": "scripts/film6-clip.mjs", "about": "₹10 lakh at 12% a year, 18 months in all, the first 6 a holiday whose interest is added to the loan, an instalment every month; as an EMI and as equal principal (FILM6). Worked again by hand: holiday 10,00,000 × 1.01^6 with each month's interest rounded; EMI on 10,61,520 over 12 at 1% a month, up to the next rupee.", "figures": [
+        {"id": "case-r.added", "name": "the holiday's interest added to the loan", "as": "rupees", "value": 61520},
+        {"id": "case-r.emi", "name": "the EMI", "as": "rupees", "value": 94315},
+        {"id": "case-r.emi-last", "name": "the last EMI", "as": "rupees", "value": 94312},
+        {"id": "case-r.interest", "name": "the interest over the loan as an EMI", "as": "rupees", "value": 131777},
+        {"id": "case-r.ep-first", "name": "the first instalment as equal principal", "as": "rupees", "value": 99075},
+        {"id": "case-r.ep-last", "name": "the last instalment as equal principal", "as": "rupees", "value": 89345},
+        {"id": "case-r.ep-less", "name": "the interest equal principal saves against the EMI", "as": "rupees", "value": 1258}
+      ] },
     { "id": "example", "name": "The example firm", "where": "site/src/dscr/worked.ts", "about": "The DSCR page's example (`exampleCase`), worked at November 2026 as the site check's clock is: ₹6,00,000 a year growing 5%; ₹12 lakh at 12% over 5 years.", "figures": [
         {"id": "example.carries", "name": "the largest loan it carries", "as": "rupees", "value": 1369214}
       ] },

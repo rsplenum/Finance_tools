@@ -171,6 +171,8 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       // Two to a line: each fact's name in a column of its own, its value beside it; one fact alone runs across.
       const key = 78, half = WIDTH / 2;
       for (const line of b.lines) {
+        // More than two to a line would run off the page, its figures lost (FILM6 found the schedule's paper cut so).
+        if (line.length > 2) throw new Error(`A line of facts holds ${line.length}: two at most (${line.map(([k]) => k).join(', ')}).`);
         const cols = line.map(([k, v], i) => {
           const x = LEFT + i * half, w = line.length > 1 ? half - key - 8 : WIDTH - key;
           return { x, k: wrap(k, 'R', SIZE, key - 6), v: wrap(v, 'R', SIZE, w) };
