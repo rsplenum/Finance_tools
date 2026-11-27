@@ -79,7 +79,7 @@ The `/dscr/ plan desktop` focus failure in the same CI run does not repeat here 
   - Up to ₹15 L a year of gross income (before tax): they keep 40% of it.
   - Above ₹15 L a year: they keep ₹50,000 a month.
   - EMIs, running and new, may use what is left.
-  - Rahul's text uses "resident individual" for the second case; how non-residents are treated is to be confirmed.
+  - Rahul's text uses "resident individual" for the second case. **Rahul's answer (27-11-2026): non-residents are treated the same.**
 - **Exit age:**
   - Business and professional income: 75.
   - Salary: the employer's retirement age, entered by the user (58, 60, 65, 70…).
