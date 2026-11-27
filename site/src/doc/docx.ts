@@ -152,6 +152,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       const key = tw(78), value = Math.round(TEXT_W / 2) - key, widths = [key, value, key, TEXT_W - 2 * key - value];
       const pair = (k: string, v: string, span: number, width: number) => cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
         + cell(para(run(v), { after: 40 }), { width, span });
+      if (b.lines.some((l) => l.length > 2)) throw new Error('A line of facts holds more than two: the Word copy shows two at most.');
       return table(widths, b.lines.map((line) => row(line.length > 1
         ? pair(line[0][0], line[0][1], 1, widths[1]) + pair(line[1][0], line[1][1], 1, widths[3])
         : pair(line[0][0], line[0][1], 3, TEXT_W - key))), 0) + spacer(120);

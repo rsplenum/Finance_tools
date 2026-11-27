@@ -11,7 +11,7 @@
  *   --site also writes site/public/film/schedule.webm and .mp4 and the lines, site/src/films/schedule.json.
  *   FILM_CUTS=list lists the frames that cut a line or a box (point 14) instead of stopping at the first.
  */
-import { openFilm } from './film-rig.mjs';
+import { openFilm, HP } from './film-rig.mjs';
 import { say as fig } from './figures.mjs';
 
 const OUT = process.argv[2];
@@ -89,13 +89,23 @@ await fly(p.getByTestId('life-cost'), 1, 700);
 await say(`<b>${F.interest}</b> of interest in all.`);
 await readOut();
 
-// The loan's life: any month, what is paid and what is still owed.
-const half = p.getByTestId('life-mark-half');
-await fly(p.getByTestId('life'), 0.72, 1000, { fy: 0.5, dy: 60 });
+// The loan's life: a finger runs along the chart, and the reading above it says each month what is paid and still owed.
+const life = p.getByTestId('life');
+await fly(p.getByTestId('life-reading'), 1, 1000, { fy: 0, dy: 188 });
 await say('Any month: what is paid, and what is still owed.');
-await hold(500);
-await press(half);
-await hold(1400);
+await hold(700);
+{
+  const n = Number(await life.getAttribute('aria-valuemax'));
+  const at = async (k) => { const r = await life.boundingBox(); return { x: r.x + ((k + 0.5) / n) * r.width, y: r.y + r.height * 0.55 }; };
+  const from = await at(6), to = await at(12);
+  if (from.y > HP - 6) throw new Error('The chart is below the film: frame it first.');
+  const touch = (x, y, o) => p.evaluate(([x, y, o]) => { const d = document.getElementById('film-touch'); d.style.left = `${x}px`; d.style.top = `${y}px`; d.style.opacity = String(o); }, [x, y, o]);
+  await touch(from.x, from.y, 1); await p.mouse.move(from.x, from.y); await p.mouse.down(); await hold(300);
+  for (let i = 1; i <= 45; i++) { const t = i / 45, x = from.x + (to.x - from.x) * t; await p.mouse.move(x, from.y); await touch(x, from.y, 1); await f.step(); }
+  await p.mouse.up(); await hold(300); await touch(to.x, to.y, 0);
+}
+if (!/^Month 13\b/.test(await p.getByTestId('life-reading').innerText())) throw new Error('The slide along the chart did not end on month 13.');
+await hold(1200);
 await readOut();
 
 await fly(p.getByText('Year by year', { exact: true }), 1, 1000, { fy: 0, dy: 120 });
@@ -121,17 +131,17 @@ await readOut();
 // The paper: the page's own PDF, held on film, a close-up on its schedule.
 const pdf = p.getByTestId('schedule-download-pdf');
 await fly(pdf, 1, 1200, { dy: -40 });
-await say('Then the schedule as a PDF, for the lender.');
+await say('And the paper for the lender, in one press.');
 await hold(500);
 await readOut();
 await f.paper(pdf, {
   must: [F.first, F.last], all: ['Month 18'],
   zone: (w) => {
-    const at = (word) => w.find((x) => x.w === word);
-    const top = at('Loan:'), end = at('Interest') && w.filter((x) => x.w === 'Interest').find((x) => x.y0 > (at('Instalments:')?.y0 ?? 0));
-    return top && end && { y0: top.y0 - 6, y1: end.y1 + 6 };
+    // The loan's facts from its instalments to the interest against an EMI: the figures the film has said.
+    const row = (word) => w.find((x) => x.w === word), from = row('Instalments'), to = row('Against');
+    return from && to && { y0: from.y0 - 4, y1: to.y1 + 14 };
   },
-  lines: ['The schedule as a PDF, ready for the lender.', 'Every instalment: interest, principal, still owed.'],
+  lines: ['The schedule as a PDF, ready for the lender.', 'Each instalment, and the interest against an EMI.'],
 });
 
 await f.close();

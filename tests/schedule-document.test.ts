@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { docText } from '../site/src/doc/doc';
 import { answerOf, blank, needWords } from '../site/src/schedule/model';
 import { scheduleDoc } from '../site/src/schedule/document';
+import { pdfOf } from '../site/src/doc/pdf';
+import { docxOf } from '../site/src/doc/docx';
 
 // ₹10 L at 12% over 12 months, EMI monthly, no holiday. Hand: EMI = 10,00,000 × 0.01 / (1 − 1.01^−12) = 88,848.79, banks
 // round it up to 88,849 (tests/schedule.test.ts, worked again in the scratch script cases.py).
@@ -15,6 +17,14 @@ describe('the repayment schedule paper', () => {
     expect(text).toContain('88,849 a month for 11 months');
     expect(text).toContain('Month 12');
     expect(text).toContain('Every month');
+  });
+  it('lays every fact of the loan on the paper, none run off the page (FILM6, 27-11-2026)', () => {
+    const a = answerOf({ ...facts, tenure: '18', holiday: '6', holidayInterest: 'added', kind: 'equal-principal' });
+    if ('needs' in a) throw new Error(a.needs.join());
+    const doc = scheduleDoc(a, '2026-11-30')!;
+    for (const p of doc.parts) for (const b of p.blocks) if (b.kind === 'facts') for (const l of b.lines) expect(l.length).toBeLessThanOrEqual(2);
+    expect(() => pdfOf(doc, new Date('2026-11-30'))).not.toThrow();
+    expect(() => docxOf(doc, new Date('2026-11-30'))).not.toThrow();
   });
   it('makes no paper before the facts are in', () => {
     expect('needs' in answerOf(blank())).toBe(true);
