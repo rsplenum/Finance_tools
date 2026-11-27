@@ -6,7 +6,9 @@
  * to the row). Ours floats for 4.5 s each time the row comes into view and then rests on the wave's shape (WCAG 2.2.2:
  * motion that starts by itself stops within 5 s), and comes to rest at once under the pointer or the focus, so a tap
  * never chases a moving target (wave.ts). Without scripts, or under reduced motion, it stands still on the same shape.
- * A phone shows the six three by three, a wider screen in one row. The two coming are marked so and are no links.
+ * A phone shows the six three by three, a wider screen in one row. Those still coming are marked so and are no links.
+ * Each rises at full strength (`data-whole`), never faded: the names are words, and axe reads a half-faded name as low
+ * contrast (docs/GOTCHAS.md, UX3), caught once the one-button phone menu (ELIG1) brought the second row into view at load.
  */
 import { GROUPS } from './story';
 import { markSvg } from './marks';
@@ -17,7 +19,7 @@ const BADGE = 'grid size-16 place-items-center sm:size-20 rounded-full transitio
 <nav aria-label="The six tools" data-quick data-wave class="mx-auto mt-12 w-full max-w-5xl lg:mt-16">
   <ul class="grid grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-6">
     {TOOLS.map((t, i) => (
-      <li data-settle="rise" class="py-(--amp)" style={`--i:${i + 3};--i3:${i % 3};--i6:${i}`}>
+      <li data-settle="rise" data-whole class="py-(--amp)" style={`--i:${i + 3};--i3:${i % 3};--i6:${i}`}>
         {t.go ? (
           <a href={t.go.href} data-bob class="group flex flex-col items-center gap-3 rounded-2xl px-1 py-2 text-center">
             <span class={`${BADGE} bg-surface text-ink group-hover:bg-ink/10`} set:html={markSvg(t.id, 'size-7 sm:size-8')} />

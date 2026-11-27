@@ -14,3 +14,4 @@ worker/worker-configuration.d.ts
 
 # the site check's pages that failed on its last runs (--failed, SHIP1)
 .site-check-failed.json
+__pycache__/

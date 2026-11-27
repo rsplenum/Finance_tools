@@ -44,6 +44,20 @@ docs/GOLDEN-CASES.md's case A: ₹12 lakh at 12% from April 2026, a 6-month holi
 |---|---|---|---|---|---|---|
 | the largest loan | ₹9,76,352 | `tests/dscr-document.test.ts`, `tests/dscr-page.test.ts`, `tests/dscr.test.ts` | – | – | `scripts/site-check.mjs`, `tests/map.test.ts` | 1 |
 
+### Case R, the repayment schedule's film case
+
+₹10 lakh at 12% a year, 18 months in all, the first 6 a holiday whose interest is added to the loan, an instalment every month; as an EMI and as equal principal (FILM6). Worked again by hand: holiday 10,00,000 × 1.01^6 with each month's interest rounded; EMI on 10,61,520 over 12 at 1% a month, up to the next rupee. Its inputs: `scripts/film6-clip.mjs`.
+
+| Figure | Today | Typed copies | Notes | Recording | Derived | History |
+|---|---|---|---|---|---|---|
+| the holiday's interest added to the loan | ₹61,520 | `site/src/films/schedule.json`, `tests/idc.test.ts`, `tests/map.test.ts`, `tests/schedule.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the EMI | ₹94,315 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the last EMI | ₹94,312 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the interest over the loan as an EMI | ₹1,31,777 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the first instalment as equal principal | ₹99,075 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the last instalment as equal principal | ₹89,345 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+| the interest equal principal saves against the EMI | ₹1,258 | `site/src/films/schedule.json`, `tests/map.test.ts` | `docs/rows/FILM6.md` | – | `scripts/film6-clip.mjs` | – |
+
 ### The example firm
 
 The DSCR page's example (`exampleCase`), worked at November 2026 as the site check's clock is: ₹6,00,000 a year growing 5%; ₹12 lakh at 12% over 5 years. Its inputs: `site/src/dscr/worked.ts`.
@@ -121,7 +135,7 @@ Reaches shared parts (2), the DSCR (11), home (5), the pages (7), the project re
 
 Read whole by `site/src/dscr/Calculator.tsx`, so each rule below reaches what they reach.
 
-Reaches the engine (31), shared parts (8), the CMA (10), the DSCR (10), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-in-place` and 49 more.
+Reaches the engine (33), shared parts (11), the CMA (10), the DSCR (10), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-in-place` and 50 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
@@ -134,9 +148,28 @@ Reaches the engine (31), shared parts (8), the CMA (10), the DSCR (10), the esti
 | `benchmarks` | `engine/dscr.ts`, `scripts/rules-doc.mjs`, `tests/dscr.test.ts` | the engine (32), shared parts (8), the CMA (10), the DSCR (12), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 50 more |
 | `pastSizing` | `engine/past-size.ts` | shared parts (2), the DSCR (12), home (5), the pages (7), the project report (14); tests: `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past-size`, `dscr-past`, `dscr-proforma`, `dscr-running`, `dscr-tenure`, `dscr-worked` and 17 more |
 | `planning` | `scripts/rules-doc.mjs`, `tests/dscr-document.test.ts` | the DSCR (1), the pages (1); tests: `dscr-in-place` |
-| `stepped` | `engine/dscr-check.ts`, `engine/loan.ts` | the engine (34), shared parts (8), the CMA (10), the DSCR (12), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 52 more |
+| `stepped` | `engine/dscr-check.ts`, `engine/loan.ts` | the engine (36), shared parts (11), the CMA (10), the DSCR (12), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 53 more |
 | `existingEmis` | `scripts/rules-doc.mjs`, `site/src/dscr/model.ts`, `tests/tax.test.ts` | shared parts (2), the DSCR (11), home (5), the pages (7), the project report (14); tests: `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `fixtures/case-a.ts`, `home-film` and 15 more |
 | `lender` | `engine/lender.ts` | the engine (1), shared parts (2), the DSCR (12), home (5), the pages (7), the project report (14); tests: `draft-seeds.ts`, `drafts`, `dscr-document`, `dscr-in-place`, `dscr-levers`, `dscr-page`, `dscr-past`, `dscr-running`, `dscr-tenure`, `dscr-worked`, `dscr.sim`, `fixtures/case-a.ts` and 16 more |
+
+### eligibility.json
+
+Reaches the engine (1), shared parts (3), home (2), the pages (4); tests: `eligibility`, `home-samples`.
+
+| Rule | Read by | Reaches |
+|---|---|---|
+| `unverified` | only the files reading it whole | – |
+| `counted` | `engine/eligibility.ts` | all of the above |
+| `rent` | `engine/eligibility.ts` | all of the above |
+| `futureRent` | `engine/eligibility.ts` | all of the above |
+| `takeHome` | `engine/eligibility.ts` | all of the above |
+| `exit` | `engine/eligibility.ts` | all of the above |
+| `moratorium` | `engine/eligibility.ts` | all of the above |
+| `tiers` | `engine/eligibility.ts` | all of the above |
+| `incomes` | `engine/eligibility.ts` | all of the above |
+| `loans` | `engine/eligibility.ts` | all of the above |
+| `applicantsMost` | `engine/eligibility.ts` | all of the above |
+| `round` | `engine/eligibility.ts` | all of the above |
 
 ### estimate.json
 
@@ -389,13 +422,13 @@ Reaches home (5), the pages (5), the project report (7); tests: `home-films`, `h
 
 ### schedule.json
 
-Reaches the engine (35), shared parts (7), the CMA (10), the DSCR (13), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 52 more.
+Reaches the engine (37), shared parts (10), the CMA (10), the DSCR (13), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 53 more.
 
 | Rule | Read by | Reaches |
 |---|---|---|
 | `conventions` | `site/src/schedule/document.ts` | the pages (1), shared parts (1); tests: `schedule-document` |
 | `rounding` | only the files reading it whole | – |
-| `tiersMost` | `engine/schedule.ts` | the engine (35), shared parts (8), the CMA (10), the DSCR (13), the estimate (12), home (5), the pages (9), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 52 more |
+| `tiersMost` | `engine/schedule.ts` | the engine (37), shared parts (11), the CMA (10), the DSCR (13), the estimate (12), home (5), the pages (10), the project report (16), the server (3); tests: `architect-parts`, `architect`, `budget-view`, `budget`, `capacity`, `cma-ahead`, `cma-document`, `cma-plan`, `cma`, `draft-seeds.ts`, `drafts`, `dscr-document` and 53 more |
 
 ### solve.json
 
@@ -592,6 +625,15 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Profit before interest, depreciation and tax | `tests/report-example.test.ts` |
 | RBI circular DOR.No.BP.BC/13/21.04.048/2020-21 of 7 September 2020 | `tests/dscr-document.test.ts` |
 | Sales price 5% lower | `tests/dscr-document.test.ts` (2), `tests/lender.test.ts` |
+
+### engine/data/eligibility.json
+
+2 sentences, quoted in `tests/fixtures/statement-k.ts`, `tests/report-example.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Other income | `tests/fixtures/statement-k.ts` (2) |
+| Profit before tax | `tests/fixtures/statement-k.ts`, `tests/report-example.test.ts` |
 
 ### engine/data/estimate.json
 
@@ -1392,6 +1434,14 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 |---|---|
 | Each instalment | `tests/map.test.ts` (2) |
 
+### site/src/eligibility/Eligibility.tsx
+
+1 sentence, quoted in `scripts/site-check.mjs`.
+
+| Sentence | Quoted in |
+|---|---|
+| More options | `scripts/site-check.mjs` (2) |
+
 ### site/src/estimate/document.ts
 
 6 sentences, quoted in `scripts/site-check.mjs`, `tests/dscr-document.test.ts`, `tests/estimate-page.test.ts`, `tests/home-samples.test.ts`, `tests/plan-page.test.ts`.
@@ -1556,6 +1606,18 @@ Each sentence a user reads that a test, the site check, a film script or the fil
 | Project report | `tests/report-page.test.ts` |
 | Repayment schedule | `tests/dscr-document.test.ts` (6) |
 | Year by year | `scripts/film1-clip.mjs`, `scripts/film1.mjs` |
+
+### site/src/films/schedule.json
+
+5 sentences, quoted in `scripts/film1.mjs`, `site/src/home/film.json`, `tests/dscr-document.test.ts`, `tests/map.test.ts`, `tests/report-page.test.ts`.
+
+| Sentence | Quoted in |
+|---|---|
+| Arthaganit. Loan papers, worked out | `site/src/home/film.json` |
+| Each instalment | `tests/map.test.ts` (2) |
+| Loan papers, worked out | `scripts/film1.mjs` |
+| Project report | `tests/report-page.test.ts` |
+| Repayment schedule | `tests/dscr-document.test.ts` (6) |
 
 ### site/src/Fold.tsx
 
