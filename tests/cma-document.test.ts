@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Doc, Row } from '../site/src/doc/doc';
 import { xlsxOf } from '../site/src/doc/xlsx';
+import { docxOf } from '../site/src/doc/docx';
+import { pdfOf } from '../site/src/doc/pdf';
+import { HEADS } from '../engine/cma';
+import { projectAhead, type Ahead } from '../engine/cma-ahead';
+import { inr } from '../engine/util';
 import { cmaDoc, docStatus } from '../site/src/cma/document';
 import { emptyState, exampleState, preview } from '../site/src/cma/model';
-import { formulaParts, workbook } from '../scripts/read-doc.mjs';
+import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
 /*
  * The CMA document, case K (tests/cma.test.ts's): the PDF's parts are the Excel copy's sheets, and the Excel copy holds
@@ -56,5 +61,35 @@ describe('CMA page, case K: the DSCR year by year (TWIN3)', () => {
       expect(n[0][k] + n[1][k] + n[2][k]).toBeCloseTo(n[ai][k], 4);
       expect(n[ai + 1][k] + n[ai + 2][k]).toBeCloseTo(n[bi][k], 4);
     }
+  });
+});
+
+/*
+ * CMA3: fictional case N (tests/cma-ahead.test.ts, worked by hand there): ₹560 crore of sales next year, a need of ₹140
+ * crore, no bank limit by the turnover method. The ₹5 crore line is the need's, so the warning is on each copy, PDF, Excel
+ * and Word, in the "To look at" box the engine's flags fill.
+ */
+describe('CMA document, case N: the ₹5 crore line on every copy', () => {
+  const M: Record<string, number> = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2,
+    tlInterest: 1, tax: 3, drawings: 3, capital: 20, reserves: 10, promoterLoans: 5, termLoans: 10, tlDue12: 2, bankWc: 20, creditors: 15, otherCl: 5,
+    netBlock: 18, nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
+  const a3 = Object.fromEntries(HEADS.map((h) => [h.id, M[h.id] * 5 * 1e7])) as never;
+  const a = projectAhead({ startYear: 2026, existingLimit: 0, figures: { a3 } }, 560 * 1e7) as Ahead;
+  const text = (f: Record<string, number>) => Object.fromEntries(HEADS.map((h) => [h.id, inr(f[h.id])]));
+  const e = emptyState(2026);
+  const s = { ...e, existingLimit: '0', figures: { ...e.figures, a3: text(a3), est: text(a.figures.est!), proj: text(a.figures.proj!) }, doc: { name: 'N Traders Pvt Ltd', preparedBy: '', lender: '' } } as typeof e;
+  const p = preview(s), d = cmaDoc(s, p, '2026-11-27') as Doc;
+  const flag = 'This business needs ₹1,40,00,00,000 of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method';
+  const squash = (t: string) => t.replace(/\s+/g, ' ');
+  it('the page and the document carry the flag, the limit nil', () => {
+    expect(p.view?.limits[0].n).toBe(0);
+    expect(p.view?.aboveNeed).toBe('₹1,40,00,00,000');
+    expect(p.view?.flags).toContain(flag);
+  });
+  it('on the PDF, the Excel copy and the Word copy', async () => {
+    const made = new Date(2026, 10, 27);
+    expect(squash((await pdfPages(pdfOf(d, made))).join(' '))).toContain(squash(flag));
+    expect(JSON.stringify(await workbook(xlsxOf(d, made)))).toContain(flag);
+    expect(squash((await docxLines(docxOf(d, made))).lines.join(' '))).toContain(squash(flag));
   });
 });

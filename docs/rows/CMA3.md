@@ -44,3 +44,22 @@ The warning shows whenever **the need (25% of sales) is above ₹5 crore**. The 
 ## For Rahul
 
 Nothing new to decide. He asked for the test on the need (27-11-2026). If a lender's own policy draws the line elsewhere, it goes in the data file, marked unverified (rule 13).
+
+## Done (CMA3 session, 27-11-2026)
+
+- **Engine.** `Cma.aboveLine` and `FirstLimit.aboveLine` (was `aboveMethod`, renamed with every use): the need (25% of sales) above `turnover.maxLimit`, strict. The `ceiling` flag now tests the need and names it: "This business needs ₹… of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method" (`aboveLineText`, `engine/cma.ts`). Not one figure moves: every earlier test passes unchanged.
+- **The reading.** The page takes the engine's answer (`CmaView.aboveNeed`), never tests a figure itself. Above the line the reading is provisional (`wait`) on all three: a nil limit ("By the turnover method no bank limit for 2027-28, but the business needs ₹1,40,00,00,000, over ₹5 crore, so …"), a limit under ₹5 crore and one over it. `readingNil` stays for small businesses. Words from the writer agent.
+- **Papers.** The flag reaches the "To look at" box of the PDF, Excel and Word copies (`tests/cma-document.test.ts`, case N, each copy read back).
+- **Rules.** `cma.json` `turnover.source` dated with the reason; `scripts/rules-doc.mjs` "flagged when the need is above ₹5 crore"; `docs/RULES.md` regenerated.
+- **Tests, each worked by hand.** ₹22 crore of sales: need 5.5 Cr, margin 1.1 Cr, limit 4.4 Cr (and 20% × 22 = 4.4), warning on (was off). ₹20 crore: need exactly 5 Cr, no warning; ₹20,00,00,004: need ₹5,00,00,001, warning. Case N (case M's audited year × 500, ₹500 crore of sales, ₹560 crore expected): need 140 Cr, margin 28 Cr, NWC 181.62777 Cr worked separately in Python on the stated rules (the same route reproduces case M's 37.445 L), limit max(0, min(112, −41.63)) = 0, warning on. Case M (need ₹30.25 lakh), case K (need ₹1.3 crore) and the home example stay silent.
+- **Site check.** Case N walked in dark mode, expecting the provisional reading and `cma-above`; case M expects no `cma-above`.
+
+## Decisions for the roll-up
+
+For `docs/DECISIONS.md`, word for word:
+
+> D-POL-26 (27-11-2026, Rahul via CMA3): The turnover method's ₹5 crore line is tested on the need (25% of the projected turnover), not on the limit. When the need is above ₹5 crore the CMA's reading is provisional and says lenders work the limit out by the working-capital gap, whatever the limit, nil included. No figure changes; only when the warning shows (`engine/data/cma.json`, `turnover`).
+
+## For Rahul
+
+Nothing new to decide. If a lender's own policy draws the line elsewhere, it goes in the data file, marked unverified (rule 13).
