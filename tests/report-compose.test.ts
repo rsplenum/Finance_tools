@@ -35,7 +35,7 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|worth$|what-if$|loan$|ratios$|util$|dscr$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|worth$|what-if$|loan$|ratios$|util$|dscr$|words-check$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
@@ -55,6 +55,11 @@ describe('the words', () => {
     }
     expect(digitIn('Chapter 9 and A.7, Annex B')).toBe(false);
     expect(digitIn('a loan of 26 lakh')).toBe(true);
+    // A number in words is a figure too (WRITE1, docs/WORKED-PAGE.md §7); an ordinal, "one of" and a unit alone are not.
+    for (const t of ['twenty per cent', 'one lakh', 'sales double', 'twice the cover', 'half the sales', 'thirty-five buyers', 'all three cases'])
+      expect(digitIn(t), t).toBe(true);
+    for (const t of ['the first year', 'one of the buyers', 'in ₹ lakh', 'per cent of sales', 'the {cases.n} cases', 'a {pct} share', 'someone', 'often', 'tension'])
+      expect(digitIn(t), t).toBe(false);
   });
 
   it('leave no slot unfilled, and say no word of the workshop (exhibit, slot, the engine, architect...)', () => {

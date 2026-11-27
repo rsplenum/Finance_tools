@@ -27,6 +27,7 @@ import { worse, type WorseCase } from './what-if';
 import { monthAfter } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { inr } from './util';
+import { countWords, numberWordIn } from './words-check';
 
 /* ---------- What goes in ---------- */
 
@@ -137,9 +138,11 @@ const CONDITIONS = [
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
 
-/** The words, with every [x?a|b] resolved, hold no digit outside a slot or a reference to a chapter. */
+/** The words, with every [x?a|b] resolved, hold no digit and no number in words ("twenty per cent", "one lakh",
+ *  "double": engine/words-check.ts, WRITE1) outside a slot or a reference to a chapter. */
 export function digitIn(text: string): boolean {
-  return /\d/.test(text.replace(SLOT, '').replace(REFS, ''));
+  const t = text.replace(SLOT, ' ').replace(REFS, ' ');
+  return /\d/.test(t) || numberWordIn(t) !== undefined;
 }
 
 /* ---------- Figures, as printed ---------- */
@@ -257,6 +260,8 @@ class Composer {
       'fixed.growth': fig(pct(x.fixedGrowthPct ?? 0)), 'price.growth': fig(pct(x.priceGrowthPct ?? 0)),
       'days.stock': fig(`${x.days?.stock ?? 0} days`), 'days.debtors': fig(`${x.days?.debtors ?? 0} days`), 'days.creditors': fig(`${x.days?.creditors ?? 0} days`),
       building: fig(lakh(x.cost.building ?? 0)), machinery: fig(lakh(x.cost.machinery ?? 0)),
+      // How many cases chapter 9 works, the plan with them: a count, so a slot (WRITE1's words check).
+      'cases.n': fig(countWords(this.cases.length)),
     });
     for (const k of this.cases) {
       const low = k.r.lowest, sh = k.r.cashShort;
@@ -333,7 +338,7 @@ class Composer {
   }
   spans(raw: string, where: string, extra: Extra = {}): Span[] | undefined {
     const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
-    if (digitIn(t)) throw new Error(`report-compose: ${where} has a figure in its words: "${t}". A figure is always a slot.`);
+    if (digitIn(t)) throw new Error(`report-compose: ${where} has a figure in its words: "${t}". A figure is always a slot, in digits or in words.`);
     const out: Span[] = [];
     let at = 0, missing = false;
     for (const m of t.matchAll(SLOT)) {

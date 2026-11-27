@@ -782,21 +782,21 @@ Rule `ch.repay`.
 | `principalRunning` | Instalments of loans already running |
 | `service` | Owed to the bank in the year |
 
-#### `lede.cases` version 1
+#### `lede.cases` version 2
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `text` | Three cases, each worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}\|the partners] would do. |
+| `text` | Each of the {cases.n} cases is worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}\|the partners] would do. |
 
-#### `picture.three-cases` version 1
+#### `picture.three-cases` version 2
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `title` | when `severeSafe`: The loan is paid in every year in all three cases<br>when `downSafe`: Paid in every year if things go worse; not if they go much worse<br>else: The cover in each case, year by year |
+| `title` | when `severeSafe`: The loan is paid in every year in all {cases.n} cases<br>when `downSafe`: Paid in every year if things go worse; not if they go much worse<br>else: The cover in each case, year by year |
 | `note` | when `lateCases`: DSCR, times, by year, in each case. A late start moves the last instalments into one more year.<br>else: DSCR, times, by year, in each case. |
 | `head` | Times |
 
@@ -847,7 +847,7 @@ Rule `annex.a`.
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 1
+#### `statement.ratios-worked` version 2
 
 Rule `annex.a.ratios`.
 
@@ -877,7 +877,7 @@ Rule `annex.a.ratios`.
 | `interestCover.top` | Profit before interest and tax |
 | `interestCover.bottom` | All interest |
 | `netMarginPct` | Net profit margin |
-| `netMarginPct.what` | What is left as profit after tax from each hundred rupees of sales: the top divided by the bottom, times a hundred. |
+| `netMarginPct.what` | What is left as profit after tax from each rupee of sales, as a per cent: the top divided by the bottom. |
 | `facr` | Net fixed assets ÷ term loan |
 | `facr.what` | The building and machines, after wear, against the term loan still owed. |
 | `facr.none` | Loan repaid |
