@@ -9,6 +9,7 @@ import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { EXAMPLE } from './example';
 import type { BenchmarkText } from '../board-model';
+import { W } from './words';
 
 export interface CmaFacts { name: string; preparedBy: string; lender?: string }
 export type Grid = Record<YearId, Record<HeadId, string>>;
@@ -58,7 +59,7 @@ export const subtotals = (s: CmaState, id: YearId): Subtotals => subtotalsOf(inp
 
 export type RowKind = 'head' | 'total' | 'ratio';
 /** A row: its words for each column, the engine's exact figures (`fig`: rupees, or a ratio or percentage), and its name. */
-export interface ViewRow { label: string; values: string[]; n?: (number | undefined)[]; kind?: RowKind; fig?: 'ratio' }
+export interface ViewRow { label: string; values: string[]; n?: (number | undefined)[]; kind?: RowKind; fig?: 'ratio'; id?: 'available' | 'service' }
 export interface ViewTable { id: string; title: string; first: string; columns: string[]; rows: ViewRow[] }
 
 const ratio = (x?: number) => (x === undefined || !Number.isFinite(x) ? '—' : x.toFixed(2));
@@ -82,7 +83,9 @@ const label = (id: HeadId) => (HEADS.find((h) => h.id === id) as { label: string
 export interface FundingYear { year: string; kind: YearKind; gap: number; nwc: number; bank: number; margin?: number; texts: { gap: string; nwc: string; bank: string; margin?: string }; short: boolean }
 /** Form I as amounts on one scale: the limit worked out, the borrowing planned and the limit today. */
 export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
-export interface CmaView { tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[] }
+/** The DSCR year by year (TWIN3): the years with a year before them, each year's `key` (its id) and kind beside its name. */
+export interface DscrView extends ViewTable { keys: { key: YearId; fy: string; kind: YearKind }[] }
+export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[] }
 
 export function viewOf(r: Cma, quasi: boolean): CmaView {
   const ys = r.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
@@ -188,9 +191,24 @@ export function viewOf(r: Cma, quasi: boolean): CmaView {
       ratios('Net profit to net sales', (y) => y.netMarginPct, pct), ratios('Growth in sales', (y) => y.growthPct, pct),
     ],
   };
+  // The DSCR year by year (TWIN3), the engine's figures as its sum adds up: cash available (A) is the net profit with the
+  // depreciation and the term-loan interest added back; debt service (B) the same interest and the principal, the year
+  // before's term-loan instalments due within 12 months. The first year given has no year before, so it is left out.
+  const owed = ys.filter((y) => y.dscr !== undefined), d = rowsOf<CmaYear>(owed);
+  const dscr: DscrView | undefined = owed.length ? {
+    id: 'dscr', title: W.dscr.title, first: 'Rupees', columns: owed.map((y) => yearName(y.fy, y.kind)),
+    keys: owed.map((y) => ({ key: y.id, fy: y.fy, kind: y.kind })),
+    rows: [
+      d.line(W.dscr.profit, (y) => y.netProfit), d.line(W.dscr.depreciation, (y) => y.f.depreciation), d.line(W.dscr.interestBack, (y) => y.f.tlInterest),
+      { ...d.line(W.dscr.available, (y) => y.available, 'total'), id: 'available' },
+      d.line(W.dscr.principal, (y) => y.principal as number), d.line(W.dscr.interest, (y) => y.f.tlInterest),
+      { ...d.line(W.dscr.service, (y) => y.service as number, 'total'), id: 'service' },
+      { ...d.ratios(W.dscr.ratio, (y) => y.dscr), kind: 'ratio' },
+    ],
+  } : undefined;
   const last = ys.at(-1) as CmaYear;
   return {
-    tables: [formI, formII, formIII, formIV, formV, formVI, ratiosT], years,
+    dscr, tables: [formI, formII, formIII, formIV, formV, formVI, ratiosT], years,
     key: [
       { label: `Limit by the turnover method, ${last.fy}`, value: `₹${inr(r.limit)}`, note: `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
       { label: 'Limit you have today', value: `₹${inr(r.existingLimit)}` },

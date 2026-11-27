@@ -1735,6 +1735,9 @@ if (touched('/project-report/')) {
     const got = await cells(table, label);
     if (got[0] !== want) v(`the report's ${table} "${label}" shows ${JSON.stringify(got.slice(0, 2))}, want ${want} first`);
   }
+  // TWIN3: the report's DSCR is the DSCR's own strip, opening on all the years together; its first year's tile carries 2.51.
+  if (!(await page.getByTestId('rep-dscr-card-total').isVisible())) v('the report\'s DSCR year by year does not open on all the years together');
+  await expectFigures(page, v, page.locator('[data-testid="rep-dscr-year-wheel"] [data-key]').first().locator('.figure'), '2.51', 'the report\'s DSCR, its first year\'s tile');
   // The lender's levels and Make it viable (D-UX-50 to D-UX-52): case R meets every level that can be read, so the button
   // asks how far sales can fall (tests/viable.test.ts by hand); the security cover meets on the project's own assets, read once (UX5b).
   if (await page.getByTestId('rep-misses').count()) v('case R is said to miss a lender\'s level');
@@ -2403,6 +2406,7 @@ if (touched('/cma/')) {
 // Case K as a saved draft (EMPTY1): the limit, the flags, Form III's totals, the benchmarks and how far sales can fall.
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'light', draft: 'cmaK' });
+  await openMore(page); // NEW3: the forms sit under the page's one More options
   await expectText(page, v, 'cma-status', 'All questions answered', 'the CMA example');
   await expectFigures(page, v, 'cma-key-0', '1,04,00,000', 'the CMA limit');
   if (await page.getByTestId('cma-to-download').getAttribute('href') !== '#download') v('UXR6: the CMA\'s answer card has no jump to the download');
@@ -2413,6 +2417,14 @@ if (touched('/cma/')) {
     const got = await page.getByTestId('cma-form3').locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents();
     if (got.at(-1) !== '2,96,80,000') v(`the CMA Form III "${label}" ends ${JSON.stringify(got.at(-1))}, want 2,96,80,000`);
   }
+  // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, 54 ÷ 9 = 6.00
+  // (tests/cma.test.ts by hand); each tile carries its year's DSCR, and 2023-24, with no year before it, is left out.
+  const dscrTiles = await page.locator('[data-testid="cma-dscr-year-wheel"] [data-key]').evaluateAll((xs) => xs.map((x) => `${x.dataset.key} ${x.querySelector('.figure')?.textContent}`));
+  if (dscrTiles.join() !== 'a2 3.91,a3 4.69,est 5.65,proj 6.00') v(`case K's DSCR tiles read ${JSON.stringify(dscrTiles)}, want a2 3.91, a3 4.69, est 5.65, proj 6.00`);
+  if (!(await page.getByTestId('cma-dscr-card-proj').isVisible())) v('case K\'s DSCR year by year does not open on the projection');
+  await page.getByTestId('cma-dscr-year-est').click();
+  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('[data-line="dscr"]'), '5.65', 'case K\'s DSCR in 2026-27, on its card');
+  await expectFigures(page, v, page.getByTestId('cma-dscr-card-est').locator('dd[data-line="service"]'), '8,00,000', 'case K\'s debt service in 2026-27: 2 L of interest and the 6 L due a year before');
   // MV4 (D-UX-56): case K is fresh and meets every level in its worse year; the room is how far its sales can fall.
   const misses = await page.locator('[data-testid^="cma-check-"]', { hasText: 'Misses:' }).count();
   if (misses || await page.getByTestId('cma-misses').count()) v(`the CMA example misses ${misses} of the default benchmark ratios, want none`);

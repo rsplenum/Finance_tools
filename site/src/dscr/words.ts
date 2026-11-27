@@ -86,12 +86,7 @@ export const W = {
     principalTL: 'Instalments paid, principal only. 0 if none.',
     nonCash: 'Optional.',
   } as Partial<Record<string, string>>,
-  sum: 'In rupees. Each total adds up the lines above it; the DSCR is cash available (A) divided by debt service (B).',
-  showSum: 'Show the sum for',
-  cardCash: 'Cash', cardDue: 'Debt service', cardCashCol: 'Cash (A)', cardDueCol: 'Debt service (B)', cardBack: 'Added back',
-  allYears: 'All the years together',
-  allYearsShort: 'All years',
-  swipe: 'Swipe for the years', pick: 'Pick a year, or use the arrow keys', sideBySide: 'Every year side by side',
+  // The year by year's own words (the sum, the wheel, the card) are the shared part's: worked/YearByYear.tsx, Y (TWIN3).
   nil: (xs: string[]) => `Nil in every year, so left out: ${xs.join(', ')}. The downloaded statement lists every line.`,
   nilLines: 'Lines nil in every year are left out on screen; the downloaded statement keeps them.',
   schedule: 'Repayment schedule',
