@@ -72,6 +72,36 @@ export function limitScale(l: Limits) {
   return { share: (v: number) => Math.max(0, Math.min(v, top)) / top, broken: (v: number) => cut && v > top };
 }
 
+/**
+ * A picture of words laid out (PAPER2b, after SPEC4's chapters 3 to 5 and Annex B), drawn in the PDF only. Its words are
+ * the table's that `plain` holds, every one: the PDF falls back to `plain` where the picture would not fit a page.
+ */
+export type Drawing =
+  /** The steps left to right, an arrow between each; a `mark`ed step (the slowest) on a tint, with `flag`, its own note. */
+  | { kind: 'flow'; title: string; steps: { name: string; does: string; flag?: string; mark?: boolean }[] }
+  /** A column for each level from firmer to looser (`axis`), its name and what it means over its buyers' cards. */
+  | { kind: 'firmness'; title: string; axis?: [string, string]; levels: { name: string; means: string; cards: { who: string; said: string; date: string }[] }[] }
+  /**
+   * Months across (`months`, each its name and, at the first and every January, its year); a row's bar from its first
+   * month to its last (`at`, counted from the first column), a dot for an `event`, and no bar where its `when` was not read.
+   */
+  | { kind: 'timeline'; title: string; months: [string, string][]; rows: { label: string; when: string; at?: [number, number]; event?: boolean; mark?: boolean }[] }
+  /** Price bands on one scale from nought (`lo` to `hi`, or on past `lo` when `open`), each with its price as written; `marks` lines across them. */
+  | { kind: 'bands'; title: string; rows: { label: string; how: string; text: string; lo: number; hi: number; open?: boolean }[]; marks: { label: string; text: string; value: number }[] }
+  /** Frames for photographs, three to a row, each with its caption and the line under it. */
+  | { kind: 'frames'; title: string; items: { caption: string; note: string }[] };
+
+/** The words a drawing prints, in reading order: what `docText` reads for it. */
+export function drawingText(d: Drawing): string[] {
+  switch (d.kind) {
+    case 'flow': return [d.title, ...d.steps.map((s) => [s.name, s.does, s.flag].filter(Boolean).join(' | '))];
+    case 'firmness': return [d.title, ...(d.axis ? [d.axis.join(' | ')] : []), ...d.levels.flatMap((l) => [`${l.name}${l.means ? ` | ${l.means}` : ''}`, ...l.cards.map((c) => [c.who, c.said, c.date].filter(Boolean).join(' | '))])];
+    case 'timeline': return [d.title, d.months.map(([m, y]) => (y ? `${m} ${y}` : m)).join(' | '), ...d.rows.map((r) => `${r.label} | ${r.when}`)];
+    case 'bands': return [d.title, ...d.marks.map((m) => `${m.label} ${m.text}`), ...d.rows.map((r) => [r.label, r.how, r.text].filter(Boolean).join(' | '))];
+    case 'frames': return [d.title, ...d.items.map((i) => [i.caption, i.note].filter(Boolean).join(' | '))];
+  }
+}
+
 /** A cover page: no running header or footer on it, and the next block starts a new page. */
 export interface Cover { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string } }
 
@@ -95,6 +125,8 @@ export type Block =
   | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string }
   /** `drawn`: a picture of a table that follows it, drawn in the PDF only; the Word and Excel copies keep the table alone. */
   | { kind: 'limits'; limits: Limits; drawn?: boolean }
+  /** A picture of words drawn in the PDF; the Word and Excel copies and the page's paper print `plain` (its title and table). */
+  | { kind: 'drawing'; drawing: Drawing; plain: Block[] }
   | { kind: 'signature'; lines: string[] };
 
 /** A part is a sheet in the Excel copy, and starts a new page in the PDF and the Word copy: the three files read alike. */
@@ -135,6 +167,7 @@ export function plainOf(b: Block): Block[] {
     columns: [{ label: 'Tested', wrap: 1 }, { label: b.figureName }, { label: b.targetName }, { label: 'Answer' }],
     rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.word }] })),
   } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])];
+  if (b.kind === 'drawing') return b.plain;
   if (b.kind === 'limits') {
     if (b.drawn) return [];
     const l = b.limits, several = l.rows.length > 1;
@@ -163,6 +196,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'tests') out.push(b.title, ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${b.targetName} ${t.target} ${t.word}`), b.said ?? '');
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
+    else if (b.kind === 'drawing') out.push(...drawingText(b.drawing));
     else if (b.kind === 'table') out.push(b.table.unit ?? '', b.table.columns.map((c) => c.label + (c.sub ? ` (${c.sub})` : '')).join(' | '), ...b.table.rows.map(cells));
     else out.push(...b.lines);
   }
