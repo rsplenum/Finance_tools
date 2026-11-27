@@ -84,6 +84,11 @@ describe('the words', () => {
     }
   });
 
+  it('no one named to run the business: the name is listed as still to be written, never left out unsaid', () => {
+    const c = composeReport({ ...L, story: { ...L.story, promoters: [] } }) as Composed;
+    expect(c.missing).toContain('fact.promoter: {promoter.name}');
+  });
+
   it('a typed fact that is missing drops the sentence that needs it, and is listed; it is never made up', () => {
     const c = composeReport({ ...L, story: { ...L.story, why: { ...L.story.why, now: ' ' }, promoters: [{ ...L.story.promoters[0], past: '' }] } }) as Composed;
     expect(c.missing).toEqual(expect.arrayContaining(['why.now.text: {why.now}', 'summary.favour.trade: {past}']));
