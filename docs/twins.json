@@ -17,7 +17,7 @@
         { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model's line" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
         { "file": "site/src/cma/levers.ts", "kind": "shared", "where": "CMA: the levers' words" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA, the page’s reading (NEW3)" }
+        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA Simple: the reading, from the books or the first limit (CMA2)" }
       ] },
     { "id": "make-it-work", "name": "Make it work and its fixes", "what": "When a benchmark is missed: why, then every way to mend it in one list, each with its price, Use this and Undo.",
       "raised": ["PR-1 2", "PR-1 5", "PR-1 6", "PR-2 3", "PR-5 6", "H-1 12", "F-1 6"],
@@ -150,9 +150,7 @@
         { "file": "site/src/pages/estimate.astro", "kind": "shared", "where": "estimate: the full estimate under it" },
         { "file": "site/src/dscr/levers.ts", "kind": "copy", "where": "DSCR: words that point to it" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Read.tsx", "kind": "shared", "where": "project report: the write-up step" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA, the page’s one More options over the forms (NEW3)" },
-        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the pencil note, words that point to it (NEW3)" }
+        { "file": "site/src/report/Read.tsx", "kind": "shared", "where": "project report: the write-up step" }
       ] },
     { "id": "modes", "name": "Simple and Expert", "what": "Two ways in that differ in how they ask; Simple stays Simple, a step indicator stays in view.",
       "raised": ["D-3 12", "D-9 7", "PR-5 11"],
@@ -169,7 +167,9 @@
         { "file": "site/src/report/check.ts", "kind": "copy", "where": "project report: the check step" },
         { "file": "site/src/report/example.ts", "kind": "copy", "where": "project report: the example" },
         { "file": "site/src/report/specimen.ts", "kind": "copy", "where": "project report: the specimen" },
-        { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" }
+        { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" },
+        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA: the two ways in, Simple and Professional, and the tabs between them (CMA2)" },
+        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words of the two ways in (CMA2)" }
       ] },
     { "id": "running-summary", "name": "The running summary", "what": "What was typed, kept in view beside the questions and the result, each line a way back to change it.",
       "raised": ["D-5 4", "PR-5 2", "PR-5 11"],
@@ -199,7 +199,6 @@
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
         { "file": "site/src/eligibility/Eligibility.tsx", "kind": "copy", "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads" },
         { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
-        { "file": "site/src/pages/cma.astro", "kind": "shared", "where": "CMA: the page head" },
         { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
         { "file": "site/src/cma/Read.tsx", "kind": "shared", "where": "CMA: the reading" },
@@ -225,7 +224,7 @@
         { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "the site map" },
         { "file": "site/src/Policy.astro", "kind": "copy", "where": "the policy pages" },
         { "file": "site/src/report/Read.tsx", "kind": "copy", "where": "project report: the write-up step" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA, the page’s sections (NEW3)" }
+        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA Simple: the reading, the flags and the CMA card (CMA2)" }
       ] },
     { "id": "motion", "name": "Motion", "what": "Motion only in view, playful and soft, still under reduced motion. `data-settle`, `data-land` and `data-grow` go through look.ts and global.css.",
       "raised": ["D-1 9", "D-4 9", "D-8 2", "D-8 5", "PR-5 15"],
@@ -332,7 +331,7 @@
         { "file": "site/src/worked/kept.ts", "kind": "copy", "where": "DSCR: its own kept answers", "at": "useWorkedKept" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA, the page’s kept answers and pencil (NEW3)" }
+        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA: the kept answers, the way and the pencil; a whole draft opens on the reading (CMA2)" }
       ] },
     { "id": "focus", "name": "Focus and the keyboard", "what": "No box takes the focus by itself, so the keyboard never opens unasked; a self-focus goes through focusBox. A copy here calls `.focus()` itself: check it follows a tap.",
       "raised": ["D-3 7", "D-6 3"],
@@ -355,7 +354,8 @@
         { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
         { "file": "site/src/estimate/Worked.tsx", "kind": "copy", "where": "estimate, Simple: the heading after a tapped change of view, never a box" },
         { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA)" },
-        { "file": "site/src/report/Read.tsx", "kind": "copy", "where": "project report, the write-up step: confirm moves to the next chapter's heading after a tap" }
+        { "file": "site/src/report/Read.tsx", "kind": "copy", "where": "project report, the write-up step: confirm moves to the next chapter's heading after a tap" },
+        { "file": "site/src/cma/Front.tsx", "kind": "copy", "where": "CMA, Simple: the heading after a change of view, the first box of the typed year (CMA2)" }
       ] },
     { "id": "swipe", "name": "Year strips that swipe", "what": "Cards swipe by finger, mouse and trackpad, the year pills following.",
       "raised": ["D-3 6", "D-9 4"],
@@ -376,7 +376,8 @@
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" }
       ], "skip": [
         { "file": "site/src/report/Read.tsx", "why": "Ask there is the type of a fact the owners write, not the step part" },
-        { "file": "site/src/report/read.ts", "why": "Ask there is the type of a fact the owners write, not the step part" }
+        { "file": "site/src/report/read.ts", "why": "Ask there is the type of a fact the owners write, not the step part" },
+        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA Simple: the way, the books, the sales (with GST taken out) and the limit today (CMA2)" }
       ] },
     { "id": "stresses", "name": "If things go worse", "what": "The stresses and What if, each opening in place with its break point, shown only once every benchmark is met. The stresses' maths is loan-cash-model's.",
       "raised": ["PR-2 4", "PR-3 3", "D-5 8", "D-6 6", "PR-5 18"],
@@ -407,7 +408,8 @@
         { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the area read back" },
         { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" }
+        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
+        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)" }
       ] },
     { "id": "assumed", "name": "What we assumed", "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, what the whole why adds and the source on tap; codes and file names never on screen. Where the figures have a shape (the estimate's rooms, height and plot), drawn to scale instead, the same tap under each drawing.",
       "raised": ["PR-2, 15-11-2026", "NEW4 1", "NEW4 3"],

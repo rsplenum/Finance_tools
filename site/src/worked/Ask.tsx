@@ -33,6 +33,9 @@ export interface AskParts {
   open: string; close: string; items: readonly string[];
   /** Under a part, when it needs a word (a loss with a minus). */
   under?: readonly (string | undefined)[];
+  /** Each part's unit (₹ unless given, like % for a rate) and the sign before it (+ unless given), and the total's sign
+   * (= unless given): the CMA's sales with GST and the rate are not added (CMA2). */
+  units?: readonly string[]; signs?: readonly string[]; totalSign?: string;
   /** The total's label, and the tool's sum: the total in the box's words (`text`), as shown (`total`), or what is wrong. */
   totalLabel: string;
   sum: (parts: string[]) => { text?: string; total?: string; problem?: string; at?: number };
@@ -142,8 +145,8 @@ export function Ask(p: {
       : split && p.parts ? <div role="group" aria-labelledby="ask-q" data-testid="ask-parts" class="mt-4 overflow-hidden rounded-control border border-edge bg-field">
         {p.parts.items.map((label, i) => <div key={label} class="border-b border-line px-4 py-2">
           <div class="flex min-h-11 items-center gap-3">
-            <label for={`${id}-part-${i}`} class="flex-1 text-base text-ink"><span aria-hidden="true" class="inline-block w-4 text-ink-muted">{i ? '+' : ''}</span>{label}</label>
-            <span aria-hidden="true" class="text-lg text-ink-muted">₹</span>
+            <label for={`${id}-part-${i}`} class="flex-1 text-base text-ink"><span aria-hidden="true" class="inline-block min-w-5 pe-1 text-ink-muted">{p.parts!.signs?.[i] ?? (i ? '+' : '')}</span>{label}</label>
+            <span aria-hidden="true" class="text-lg text-ink-muted">{p.parts!.units?.[i] ?? '₹'}</span>
             <input ref={(el) => { partBoxes.current[i] = el; }} id={`${id}-part-${i}`} data-testid={`ask-part-${i}`} type="text" inputMode="decimal" autoComplete="off"
               enterKeyHint={i < p.parts!.items.length - 1 ? 'next' : 'done'} value={vals[i] ?? ''} aria-describedby={p.parts!.under?.[i] ? `${id}-under-${i}` : undefined}
               onInput={(e) => { const v = [...latest.current]; v[i] = (e.currentTarget as HTMLInputElement).value; latest.current = v; setVals(v); setSaid(undefined); }}
@@ -153,7 +156,7 @@ export function Ask(p: {
           {p.parts!.under?.[i] && <p id={`${id}-under-${i}`} class="pl-4 text-sm text-ink-muted">{p.parts!.under[i]}</p>}
         </div>)}
         <div class="flex min-h-14 items-center gap-3 bg-ink/6 px-4">
-          <p class="flex-1 text-base font-semibold text-ink"><span aria-hidden="true" class="inline-block w-4">=</span>{p.parts.totalLabel}</p>
+          <p class="flex-1 text-base font-semibold text-ink"><span aria-hidden="true" class="inline-block min-w-5 pe-1">{p.parts.totalSign ?? '='}</span>{p.parts.totalLabel}</p>
           <output data-testid="ask-parts-total" aria-live="polite" class="text-xl font-semibold text-ink tabular-nums">{sum?.total ?? '—'}</output>
         </div>
       </div>

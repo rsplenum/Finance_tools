@@ -92,8 +92,8 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
     {!o.inside && <ReadStatement s={s} update={update} />}
   </div>;
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
-    <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={<StartLine c={c}>
-      {!o.inside && <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a>}</StartLine>}>{top}{figures}</AnswersColumn>
+    <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={o.inside ? undefined : <StartLine c={c}>
+      <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>}>{top}{figures}</AnswersColumn>
     <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} />
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
