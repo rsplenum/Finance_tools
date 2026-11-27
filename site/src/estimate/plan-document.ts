@@ -146,7 +146,7 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
       ] }] : []),
       { name: 'Assumptions', blocks: [
         { kind: 'title', text: `Annex ${assumedNo}. What the estimate assumes`, small: true },
-        { kind: 'pairs', pairs: v.assumed.filter((a) => !ON_PAGE_1.includes(a.what)).map((a): [string, string] => [a.what, a.shown]) },
+        { kind: 'pairs', pairs: v.assumed.filter((a) => !ON_PAGE_1.includes(a.what)).map((a): [string, string] => [a.what, a.what === 'Rooms' ? `${a.brief}. ${a.shown}` : a.shown]) },
       ] },
     ],
   };

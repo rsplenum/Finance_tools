@@ -337,6 +337,7 @@
       "raised": ["D-3 7", "D-6 3"],
       "signatures": ["\\bfocusBox\\b", "\\.focus\\(", "autoFocus", "autofocus"],
       "places": [
+        { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked", "at": "PlanBoard" },
         { "file": "site/src/menu.ts", "kind": "copy", "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "focusBox" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
@@ -411,13 +412,16 @@
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
         { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)" }
       ] },
-    { "id": "assumed", "name": "What we assumed", "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, what the whole why adds and the source on tap; codes and file names never on screen. Where the figures have a shape (the estimate's rooms, height and plot), drawn to scale instead, the same tap under each drawing.",
-      "raised": ["PR-2, 15-11-2026", "NEW4 1", "NEW4 3"],
-      "signatures": ["\\bAssumedList\\b", "<Ledger\\b", "What we assumed", "\\bassumedOf\\b", "function Assumed\\b", "<Drawn\\b", "\\bSourceOf\\b", "function placed\\b"],
+    { "id": "assumed", "name": "What we assumed", "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, what the whole why adds and the source on tap; codes and file names never on screen. Where the figures have a shape (the estimate's rooms, height and plot), drawn to scale instead, the same tap under each drawing. The rooms said as a buyer counts them (\"2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\"), never one number of rooms; the plan laid out by dated rules of how Indian homes are planned, each room movable by drag, tap or keys, the rules checked at each move, the price never moved.",
+      "raised": ["PR-2, 15-11-2026", "NEW4 1", "NEW4 3", "NEW4 4", "NEW4 5", "NEW4 6"],
+      "signatures": ["\\bAssumedList\\b", "<Ledger\\b", "What we assumed", "\\bassumedOf\\b", "function Assumed\\b", "<Drawn\\b", "\\bSourceOf\\b", "function placed\\b", "\\blayoutOf\\b"],
       "places": [
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings" },
         { "file": "site/src/estimate/Drawn.tsx", "kind": "part", "where": "the estimate's form of it, both modes: the rooms as a plan, the height as a cut, a new house on its plot, a picture or a tile for the rest, each panel's reasons behind one tap" },
         { "file": "site/src/estimate/drawing.ts", "kind": "part", "where": "the estimate's drawings as marks from the engine's figures, and where each assumption is drawn (placed)" },
+        { "file": "engine/layout.ts", "kind": "part", "where": "where each room sits, by the rules in engine/data/layout.json, and the rules checked when a room moves" },
+        { "file": "site/src/estimate/layout-worker.ts", "kind": "part", "where": "the rooms laid out off the page's thread" },
+        { "file": "engine/architect.ts", "kind": "copy", "where": "the Rooms value as a buyer counts them", "at": "counted" },
         { "file": "site/src/words.ts", "kind": "part", "where": "the words: Source, In full, From, our own assumption" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the check page" },
         { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the report's fold, drawn (Drawn)" },

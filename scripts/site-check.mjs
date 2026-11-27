@@ -426,16 +426,38 @@ const answerAll = async (page, facts) => {
 /**
  * What the estimate assumes, drawn (NEW4 review, point 3): the plan to scale with its key, the height as a cut, no
  * paragraph past four lines before a tap, the reasons behind one tap per panel, and every drawing inside its column.
+ * Points 5 and 6: the plan laid out by the rules, every rule kept for the usual 2 BHK; a room moved by its keys and by a
+ * drag breaks a rule and says so in words, the price unmoved; put back, every rule holds again.
  */
-async function drawnCheck(page, v, t, rooms, step) {
-  const plan = page.getByTestId(`${t}-plan`);
-  if (!(await plan.locator('svg[role="img"]:visible').count())) v(`NEW4 review 3, ${step}: the rooms are not drawn`);
+async function drawnCheck(page, v, t, rooms, step, total) {
+  const plan = page.getByTestId(`${t}-plan`), board = plan.locator('svg[data-plan]:visible').first();
+  if (!(await board.waitFor({ timeout: 15000 }).then(() => true, () => false))) v(`NEW4 review 3, ${step}: the rooms are not drawn`);
+  const rules = page.getByTestId(`${t}-plan-rules`), price = await page.getByTestId(total).innerText();
+  await expectText(page, v, rules, 'Every planning rule holds.', `NEW4 review 5, ${step}: the usual 2 BHK laid out by every rule`);
+  const kitchen = board.locator('[data-id="kitchen"]');
+  await kitchen.focus();
+  for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowUp');
+  for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowLeft');
+  await expectText(page, v, rules, /^This layout breaks (a rule|\d+ rules):\s*\S[^]*kitchen/i, `NEW4 review 6, ${step}: the kitchen moved by its keys, a broken rule said`);
+  if ((await page.getByTestId(total).innerText()) !== price) v(`NEW4 review 6, ${step}: moving a room changed the price`);
+  await page.getByTestId(`${t}-plan-back`).click();
+  await expectText(page, v, rules, 'Every planning rule holds.', `NEW4 review 6, ${step}: the rooms put back`);
+  // The button to put the rooms back sits under the plan: at 390 px the page has scrolled the living room off the top.
+  await board.locator('[data-id="living"]').scrollIntoViewIfNeeded();
+  const box = await board.locator('[data-id="living"]').boundingBox(), x0 = await board.locator('[data-id="living"]').getAttribute('x');
+  if (box) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 90, { steps: 6 }); await page.mouse.up();
+  }
+  if ((await board.locator('[data-id="living"]').getAttribute('x')) === x0) v(`NEW4 review 6, ${step}: the living room does not move by a drag`);
+  if ((await page.getByTestId(total).innerText()) !== price) v(`NEW4 review 6, ${step}: dragging a room changed the price`);
+  await page.getByTestId(`${t}-plan-back`).click().catch(() => v(`NEW4 review 6, ${step}: no way to put the rooms back after a drag`));
   const key = (await page.getByTestId(`${t}-key`).innerText().catch(() => '')).replace(/\s+/g, ' ');
   if (!/^\d+ doors? \d+ windows? (and vents |or vent )\d+ electrical points?$/.test(key)) v(`NEW4 review 3, ${step}: the plan's key reads "${key}"`);
   if (!(await page.getByTestId(`${t}-height`).locator('svg[role="img"]').count())) v(`NEW4 review 3, ${step}: the height is not drawn`);
   const walls = await page.getByTestId(t).locator('p').evaluateAll((ps) => ps.filter((p) => p.offsetParent && p.getBoundingClientRect().height > 80).map((p) => p.textContent));
   if (walls.length) v(`NEW4 review 3, ${step}: a paragraph runs past four lines before a tap: ${walls.join('; ')}`);
-  const wide = await page.getByTestId(t).locator('svg[role="img"]').evaluateAll((ss) => ss.filter((x) => x.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
+  const wide = await page.getByTestId(t).locator('svg[role="img"], svg[data-plan]').evaluateAll((ss) => ss.filter((x) => x.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
   if (wide) v(`NEW4 review 3, ${step}: ${wide} drawing(s) run past the screen`);
   if (await page.getByTestId(`${t}-plan-why-panel`).isVisible()) v(`NEW4 review 3, ${step}: the rooms' reasons show before a tap`);
   await page.getByTestId(`${t}-plan-why`).click();
@@ -1332,7 +1354,7 @@ if (touched('/estimate/')) {
   // words for the rest, each panel's reasons and sources behind one tap.
   if (!(await page.locator('#est-compare').count())) v('NEW4 review: Simple does not compare the five levels, section by section');
   await page.locator('#est-assumed > summary').click();
-  await drawnCheck(page, v, 'est-drawn', /^Rooms: \d+ rooms, as a usual 2 BHK\. /, 'Simple, 390 px');
+  await drawnCheck(page, v, 'est-drawn', /^Rooms: 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\. /, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
   if (code) v(`NEW4 review: a code, a file name or "architect" on the screen: "${code[0]}"`);
@@ -1395,7 +1417,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   if (scheme === 'dark') { await ctx.close(); continue; }
   await expectText(page, v, page.getByTestId('pl-assumed').locator(':scope > summary'), 'What the estimate assumes, drawn', 'the assumptions behind one line');
   await tap(page, 'pl-assumed');
-  await drawnCheck(page, v, 'pl-drawn', /^Rooms: \d+ rooms, as a usual 2 BHK\. /, 'Professional, 390 px');
+  await drawnCheck(page, v, 'pl-drawn', /^Rooms: 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\. /, 'Professional, 390 px', 'pl-total');
   await expectText(page, v, 'pl-rates', /^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of \d+ lines verified at their pages$/, 'the rates as reported, in one line by the total');
 
   // The downloads, at the package as answered.

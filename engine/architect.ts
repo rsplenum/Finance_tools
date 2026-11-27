@@ -819,9 +819,9 @@ function measureHouse(rule: string, h: House, ctx: Ctx): { base: number; how: st
 /** Each assumption's reason in one short sentence (NEW4), drawn from its whole reason in engine/data/architect.json; no
  * figure here that is not composed from the data. */
 const REASON = {
-  rooms: 'Each room at the middle of its reported size, sharing out your carpet area.',
-  roomsTyped: 'Your sizes as typed; the other rooms keep their planned share.',
-  roomsWords: 'Each room where its size word puts it, sharing out your carpet area.',
+  rooms: 'Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.',
+  roomsTyped: 'Your sizes as typed; the other rooms, and the passage and foyer between them, keep their planned share.',
+  roomsWords: 'Each room where its size word puts it, the passage and foyer between them, sharing out your carpet area.',
   baths: 'One for each bedroom, as reported layouts have.',
   height: 'Flats are usually built a little above the Code’s minimum.',
   kinds: {
@@ -848,6 +848,21 @@ const REASON = {
   added: 'New floors stand on the house’s columns, so they need no foundation.',
 };
 
+/**
+ * The rooms as a buyer counts them (NEW4 review, point 4: "It's 2bhk how can it have 8 rooms"): "2 bedrooms, living and
+ * dining, kitchen, 2 bathrooms, balcony", never one number of "rooms". The passage is priced too, and said in the reason.
+ */
+const COUNTED = ['bedroom', 'living', 'kitchen', 'bath', 'pooja', 'study', 'utility', 'store', 'balcony'];
+export function counted(rooms: Room[]): string {
+  const kinds = [...COUNTED, ...new Set(rooms.map((r) => r.kind).filter((k) => k !== 'passage' && !COUNTED.includes(k)))];
+  return kinds.flatMap((k) => {
+    const rs = rooms.filter((r) => r.kind === k), n = rs.length;
+    if (!n) return [];
+    const one = k === 'bath' ? 'bathroom' : k === 'bedroom' ? (rs[0].name === 'Room' ? 'room' : 'bedroom') : rs[0].name.replace(/\s*\(.*\)$/, '').replace(/\s+\d+$/, '').toLowerCase();
+    return [k === 'bath' || k === 'bedroom' ? `${n} ${one}${n === 1 ? '' : 's'}` : n === 1 ? one : `${n} ${one.replace(/y$/, 'ie')}s`];
+  }).join(', ');
+}
+
 function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null): Assumption[] {
   const p = R.programmes[bhk], sqft = (x: number) => Math.round(x * SQFT_PER_SQM);
   const m = ctx.input.areaUnit === 'sqm', side = (x: number) => String(+(m ? x : x * FT_PER_M).toFixed(2));
@@ -859,11 +874,11 @@ function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null
   const added = R.extras.filter((x) => ctx.rooms.some((r) => r.kind === x.kind)), addedWhy = added.map((x) => ` ${x.why}`).join('');
   const baths = ctx.rooms.filter((r) => r.kind === 'bath').length;
   const on = R.sections.filter((s) => ctx.on(s.id)).map((s) => s.name).join(', ');
-  const h = ctx.house, typed = ctx.rooms.filter((r) => r.typed).length, label = BHKS.find((x) => x.id === bhk)?.label ?? '';
+  const h = ctx.house, typed = ctx.rooms.filter((r) => r.typed).length;
   const can = R.sections.filter((s) => sectionFor(s.id, ctx.kind, ctx.part)), nOn = can.filter((s) => ctx.on(s.id)).length, off = can.length - nOn;
   return [
     ...(h ? houseAssumed(ctx, h, side, m) : []),
-    { what: 'Rooms', brief: `${ctx.rooms.length} rooms, as a usual ${label}${typed ? `; ${typed} sized by you` : ''}`, shown: rooms,
+    { what: 'Rooms', brief: `${counted(ctx.rooms)}${typed ? `; ${typed} sized by you` : ''}`, shown: rooms,
       reason: typed ? REASON.roomsTyped : words ? REASON.roomsWords : REASON.rooms,
       why: `${p.why}${addedWhy}${words} ${R.shares.passage.why} ${R.shares.walls.why}${own}`, src: [...new Set([...p.src, ...added.flatMap((x) => x.src), ...R.shares.passage.src, ...(words ? R.sizes.src : [])])] },
     { what: 'Bathrooms', brief: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, shown: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, reason: ctx.input.baths ? 'As you chose.' : REASON.baths, why: R.bathrooms.why, src: R.bathrooms.src },

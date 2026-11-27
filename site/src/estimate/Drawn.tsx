@@ -5,17 +5,18 @@
  * Professional's "What the estimate assumes" alike. The marks are drawing.ts's, every figure in them the engine's.
  */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SourceOf, type AssumedRow } from '../fields';
 import { inr } from '../../../engine/util';
-import { placed, type Drawing, type DrawnView, type Mark, type Paint } from './drawing';
+import { SOURCE } from '../../../engine/library';
+import { LAYOUT, check, layoutOf, moved, stepped, turned, type Home, type Layout } from '../../../engine/layout';
+import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
 
 const D = {
   rooms: 'The rooms', height: 'The height', plot: 'The plot',
   doors: (n: number) => `${n} door${n === 1 ? '' : 's'}`, windows: (n: number) => (n === 1 ? '1 window or vent' : `${n} windows and vents`),
   points: (n: number) => `${n} electrical point${n === 1 ? '' : 's'}`,
-  baths: (n: string) => `${n} bathroom${n === '1' ? '' : 's'}`,
-  planNote: 'Each room to one scale, at the size the estimate prices. How they join is a sketch, not your plan.',
+  planNote: 'Each room to one scale, at the size the estimate prices, laid out as Indian homes usually are. Moving a room never changes the price.',
   partNote: (what: string) => `${what} in colour, the rest of the home faint.`,
   heightNote: (house: boolean) => (house ? 'Drawn to scale; the tanks are symbols.' : 'Drawn to scale.'),
   plotNote: 'To scale from above, the front at the bottom.',
@@ -25,12 +26,17 @@ const D = {
   each: 'For each sq ft built',
 };
 
+const PALE = new Set(['passage', 'balcony', 'stair']);
+
 /** A mark's paint as SVG attributes, in the page's tokens: light and dark alike. */
 function paint(c: Paint, px: number): Record<string, string | number> {
   const stroke = (color: string, w: number, more: Record<string, string | number> = {}) => ({ fill: 'none', stroke: color, 'stroke-width': w, 'vector-effect': 'non-scaling-stroke', ...more });
+  // Rahul liked the plan in greys (27-11-2026): each room in the ink's tone, the passage, balcony and stair paler, a room
+  // a rule is broken for tinted red; the ink turns light in dark mode, so the rooms stay seen there. The red at 0.24: at
+  // 0.12 a broken room read darker than the rest in dark mode, not redder, and the muted sides on it keep 4.5:1 in light.
   if (c.startsWith('room-')) {
-    const k = c.slice(5), color = k === 'bad' ? 'var(--color-bad)' : ['balcony', 'stair'].includes(k) ? 'var(--color-share-passage)' : `var(--color-share-${k})`;
-    return { fill: color, 'fill-opacity': k === 'bad' ? 0.1 : 0.18 };
+    const k = c.slice(5);
+    return k === 'bad' ? { fill: 'var(--color-bad)', 'fill-opacity': 0.24 } : { fill: PALE.has(k) ? 'var(--share-passage)' : 'var(--color-ink)', 'fill-opacity': 0.18 };
   }
   switch (c) {
     case 'wall': return stroke('var(--color-ink)', 2.25, { 'stroke-linecap': 'square' });
@@ -81,10 +87,10 @@ function WhyTap({ rows, testid }: { rows: AssumedRow[]; testid: string }) {
   if (!rows.length) return null;
   return <div class="mt-2 text-sm">
     <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} data-testid={testid}
-      class="inline-flex min-h-11 items-center text-link underline underline-offset-4">{open ? D.hide : D.why}<span class="sr-only">: {rows.map((r) => r.what).join(', ')}</span></button>
+      class="inline-flex min-h-11 items-center text-link underline underline-offset-4">{open ? D.hide : D.why}<span class="sr-only">: {rows.filter((r) => r.value).map((r) => r.what).join(', ')}</span></button>
     <div id={panel} data-testid={panel} hidden={!open} class="space-y-3 border-l-2 border-line pl-3 text-ink-muted">
       {rows.map((r) => <div key={r.id} class="space-y-1">
-        <p><span class="font-medium text-ink">{r.what}: {r.value}.</span> {r.reason}</p>
+        <p><span class="font-medium text-ink">{r.value ? `${r.what}: ${r.value}.` : r.what}</span>{r.reason && ` ${r.reason}`}</p>
         <SourceOf r={r} />
       </div>)}
     </div>
@@ -165,6 +171,163 @@ function Tile({ r, testid, children }: { r: AssumedRow; testid: string; children
   </section>;
 }
 
+// ---- The plan the user can move (NEW4, Rahul's points 5 and 6) ----
+
+const B = {
+  laying: 'Laying out the rooms…',
+  hint: 'Drag a room to move it; on a phone, tap it first. Or Tab to a room: the arrow keys move it, Shift goes further, R turns it.',
+  holds: 'Every planning rule holds.',
+  cannot: (n: number) => (n === 1 ? 'One rule could not be kept with these rooms:' : `${n} rules could not be kept with these rooms:`),
+  broken: (n: number) => (n === 1 ? 'This layout breaks a rule:' : `This layout breaks ${n} rules:`),
+  turn: (name: string) => `Turn ${name}`, back: 'Put the rooms back', floors: 'Floor', movable: 'movable room',
+  order: 'Where each room sits', laidBy: 'Then each move is checked by these rules.',
+};
+
+/** The plan's rules as the reasons under the plan: how the rooms are put in order, then each rule a move is checked by, each with its sources. */
+const sourcesOf = (src: string[]) => src.filter((s) => s !== 'own').map((s) => ({ what: SOURCE[s]?.what ?? s, url: SOURCE[s]?.url }));
+const RULE_ROWS: AssumedRow[] = [
+  { id: 'layout-order', what: B.order, value: 'as a visitor meets them: the passage and foyer, the living and dining, the kitchen beside them, the bedrooms deeper in', reason: B.laidBy, why: LAYOUT.order.why, sources: sourcesOf(LAYOUT.order.src) },
+  ...LAYOUT.rules.map((r): AssumedRow => ({ id: `layout-${r.id}`, what: r.rule, value: '', reason: '', why: r.why, sources: sourcesOf(r.src) })),
+];
+
+type Laid = { key: string; home: Home; l: Layout };
+type Drag = { id: string; dx: number; dy: number; pid: number; from: Layout };
+let noWorker = false;
+/** A worker to lay out the rooms in; none where the browser cannot start one, and the page lays them out itself. */
+function startWorker(): Worker | null {
+  if (noWorker || typeof Worker === 'undefined') return null;
+  try { return new Worker(new URL('./layout-worker.ts', import.meta.url), { type: 'module' }); } catch { noWorker = true; return null; }
+}
+
+/**
+ * The home's layout, worked out off the page's thread (a large home takes a second), the latest asked only: a change of
+ * rooms while one is being worked out stops it. Until the first comes, none; while a new one is worked out, the last.
+ */
+function useLaid(home: Home): { laid: Laid | null; key: string } {
+  const key = useMemo(() => JSON.stringify(home), [home]);
+  const [laid, setLaid] = useState<Laid | null>(null);
+  const lane = useRef<{ w: Worker | null; busy: boolean }>({ w: null, busy: false });
+  useEffect(() => () => lane.current.w?.terminate(), []);
+  useEffect(() => {
+    if (laid?.key === key) return;
+    let live = true;
+    const here = () => { if (live) setLaid({ key, home, l: layoutOf(home) }); };
+    const t = setTimeout(() => {
+      const x = lane.current;
+      if (x.busy) { x.w?.terminate(); x.w = null; }
+      x.w ??= startWorker();
+      if (!x.w) { here(); return; }
+      x.busy = true;
+      x.w.onmessage = (e: MessageEvent<{ key: string; l: Layout }>) => { x.busy = false; if (live && e.data.key === key) setLaid({ key, home, l: e.data.l }); };
+      x.w.onerror = (e) => { e.preventDefault(); x.busy = false; x.w?.terminate(); x.w = null; noWorker = true; here(); };
+      x.w.postMessage({ key, home });
+    }, laid ? 150 : 0);
+    return () => { live = false; clearTimeout(t); };
+  }, [key]);
+  return { laid, key };
+}
+
+const theName = (n: string) => (/\d/.test(n) ? n : `the ${n.toLowerCase()}`);
+const rectOf = (l: Layout, id: string) => (id === 'stair' ? l.stair : l.spots.find((s) => s.id === id)) ?? null;
+const STEP = LAYOUT.figures.step.value, BIG = LAYOUT.figures.bigStep.value;
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/**
+ * The rooms laid out by the usual rules of Indian homes (engine/layout.ts), each one movable: dragged with a mouse, tapped
+ * then dragged on a phone, or moved with the arrow keys; the rules checked at every move and any broken said in plain
+ * words. A move changes where a room sits, never its size, the counts in the key or the price (CLAUDE.md 12).
+ */
+function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
+  const { laid, key } = useLaid(plan.home);
+  const [moves, setMoves] = useState<{ key: string; l: Layout } | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
+  const [floor, setFloor] = useState(0);
+  const drag = useRef<Drag | null>(null);
+  const on = useMemo(() => new Set(plan.on), [plan.on.join(',')]);
+  if (!laid) return <p data-testid={`${t}-plan-laying`} aria-busy="true" class="flex min-h-48 items-center justify-center text-sm text-ink-muted">{B.laying}</p>;
+
+  const home = laid.home, mine = moves?.key === laid.key ? moves.l : null, l = mine ?? laid.l, bad = check(l, home);
+  const names = floorNames(l), f = Math.min(floor, l.floors - 1), hint = `${t}-plan-hint`;
+  const rooms = new Map(home.rooms.map((r) => [r.id, r]));
+  const nameOf = (id: string) => (id === 'stair' ? 'Stair' : (rooms.get(id)?.name ?? id).replace(/\s*\(.*\)$/, ''));
+  const put = (next: Layout) => setMoves({ key: laid.key, l: next });
+  const pointOf = (e: PointerEvent, d: PlanDrawing) => {
+    const m = (e.currentTarget as SVGSVGElement).getScreenCTM();
+    if (!m) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return { x: p.x - d.ox, y: p.y - d.oy };
+  };
+  const onDown = (e: PointerEvent, d: PlanDrawing) => {
+    const el = e.target as SVGElement, id = el.getAttribute('data-id');
+    if (!id) { setSel(null); return; }
+    // On a phone a first tap picks the room, so a finger on the plan still scrolls the page; once picked, it drags.
+    if (e.pointerType === 'touch' && sel !== id) { setSel(id); return; }
+    const r = rectOf(l, id), p = pointOf(e, d);
+    if (!r || !p) return;
+    setSel(id);
+    el.focus({ preventScroll: true });
+    drag.current = { id, dx: p.x - r.x, dy: p.y - r.y, pid: e.pointerId, from: l };
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e: PointerEvent, d: PlanDrawing) => {
+    const g = drag.current, p = g && g.pid === e.pointerId ? pointOf(e, d) : null;
+    if (g && p) put(moved(g.from, g.id, p.x - g.dx, p.y - g.dy));
+  };
+  const onUp = (e: PointerEvent) => { if (drag.current?.pid === e.pointerId) drag.current = null; };
+  const onKey = (e: KeyboardEvent, id: string) => {
+    const a = ARROWS[e.key];
+    if (a) { e.preventDefault(); const s = e.shiftKey ? BIG : STEP; put(stepped(l, id, a[0] * s, a[1] * s)); return; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); put(turned(l, id)); return; }
+    if (e.key === 'Escape') { setSel(null); (e.target as SVGElement).blur(); }
+  };
+
+  const board = (d: PlanDrawing, id: string, cls: string) => {
+    const ring = sel ? d.marks.find((m) => m.t === 'rect' && m.id === sel) : undefined;
+    return <svg data-testid={id} data-plan viewBox={`0 0 ${+d.w.toFixed(3)} ${+d.h.toFixed(3)}`} role="group" aria-label={d.label}
+      class={`mx-auto h-auto w-full select-none ${cls}`} style={{ maxWidth: `${Math.round(d.w * d.px)}px` }}
+      onPointerDown={(e) => onDown(e as unknown as PointerEvent, d)} onPointerMove={(e) => onMove(e as unknown as PointerEvent, d)}
+      onPointerUp={(e) => onUp(e as unknown as PointerEvent)} onPointerCancel={(e) => onUp(e as unknown as PointerEvent)}>
+      {d.marks.map((m, i) => {
+        if (m.t === 'rect' && m.id) {
+          const rid = m.id, r = rooms.get(rid);
+          return <rect key={rid} x={m.x} y={m.y} width={m.w} height={m.h} {...paint(m.c, d.px)} data-id={rid} data-testid={`${id}-${rid}`}
+            tabIndex={0} role="button" aria-roledescription={B.movable} aria-label={r ? `${nameOf(rid)}, ${sidesText(r.l, r.b, plan.ft)}` : nameOf(rid)}
+            aria-pressed={sel === rid} aria-describedby={hint} class="cursor-grab outline-none"
+            style={sel === rid ? { touchAction: 'none' } : undefined}
+            onFocus={() => setSel(rid)} onKeyDown={(e) => onKey(e as unknown as KeyboardEvent, rid)} />;
+        }
+        return <g key={`m${i}`} pointer-events="none">{mark(m, i, d.px, `${id}-pave`)}</g>;
+      })}
+      {ring && ring.t === 'rect' && <rect x={ring.x} y={ring.y} width={ring.w} height={ring.h} fill="none" stroke="var(--color-link)" stroke-width={3}
+        vector-effect="non-scaling-stroke" pointer-events="none" data-testid={`${id}-picked`} />}
+    </svg>;
+  };
+  const narrow = planDrawing(l, home, on, plan.ft, NARROW, f, bad), wide = planDrawing(l, home, on, plan.ft, WIDE, f, bad, 620);
+  const pick = sel && rectOf(l, sel) && (sel === 'stair' || l.spots.find((s) => s.id === sel)?.floor === f) ? sel : null;
+  const link = 'inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4';
+  return <div aria-busy={laid.key !== key} class={laid.key !== key ? 'opacity-60 transition-opacity' : undefined}>
+    {names.length > 0 && <div role="group" aria-label={B.floors} class="mb-2 flex flex-wrap gap-1.5">
+      {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-plan-floor-${i}`} onClick={() => { setFloor(i); setSel(null); }}
+        class={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${f === i ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`}>{n}</button>)}
+    </div>}
+    {board(narrow, `${t}-plan-narrow`, 'block @lg:hidden')}
+    {board(wide, `${t}-plan-wide`, 'hidden @lg:block')}
+    <p id={hint} class="mt-2 text-xs text-ink-muted">{B.hint}</p>
+    <div role="status" data-testid={`${t}-plan-rules`} class="mt-2 text-sm text-ink">
+      {bad.length === 0
+        ? <p class="flex items-start gap-1.5"><svg aria-hidden="true" viewBox="0 0 16 16" class="mt-0.5 size-4 shrink-0"><path d="M3 8.5l3 3 7-7" fill="none" stroke="var(--color-good)" stroke-width="2" /></svg>{B.holds}</p>
+        : <>
+          <p class="flex items-start gap-1.5 font-medium"><svg aria-hidden="true" viewBox="0 0 16 16" class="mt-0.5 size-4 shrink-0"><path d="M8 1.5L15 14H1z" fill="var(--color-bad)" /><path d="M8 6v4M8 11.5v1" stroke="var(--color-surface)" stroke-width="1.6" /></svg>{mine ? B.broken(bad.length) : B.cannot(bad.length)}</p>
+          <ul class="mt-1 space-y-0.5 pl-5.5">{bad.map((b) => <li key={b.text} class="list-disc marker:text-bad">{b.text}</li>)}</ul>
+        </>}
+    </div>
+    {(pick || mine) && <div class="flex flex-wrap gap-x-4">
+      {pick && <button type="button" data-testid={`${t}-plan-turn`} onClick={() => put(turned(l, pick))} class={link}>{B.turn(theName(nameOf(pick)))}</button>}
+      {mine && <button type="button" data-testid={`${t}-plan-back`} onClick={() => { setMoves(null); setSel(null); }} class={link}>{B.back}</button>}
+    </div>}
+  </div>;
+}
+
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /**
@@ -175,7 +338,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; part?: string; act?: Partial<Record<'height' | 'plot', ComponentChildren>>; extra?: Partial<Record<'height' | 'plot', ComponentChildren>> }) {
   const { v, rows, testid: t } = p, by = (names: string[]) => rows.filter((r) => names.includes(r.what)), one = (what: string) => rows.find((r) => r.what === what);
   const at = placed(rows.map((r) => r.what), !!v.plot);
-  const rooms = one('Rooms'), baths = one('Bathrooms'), house = one('The house') ?? one('The new floors'), outside = one('Outside works');
+  const rooms = one('Rooms'), house = one('The house') ?? one('The new floors'), outside = one('Outside works');
   // On a wide screen the plan takes two columns and two rows; a short tile goes under the height, so the plan's side is
   // filled; the plot, tall, takes two rows beside the rest, three to a row.
   const under = v.plot ? 'Rates' : 'City';
@@ -190,10 +353,9 @@ export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; par
           : null;
   return <div data-drawn data-testid={t} class="@container">
     <div class="grid gap-3 @lg:grid-cols-2 @lg:items-start @3xl:grid-cols-3">
-      <Panel testid={`${t}-plan`} title={D.rooms} rows={by(at.plan)} class="@lg:col-span-2 @3xl:row-span-2"
-        facts={join([rooms?.value, baths && D.baths(baths.value)])} note={p.part ? `${D.partNote(p.part)} ${D.planNote}` : D.planNote}>
-        <Sketch d={v.plan.narrow} id={`${t}-plan-narrow`} class="block @lg:hidden" />
-        <Sketch d={v.plan.wide} id={`${t}-plan-wide`} class="hidden @lg:block" />
+      <Panel testid={`${t}-plan`} title={D.rooms} rows={[...by(at.plan), ...RULE_ROWS]} class="@lg:col-span-2 @3xl:row-span-2"
+        facts={rooms?.value} note={p.part ? `${D.partNote(p.part)} ${D.planNote}` : D.planNote}>
+        <PlanBoard plan={v.plan} t={t} />
         <Key v={v} testid={`${t}-key`} />
       </Panel>
       <Panel testid={`${t}-height`} title={D.height} rows={by(at.height)} act={p.act?.height} note={D.heightNote(!!house)}

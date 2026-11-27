@@ -1,0 +1,222 @@
+/**
+ * The plan laid out as an Indian home is planned (NEW4, Rahul's points 5 and 6): every room the estimate prices sits once,
+ * at the sides it is priced at, inside one outline; the rules in `engine/data/layout.json` hold for every home from a
+ * 1RK to a 5BHK, flats and houses of up to four floors; windows sit only on outside walls and doors only on the wall their
+ * room shares with the room they open into, read here from the rectangles themselves, apart from the rule checker; and a
+ * room moved by the user says in plain words which rule it breaks, its sides (so its price) kept.
+ */
+import { describe, expect, it } from 'vitest';
+import { PARTS, architect, type ArchitectEstimate } from '../engine/architect';
+import { EMPTY_PLAN, type PlanState } from '../site/src/estimate/plan-model';
+import { inputOf } from '../site/src/estimate/plan-state';
+import { LAYOUT, check, landingOf, layoutOf, moved, openingsAt, stepped, turned, type Home, type Layout, type Rect, type Spot } from '../engine/layout';
+import SOURCES from '../engine/data/sources.json';
+
+const base = { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', level: 3 } as PlanState;
+const CASES: Record<string, PlanState> = {
+  'a 1RK flat': { ...base, area: '300', bhk: '1RK' },
+  'a 1BHK flat': { ...base, area: '450', bhk: '1' },
+  'a 2BHK flat': { ...base, area: '750', bhk: '2' },
+  'a 3BHK flat with every extra': { ...base, area: '850', bhk: '3', extras: ['pooja', 'study', 'utility', 'store'] },
+  'a 4BHK flat': { ...base, area: '1600', bhk: '4' },
+  'a 5BHK flat': { ...base, area: '2400', bhk: '5' },
+  'a 5BHK flat with every extra': { ...base, area: '3200', bhk: '5', extras: ['pooja', 'study', 'utility', 'store'] },
+  'a new 1RK house': { ...base, kind: 'build', floors: 1, area: '400', bhk: '1RK' },
+  'a new 2BHK house of one floor': { ...base, kind: 'build', floors: 1, area: '900', bhk: '2' },
+  'a new 3BHK house of two floors': { ...base, kind: 'build', floors: 2, area: '2000', bhk: '3' },
+  'a new 5BHK house of three floors, every extra': { ...base, kind: 'build', floors: 3, area: '4500', bhk: '5', extras: ['pooja', 'study', 'utility', 'store'] },
+  'a new 4BHK house of four floors': { ...base, kind: 'build', floors: 4, area: '4000', bhk: '4' },
+  'a new house larger than its plot': { ...base, kind: 'build', floors: 1, area: '1500', bhk: '3', plot: { l: '15', b: '12' } },
+  'two floors added': { ...base, kind: 'extend', floors: 2, area: '1800', bhk: '3' },
+  'one floor added': { ...base, kind: 'extend', floors: 1, area: '900', bhk: '2' },
+  ...Object.fromEntries(PARTS.map((p) => [`the ${p.label.toLowerCase()} alone`, { ...base, part: p.id, area: '1200', bhk: '3' } as PlanState])),
+};
+/**
+ * The one programme the sketch cannot lay out whole: five bedrooms with one bathroom of its own and four shared, a
+ * study, a store, a pooja room and a utility on one floor need more doors than one passage has wall. It says so (two
+ * rules, in plain words) rather than hide it; noted for Rahul in docs/rows/NEW4-review.md.
+ */
+const KNOWN: Record<string, number> = { 'a 5BHK flat with every extra': 2 };
+
+const homeOf = (s: PlanState): Home => {
+  const e = architect(inputOf(s)) as ArchitectEstimate;
+  return { rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null };
+};
+const T = 1e-3;
+const over = (a: Rect, b: Rect) => a.x < b.x + b.w - T && b.x < a.x + a.w - T && a.y < b.y + b.h - T && b.y < a.y + a.h - T;
+/** How much of the stretch [lo, hi] on the line (horizontal at y = at, or vertical at x = at) runs along an edge of r. */
+function onEdge(r: Rect, horiz: boolean, at: number, lo: number, hi: number): number {
+  const edges = horiz ? [r.y, r.y + r.h] : [r.x, r.x + r.w];
+  if (!edges.some((e) => Math.abs(e - at) < T)) return 0;
+  const [p, q] = horiz ? [r.x, r.x + r.w] : [r.y, r.y + r.h];
+  return Math.max(0, Math.min(hi, q) - Math.max(lo, p));
+}
+const rectsOn = (l: Layout, f: number): (Rect & { id: string })[] => [...l.spots.filter((s) => s.floor === f), ...(l.stair ? [{ ...l.stair, id: 'stair' }] : [])];
+
+describe('the plan, laid out as an Indian home is planned', () => {
+  for (const [name, s] of Object.entries(CASES)) {
+    describe(name, () => {
+      const home = homeOf(s), l = layoutOf(home), floors = home.house?.floors ?? 1;
+
+      it('places every room once, on one floor, at the sides the estimate prices', () => {
+        expect(l.spots.map((p) => p.id).sort()).toEqual(home.rooms.map((r) => r.id).sort());
+        for (const r of home.rooms) {
+          const p = l.spots.find((x) => x.id === r.id) as Spot;
+          expect([p.w, p.h].map((v) => v.toFixed(4)).sort()).toEqual([r.l, r.b].map((v) => v.toFixed(4)).sort());
+          expect(p.floor).toBeGreaterThanOrEqual(0);
+          expect(p.floor).toBeLessThan(floors);
+        }
+        expect(!!l.stair).toBe(!!home.house);
+        expect(l.floors).toBe(floors);
+      });
+
+      it('keeps every room inside the frame and none over another, the stair on every floor', () => {
+        for (let f = 0; f < floors; f++) {
+          const rs = rectsOn(l, f);
+          for (const r of rs) {
+            expect(r.x).toBeGreaterThanOrEqual(-T);
+            expect(r.y).toBeGreaterThanOrEqual(-T);
+            expect(r.x + r.w).toBeLessThanOrEqual(l.frame.w + T);
+            expect(r.y + r.h).toBeLessThanOrEqual(l.frame.h + T);
+          }
+          for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) expect(over(rs[i], rs[j]), `${rs[i].id} over ${rs[j].id}`).toBe(false);
+        }
+      });
+
+      it('breaks no rule of the lived-in order', () => {
+        const b = check(l, home);
+        if (KNOWN[name]) {
+          expect(b.length).toBeLessThanOrEqual(KNOWN[name]);
+          for (const x of b) expect(x.text).toMatch(/^[A-Z][^{}]+\.$/);
+        } else expect(b.map((x) => x.text)).toEqual([]);
+      });
+
+      it('puts windows only on outside walls, and each door on the wall it shares with the room it opens into', () => {
+        const ps = openingsAt(l, home), kinds = new Map(home.rooms.map((r) => [r.id, r.kind]));
+        expect(ps.length).toBe(home.openings.length);
+        for (const p of ps.filter((x) => x.ok)) {
+          const lo = p.a, hi = p.a + p.o.w, { horiz, at } = p.wall;
+          const me = l.spots.find((x) => x.id === p.o.room) as Spot, rs = rectsOn(l, p.floor).filter((r) => r.id !== me.id);
+          expect(onEdge(me, horiz, at, lo, hi), `${p.o.room}'s ${p.o.type} lies on its own wall`).toBeCloseTo(hi - lo, 3);
+          if (!p.o.door || (p.o.type === 'main' && !l.added)) {
+            // Nothing on the far side but the open air (or, for a window, the open balcony); a flat's front door opens onto its lobby.
+            const block = rs.filter((r) => !(r.id !== 'stair' && kinds.get(r.id) === 'balcony' && !p.o.door)).find((r) => onEdge(r, horiz, at, lo, hi) > T);
+            expect(block?.id, `${p.o.room}'s ${p.o.type} is on an outside wall`).toBeUndefined();
+          } else {
+            // New floors on a house are entered from the stair: their front door opens off its landing.
+            const to = p.onto === 'landing' ? landingOf(l.stair as NonNullable<Layout['stair']>) : l.spots.find((x) => x.id === p.onto);
+            expect(to, `${p.o.room}'s door opens onto a room`).toBeDefined();
+            expect(onEdge(to as Rect, horiz, at, lo, hi), `${p.o.room}'s door opens onto ${p.onto}`).toBeCloseTo(hi - lo, 3);
+          }
+        }
+      });
+
+      if (home.house && !home.house.added) it('puts the bedrooms of an upper floor off the stair’s landing, the shared rooms on the ground', () => {
+        const kinds = new Map(home.rooms.map((r) => [r.id, r.kind]));
+        for (const p of l.spots) if (['living', 'kitchen', 'passage'].includes(kinds.get(p.id) as string)) expect(p.floor, p.id).toBe(0);
+        if (floors > 1) for (const p of openingsAt(l, home).filter((x) => x.o.door && x.floor > 0 && x.o.type !== 'balcony')) {
+          const r = home.rooms.find((x) => x.id === p.o.room);
+          if (r?.of) continue; // a bathroom of its own bedroom opens inside it
+          expect(p.onto, `${p.o.room} upstairs`).toBe('landing');
+        }
+      });
+    });
+  }
+
+  it('lays out the same home the same way each time', () => {
+    const s = CASES['a 3BHK flat with every extra'];
+    expect(JSON.stringify(layoutOf(homeOf(s)))).toBe(JSON.stringify(layoutOf(homeOf({ ...s }))));
+  });
+});
+
+describe('a room moved by the user', () => {
+  const home = homeOf(CASES['a 2BHK flat']), l = layoutOf(home);
+  const at = (x: Layout, id: string) => x.spots.find((p) => p.id === id) as Spot;
+
+  it('keeps its sides, snaps to the next wall within reach and stays in the frame', () => {
+    const k = at(l, 'kitchen'), b = at(l, 'bedroom-1');
+    const m = moved(l, 'kitchen', b.x + b.w + 0.2, k.y);
+    expect([at(m, 'kitchen').w, at(m, 'kitchen').h]).toEqual([k.w, k.h]);
+    expect(at(m, 'kitchen').x).toBeCloseTo(b.x + b.w, 3); // 0.2 m off a wall, within the 0.3 m snap
+    const far = moved(l, 'kitchen', 1e3, -1e3);
+    expect(at(far, 'kitchen').x + k.w).toBeLessThanOrEqual(l.frame.w + T);
+    expect(at(far, 'kitchen').y).toBeGreaterThanOrEqual(0);
+    expect(moved(l, 'kitchen', k.x + 1.37, k.y, false).spots.find((p) => p.id === 'kitchen')?.x).toBeCloseTo(k.x + 1.37, 3);
+  });
+
+  it('moves by an arrow key a step at a time, stopping at the next wall on its way', () => {
+    const k = at(l, 'kitchen'), step = LAYOUT.figures.step.value;
+    // In open space a step is the rule's step exactly, by hand: x + 0.1.
+    const free = { ...l, frame: { x: 0, y: 0, w: 80, h: 80 }, spots: l.spots.map((p) => (p.id === 'kitchen' ? { ...p, x: 60, y: 60 } : p)) };
+    expect(at(stepped(free, 'kitchen', step, 0), 'kitchen').x).toBeCloseTo(60.1, 6);
+    expect(at(stepped(free, 'kitchen', 0, -LAYOUT.figures.bigStep.value), 'kitchen').y).toBeCloseTo(59.5, 6);
+    // 0.04 m short of another room's wall, a 0.1 m step stops on the wall, not past it.
+    const b = at(l, 'bedroom-1'), near: Layout = { ...free, spots: free.spots.map((p) => (p.id === 'kitchen' ? { ...p, x: b.x + b.w + 0.04, y: b.y } : p)) };
+    const m = at(stepped(near, 'kitchen', -step, 0), 'kitchen');
+    expect(m.x).toBeCloseTo(b.x + b.w, 3);
+    expect([m.w, m.h]).toEqual([k.w, k.h]);
+  });
+
+  it('turns about its middle, its sides swapped and its floor area kept', () => {
+    const k = at(l, 'living'), t = at(turned(l, 'living'), 'living');
+    expect([t.w, t.h]).toEqual([k.h, k.w]);
+    expect(Math.abs(t.x + t.w / 2 - (k.x + k.w / 2))).toBeLessThan(LAYOUT.figures.snap.value + T);
+  });
+
+  it('says in plain words when it sits over another room or stands apart', () => {
+    const L = at(l, 'living');
+    const onto = check(moved(l, 'kitchen', L.x + 0.5, L.y + 0.5, false), home).map((b) => b.text);
+    expect(onto).toContain('The kitchen sits over the living and dining.');
+    const away = check(moved(l, 'kitchen', 0, 0, false), home).map((b) => b.text);
+    if (!l.spots.some((p) => p.id !== 'kitchen' && p.x < at(l, 'kitchen').w + T && p.y < at(l, 'kitchen').h + T)) expect(away).toContain('The kitchen stands apart from the rest of the home.');
+  });
+
+  it('says when the kitchen has no outside wall, and when its door does not meet the living room', () => {
+    // The kitchen boxed in: the living and dining on its left, a bedroom on its right, the passage above, the other bedroom below.
+    const K = at(l, 'kitchen'), kw = Math.max(K.w, K.h), kh = Math.min(K.w, K.h), x0 = 20, y0 = 20;
+    const side = (id: string, long: 'w' | 'h') => { const p = at(l, id), a = Math.max(p.w, p.h), b = Math.min(p.w, p.h); return long === 'w' ? { w: a, h: b } : { w: b, h: a }; };
+    const box: Record<string, Rect> = {
+      kitchen: { x: x0, y: y0, w: kw, h: kh },
+      living: { ...side('living', 'h'), x: 0, y: 0 },
+      'bedroom-1': { ...side('bedroom-1', 'h'), x: x0 + kw, y: y0 },
+      passage: { ...side('passage', 'w'), x: x0, y: 0 },
+      'bedroom-2': { ...side('bedroom-2', 'w'), x: x0, y: y0 + kh },
+    };
+    box.living.x = x0 - box.living.w; box.living.y = y0;
+    box.passage.y = y0 - box.passage.h;
+    for (const [id, r] of Object.entries(box)) if (id !== 'kitchen') expect(id === 'living' || id === 'bedroom-1' ? r.h : r.w, `${id} covers the kitchen's side`).toBeGreaterThanOrEqual((id === 'living' || id === 'bedroom-1' ? kh : kw) - T);
+    const boxed: Layout = { ...l, frame: { x: 0, y: 0, w: 60, h: 60 }, spots: l.spots.map((p) => (box[p.id] ? { ...p, ...box[p.id] } : { ...p, x: 50, y: 50 })) };
+    expect(check(boxed, home).map((b) => b.text)).toContain('The kitchen has no outside wall.');
+
+    const L = at(l, 'living');
+    const apart: Layout = { ...l, frame: { x: 0, y: 0, w: 60, h: 60 }, spots: l.spots.map((p) => (p.id === 'kitchen' ? { ...p, x: L.x + L.w + 30, y: L.y } : p)) };
+    expect(check(apart, home).map((b) => b.text)).toContain('The kitchen’s door does not open into the living and dining.'.replace('’', "'"));
+  });
+});
+
+describe('the rules the plan is laid out by', () => {
+  const ids = new Set(Object.keys((SOURCES as unknown as { sources: Record<string, unknown> }).sources));
+  it('are dated, sourced and explained, each message plain', () => {
+    expect(LAYOUT.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const r of [LAYOUT.order, ...LAYOUT.rules, ...Object.values(LAYOUT.figures)]) {
+      expect(r.why.length).toBeGreaterThan(20);
+      for (const s of r.src) expect(s === 'own' || ids.has(s), s).toBe(true);
+    }
+    for (const r of LAYOUT.rules) for (const [k, v] of Object.entries(r)) if (!['id', 'rule', 'src', 'why'].includes(k)) expect(v as string).toMatch(/^(\{Room\}|The |A )[^]*\.$/);
+  });
+});
+
+/** NEW4 review, point 4: "It's 2bhk how can it have 8 rooms". The rooms said as a buyer counts them, never one number of rooms. */
+describe('the rooms as a buyer counts them', () => {
+  const brief = (s: PlanState) => (architect(inputOf(s)) as ArchitectEstimate).assumptions.find((a) => a.what === 'Rooms')?.brief;
+  it.each([
+    ['a 1RK flat', '1 room, kitchenette, 1 bathroom'],
+    ['a 2BHK flat', '2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony'],
+    ['a 3BHK flat with every extra', '3 bedrooms, living and dining, kitchen, 3 bathrooms, pooja room, study, utility, store room, balcony'],
+  ])('%s: %s', (name, want) => expect(brief(CASES[name])).toBe(want));
+  it.each(Object.keys(CASES))('%s: never one number of rooms, the passage left to the reason', (name) => {
+    const e = architect(inputOf(CASES[name])) as ArchitectEstimate, a = e.assumptions.find((x) => x.what === 'Rooms');
+    expect(a?.brief).not.toMatch(/\d+ rooms\b|passage/i);
+    expect(a?.reason).toMatch(/passage and foyer/);
+  });
+});

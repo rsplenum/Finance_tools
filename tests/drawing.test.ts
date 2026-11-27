@@ -1,13 +1,15 @@
 /**
- * The estimate's assumptions, drawn (NEW4, row 3): every room the engine prices is drawn once, at its own sides, none over
- * another and all inside the drawing; the doors, windows and electrical points drawn and counted are the engine's; and
- * every assumption lands in exactly one panel or tile, so the drawings lose none of what the list said.
+ * The estimate's assumptions, drawn (NEW4, row 3; the plan by the rules, points 5 and 6): every room the engine prices is
+ * drawn once, on its floor, at its own sides, none over another and all inside the drawing; the doors, windows and
+ * electrical points drawn and counted are the engine's, and a room moved changes none of them; and every assumption lands
+ * in exactly one panel or tile, so the drawings lose none of what the list said.
  */
 import { describe, expect, it } from 'vitest';
 import { PARTS, architect, pointsOf, type ArchitectEstimate } from '../engine/architect';
 import { EMPTY_PLAN, planPreview, type PlanState } from '../site/src/estimate/plan-model';
 import { inputOf } from '../site/src/estimate/plan-state';
-import { placed, type Drawing, type DrawnView } from '../site/src/estimate/drawing';
+import { NARROW, WIDE, floorNames, placed, planDrawing, type Drawing, type DrawnView } from '../site/src/estimate/drawing';
+import { check, layoutOf, moved } from '../engine/layout';
 
 const CASES: Record<string, PlanState> = {
   'a 3BHK flat with every extra': { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', area: '850', bhk: '3', level: 3, extras: ['pooja', 'study', 'utility', 'store'] },
@@ -56,6 +58,11 @@ function reach(d: Drawing): [number, number, string][] {
   }
   return out;
 }
+/** Each floor of the plan, laid out by the rules and drawn for a phone's column and a wide screen's. */
+function floorsOf(d: DrawnView) {
+  const l = layoutOf(d.plan.home), on = new Set(d.plan.on), bad = check(l, d.plan.home);
+  return Array.from({ length: l.floors }, (_, f) => ({ f, narrow: planDrawing(l, d.plan.home, on, d.plan.ft, NARROW, f, bad), wide: planDrawing(l, d.plan.home, on, d.plan.ft, WIDE, f, bad, 620) }));
+}
 const outside = (d: Drawing) => reach(d).filter(([x, y]) => x < -EPS || y < -EPS || x > d.w + EPS || y > d.h + EPS);
 
 describe('the drawings of what the estimate assumes', () => {
@@ -63,41 +70,54 @@ describe('the drawings of what the estimate assumes', () => {
     describe(name, () => {
       const v = viewOf(s), d: DrawnView = v.drawn, e = engineOf(s);
 
-      it('draws every room once, at the sides the engine prices, none over another', () => {
-        for (const plan of [d.plan.narrow, d.plan.wide]) {
-          const rs = roomsOf(plan), stair = s.kind === 'build' || s.kind === 'extend' ? 1 : 0;
-          expect(rs.length).toBe(e.rooms.length + stair);
-          for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
-            const a = rs[i], b = rs[j];
-            const over = a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS;
-            expect(over, `rooms ${i} and ${j} overlap`).toBe(false);
+      it('draws every room once, on its floor, at the sides the engine prices, none over another', () => {
+        const fs = floorsOf(d), stair = s.kind === 'build' || s.kind === 'extend' ? 1 : 0;
+        for (const k of ['narrow', 'wide'] as const) {
+          const all = fs.flatMap((x) => roomsOf(x[k]));
+          expect(all.length).toBe(e.rooms.length + stair * fs.length);
+          expect(new Set(all.map((r) => r.id)).size).toBe(e.rooms.length + stair);
+          for (const x of fs) {
+            const rs = roomsOf(x[k]);
+            for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+              const a = rs[i], b = rs[j];
+              const over = a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS;
+              expect(over, `${a.id} and ${b.id} overlap`).toBe(false);
+            }
           }
           // Each room's sides, either way round, at the engine's own figures.
-          const sides = rs.map((r) => [r.w, r.h].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
-          const want = e.rooms.map((r) => [r.l, r.b].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×'));
-          for (const w of want) expect(sides).toContain(w);
+          const sides = all.filter((r) => r.id !== 'stair').map((r) => [r.w, r.h].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
+          const want = e.rooms.map((r) => [r.l, r.b].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
+          expect(sides).toEqual(want);
         }
+        expect(floorNames(layoutOf(d.plan.home)).length).toBe(fs.length > 1 ? fs.length : 0);
       });
 
       it('keeps every mark inside its drawing', () => {
-        for (const [what, dr] of [['plan narrow', d.plan.narrow], ['plan wide', d.plan.wide], ['section', d.section], ['plot', d.plot]] as const) {
+        const plans = floorsOf(d).flatMap((x) => [[`plan narrow, floor ${x.f}`, x.narrow], [`plan wide, floor ${x.f}`, x.wide]] as const);
+        for (const [what, dr] of [...plans, ['section', d.section], ['plot', d.plot]] as const) {
           if (!dr) continue;
           expect(outside(dr), what).toEqual([]);
-          expect(dr.w * dr.px, `${what} is wider than its column`).toBeLessThanOrEqual((what === 'plan wide' ? 640 : 330) + 1);
+          expect(dr.w * dr.px, `${what} is wider than its column`).toBeLessThanOrEqual((what.startsWith('plan wide') ? WIDE : NARROW) + 1);
         }
       });
 
-      it('counts the doors, windows and points the estimate prices', () => {
-        const mine = mineOf(s, e), p = d.plan;
+      it('counts the doors, windows and points the estimate prices, and a room moved changes none of them', () => {
+        const mine = mineOf(s, e), p = d.plan, fs = floorsOf(d);
         expect(p.rooms).toBe(mine.size);
         const dots = (dr: Drawing) => dr.marks.filter((m) => m.t === 'circle' && m.c === 'dot').length;
-        expect(dots(p.narrow)).toBe(p.points);
-        expect(dots(p.wide)).toBe(p.points);
+        expect(fs.reduce((t, x) => t + dots(x.narrow), 0)).toBe(p.points);
+        expect(fs.reduce((t, x) => t + dots(x.wide), 0)).toBe(p.points);
         expect(p.points).toBe(e.rooms.filter((r) => mine.has(r.id)).reduce((t, r) => t + pointsOf(r), 0));
         expect(p.doors).toBe(e.openings.filter((o) => mine.has(o.room) && o.door).length);
         expect(p.windows).toBe(e.openings.filter((o) => mine.has(o.room) && !o.door).length);
         // Each opening of the whole home drawn: a window as a pane in its wall, a door as its leaf.
-        expect(p.narrow.marks.filter((m) => m.t === 'rect' && m.c === 'win').length).toBe(e.openings.filter((o) => !o.door).length);
+        expect(fs.reduce((t, x) => t + x.narrow.marks.filter((m) => m.t === 'rect' && m.c === 'win').length, 0)).toBe(e.openings.filter((o) => !o.door).length);
+        // The kitchen (or the first room) dragged far off: the drawing moves, the counts and the estimate stay.
+        const l = layoutOf(p.home), id = (l.spots.find((x) => x.id === 'kitchen') ?? l.spots[0]).id, m = moved(l, id, 0, 0, false);
+        const after = planDrawing(m, p.home, new Set(p.on), p.ft, NARROW, l.spots.find((x) => x.id === id)?.floor ?? 0, check(m, p.home));
+        expect(roomsOf(after).find((r) => r.id === id)?.c, 'the moved room breaks a rule, tinted').toBe('room-bad');
+        expect(viewOf(s).drawn.plan).toEqual(p);
+        expect(viewOf(s).total).toBe(v.total);
       });
 
       it('cuts a flat through a lived-in room, the kind the Code’s least height is for', () => {

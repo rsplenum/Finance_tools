@@ -299,6 +299,8 @@ describe('the planning estimate to download', () => {
     expect(at).toBeGreaterThan(0);
     expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['Rooms', 'Bathrooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
     expect(lines).toContain('Ceiling height: 2.90 m');
+    // NEW4 point 4: the rooms as a buyer counts them, then each room's size; never one number of "rooms".
+    expect(lines.find((l) => l.startsWith('Rooms:'))).toMatch(/^Rooms: \d bedrooms?, living and dining, kitchen, \d bathrooms?(, balcony)?\. \S/);
     const text = docText(doc);
     for (const x of ['Annex 3', 'Class 2', 'http', '[1]', 'sources', 'the middle of each room']) expect(text).not.toContain(x);
   });
