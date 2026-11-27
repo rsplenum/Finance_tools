@@ -111,7 +111,17 @@ function YearWheel<L extends SumLine>({ pre, items, shown, pick }: { pre: string
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo({ left: tile.offsetLeft + tile.offsetWidth / 2 - el.clientWidth / 2, behavior: smooth && !still ? 'smooth' : 'auto' });
   };
-  useEffect(() => { centre(shown, false); }, []);
+  useEffect(() => {
+    centre(shown, false);
+    // Inside a closed fold the strip has no width, so the first centring misses and the pointer sits on the first year
+    // while the card shows another (seen on the CMA): centre again whenever the strip's width changes.
+    const el = strip.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let w = el.clientWidth;
+    const o = new ResizeObserver(() => { if (el.clientWidth && el.clientWidth !== w) { w = el.clientWidth; aim.current = now.current; until.current = Date.now() + 300; centre(now.current, false); } });
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
   // A year picked from the card (a swipe on it, DSCR7 point 4) brings its tile to the middle, so the two stay in step.
   useEffect(() => {
     if (centred.current === shown) return;
@@ -143,7 +153,14 @@ function YearWheel<L extends SumLine>({ pre, items, shown, pick }: { pre: string
     pick(k);
     centre(k, true);
   };
-  const step = (by: number) => { const i = keys.indexOf(shown) + by; if (i >= 0 && i < keys.length) go(keys[i]); };
+  // The strip is one stop for Tab, the year shown, and the arrow keys move within it, the focus with them: with every tile
+  // a stop, tabbing through scrolled the strip and the scroll picked the year in the middle, not the one with the focus.
+  const step = (by: number) => {
+    const i = keys.indexOf(shown) + by;
+    if (i < 0 || i >= keys.length) return;
+    go(keys[i]);
+    strip.current?.querySelector<HTMLElement>(`[data-key="${keys[i]}"]`)?.focus({ preventScroll: true });
+  };
   return <div class="relative">
     <span aria-hidden="true" class="absolute top-0 left-1/2 z-10 -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-ink" />
     <div ref={strip} role="group" aria-label={Y.showSum} data-testid={`${pre}year-wheel`}
@@ -151,8 +168,8 @@ function YearWheel<L extends SumLine>({ pre, items, shown, pick }: { pre: string
       class="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-3.25rem)] pt-3 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] [&::-webkit-scrollbar]:hidden">
       {items.map(({ key: k, tile: t }) => {
         const on = shown === k;
-        return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} data-kind={t.kind} aria-pressed={on} onClick={() => go(k)}
-          class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-colors ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
+        return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} data-kind={t.kind} aria-pressed={on} tabIndex={on ? 0 : -1} onClick={() => go(k)}
+          class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-[background-color,color] ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
           <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{t.name ?? k}</span>
           <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
           {t.kind && <span class={`mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}`}>{t.kind}</span>}

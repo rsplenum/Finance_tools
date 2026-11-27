@@ -42,12 +42,12 @@ By how often Rahul's reviews raised the part (`docs/REVIEW-LEDGER.md`), then by 
 | [Simple and Expert](#simple-and-expert) | 11 | 10 | D-3 12, D-9 7, PR-5 11 |
 | [The running summary](#the-running-summary) | 7 | 4 | D-5 4, PR-5 2, PR-5 11 |
 | [Headings and the line under each](#headings-and-the-line-under-each) | 34 | 21 | PR-3 4, PR-4 4, PR-5 14, D-8 2 |
-| [Motion](#motion) | 19 | 9 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
+| [Motion](#motion) | 22 | 9 | D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15 |
 | [Benchmark bars](#benchmark-bars) | 11 | 7 | D-2 3, D-2 5, D-4 2, D-4 9, PR-5 16 |
 | [What is still needed](#what-is-still-needed) | 22 | 10 | D-3 1, D-3 2, D-4 6 |
 | [Change in place](#change-in-place) | 9 | 3 | D-2 6, D-4 4, D-4 10, D-6 6, D-9 2, PR-2 3, PR-2 7 |
 | [Carry on or start fresh](#carry-on-or-start-fresh) | 12 | 3 | D-3 8, D-5 1 |
-| [Focus and the keyboard](#focus-and-the-keyboard) | 14 | 7 | D-3 7, D-6 3 |
+| [Focus and the keyboard](#focus-and-the-keyboard) | 15 | 8 | D-3 7, D-6 3 |
 | [Year strips that swipe](#year-strips-that-swipe) | 3 | 0 | D-3 6, D-9 4 |
 | [Steps and the step bar](#steps-and-the-step-bar) | 5 | 0 | D-9 7, PR-5 2 |
 | [If things go worse](#if-things-go-worse) | 7 | 7 | PR-2 4, PR-3 3, D-5 8, D-6 6, PR-5 18 |
@@ -356,6 +356,9 @@ Raised in: D-1 9, D-4 9, D-8 2, D-8 5, PR-5 15.
 | the paper on screen | `site/src/Paper.tsx` (still) | copy |
 | home | `site/src/home/home.ts` | copy |
 | home: the scene | `site/src/home/scene.ts` | copy |
+| home: the six tools' row | `site/src/home/ToolMarks.astro` | shared |
+| home: each section rises in | `site/src/pages/index.astro` | shared |
+| home: the papers rise in | `site/src/home/Papers.astro` | shared |
 
 Signatures: `prefers-reduced-motion`, `\bstill\(\)`, `@keyframes`, `\.animate\(`, `data-settle`, `data-grow`, `data-land`.
 
@@ -479,6 +482,7 @@ Raised in: D-3 7, D-6 3.
 | the worked pages' parts | `site/src/worked/parts.tsx` | copy |
 | the running summary: CMA, estimate | `site/src/Fold.tsx` | copy |
 | estimate, Simple: the heading after a tapped change of view, never a box | `site/src/estimate/Worked.tsx` | copy |
+| the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA) | `site/src/worked/YearByYear.tsx` | copy |
 
 Signatures: `\bfocusBox\b`, `\.focus\(`, `autoFocus`, `autofocus`.
 
