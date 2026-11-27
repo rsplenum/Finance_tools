@@ -11,6 +11,7 @@ import LEVELS from './data/ratios.json';
 import { cmaCheck, subtotalsCheck } from './cma-check';
 import type { Blocked, Needs } from './dscr';
 import { inr } from './util';
+import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
 export const YEARS = DATA.years;
@@ -46,6 +47,8 @@ export interface CmaYear {
   // Form IV and the ratios
   nwc: number; currentRatio?: number; tolTnw?: number; debtEquity?: number; interestCover?: number; netMarginPct?: number;
   stockDays?: number; debtorDays?: number; creditorDays?: number;
+  /** The year as a lender reads it: every ratio is worked once from it, in engine/ratio-set.ts (RATIOS). */
+  books: Books;
   // The lender's ratios beside them (MV4, D-UX-56), off the forms: the DSCR on the year before's term loans due within 12
   // months (none for the first year given), the fixed-asset cover, and the security cover with the collateral's RSV.
   // The debt service (B) is this year's term-loan interest and `principal`, the year before's due within 12 months (TWIN3).
@@ -74,7 +77,6 @@ export interface Cma {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)));
-const ratio = (a: number, b: number) => (b > 0 ? a / b : undefined);
 export const fyOf = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 /** Each year's financial year, from the estimate's start: three audited years before it, the projection after. */
 export const fyLabels = (startYear: number): Record<YearId, string> =>
@@ -148,19 +150,29 @@ function totals(f: Figures, quasi: boolean) {
 function yearOf(id: YearId, fy: string, kind: YearKind, f: Figures, quasi: boolean, rsv: number, before?: Figures): CmaYear {
   const costOfSales = f.materials + f.otherDirect + f.depreciation, grossProfit = f.sales - costOfSales;
   const pbit = grossProfit - f.employees - f.sga, interest = f.wcInterest + f.tlInterest, opPbt = pbit - interest;
-  const pbt = opPbt + f.otherIncome, netProfit = pbt - f.tax, t = totals(f, quasi), days = DATA.daysInYear;
-  const days_ = (a: number, b: number) => (b > 0 ? (a / b) * days : undefined);
+  const pbt = opPbt + f.otherIncome, netProfit = pbt - f.tax, t = totals(f, quasi);
   const available = netProfit + f.depreciation + f.tlInterest, service = before ? f.tlInterest + before.tlDue12 : undefined;
   const security = f.netBlock + f.stock + f.debtors + rsv, secured = f.termLoans + f.bankWc;
+  // The year as a lender reads it (RATIOS): each ratio is worked once, in engine/ratio-set.ts. Interest cover on profit
+  // before interest, depreciation and tax, as on the CMA's forms (D-UX-56); the days on the cost of sales, sales and
+  // materials; the estimate and projection read against the benchmarks, the audited years shown only.
+  const books: Books = {
+    fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit + f.depreciation, interest, pbt, pat: netProfit,
+    currentAssets: t.currentAssets, currentLiabilities: t.currentLiabilities, outside: t.outside, termDebt: t.termLiabilities, netWorth: t.netWorth,
+    netBlock: f.netBlock, termLoans: f.termLoans, assets: t.assets, capitalEmployed: t.netWorth + t.termLiabilities,
+    stock: f.stock, stockBase: costOfSales, debtors: f.debtors, debtorBase: f.sales, creditors: f.creditors, creditorBase: f.materials,
+    available, ...(service !== undefined ? { service } : {}), security, secured, read: kind !== 'audited',
+  };
+  const w = workYear(books), v = (k: keyof typeof w) => w[k]?.value;
   return {
     id, fy, kind, f, costOfSales, grossProfit, pbit, pbdit: pbit + f.depreciation, interest, opPbt, pbt, netProfit, retained: netProfit - f.drawings,
     ...(before && before.sales > 0 ? { growthPct: (f.sales / before.sales - 1) * 100 } : {}),
     ...t, nwc: t.currentAssets - t.currentLiabilities,
-    currentRatio: ratio(t.currentAssets, t.currentLiabilities), tolTnw: ratio(t.outside, t.netWorth), debtEquity: ratio(t.termLiabilities, t.netWorth),
-    interestCover: ratio(pbit + f.depreciation, interest), netMarginPct: f.sales > 0 ? (netProfit / f.sales) * 100 : undefined,
-    stockDays: days_(f.stock, costOfSales), debtorDays: days_(f.debtors, f.sales), creditorDays: days_(f.creditors, f.materials),
-    available, ...(before ? { principal: before.tlDue12 } : {}), ...(service !== undefined ? { service } : {}), dscr: service === undefined ? undefined : ratio(available, service),
-    facr: ratio(f.netBlock, f.termLoans), security, secured, securityCover: ratio(security, secured),
+    currentRatio: v('currentRatio'), tolTnw: v('tolTnw'), debtEquity: v('debtEquity'),
+    interestCover: v('interestCover'), netMarginPct: v('netMarginPct'),
+    stockDays: v('stockDays'), debtorDays: v('debtorDays'), creditorDays: v('creditorDays'),
+    available, ...(before ? { principal: before.tlDue12 } : {}), ...(service !== undefined ? { service } : {}), dscr: v('dscr'),
+    facr: v('facr'), security, secured, securityCover: v('securityCover'), books,
   };
 }
 

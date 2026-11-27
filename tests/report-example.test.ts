@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inputOf, preview } from '../site/src/report/model';
 import { allNeeds, paperDoc } from '../site/src/report/document';
 import { exampleSellFrom, reportExample } from '../site/src/report/example';
+import { projectReport, type Report } from '../engine/report';
 
 const rs = (n: number) => Math.round(n).toLocaleString('en-IN');
 const cell = (p: ReturnType<typeof preview>, table: string, label: string, at = 0) => p.view!.tables.find((t) => t.id === table)!.rows.find((r) => r.label === label)!.values[at];
@@ -55,6 +56,19 @@ describe('the project report’s worked example', () => {
       .toEqual([rs(sales), rs(ebitda), rs(emi * 12), rs(interest), rs(limit), rs(pbt), rs(tax), rs(cash), dscr.toFixed(2)]);
     expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.91', 'Lowest DSCR: 2.31']);
     expect(p.view!.key.slice(3).map((k) => k.label)).toEqual(['The project’s return (IRR)', 'The promoters’ return (IRR)']);
+  });
+
+  it('on 15-10-2026: the first year\'s margins and days by hand (RATIOS)', () => {
+    vi.setSystemTime(new Date('2026-10-15T12:00:00'));
+    const r = projectReport(inputOf(reportExample())) as Report, y = r.years[0];
+    // Gross margin 100 − 68 = 32%; operating 13,34,400 ÷ 79,20,000 = 16.85%; net 5,17,232.06 ÷ 79,20,000 = 6.53%. Stock,
+    // debtors and creditors were set at 30 days of the year's rate: 30 each. Capital employed, again from the other side
+    // of the balance sheet: all assets less the limit and the creditors.
+    expect([y.fy, y.grossMarginPct?.toFixed(2), y.ebitdaMarginPct?.toFixed(2), y.netMarginPct.toFixed(2)]).toEqual(['2027-28', '32.00', '16.85', '6.53']);
+    expect([y.stockDays, y.debtorDays, y.creditorDays].map((d) => (d as number).toFixed(6))).toEqual(['30.000000', '30.000000', '30.000000']);
+    expect(y.ratioParts.roce.bottom).toBeCloseTo(y.assets - y.wcLoan - y.creditors, 4);
+    expect(y.roce as number).toBeCloseTo(((7_51_790.79 + 1_66_853.59 + 37_755.62) / y.ratioParts.roce.bottom) * 100, 4);
+    expect(y.roe as number).toBeCloseTo((5_17_232.06 / y.netWorth) * 100, 4);
   });
 
   it('its paper states every line: the limit as worked out, simple mode’s months and fixed costs, nothing "undefined"', () => {
