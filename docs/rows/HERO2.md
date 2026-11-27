@@ -71,4 +71,59 @@ Captures in `hero2/`:
 
 - `'open'` needs the hero film's files (HERO1, its own lane).
 - The pages behind are soft on 2x screens (by design, see above); sharper would cost about twice the weight.
-- Rahul's word on the look; checks never judge taste.
+- Rahul's word on the look; checks never judge taste. Rahul's answer, an outside review: below.
+
+## The outside review, read for us (27-11-2026)
+
+Rahul took the fan and Apple's loop to an outside reviewer ("More polished and sophisticated than that") and sent its
+answer back: "We need to learn our approach to video production." The lessons: `docs/lessons/rahul.md`, "A loop that
+plays by itself is a film". The review against our own capture (`hero2/fan-1440.mp4`, `fan-strip-1440.jpg`):
+
+| The review says | Ours, measured |
+|---|---|
+| Discrete states read as PowerPoint: no pause, overlapping action, the swap at peak speed | 57% of the loop still (6.8 of 11.8 s at 1440; 6.4 of 11.7 s at 390), from ffmpeg's freezedetect; each turn rises, holds, folds |
+| Flat opacity washes colour to chalky pastels; use gradients, multiply, motion blur | The six pages behind are flat tints at part opacity; no blur on the turn |
+| A shrunk A4 page is high-frequency noise; show 2 or 3 parts at editorial scale | The page is 286 px wide on a phone; its body text is about 4 px |
+| The metaphor must match the product: Apple's fan means "upgrade after upgrade" | Ours says "this paper has more pages"; nothing about what the tool does |
+| The medium sets the ceiling: a hero loop is a film rendered offline, the DOM is for what the user touches; Three.js is a trap here | Made in Astro and CSS, so no motion blur and no frame-exact timing |
+| The 0.25 s frame shows a ghosted double exposure | Our 0.25 s frame: "Asha Packaging" shows through the estimate |
+
+Where it does not fit us, and what we take instead:
+
+- **"Dossier slabs", a "sculptural DSCR gauge", light-sheets for tax returns**: no invented card or number. The parts
+  shown are the real paper's, with the engine's figures for its sample case (rules 12 and 15); the sheets that fly in
+  are the borrower's own answers. Cool wins a tie (D-UX-261); finance theatre does not (D-UX-167).
+- **A Three.js prototype**, its offer at the end: no. A new rig unasked is how FILM1e fell (D-UX-394).
+- **How Apple made it** (After Effects or Cinema 4D): the reviewer could not see the source. It does not matter: the
+  principle, beauty made once offline and a light video delivered, stands on its own, and our studio already renders
+  frame by frame (FILM1c).
+- **A 1.5 MB loop**: home loads 507 KB now. Poster first, the video after the page has loaded, about 1 MB each for
+  light and dark.
+- **Rive or Lottie**: they need a designer on a timeline tool; our studio renders from code.
+
+**Recommended: don't merge the fan; remake it as a film (HERO2b, the plan below).** What HERO2 adds that stays: the
+loop's Pause and the check that presses it, the samples' "architect" guard, the estimate's fictional preparer.
+
+### HERO2b, the plan
+
+- **One idea, ours**: your figures in, a bank-ready paper out (HERO1's). Each tool's turn, about 3 s: the sample case's
+  own few answers (the DSCR's profit, loan, rate, years) arrive from the edges as soft chips in HOME5's glow colours,
+  along curves, staggered, a little blurred while fast; they meet and condense into the paper's strongest part, large:
+  the DSCR's verdict with its year bars drawing; the report's cash against repayments; the estimate's total by trade;
+  the CMA's totals tied. The camera eases back only until the paper's name and verdict still read at 360 px, a short
+  hold while the bars draw, and the next tool's answers are already arriving before it settles. One loop of about
+  12 s, its last frame flowing into its first.
+- **Real**: every figure from the sample paper's case (`home/samples.ts`); the render stops if one differs, as FILM1's
+  run does. Never "architect".
+- **Light**: multi-stop gradients that deepen where they overlap (multiply on light, screen on dark), a soft contact
+  shadow under the paper, motion blur from sub-frames averaged in the studio.
+- **Made in video-studio** with motion-craft, open-and-close and bold-variants loaded and the film gate on: three
+  variants, the boldest shown to Rahul as a clip. Rendered for light and dark, each on the page's exact background;
+  MP4 and WebM, `autoplay muted loop playsinline`, poster first; Pause beside it (WCAG 2.2.2); under reduced motion the
+  poster, the DSCR's verdict. The four names under it stay real links to the sample PDFs.
+- **Judged** beside Apple's loop and FILM1c, a strip every 0.1 s of each: the still share measured (the fan's: 57%), no
+  frame with two papers see-through, the smallest figure that matters read at 360 px.
+- **Traps**: the home's background behind the film must be the film's own (HOME5's glow and the speck sky would show a
+  box's edge round an opaque video); the poster is the first frame Rahul sees on a slow phone.
+- **First, in the studio**: these lessons into `references/film-lessons.md` and the `motion-craft` skill (D-TECH-106:
+  film lessons live in the studio). This session could not attach video-studio.
