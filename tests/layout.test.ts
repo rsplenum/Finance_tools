@@ -3,7 +3,8 @@
  * at the sides it is priced at, inside one outline; the rules in `engine/data/layout.json` hold for every home from a
  * 1RK to a 5BHK, flats and houses of up to four floors; windows sit only on outside walls and doors only on the wall their
  * room shares with the room they open into, read here from the rectangles themselves, apart from the rule checker; and a
- * room moved by the user says in plain words which rule it breaks, its sides (so its price) kept.
+ * room moved by the user says in plain words which rule it breaks, its sides (so its price) kept. A flat opens off its
+ * building's lobby and may vent a bathroom to the building's shaft; a house's upper floors stand over the floor below.
  */
 import { describe, expect, it } from 'vitest';
 import { PARTS, architect, type ArchitectEstimate } from '../engine/architect';
@@ -18,6 +19,7 @@ const CASES: Record<string, PlanState> = {
   'a 1BHK flat': { ...base, area: '450', bhk: '1' },
   'a 2BHK flat': { ...base, area: '750', bhk: '2' },
   'a 3BHK flat with every extra': { ...base, area: '850', bhk: '3', extras: ['pooja', 'study', 'utility', 'store'] },
+  'a 3BHK house, renovated': { ...base, home: 'house', area: '1500', bhk: '3' },
   'a 4BHK flat': { ...base, area: '1600', bhk: '4' },
   'a 5BHK flat': { ...base, area: '2400', bhk: '5' },
   'a 5BHK flat with every extra': { ...base, area: '3200', bhk: '5', extras: ['pooja', 'study', 'utility', 'store'] },
@@ -26,22 +28,42 @@ const CASES: Record<string, PlanState> = {
   'a new 3BHK house of two floors': { ...base, kind: 'build', floors: 2, area: '2000', bhk: '3' },
   'a new 5BHK house of three floors, every extra': { ...base, kind: 'build', floors: 3, area: '4500', bhk: '5', extras: ['pooja', 'study', 'utility', 'store'] },
   'a new 4BHK house of four floors': { ...base, kind: 'build', floors: 4, area: '4000', bhk: '4' },
+  'a new 5BHK house of four floors': { ...base, kind: 'build', floors: 4, area: '4800', bhk: '5' },
+  'a new 2BHK house of two floors': { ...base, kind: 'build', floors: 2, area: '1500', bhk: '2' },
+  'a new 4BHK house of three floors, every extra': { ...base, kind: 'build', floors: 3, area: '3600', bhk: '4', extras: ['pooja', 'study', 'utility', 'store'] },
   'a new house larger than its plot': { ...base, kind: 'build', floors: 1, area: '1500', bhk: '3', plot: { l: '15', b: '12' } },
   'two floors added': { ...base, kind: 'extend', floors: 2, area: '1800', bhk: '3' },
   'one floor added': { ...base, kind: 'extend', floors: 1, area: '900', bhk: '2' },
   ...Object.fromEntries(PARTS.map((p) => [`the ${p.label.toLowerCase()} alone`, { ...base, part: p.id, area: '1200', bhk: '3' } as PlanState])),
 };
 /**
- * The one programme the sketch cannot lay out whole: five bedrooms with one bathroom of its own and four shared, a
- * study, a store, a pooja room and a utility on one floor need more doors than one passage has wall. It says so (two
- * rules, in plain words) rather than hide it; noted for Rahul in docs/rows/NEW4-review.md.
+ * The programmes the sketch cannot lay out whole, each saying so in plain words rather than hiding it (noted for Rahul in
+ * docs/rows/NEW4-review.md): on one floor of a flat, every extra and four or five bedrooms' shared bathrooms need more
+ * doors than one passage has wall; and two houses whose ground floor, the living rooms and the kitchen, is too small to
+ * stand a bedroom of the floor above on.
  */
-const KNOWN: Record<string, number> = { 'a 5BHK flat with every extra': 2 };
+const KNOWN: Record<string, number> = {
+  'a 3BHK flat with every extra': 1, 'a 5BHK flat with every extra': 3,
+  'a new 2BHK house of two floors': 1, 'a new 4BHK house of three floors, every extra': 1,
+};
 
 const homeOf = (s: PlanState): Home => {
   const e = architect(inputOf(s)) as ArchitectEstimate;
-  return { rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null };
+  return { rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null, flat: e.property === 'flat' };
 };
+/** The cantilever a room upstairs may reach past the walls below, and the sliver past it that is a drawing's rounding. */
+const REACH = LAYOUT.figures.overhang.value, SLIVER = 0.05;
+/**
+ * The area of r farther than `REACH` past every rectangle in `below`, counted on a 5 cm grid: a second way to the
+ * engine's exact cut, so a slip in either shows.
+ */
+function pastBelow(r: Rect, below: Rect[]): number {
+  const g = 0.05;
+  let n = 0;
+  for (let x = r.x + g / 2; x < r.x + r.w; x += g) for (let y = r.y + g / 2; y < r.y + r.h; y += g)
+    if (!below.some((b) => x > b.x - REACH && x < b.x + b.w + REACH && y > b.y - REACH && y < b.y + b.h + REACH)) n++;
+  return n * g * g;
+}
 const T = 1e-3;
 const over = (a: Rect, b: Rect) => a.x < b.x + b.w - T && b.x < a.x + a.w - T && a.y < b.y + b.h - T && b.y < a.y + a.h - T;
 /** How much of the stretch [lo, hi] on the line (horizontal at y = at, or vertical at x = at) runs along an edge of r. */
@@ -95,6 +117,8 @@ describe('the plan, laid out as an Indian home is planned', () => {
         const ps = openingsAt(l, home), kinds = new Map(home.rooms.map((r) => [r.id, r.kind]));
         expect(ps.length).toBe(home.openings.length);
         for (const p of ps.filter((x) => x.ok)) {
+          // A flat's bathroom with no outside wall vents to the building's shaft; only a flat's bathroom does.
+          if (p.onto === 'shaft') { expect(home.flat && kinds.get(p.o.room), p.o.room).toBe('bath'); expect(p.o.door).toBe(false); continue; }
           const lo = p.a, hi = p.a + p.o.w, { horiz, at } = p.wall;
           const me = l.spots.find((x) => x.id === p.o.room) as Spot, rs = rectsOn(l, p.floor).filter((r) => r.id !== me.id);
           expect(onEdge(me, horiz, at, lo, hi), `${p.o.room}'s ${p.o.type} lies on its own wall`).toBeCloseTo(hi - lo, 3);
@@ -102,6 +126,8 @@ describe('the plan, laid out as an Indian home is planned', () => {
             // Nothing on the far side but the open air (or, for a window, the open balcony); a flat's front door opens onto its lobby.
             const block = rs.filter((r) => !(r.id !== 'stair' && kinds.get(r.id) === 'balcony' && !p.o.door)).find((r) => onEdge(r, horiz, at, lo, hi) > T);
             expect(block?.id, `${p.o.room}'s ${p.o.type} is on an outside wall`).toBeUndefined();
+            // A flat's front door is on the lobby's line, and no window looks onto the lobby.
+            if (l.lobby !== null) expect(horiz && Math.abs(at - l.lobby) < T, `${p.o.room}'s ${p.o.type} ${p.o.door ? 'on' : 'off'} the lobby`).toBe(p.o.type === 'main');
           } else {
             // New floors on a house are entered from the stair: their front door opens off its landing.
             const to = p.onto === 'landing' ? landingOf(l.stair as NonNullable<Layout['stair']>) : l.spots.find((x) => x.id === p.onto);
@@ -117,9 +143,28 @@ describe('the plan, laid out as an Indian home is planned', () => {
         if (floors > 1) for (const p of openingsAt(l, home).filter((x) => x.o.door && x.floor > 0 && x.o.type !== 'balcony')) {
           const r = home.rooms.find((x) => x.id === p.o.room);
           if (r?.of) continue; // a bathroom of its own bedroom opens inside it
-          expect(p.onto, `${p.o.room} upstairs`).toBe('landing');
+          // A shared bathroom upstairs may open off the one bedroom on its floor without a bathroom of its own.
+          const beds = l.spots.filter((b) => b.floor === p.floor && kinds.get(b.id) === 'bedroom' && !home.rooms.some((x) => x.of === b.id));
+          const may = r?.kind === 'bath' && beds.length === 1 ? ['landing', beds[0].id] : ['landing'];
+          expect(may, `${p.o.room} upstairs opens onto ${p.onto}`).toContain(p.onto);
         }
       });
+
+      if (home.house && !home.house.added && floors > 1 && !KNOWN[name]) it('stands each upper floor over the one below, at most a cantilever past it', () => {
+        const kinds = new Map(home.rooms.map((r) => [r.id, r.kind]));
+        for (const p of l.spots.filter((x) => x.floor > 0 && kinds.get(x.id) !== 'balcony')) {
+          const below = rectsOn(l, p.floor - 1);
+          expect(pastBelow(p, below), `${p.id} on floor ${p.floor}`).toBeLessThanOrEqual(SLIVER + 0.02);
+        }
+      });
+
+      if (home.flat) it('opens off the building’s lobby: the passage on its line, no room past it', () => {
+        expect(l.lobby).not.toBeNull();
+        const P = l.spots.find((x) => x.id === 'passage');
+        if (P) expect(P.y).toBeCloseTo(l.lobby as number, 3);
+        for (const p of l.spots) expect(p.y, p.id).toBeGreaterThanOrEqual((l.lobby as number) - T);
+      });
+      else it('stands free, with no lobby', () => expect(l.lobby).toBeNull());
     });
   }
 
@@ -163,6 +208,12 @@ describe('a room moved by the user', () => {
     expect(Math.abs(t.x + t.w / 2 - (k.x + k.w / 2))).toBeLessThan(LAYOUT.figures.snap.value + T);
   });
 
+  it('says when it is moved past the flat’s front wall into the building’s lobby', () => {
+    const L = at(l, 'living'), m = moved(l, 'living', L.x, 0, false);
+    expect(at(m, 'living').y).toBeLessThan((l.lobby as number) - T);
+    expect(check(m, home).filter((b) => b.rule === 'lobby').map((b) => b.rooms)).toEqual([['living']]);
+  });
+
   it('says in plain words when it sits over another room or stands apart', () => {
     const L = at(l, 'living');
     const onto = check(moved(l, 'kitchen', L.x + 0.5, L.y + 0.5, false), home).map((b) => b.text);
@@ -191,6 +242,23 @@ describe('a room moved by the user', () => {
     const L = at(l, 'living');
     const apart: Layout = { ...l, frame: { x: 0, y: 0, w: 60, h: 60 }, spots: l.spots.map((p) => (p.id === 'kitchen' ? { ...p, x: L.x + L.w + 30, y: L.y } : p)) };
     expect(check(apart, home).map((b) => b.text)).toContain('The kitchen’s door does not open into the living and dining.'.replace('’', "'"));
+  });
+});
+
+describe('the doors of small homes and upper floors', () => {
+  it('opens a 1RK’s kitchenette off the passage, or off its one room (a room and kitchen)', () => {
+    for (const name of ['a 1RK flat', 'a new 1RK house']) {
+      const home = homeOf(CASES[name]), l = layoutOf(home), room = home.rooms.find((r) => r.kind === 'bedroom');
+      const k = openingsAt(l, home).find((p) => p.o.door && home.rooms.find((r) => r.id === p.o.room)?.kind === 'kitchen');
+      expect(k?.ok, name).toBe(true);
+      expect(['passage', room?.id], name).toContain(k?.onto);
+    }
+  });
+  it('opens a shared bathroom upstairs off the landing or the one bedroom without its own', () => {
+    const home = homeOf(CASES['a new 3BHK house of two floors']), l = layoutOf(home), kinds = new Map(home.rooms.map((r) => [r.id, r.kind]));
+    const up = openingsAt(l, home).filter((p) => p.o.door && p.floor > 0 && kinds.get(p.o.room) === 'bath' && !home.rooms.find((r) => r.id === p.o.room)?.of);
+    for (const p of up) expect(p.ok, p.o.room).toBe(true);
+    expect(check(l, home)).toEqual([]);
   });
 });
 

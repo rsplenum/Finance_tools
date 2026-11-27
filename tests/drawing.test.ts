@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { PARTS, architect, pointsOf, type ArchitectEstimate } from '../engine/architect';
 import { EMPTY_PLAN, planPreview, type PlanState } from '../site/src/estimate/plan-model';
 import { inputOf } from '../site/src/estimate/plan-state';
-import { NARROW, WIDE, floorNames, placed, planDrawing, type Drawing, type DrawnView } from '../site/src/estimate/drawing';
-import { check, layoutOf, moved } from '../engine/layout';
+import { NARROW, WIDE, finishOf, floorNames, outline, placed, planDrawing, type Drawing, type DrawnView } from '../site/src/estimate/drawing';
+import { check, layoutOf, moved, openingsAt } from '../engine/layout';
 
 const CASES: Record<string, PlanState> = {
   'a 3BHK flat with every extra': { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', area: '850', bhk: '3', level: 3, extras: ['pooja', 'study', 'utility', 'store'] },
@@ -153,5 +153,58 @@ describe('the drawings of what the estimate assumes', () => {
     expect(viewOf(CASES['a flat in metres, in a city with no figure']).drawn.city).toBeNull();
     const c = viewOf(CASES['a 1RK flat']).drawn.city;
     expect(c?.cities.filter((x) => x.on).length).toBe(1);
+  });
+});
+
+/** Rahul (27-11-2026): colours that lift the plan, done tastefully, and a plain mode; a flat in a block drawn as one. */
+describe('the plan in colour, and a flat in its building', () => {
+  it('reads each floor finish the estimate prices as tiles to scale, boards, stone or plain', () => {
+    expect(finishOf('Large vitrified slabs, 800 × 1600 mm')).toEqual({ t: 'tile', a: 0.8, b: 1.6 });
+    expect(finishOf('Anti-skid ceramic tiles, 300 × 300 mm')).toEqual({ t: 'tile', a: 0.3, b: 0.3 });
+    expect(finishOf('Laminate wood flooring')).toEqual({ t: 'board' });
+    expect(finishOf('Vinyl planks (LVT)')).toEqual({ t: 'board' });
+    expect(finishOf('Italian marble (Statuario)')).toEqual({ t: 'stone' });
+    expect(finishOf('Kota stone, anti-skid')).toEqual({ t: 'stone' });
+    expect(finishOf('Carpet tiles')).toEqual({ t: 'plain' });
+  });
+  it('gives each room the finish of its own floor line', () => {
+    const s = CASES['a 3BHK flat with every extra'], v = viewOf(s).drawn, e = engineOf(s);
+    const lines = e.lines.filter((x) => x.room && /^floor/.test(x.family));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const x of lines) expect(v.plan.finish[x.room as string], x.room as string).toEqual(finishOf(x.entryName));
+    for (const id of Object.keys(v.plan.finish)) expect(e.rooms.some((r) => r.id === id), id).toBe(true);
+  });
+  it('hatches a flat’s building lobby beyond its front wall and names it; a house has none', () => {
+    for (const [name, lobby] of [['a 3BHK flat with every extra', true], ['a new house of four floors', false]] as const) {
+      const d = floorsOf(viewOf(CASES[name]).drawn)[0].narrow;
+      expect(d.marks.some((m) => m.t === 'rect' && m.c === 'pave'), name).toBe(lobby);
+      expect(d.marks.some((m) => m.t === 'text' && m.text === 'Lobby'), name).toBe(lobby);
+      expect(d.label.includes('lobby'), name).toBe(lobby);
+    }
+  });
+  it('dashes the edge of the floor below under each upper floor of a house, and only there', () => {
+    for (const name of Object.keys(CASES)) {
+      const v = viewOf(CASES[name]).drawn, l = layoutOf(v.plan.home);
+      for (const { f, narrow: d } of floorsOf(v)) {
+        const want = f > 0 && l.spots.some((s) => s.floor === f - 1);
+        expect(d.below, `${name}, floor ${f}`).toBe(want);
+        expect(d.marks.some((m) => m.t === 'path' && m.c === 'below'), `${name}, floor ${f}`).toBe(want);
+        expect(d.label.includes('floor below'), `${name}, floor ${f}`).toBe(want);
+      }
+    }
+    // Two rooms side by side: the edge goes round both, never along the wall they share.
+    const edge = outline([{ x: 0, y: 0, w: 2, h: 1 }, { x: 2, y: 0, w: 1, h: 1 }], 0, 0);
+    expect(edge).not.toMatch(/M2 0V1/);
+    expect(edge.match(/M/g)?.length).toBe(6);
+  });
+  it('draws a duct for each bathroom that vents to the building’s shaft, and only a flat’s', () => {
+    for (const name of Object.keys(CASES)) {
+      const v = viewOf(CASES[name]).drawn, l = layoutOf(v.plan.home);
+      const want = openingsAt(l, v.plan.home).filter((p) => p.onto === 'shaft' && p.floor === 0).length;
+      const d = floorsOf(v)[0].narrow;
+      expect(d.shafts, name).toBe(want);
+      expect(d.marks.filter((m) => m.t === 'rect' && m.c === 'shaft').length, name).toBe(want);
+      if (!v.plan.home.flat) expect(want, name).toBe(0);
+    }
   });
 });

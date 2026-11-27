@@ -427,19 +427,27 @@ const answerAll = async (page, facts) => {
  * What the estimate assumes, drawn (NEW4 review, point 3): the plan to scale with its key, the height as a cut, no
  * paragraph past four lines before a tap, the reasons behind one tap per panel, and every drawing inside its column.
  * Points 5 and 6: the plan laid out by the rules, every rule kept for the usual 2 BHK; a room moved by its keys and by a
- * drag breaks a rule and says so in words, the price unmoved; put back, every rule holds again.
+ * drag breaks a rule and says so in words and on the plan, the price unmoved; put back, every rule holds again. Point 7:
+ * the plan in Colour and in Plain.
  */
 async function drawnCheck(page, v, t, rooms, step, total) {
   const plan = page.getByTestId(`${t}-plan`), board = plan.locator('svg[data-plan]:visible').first();
   if (!(await board.waitFor({ timeout: 15000 }).then(() => true, () => false))) v(`NEW4 review 3, ${step}: the rooms are not drawn`);
   const rules = page.getByTestId(`${t}-plan-rules`), price = await page.getByTestId(total).innerText();
   await expectText(page, v, rules, 'Every planning rule holds.', `NEW4 review 5, ${step}: the usual 2 BHK laid out by every rule`);
+  // Rahul's point 7: the plan in Plain and in Colour, the one chosen said; Colour last, as it opens.
+  for (const look of ['plain', 'colour']) {
+    const chip = page.getByTestId(`${t}-plan-${look}`);
+    if (!(await chip.click().then(() => true, () => false))) { v(`NEW4 review 7, ${step}: no ${look} look for the plan`); continue; }
+    if ((await chip.getAttribute('aria-pressed')) !== 'true') v(`NEW4 review 7, ${step}: the ${look} look is not shown as chosen`);
+  }
   const kitchen = board.locator('[data-id="kitchen"]');
   await kitchen.focus();
   for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowUp');
   for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowLeft');
   await expectText(page, v, rules, /^This layout breaks (a rule|\d+ rules):\s*\S[^]*kitchen/i, `NEW4 review 6, ${step}: the kitchen moved by its keys, a broken rule said`);
   if ((await page.getByTestId(total).innerText()) !== price) v(`NEW4 review 6, ${step}: moving a room changed the price`);
+  if (!(await board.locator('[data-broken]').count())) v(`NEW4 review 6, ${step}: no room is marked for the broken rule`);
   await page.getByTestId(`${t}-plan-back`).click();
   await expectText(page, v, rules, 'Every planning rule holds.', `NEW4 review 6, ${step}: the rooms put back`);
   // The button to put the rooms back sits under the plan: at 390 px the page has scrolled the living room off the top.

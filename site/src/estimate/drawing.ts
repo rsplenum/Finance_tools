@@ -15,7 +15,7 @@ import { FT_PER_M, SQFT_PER_SQM } from '../../../engine/library';
 import { inr } from '../../../engine/util';
 
 /** How a mark is painted: the page maps each to its tokens (Drawn.tsx). `room-<kind>` fills a room in its colour on the bar of shares. */
-export type Paint = 'wall' | 'line' | 'faint' | 'dash' | 'win' | 'dot' | 'entry' | 'slab' | 'earth' | 'pave' | 'bad' | 'water' | 'person' | 'text' | 'muted' | 'warn' | 'old' | `room-${string}`;
+export type Paint = 'wall' | 'line' | 'faint' | 'dash' | 'below' | 'win' | 'shaft' | 'dot' | 'entry' | 'slab' | 'earth' | 'pave' | 'bad' | 'water' | 'person' | 'text' | 'muted' | 'warn' | 'old' | `room-${string}`;
 export type Mark =
   | { t: 'rect'; x: number; y: number; w: number; h: number; c: Paint; id?: string }
   | { t: 'path'; d: string; c: Paint }
@@ -29,7 +29,19 @@ export interface Drawing { w: number; h: number; px: number; marks: Mark[]; labe
  * takes a second), the ids of the rooms the estimate prices (a part's own; all of them for the whole home), the unit, and
  * the counts the estimate prices, which no move changes.
  */
-export interface RoomsPlan { home: Home; on: string[]; ft: boolean; rooms: number; doors: number; windows: number; points: number }
+export interface RoomsPlan { home: Home; on: string[]; ft: boolean; rooms: number; doors: number; windows: number; points: number; finish: Record<string, Finish> }
+/**
+ * How a room's floor is drawn in colour, from the finish the estimate prices for it: its tiles or slabs to scale (the size
+ * in the item's name), a wooden or vinyl floor's boards, a stone's veins, or plain where the name gives no size.
+ */
+export type Finish = { t: 'tile'; a: number; b: number } | { t: 'board' } | { t: 'stone' } | { t: 'plain' };
+export function finishOf(name: string): Finish {
+  const m = /(\d{3,4})\s*[×x]\s*(\d{3,4})\s*mm/.exec(name);
+  if (m) return { t: 'tile', a: +m[1] / 1000, b: +m[2] / 1000 };
+  if (/wood|laminate|\bSPC\b|\bLVT\b|\bWPC\b|vinyl plank/i.test(name)) return { t: 'board' };
+  if (/marble|granite|kota|stone|terrazzo/i.test(name)) return { t: 'stone' };
+  return { t: 'plain' };
+}
 export interface DrawnView {
   plan: RoomsPlan;
   section: Drawing;
@@ -56,13 +68,13 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 // ---- The plan ----
 
 /** What the estimate's home is for the plan: its rooms and openings, and a new house's floors (engine/layout.ts). */
-export const homeOf = (e: ArchitectEstimate): Home => ({ rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null });
+export const homeOf = (e: ArchitectEstimate): Home => ({ rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null, flat: e.property === 'flat' });
 
 /** Each floor's name, as the plan's floor buttons say it; none for a home of one floor. An extension's floors stand on the house's ground floor. */
 export const floorNames = (l: Layout): string[] => (l.floors < 2 ? [] : Array.from({ length: l.floors }, (_, f) => FLOOR_NAME[Math.min(f + (l.added ? 1 : 0), FLOOR_NAME.length - 1)]));
 
 /** One floor of the plan: where the frame's corner is drawn, so a point (x, y) of the layout is at (ox + x, oy + y). */
-export interface PlanDrawing extends Drawing { floor: number; ox: number; oy: number }
+export interface PlanDrawing extends Drawing { floor: number; ox: number; oy: number; shafts: number; below: boolean }
 
 interface Box { id: string; r: Room | null; kind: string; x: number; y: number; w: number; h: number; on: boolean }
 type Cut = { horiz: boolean; at: number; lo: number; hi: number };
@@ -77,6 +89,20 @@ function leaf(s: Wall, hinge: number, jamb: number): string {
 }
 const minus = (iv: [number, number][], [c0, c1]: [number, number]): [number, number][] =>
   iv.flatMap(([a, b]): [number, number][] => (c1 <= a + EPS || c0 >= b - EPS ? [[a, b]] : [...(c0 > a + EPS ? [[a, c0] as [number, number]] : []), ...(c1 < b - EPS ? [[c1, b] as [number, number]] : [])]));
+/** The outer edge of a floor's rooms as one path, moved by (ox, oy): each room's sides less where another room stands against them. */
+export function outline(rs: Rect[], ox: number, oy: number): string {
+  const d = 1e-3, out: string[] = [];
+  for (const r of rs) {
+    const sides: [boolean, number, number, number, number][] = [[true, r.y, r.y - d, r.x, r.x + r.w], [true, r.y + r.h, r.y + r.h + d, r.x, r.x + r.w],
+      [false, r.x, r.x - d, r.y, r.y + r.h], [false, r.x + r.w, r.x + r.w + d, r.y, r.y + r.h]];
+    for (const [horiz, at, probe, lo, hi] of sides) {
+      const iv = rs.filter((o) => (horiz ? o.y < probe && probe < o.y + o.h : o.x < probe && probe < o.x + o.w))
+        .reduce((v, o) => minus(v, horiz ? [o.x, o.x + o.w] : [o.y, o.y + o.h]), [[lo, hi]] as [number, number][]);
+      for (const [a, b] of iv) out.push(horiz ? `M${n3(a + ox)} ${n3(at + oy)}H${n3(b + ox)}` : `M${n3(at + ox)} ${n3(a + oy)}V${n3(b + oy)}`);
+    }
+  }
+  return out.join('');
+}
 /** Where two rectangles share a wall: its line and stretch; none when they only meet at a corner. */
 function edge(a: Rect, b: Rect): Cut | null {
   const ix = [Math.max(a.x, b.x), Math.min(a.x + a.w, b.x + b.w)], iy = [Math.max(a.y, b.y), Math.min(a.y + a.h, b.y + b.h)];
@@ -154,9 +180,20 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
     ...l.spots.filter((s) => s.floor === floor).flatMap((s): Box[] => { const r = rooms.get(s.id); return r ? [{ id: s.id, r, kind: r.kind, x: s.x + ox, y: s.y + oy, w: s.w, h: s.h, on: on.has(s.id) }] : []; }),
     ...(l.stair ? [{ id: 'stair', r: null, kind: 'stair', x: l.stair.x + ox, y: l.stair.y + oy, w: l.stair.w, h: l.stair.h, on: true }] : []),
   ];
-  const marks: Mark[] = boxes.map((b): Mark => ({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, c: bad.has(b.id) ? 'room-bad' : b.on ? `room-${b.kind}` : 'old', id: b.id }));
+  const ps = openingsAt(l, home).filter((x) => x.floor === floor), marks: Mark[] = [];
+  // A flat's building lobby beyond its front wall, hatched and named at the end away from the front door.
+  if (l.lobby !== null && l.lobby > F.y + 1e-3) {
+    const y0 = oy + F.y, h = l.lobby - F.y, f = Math.min(10 / px, 0.6 * h), door = ps.find((p) => p.o.type === 'main'), mid = F.x + F.w / 2;
+    const left = !door || door.a + door.o.w / 2 > mid, x = left ? ox + F.x + 8 / px : ox + F.x + F.w - 8 / px;
+    marks.push({ t: 'rect', x: ox + F.x, y: y0, w: F.w, h, c: 'pave' }, { t: 'text', x, y: y0 + h / 2 + 0.36 * f, s: f, text: 'Lobby', c: 'muted', a: left ? 'start' : 'end' });
+  }
+  // A house's upper floor stands over the one below (the stack rule): the floor below's outer edge, dashed under the rooms.
+  const under = floor > 0 ? l.spots.filter((s) => s.floor === floor - 1) : [], below = under.length > 0;
+  if (below) marks.push({ t: 'path', d: outline([...under, ...(l.stair ? [l.stair] : [])], ox, oy), c: 'below' });
+  marks.push(...boxes.map((b): Mark => ({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, c: bad.has(b.id) ? 'room-bad' : b.on ? `room-${b.kind}` : 'old', id: b.id })));
   const cuts: Cut[] = [], doors: string[] = [], wrong: string[] = [], wins: Mark[] = [];
-  for (const p of openingsAt(l, home).filter((x) => x.floor === floor)) {
+  let shafts = 0;
+  for (const p of ps) {
     const s: Wall = p.wall.horiz ? { ...p.wall, at: p.wall.at + oy, from: p.wall.from + ox, to: p.wall.to + ox } : { ...p.wall, at: p.wall.at + ox, from: p.wall.from + oy, to: p.wall.to + oy };
     const a = p.a + (s.horiz ? ox : oy), w = p.o.w;
     cuts.push({ horiz: s.horiz, at: s.at, lo: a, hi: a + w });
@@ -166,6 +203,14 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
         const u = a + w / 2, k = 1 / px;
         marks.push({ t: 'path', d: `M${pt(at(s, u, -4 * k))}L${pt(at(s, u - 5 * k, -12 * k))}L${pt(at(s, u + 5 * k, -12 * k))}Z`, c: 'entry' });
       }
+      continue;
+    }
+    // A bathroom's ventilator to the building's shaft: the duct drawn in its corner, a square crossed.
+    if (p.onto === 'shaft') {
+      const q = 11 / px, u = a + w / 2, P = at(s, u - q / 2, 0), Q = at(s, u + q / 2, q);
+      wins.push({ t: 'rect', x: Math.min(P[0], Q[0]), y: Math.min(P[1], Q[1]), w: q, h: q, c: 'shaft' },
+        { t: 'path', d: `M${pt(P)}L${pt(Q)}M${pt(at(s, u - q / 2, q))}L${pt(at(s, u + q / 2, 0))}`, c: 'line' });
+      shafts++;
       continue;
     }
     const t = 2.6 / px, [x, y] = s.horiz ? [a, s.at - t] : [s.at - t, a];
@@ -200,14 +245,15 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
     ...[0, 0.5, 1].map((k): Mark => ({ t: 'text', x: sx + k * Lm, y: sy + tk + f, s: f, text: k === 0 ? '0' : k === 1 ? (ft ? '10 ft' : `${Lm} m`) : (ft ? '5' : String(Lm / 2)), c: 'muted', a: k === 0 ? 'start' : 'middle' })));
   const named = boxes.filter((b) => b.r).map((b) => `${(b.r as Room).name.replace(/\s*\(.*\)$/, '')} ${sidesText((b.r as Room).l, (b.r as Room).b, ft)}`);
   const where = floorNames(l)[floor];
-  return { w: F.w + 2 * pad, h: F.h + 2 * pad + (foot - PAD) / px, px, marks, floor, ox, oy,
-    label: `A plan of the rooms${where ? ` on the ${where.toLowerCase()}` : ''}, each drawn to one scale: ${named.join('; ')}${stair ? '; and the stair' : ''}.` };
+  return { w: F.w + 2 * pad, h: F.h + 2 * pad + (foot - PAD) / px, px, marks, floor, ox, oy, shafts, below,
+    label: `A plan of the rooms${where ? ` on the ${where.toLowerCase()}` : ''}, each drawn to one scale: ${named.join('; ')}${stair ? '; and the stair' : ''}${l.lobby !== null ? '; the building’s lobby along the top' : ''}${below ? '; the edge of the floor below dashed' : ''}${shafts ? `; ${shafts === 1 ? 'a bathroom vents' : `${shafts} bathrooms vent`} to the building’s shaft` : ''}.` };
 }
 
 /** The plan's counts, the ones the estimate prices (a part's own rooms only), and what it is laid out from. */
 export function planView(e: ArchitectEstimate, ft: boolean, only: string[] | null): RoomsPlan {
   const mine = e.rooms.filter((r) => !only || only.includes(r.kind)), on = new Set(mine.map((r) => r.id)), priced = e.openings.filter((o) => on.has(o.room));
-  return { home: homeOf(e), on: [...on], ft, rooms: mine.length, doors: priced.filter((o) => o.door).length, windows: priced.filter((o) => !o.door).length, points: mine.reduce((t, r) => t + pointsOf(r), 0) };
+  const finish = Object.fromEntries(e.lines.filter((x) => x.room && /^floor/.test(x.family)).map((x) => [x.room as string, finishOf(x.entryName)]));
+  return { home: homeOf(e), on: [...on], ft, rooms: mine.length, doors: priced.filter((o) => o.door).length, windows: priced.filter((o) => !o.door).length, points: mine.reduce((t, r) => t + pointsOf(r), 0), finish };
 }
 
 // ---- The height: a cut through the home ----

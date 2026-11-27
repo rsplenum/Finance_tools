@@ -10,7 +10,7 @@ import { SourceOf, type AssumedRow } from '../fields';
 import { inr } from '../../../engine/util';
 import { SOURCE } from '../../../engine/library';
 import { LAYOUT, check, layoutOf, moved, stepped, turned, type Home, type Layout } from '../../../engine/layout';
-import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
+import { NARROW, WIDE, floorNames, placed, planDrawing, sidesText, type Drawing, type DrawnView, type Finish, type Mark, type Paint, type PlanDrawing, type RoomsPlan } from './drawing';
 
 const D = {
   rooms: 'The rooms', height: 'The height', plot: 'The plot',
@@ -27,16 +27,24 @@ const D = {
 };
 
 const PALE = new Set(['passage', 'balcony', 'stair']);
+/** The rooms with a colour of their own in Colour, the same as their share of the cost in the estimate's chart. */
+const HUED = new Set(['living', 'bedroom', 'kitchen', 'bath', 'pooja', 'study', 'utility', 'store']);
 
-/** A mark's paint as SVG attributes, in the page's tokens: light and dark alike. */
-function paint(c: Paint, px: number): Record<string, string | number> {
+/**
+ * A mark's paint as SVG attributes, in the page's tokens: light and dark alike. In Colour (`hue`) each room takes a light
+ * tint of its kind's colour, at 0.2: the muted sides on the deepest (the pooja room's, the study's) keep 5.2:1 in light
+ * and 9:1 in dark; the passage, balcony and stair stay pale.
+ */
+function paint(c: Paint, px: number, hue = false): Record<string, string | number> {
   const stroke = (color: string, w: number, more: Record<string, string | number> = {}) => ({ fill: 'none', stroke: color, 'stroke-width': w, 'vector-effect': 'non-scaling-stroke', ...more });
   // Rahul liked the plan in greys (27-11-2026): each room in the ink's tone, the passage, balcony and stair paler, a room
   // a rule is broken for tinted red; the ink turns light in dark mode, so the rooms stay seen there. The red at 0.24: at
   // 0.12 a broken room read darker than the rest in dark mode, not redder, and the muted sides on it keep 4.5:1 in light.
   if (c.startsWith('room-')) {
     const k = c.slice(5);
-    return k === 'bad' ? { fill: 'var(--color-bad)', 'fill-opacity': 0.24 } : { fill: PALE.has(k) ? 'var(--share-passage)' : 'var(--color-ink)', 'fill-opacity': 0.18 };
+    if (k === 'bad') return { fill: 'var(--color-bad)', 'fill-opacity': 0.24 };
+    if (hue && HUED.has(k)) return { fill: `var(--share-${k})`, 'fill-opacity': 0.2 };
+    return { fill: PALE.has(k) ? 'var(--share-passage)' : 'var(--color-ink)', 'fill-opacity': 0.18 };
   }
   switch (c) {
     case 'wall': return stroke('var(--color-ink)', 2.25, { 'stroke-linecap': 'square' });
@@ -44,8 +52,9 @@ function paint(c: Paint, px: number): Record<string, string | number> {
     case 'faint': return stroke('var(--color-ink-muted)', 0.9);
     case 'dash': return stroke('var(--color-bad)', 1.25, { 'stroke-dasharray': `${5 / px} ${3 / px}` });
     case 'bad': return stroke('var(--color-bad)', 1.5, { 'stroke-dasharray': `${5 / px} ${3 / px}` });
+    case 'below': return stroke('var(--color-ink-muted)', 1.25, { 'stroke-dasharray': `${6 / px} ${4 / px}` });
     case 'earth': return stroke('var(--color-ink-muted)', 0.9);
-    case 'win': return { fill: 'var(--color-surface)', stroke: 'var(--color-ink)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' };
+    case 'win': case 'shaft': return { fill: 'var(--color-surface)', stroke: 'var(--color-ink)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' };
     case 'dot': return { fill: 'var(--color-ink)' };
     case 'entry': return { fill: 'var(--color-ink)' };
     case 'slab': return { fill: 'var(--color-ink)', 'fill-opacity': 0.6 };
@@ -68,6 +77,24 @@ function mark(m: Mark, i: number, px: number, hatch: string) {
   // A halo in the page's colour keeps a label readable where a door's swing or a point crosses it.
   return <text key={i} x={m.x} y={m.y} font-size={m.s} text-anchor={m.a ?? 'start'} font-weight={m.b ? 600 : 400} {...paint(m.c, px)}
     stroke="var(--color-surface)" stroke-width={3} stroke-linejoin="round" paint-order="stroke" vector-effect="non-scaling-stroke">{m.text}</text>;
+}
+
+/**
+ * A room's floor as a faint texture over its tint, laid from its corner along its longer side: its tiles or slabs to
+ * scale, a wooden floor's boards, or a stone's veins. None where tiles would be drawn closer than 5 px apart.
+ */
+function floorOf(f: Finish | undefined, id: string, x: number, y: number, w: number, h: number, px: number) {
+  if (!f || f.t === 'plain') return null;
+  const along = w >= h, ink = { fill: 'none', stroke: 'var(--color-ink)', 'stroke-opacity': 0.16, 'stroke-width': 0.8 / px };
+  const xy = (u: number, v: number) => (along ? `${+u.toFixed(3)} ${+v.toFixed(3)}` : `${+v.toFixed(3)} ${+u.toFixed(3)}`);
+  const at = (pw: number, ph: number, d: string, o = ink) => <pattern id={id} patternUnits="userSpaceOnUse" x={x} y={y} width={along ? pw : ph} height={along ? ph : pw}><path d={d} {...o} /></pattern>;
+  if (f.t === 'tile') {
+    const L = Math.max(f.a, f.b), S = Math.min(f.a, f.b);
+    return S * px < 5 ? null : at(L, S, `M${xy(0, 0)}L${xy(L, 0)}M${xy(0, 0)}L${xy(0, S)}`);
+  }
+  if (f.t === 'board') return at(1.2, 0.3, `M${xy(0, 0)}L${xy(1.2, 0)}M${xy(0, 0.15)}L${xy(1.2, 0.15)}M${xy(0, 0)}L${xy(0, 0.15)}M${xy(0.6, 0.15)}L${xy(0.6, 0.3)}`);
+  return at(3, 3, `M${xy(-0.2, 0.6)}C${xy(0.6, 0.3)} ${xy(1.1, 1.2)} ${xy(1.9, 0.9)}S${xy(2.8, 0.4)} ${xy(3.2, 0.7)}M${xy(-0.2, 2.3)}C${xy(0.7, 1.9)} ${xy(1.5, 2.7)} ${xy(2.2, 2.1)}S${xy(2.9, 1.7)} ${xy(3.2, 1.9)}M${xy(1.2, 1.3)}C${xy(1.6, 1.5)} ${xy(1.9, 1.4)} ${xy(2.4, 1.7)}`,
+    { ...ink, 'stroke-opacity': 0.2, 'stroke-width': 0.9 / px });
 }
 
 /** A drawing at its own scale, never larger: its text was set for it. */
@@ -181,6 +208,7 @@ const B = {
   broken: (n: number) => (n === 1 ? 'This layout breaks a rule:' : `This layout breaks ${n} rules:`),
   turn: (name: string) => `Turn ${name}`, back: 'Put the rooms back', floors: 'Floor', movable: 'movable room',
   order: 'Where each room sits', laidBy: 'Then each move is checked by these rules.',
+  look: 'How the plan is drawn', colour: 'Colour', plain: 'Plain', shaft: 'Ventilator to the building’s shaft', below: 'The edge of the floor below',
 };
 
 /** The plan's rules as the reasons under the plan: how the rooms are put in order, then each rule a move is checked by, each with its sources. */
@@ -242,6 +270,8 @@ function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
   const [moves, setMoves] = useState<{ key: string; l: Layout } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [floor, setFloor] = useState(0);
+  // Colour or Plain, for this visit only (only the theme and a worked example are kept between visits).
+  const [hue, setHue] = useState(true);
   const drag = useRef<Drag | null>(null);
   const on = useMemo(() => new Set(plan.on), [plan.on.join(',')]);
   if (!laid) return <p data-testid={`${t}-plan-laying`} aria-busy="true" class="flex min-h-48 items-center justify-center text-sm text-ink-muted">{B.laying}</p>;
@@ -282,19 +312,30 @@ function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
   };
 
   const board = (d: PlanDrawing, id: string, cls: string) => {
-    const ring = sel ? d.marks.find((m) => m.t === 'rect' && m.id === sel) : undefined;
+    const ring = sel ? d.marks.find((m) => m.t === 'rect' && m.id === sel) : undefined, step = 0.45;
     return <svg data-testid={id} data-plan viewBox={`0 0 ${+d.w.toFixed(3)} ${+d.h.toFixed(3)}`} role="group" aria-label={d.label}
       class={`mx-auto h-auto w-full select-none ${cls}`} style={{ maxWidth: `${Math.round(d.w * d.px)}px` }}
       onPointerDown={(e) => onDown(e as unknown as PointerEvent, d)} onPointerMove={(e) => onMove(e as unknown as PointerEvent, d)}
       onPointerUp={(e) => onUp(e as unknown as PointerEvent)} onPointerCancel={(e) => onUp(e as unknown as PointerEvent)}>
+      <defs><pattern id={`${id}-pave`} patternUnits="userSpaceOnUse" width={step} height={step} patternTransform="rotate(45)">
+        <path d={`M0 0L0 ${step}`} stroke="var(--color-ink-muted)" stroke-opacity="0.3" stroke-width={1 / d.px} /></pattern>
+        {hue && <pattern id={`${id}-bad`} patternUnits="userSpaceOnUse" width={0.5} height={0.5} patternTransform="rotate(-45)">
+          <path d="M0 0L0 0.5" stroke="var(--color-bad)" stroke-opacity="0.45" stroke-width={1.25 / d.px} /></pattern>}
+        {hue && d.marks.map((m) => (m.t === 'rect' && m.id && m.c.startsWith('room-') ? <g key={m.id}>{floorOf(plan.finish[m.id], `${id}-fl-${m.id}`, m.x, m.y, m.w, m.h, d.px)}</g> : null))}</defs>
       {d.marks.map((m, i) => {
         if (m.t === 'rect' && m.id) {
-          const rid = m.id, r = rooms.get(rid);
-          return <rect key={rid} x={m.x} y={m.y} width={m.w} height={m.h} {...paint(m.c, d.px)} data-id={rid} data-testid={`${id}-${rid}`}
+          // In Colour a room that breaks a rule keeps its own tint and floor, hatched and ringed in red over them: a red
+          // fill alone read as one more room's colour beside the bedrooms' orange (the 5BHK walk, 27-11-2026).
+          const rid = m.id, r = rooms.get(rid), broke = m.c === 'room-bad', c: Paint = hue && broke && r ? `room-${r.kind}` : m.c;
+          const tex = hue && c.startsWith('room-') && c !== 'room-bad' && plan.finish[rid] && plan.finish[rid].t !== 'plain', in1 = 1.5 / d.px;
+          return [tex && <rect key={`${rid}-fl`} x={m.x} y={m.y} width={m.w} height={m.h} fill={`url(#${id}-fl-${rid})`} pointer-events="none" />,
+            <rect key={rid} x={m.x} y={m.y} width={m.w} height={m.h} {...paint(c, d.px, hue)} data-id={rid} data-testid={`${id}-${rid}`} data-broken={broke || undefined}
             tabIndex={0} role="button" aria-roledescription={B.movable} aria-label={r ? `${nameOf(rid)}, ${sidesText(r.l, r.b, plan.ft)}` : nameOf(rid)}
             aria-pressed={sel === rid} aria-describedby={hint} class="cursor-grab outline-none"
             style={sel === rid ? { touchAction: 'none' } : undefined}
-            onFocus={() => setSel(rid)} onKeyDown={(e) => onKey(e as unknown as KeyboardEvent, rid)} />;
+            onFocus={() => setSel(rid)} onKeyDown={(e) => onKey(e as unknown as KeyboardEvent, rid)} />,
+            hue && broke && <rect key={`${rid}-bad`} x={m.x + in1} y={m.y + in1} width={Math.max(0, m.w - 2 * in1)} height={Math.max(0, m.h - 2 * in1)}
+              fill={`url(#${id}-bad)`} stroke="var(--color-bad)" stroke-width={2} vector-effect="non-scaling-stroke" pointer-events="none" />];
         }
         return <g key={`m${i}`} pointer-events="none">{mark(m, i, d.px, `${id}-pave`)}</g>;
       })}
@@ -305,13 +346,23 @@ function PlanBoard({ plan, t }: { plan: RoomsPlan; t: string }) {
   const narrow = planDrawing(l, home, on, plan.ft, NARROW, f, bad), wide = planDrawing(l, home, on, plan.ft, WIDE, f, bad, 620);
   const pick = sel && rectOf(l, sel) && (sel === 'stair' || l.spots.find((s) => s.id === sel)?.floor === f) ? sel : null;
   const link = 'inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4';
+  const chip = (on: boolean) => `inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm ${on ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`;
   return <div aria-busy={laid.key !== key} class={laid.key !== key ? 'opacity-60 transition-opacity' : undefined}>
-    {names.length > 0 && <div role="group" aria-label={B.floors} class="mb-2 flex flex-wrap gap-1.5">
-      {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-plan-floor-${i}`} onClick={() => { setFloor(i); setSel(null); }}
-        class={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${f === i ? 'border-ink bg-ink text-surface' : 'border-line text-ink'}`}>{n}</button>)}
-    </div>}
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+      {names.length > 0 ? <div role="group" aria-label={B.floors} class="flex flex-wrap gap-1.5">
+        {names.map((n, i) => <button key={n + i} type="button" aria-pressed={f === i} data-testid={`${t}-plan-floor-${i}`} onClick={() => { setFloor(i); setSel(null); }}
+          class={chip(f === i)}>{n}</button>)}
+      </div> : <span />}
+      <div role="group" aria-label={B.look} class="flex gap-1.5">
+        <button type="button" aria-pressed={hue} data-testid={`${t}-plan-colour`} onClick={() => setHue(true)} class={chip(hue)}>
+          <svg aria-hidden="true" viewBox="0 0 18 10" class="h-2.5 w-[18px]">{['living', 'bedroom', 'kitchen'].map((k, i) => <circle key={k} cx={4 + i * 5} cy={5} r={3.6} fill={`var(--share-${k})`} stroke="var(--color-surface)" stroke-width="1" />)}</svg>{B.colour}</button>
+        <button type="button" aria-pressed={!hue} data-testid={`${t}-plan-plain`} onClick={() => setHue(false)} class={chip(!hue)}>{B.plain}</button>
+      </div>
+    </div>
     {board(narrow, `${t}-plan-narrow`, 'block @lg:hidden')}
     {board(wide, `${t}-plan-wide`, 'hidden @lg:block')}
+    {narrow.shafts > 0 && <p data-testid={`${t}-plan-shaft`} class="mt-2 flex items-center gap-1.5 text-sm text-ink"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><rect x="3" y="3" width="10" height="10" fill="var(--color-surface)" stroke="var(--color-ink)" /><path d="M3 3L13 13M3 13L13 3" stroke="var(--color-ink-muted)" /></svg>{B.shaft}</p>}
+    {narrow.below && <p data-testid={`${t}-plan-below`} class="mt-2 flex items-center gap-1.5 text-sm text-ink"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4"><path d="M1 8H15" stroke="var(--color-ink-muted)" stroke-width="1.5" stroke-dasharray="3 2" /></svg>{B.below}</p>}
     <p id={hint} class="mt-2 text-xs text-ink-muted">{B.hint}</p>
     <div role="status" data-testid={`${t}-plan-rules`} class="mt-2 text-sm text-ink">
       {bad.length === 0
