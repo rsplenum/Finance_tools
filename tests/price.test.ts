@@ -38,7 +38,7 @@ describe('the price of a paper (PAY1)', () => {
 
 describe('a paper is its tool and the borrower named on it (PAY1)', () => {
   it("maps each Downloads' `pre` to its paid tool, and any other to none", () => {
-    expect(['', 'rep', 'cma', 'est', 'pl', 'schedule', 'toString'].map(toolOf)).toEqual(['dscr', 'report', 'cma', undefined, undefined, undefined, undefined]);
+    expect(['', 'rep', 'cma', 'est', 'pl', 'schedule', 'elig', 'toString'].map(toolOf)).toEqual(['dscr', 'report', 'cma', undefined, undefined, undefined, undefined, undefined]);
   });
   it("reads the borrower's name from each tool's file name, as its fileName() writes it", () => {
     expect(nameOf('DSCR statement - Ramesh Traders (provisional).pdf')).toBe('Ramesh Traders');

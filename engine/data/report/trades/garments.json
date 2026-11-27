@@ -1,0 +1,128 @@
+{
+  "id": "garments",
+  "title": "Ready-made garments",
+  "group": "textiles",
+  "kind": "make",
+  "date": "2026-11-26",
+  "reviewBy": "2027-11-26",
+  "sure": "drafted",
+  "status": "Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.",
+  "sources": [
+    {
+      "id": "udyam",
+      "what": "Udyam registration: online, free, on self-declaration",
+      "where": "https://udyamregistration.gov.in/",
+      "date": "2026-11-26",
+      "checked": true,
+      "quote": "MSME Registration is free, paperless and based on self- declaration"
+    },
+    {
+      "id": "local",
+      "what": "State rules for factories, shops and labour registrations: they differ by state and by the number of workers; confirm with the state's offices for this unit",
+      "where": "",
+      "date": "2026-11-26",
+      "checked": false
+    }
+  ],
+  "process": [
+    [
+      "Fabric in",
+      "Checked for flaws and shade, stored by lot"
+    ],
+    [
+      "Cutting",
+      "Laid in layers and cut to the pattern"
+    ],
+    [
+      "Stitching",
+      "On single-needle and overlock machines, in a line"
+    ],
+    [
+      "Checking",
+      "Each piece checked; faults sent back to the line"
+    ],
+    [
+      "Finishing",
+      "Threads trimmed, pieces pressed"
+    ],
+    [
+      "Packing",
+      "Tagged, folded and packed by size"
+    ]
+  ],
+  "parts": {
+    "trade": [
+      {
+        "when": "expansion",
+        "text": "A garment unit that adds machines usually does so because its buyers have more work than its line can stitch. The buyers are known; what the new line has to prove is the same quality and the same delivery dates at the larger size."
+      },
+      {
+        "text": "Ready-made garments are made by thousands of small units, most working to orders from a brand, an exporter or a wholesaler. A unit wins and keeps work by delivering on the day promised, to the size chart, with few pieces sent back."
+      }
+    ],
+    "usual": "Units of this kind usually find that stitching sets the day’s output, and that the line grows faster over its first months as the tailors learn each style. After fabric, the tailors’ wages are the cost that matters most, and the work is seasonal: orders rise before the festivals and the school term.",
+    "buyers": [
+      {
+        "when": "expansion",
+        "text": "A unit that already sells usually fills new machines first with more work from its own buyers, then with a second exporter or wholesaler."
+      },
+      {
+        "text": "A new garment unit usually starts with job work or orders from one or two wholesalers or exporters, and adds its own label only once the line runs steadily."
+      }
+    ],
+    "terms": "Wholesalers and exporters usually pay after delivery, often a month or two later; fabric dealers give some credit to buyers they know, so the working capital carries fabric, the line and the buyers’ credit."
+  },
+  "papers": [
+    {
+      "what": "Udyam registration",
+      "why": "The unit’s identity as a small enterprise, for lenders and government schemes; online and free.",
+      "source": "udyam"
+    },
+    {
+      "what": "Factory or shop registration, and labour registrations",
+      "why": "Set by the state and by the number of workers; to be confirmed with the state’s offices for this unit.",
+      "source": "local"
+    }
+  ],
+  "risks": [
+    {
+      "id": "season",
+      "risk": "Orders thin out between seasons",
+      "sign": "No new order booked a month before the season",
+      "words": [
+        "season",
+        "festival"
+      ]
+    },
+    {
+      "id": "tailors",
+      "risk": "Trained tailors leave",
+      "sign": "More than one tailor gone in a month",
+      "words": [
+        "tailor",
+        "worker",
+        "labour"
+      ]
+    },
+    {
+      "id": "rejects",
+      "risk": "A buyer rejects a lot",
+      "sign": "Pieces sent back above the usual share",
+      "words": [
+        "reject",
+        "quality",
+        "sent back"
+      ]
+    },
+    {
+      "id": "credit",
+      "risk": "Buyers stretch their credit",
+      "sign": "Payments coming later than the days agreed",
+      "words": [
+        "pay later",
+        "paying after",
+        "credit"
+      ]
+    }
+  ]
+}

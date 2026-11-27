@@ -2,7 +2,7 @@
 
 Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.
 
-The project report's form, the trades' cases of things going worse, and every piece of its wording: 63 pieces in 4 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for two fictional businesses is at /project-report/specimen/.
+The project report's form, the trades' cases of things going worse, and every piece of its wording: 67 pieces in 4 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
 
 ## The form
 
@@ -55,7 +55,7 @@ The standard project report: its chapters in story order, and when each part app
 | `annex.a` | always | Every report: the full statements, less those a chapter already gives. |
 | `annex.a.ratios` | always | Every report with a balance sheet: each key ratio worked as a sum, every line copied from the statements. |
 | `annex.b` | `machines` | A unit with machines. |
-| `pack` | `pack` | The trade's own words (the process, what is usual, how buyers buy); still to be sourced (LIB2). |
+| `pack` | `pack` | The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the papers it needs and the risks it usually watches; general to the trade, said so on the page (LIB2). |
 
 ### What a lender asks, and where the report answers
 
@@ -94,6 +94,108 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | As planned | nothing: the plan |  |
 | Worse | sales -10%; materials +2 points of sales | work a tenth lower and running costs two points more of sales |
 | Much worse | sales -20%; sales start 3 months late; rate +1 points | work a fifth lower, the rates one point higher, the first work three months late |
+
+## The trade packs
+
+How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as general to the trade, never as the borrower's fact. Drafted at build time and fixed by hand (D-DOC-25); no figure in their words.
+
+### Corrugated boxes and cartons
+
+`corrugated-boxes.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+
+| Part | Words |
+|---|---|
+| `trade` | when `expansion`: A box plant that adds machines usually does so because its buyers want more sizes, more layers or printing it cannot yet give. The buyers are already known; what the new line has to prove is that it can deliver on time at the new volume.<br>else: Corrugated boxes carry almost everything that is sold packed: food, medicines, electrical goods, parts. Every factory that ships goods needs boxes cut to its own sizes, often at short notice, so a plant close to its buyers wins on delivery and on boxes made to order. |
+| `usual` | Units of this kind usually find that the single facer, the machine that makes the fluted sheet, sets the day’s output. Kraft paper is most of the cost and its price moves with waste paper and pulp, so the margin is made or lost in buying paper well and in how quickly a rise is passed on to buyers. |
+| `buyers` | when `expansion`: A plant that already sells usually fills new capacity first from its own buyers’ other sizes, then from the next factories in the same industrial area.<br>else: Box plants usually sell to factories nearby, each ordering its own sizes; a new plant starts with a few buyers it knows and grows by the next factory in the same industrial area. A few buyers often take most of the sales, so losing one shows at once. |
+| `terms` | Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its paper before it is paid for its boxes, and the working capital carries the gap. |
+| `process` | Paper reels in: Kraft paper stored dry, by strength<br>Corrugation: The single facer makes the fluted sheet<br>Pasting: Sheets pasted into three or five layers of board<br>Cutting and creasing: Board cut to size and creased to the box’s design<br>Printing: The buyer’s name and marks, when asked<br>Slotting and stitching: Flaps slotted; the box stitched or glued<br>Bundling: Counted, bundled and loaded by order |
+
+| Paper | Why | Source |
+|---|---|---|
+| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| The Indian Standard for corrugated boxes | Not needed to sell, but many factories buy boxes tested to it: the strength of the board, its layers and how much load it carries. | IS 2771 (Part 1), Corrugated fibreboard boxes: Specification (Bureau of Indian Standards); title and status not yet found on bis.gov.in (https://www.bis.gov.in/), to check |
+| Factory, pollution and fire permissions | Set by the state, by the number of workers and the power used; to be confirmed with the state’s offices for this unit. | State rules for factories, pollution consent and fire safety: they differ by state and by the unit's size; confirm with the state's offices for this unit, to check |
+
+| Usual risk | First sign | Not shown when the borrower's risks name |
+|---|---|---|
+| Kraft paper costs more | Mills raising paper prices two months running | paper, kraft |
+| A large buyer moves to another plant | That buyer’s orders falling, or new sizes going elsewhere | buyer moves, large buyer, cuts its orders, one buyer |
+| Buyers stretch their credit | Payments coming later than the days agreed | pay later, paying after, credit |
+| Damp weakens stock and boxes in the rains | Boxes returned as soft or crushed | damp, rain, monsoon |
+
+### Ready-made garments
+
+`garments.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+
+| Part | Words |
+|---|---|
+| `trade` | when `expansion`: A garment unit that adds machines usually does so because its buyers have more work than its line can stitch. The buyers are known; what the new line has to prove is the same quality and the same delivery dates at the larger size.<br>else: Ready-made garments are made by thousands of small units, most working to orders from a brand, an exporter or a wholesaler. A unit wins and keeps work by delivering on the day promised, to the size chart, with few pieces sent back. |
+| `usual` | Units of this kind usually find that stitching sets the day’s output, and that the line grows faster over its first months as the tailors learn each style. After fabric, the tailors’ wages are the cost that matters most, and the work is seasonal: orders rise before the festivals and the school term. |
+| `buyers` | when `expansion`: A unit that already sells usually fills new machines first with more work from its own buyers, then with a second exporter or wholesaler.<br>else: A new garment unit usually starts with job work or orders from one or two wholesalers or exporters, and adds its own label only once the line runs steadily. |
+| `terms` | Wholesalers and exporters usually pay after delivery, often a month or two later; fabric dealers give some credit to buyers they know, so the working capital carries fabric, the line and the buyers’ credit. |
+| `process` | Fabric in: Checked for flaws and shade, stored by lot<br>Cutting: Laid in layers and cut to the pattern<br>Stitching: On single-needle and overlock machines, in a line<br>Checking: Each piece checked; faults sent back to the line<br>Finishing: Threads trimmed, pieces pressed<br>Packing: Tagged, folded and packed by size |
+
+| Paper | Why | Source |
+|---|---|---|
+| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| Factory or shop registration, and labour registrations | Set by the state and by the number of workers; to be confirmed with the state’s offices for this unit. | State rules for factories, shops and labour registrations: they differ by state and by the number of workers; confirm with the state's offices for this unit, to check |
+
+| Usual risk | First sign | Not shown when the borrower's risks name |
+|---|---|---|
+| Orders thin out between seasons | No new order booked a month before the season | season, festival |
+| Trained tailors leave | More than one tailor gone in a month | tailor, worker, labour |
+| A buyer rejects a lot | Pieces sent back above the usual share | reject, quality, sent back |
+| Buyers stretch their credit | Payments coming later than the days agreed | pay later, paying after, credit |
+
+### Commercial laundry
+
+`laundry.json`, a service, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+
+| Part | Words |
+|---|---|
+| `trade` | Hotels and hospitals wash linen every day, and fewer of them now keep a laundry of their own: the machines, the space and the staff cost more than sending it out. A laundry that picks up and returns on time, keeps each buyer’s linen apart and loses little wins the buyer for years. |
+| `usual` | Laundries of this kind usually find that pressing, not washing, sets the day’s output; water, power and fuel together are the costs that move. Work comes daily and must go back on time, so pickups and the van’s round matter as much as the machines. |
+| `buyers` | A new commercial laundry usually starts with a few buyers who know the promoter, and grows by the second and third hotel or hospital on the same round. |
+| `terms` | Hotels and hospitals usually pay a monthly bill, a month or more after the work; water, power and fuel are paid as used, so the working capital carries a month of costs. |
+| `process` | Pickup: Weighed and tagged at the buyer’s door<br>Sorting: By buyer, fabric and soiling; hospital linen kept apart<br>Washing: In washer-extractors, by programme<br>Drying: Tumble-dried, towels and covers<br>Pressing: Sheets through the flatwork ironer<br>Return: Folded, counted and delivered |
+
+| Paper | Why | Source |
+|---|---|---|
+| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+| Trade licence and consent for waste water | From the city and the state pollution board; they differ by place, to be confirmed for this unit. | Local body trade licence, and the state pollution board's consent for waste water: they differ by state and city; confirm with the offices for this unit, to check |
+
+| Usual risk | First sign | Not shown when the borrower's risks name |
+|---|---|---|
+| Water, power or fuel cost more | The cost per kilogram washed rising two months running | water, power, fuel |
+| A large hotel or hospital takes its linen elsewhere | That buyer’s weight falling, or complaints of lost pieces | hotel, hospital, buyer |
+| Linen is lost or damaged | Claims from a buyer for missing or torn pieces | lost, damage, torn |
+
+### Roasted snacks and small food processing
+
+`roasted-snacks.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+
+| Part | Words |
+|---|---|
+| `trade` | when `expansion`: Roasted and fried snacks are a line a food unit can add to what it already sells: the same shops, the same delivery round, one more product on their shelf. Shops reorder them every week, so a line that keeps its taste and its price keeps its place.<br>else: Roasted and fried snacks are among the commonest first food units: the machines are few and simple, the grain is bought in the open market, and shops reorder every week. What sets one unit apart is a steady taste, a clean pack and a price that holds between the loose product and the brands. |
+| `usual` | Units of this kind usually run as many roasting batches as the roaster allows, so the roaster sets the day’s output; packing and cleaning keep pace with it. The cost of the grain moves with each crop, and buyers expect a steady price, so the margin is made or lost at the market yard. |
+| `buyers` | when `expansion`: A unit that already sells usually puts a new snack line through the buyers it has, then widens the round as shops ask for it.<br>else: Small packed-snack units usually sell first through one wholesaler or distributor, then direct to shops along a delivery route as the name becomes known. |
+| `terms` | Wholesalers and distributors usually buy on a few weeks’ credit; small shops on a delivery route usually pay in cash or at the next visit. Grain at the market yard is usually paid for on the day, so the unit pays for its grain before it is paid for its snacks. |
+| `process` | Raw grain in: Weighed and stored dry, away from damp<br>Cleaning and grading: Stones, dust and broken grain taken out<br>Roasting: Batch by batch, by heat and time<br>Seasoning: Salt and spice in a drum while warm<br>Cooling: Spread out so packs do not sweat<br>Packing: Weighed, sealed and coded by batch |
+
+| Paper | Why | Source |
+|---|---|---|
+| Food safety registration or licence (FSSAI) | No food business may make or sell without one; a small unit registers, a larger one takes a licence. | Food Safety and Standards Act, 2006, section 31: no food business without a licence; small operators register (https://www.fssai.gov.in/docs/food-law/act-2006/Food_Safety_and_Standards_Act_2006.pdf), checked |
+| Labels as the food labelling rules ask | Each pack carries the FSSAI logo and licence number, the batch, the date of making or packing and the date to use it by. | Food Safety and Standards (Labelling and Display) Regulations, 2020, regulation 5(7), 5(9), 5(10) (https://www.fssai.gov.in/docs/food-law/regulations/5fd87c6a0f6adGazette_Notification_Labelling_Display_14_12_2020.pdf), checked |
+| Hygiene and making practice | Clean premises and safe water, with daily records of what is made, bought and sold; the food safety officer may inspect. | Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011, Schedule 4 (https://www.fssai.gov.in/docs/food-law/regulations/Licensing_Regulations.pdf), checked |
+| Udyam registration | The unit’s identity as a small enterprise, for lenders and government schemes; online and free. | Udyam registration: online, free, on self-declaration (https://udyamregistration.gov.in/), checked |
+
+| Usual risk | First sign | Not shown when the borrower's risks name |
+|---|---|---|
+| Grain costs more after a poor crop | Prices at the market yard above the usual buying range for a month | crop, grain, groundnut, chana |
+| Packs go stale or damp on the shelf | Returns or complaints of taste from shops | batch, moisture, food-safety, food safety, stale |
+| Most sales go through one wholesaler | That buyer’s order falling two months running | wholesaler, take up, one buyer |
+| Buyers stretch their credit | Payments coming later than the days agreed | pay later, paying after, credit |
 
 ## The words
 
@@ -142,6 +244,15 @@ Rule `ch.what`.
 | Part | Words |
 |---|---|
 | `text` | {name} will [do?offer\|make and sell] {offer}: {products}, priced by the {unit}. |
+
+#### `pack.trade` version 1
+
+Rule `pack`; only when `pack`.
+
+| Part | Words |
+|---|---|
+| `head` | The trade |
+| `text` | {pack.trade} |
 
 #### `why.this` version 2
 
@@ -211,6 +322,14 @@ Rule `pack`; only when `pack`.
 | Part | Words |
 |---|---|
 | `text` | {pack.buyers} |
+
+#### `pack.terms` version 1
+
+Rule `pack`; only when `pack`.
+
+| Part | Words |
+|---|---|
+| `text` | {pack.terms} |
 
 #### `picture.price-ladder` version 1
 
@@ -289,6 +408,17 @@ Rule `pack`; only when `pack`.
 |---|---|
 | `text` | {pack.usual} |
 
+#### `table.trade-papers` version 1
+
+Rule `pack`; only when `pack`.
+
+| Part | Words |
+|---|---|
+| `title` | What a [do?service\|unit] of this kind needs before it [do?opens\|sells] |
+| `note` | The usual papers for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service\|unit] confirm it. |
+| `head.what` | Paper |
+| `head.why` | Why it is needed |
+
 #### `table.site` version 2
 
 Rule `ch.site`.
@@ -328,6 +458,15 @@ Rule `ch.risks`.
 | `head.sign` | First sign |
 | `head.do` | What is done |
 | `hits` | Hits: |
+
+#### `pack.risks` version 1
+
+Rule `pack`; only when `pack` and `packRisks`.
+
+| Part | Words |
+|---|---|
+| `title` | [do?Services\|Units] of this kind also usually watch for |
+| `sign` | the first sign is |
 
 #### `lede.assume` version 1
 

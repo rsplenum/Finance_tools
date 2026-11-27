@@ -9,10 +9,11 @@ import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json'
 import SERVICE from '../../../engine/data/report/rules/service.json';
 import { composeReport, type ComposeInput, type Composed, type Firmness, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
 import { projectReport } from '../../../engine/report';
+import { TRADES } from '../../../engine/report-trades';
 import { reportExample } from './example';
 import { EMPTY, assumptionsOf, inputOf, viewOf, type ReportState } from './model';
 
-export type SpecimenId = 'snacks' | 'laundry';
+export type SpecimenId = 'snacks' | 'boxes' | 'laundry';
 /** The day the specimen is made: fixed, so the specimen reads the same on every build. */
 export const SPECIMEN_DAY = new Date(2026, 10, 16);
 
@@ -29,8 +30,20 @@ export const SPECIMEN_STATES: Record<SpecimenId, ReportState> = {
     years: '6', wcBy: 'worked', security: 'neither',
     doc: { name: 'Nirmal Linen Care', activity: 'Commercial laundry', address: 'Example nagar, Indore', lender: '', preparedBy: '' },
   },
+  boxes: {
+    ...EMPTY, mode: 'simple', borrower: 'firm', cost: { ...EMPTY.cost, building: '12 L', machinery: '36 L' },
+    products: [
+      { name: 'Three-layer boxes', units: '20,000', price: '50', unit: 'kg' },
+      { name: 'Five-layer boxes', units: '10,000', price: '56', unit: 'kg' },
+    ],
+    sellFrom: '2027-04', variablePct: '68', fixedMonth: '1.6 L', loan: { ...EMPTY.loan, amount: '34 L', ratePct: '10.5', disbursed: '2026-11' },
+    years: '6', wcBy: 'worked', security: 'neither',
+    doc: { name: 'Sahyadri Corrugators', activity: 'Corrugated boxes', address: 'Example MIDC, Ahilyanagar', lender: '', preparedBy: '' },
+  },
 };
-const TRADE: Record<SpecimenId, TradeRules> = { snacks: MANUFACTURING as TradeRules, laundry: SERVICE as TradeRules };
+const TRADE: Record<SpecimenId, TradeRules> = { snacks: MANUFACTURING as TradeRules, boxes: MANUFACTURING as TradeRules, laundry: SERVICE as TradeRules };
+/** Each specimen's trade pack (engine/data/report/trades/). */
+const PACK: Record<SpecimenId, string> = { snacks: 'roasted-snacks', boxes: 'corrugated-boxes', laundry: 'laundry' };
 const STATEMENTS: StatementId[] = ['pl', 'bs', 'cf', 'dscr', 'wc'];
 
 type StoryFile = Omit<ReportStory, 'name' | 'address' | 'specimen' | 'assumed' | 'buyers'> & { buyers: { who: string; firm: string; said: string; date: string }[] };
@@ -47,7 +60,7 @@ export function specimenInput(id: SpecimenId, s: ReportState = SPECIMEN_STATES[i
     buyers: told.buyers.map((b) => ({ ...b, firm: b.firm as Firmness })),
     assumed: assumptionsOf(s).map((a) => a.id),
   };
-  return { input: x, story, statements, trade: { rules: TRADE[id], pack: (STORIES.packs as unknown as Record<SpecimenId, ComposeInput['trade']['pack']>)[id] } };
+  return { input: x, story, statements, trade: { rules: TRADE[id], pack: TRADES[PACK[id]] } };
 }
 
 export function specimen(id: SpecimenId): Composed {
