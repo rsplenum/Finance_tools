@@ -445,6 +445,8 @@ class Composer {
 
   people(): (Block | undefined)[] {
     const p = this.piece('fact.promoter') as Piece, s = (k: string) => this.say('fact.promoter', k) ?? [];
+    // No one named runs the business: Chapter 1 cannot be whole, so the report lists the name as still to be written.
+    if (!this.story.promoters.length) this.need('fact.promoter: {promoter.name}');
     return [
       ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)], rows: [[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] })),
       this.para('promoters.share'),
