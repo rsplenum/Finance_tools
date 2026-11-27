@@ -103,16 +103,16 @@ export function TextField(p: TextProps) {
 
 /** A figure in the yearly table: labelled by its year, named for screen readers by its row and year. `month`: a month, like 2028-03. */
 /** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. */
-export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; decimal?: boolean; month?: boolean; changed?: string }) {
+export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
   const wrong = p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.';
   // The error shows under the cell and is tied to it, not left in a tooltip (WCAG 3.3.1; docs/DESIGN.md, Field; UX1).
   return <>
     <input id={p.id} type={p.month ? 'month' : 'text'} inputMode={p.decimal ? 'decimal' : undefined} autocomplete="off" spellcheck={false} enterkeyhint="next"
       aria-label={p.name} aria-invalid={p.invalid || undefined} aria-describedby={p.invalid ? `${p.id}-error` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
-      title={p.invalid ? wrong : p.changed}
-      data-changed={p.changed === undefined ? undefined : 'plan'}
-      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${p.invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right tabular-nums'} min-w-28`} />
+      title={p.invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
+      data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
+      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${p.invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right tabular-nums'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
     {p.invalid && <p id={`${p.id}-error`} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
   </>;
 }
@@ -511,8 +511,8 @@ export function StartLine({ c, children }: { c: Start; children?: ComponentChild
  * The one closed "More options", under the last question of the default path on every tool (UXR5b; UXR1's S19, D-UX-12):
  * what it holds in a few words beside the name. `open` and `onToggle` for a tool that opens it from a link.
  */
-export function MoreOptions(p: { what: string; open?: boolean; onToggle?: (open: boolean) => void; children: ComponentChildren; class?: string }) {
-  return <details id="more-options" open={p.open} onToggle={p.onToggle && ((e) => p.onToggle?.((e.currentTarget as HTMLDetailsElement).open))} class={p.class ?? 'mt-12'}>
+export function MoreOptions(p: { what: string; open?: boolean; onToggle?: (open: boolean) => void; children: ComponentChildren; class?: string; /** A More options inside the page's own (the CMA's grid, NEW3). */ id?: string }) {
+  return <details id={p.id ?? 'more-options'} open={p.open} onToggle={p.onToggle && ((e) => p.onToggle?.((e.currentTarget as HTMLDetailsElement).open))} class={p.class ?? 'mt-12'}>
     <summary class={MORE}><MoreName what={p.what} /></summary>
     <div class="pt-2 pb-6">{p.children}</div>
   </details>;
