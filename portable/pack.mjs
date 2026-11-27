@@ -18,6 +18,7 @@ const skills = {
   'brief-first': { dir: 'portable/skills/brief-first' },
   'money-maths-checks': { dir: 'portable/skills/money-maths-checks' },
   'lender-documents': { dir: 'portable/skills/lender-documents' },
+  'home-plan': { dir: 'portable/skills/home-plan' },
   lessons: { dir: '.claude/skills/lessons' },
 };
 // Words that belong to this project only: decision and session ids, its folders, its names and examples.

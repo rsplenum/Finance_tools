@@ -38,7 +38,7 @@
     },
     {
       "id": "entry",
-      "rule": "The front door opens into the passage and foyer, on an outside wall (in a flat, onto the building's lobby); the living and dining opens off the foyer.",
+      "rule": "The front door opens into the passage and foyer: in a new house from its sit-out, on the road side; in a house being redone on an outside wall; in a flat from the building's lobby. The living and dining opens off the foyer.",
       "door": "The front door has no outside wall in the passage.",
       "stairDoor": "The front door does not open off the stair.",
       "open": "{Room} does not open off the passage and foyer.",
@@ -47,7 +47,9 @@
         "gharpedia-draw"
       ],
       "why": "Gharpedia: “An entrance lobby that directly opens to the main entrance door of the house and the living rooms or guest rooms is desirable.” The opening between them is at least the passage's least width, 1.0 m (Model Building Bye-Laws 2016, cl. 4.24.7).",
-      "lobby": "The front door does not open off the building's lobby."
+      "lobby": "The front door does not open off the building's lobby.",
+      "sitout": "The front door does not open onto the sit-out.",
+      "road": "The sit-out does not face the road: rooms stand between them."
     },
     {
       "id": "lobby",
@@ -125,14 +127,14 @@
     },
     {
       "id": "balcony",
-      "rule": "The balcony opens off the living room, its long side open to the air.",
+      "rule": "A balcony opens off the living room; a new house's sit-out off the passage, through the front door; a floor with no room, an open terrace, off its passage. Each keeps its long side open to the air.",
       "door": "{Room}'s door does not open into {other}.",
       "wall": "{Room} has no open side.",
       "src": [
         "gharpedia-tips",
         "own"
       ],
-      "why": "Gharpedia counts balconies with the living area. A balcony closed on its long side is a room, so at least four-fifths of one long side stays open (our own figure)."
+      "why": "Gharpedia counts balconies with the living area. A balcony closed on its long side is a room, so at least four-fifths of one long side stays open (our own figure). A house's ground floor has no balcony: at its front door it has a sit-out, an open space between the road and the door (Rahul's review, 27-11-2026: “Where do you have balcony on ground floor?”), and its balconies hang off the floors above. An upper floor with no room is priced and drawn as an open terrace, standing on the floor below (D-UX-396)."
     },
     {
       "id": "hall",

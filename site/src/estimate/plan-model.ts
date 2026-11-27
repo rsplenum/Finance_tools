@@ -280,7 +280,7 @@ function addOf(s: PlanState, e: ArchitectEstimate): PlanView['add'] {
 /** The rooms as planned or sized, in the page's unit, each with its own level; a part's own only (D-UX-276). */
 function roomsOf(s: PlanState, e: ArchitectEstimate): RoomView[] {
   const ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m), unit = sideUnit(s.unit);
-  const planned = new Map(planRooms(e.bhk, e.carpetSqm, s.roomWords, { baths: s.baths, balcony: s.balcony, extras: s.extras }).map((r) => [r.id, r]));
+  const planned = new Map(planRooms(e.bhk, e.carpetSqm, s.roomWords, { baths: s.baths, balcony: s.balcony, extras: s.extras }, e.house).map((r) => [r.id, r]));
   const baths = e.rooms.filter((r) => r.kind === 'bath').length;
   const [lo, hi] = sideRange(s.unit), only = partRooms(e);
   return e.rooms.filter((r) => !only || only.includes(r.kind)).map((r) => {

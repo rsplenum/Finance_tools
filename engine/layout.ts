@@ -26,8 +26,11 @@ const fig = (k: keyof typeof LAYOUT.figures) => LAYOUT.figures[k].value;
 const words = (id: string, key: string) => LAYOUT.rules.find((r) => r.id === id)?.[key] as string;
 
 export interface Rect { x: number; y: number; w: number; h: number }
-/** A room where it sits: its floor (0 the ground floor, or a flat's only one) and its rectangle in metres. */
-export interface Spot extends Rect { id: string; floor: number }
+/** A room where it sits: its floor (0 the ground floor, or a flat's only one) and its rectangle in metres. An open terrace
+ * is the roof of the floor below left open, which need not be a rectangle: its `parts` are the pieces, the rectangle round them. */
+export interface Spot extends Rect { id: string; floor: number; parts?: Rect[] }
+/** The pieces of a room's floor: its rectangle, or an open terrace's parts. */
+export const partsOf = (s: Spot | Rect): Rect[] => (s as Spot).parts ?? [s];
 export type Side = 'n' | 's' | 'e' | 'w';
 /** The stair, at the same place on every floor: its well, and the side its floor landing is on. */
 export interface Stair extends Rect { land: Side }
@@ -93,42 +96,21 @@ const fill = (t: string, room: string, other = '') => t.replace('{Room}', cap(ro
 
 // ---- Which floor each room is on ----
 
-const PUBLIC = new Set(['passage', 'living', 'kitchen', 'utility', 'pooja', 'balcony', 'store', 'study']);
 /**
- * A house's rooms on its floors: the shared rooms on the entrance floor (the ground floor, or an extension's first new
- * floor); each bedroom with its own bathrooms on the least loaded floor, the main bedroom first and upstairs; a common
- * bathroom on a floor whose bedroom has none of its own. An upper floor's rooms open off the stair's landing, which takes
- * three doors, so no upper floor gets more; the fuller upper floors go lower. A flat, or a house being redone, is one floor.
+ * A house's rooms on its floors, as the estimate sized them (D-UX-396): each floor's rooms fill that floor, the shared rooms
+ * on the entrance floor, the bedrooms above, a floor with no room an open terrace. A flat, or a house being redone, is one floor.
  */
 export function floorsOf(home: Home): Map<string, number> {
-  const at = new Map(home.rooms.map((r) => [r.id, 0]));
   const n = home.house?.floors ?? 1;
-  if (n <= 1) return at;
-  const load = Array.from({ length: n }, () => 0), doors = Array.from({ length: n }, () => 0);
-  for (const r of home.rooms) if (PUBLIC.has(r.kind)) load[0] += r.sqm;
-  const beds = home.rooms.filter((r) => r.kind === 'bedroom').sort((a, b) => Number(b.master) - Number(a.master));
-  const own = (b: Room) => home.rooms.filter((r) => r.of === b.id);
-  // A floor upstairs whose bedroom has no bathroom of its own keeps a landing door for a common one, while any are left.
-  const common = home.rooms.filter((x) => x.kind === 'bath' && x.of === null), baths = Array.from({ length: n }, () => 0);
-  let spare = common.length;
-  beds.forEach((b, i) => {
-    const sqm = b.sqm + own(b).reduce((t, r) => t + r.sqm, 0), lacks = !own(b).length;
-    const wants = (f: number) => f > 0 && lacks && baths[f] === 0 && spare > 0;
-    const room = (f: number) => f === 0 || doors[f] + 1 + (wants(f) ? 1 : 0) <= 3;
-    const f = i === 0 && room(1) ? 1 : [...load.keys()].filter(room).sort((p, q) => load[p] - load[q] || q - p)[0];
-    at.set(b.id, f); for (const r of own(b)) at.set(r.id, f);
-    if (wants(f)) { baths[f] += 1; spare -= 1; doors[f] += 1; }
-    load[f] += sqm; doors[f] += 1;
-  });
-  const to = baths.flatMap((k, f) => Array.from({ length: k }, () => f));
-  common.forEach((r, i) => at.set(r.id, to[i] ?? 0));
-  // The fuller upper floors lower down, so each floor stands over a floor at least as large (the stack rule).
-  const area = Array.from({ length: n }, () => 0);
-  for (const r of home.rooms) area[at.get(r.id) ?? 0] += r.sqm;
-  const up = [...area.keys()].slice(1).sort((p, q) => area[q] - area[p] || p - q), to2 = new Map(up.map((f, i) => [f, i + 1]));
-  for (const [id, f] of at) if (f > 0) at.set(id, to2.get(f) as number);
-  return at;
+  return new Map(home.rooms.map((r) => [r.id, n > 1 ? Math.min(n - 1, Math.max(0, r.floor ?? 0)) : 0]));
 }
+/** A balcony hung off a wall, which may reach past the floor below; not a floor's open terrace, which stands on it (D-UX-396). */
+const hung = (r: Room | undefined) => r?.kind === 'balcony' && !r.id.startsWith('terrace-');
+/**
+ * Whether the front door opens straight onto the outside: a house without a sit-out, new or redone. A new house's opens
+ * onto its sit-out (D-UX-396), a flat's onto the building's lobby, new floors' onto the stair.
+ */
+const frontOut = (home: Home) => !home.house?.added && !home.flat && !home.openings.some((o) => o.type === 'main' && o.other);
 
 /** The living and dining, or a 1RK's one room, which is its living room. */
 const livingOf = (home: Home): Room | undefined => {
@@ -161,13 +143,15 @@ export function stairFrom(home: Home): string[] {
 // ---- What each room needs ----
 
 const jamb = () => fig('jamb');
-/** The room a room's door opens into (the living room is open to the passage, the balcony hangs off the living room), and how much wall the two must share. */
+/** The room a room's door opens into (the living room is open to the passage, the balcony hangs off the living room, an upper floor's rooms open off its passage), and how much wall the two must share. */
 function joinsOf(r: Room, home: Home, floor: Map<string, number>): { to: string[]; c: number; hall: boolean } | null {
   const f = floor.get(r.id) ?? 0, on = (id: string) => home.rooms.some((x) => x.id === id && (floor.get(x.id) ?? 0) === f);
   if (r.kind === 'living') return on('passage') ? { to: ['passage'], c: fig('open'), hall: false } : null;
-  if (r.kind === 'passage') return home.house?.added ? { to: ['landing'], c: R.openings.main.w / 1000 + 2 * jamb(), hall: false } : null;
+  // An upper floor's passage is open to the stair's landing; new floors' first passage has the front door onto it.
+  if (r.kind === 'passage') return f > 0 ? { to: ['landing'], c: ST.flight, hall: false } : home.house?.added ? { to: ['landing'], c: R.openings.main.w / 1000 + 2 * jamb(), hall: false } : null;
+  // A balcony off the room its door opens from; a new house's sit-out off the passage, through the front door; an open terrace off its floor's passage.
   if (r.kind === 'balcony') {
-    const o = home.openings.find((x) => x.type === 'balcony' && x.other === r.id);
+    const o = home.openings.find((x) => (x.type === 'balcony' || x.type === 'main') && x.other === r.id);
     return o ? { to: [o.room], c: o.w + 2 * jamb(), hall: false } : null;
   }
   const o = home.openings.find((x) => x.room === r.id && x.door && x.type !== 'main' && x.type !== 'balcony');
@@ -175,6 +159,7 @@ function joinsOf(r: Room, home: Home, floor: Map<string, number>): { to: string[
   const c = o.w + 2 * jamb();
   if (o.other && on(o.other)) {
     const lv = livingOf(home), hall = o.other === 'passage' && hallable(r, home) && !!lv && on(lv.id);
+    if (f > 0 && home.house && home.rooms.find((x) => x.id === o.other)?.kind === 'passage') return { to: [o.other, 'landing'], c, hall: true };
     return { to: hall ? [o.other, (lv as Room).id] : [o.other], c, hall };
   }
   const bed = sharedWith(r, home, (id) => floor.get(id));
@@ -182,18 +167,18 @@ function joinsOf(r: Room, home: Home, floor: Map<string, number>): { to: string[
 }
 /** Whether a room's ventilator may open onto the building's ventilation shaft rather than an outside wall: a flat's bathroom. */
 const shafted = (r: Room | undefined, home: Home) => !!home.flat && r?.kind === 'bath';
-/** The openings a room needs on an outside wall: its windows and ventilators, and a house's front door (a flat's is on the lobby). */
+/** The openings a room needs on an outside wall: its windows and ventilators, and a house's front door where no sit-out takes it (a flat's is on the lobby). */
 const needsOf = (r: Room, home: Home): number[] => [
   // Its windows, and the door onto its balcony: the balcony is open to the air, so that door takes the same wall.
   ...(shafted(r, home) ? [] : home.openings.filter((o) => o.room === r.id && (!o.door || o.type === 'balcony')).map((o) => o.w)),
-  ...(r.kind === 'passage' && !home.house?.added && !home.flat ? [R.openings.main.w / 1000] : []),
+  ...(r.id === 'passage' && frontOut(home) ? [R.openings.main.w / 1000] : []),
 ];
-/** The building's lobby beyond a flat's front wall at y: everything on the far side, so no wall on it counts as outside. */
-const lobbyAt = (y: number): Rect => ({ x: -1e4, y: y - 1e4, w: 2e4, h: 1e4 });
+/** The building's lobby beyond a flat's front wall at y, below the plan (the entrance at the foot of the page, D-UX-396): everything on the far side, so no wall on it counts as outside. */
+const lobbyAt = (y: number): Rect => ({ x: -1e4, y, w: 2e4, h: 1e4 });
 /** The width of wall the front door takes, with its jambs. */
 const mainNeed = () => R.openings.main.w / 1000 + 2 * fig('jamb');
 /** Whether a flat's passage reaches the lobby with room for the front door: its front wall on the lobby line, wide enough. */
-const onLobby = (r: Rect, y: number) => near(r.y, y) && r.w >= mainNeed() - TOL;
+const onLobby = (r: Rect, y: number) => near(r.y + r.h, y) && r.w >= mainNeed() - TOL;
 /** The part of a room's floor that stands over no room of the floor below, in sq m. */
 /**
  * The area of a room standing more than `d` past the walls of the floor below: its part outside every room below grown by
@@ -274,7 +259,10 @@ export function gapsOf(rs: Rect[]): Rect[] {
   return out;
 }
 
-/** The search's weights. The first set lays out most homes; where it leaves a rule broken, the others are tried and the plan breaking fewest kept. */
+/**
+ * The search's weights. The first set lays out most homes; where it leaves a rule broken, the others are tried and the plan
+ * breaking fewest kept. The widest beam is tried only up to two floors: on more it took seconds and never kept fewer rules.
+ */
 interface Tune { beam: number; hog: number; short: number; living: number }
 const TUNES: Tune[] = [
   { beam: 16, hog: 2.5, short: 8, living: 1.2 },
@@ -319,9 +307,9 @@ function layFloor(items: Item[], ctx: Ctx, start: { ids: string[]; rs: Rect[]; l
   items.forEach((it, k) => {
     // The doors still to open onto the hub, and the front door on its outside wall: wall the hub must keep.
     const owed = items.slice(k + 1).filter((x) => x.to[0] === ctx.hub).reduce((t, x) => t + x.c, 0)
-      + (ctx.hub === 'passage' && !ctx.home.house?.added && !ctx.home.flat ? mainNeed() : 0);
+      + (ctx.hub === 'passage' && frontOut(ctx.home) ? mainNeed() : 0);
     // On a house's upper floor a room stands over the floor below: a spot past it is tried only when no spot over it is left.
-    const hangs = (r: Rect) => !!ctx.below && !it.stair && ctx.rooms.get(it.id)?.kind !== 'balcony' && hangsPast(r, ctx.below);
+    const hangs = (r: Rect) => !!ctx.below && !it.stair && !hung(ctx.rooms.get(it.id)) && hangsPast(r, ctx.below);
     const expand = (loose: boolean, past = false): State[] => {
       const next: State[] = [];
       for (const s of beam) {
@@ -341,15 +329,15 @@ function layFloor(items: Item[], ctx: Ctx, start: { ids: string[]; rs: Rect[]; l
         parents.forEach((P, pi) => {
           if (s.ids.length && !P) return;
           for (const sh of shapes) {
-            const cands = P ? around(P, sh.w, sh.h, it.stair ? ST.flight : need, xs, ys) : [{ x: 0, y: 0, w: sh.w, h: sh.h }];
+            const cands = P ? around(P, sh.w, sh.h, it.stair ? ST.flight : need, xs, ys) : [{ x: 0, y: ctx.home.flat ? -sh.h : 0, w: sh.w, h: sh.h }];
             for (const r of cands) {
               // The same spot reached from another room is the same plan; the first room tried is the one its rule prefers.
               const key = `${r.x.toFixed(3)},${r.y.toFixed(3)},${r.w.toFixed(3)},${sh.land}`;
               if (tried.has(key)) continue;
               tried.add(key);
               if (s.rs.some((o) => overlaps(o, r))) continue;
-              // A flat's rooms stay on its side of the front wall: the first room placed (the passage) is on it, at y = 0.
-              if (ctx.home.flat && r.y < -TOL) continue;
+              // A flat's rooms stay on its side of the front wall: the first room placed (the passage) is on it, at y = 0, the lobby below.
+              if (ctx.home.flat && r.y + r.h > TOL) continue;
               if (!past && hangs(r)) continue;
               if (it.stair && P && shared(landingOf({ ...r, land: sh.land as Side }), P) < ST.flight - TOL) continue;
               if (P && !it.stair && shared(r, P) < need - TOL) continue;
@@ -393,7 +381,7 @@ function grow(s: State, it: Item, r: Rect, land: Side | null, extra: number, loo
   for (let i = 0; i < s.rs.length; i++) {
     const c = shared(r, s.rs[i]);
     perim -= 2 * c;
-    if (c <= 0 || s.ids[i] !== 'passage' || it.stair) continue;
+    if (c <= 0 || s.ids[i] !== ctx.hub || it.stair) continue;
     // Wall of the passage taken by a room that does not open onto it, or by one past its door and the passage's width: the
     // doors still to come need it, and the living room opens off the foyer's end rather than along the whole passage.
     const P = s.rs[i];
@@ -420,7 +408,7 @@ function grow(s: State, it: Item, r: Rect, land: Side | null, extra: number, loo
   // A house's ground floor laid under its first upper floor: that floor's rooms each stand over rooms of this one.
   const uncover = ctx.cover ? ctx.cover.reduce((t, c) => t + overhang(c, rs), 0) : 0;
   // An upper floor's room standing past the floor below: walls and columns no longer run straight down.
-  const pen = s.pen + ctx.t.hog * hog + extra + (ctx.below && !it.stair && ctx.rooms.get(it.id)?.kind !== 'balcony' ? HANG * overhang(r, ctx.below) : 0);
+  const pen = s.pen + ctx.t.hog * hog + extra + (ctx.below && !it.stair && !hung(ctx.rooms.get(it.id)) ? HANG * overhang(r, ctx.below) : 0);
   const lose = s.loose + loose;
   return {
     ids, rs, land: it.stair ? land : s.land, fail: [...fail], loose: lose, bad: fail.size + lose, perim, pen, free, box,
@@ -428,12 +416,12 @@ function grow(s: State, it: Item, r: Rect, land: Side | null, extra: number, loo
   };
 }
 
-/** A flat's lobby in the search: beyond y = 0, the front wall of the passage placed first. */
+/** A flat's lobby in the search: below y = 0, the front wall of the passage placed first. */
 const lobbyOf = (ctx: Ctx): Rect | null => (ctx.home.flat ? lobbyAt(0) : null);
 const fixedAt = (st: Stair) => ({ ids: ['stair'], rs: [{ x: st.x, y: st.y, w: st.w, h: st.h }], land: st.land });
 /** Every floor laid out with one set of weights, the stair fixed through them, all moved so the rooms start at the frame's margin. */
 function lay(items: Item[][], home: Home, rooms: Map<string, Room>, children: Set<string>, stair: boolean, n: number, t: Tune, down: boolean): Layout {
-  const ctx = (f: number, below: Rect[] | null, cover: Rect[] | null = null): Ctx => ({ rooms, home, children, t, below, cover, hub: items[f].some((x) => x.id === 'passage') ? 'passage' : stair ? 'landing' : null });
+  const ctx = (f: number, below: Rect[] | null, cover: Rect[] | null = null): Ctx => ({ rooms, home, children, t, below, cover, hub: items[f].find((x) => rooms.get(x.id)?.kind === 'passage')?.id ?? (stair ? 'landing' : null) });
   const start = home.house?.added ? fixedAt({ x: 0, y: 0, w: ST.w, h: ST.l, land: 's' }) : { ids: [], rs: [], land: null };
   // Each upper floor over the floor below it (an extension's first new floor stands on the house, not drawn). The stair
   // fixes where the upper floors can go, so the best few ground floors are each tried, and the one whose upper floors
@@ -442,7 +430,7 @@ function lay(items: Item[][], home: Home, rooms: Map<string, Room>, children: Se
     const si = first.ids.indexOf('stair'), st: Stair | null = si >= 0 ? { ...first.rs[si], land: first.land as Side } : null;
     const floors = [first];
     for (let f = 1; f < items.length; f++) floors.push(layFloor(items[f], ctx(f, floors[f - 1].rs), fixedAt(st as Stair)));
-    const cost = floors.reduce((t, s, f) => t + 1e3 * s.bad + (f ? s.ids.reduce((u, id, i) => u + (id === 'stair' || rooms.get(id)?.kind === 'balcony' ? 0 : overhang(s.rs[i], floors[f - 1].rs)), 0) : 0), 0);
+    const cost = floors.reduce((t, s, f) => t + 1e3 * s.bad + (f ? s.ids.reduce((u, id, i) => u + (id === 'stair' || hung(rooms.get(id)) ? 0 : overhang(s.rs[i], floors[f - 1].rs)), 0) : 0), 0);
     return { floors, st, cost };
   };
   let floors: State[], st: Stair | null;
@@ -453,7 +441,7 @@ function lay(items: Item[][], home: Home, rooms: Map<string, Room>, children: Se
     const s0: Stair = { x: 0, y: 0, w: ST.w, h: ST.l, land: 's' };
     const ups = [layFloor(items[1], ctx(1, null), fixedAt(s0))];
     for (let f = 2; f < items.length; f++) ups.push(layFloor(items[f], ctx(f, ups[f - 2].rs), fixedAt(s0)));
-    const cover = ups[0].rs.filter((_, i) => ups[0].ids[i] !== 'stair' && rooms.get(ups[0].ids[i])?.kind !== 'balcony');
+    const cover = ups[0].rs.filter((_, i) => ups[0].ids[i] !== 'stair' && !hung(rooms.get(ups[0].ids[i])));
     const ground = items[0].filter((x) => !x.stair).map((x, i) => (i === 0 ? { ...x, to: ['landing'], c: ST.flight } : x));
     floors = [layFloor(ground, ctx(0, null, cover), fixedAt(s0)), ...ups];
     st = s0;
@@ -468,6 +456,103 @@ function lay(items: Item[][], home: Home, rooms: Map<string, Room>, children: Se
   const W = Math.max(...all.map((r) => r.x + r.w)) - x0 + m, H = Math.max(...all.map((r) => r.y + r.h)) - y0 + m;
   return { floors: n, added: !!home.house?.added, spots: spots.map(sh), stair: st ? sh(st) : null, frame: { x: 0, y: 0, w: W, h: H }, lobby: home.flat ? -y0 : null };
 }
+
+/** Rectangles covering what of the rectangles `B` none of `T` covers: cells of the grid of their edges, merged into strips along x, then down. */
+function leftover(B: Rect[], T: Rect[]): Rect[] {
+  const grid = (v: number[]) => v.sort((a, b) => a - b).filter((x, i, a) => !i || x - a[i - 1] > TOL);
+  const xs = grid([...B, ...T].flatMap((r) => [r.x, r.x + r.w])), ys = grid([...B, ...T].flatMap((r) => [r.y, r.y + r.h]));
+  const inside = (r: Rect, x: number, y: number) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+  const out: Rect[] = [];
+  let prev: Rect[] = [];
+  for (let j = 0; j + 1 < ys.length; j++) {
+    const cy = (ys[j] + ys[j + 1]) / 2, row: Rect[] = [];
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const cx = (xs[i] + xs[i + 1]) / 2;
+      if (!B.some((r) => inside(r, cx, cy)) || T.some((r) => inside(r, cx, cy))) continue;
+      const last = row[row.length - 1];
+      if (last && near(last.x + last.w, xs[i])) last.w = xs[i + 1] - last.x;
+      else row.push({ x: xs[i], y: ys[j], w: xs[i + 1] - xs[i], h: ys[j + 1] - ys[j] });
+    }
+    prev = row.map((r) => { const p = prev.find((q) => near(q.x, r.x) && near(q.w, r.w) && near(q.y + q.h, r.y)); if (p) { p.h += r.h; return p; } out.push(r); return r; });
+  }
+  // A sliver from the rounding of the rooms below is no floor.
+  return out.filter((r) => Math.min(r.w, r.h) > fig('step') - TOL);
+}
+/**
+ * Each open terrace as what it is: the roof of the floor below, its rooms, passage and stair, less what stands on it (its
+ * passage and the stair). Its area is then its floor's share, as priced (D-UX-396). Worked again after any room is moved.
+ */
+export function roofed(l: Layout): Layout {
+  if (!l.spots.some((s) => s.id.startsWith('terrace-'))) return l;
+  let spots = l.spots;
+  for (let f = 1; f < l.floors; f++) {
+    const t = spots.find((s) => s.floor === f && s.id.startsWith('terrace-'));
+    if (!t) continue;
+    const st = l.stair ? [l.stair as Rect] : [];
+    const parts = leftover([...spots.filter((s) => s.floor === f - 1 && s.id !== 'balcony').flatMap(partsOf), ...st], [...spots.filter((s) => s.floor === f && s !== t).flatMap(partsOf), ...st]);
+    if (!parts.length) continue;
+    const x = Math.min(...parts.map((r) => r.x)), y = Math.min(...parts.map((r) => r.y));
+    const box = { x, y, w: Math.max(...parts.map((r) => r.x + r.w)) - x, h: Math.max(...parts.map((r) => r.y + r.h)) - y };
+    spots = spots.map((s) => (s === t ? { ...s, ...box, parts } : s));
+  }
+  return { ...l, spots };
+}
+/** The plan turned a quarter clockwise (q = 1), half round (2) or a quarter anticlockwise (3) in its frame: each room keeps its sides. */
+function rotated(l: Layout, q: number): Layout {
+  const { w: W, h: H } = l.frame;
+  const at = <T extends Rect>(r: T): T => q === 1 ? { ...r, x: H - r.y - r.h, y: r.x, w: r.h, h: r.w } : q === 2 ? { ...r, x: W - r.x - r.w, y: H - r.y - r.h } : { ...r, x: r.y, y: W - r.x - r.w, w: r.h, h: r.w };
+  let land = l.stair?.land as Side;
+  for (let i = 0; i < q; i++) land = TURN[land];
+  return { ...l, spots: l.spots.map((s) => (s.parts ? { ...at(s), parts: s.parts.map(at) } : at(s))), stair: l.stair ? { ...at(l.stair), land } : null, frame: q === 2 ? l.frame : { x: 0, y: 0, w: H, h: W } };
+}
+/**
+ * A house turned so its entrance faces the foot of the page, the road side, where it is drawn (NEW4 review, D-UX-396:
+ * "the entrance to the flat or house is not shown"): a new house's sit-out, open to the road, or the front door. A flat's lobby is already there; new floors are entered
+ * from the stair, so they stay as laid.
+ */
+/**
+ * The side of a new house's sit-out that meets the road: of the sides with the road in sight over most of their length (no
+ * room of the floor anywhere beyond, on a 5 cm grid), the longest; with none, the one with the most in sight.
+ */
+function roadSide(l: Layout, S: Spot): { w: Wall; ok: boolean } {
+  const others = rectsOn(l, S.floor).filter((x) => x.id !== S.id).map((x) => x.r);
+  const seen = (w: Wall) => {
+    let n = 0;
+    for (let u = w.from + 0.025; u < w.to; u += 0.05)
+      if (!others.some((r) => (w.horiz ? r.x < u && r.x + r.w > u && (w.inside < 0 ? r.y >= w.at - TOL : r.y + r.h <= w.at + TOL) : r.y < u && r.y + r.h > u && (w.inside < 0 ? r.x >= w.at - TOL : r.x + r.w <= w.at + TOL)))) n++;
+    return n * 0.05;
+  };
+  const ws = wallsOf(S).map((w) => ({ w, s: seen(w), ok: seen(w) >= fig('openSide') * (w.to - w.from) - 0.05 }));
+  const good = ws.filter((x) => x.ok);
+  const pick = (good.length ? good : ws).reduce((a, b) => ((good.length ? b.w.to - b.w.from > a.w.to - a.w.from + TOL : b.s > a.s + TOL) ? b : a));
+  return { w: pick.w, ok: pick.ok };
+}
+
+function facing(l: Layout, home: Home): Layout {
+  if (home.flat || home.house?.added) return l;
+  // A new house's sit-out meets the road along its most open side: that side goes to the foot of the page.
+  const S = l.spots.find((s) => home.openings.some((o) => o.type === 'main' && o.other === s.id));
+  if (S) {
+    const w = roadSide(l, S).w, out = -w.inside;
+    const q = w.horiz ? (out > 0 ? 0 : 2) : out > 0 ? 1 : 3;
+    return q ? rotated(l, q) : l;
+  }
+  for (let k = 0; k < 3; k++) {
+    const m = openingsAt(l, home).find((p) => p.o.type === 'main');
+    if (!m) return l;
+    // The door's outward side: away from its room, across the wall.
+    const out = -m.wall.inside, q = m.wall.horiz ? (out > 0 ? 0 : 2) : out > 0 ? 1 : 3;
+    if (!q) return l;
+    l = rotated(l, q);
+  }
+  return l;
+}
+
+/** The plan with each open terrace on its floor, to be roofed over the floor below. */
+const withTerraces = (l: Layout, home: Home, floor: Map<string, number>): Layout => {
+  const ts = home.rooms.filter((r) => r.id.startsWith('terrace-'));
+  return ts.length ? { ...l, spots: [...l.spots, ...ts.map((r) => ({ id: r.id, floor: floor.get(r.id) ?? 0, x: 0, y: 0, w: r.l, h: r.b }))] } : l;
+};
 
 const cache = new Map<string, Layout>();
 /**
@@ -484,6 +569,8 @@ export function layoutOf(home: Home): Layout {
   const push = (r: Room) => {
     if (done.has(r.id)) return;
     done.add(r.id);
+    // An open terrace is not placed: it is the roof left over (roofed).
+    if (r.id.startsWith('terrace-')) return;
     const j = joinsOf(r, home, floor);
     items[floor.get(r.id) ?? 0].push({ id: r.id, w: r.l, h: r.b, to: j?.to ?? [], c: j?.c ?? 0, hall: !!j?.hall });
   };
@@ -502,18 +589,18 @@ export function layoutOf(home: Home): Layout {
     items[0].splice(Math.max(last + 1, si0), 0, it);
   }
   // An extension's stair comes up from the house below, so its first new floor starts from it; a new house's stair is placed with its ground floor.
-  const children = new Set(home.rooms.filter((r) => joinsOf(r, home, floor)?.to[0] === 'passage' || r.kind === 'living').map((r) => r.id));
+  const children = new Set(home.rooms.filter((r) => rooms.get(joinsOf(r, home, floor)?.to[0] ?? '')?.kind === 'passage' || r.kind === 'living').map((r) => r.id));
   // A new house of more than one floor is laid from its first floor down, and where that leaves a rule broken, also
   // from the ground floor up; the plan that keeps the most rules is kept.
   let best: Layout | null = null, fewest = Infinity;
   const ways = n > 1 && !home.house?.added ? [true, false] : [false];
-  search: for (const t of TUNES) for (const down of ways) {
-    const l = lay(items, home, rooms, children, stair, n, t, down);
+  search: for (const t of TUNES.filter((x) => x.beam < 64 || n <= 2)) for (const down of ways) {
+    const l = roofed(withTerraces(lay(items, home, rooms, children, stair, n, t, down), home, floor));
     const k = check(l, home).length;
     if (k < fewest) { best = l; fewest = k; }
     if (!k) break search;
   }
-  const out = best as Layout;
+  const out = facing(best as Layout, home);
   if (cache.size > 40) cache.clear();
   cache.set(key, out);
   return out;
@@ -521,7 +608,7 @@ export function layoutOf(home: Home): Layout {
 
 // ---- Openings, and the rules checked ----
 
-const rectsOn = (l: Layout, f: number): { id: string; r: Rect }[] => [...l.spots.filter((s) => s.floor === f).map((s) => ({ id: s.id, r: s as Rect })), ...(l.stair ? [{ id: 'stair', r: l.stair as Rect }] : [])];
+const rectsOn = (l: Layout, f: number): { id: string; r: Rect }[] => [...l.spots.filter((s) => s.floor === f).flatMap((s) => partsOf(s).map((r) => ({ id: s.id, r }))), ...(l.stair ? [{ id: 'stair', r: l.stair as Rect }] : [])];
 
 /**
  * Each of the estimate's openings where it sits: a door on the wall its room shares with the room it opens into (an upper
@@ -546,6 +633,8 @@ export function openingsAt(l: Layout, home: Home): Placed[] {
     let targets: { id: string; r: Rect }[] = [];
     if (o.type === 'main') {
       if (l.added && l.stair) targets = [{ id: 'landing', r: landingOf(l.stair) }];
+      // A new house's front door opens from the passage onto its sit-out (D-UX-396).
+      else if (o.other && spot(o.other)) targets = [{ id: o.other, r: spot(o.other) as Rect }];
       else {
         // On an outside wall of the passage, the stretch nearest the living room: the foyer end.
         const L = living ? spot(living.id) : undefined, mid = L && L.floor === f ? [L.x + L.w / 2, L.y + L.h / 2] : [A.x, A.y];
@@ -561,8 +650,9 @@ export function openingsAt(l: Layout, home: Home): Placed[] {
       }
     } else {
       const f2 = (id: string) => floor.get(id);
-      const want = o.type === 'balcony' ? [o.other as string] : o.other && f2(o.other) === f ? [o.other, ...(o.other === 'passage' && hallable(home.rooms.find((r) => r.id === o.room), home) && living && f2(living.id) === f ? [living.id] : [])] : l.stair ? ['landing', ...[sharedWith(home.rooms.find((r) => r.id === o.room), home, f2)].filter((x): x is string => !!x)] : [];
-      targets = want.map((id) => ({ id, r: id === 'landing' ? landingOf(l.stair as Stair) : (spot(id) as Rect) })).filter((t) => t.r && (t.id === 'landing' || f2(t.id) === f));
+      // Upstairs, the passage and the stair's landing are one space: a room may open off either.
+      const want = o.type === 'balcony' ? [o.other as string] : o.other && f2(o.other) === f ? [o.other, ...(o.other === 'passage' && hallable(home.rooms.find((r) => r.id === o.room), home) && living && f2(living.id) === f ? [living.id] : []), ...(f > 0 && l.stair && kinds.get(o.other) === 'passage' ? ['landing'] : [])] : l.stair ? ['landing', ...[sharedWith(home.rooms.find((r) => r.id === o.room), home, f2)].filter((x): x is string => !!x)] : [];
+      targets = want.flatMap((id) => (id === 'landing' ? [{ id, r: landingOf(l.stair as Stair) }] : spot(id) && f2(id) === f ? partsOf(spot(id) as Spot).map((r) => ({ id, r })) : []));
     }
     let done = false;
     for (const t of targets) {
@@ -631,10 +721,10 @@ export function check(l: Layout, home: Home): Breach[] {
       add('outline', by ? [by.id] : [], fill(words('outline', 'gap'), by ? name(by.id) : 'the rooms'));
     }
   }
-  if (l.lobby !== null) for (const s of l.spots) if (s.y < l.lobby - TOL) add('lobby', [s.id], fill(words('lobby', 'past'), name(s.id)));
+  if (l.lobby !== null) for (const s of l.spots) if (s.y + s.h > l.lobby + TOL) add('lobby', [s.id], fill(words('lobby', 'past'), name(s.id)));
   for (const s of l.spots) {
-    // A balcony may project: it is cantilevered.
-    if (s.floor < 1 || rooms.get(s.id)?.kind === 'balcony') continue;
+    // A balcony may project: it is cantilevered. An open terrace stands on the floor below.
+    if (s.floor < 1 || hung(rooms.get(s.id)) || s.parts) continue;
     const below = rectsOn(l, s.floor - 1).map((x) => x.r);
     if (hangsPast(s, below)) add('stack', [s.id], fill(words('stack', 'past'), name(s.id)));
   }
@@ -644,7 +734,7 @@ export function check(l: Layout, home: Home): Breach[] {
   for (const p of openingsAt(l, home)) {
     if (p.ok) continue;
     const r = rooms.get(p.o.room), id = p.o.room;
-    if (p.o.type === 'main') { add('entry', ['passage'], words('entry', l.added ? 'stairDoor' : l.lobby !== null ? 'lobby' : 'door')); continue; }
+    if (p.o.type === 'main') { add('entry', ['passage', ...(p.o.other ? [p.o.other] : [])], words('entry', l.added ? 'stairDoor' : l.lobby !== null ? 'lobby' : p.o.other ? 'sitout' : 'door')); continue; }
     if (p.o.door) {
       const to = p.o.type === 'balcony' ? (p.o.other as string) : p.o.other && spot(p.o.other)?.floor === spot(id)?.floor ? p.o.other : 'landing';
       const rule = r?.kind === 'kitchen' || r?.kind === 'utility' ? 'kitchen' : r?.kind === 'bath' ? 'bath' : p.o.type === 'balcony' ? 'balcony' : 'zones';
@@ -655,8 +745,12 @@ export function check(l: Layout, home: Home): Breach[] {
     const rule = r?.kind === 'kitchen' ? 'kitchen' : r?.kind === 'bath' || r?.kind === 'utility' ? 'bath' : 'light';
     add(rule, [id], fill(words(rule, 'wall'), name(id)));
   }
-  const B = spot('balcony');
-  if (B && !openSide(B, [...rectsOn(l, B.floor).map((x) => x.r).filter((r) => r !== (B as Rect)), ...(l.lobby === null ? [] : [lobbyAt(l.lobby)])])) add('balcony', ['balcony'], fill(words('balcony', 'wall'), name('balcony')));
+  // Every balcony, the sit-out and each open terrace open to the air along most of a long side.
+  for (const B of l.spots.filter((x) => rooms.get(x.id)?.kind === 'balcony' && !x.parts))
+    if (!openSide(B, [...rectsOn(l, B.floor).map((x) => x.r).filter((r) => r !== (B as Rect)), ...(l.lobby === null ? [] : [lobbyAt(l.lobby)])])) add('balcony', [B.id], fill(words('balcony', 'wall'), name(B.id)));
+  // A new house's sit-out meets the road over most of one side.
+  const S = l.lobby === null && !l.added ? l.spots.find((s) => home.openings.some((o) => o.type === 'main' && o.other === s.id)) : undefined;
+  if (S && !roadSide(l, S).ok) add('entry', [S.id], words('entry', 'road'));
   if (l.stair && !l.added) {
     const from = stairFrom(home), land = landingOf(l.stair), ok = rectsOn(l, 0).some((x) => from.includes(x.id) && shared(land, x.r) >= ST.flight - TOL);
     if (!ok) add('stair', ['stair'], words('stair', 'door'));
@@ -667,11 +761,11 @@ export function check(l: Layout, home: Home): Breach[] {
 // ---- Moving a room ----
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-const meOf = (l: Layout, id: string): Rect | undefined => (id === 'stair' ? l.stair ?? undefined : l.spots.find((s) => s.id === id));
+const meOf = (l: Layout, id: string): Rect | undefined => (id === 'stair' ? l.stair ?? undefined : l.spots.find((s) => s.id === id && !s.parts));
 /** The rooms a moved room meets: those on its floor and the stair; for the stair, every floor's. */
 function othersOf(l: Layout, id: string, me: Rect): Rect[] {
   const f = id === 'stair' ? -1 : (me as Spot).floor;
-  return [...l.spots.filter((s) => s.id !== id && (f < 0 || s.floor === f)), ...(id !== 'stair' && l.stair ? [l.stair] : [])];
+  return [...l.spots.filter((s) => s.id !== id && (f < 0 || s.floor === f)).flatMap(partsOf), ...(id !== 'stair' && l.stair ? [l.stair] : [])];
 }
 /** A room (or the stair, on every floor) put at x, y in the frame; with `snap`, its walls jump to the next room's within the rule's reach. */
 export function moved(l: Layout, id: string, x: number, y: number, snap = true): Layout {
@@ -691,7 +785,7 @@ export function moved(l: Layout, id: string, x: number, y: number, snap = true):
   }
   // A snap never takes the room out of the frame.
   const at = { x: +clamp(nx, l.frame.x, l.frame.x + l.frame.w - me.w).toFixed(4), y: +clamp(ny, l.frame.y, l.frame.y + l.frame.h - me.h).toFixed(4) };
-  return id === 'stair' ? { ...l, stair: { ...(l.stair as Stair), ...at } } : { ...l, spots: l.spots.map((s) => (s.id === id ? { ...s, ...at } : s)) };
+  return roofed(id === 'stair' ? { ...l, stair: { ...(l.stair as Stair), ...at } } : { ...l, spots: l.spots.map((s) => (s.id === id ? { ...s, ...at } : s)) });
 }
 const TURN: Record<Side, Side> = { n: 'e', e: 's', s: 'w', w: 'n' };
 /** A room turned a quarter about its middle, its sides kept (so its price too), then snapped. */
@@ -712,28 +806,42 @@ const overArea = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w
  * far side, so the larger has room), then against the most wall, so the home stays closed. The rules then say what the
  * trade broke. The stair never trades.
  */
-export function swapped(l: Layout, a: string, b: string): Layout {
+export function swapped(l: Layout, a: string, b: string, home?: Home): Layout {
   const A = l.spots.find((s) => s.id === a), Bs = l.spots.find((s) => s.id === b);
-  if (!A || !Bs || a === b || A.floor !== Bs.floor) return l;
-  const rest: Rect[] = [...l.spots.filter((s) => s.floor === A.floor && s.id !== a && s.id !== b), ...(l.stair ? [l.stair] : [])];
+  if (!A || !Bs || a === b || A.floor !== Bs.floor || A.parts || Bs.parts) return l;
+  // A bedroom's own bathroom goes with it, the two moved as one block without turning (Rahul's review, 27-11-2026).
+  const team = (id: string) => [id, ...(home?.rooms.filter((r) => r.of === id).map((r) => r.id) ?? [])]
+    .map((x) => l.spots.find((s) => s.id === x && s.floor === A.floor && !s.parts)).filter((s): s is Spot => !!s);
+  const ta = team(a), tb = team(b), ids = new Set([...ta, ...tb].map((s) => s.id));
+  const box = (ss: Rect[]): Rect => {
+    if (ss.length === 1) return ss[0];
+    const x = Math.min(...ss.map((r) => r.x)), y = Math.min(...ss.map((r) => r.y));
+    return { x, y, w: Math.max(...ss.map((r) => r.x + r.w)) - x, h: Math.max(...ss.map((r) => r.y + r.h)) - y };
+  };
+  const rest: Rect[] = [...l.spots.filter((s) => s.floor === A.floor && !ids.has(s.id)).flatMap(partsOf), ...(l.stair ? [l.stair] : [])];
   const F = l.frame;
-  const spots = (me: Rect, slot: Rect) => {
-    const out: { r: Rect; turn: boolean }[] = [];
-    for (const [w, h] of near(me.w, me.h) ? [[me.w, me.h]] : [[me.w, me.h], [me.h, me.w]])
-      for (const x0 of [slot.x, slot.x + slot.w - w, slot.x + (slot.w - w) / 2]) for (const y0 of [slot.y, slot.y + slot.h - h, slot.y + (slot.h - h) / 2])
-        out.push({ r: { x: clamp(x0, F.x, F.x + F.w - w), y: clamp(y0, F.y, F.y + F.h - h), w, h }, turn: w !== me.w });
+  // Where a block may go in the other's place: its corners or middle on the slot's, a lone room also turned.
+  const spots = (team: Rect[], slot: Rect) => {
+    const me = box(team), out: { r: Rect; turn: boolean; ms: Rect[] }[] = [];
+    for (const [w, h] of team.length > 1 || near(me.w, me.h) ? [[me.w, me.h]] : [[me.w, me.h], [me.h, me.w]])
+      for (const x0 of [slot.x, slot.x + slot.w - w, slot.x + (slot.w - w) / 2]) for (const y0 of [slot.y, slot.y + slot.h - h, slot.y + (slot.h - h) / 2]) {
+        const r = { x: clamp(x0, F.x, F.x + F.w - w), y: clamp(y0, F.y, F.y + F.h - h), w, h };
+        out.push({ r, turn: w !== me.w, ms: team.length > 1 ? team.map((m) => ({ ...m, x: m.x + r.x - me.x, y: m.y + r.y - me.y })) : [r] });
+      }
     return out;
   };
-  const over = (r: Rect) => rest.reduce((t, o) => t + overArea(r, o), 0), wall = (r: Rect) => rest.reduce((t, o) => t + shared(r, o), 0);
-  const as = spots(A, Bs).map((s) => ({ ...s, o: over(s.r), w: wall(s.r) })), bs = spots(Bs, A).map((s) => ({ ...s, o: over(s.r), w: wall(s.r) }));
-  let best = { a: as[0].r, b: bs[0].r }, cost = Infinity;
+  const sum = (ms: Rect[], f: (r: Rect, o: Rect) => number, os: Rect[]) => ms.reduce((t, m) => t + os.reduce((u, o) => u + f(m, o), 0), 0);
+  const score = (x: { ms: Rect[] }) => ({ o: sum(x.ms, overArea, rest), w: sum(x.ms, shared, rest) });
+  const as = spots(ta, box(tb)).map((x) => ({ ...x, ...score(x) })), bs = spots(tb, box(ta)).map((x) => ({ ...x, ...score(x) }));
+  let best = { a: as[0], b: bs[0] }, cost = Infinity;
   for (const p of as) for (const q of bs) {
     // Over another room costs most; then the wall each stands against; a turn only when it sits better.
-    const c = 100 * (p.o + q.o + overArea(p.r, q.r)) - (p.w + q.w + shared(p.r, q.r)) + 0.05 * (+p.turn + +q.turn);
-    if (c < cost - TOL) { cost = c; best = { a: p.r, b: q.r }; }
+    const c = 100 * (p.o + q.o + sum(p.ms, overArea, q.ms)) - (p.w + q.w + sum(p.ms, shared, q.ms)) + 0.05 * (+p.turn + +q.turn);
+    if (c < cost - TOL) { cost = c; best = { a: p, b: q }; }
   }
   const at = (r: Rect) => ({ x: +r.x.toFixed(4), y: +r.y.toFixed(4), w: r.w, h: r.h });
-  return { ...l, spots: l.spots.map((s) => (s.id === a ? { ...s, ...at(best.a) } : s.id === b ? { ...s, ...at(best.b) } : s)) };
+  const to = new Map<string, Rect>([...ta.map((m, k) => [m.id, best.a.ms[k]] as const), ...tb.map((m, k) => [m.id, best.b.ms[k]] as const)]);
+  return roofed({ ...l, spots: l.spots.map((s) => (to.has(s.id) ? { ...s, ...at(to.get(s.id) as Rect) } : s)) });
 }
 
 /**

@@ -73,7 +73,13 @@ describe('the drawings of what the estimate assumes', () => {
       it('draws every room once, on its floor, at the sides the engine prices, none over another', () => {
         const fs = floorsOf(d), stair = s.kind === 'build' || s.kind === 'extend' ? 1 : 0;
         for (const k of ['narrow', 'wide'] as const) {
-          const all = fs.flatMap((x) => roomsOf(x[k]));
+          // An open terrace is drawn as the roof it is, in parts: one room, its parts' area its priced area (D-UX-396).
+          const terrace = (id: string | undefined) => !!id?.startsWith('terrace-');
+          for (const x of fs) for (const t of new Set(roomsOf(x[k]).filter((r) => terrace(r.id)).map((r) => r.id))) {
+            const r = e.rooms.find((q) => q.id === t) as (typeof e.rooms)[number], a = roomsOf(x[k]).filter((q) => q.id === t).reduce((u, q) => u + q.w * q.h, 0);
+            expect(Math.abs(a / (r.l * r.b) - 1), t).toBeLessThan(0.05);
+          }
+          const all = fs.flatMap((x) => roomsOf(x[k]).filter((r, i, a) => !terrace(r.id) || a.findIndex((q) => q.id === r.id) === i));
           expect(all.length).toBe(e.rooms.length + stair * fs.length);
           expect(new Set(all.map((r) => r.id)).size).toBe(e.rooms.length + stair);
           for (const x of fs) {
@@ -85,8 +91,8 @@ describe('the drawings of what the estimate assumes', () => {
             }
           }
           // Each room's sides, either way round, at the engine's own figures.
-          const sides = all.filter((r) => r.id !== 'stair').map((r) => [r.w, r.h].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
-          const want = e.rooms.map((r) => [r.l, r.b].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
+          const sides = all.filter((r) => r.id !== 'stair' && !terrace(r.id)).map((r) => [r.w, r.h].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
+          const want = e.rooms.filter((r) => !terrace(r.id)).map((r) => [r.l, r.b].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
           expect(sides).toEqual(want);
         }
         expect(floorNames(layoutOf(d.plan.home)).length).toBe(fs.length > 1 ? fs.length : 0);
@@ -174,12 +180,19 @@ describe('the plan in colour, and a flat in its building', () => {
     for (const x of lines) expect(v.plan.finish[x.room as string], x.room as string).toEqual(finishOf(x.entryName));
     for (const id of Object.keys(v.plan.finish)) expect(e.rooms.some((r) => r.id === id), id).toBe(true);
   });
-  it('hatches a flat’s building lobby beyond its front wall and names it; a house has none', () => {
-    for (const [name, lobby] of [['a 3BHK flat with every extra', true], ['a new house of four floors', false]] as const) {
-      const d = floorsOf(viewOf(CASES[name]).drawn)[0].narrow;
-      expect(d.marks.some((m) => m.t === 'rect' && m.c === 'pave'), name).toBe(lobby);
-      expect(d.marks.some((m) => m.t === 'text' && m.text === 'Lobby'), name).toBe(lobby);
-      expect(d.label.includes('lobby'), name).toBe(lobby);
+  it('marks the way in at the foot of the page: a flat’s building lobby, a house’s road, an arrow named Entrance (D-UX-396)', () => {
+    for (const [name, word] of [['a 3BHK flat with every extra', 'Lobby'], ['a new house of four floors', 'Road']] as const) {
+      const fs = floorsOf(viewOf(CASES[name]).drawn), d = fs[0].narrow, rooms = roomsOf(d);
+      const band = d.marks.find((m): m is Extract<typeof m, { t: 'rect' }> => m.t === 'rect' && m.c === 'pave');
+      expect(band, name).toBeDefined();
+      expect(d.marks.filter((m) => m.t === 'text' && (m.text === 'Lobby' || m.text === 'Road')).map((m) => (m as { text: string }).text), name).toEqual([word]);
+      expect(d.marks.some((m) => m.t === 'text' && m.text === 'Entrance'), name).toBe(true);
+      // The band runs below every room: the way in is from the reader's side.
+      const foot = Math.max(...rooms.map((r) => r.y + r.h));
+      expect((band as { y: number; h: number }).y + (band as { h: number }).h, name).toBeGreaterThan(foot);
+      expect(d.label, name).toContain('Entrance');
+      // Only the ground floor is entered.
+      for (const x of fs.slice(1)) expect(x.narrow.marks.some((m) => m.t === 'text' && m.text === 'Entrance'), `${name}, floor ${x.f}`).toBe(false);
     }
   });
   it('dashes the edge of the floor below under each upper floor of a house, and only there', () => {
