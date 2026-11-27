@@ -11,7 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { inr } from '../../../engine/util';
 import { AHEAD } from '../../../engine/cma-ahead';
-import { TURNOVER, type HeadId } from '../../../engine/cma';
+import { type HeadId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { CellInput, HINT, afterDraw, fine, useKept } from '../fields';
 import { Ask, type AskParts, type AskQuestion } from '../worked/Ask';
@@ -315,8 +315,9 @@ function Report({ s, pencil, p, noToday, books, way, gst, ask, toWay, toPro }: {
 }) {
   const v = p.view, one = first(s, pencil), left = pencilCount(s, pencil), last = v?.limits.find((l) => l.key === 'limit');
   const fy = v?.years.at(-1)?.replace(/ \(.*$/, '') ?? '';
-  // Above ₹5 crore of limit the turnover method is not the lender's: the figure is the method's, the reading provisional.
-  const above = !!last && last.n > TURNOVER.maxLimit;
+  // CMA3: when the need is above ₹5 crore the turnover method is not the lender's, whatever the limit (nil included): the
+  // figure is the method's, the reading provisional. The engine decides (Cma.aboveLine); the page never tests a figure.
+  const above = v?.aboveNeed;
   const sales = amountOf(salesText(s)), today = amountOf(s.existingLimit);
   const facts: FactShown[] = [
     ...(sales !== undefined ? [{ id: 'sales', kind: isPencil(s, pencil, 'proj', 'sales') ? 'example' as const : 'ink' as const, text: rs(sales), before: 'Sales next year of ', after: gst?.length ? ' without GST (GST taken out)' : ' without GST', spoken: `Sales next year, ${rs(sales)}. Change` }] : []),
@@ -328,14 +329,14 @@ function Report({ s, pencil, p, noToday, books, way, gst, ask, toWay, toPro }: {
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
     <div class="mt-6" aria-live="polite">
       {v && last && books ? <Reading state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
-        text={above ? F.readingAbove(last.text, fy) : last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
+        text={above ? (last.n > 0 ? F.readingAbove(last.text, fy, above) : F.readingAboveNil(fy, above)) : last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
         {left > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(left)}</p>}
         {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
       </Reading>
-      : one ? <Reading state="wait" pencil text={one.aboveMethod ? F.firstAbove(rs(one.limit)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
+      : one ? <Reading state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
         <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{F.firstLeaves}</p>
-        {one.aboveMethod && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
+        {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={[
           { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
           { key: 'margin', label: 'Yours, 5% of sales', n: one.margin, text: rs(one.margin) },

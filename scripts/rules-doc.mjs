@@ -97,7 +97,7 @@ out.push(`- **Collateral**: realisable sale value ${ratios.collateral.rsvPct}% a
 
 // CMA data (engine/cma.ts).
 out.push(`## ${cma.title}`, '', `Dated ${date(cma.date)}. ${cma.status}`, '');
-out.push(`**The turnover method**: working capital needed ${cma.turnover.needPct}% of the turnover; the borrower's margin at least ${cma.turnover.marginPct}%; the limit the lower of the need less the margin and the need less the net working capital; flagged above ₹${(cma.turnover.maxLimit / 1e7).toFixed(0)} crore. (${cma.turnover.sure}) ${cma.turnover.source}.`, '');
+out.push(`**The turnover method**: working capital needed ${cma.turnover.needPct}% of the turnover; the borrower's margin at least ${cma.turnover.marginPct}%; the limit the lower of the need less the margin and the need less the net working capital; flagged when the need is above ₹${(cma.turnover.maxLimit / 1e7).toFixed(0)} crore. (${cma.turnover.sure}) ${cma.turnover.source}.`, '');
 out.push('**The heads asked** (each year)', '', ...cma.heads.map((h) => `- Form ${h.form}: ${h.label}${h.hint ? ` (${h.hint})` : ''}`), '');
 out.push('**What the page assumes until you change it**', '', ...cma.assumptions.map((a) => `- **${a.what}**: ${a.shown}. ${a.why}.`), '');
 

@@ -20,8 +20,8 @@ export interface FirstLimit {
   sales: number; need: number; margin: number; limit: number;
   /** Second route: the bank's share of sales straight, (25% − 5%) of it. */
   check: number;
-  /** Above ₹5 crore, lenders assess by the working-capital gap instead. */
-  aboveMethod: boolean;
+  /** CMA3: the need is above ₹5 crore, so lenders assess by the working-capital gap instead (the limit may be under it). */
+  aboveLine: boolean;
 }
 
 /** The limit from the sales expected next year alone: 25% of it needed, 5% from the borrower, the bank the rest. */
@@ -30,7 +30,7 @@ export function firstLimit(sales: number): FirstLimit | Needs | Blocked {
   const T = TURNOVER, need = (sales * T.needPct) / 100, margin = (sales * T.marginPct) / 100, limit = need - margin;
   const check = (sales * (T.needPct - T.marginPct)) / 100;
   if (Math.abs(limit - check) > 0.01) return { blocked: 'The two computations disagree on the first limit, so no figure is shown. Please report this.' };
-  return { sales, need, margin, limit, check, aboveMethod: limit > T.maxLimit };
+  return { sales, need, margin, limit, check, aboveLine: need > T.maxLimit };
 }
 
 const AUDITED: YearId[] = YEARS.filter((y) => y.kind === 'audited').map((y) => y.id as YearId);
