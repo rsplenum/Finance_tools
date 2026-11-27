@@ -24,6 +24,16 @@ describe('CMA document, case K', () => {
     const limit = rowsOf(d, 'Forms IV to VI').find((r) => r.cells[0].text === 'The limit: the lower of the two')!;
     expect(limit.cells.slice(1).map((c) => c.figure?.value)).toEqual([8900000, 10400000]);
   });
+  // NEW3 review (27-11-2026): while a figure of the years ahead is still the page's pencil, the paper says how they were carried.
+  it('states how the years ahead were carried only while some are still in pencil', () => {
+    const heads = (x: Doc) => x.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'heading').map((b) => (b as { text: string }).text);
+    expect(heads(d)).not.toContain('The years ahead, carried from the latest audited year until changed');
+    const a = cmaDoc(s, preview(s), '2026-10-11', true) as Doc, i = heads(a).indexOf('The years ahead, carried from the latest audited year until changed');
+    expect(i).toBeGreaterThan(-1);
+    const list = a.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'list')[1] as { items: string[] };
+    expect(list.items.length).toBe(8);
+    expect(list.items[6]).toMatch(/^Tax and drawings: Tax the same share/);
+  });
   it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
     const bytes = xlsxOf(d, new Date(2026, 9, 11));
     expect((await workbook(bytes)).map((x) => x.sheet)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']);
