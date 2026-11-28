@@ -1,5 +1,5 @@
 /**
- * The project report's first year, month by month (TIERS, the Advanced report): the twelve months from the first sale,
+ * The project report's first year, month by month (TIERS, the Professional report): the twelve months from the first sale,
  * each with its sales, its costs, its profit before interest, depreciation and tax, the interest on the working-capital
  * limit, the guarantee fee, each term loan's interest paid and principal repaid, and what is left after the loans, with
  * the total since the first sale. Before tax (a year's figure, paid by the year) and before the stock and debtors built

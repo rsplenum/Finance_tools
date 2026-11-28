@@ -3,7 +3,7 @@ import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { firstYearMonthly, type FirstYear } from '../engine/report-month';
 import { CASE_R } from './report.test';
 
-// The Advanced report's first year, month by month (TIERS). Every figure below is worked by hand from the inputs, not
+// The Professional report's first year, month by month (TIERS). Every figure below is worked by hand from the inputs, not
 // read from the engine; the engine works each month twice itself (engine/report-month.ts).
 
 // Fictional case P (tests/report.test.ts): sales from January 2027 (three months to start after the loan drawn in

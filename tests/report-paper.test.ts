@@ -114,7 +114,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   }, 60_000);
 
   // TIERS: one engine, a level choosing its chapters; the same figures at every level, each file named for its level.
-  const at = (level: 'basic' | 'advanced') => { const s = { ...reportExample(), level }, p = preview(s); return { s, p, doc: reportDoc(s, p, TODAY)! }; };
+  const at = (level: 'basic' | 'professional') => { const s = { ...reportExample(), level }, p = preview(s); return { s, p, doc: reportDoc(s, p, TODAY)! }; };
   const sectionsOf = (d: ReturnType<typeof made>['doc']) => d.parts.map((x) => x.section).filter(Boolean) as string[];
 
   it('Basic: the short report, numbered from 1 without the unit, the timeline and the cases; the same first year', () => {
@@ -128,8 +128,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(fileName(made().s, made().p, 'pdf')).toBe('Project report - Meera Foods.pdf');
   });
 
-  it('Advanced: the first year month by month after chapter 8, each loan and limit, the dates that matter, a better case', () => {
-    const { s, p, doc } = at('advanced'), sections = sectionsOf(doc), lines = docText(doc).split('\n');
+  it('Professional: the first year month by month after chapter 8, each loan and limit, the dates that matter, a better case', () => {
+    const { s, p, doc } = at('professional'), sections = sectionsOf(doc), lines = docText(doc).split('\n');
     expect(sections.slice(sections.indexOf('8. Can the business repay the loan?'), sections.indexOf('8. Can the business repay the loan?') + 3)).toEqual(['8. Can the business repay the loan?', '9. The first year, month by month', '10. If things go better or worse']);
     expect(sections).toContain('13. What is still to be done, and the declaration');
     // ₹18,00,000 at 10% over 60 months after six months' holiday: EMI 38,244.68 (tests/report-example.test.ts) and the
@@ -139,25 +139,25 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('The new term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a holiday of six months');
     expect(lines).toContain('October 2026 | The loan is first drawn');
     expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
-    expect(fileName(s, p, 'xlsx')).toBe('Project report, Advanced - Meera Foods.xlsx');
+    expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
     // Rule 12 at this level too: no figure the tree, the page or the user did not give.
-    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'advanced' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), SITE_NAME].join('\n');
+    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), SITE_NAME].join('\n');
     const figures = docText(doc).replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
 
-  it('the level choice names each level’s chapters, and what each adds to Polished', () => {
+  it('the level choice names each level’s chapters, and what each adds to Advanced', () => {
     const s = reportExample(), v = reportLevels(s, preview(s), TODAY)!;
-    expect(v.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 9, []], ['polished', 12, []], ['advanced', 13, ['monthly']]]);
-    expect(v.find((l) => l.id === 'advanced')!.chapters.find((c) => c.id === 'monthly')).toEqual({ id: 'monthly', no: '9', title: 'The first year, month by month' });
+    expect(v.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 9, []], ['advanced', 12, []], ['professional', 13, ['monthly']]]);
+    expect(v.find((l) => l.id === 'professional')!.chapters.find((c) => c.id === 'monthly')).toEqual({ id: 'monthly', no: '9', title: 'The first year, month by month' });
   });
 
   // Rahul, 28-11-2026: an early choice rules out everything after it that it makes irrelevant. Each level walked: what it
   // leaves out is in none of its three files, nor on the page's paper, nor among the chapters the page asks to confirm.
   it('each level leaves out what it does not hold, in the PDF, Excel and Word copies and on the page', async () => {
-    const advancedOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'If things go better'];
+    const professionalOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'If things go better'];
     const notBasic = ['How the unit will work', 'From the loan to the first sale', 'If things go worse', 'The ratios a lender reads, year by year'];
-    const walk = { basic: { out: [...notBasic, ...advancedOnly], holds: ['Can the business repay the loan?'] }, polished: { out: advancedOnly, holds: notBasic }, advanced: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...advancedOnly] } } as const;
+    const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Can the business repay the loan?'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...professionalOnly] } } as const;
     const ex = reportExample(), ratios = preview(ex).view!.tables.find((t) => t.id === 'ratios')!.title;
     // Not the worked example, whose chapters are ours and need no confirming.
     const own = (level: keyof typeof walk) => ({ ...ex, level, doc: { ...ex.doc, name: 'Asha Packaging' } });
@@ -175,8 +175,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     }
   }, 180_000);
 
-  it('the Advanced files read back: the month table in the PDF, the Excel copy and the Word copy alike', async () => {
-    const { doc } = at('advanced');
+  it('the Professional files read back: the month table in the PDF, the Excel copy and the Word copy alike', async () => {
+    const { doc } = at('professional');
     const all = (await pdfPages(pdfOf(doc, MADE))).join('\n');
     expect(all).toContain('The first year, month by month');
     expect(all).toContain('Each loan and limit');

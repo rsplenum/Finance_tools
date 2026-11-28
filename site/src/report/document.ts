@@ -431,7 +431,7 @@ export function reportLevels(s: ReportState, p: ReportPreview, today: string): L
 /** The trade's rules the factory works by: a service's, or a maker's. */
 const rulesOf = (s: ReportState) => (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules;
 /** The worse cases the trade works, each a cause for the owners to write (the cases chapter); a case of things going
- *  better (TIERS, the Advanced report) needs no cause. */
+ *  better (TIERS, the Professional report) needs no cause. */
 export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base' && !k.better);
 /** The story's facts the tree found missing ("piece.part: {slot}"), in plain words, each once. */
 const STORY_NEEDS: Record<string, string> = {

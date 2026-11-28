@@ -118,7 +118,7 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
       return [{ kind: 'chart', chart: { title, unit: head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
     }
     case 'months-cover': {
-      // TIERS, the Advanced report: each month's cash against what falls due, on one scale (the years' cover chart's
+      // TIERS, the Professional report: each month's cash against what falls due, on one scale (the years' cover chart's
       // drawing, without a level: a month has no benchmark). A month whose cash is below its due is marked.
       const [cash, due] = b.rows.map(cells);
       if (!cash || !due) return undefined;

@@ -19,7 +19,7 @@ import COVER from './data/report/library/cover-summary.json';
 import BORROWER from './data/report/library/borrower.json';
 import MONEY from './data/report/library/money.json';
 import CLOSE from './data/report/library/close.json';
-import ADVANCED from './data/report/library/advanced.json';
+import PROFESSIONAL from './data/report/library/professional.json';
 import DATA from './data/report.json';
 import TAX from './data/tax.json';
 import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
@@ -83,11 +83,11 @@ export interface ComposeInput {
   input: ReportInput; story: ReportStory;
   statements: Partial<Record<StatementId, StatementTable>>;
   trade: { rules: TradeRules; pack?: TradePack };
-  /** The level of report (engine/data/report/rules/levels.json, TIERS): Polished, the standard form, unless another is chosen. */
+  /** The level of report (engine/data/report/rules/levels.json, TIERS): Advanced, the standard form, unless another is chosen. */
   level?: LevelId;
 }
 /** The levels of report, from the short to the fullest: one engine, each level choosing its chapters and parts. */
-export type LevelId = 'basic' | 'polished' | 'advanced';
+export type LevelId = 'basic' | 'advanced' | 'professional';
 export interface LevelDef { id: LevelId; label: string; says: string; drop?: string[]; without?: string[]; add?: { id: string; after: string; title: string }[] }
 export const LEVEL_DEFS = (LEVELS as unknown as { levels: LevelDef[] }).levels;
 const LEVEL_BY = new Map(LEVEL_DEFS.map((l) => [l.id, l]));
@@ -133,7 +133,7 @@ interface RuleDef { id: string; when?: string[]; says: string }
 interface ChapterDef { no: string; id: string; title: string; when?: string[] }
 const FORM = STANDARD as unknown as { chapters: ChapterDef[]; rules: RuleDef[]; factoryWords: string };
 
-export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE, ADVANCED] as unknown as Library[]).flatMap((l) => l.pieces);
+export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE, PROFESSIONAL] as unknown as Library[]).flatMap((l) => l.pieces);
 const PIECES = new Map<string, Piece>();
 for (const p of LIBRARY) {
   if (PIECES.has(p.id)) throw new Error(`report-compose: the piece ${p.id} is in the library twice.`);
@@ -265,7 +265,7 @@ class Composer {
       'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
       slowestSaid: !!story.slowest && steps.some(([s]) => s.toLowerCase() === story.slowest?.step.toLowerCase()),
       years3: ys.length >= 3 && ys[2].utilisationPct !== undefined,
-      // TIERS, the Advanced report's first year month by month.
+      // TIERS, the Professional report's first year month by month.
       monthsShort: !!this.months && 'months' in this.months && this.months.short.length > 0,
       monthsTotalShort: !!this.months && 'months' in this.months && this.months.lowest.total < -0.005,
       // Every month prints the same figure left after the loans (an even year and an EMI): no month is the least.
@@ -641,7 +641,7 @@ class Composer {
     };
     return [pic, this.para('timeline.reading'), this.milestones()];
   }
-  /** TIERS, the Advanced report: the dates that matter, each from the engine's own schedule. */
+  /** TIERS, the Professional report: the dates that matter, each from the engine's own schedule. */
   milestones(): Block | undefined {
     const id = 'table.milestones', p = this.piece(id); if (!p) return undefined;
     const { x, r, ys } = this, s = (k: string, e?: Extra) => this.say(id, k, e) ?? [];
@@ -660,7 +660,7 @@ class Composer {
     ];
     return { ...this.mark(p), kind: 'table', name: 'milestones', title: s('title'), head: [s('head.when'), s('head.what')], rows };
   }
-  /** TIERS, the Advanced report: each loan and limit, its amount, rate and how it is repaid, as typed and as worked. */
+  /** TIERS, the Professional report: each loan and limit, its amount, rate and how it is repaid, as typed and as worked. */
   facilities(): Block | undefined {
     const id = 'table.facilities', p = this.piece(id); if (!p) return undefined;
     const { x, r } = this, f = r.finance, s = (k: string, e?: Extra) => this.say(id, k, e) ?? [];
@@ -678,7 +678,7 @@ class Composer {
     ];
     return { ...this.mark(p), kind: 'table', name: 'facilities', title: s('title'), head: [s('head.what'), s('head.amount'), s('head.rate'), s('head.how')], rows };
   }
-  /** TIERS, the Advanced report: the first year from the first sale, month by month (engine/report-month.ts, worked
+  /** TIERS, the Professional report: the first year from the first sale, month by month (engine/report-month.ts, worked
    *  twice; withheld, with the reason, when the two ways differ). */
   monthly(): (Block | undefined)[] {
     const fy = this.months;
@@ -823,7 +823,7 @@ class Composer {
     const label = (k: CaseRun): Cell => [{ t: 'text', s: k.c.label }];
     const what = (k: CaseRun): Cell => {
       if (k.c.id === 'base') return [...label(k), { t: 'br' }, ...t('base.why')];
-      // A better case is the plan with more room: it has no cause to name (TIERS, the Advanced report).
+      // A better case is the plan with more room: it has no cause to name (TIERS, the Professional report).
       if (k.c.better) return [...label(k), { t: 'br' }, ...this.caseSays(k.c)];
       const cause = this.story.cases[k.c.id];
       if (!cause?.trim()) this.need(`${tid}: the cause of the case "${k.c.label}"`);

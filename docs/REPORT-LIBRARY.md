@@ -49,9 +49,9 @@ The standard project report: its chapters in story order, and when each part app
 | `ch.sales` | always | Every report; products when sales are by product. |
 | `ch.repay` | always | A term loan: the cover by year against the usual levels, and the reading (comfortable, tight or short). |
 | `ch.repay.ratios` | always | A term loan: every ratio a lender reads, year by year, each with a line on what it means, against the usual level where lenders set one (RATIOS). |
-| `ch.monthly` | always | The Advanced report (levels.json): the first year from the first sale, month by month, each month's cash against what falls due, worked twice (engine/report-month.ts) and withheld with its reason when the two ways differ. |
-| `ch.timeline.milestones` | `level.advanced` | The Advanced report: the dates that matter, from the loan's first draw to its last instalment, each from the engine's schedule. |
-| `ch.cost.facilities` | `level.advanced` | The Advanced report: each loan and limit, with its amount, rate and how it is repaid. |
+| `ch.monthly` | always | The Professional report (levels.json): the first year from the first sale, month by month, each month's cash against what falls due, worked twice (engine/report-month.ts) and withheld with its reason when the two ways differ. |
+| `ch.timeline.milestones` | `level.professional` | The Professional report: the dates that matter, from the loan's first draw to its last instalment, each from the engine's schedule. |
+| `ch.cost.facilities` | `level.professional` | The Professional report: each loan and limit, with its amount, rate and how it is repaid. |
 | `ch.cases` | always | A term loan: the cases from the trade's rule file, each worked again in full. |
 | `ch.risks` | always | Every report: each risk with what it hits, an early sign and a response (who acts and the case that tests it stay in the data). |
 | `ch.assume` | always | Every report: each assumption with its value and what backs it, in words. |
@@ -204,101 +204,6 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 | Buyers stretch their credit | Payments coming later than the days agreed | pay later, paying after, credit |
 
 ## The words
-
-### The report's words: what the Advanced report adds (the first year month by month, the dates that matter, each loan and limit)
-
-`advanced.json`, dated 28-11-2026. Words only. A part prints only at the Advanced level (engine/data/report/rules/levels.json). Source: TIERS (docs/rows/TIERS.md): Rahul, 27-11-2026, “we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced”. The months are engine/report-month.ts's, worked twice. Every figure fills a slot from the engine.
-
-#### `lede.monthly` version 1
-
-Rule `ch.monthly`.
-
-| Part | Words |
-|---|---|
-| `text` | Chapter 8 reads whole years. A lender also asks how the first year goes, month by month, from the first sale in {start}: whether each month’s own cash meets what falls due to the bank, and if not, how much must be in hand to carry it. Each month’s sales and costs are its year’s spread evenly over the months it sells; each loan’s interest and instalments fall in the months its schedule says. Before tax, which is paid by the year. |
-
-#### `picture.months-cover` version 1
-
-Rule `ch.monthly`.
-
-| Part | Words |
-|---|---|
-| `title` | when `monthsShort`: Some months’ cash falls short of what is due<br>else: Each month’s cash meets what falls due |
-| `note` | ₹ lakh. Cash for the loans: profit before interest, depreciation and tax, less the interest on the working-capital limit[guarantee? and the guarantee fee\|]. Due: each term loan’s interest and instalment in the month. |
-| `head` | ₹ lakh |
-| `cash` | Cash for the loans |
-| `due` | Due to the bank |
-
-#### `table.months` version 1
-
-Rule `ch.monthly`.
-
-| Part | Words |
-|---|---|
-| `title` | The first year, month by month |
-| `note` | ₹ lakh. Costs: materials and the like, and the fixed costs. Interest and fees: the working-capital limit’s[guarantee?, the guarantee’s\|] and each term loan’s. Left: what the month leaves after the loans; since the first sale, the months added up. |
-| `head.month` | Month |
-| `head.sales` | Sales |
-| `head.costs` | Costs |
-| `head.pbdit` | Before interest |
-| `head.finance` | Interest and fees |
-| `head.repaid` | Loan repaid |
-| `head.left` | Left |
-| `head.total` | Since the first sale |
-| `year` | The year |
-
-#### `reading.monthly` version 1
-
-Rule `ch.monthly`.
-
-| Part | Words |
-|---|---|
-| `text` | when `monthsTotalShort`: Since the first sale, what is left after the loans is lowest in {months.low.month}, at {months.low}: below nothing, so [one?{who}\|the partners] must have that much in hand, or draw it from the limit, by then.<br>when `monthsShort`: In {months.short.n} the month’s own cash falls short of what is due ({months.short}), but what the months before left carries it: since the first sale, what is left never falls below nothing.<br>when `monthsEven`: Every month’s cash meets what falls due, and each month leaves the same after the loans, {months.least}.<br>else: Every month’s cash meets what falls due; the least any month leaves after the loans is {months.least}, in {months.least.month}. |
-
-#### `withheld.monthly` version 1
-
-Rule `ch.monthly`.
-
-| Part | Words |
-|---|---|
-| `text` | The months are not printed: {months.why} |
-
-#### `table.milestones` version 1
-
-Rule `ch.timeline.milestones`.
-
-| Part | Words |
-|---|---|
-| `title` | The dates that matter |
-| `head.when` | When |
-| `head.what` | What happens |
-| `drawn` | The loan is first drawn |
-| `start` | The first sale |
-| `first` | The first instalment |
-| `full` | The unit at its planned full use, {use.full} |
-| `last` | The term loan repaid in full |
-| `running` | A loan already running repaid in full |
-
-#### `table.facilities` version 1
-
-Rule `ch.cost.facilities`.
-
-| Part | Words |
-|---|---|
-| `title` | Each loan and limit |
-| `head.what` | Loan or limit |
-| `head.amount` | ₹ lakh |
-| `head.rate` | Rate a year |
-| `head.how` | How it is repaid |
-| `loan` | The new term loan |
-| `loan.how` | {n} [monthly?monthly\|quarterly] instalments from {first}[holiday?, after a holiday of {mor}\|] |
-| `added` | Of which, interest added to it in the holiday |
-| `wc` | The working-capital limit |
-| `wc.how` | Drawn as the unit needs it; renewed each year |
-| `running` | A loan already running |
-| `running.how` | As it runs today, until {running.end} |
-| `guarantee` | The guarantee on the loans ({guarantee.label}) |
-| `guarantee.how` | A fee each year on what it guarantees, a finance cost |
 
 ### The report's words: who runs it, what it does, who buys and how the unit works (Chapters 1 to 4)
 
@@ -1201,3 +1106,98 @@ Rule `annex.a`.
 | `worth.irr` | Return a year on the project (internal rate of return) |
 
 Data: `{"wc":"A.6","worth":"A.7","schedule":"A.8"}`
+
+### The report's words: what the Professional report adds (the first year month by month, the dates that matter, each loan and limit)
+
+`professional.json`, dated 28-11-2026. Words only. A part prints only at the Professional level (engine/data/report/rules/levels.json). Source: TIERS (docs/rows/TIERS.md): Rahul, 27-11-2026, “we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced”. The months are engine/report-month.ts's, worked twice. Every figure fills a slot from the engine.
+
+#### `lede.monthly` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | Chapter 8 reads whole years. A lender also asks how the first year goes, month by month, from the first sale in {start}: whether each month’s own cash meets what falls due to the bank, and if not, how much must be in hand to carry it. Each month’s sales and costs are its year’s spread evenly over the months it sells; each loan’s interest and instalments fall in the months its schedule says. Before tax, which is paid by the year. |
+
+#### `picture.months-cover` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `title` | when `monthsShort`: Some months’ cash falls short of what is due<br>else: Each month’s cash meets what falls due |
+| `note` | ₹ lakh. Cash for the loans: profit before interest, depreciation and tax, less the interest on the working-capital limit[guarantee? and the guarantee fee\|]. Due: each term loan’s interest and instalment in the month. |
+| `head` | ₹ lakh |
+| `cash` | Cash for the loans |
+| `due` | Due to the bank |
+
+#### `table.months` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `title` | The first year, month by month |
+| `note` | ₹ lakh. Costs: materials and the like, and the fixed costs. Interest and fees: the working-capital limit’s[guarantee?, the guarantee’s\|] and each term loan’s. Left: what the month leaves after the loans; since the first sale, the months added up. |
+| `head.month` | Month |
+| `head.sales` | Sales |
+| `head.costs` | Costs |
+| `head.pbdit` | Before interest |
+| `head.finance` | Interest and fees |
+| `head.repaid` | Loan repaid |
+| `head.left` | Left |
+| `head.total` | Since the first sale |
+| `year` | The year |
+
+#### `reading.monthly` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | when `monthsTotalShort`: Since the first sale, what is left after the loans is lowest in {months.low.month}, at {months.low}: below nothing, so [one?{who}\|the partners] must have that much in hand, or draw it from the limit, by then.<br>when `monthsShort`: In {months.short.n} the month’s own cash falls short of what is due ({months.short}), but what the months before left carries it: since the first sale, what is left never falls below nothing.<br>when `monthsEven`: Every month’s cash meets what falls due, and each month leaves the same after the loans, {months.least}.<br>else: Every month’s cash meets what falls due; the least any month leaves after the loans is {months.least}, in {months.least.month}. |
+
+#### `withheld.monthly` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | The months are not printed: {months.why} |
+
+#### `table.milestones` version 1
+
+Rule `ch.timeline.milestones`.
+
+| Part | Words |
+|---|---|
+| `title` | The dates that matter |
+| `head.when` | When |
+| `head.what` | What happens |
+| `drawn` | The loan is first drawn |
+| `start` | The first sale |
+| `first` | The first instalment |
+| `full` | The unit at its planned full use, {use.full} |
+| `last` | The term loan repaid in full |
+| `running` | A loan already running repaid in full |
+
+#### `table.facilities` version 1
+
+Rule `ch.cost.facilities`.
+
+| Part | Words |
+|---|---|
+| `title` | Each loan and limit |
+| `head.what` | Loan or limit |
+| `head.amount` | ₹ lakh |
+| `head.rate` | Rate a year |
+| `head.how` | How it is repaid |
+| `loan` | The new term loan |
+| `loan.how` | {n} [monthly?monthly\|quarterly] instalments from {first}[holiday?, after a holiday of {mor}\|] |
+| `added` | Of which, interest added to it in the holiday |
+| `wc` | The working-capital limit |
+| `wc.how` | Drawn as the unit needs it; renewed each year |
+| `running` | A loan already running |
+| `running.how` | As it runs today, until {running.end} |
+| `guarantee` | The guarantee on the loans ({guarantee.label}) |
+| `guarantee.how` | A fee each year on what it guarantees, a finance cost |

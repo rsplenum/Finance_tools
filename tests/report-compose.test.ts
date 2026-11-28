@@ -146,13 +146,13 @@ describe('each condition the words name goes both ways', () => {
     },
     // No buyer and no seller named yet (WRITE1): the buyers' table and the price ladder stay off the paper.
     unnamed: { ...L, story: { ...L.story, buyers: [], sellers: [] } },
-    // TIERS: the Advanced report, its first year month by month; a fifth of the sales leaves months short and the total
+    // TIERS: the Professional report, its first year month by month; a fifth of the sales leaves months short and the total
     // since the first sale below nothing; CGTMSE's guarantee adds its fee.
-    advanced: { ...L, level: 'advanced' },
-    advancedShort: { ...L, level: 'advanced', input: worse(L.input, { volumePct: -80 }) },
-    guaranteed: { ...L, level: 'advanced', input: { ...L.input, guarantee: { cgtmse: true, concessions: 0 } } },
+    professional: { ...L, level: 'professional' },
+    professionalShort: { ...L, level: 'professional', input: worse(L.input, { volumePct: -80 }) },
+    guaranteed: { ...L, level: 'professional', input: { ...L.input, guarantee: { cgtmse: true, concessions: 0 } } },
     // Equal principal: each month's interest falls, so the months differ.
-    advancedUneven: { ...S, level: 'advanced', input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal' } } },
+    professionalUneven: { ...S, level: 'professional', input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal' } } },
   };
   it('every condition is true for some of these facts and false for others', () => {
     const seen: Record<string, Set<boolean>> = {};
@@ -272,7 +272,7 @@ describe('the cases of things going worse, worked again by hand', () => {
     expect([d.loan.ratePct, d.monthsToStart]).toEqual([10.5, 5]);
     expect(s.products?.map((p) => p.unitsMonth)).toEqual([7200, 3200]);
     expect([s.loan.ratePct, s.wcRatePct, s.monthsToStart, s.loan.moratoriumMonths, s.variablePct]).toEqual([11.5, (L.input.wcRatePct as number) + 1, 8, 8, 40]);
-    // TIERS, the Advanced report's better case, by hand: 9,000 and 4,000 a month at full running, a tenth more; materials
+    // TIERS, the Professional report's better case, by hand: 9,000 and 4,000 a month at full running, a tenth more; materials
     // and the like 40% of sales, two points less.
     const b = worse(L.input, best);
     expect(b.products?.map((p) => p.unitsMonth)).toEqual([9900, 4400]);
@@ -407,11 +407,11 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
 describe('the levels of report (TIERS): one engine, each level choosing its chapters', () => {
   const ids = (c: Composed) => c.chapters.map((h) => h.id);
   const byNo = new Map(STANDARD.chapters.map((h) => [h.no, h.id]));
-  const at = (c: ComposeInput, level: 'basic' | 'polished' | 'advanced') => composeReport({ ...c, level }) as Composed;
+  const at = (c: ComposeInput, level: 'basic' | 'advanced' | 'professional') => composeReport({ ...c, level }) as Composed;
   const specimens = [['snacks', S], ['boxes', B], ['laundry', L]] as const;
 
   it.each(specimens)('%s: each level composes, numbered from 1 in order, the annexes keeping their letters', (_, c) => {
-    for (const level of ['basic', 'polished', 'advanced'] as const) {
+    for (const level of ['basic', 'advanced', 'professional'] as const) {
       const k = at(c, level);
       expect('chapters' in k, level).toBe(true);
       const nos = k.chapters.map((h) => h.no), numbered = nos.filter((n) => /^\d+$/.test(n));
@@ -425,8 +425,8 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     }
   });
 
-  it.each(specimens)('%s: Polished is the standard form as it stood; Basic leaves out the unit, the timeline and the cases; Advanced adds the months after chapter 8', (_, c) => {
-    const p = at(c, 'polished'), b = at(c, 'basic'), a = at(c, 'advanced');
+  it.each(specimens)('%s: Advanced is the standard form as it stood; Basic leaves out the unit, the timeline and the cases; Professional adds the months after chapter 8', (_, c) => {
+    const p = at(c, 'advanced'), b = at(c, 'basic'), a = at(c, 'professional');
     expect(p).toEqual(composeReport(c));
     expect(ids(b)).toEqual(ids(p).filter((id) => !['unit', 'timeline', 'cases'].includes(id)));
     expect(ids(a)).toEqual([...ids(p).slice(0, ids(p).indexOf('repay') + 1), 'monthly', ...ids(p).slice(ids(p).indexOf('repay') + 1)]);
@@ -439,7 +439,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   });
 
   it.each(specimens)('%s: each of the nine questions a lender asks is still answered at every level', (_, c) => {
-    for (const level of ['basic', 'polished', 'advanced'] as const) {
+    for (const level of ['basic', 'advanced', 'professional'] as const) {
       const k = at(c, level);
       for (const q of STANDARD.accept) {
         const here = q.chapters.map((no) => byNo.get(no) as string).filter((id) => ids(k).includes(id));
@@ -449,18 +449,18 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     }
   });
 
-  it.each(specimens)('%s: the better case is worked only at Advanced, beside the worse ones', (_, c) => {
+  it.each(specimens)('%s: the better case is worked only at Professional, beside the worse ones', (_, c) => {
     const cases = (k: Composed) => chapter(k, 'cases').blocks.find((x) => x.piece.startsWith('table.cases')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const names = (k: Composed) => cases(k).rows.map((w) => text(w.cells[0])).join('|');
-    expect(names(at(c, 'polished'))).not.toMatch(/Better/);
-    expect(names(at(c, 'advanced'))).toMatch(/Better/);
-    expect(cases(at(c, 'advanced')).rows.length).toBe(cases(at(c, 'polished')).rows.length + 1);
-    expect(text(chapter(at(c, 'advanced'), 'cases').title)).toMatch(/better or worse/);
-    expect(text(chapter(at(c, 'polished'), 'cases').title)).not.toMatch(/better/);
+    expect(names(at(c, 'advanced'))).not.toMatch(/Better/);
+    expect(names(at(c, 'professional'))).toMatch(/Better/);
+    expect(cases(at(c, 'professional')).rows.length).toBe(cases(at(c, 'advanced')).rows.length + 1);
+    expect(text(chapter(at(c, 'professional'), 'cases').title)).toMatch(/better or worse/);
+    expect(text(chapter(at(c, 'advanced'), 'cases').title)).not.toMatch(/better/);
   });
 
   it.each(specimens)('%s: the month table and its picture print the engine’s months, in lakh', (_, c) => {
-    const a = at(c, 'advanced'), m = firstYearMonthly(c.input, report(c));
+    const a = at(c, 'professional'), m = firstYearMonthly(c.input, report(c));
     expect('months' in m).toBe(true);
     const fy = m as FirstYear, lk = (v: number) => `${v < -500 ? '−' : ''}${(Math.abs(v) / 1e5).toFixed(2)}`;
     const t = byPiece(a, 'table.months')[0] as Extract<Block, { kind: 'table' | 'picture' }>, pic = byPiece(a, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
@@ -477,7 +477,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   });
 
   it('the laundry with a fifth of its sales: months short, and the least in hand said with its month', () => {
-    const c: ComposeInput = { ...L, level: 'advanced', input: worse(L.input, { volumePct: -80 }) };
+    const c: ComposeInput = { ...L, level: 'professional', input: worse(L.input, { volumePct: -80 }) };
     const fy = firstYearMonthly(c.input, report(c)) as FirstYear, k = composeReport(c) as Composed;
     expect(fy.short.length).toBeGreaterThan(0);
     const said = text((byPiece(k, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans);
@@ -488,7 +488,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   });
 
   it('each loan and limit, and the dates that matter, from the report’s own terms', () => {
-    const k = at(L, 'advanced'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
+    const k = at(L, 'professional'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
     const loan = f.rows.find((w) => text(w.cells[0]) === 'The new term loan')!;
     expect(text(loan.cells[1])).toBe((((r.finance.termLoan + r.finance.interestAdded)) / 1e5).toFixed(2));
     expect(text(loan.cells[3])).toMatch(new RegExp(`^${L.input.loan.instalments} (monthly|quarterly) instalments from `));

@@ -93,7 +93,7 @@ export interface ReportState {
   /** The chapters the owners read and said are right, each by the fingerprint of its words then (read.ts): a change in
    * the words lapses it, a change in a figure alone does not. */
   read?: Record<string, string>;
-  /** The level of report the files are made at (TIERS, engine/data/report/rules/levels.json): Polished when not chosen.
+  /** The level of report the files are made at (TIERS, engine/data/report/rules/levels.json): Advanced when not chosen.
    *  A choice of form, never an answer: it changes no figure, so it lapses no check (`checkKey`). */
   level?: LevelId;
 }

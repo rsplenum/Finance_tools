@@ -2054,15 +2054,15 @@ if (touched('/project-report/')) {
   const { lines, messages } = await docxLines((await save('rep-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length || !lines.some((l) => l.startsWith('Total assets | 55,81,804'))) v(`the report's Word copy reads back ${JSON.stringify(lines.slice(0, 4))} ${JSON.stringify(messages).slice(0, 120)}`);
   // TIERS: how full a report, beside the downloads (inside #download, so the fields' count stands): three levels, each
-  // drawn as its chapters; Advanced's files carry the first year month by month and are named for their level.
+  // drawn as its chapters; Professional's files carry the first year month by month and are named for their level.
   if (await page.locator('[data-testid="rep-level"] input[type="radio"]').count() !== 3) v('TIERS: the report offers no choice of three levels');
-  if (!(await page.locator('#rep-level-polished').isChecked())) v('TIERS: the report does not start at Polished');
+  if (!(await page.locator('#rep-level-advanced').isChecked())) v('TIERS: the report does not start at Advanced');
+  await page.locator('#rep-level-professional').check();
+  const professional = await save('rep-download-pdf'), professionalText = (await pdfPages(professional.bytes).catch(() => [])).join('\n');
+  if (professional.name !== 'Project report, Professional - Asha Packaging.pdf') v(`TIERS: the Professional PDF is named "${professional.name}"`);
+  if (!professionalText.includes('The first year, month by month') || !professionalText.includes('Each loan and limit')) v('TIERS: the Professional PDF lacks the months or the loans');
+  await layout(page, v, 'the report at Professional, 390 px');
   await page.locator('#rep-level-advanced').check();
-  const advanced = await save('rep-download-pdf'), advancedText = (await pdfPages(advanced.bytes).catch(() => [])).join('\n');
-  if (advanced.name !== 'Project report, Advanced - Asha Packaging.pdf') v(`TIERS: the Advanced PDF is named "${advanced.name}"`);
-  if (!advancedText.includes('The first year, month by month') || !advancedText.includes('Each loan and limit')) v('TIERS: the Advanced PDF lacks the months or the loans');
-  await layout(page, v, 'the report at Advanced, 390 px');
-  await page.locator('#rep-level-polished').check();
   // REP2 (D-AI-02): the words, one closed fold. Off, the boxes open to write in; then a reply written by hand for case R
   // (tests/fixtures/draft-r.json) stands in for the AI: two sentences dropped and said, and the words in the PDF and the
   // Word copy only once ticked.

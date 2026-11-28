@@ -8,7 +8,7 @@
   "status": "Assumed: sizes chosen for this kind of business, to be set from a dated source. The report says so beside them (Chapter 11).",
   "cases": [
     { "id": "base", "label": "As planned" },
-    { "id": "best", "label": "Better", "volumePct": 10, "variablePts": -2, "levels": ["advanced"], "better": true, "says": "sales {volume} above the plan, and materials {variable} less of sales" },
+    { "id": "best", "label": "Better", "volumePct": 10, "variablePts": -2, "levels": ["professional"], "better": true, "says": "sales {volume} above the plan, and materials {variable} less of sales" },
     { "id": "down", "label": "Worse", "volumePct": -10, "variablePts": 2, "says": "sales {volume} lower and materials {variable} more of sales" },
     { "id": "severe", "label": "Much worse", "volumePct": -20, "variablePts": 4, "lateMonths": 3, "says": "sales {volume} lower, materials {variable} more of sales, sales starting {late} late" }
   ]
