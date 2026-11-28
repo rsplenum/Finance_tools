@@ -107,7 +107,12 @@
       "value": "loan",
       "shown": "The year the loan is first drawn",
       "why": "The business is running: it has this year's figures",
-      "reason": "The business is running, so it has this year's figures."
+      "reason": "The business is running, so it has this year's figures.",
+      "new": {
+        "why": "A new business: its plan's figures are for the year the loan is paid out",
+        "reason": "A new business: the figures from its plan are for the year the loan is paid out.",
+        "decided": "Rahul's review of 28-11-2026 (FLOW1): a new business is never told it is running"
+      }
     },
     {
       "id": "loanStart",

@@ -13,7 +13,8 @@ import {
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
 } from '../../../engine/dscr';
-import { LENDER, auditedYear, cashCheck, promotersRepaid, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { fitted, ruledOut } from './choices';
+import { LENDER, auditedYear, cashCheck, promotersRepaid, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
@@ -24,7 +25,7 @@ import { BORROWERS, LOSS_LINES, borrowerOf, taxSummary, type LossesBefore, type 
 import { inr, rs } from '../../../engine/util';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
 import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
-import { N } from './words';
+import { N, W } from './words';
 export { monthShort, monthText, type MonthView, type ScheduleMark, type ScheduleView, type ScheduleYear } from '../worked/schedule';
 
 export type Source = 'own' | 'plan';
@@ -717,7 +718,9 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     promoters: plan && !(s.lender?.promoters ?? []).some((t) => t.trim()),
     runningEmi: runningTermsOf(s).some((t) => t.repaymentAssumed),
   };
-  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map((a) => ({ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[a.id] }))];
+  // FLOW1: an assumption whose reason differs for a new business gives that business its own (`new` in defaults.json).
+  const fit = (a: (typeof DEFAULTS.assumptions)[number]) => (s.newBusiness && 'new' in a && a.new ? { ...a, why: a.new.why, reason: a.new.reason } : a);
+  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map(fit).map((a) => ({ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[a.id] }))];
 }
 /** A rate as said: two places, the sign kept, no trailing zeros (8.33%, 5%, −2.5%). */
 export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x).toFixed(2))}%`;
@@ -842,6 +845,8 @@ export interface PromoterYearView { fy: string; counted: boolean; available: str
 export interface LenderView {
   /** The two stress lines, or what they need (`ask` when only sales are missing). */
   stress: LenderLine[]; ask?: string; needs: string[];
+  /** FLOW1: when a stress leaves less than the floor, why, in one line from the engine's shares of sales (`stressRoom`). */
+  room?: string;
   notStressed?: string;
   /** Promoters' loans: the assumption while none is repaid, else the DSCR with the repayment counted. */
   promoters: { assumed: string } | { line: LenderLine; years: PromoterYearView[] };
@@ -1111,7 +1116,9 @@ function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, pa
 
 const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
 
-export function preview(s: State): Preview {
+export function preview(state: State): Preview {
+  // FLOW1: what the early choices rule out is neither counted nor printed (site/src/dscr/choices.ts).
+  const s = fitted(state);
   const p: Preview = { started: false, needs: startNeeds(s), assumed: [], notes: [] };
   const def = definitionOf(s);
   if (p.needs.length || !complete(def)) return p;
@@ -1181,7 +1188,7 @@ export function preview(s: State): Preview {
     // TAX1 (D-POL-28): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
     // matters only while some year is taxed.
     if (r.losses) p.assumed.push(assumedLine('losses'));
-    if (!before && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
+    if (!before && !ruledOut(s).has('lossesBefore') && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
@@ -1300,7 +1307,13 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     if (!l.sales.some((t) => t.trim())) v.ask = `Banks also test the DSCR with the ${LENDER.stress.map((c) => c.label.toLowerCase()).join(' and with ')}.`;
     else v.needs = st.needs;
   }
-  else v.stress = st.flatMap((x) => lenderLine(x.label, x) ?? []);
+  else {
+    v.stress = st.flatMap((x) => lenderLine(x.label, x) ?? []);
+    const worst = st.filter((x) => x.belowFloor && x.minimum).sort((a, b) => a.minimum!.dscr - b.minimum!.dscr)[0];
+    const room = worst && stressRoom(proj, extra, worst.minimum!.fy);
+    const take = room?.take.find((t) => t.id === worst!.id);
+    if (room && take) v.room = W.worseRoom(room.fy, `${room.margin.toFixed(1)}%`, take.label.charAt(0).toLowerCase() + take.label.slice(1), take.id === 'price', `${take.pct.toFixed(1)}%`, take.pct >= room.margin);
+  }
   if (proj.some((p) => (p.assetIncome ?? 0) > 0)) v.notStressed = LENDER.notStressed;
   const pr = promotersRepaid(proj, loan, def, extra, y.start);
   if (pr && 'blocked' in pr) v.blocked ??= pr.blocked;
@@ -1320,7 +1333,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     const fromBooks = byBooks ? wcPctFrom({ stock: amountOf(books.stock), debtors: amountOf(books.debtors), creditors: amountOf(books.creditors) }, amountOf(l.audited.sales)) : undefined;
     if (fromBooks && 'pct' in fromBooks) v.wcWorked = `Working capital: ${rs(fromBooks.wc)}, stock and debtors less creditors, ${fromBooks.pct.toFixed(1)}% of last year's sales of ${rs(amountOf(l.audited.sales) as number)}. It grows with sales.`;
     const wc = fromBooks ? ('pct' in fromBooks ? fromBooks.pct : undefined) : numberOf(l.wcPct);
-    const c = fromBooks && !('pct' in fromBooks) ? fromBooks : cashCheck(plan, extra, wc, amountOf(l.audited.sales));
+    const c = fromBooks && !('pct' in fromBooks) ? fromBooks : cashCheck(plan, extra, wc, s.newBusiness ? 0 : amountOf(l.audited.sales));
     if ('blocked' in c) v.blocked ??= c.blocked;
     else if ('needs' in c) v.cash = { needs: [...new Set([...(fromBooks && 'needs' in fromBooks ? fromBooks.needs : []), ...c.needs])] };
     else v.cash = {

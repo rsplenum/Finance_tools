@@ -94,6 +94,7 @@ function questionOf(c: Case, id: FactId): AskQuestion {
   return {
     ...base, value: mine ? factText(c.s, id) : '', unit, none: NONE_FACTS.includes(id),
     ...(id === 'profit' && c.s.latestFy ? { hint: N.ask.profitIn(c.s.latestFy) } : id === 'profit' && c.s.newBusiness ? { hint: N.ask.profitNew } : {}),
+    ...(id === 'depreciation' && c.s.newBusiness ? { hint: N.ask.depreciationNew } : {}),
     ...(all ? { hint: N.ask.interestOf(money(all)) } : {}), ...(id === 'profit' && c.parts ? { parts: c.parts } : {}),
   };
 }
