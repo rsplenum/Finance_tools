@@ -12,7 +12,7 @@ getcontext().prec = 40
 KINDS_MONTH = {'salary', 'pension', 'rent'}
 RETIRE = {'salary'}
 def monthly(kind, amount):
-    if kind == 'future': return D(amount) * D('3.5') / 100 / 12
+    if kind == 'future': return D(amount) * 4 / 100 / 12
     return D(amount) if kind in KINDS_MONTH else D(amount) / 12
 def keep(g):
     return g * D('0.4') if g <= D(1500000) / 12 else D(50000)

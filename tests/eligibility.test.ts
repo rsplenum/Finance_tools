@@ -28,10 +28,10 @@
  *
  * S1, rent and future rent: aged 35, retiring at 60, salary ₹80,000 a month, rent ₹20,000 a month with municipal taxes
  *   ₹12,000 a year, future rent on a ₹50 lakh flat, living in a home they own, running EMIs ₹8,000.
- *   Counted 80,000 + (20,000 − 1,000) + 60% × 3.5% × 50,00,000 ÷ 12 = 80,000 + 19,000 + 8,750 = ₹1,07,750 (3.5%: Rahul,
- *   28-11-2026, D-POL-30); kept 40%, ₹43,100; room ₹56,650 for 300 months, then 27,750 − 11,100 − 8,000 = ₹8,650 to
- *   month 360. One EMI 56,650 × a(300) = 70,35,282.49 → ₹70,35,000; tiers 70,86,015.37 → ₹70,86,000: ₹51,000 more, under
- *   10%, so one EMI leads and the page offers the ₹51,000. Equal principal: 56,650 ÷ (1/300 + 0.085/12) = ₹54,38,400 → ₹54,38,000. Living away from their own home, the future rent counts nothing: ₹99,000
+ *   Counted 80,000 + (20,000 − 1,000) + 60% × 4% × 50,00,000 ÷ 12 = 80,000 + 19,000 + 10,000 = ₹1,09,000 (4%: Rahul,
+ *   28-11-2026, D-POL-30); kept 40%, ₹43,600; room ₹57,400 for 300 months, then 29,000 − 11,600 − 8,000 = ₹9,400 to
+ *   month 360. One EMI 57,400 × a(300) = 71,28,423.92 → ₹71,28,000; tiers 71,83,555.61 → ₹71,83,000: ₹55,000 more, under
+ *   10%, so one EMI leads and the page offers the ₹55,000. Equal principal: 57,400 ÷ (1/300 + 0.085/12) = ₹55,10,400 → ₹55,10,000. Living away from their own home, the future rent counts nothing: ₹99,000
  *   counted, ₹51,400 of room, ₹63,83,000.
  *
  * B1, possession in 24 months: aged 40, retiring at 60 (240 months), salary ₹1,00,000, room ₹60,000 for months 25–240.
@@ -102,16 +102,16 @@ describe('ELIG1 eligibility', () => {
     expect(e.main).toBe('tiered');
   });
 
-  it('S1: rent less its municipal taxes, future rent at 60% of 3.5% only while living in a home they own', () => {
+  it('S1: rent less its municipal taxes, future rent at 60% of 4% only while living in a home they own', () => {
     const e = checkedEligibility(S1);
     expect(e.check.notes).toEqual([]);
-    expect(e.lines.map((l) => Math.round(l.counted * 100) / 100)).toEqual([80000, 19000, 8750]);
-    expect(e.counted).toBe(107750);
-    expect(e.keep).toBeCloseTo(43100, 6);
-    expect(e.room).toBeCloseTo(56650, 6);
-    expect(largest(S1)).toEqual({ emi: 7035000, tiered: 7086000, principal: 5438000 });
+    expect(e.lines.map((l) => Math.round(l.counted * 100) / 100)).toEqual([80000, 19000, 10000]);
+    expect(e.counted).toBe(109000);
+    expect(e.keep).toBeCloseTo(43600, 6);
+    expect(e.room).toBeCloseTo(57400, 6);
+    expect(largest(S1)).toEqual({ emi: 7128000, tiered: 7183000, principal: 5510000 });
     expect(e.main).toBe('emi');
-    expect(e.more).toBe(51000);
+    expect(e.more).toBe(55000);
     expect(e.wanted).toMatchObject({ fits: true, emi: 48314 });
     const away = checkedEligibility({ ...S1, home: 'own-away', wanted: undefined });
     expect(away.lines[2]).toMatchObject({ counted: 0, out: 'notHome' });
@@ -250,8 +250,8 @@ describe('ELIG1 paper', async () => {
 
   it('S1: the one EMI leads, and tiers are offered with what they add', () => {
     const t = onlyEngine(S1);
-    expect(t).toContain('With tiered repayment you could borrow ₹51,000 more');
-    expect(t).toContain('₹70,35,000');
+    expect(t).toContain('With tiered repayment you could borrow ₹55,000 more');
+    expect(t).toContain('₹71,28,000');
     expect(t).toContain('₹19,000');
   });
 

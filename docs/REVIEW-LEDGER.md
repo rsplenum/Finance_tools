@@ -232,6 +232,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-5 (28-11-2026), Rahul in chat, on EL-3**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "I meant 4% not 3.5%" | **Done 28-11-2026 (D-POL-30)**: the future rent's yearly rate is back to 4% of the market value, 60% of it counted; the data, the engine's notes, the Python model, S1's figures and the plan changed together. S1 by hand and by the engine: ₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000, tiers ₹71,83,000, equal principal ₹55,10,000 | maths |
+
 **EL-4 (28-11-2026), Rahul in chat, on EL-1 points 2 and 10**
 
 | # | Point | Answered | Skill |
@@ -245,7 +251,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | Point | Answered | Skill |
 |---|---|---|---|
-| 1 | "Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income" | **Done 28-11-2026 (D-POL-30)**: `futureRent` 3.5% in place of ELIG1's 4%, the 60% unchanged, nothing more taken off; the engine, its check and the Python model read it; S1 worked again by hand (₹8,750 a month on a ₹50 lakh flat, one EMI ₹70,35,000). Planned: the market value asked after the letting question and the own-home question, in the flow's step 6 | maths, flow |
+| 1 | "Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income" | **Done 28-11-2026 (D-POL-30)**, the rate corrected by EL-5: `futureRent` 4% (ELIG1's, kept), the 60% unchanged, nothing more taken off; the engine, its check and the Python model read it; S1 worked by hand and by the engine alike (₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000). Planned: the market value asked after the letting question and the own-home question, in the flow's step 6 | maths, flow |
 
 **EL-2 (28-11-2026), Rahul in chat:** "The eligibility module needs a serious and massive redesign of the workflow, each option user chooses and gives us information, should decide what is not applicable to the user now"
 

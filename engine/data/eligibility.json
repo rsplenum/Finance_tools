@@ -20,10 +20,10 @@
   },
   "futureRent": {
     "what": "Rent the property being bought could earn, once it is let",
-    "yieldPct": 3.5,
+    "yieldPct": 4,
     "countedPct": 60,
-    "why": "60% of a yearly rent of 3.5% of the property's market value, before taxes: the 40% left out allows for taxes, upkeep and months it stands empty, so nothing more is taken off",
-    "source": "Rahul's word, 28-11-2026: \"Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income\" (D-POL-30, in place of ELIG1's 4%); lender practice, not a regulation",
+    "why": "60% of a yearly rent of 4% of the property's market value, before taxes: the 40% left out allows for taxes, upkeep and months it stands empty, so nothing more is taken off",
+    "source": "Rahul's word, 28-11-2026: \"Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income\", corrected the same day: \"I meant 4% not 3.5%\" (D-POL-30; ELIG1's 4% kept); lender practice, not a regulation",
     "when": "Only when at least one applicant already owns a home and the applicants live in it: then they can let the property being bought. If they let their own home and live on rent, the new property's future rent does not count.",
     "fromPossession": "A property under construction earns no rent until possession"
   },
