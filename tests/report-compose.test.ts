@@ -15,6 +15,7 @@ import { projectReport, type Report, type ReportYear } from '../engine/report';
 import { worse } from '../engine/what-if';
 import { months, type LoanTerms } from '../engine/loan';
 import { TRADES, packWords } from '../engine/report-trades';
+import { firstYearMonthly, type FirstYear } from '../engine/report-month';
 
 const S = specimenInput('snacks'), L = specimenInput('laundry'), B = specimenInput('boxes');
 const text = (s?: Span[]) => (s ?? []).map((p) => (p.t === 'br' ? ' ' : p.s)).join('');
@@ -37,7 +38,7 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
@@ -145,6 +146,13 @@ describe('each condition the words name goes both ways', () => {
     },
     // No buyer and no seller named yet (WRITE1): the buyers' table and the price ladder stay off the paper.
     unnamed: { ...L, story: { ...L.story, buyers: [], sellers: [] } },
+    // TIERS: the Professional report, its first year month by month; a fifth of the sales leaves months short and the total
+    // since the first sale below nothing; CGTMSE's guarantee adds its fee.
+    professional: { ...L, level: 'professional' },
+    professionalShort: { ...L, level: 'professional', input: worse(L.input, { volumePct: -80 }) },
+    guaranteed: { ...L, level: 'professional', input: { ...L.input, guarantee: { cgtmse: true, concessions: 0 } } },
+    // Equal principal: each month's interest falls, so the months differ.
+    professionalUneven: { ...S, level: 'professional', input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal' } } },
   };
   it('every condition is true for some of these facts and false for others', () => {
     const seen: Record<string, Set<boolean>> = {};
@@ -254,7 +262,8 @@ describe('the figures, as printed: worked a second way by hand', () => {
 });
 
 describe('the cases of things going worse, worked again by hand', () => {
-  const [, down, severe] = SERVICE.cases as { id: string; volumePct?: number; variablePts?: number; ratePts?: number; lateMonths?: number }[];
+  const cases = SERVICE.cases as { id: string; volumePct?: number; variablePts?: number; ratePts?: number; lateMonths?: number }[];
+  const [down, severe, best] = ['down', 'severe', 'best'].map((id) => cases.find((k) => k.id === id)!);
   it('worse() moves only what each case names', () => {
     expect([down.volumePct, down.variablePts, severe.volumePct, severe.ratePts, severe.lateMonths]).toEqual([-10, 2, -20, 1, 3]);
     const d = worse(L.input, down), s = worse(L.input, severe);
@@ -263,6 +272,11 @@ describe('the cases of things going worse, worked again by hand', () => {
     expect([d.loan.ratePct, d.monthsToStart]).toEqual([10.5, 5]);
     expect(s.products?.map((p) => p.unitsMonth)).toEqual([7200, 3200]);
     expect([s.loan.ratePct, s.wcRatePct, s.monthsToStart, s.loan.moratoriumMonths, s.variablePct]).toEqual([11.5, (L.input.wcRatePct as number) + 1, 8, 8, 40]);
+    // TIERS, the Professional report's better case, by hand: 9,000 and 4,000 a month at full running, a tenth more; materials
+    // and the like 40% of sales, two points less.
+    const b = worse(L.input, best);
+    expect(b.products?.map((p) => p.unitsMonth)).toEqual([9900, 4400]);
+    expect([b.variablePct, b.loan.ratePct, b.monthsToStart]).toEqual([38, 10.5, 5]);
   });
 
   it('Chapter 9 prints the report worked again from the case’s facts, set by hand', () => {
@@ -387,5 +401,99 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
     expect(text(facr.cells[repaid + 1])).toBe('–');
     expect(lines(facr.cells[0])).toContain('– term loan repaid');
     expect(text(facr.cells[repaid])).not.toBe('–');
+  });
+});
+
+describe('the levels of report (TIERS): one engine, each level choosing its chapters', () => {
+  const ids = (c: Composed) => c.chapters.map((h) => h.id);
+  const byNo = new Map(STANDARD.chapters.map((h) => [h.no, h.id]));
+  const at = (c: ComposeInput, level: 'basic' | 'advanced' | 'professional') => composeReport({ ...c, level }) as Composed;
+  const specimens = [['snacks', S], ['boxes', B], ['laundry', L]] as const;
+
+  it.each(specimens)('%s: each level composes, numbered from 1 in order, the annexes keeping their letters', (_, c) => {
+    for (const level of ['basic', 'advanced', 'professional'] as const) {
+      const k = at(c, level);
+      expect('chapters' in k, level).toBe(true);
+      const nos = k.chapters.map((h) => h.no), numbered = nos.filter((n) => /^\d+$/.test(n));
+      expect(numbered, level).toEqual(numbered.map((_, i) => String(i + 1)));
+      expect(nos.filter((n) => !/^\d+$/.test(n)), level).toEqual(['A', 'B']);
+      // A reference in the words names a chapter this level prints, by the number it prints.
+      const t = plainText(k);
+      for (const [, n] of t.matchAll(/Chapter (\d+)/g)) expect(numbered, `${level}: Chapter ${n}`).toContain(n);
+      expect(t, level).not.toMatch(/[{}[\]]|undefined|NaN|Infinity/);
+      expect(t.match(FACTORY_WORDS), level).toBeNull();
+    }
+  });
+
+  it.each(specimens)('%s: Advanced is the standard form as it stood; Basic leaves out the unit, the timeline and the cases; Professional adds the months after chapter 8', (_, c) => {
+    const p = at(c, 'advanced'), b = at(c, 'basic'), a = at(c, 'professional');
+    expect(p).toEqual(composeReport(c));
+    expect(ids(b)).toEqual(ids(p).filter((id) => !['unit', 'timeline', 'cases'].includes(id)));
+    expect(ids(a)).toEqual([...ids(p).slice(0, ids(p).indexOf('repay') + 1), 'monthly', ...ids(p).slice(ids(p).indexOf('repay') + 1)]);
+    expect(blocks(b).some((x) => x.piece.startsWith('table.ratios@'))).toBe(false);
+    expect(blocks(p).some((x) => x.piece.startsWith('table.facilities@') || x.piece.startsWith('table.milestones@'))).toBe(false);
+    expect(byPiece(a, 'table.facilities')).toHaveLength(1);
+    expect(byPiece(a, 'table.milestones')).toHaveLength(1);
+    // The figures are the same at every level: the cover's DSCR reads alike.
+    expect(text((b.cover.find((x) => x.kind === 'facts') as Extract<Block, { kind: 'facts' }>)?.rows.flat().flat())).toBe(text((p.cover.find((x) => x.kind === 'facts') as Extract<Block, { kind: 'facts' }>)?.rows.flat().flat()));
+  });
+
+  it.each(specimens)('%s: each of the nine questions a lender asks is still answered at every level', (_, c) => {
+    for (const level of ['basic', 'advanced', 'professional'] as const) {
+      const k = at(c, level);
+      for (const q of STANDARD.accept) {
+        const here = q.chapters.map((no) => byNo.get(no) as string).filter((id) => ids(k).includes(id));
+        expect(here.length, `${level}: ${q.q}`).toBeGreaterThan(0);
+        for (const id of here) expect(chapter(k, id).blocks.length, `${level}: ${q.q} (${id})`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it.each(specimens)('%s: the better case is worked only at Professional, beside the worse ones', (_, c) => {
+    const cases = (k: Composed) => chapter(k, 'cases').blocks.find((x) => x.piece.startsWith('table.cases')) as Extract<Block, { kind: 'table' | 'picture' }>;
+    const names = (k: Composed) => cases(k).rows.map((w) => text(w.cells[0])).join('|');
+    expect(names(at(c, 'advanced'))).not.toMatch(/Better/);
+    expect(names(at(c, 'professional'))).toMatch(/Better/);
+    expect(cases(at(c, 'professional')).rows.length).toBe(cases(at(c, 'advanced')).rows.length + 1);
+    expect(text(chapter(at(c, 'professional'), 'cases').title)).toMatch(/better or worse/);
+    expect(text(chapter(at(c, 'advanced'), 'cases').title)).not.toMatch(/better/);
+  });
+
+  it.each(specimens)('%s: the month table and its picture print the engine’s months, in lakh', (_, c) => {
+    const a = at(c, 'professional'), m = firstYearMonthly(c.input, report(c));
+    expect('months' in m).toBe(true);
+    const fy = m as FirstYear, lk = (v: number) => `${v < -500 ? '−' : ''}${(Math.abs(v) / 1e5).toFixed(2)}`;
+    const t = byPiece(a, 'table.months')[0] as Extract<Block, { kind: 'table' | 'picture' }>, pic = byPiece(a, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
+    expect(t.rows).toHaveLength(fy.months.length + 1);
+    fy.months.forEach((q, i) => {
+      expect(t.rows[i].cells.slice(1).map(text)).toEqual([q.sales, q.costs, q.pbdit, q.finance, q.repaid, q.left, q.total].map(lk));
+      expect(text(pic.rows[0].cells[i + 1])).toBe(lk(q.cash));
+      expect(text(pic.rows[1].cells[i + 1])).toBe(lk(q.due));
+    });
+    expect(t.rows.at(-1)!.cells.slice(1, 7).map(text)).toEqual([fy.sum.sales, fy.sum.costs, fy.sum.pbdit, fy.sum.finance, fy.sum.repaid, fy.sum.left].map(lk));
+    // A second way: the year's line adds up by its columns, as the months do.
+    expect(Math.abs(fy.sum.sales - fy.sum.costs - fy.sum.finance - fy.sum.repaid - fy.sum.left)).toBeLessThan(0.01);
+    expect(text(byPiece(a, 'reading.monthly')[0].kind === 'para' ? (byPiece(a, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans : [])).toMatch(/^(Every month’s cash meets|In |Since the first sale)/);
+  });
+
+  it('the laundry with a fifth of its sales: months short, and the least in hand said with its month', () => {
+    const c: ComposeInput = { ...L, level: 'professional', input: worse(L.input, { volumePct: -80 }) };
+    const fy = firstYearMonthly(c.input, report(c)) as FirstYear, k = composeReport(c) as Composed;
+    expect(fy.short.length).toBeGreaterThan(0);
+    const said = text((byPiece(k, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans);
+    expect(fy.lowest.total).toBeLessThan(0);
+    expect(said).toContain(`${(Math.abs(fy.lowest.total) / 1e5).toFixed(2)}`);
+    expect(said).toMatch(/below nothing/);
+    expect(text((byPiece(k, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>).title)).toBe('Some months’ cash falls short of what is due');
+  });
+
+  it('each loan and limit, and the dates that matter, from the report’s own terms', () => {
+    const k = at(L, 'professional'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
+    const loan = f.rows.find((w) => text(w.cells[0]) === 'The new term loan')!;
+    expect(text(loan.cells[1])).toBe((((r.finance.termLoan + r.finance.interestAdded)) / 1e5).toFixed(2));
+    expect(text(loan.cells[3])).toMatch(new RegExp(`^${L.input.loan.instalments} (monthly|quarterly) instalments from `));
+    const d = byPiece(k, 'table.milestones')[0] as Extract<Block, { kind: 'table' | 'picture' }>, whats = d.rows.map((w) => text(w.cells[1]));
+    expect(whats[0]).toBe('The loan is first drawn');
+    expect(whats).toEqual(expect.arrayContaining(['The first sale', 'The first instalment', 'The term loan repaid in full']));
   });
 });

@@ -187,6 +187,23 @@ function audit() {
     const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
     if (ratio < (large ? 3 : 4.5)) lowContrast.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.id).trim().slice(0, 30)}" ${ratio.toFixed(1)}:1`);
   }
+  // Words run together: in a flex or grid box with no gap each run of text and each child is its own item, and the space
+  // at an item's edge is dropped ("View<span> report</span> sample" read "Viewreportsample" at 1440 px, TIERS).
+  const joined = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    const s = getComputedStyle(el);
+    if (!/flex|grid/.test(s.display) || parseFloat(s.columnGap) > 0 || !shown(el)) continue;
+    const items = [];
+    let run = null;
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) { if (run === null) items.push((run = { t: '' })); run.t += n.textContent; continue; }
+      const k = n.nodeType === 1 && getComputedStyle(n);
+      if (!k || ['none', 'contents'].includes(k.display) || ['absolute', 'fixed'].includes(k.position)) continue;
+      run = null; items.push({ t: n.textContent, el: true });
+    }
+    const words = items.filter((i) => i.t.trim());
+    if (words.length > 1 && words.some((i) => !i.el) && words.some((a, i) => i < words.length - 1 && (/\s$/.test(a.t) || /^\s/.test(words[i + 1].t)))) joined.push(`${el.tagName.toLowerCase()} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}"`);
+  }
   return {
     wide: de.scrollWidth > de.clientWidth ? `${de.scrollWidth} px wide at ${de.clientWidth} px` : '',
     title: document.title.trim(),
@@ -194,6 +211,7 @@ function audit() {
     h1: document.querySelectorAll('h1').length,
     smallInputs: [...document.querySelectorAll('input, select, textarea')].filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => el.id || el.tagName),
     lowContrast,
+    joined,
   };
 }
 
@@ -207,6 +225,7 @@ for (const path of pages) {
     if (f.h1 !== 1) v(`${f.h1} h1 headings (want 1)`);
     for (const id of f.smallInputs) v(`input under 16 px: ${id}`);
     for (const t of f.lowContrast) v(`low contrast: ${t}`);
+    for (const t of f.joined) v(`words run together: ${t}`);
     if ((await isDark()) !== (scheme === 'dark')) v('page does not follow the system theme');
     await ctx.close();
   }
@@ -586,6 +605,7 @@ async function layout(page, v, step) {
   if (f.wide) v(`${step}: horizontal scroll: ${f.wide}`);
   for (const id of f.smallInputs) v(`${step}: input under 16 px: ${id}`);
   for (const t of f.lowContrast) v(`${step}: low contrast: ${t}`);
+  for (const t of f.joined) v(`${step}: words run together: ${t}`);
 }
 
 if (touched('/dscr/')) {
@@ -2052,6 +2072,16 @@ if (touched('/project-report/')) {
   if (!/^Cover\|In brief\|1 Who will run the business\|.*\|Annex A\|Annex A, more$/.test(book.map((x) => x.sheet).join('|'))) v(`the report's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
   const { lines, messages } = await docxLines((await save('rep-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length || !lines.some((l) => l.startsWith('Total assets | 55,81,804'))) v(`the report's Word copy reads back ${JSON.stringify(lines.slice(0, 4))} ${JSON.stringify(messages).slice(0, 120)}`);
+  // TIERS: how full a report, beside the downloads (inside #download, so the fields' count stands): three levels, each
+  // drawn as its chapters; Professional's files carry the first year month by month and are named for their level.
+  if (await page.locator('[data-testid="rep-level"] input[type="radio"]').count() !== 3) v('TIERS: the report offers no choice of three levels');
+  if (!(await page.locator('#rep-level-advanced').isChecked())) v('TIERS: the report does not start at Advanced');
+  await page.locator('#rep-level-professional').check();
+  const professional = await save('rep-download-pdf'), professionalText = (await pdfPages(professional.bytes).catch(() => [])).join('\n');
+  if (professional.name !== 'Project report, Professional - Asha Packaging.pdf') v(`TIERS: the Professional PDF is named "${professional.name}"`);
+  if (!professionalText.includes('The first year, month by month') || !professionalText.includes('Each loan and limit')) v('TIERS: the Professional PDF lacks the months or the loans');
+  await layout(page, v, 'the report at Professional, 390 px');
+  await page.locator('#rep-level-advanced').check();
   // REP2 (D-AI-02): the words, one closed fold. Off, the boxes open to write in; then a reply written by hand for case R
   // (tests/fixtures/draft-r.json) stands in for the AI: two sentences dropped and said, and the words in the PDF and the
   // Word copy only once ticked.
@@ -2488,6 +2518,7 @@ if (touched('/project-report/')) {
   // The panel stands clear of the bar on a laptop (Rahul's desktop notes, 15-11-2026: the outline ran under the bar; D-UX-374).
   const [panel, bar] = await page.evaluate(() => [document.querySelector('.builder-paper').getBoundingClientRect().toJSON(), document.querySelector('[data-builder-bar]').getBoundingClientRect().toJSON()]);
   if (bar.right > panel.left + 1 && bar.top < panel.bottom) v(`the bar runs ${Math.round(bar.right - panel.left)} px under the "Your report" panel on the check at 1280 × 900`);
+  for (const t of (await page.evaluate(audit)).joined) v(`the check at 1280 px: words run together: ${t}`);
   await page.locator('.builder-paper [data-testid="rep-pages"]').click();
   await page.locator('dialog[open] [data-testid="rep-paper"]').waitFor({ timeout: 5000 }).catch(() => v('NEW2 review: "See the pages" in the panel beside the check does not open the paper (D-UX-374)'));
   const sheets = await page.locator('dialog[open] [data-testid="rep-paper"] .sheet').count(), blank = await page.locator('dialog[open] [data-locked-sheet]').count();

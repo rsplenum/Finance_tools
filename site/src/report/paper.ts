@@ -117,6 +117,15 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
         ? [{ label: fy, values: [shown(sales[i + 1]), shown(need[i + 1])], texts: [sales[i + 1], need[i + 1]], ...(share?.[i + 1] ? { note: share[i + 1] } : {}) }] : []));
       return [{ kind: 'chart', chart: { title, unit: share ? `${head[0]}; beside each year, ${share[0].toLowerCase()}` : head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
     }
+    case 'months-cover': {
+      // TIERS, the Professional report: each month's cash against what falls due, on one scale (the years' cover chart's
+      // drawing, without a level: a month has no benchmark). A month whose cash is below its due is marked.
+      const [cash, due] = b.rows.map(cells);
+      if (!cash || !due) return undefined;
+      const rows = head.slice(1).flatMap((m, i): Chart['rows'] => (cash[i + 1] && due[i + 1]
+        ? [{ label: m, values: [shown(cash[i + 1]), shown(due[i + 1])], texts: [cash[i + 1], due[i + 1]], ...(shown(cash[i + 1]) < shown(due[i + 1]) ? { tight: true } : {}) }] : []));
+      return [{ kind: 'chart', chart: { kind: 'cover', title, unit: head[0], names: [cash[0], due[0]], tightName: 'short of what is due', rows } }, ...under];
+    }
     default: {
       const d = drawingOf(b);
       return d && [{ kind: 'drawing', drawing: d, plain: [...(title ? [{ kind: 'heading', text: title } as Block] : []), { kind: 'table', table: tableOf(b) }] }, ...under];
