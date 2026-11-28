@@ -6,7 +6,7 @@
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
-import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
+import { ASSUMED_SET, ASSUMPTIONS, HEADS, TANDON, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Tandon, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { EXAMPLE } from './example';
@@ -85,9 +85,15 @@ const label = (id: HeadId) => (HEADS.find((h) => h.id === id) as { label: string
 export interface FundingYear { year: string; kind: YearKind; gap: number; nwc: number; bank: number; margin?: number; texts: { gap: string; nwc: string; bank: string; margin?: string }; short: boolean }
 /** Form I as amounts on one scale: the limit worked out, the borrowing planned and the limit today. */
 export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
+/** CMA4: the three ways a lender works the limit, for the projected year, side by side: what is to be funded (the need, or
+ *  the gap), the borrower's margin, and the limit, the bank's part; `main` on the one a lender uses for this business. */
+export interface MethodBar { key: 'turnover' | 'first' | 'second'; name: string; how: string; baseLabel: string; base: number; margin: number; limit: number; short: number;
+  texts: { base: string; margin: string; limit: string; short: string }; main: boolean }
 /** The DSCR year by year (TWIN3): the years with a year before them, each year's `key` (its id) and kind beside its name. */
 export interface DscrView extends ViewTable { keys: { key: YearId; fy: string; kind: YearKind }[] }
 export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
+  /** CMA4: the turnover method and the gap's first and second methods for the projected year, the one a lender uses marked. */
+  methods: MethodBar[];
   /** CMA3: the projected year's need, as rupee text, when it is above the turnover method's ₹5 crore line; else absent. */
   aboveNeed?: string;
   /** Every ratio, year by year (RATIOS), from the one ratio set the project report shares; read against the benchmarks once
@@ -96,14 +102,17 @@ export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: s
   /** Why the ratios are not yet read against the usual levels, while the case is not told. */
   ratiosWait?: string }
 
+/** CMA4: the method a lender works this limit by, as the page names it. */
+export const methodName = (m: Cma['method']) => (m === 'second' ? 'the working-capital gap, second method' : 'the turnover method');
+
 export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | 'benchmarks'>): CmaView {
-  const ys = r.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
+  const ys = r.years, by = methodName(r.method), years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys), f = (id: HeadId) => (y: CmaYear) => y.f[id];
   const formI: ViewTable = {
     id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
     rows: [
       { label: 'Limit you have today, from all banks', values: [inr(r.existingLimit)], n: [r.existingLimit] },
       { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(r.proposed)], n: [r.proposed] },
-      { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(r.limit)], n: [r.limit], kind: 'total' },
+      { label: `Assessed by ${by} for ${ys.at(-1)?.fy}`, values: [inr(r.assessed)], n: [r.assessed], kind: 'total' },
     ],
   };
   const formII: ViewTable = {
@@ -173,6 +182,23 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       ...(r.turnover.some((x) => x.short > 0) ? [t.line('The margin is short by', (x) => x.short)] : []),
     ],
   };
+  // CMA4: Form V by the working-capital gap, the Tandon Committee's first and second methods, laid out as the turnover
+  // method's: the gap, the borrower's margin, the gap less each, and the lower as the limit.
+  const g = rowsOf<Tandon>(r.tandon), Tn = TANDON;
+  const method = (m: 'first' | 'second', what: string) => [
+    head(what), g.line(m === 'first' ? `The borrower’s margin: ${Tn.firstPct}% of the gap` : `The borrower’s margin: ${Tn.secondPct}% of the current assets`, (x) => x[m].margin),
+    g.line('The gap less the margin', (x) => x[m].onMargin), g.line('The gap less the net working capital', (x) => x[m].onNwc),
+    g.line('The limit: the lower of the two', (x) => x[m].limit, 'total'),
+    ...(r.tandon.some((x) => x[m].short > 0) ? [g.line('The margin is short by', (x) => x[m].short)] : []),
+  ];
+  const formVb: ViewTable = {
+    id: 'form5b', title: 'Form V. The limit by the working-capital gap (the Tandon methods)', first: 'Rupees', columns: r.tandon.map((x) => yearName(x.fy, ys.find((y) => y.fy === x.fy)?.kind as YearKind)),
+    rows: [
+      g.line('Total current assets', (x) => x.currentAssets), g.line('Current liabilities other than bank borrowing', (x) => x.otherCl),
+      g.line('Working-capital gap', (x) => x.gap, 'total'), g.line('Net working capital', (x) => x.nwc),
+      ...method('first', 'First method: you bring a quarter of the gap'), ...method('second', 'Second method: you bring a quarter of the current assets'),
+    ],
+  };
   const w = rowsOf<FlowYear>(r.flow), any = (k: keyof FlowYear) => r.flow.some((x) => (x[k] as number) > 0.005);
   const opt = (k: keyof FlowYear, what: string) => (any(k) ? [w.line(what, (x) => x[k] as number)] : []);
   const formVI: ViewTable = {
@@ -217,9 +243,11 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   } : undefined;
   const last = ys.at(-1) as CmaYear;
   return {
-    dscr, tables: [formI, formII, formIII, formIV, formV, formVI, ratiosT], years,
+    dscr, tables: [formI, formII, formIII, formIV, formV, formVb, formVI, ratiosT], years,
     key: [
-      { label: `Limit by the turnover method, ${last.fy}`, value: `₹${inr(r.limit)}`, note: `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
+      { label: `Limit by ${by}, ${last.fy}`, value: `₹${inr(r.assessed)}`, note: r.method === 'second'
+        ? `the working-capital gap less the larger of ${Tn.secondPct}% of the current assets and the net working capital`
+        : `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
       { label: 'Limit you have today', value: `₹${inr(r.existingLimit)}` },
       { label: `Current ratio, ${last.fy}`, value: ratio(last.currentRatio) },
     ],
@@ -230,15 +258,31 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
         texts: { gap: inr(gap), nwc: inr(y.nwc), bank: inr(y.f.bankWc), ...(t ? { margin: inr(t.margin) } : {}) } };
     }),
     marginPct: TURNOVER.marginPct,
+    methods: methodsOf(r),
     ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
     ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against the usual level once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
     limits: [
-      { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },
+      { key: 'limit', label: `The limit by ${by}, ${last.fy}`, n: r.assessed, text: `₹${inr(r.assessed)}`, main: true },
       { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: `₹${inr(r.proposed)}` },
       { key: 'today', label: 'The limit you have today', n: r.existingLimit, text: `₹${inr(r.existingLimit)}` },
     ],
   };
+}
+
+/** CMA4: the three methods for the projected year, the engine's figures as Form V gives them; nothing is worked out here. */
+function methodsOf(r: Cma): MethodBar[] {
+  const t = r.turnover.at(-1), g = r.tandon.at(-1);
+  if (!t || !g) return [];
+  const bar = (key: MethodBar['key'], name: string, how: string, baseLabel: string, base: number, m: { margin: number; limit: number; short: number }): MethodBar => ({
+    key, name, how, baseLabel, base, margin: m.margin, limit: m.limit, short: m.short, main: key === (r.method === 'second' ? 'second' : 'turnover'),
+    texts: { base: `₹${inr(base)}`, margin: `₹${inr(m.margin)}`, limit: `₹${inr(m.limit)}`, short: `₹${inr(m.short)}` },
+  });
+  return [
+    bar('turnover', 'The turnover method', `${TURNOVER.needPct}% of the turnover, less your ${TURNOVER.marginPct}%`, 'Needed', t.need, t),
+    bar('first', 'The gap, first method', `The gap, less a quarter of it from you`, 'The gap', g.gap, g.first),
+    bar('second', 'The gap, second method', `The gap, less a quarter of the current assets from you`, 'The gap', g.gap, g.second),
+  ];
 }
 
 export interface CmaPreview { needs: string[]; blocked?: string; view?: CmaView }

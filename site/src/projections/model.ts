@@ -100,7 +100,7 @@ const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? i
 function asCma(p: Projection, x: ProjInput): Cma {
   const years = p.years.map((y) => ({ ...y, kind: y.kind === 'unaudited' ? 'audited' : y.kind })) as unknown as CmaYear[];
   const p1 = p.years.find((y) => y.id === 'p1') as Projection['years'][number];
-  return { years, flow: p.flow, turnover: p.turnover, limit: p.limit, existingLimit: x.existingLimit ?? 0, proposed: p1.f.bankWc, flags: p.flags, aboveLine: p.aboveLine };
+  return { years, flow: p.flow, turnover: p.turnover, tandon: p.tandon, limit: p.limit, existingLimit: x.existingLimit ?? 0, proposed: p1.f.bankWc, flags: p.flags, aboveLine: p.aboveLine, method: 'turnover', assessed: p.limit };
 }
 
 function viewOfProj(p: Projection, x: ProjInput): ProjView {

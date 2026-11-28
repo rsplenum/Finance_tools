@@ -27,7 +27,7 @@ import type { HeadId, YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
   ASSUMED_SET, ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
-  type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
+  type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type MethodBar, type ViewRow, type ViewTable,
 } from './model';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
@@ -354,11 +354,48 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   </figure>;
 }
 
+/**
+ * CMA4: the three ways a lender works the limit for the projected year, on one scale (show-dont-tell, "a choice between
+ * methods: each option's parts drawn, this case's result under each"): a bar a method, as long as what is to be funded
+ * (the need, or the gap); the bank's part, the limit, at its end; a marigold tick where the borrower's margin reaches. The
+ * one a lender uses for this business is in ink and named. Every figure is the engine's; only the lengths are drawn here.
+ */
+export function Methods({ rows }: { rows: MethodBar[] }) {
+  if (!rows.length) return null;
+  const top = Math.max(1, ...rows.map((m) => Math.max(m.base, m.margin)));
+  const at = (n: number) => `${((Math.max(0, n) / top) * 100).toFixed(2)}%`;
+  return <figure data-testid="cma-methods" class="m-0 mt-10 max-w-3xl">
+    <h3 class="text-title text-ink">The limit, three ways</h3>
+    <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>Lenders work a limit up to ₹5 crore by the turnover method, and a larger one by the working-capital gap, the second method. Each bar is what is to be funded; the bank lends the part at its end.</p>
+    <p aria-hidden="true" class={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm ${MUTED}`}>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />The bank’s</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink/12" />Yours</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The margin you should bring</span>
+    </p>
+    <ol class="mt-3 space-y-5">
+      {rows.map((m) => <li key={m.key} data-testid={`cma-method-${m.key}`} data-main={m.main || undefined}>
+        <p class="flex items-baseline justify-between gap-3">
+          <span class={m.main ? 'font-semibold text-ink' : `text-sm ${MUTED}`}>{m.name}{m.main && <span class="ml-2 text-sm font-normal text-ink-muted">the lender’s</span>}</span>
+          <span data-testid={`cma-method-${m.key}-limit`} class={`figure whitespace-nowrap ${m.main ? 'text-xl text-ink' : 'text-base text-ink-muted'}`}>{m.texts.limit}</span>
+        </p>
+        <div aria-hidden="true" class="relative mt-1 h-3 rounded-full bg-ink/6">
+          <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink/12" style={{ width: at(m.base) }} />
+          <div class={`absolute inset-y-0 rounded-r-full ${m.main ? 'bg-ink' : 'bg-ink/40'}`} style={{ left: at(m.base - m.limit), width: at(m.limit) }} />
+          <div class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(m.margin) }} />
+        </div>
+        <p class={`mt-1 text-sm tabular-nums ${MUTED}`}>{m.how}: {m.baseLabel.toLowerCase()} {m.texts.base}, your margin {m.texts.margin}
+          {m.short > 0 && <span class="text-warn">, short by {m.texts.short}</span>}</p>
+      </li>)}
+    </ol>
+  </figure>;
+}
+
 /** The forms under the answer, full width from 1024 px: what to look at, then Forms I to VI and the ratios. */
 function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
   const v = p.view;
   if (!v) return null;
   return <section id="cma-forms" aria-label="Forms I to VI">
+    <Methods rows={v.methods} />
     <Funding years={v.funding} pct={v.marginPct} />
     {v.flags.length > 0 && <div class="mt-8">
       <h3 class="text-title text-ink">To look at</h3>

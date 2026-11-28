@@ -315,8 +315,8 @@ function Report({ s, pencil, p, noToday, books, way, gst, ask, toWay, toPro }: {
 }) {
   const v = p.view, one = first(s, pencil), left = pencilCount(s, pencil), last = v?.limits.find((l) => l.key === 'limit');
   const fy = v?.years.at(-1)?.replace(/ \(.*$/, '') ?? '';
-  // CMA3: when the need is above ₹5 crore the turnover method is not the lender's, whatever the limit (nil included): the
-  // figure is the method's, the reading provisional. The engine decides (Cma.aboveLine); the page never tests a figure.
+  // CMA3, CMA4: when the need is above ₹5 crore the turnover method is not the lender's, whatever the limit (nil included):
+  // the figure is the working-capital gap's second method. The engine decides (Cma.method); the page never tests a figure.
   const above = v?.aboveNeed;
   const sales = amountOf(salesText(s)), today = amountOf(s.existingLimit);
   const facts: FactShown[] = [
@@ -328,10 +328,10 @@ function Report({ s, pencil, p, noToday, books, way, gst, ask, toWay, toPro }: {
   const needs = books ? [...(noToday ? [F.todayNeed] : []), ...p.needs] : [];
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
     <div class="mt-6" aria-live="polite">
-      {v && last && books ? <Reading state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
-        text={above ? (last.n > 0 ? F.readingAbove(last.text, fy, above) : F.readingAboveNil(fy, above)) : last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={F.banker}>
+      {v && last && books ? <Reading state={last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
+        text={above ? (last.n > 0 ? F.readingAbove(last.text, fy, above) : F.readingAboveNil(fy, above)) : last.n > 0 ? F.reading(last.text, fy) : F.readingNil(fy)} banker={above ? F.bankerAbove : F.banker}>
         {left > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(left)}</p>}
-        {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
+        {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.aboveBooks}</p>}
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
       </Reading>
       : one ? <Reading state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>

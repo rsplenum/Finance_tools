@@ -2641,6 +2641,11 @@ if (touched('/cma/')) {
     const got = await page.getByTestId('cma-form3').locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents();
     if (got.at(-1) !== '2,96,80,000') v(`the CMA Form III "${label}" ends ${JSON.stringify(got.at(-1))}, want 2,96,80,000`);
   }
+  // CMA4: the limit three ways, case K's projection (tests/cma-tandon.test.ts, by hand): the turnover method's ₹1,04,00,000,
+  // the answer below ₹5 crore, beside the gap's first method, ₹89,10,000, and its second, ₹73,60,000.
+  for (const [key, want] of [['turnover', '1,04,00,000'], ['first', '89,10,000'], ['second', '73,60,000']])
+    await expectFigures(page, v, `cma-method-${key}-limit`, want, `CMA4: case K's limit by the ${key} method`);
+  if (await page.getByTestId('cma-method-turnover').getAttribute('data-main') !== 'true') v('CMA4: case K is below ₹5 crore, yet the turnover method is not drawn as the answer');
   // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, 54 ÷ 9 = 6.00
   // (tests/cma.test.ts by hand); each tile carries its year's DSCR, and 2023-24, with no year before it, is left out.
   const dscrTiles = await page.locator('[data-testid="cma-dscr-year-wheel"] [data-key]').evaluateAll((xs) => xs.map((x) => `${x.dataset.key} ${x.querySelector('.figure')?.textContent}`));
@@ -2678,6 +2683,7 @@ if (touched('/cma/')) {
   if (pdf.name !== 'CMA data - K Steel Furniture Pvt Ltd.pdf') v(`the CMA PDF is named "${pdf.name}"`);
   const text = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
   if (!text.includes('1,04,00,000') || !text.includes('2,96,80,000')) v('the CMA PDF does not read back its limit and its balance sheet');
+  if (!text.includes('Form V. The limit by the working-capital gap') || !text.includes('89,10,000')) v('CMA4: the CMA PDF does not carry the gap\'s two methods');
   if (/DSCR|benchmark|viable/i.test(text)) v('the CMA PDF carries the levels or the plan (MV4 keeps them on the page)');
   const xlsx = (await save('cma-download-xlsx')).bytes;
   const book = await workbook(xlsx).catch((e) => v(`the CMA Excel copy is not read: ${e.message}`)) ?? [];
@@ -2713,7 +2719,7 @@ if (touched('/cma/')) {
   await page.getByTestId('ask-field').fill('30 Cr');
   await page.getByTestId('ask-next').click();
   await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but this business needs ₹7,50,00,000 of working capital, over ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
-  if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
+  if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say the gap needs the books');
   // A figure is changed where it shows: its fact opens its own question, and Done comes back to the reading.
   await page.locator('[data-fact="sales"]').click();
   await page.getByTestId('ask-split').click();
@@ -2766,8 +2772,8 @@ if (touched('/cma/')) {
 
 // CMA3: the ₹5 crore line is tested on the need, not the limit. Fictional case N (tests/cma-ahead.test.ts): case M's audited
 // year × 500, ₹500 crore of sales, and ₹560 crore expected: the need is ₹140 crore, the firm's own working capital
-// (₹181.63 crore) covers it, so no bank limit by the turnover method; but a lender sizes a business this big by the gap,
-// so the reading is provisional and says so, never "no bank limit" as final.
+// (₹181.63 crore) covers it, so no bank limit by the turnover method; but a lender sizes a business this big by the gap.
+// CMA4: the answer is the gap's second method, ₹100 crore (tests/cma-tandon.test.ts, worked by hand), never "no bank limit".
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
   await page.getByTestId('start').click();
@@ -2783,9 +2789,9 @@ if (touched('/cma/')) {
   await page.getByTestId('ask-field').fill('560 Cr');
   await page.getByTestId('ask-next').click();
   await page.getByTestId('ask-none').click();
-  await expectText(page, v, 'reading-text', /^By the turnover method no bank limit for 2027-28, but the business needs ₹1,40,00,00,000, over ₹5 crore/, 'CMA3: case N, a nil limit on a need of ₹140 crore');
-  if ((await page.getByTestId('reading').getAttribute('data-state')) !== 'wait') v(`CMA3: case N's reading is ${await page.getByTestId('reading').getAttribute('data-state')}, want provisional (wait)`);
-  if (!(await page.getByTestId('cma-above').count())) v('CMA3: case N, a need of ₹140 crore, does not say it works the turnover method only');
+  await expectText(page, v, 'reading-text', /^A bank may lend ₹1,00,00,00,000 for working capital in 2027-28, by the working-capital gap: the business needs ₹1,40,00,00,000/, 'CMA4: case N by the gap\'s second method');
+  if ((await page.getByTestId('reading').getAttribute('data-state')) !== 'carries') v(`CMA4: case N's reading is ${await page.getByTestId('reading').getAttribute('data-state')}, want carries`);
+  if (!(await page.getByTestId('cma-above').count())) v('CMA3: case N, a need of ₹140 crore, does not say lenders use the gap');
   await layout(page, v, 'CMA3: a big business with no bank limit, 390 px');
   await ctx.close();
 }
