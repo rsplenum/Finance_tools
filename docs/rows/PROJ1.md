@@ -55,7 +55,7 @@ The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now foll
   5. **The rate's basis** is stated under How: with one year's books it is read on the year's end, so where the loans fell over the year it errs high.
 - **Tests** (rule 15): case P reworked by hand with the proprietor's slab tax and a term-loan schedule (`tests/projections.test.ts`, every figure against a Python working kept in the test's comment): limit ₹32,29,086 for 2027-28; case Q as a firm: ₹6,79,510 of capital meets both misses and fills the funds to find. One test each for tax 0, a term loan with no due, cash credit above the limit and 40% growth; every year balances; the CMA's intangibles in `tests/cma.test.ts`.
 
-- **Early choices prune what follows** (Rahul, 28-11-2026, on PR #295: "Every initial choice the user makes should dictate what down the line choices he should be served with. Initial choices should eliminate irrelevant choices for the selected scenario"). Each early choice this row adds or touches, and what it rules out: none of these shows on the page (How, More options) or prints on the PDF, Word or Excel copy for that choice, and the engine does not read a box it hides. `tests/projections-prune.test.ts` walks all 24 cases (books' kind × who runs it × a term loan or none × bank borrowing or none) and asserts each item absent; the papers at each end of every choice. The wording for each choice is in `projections.json` (`cases`, `rulesCases`), read by `rulesFor` (`model.ts`) for How and the paper alike.
+- **Early choices prune what follows** (Rahul, 28-11-2026, on PR #295: "Every initial choice the user makes should dictate what down the line choices he should be served with. Initial choices should eliminate irrelevant choices for the selected scenario"). Each early choice this row adds or touches, and what it rules out: none of these shows on the page (How, More options) or prints on the PDF, Word or Excel copy for that choice, and the engine does not read a box it hides. `tests/projections-prune.test.ts` walks all 24 cases (books' kind × who runs it × a term loan or none × bank borrowing or none) and asserts each item absent; the papers at each end of every choice; other income or none, for each kind of books, on the page and the papers. The wording for each choice is in `projections.json` (`cases`, `rulesCases`), read by `rulesFor` (`model.ts`) for How and the paper alike.
 
   | Early choice | Rules out |
   |---|---|
@@ -67,8 +67,11 @@ The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now foll
   | No term loan owed at last year's end | The Term loans rule in How and on the papers; the term loans' rate and monthly instalment under More options (not shown, not read); "Term loans repaid" in the papers' facts; the More options line names the cash-credit rate instead; the term loans' rate is never asked, even with nil interest in the books, since nothing owed leaves nothing to charge (`ratesOf`, `engine/projections.ts`) |
   | No bank borrowing in any year typed | "Last year's bank borrowing" and "last year's rate": How says this year borrows the limit you have now, or nothing, at your rate, which is asked |
   | Bank borrowing | "No borrowing in the books to read one from" |
+  | No other income in any year typed | The row "Other income, against a loss: none of it the business's" in How and on the papers |
 
   Kept on purpose: the working's lines (the profit and loss's term-loan interest, the balance sheet's term loans, a funds flow's "Term loans repaid" for a typed year that repaid them), nil lines too: the working is never cut (lender-documents). A blank box rules out nothing: the general rule shows until the books are typed. The comment's other two points: the projections page has no stress inputs (its fixes under Make it work each have Undo, and Undo all), and a cleared box is blank, never read as 0 (rule 14); each year-by-year table states its labels once, in its header, at 390 and 1440 px and on the three papers. The flow on main's other pages is FLOW1's.
+
+- **Other income, stated** (the orchestrator's re-review of PR #295, comment 7234996423): a business loss brought forward is set off only against the business's profit, and all other income is taken as not the business's (`engine/tax.ts` `setOffLosses`, read from `engine/projections.ts` `lossYear`). Other income often holds business receipts, so this sets off less of the loss and errs high on tax: now a rule under How and on the papers with its reason (`projections.json` `otherIncome`), the same assumption TAX1b states on the CMA (`cma.json`). Books with no other income leave it out.
 
 ### For Rahul
 
@@ -83,3 +86,12 @@ The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now foll
 9. **The bars**: the bank borrowing projected equals the limit, so its bar shows only when a fix lowers it.
 10. **The budget**: M, about 100 steps; the review's five points took it to about 190. Over by most of a size: the review came after the first push, and its order was to fix and merge.
 
+## PROJ1c: left from the re-review of PR #295 (not blocking)
+
+From the orchestrator's re-review (comment 7234996423), each checked in the code on 28-11-2026:
+
+1. **A term loan given only by the books' due is held flat** (`engine/projections.ts`, `f.tlDue12 = Math.min(L.tlDue12, f.termLoans)`): an EMI loan's principal repaid rises each year (about 10.5% a year at 10%), so the repayment ahead errs low and the DSCR high, the risky way for a lender. Ask for the rate and term where they are known, or step the due up by the schedule.
+2. **A loan in its holiday repays from April** (`loanSchedule`, `holidayMonths: 0`): For Rahul, point 5, is still open.
+3. **Intangibles not listed read as nil** (`engine/data/cma.json`, the `tnw` rule): move that value to `engine/data/defaults.json` with its reason (rule 14 names that file).
+4. **The first year ahead draws the whole limit held today** (`engine/projections.ts`, the bank's borrowing): stated, and it errs low on profit (more interest).
+5. **After TAX1b (#298) merges**: merge main in again (`engine/cma-ahead.ts` then sets losses off against the business's profit only, as here) and run the projections and CMA tests, so the two tools agree.

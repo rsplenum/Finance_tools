@@ -62,7 +62,7 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
 
   it.each(CASES)('books audited %s, run by a %s, term loans %s, bank borrowing %s: the page says nothing ruled out', (a, w, t, b) => {
     const s = caseOf(a, w, t, b), p = preview(s);
-    expect(choicesOf(s)).toEqual({ audited: a, borrower: w, termLoans: t, bank: b });
+    expect(choicesOf(s)).toEqual({ audited: a, borrower: w, termLoans: t, bank: b, other: 'some' });
     expect(p.needs).toEqual([]);
     const how = rulesFor(s).map((r) => `${r.what}: ${r.brief}. ${r.shown}`).join('\n');
     const more = WORDS.more(asksTermLoans(s));
@@ -73,6 +73,8 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
     const x = inputOf(s);
     expect([x.tlRatePct, x.tlEmi]).toEqual(t === 'some' ? [11, 60000] : [undefined, undefined]);
     expect(rulesFor(s).some((r) => r.id === 'loans')).toBe(t === 'some');
+    // Both cases' books hold other income, so the rule that keeps it apart from a loss is said.
+    expect(rulesFor(s).some((r) => r.id === 'otherIncome')).toBe(true);
   });
 
   // The papers, for the cases at each end of every choice: the same words left out of the PDF, the Word copy and the workbook.
@@ -100,9 +102,34 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
     expect(preview(t).needs).toEqual([]);
   });
 
+  // The review of 05:58 (comment 7234996423): all other income is taken as not the business's, so a business loss is never
+  // set off against it, and that errs high on tax: a stated assumption with its reason. Books with none drop it.
+  it.each(['yes', 'no'] as Kind[])('other income: said as an assumption with its reason, and left out when the books show none (audited %s)', async (a) => {
+    const s = caseOf(a, 'firm', 'some', 'some');
+    const said = rulesFor(s).find((r) => r.id === 'otherIncome');
+    expect(said?.brief).toBe('None of it the business\'s');
+    expect(said?.reason).toContain('the tax errs high');
+    // None in any year typed: the same profit, the other income moved into sales, so the years still join.
+    const moved = (y: Record<HeadId, string>) => ({ ...y, sales: String(Number(y.sales) + Number(y.otherIncome)), otherIncome: '0' });
+    const none = { ...s, books: { before: a === 'no' ? moved(s.books.before) : s.books.before, last: moved(s.books.last) } };
+    expect(choicesOf(none).other).toBe('none');
+    expect(preview(none).needs).toEqual([]);
+    expect(rulesFor(none).some((r) => r.id === 'otherIncome')).toBe(false);
+    const papers = async (x: ProjState) => {
+      const d = projDoc(x, preview(x), '2026-11-28') as Doc, out = 'Other income, against a loss';
+      const pdf = (await pdfPages(pdfOf(d, MADE))).join('\n'), word = (await docxLines(docxOf(d, MADE))).lines.join('\n');
+      const cells = JSON.stringify(await workbook(xlsxOf(d, MADE)));
+      return [pdf.includes(out), word.includes(out), cells.includes(out)];
+    };
+    expect(await papers(s)).toEqual([true, true, true]);
+    expect(await papers(none)).toEqual([false, false, false]);
+    // A year typed with it, the other year without, still keeps it apart.
+    if (a === 'no') expect(choicesOf({ ...none, books: { ...none.books, before: s.books.before } }).other).toBe('some');
+  });
+
   it('a blank box settles nothing: the general rule shows until the books are typed', () => {
     const s = { ...base, audited: 'yes', borrower: 'firm' } as ProjState;
-    expect(choicesOf(s)).toEqual({ audited: 'yes', borrower: 'firm', termLoans: '', bank: '' });
+    expect(choicesOf(s)).toEqual({ audited: 'yes', borrower: 'firm', termLoans: '', bank: '', other: '' });
     expect(rulesFor(s).some((r) => r.id === 'loans')).toBe(true);
     expect(asksTermLoans(s)).toBe(false);
   });

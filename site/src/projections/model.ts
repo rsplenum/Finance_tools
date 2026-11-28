@@ -206,16 +206,17 @@ export const RULES = PROJ_DATA.rules;
 
 /** What the early choices settle (Rahul, 28-11-2026: "Initial choices should eliminate irrelevant choices for the
  * selected scenario"): the kind of books, who runs the business, whether last year's books show a term loan owed (none
- * owed leaves nothing to repay or charge ahead), and whether any year typed shows bank borrowing (none leaves no rate to
- * read, so it is asked). A blank box settles nothing (''), so nothing is ruled out before it is known. */
-export interface Choices { audited: string; borrower: string; termLoans: '' | 'none' | 'some'; bank: '' | 'none' | 'some' }
+ * owed leaves nothing to repay or charge ahead), whether any year typed shows bank borrowing (none leaves no rate to
+ * read, so it is asked) and whether any shows other income (none leaves none to keep apart from a loss). A
+ * blank box settles nothing (''), so nothing is ruled out before it is known. */
+export interface Choices { audited: string; borrower: string; termLoans: '' | 'none' | 'some'; bank: '' | 'none' | 'some'; other: '' | 'none' | 'some' }
 export function choicesOf(s: ProjState): Choices {
   const owed = (h: HeadId, years: PastId[]): Choices['bank'] => {
     const ns = years.map((y) => { const t = s.books[y][h].trim(), n = t ? amountOf(t) : undefined; return n !== undefined && Number.isFinite(n) ? n : undefined; });
     return ns.some((n) => n !== undefined && n > 0) ? 'some' : ns.some((n) => n === undefined) ? '' : 'none';
   };
-  return { audited: s.audited, borrower: s.borrower, termLoans: owed('termLoans', ['last']),
-    bank: owed('bankWc', s.audited === 'no' ? ['last', 'before'] : ['last']) };
+  const typed: PastId[] = s.audited === 'no' ? ['last', 'before'] : ['last'];
+  return { audited: s.audited, borrower: s.borrower, termLoans: owed('termLoans', ['last']), bank: owed('bankWc', typed), other: owed('otherIncome', typed) };
 }
 interface RuleCase { when: Partial<Choices>; brief?: string; shown?: string; drop?: boolean }
 export interface RuleShown { id: string; what: string; brief: string; shown: string; reason: string }

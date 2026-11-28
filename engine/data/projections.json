@@ -148,6 +148,22 @@
       ]
     },
     {
+      "id": "otherIncome",
+      "what": "Other income, against a loss",
+      "brief": "None of it the business's",
+      "shown": "All the other income, in the books and in each year ahead, is taken as not the business's, so a business loss brought forward is never set off against any of it",
+      "reason": "Other income often holds business receipts (scrap sold, export incentives, discounts); taking none of it as the business's sets off less of the loss, so the tax errs high and the cash low.",
+      "cases": [
+        {
+          "when": {
+            "other": "none"
+          },
+          "drop": true,
+          "why": "Your books show no other income, so there is none to keep apart"
+        }
+      ]
+    },
+    {
       "id": "drawings",
       "what": "Drawings or dividend",
       "brief": "Last year's share of profit",
@@ -169,5 +185,5 @@
     "creditorDaysMost": 180,
     "why": "capitalMax: the most capital tried, as a multiple of last year's total assets; creditorDaysMost: the most creditor days tried; past either the lever is said not to meet the levels alone. Our own choices, from no published source"
   },
-  "rulesCases": "Each rule's cases say it for the choices made: the kind of books (audited), who runs the business (borrower), and whether the books show a term loan or bank borrowing owed (termLoans, bank: none). The first case whose choices all match is shown; a dropped rule is not shown or printed. Before a choice is made, the rule's own words stand (Rahul, 28-11-2026: \"Initial choices should eliminate irrelevant choices for the selected scenario\")"
+  "rulesCases": "Each rule's cases say it for the choices made: the kind of books (audited), who runs the business (borrower), whether the books show a term loan or bank borrowing owed (termLoans, bank: none), and whether they show any other income (other: none). The first case whose choices all match is shown; a dropped rule is not shown or printed. Before a choice is made, the rule's own words stand (Rahul, 28-11-2026: \"Initial choices should eliminate irrelevant choices for the selected scenario\")"
 }
