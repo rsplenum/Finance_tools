@@ -16,6 +16,8 @@ import { printable } from '../doc/face';
 import { inr } from '../../../engine/util';
 import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { ReadStatement } from './Read';
+import { DrawingPower } from './DrawingPower';
+import { BLANK_DP, dpView, type DpText } from './dp';
 import { Levels } from './Levels';
 import { W } from './words';
 import { AmountBars } from '../worked/Example';
@@ -76,7 +78,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
   const figures = <div id="cma-figures" class="@container" {...reveal}>
     <Grid form="II" title="Profit and loss (Form II)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
     <Grid form="III" title="Balance sheet (Form III)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
-    <MoreOptions id={o.inside ? 'cma-more' : undefined} what="promoters’ loans, collateral">
+    <MoreOptions id={o.inside ? 'cma-more' : undefined} what="promoters’ loans, collateral, drawing power">
       <div class="pt-2">
         <label class="flex items-start gap-2 text-ink">
           <input id="fld-cma-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
@@ -87,6 +89,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
             tidy={tidyAmount} invalid={bad(s.collateral)} said={bad(s.collateral) ? 'Not understood. Type 50,00,000 or 50 L.' : undefined}
             onCommit={(collateral) => update((x) => ({ ...x, collateral }))} />
         </div>
+        <DrawingPower t={s.dp ?? BLANK_DP} limit={s.existingLimit} set={(f) => update((x) => withDp(x, f(x.dp ?? BLANK_DP)))} />
       </div>
     </MoreOptions>
     <SeeAnswer pre="cma" onSee={ready && !f.fold ? f.see : undefined} />
@@ -109,6 +112,12 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
   </div>;
 }
 
+/** The statement as typed into the state, dropped once blank again, so a cleared card leaves no trace (Clear all, the draft). */
+function withDp(x: CmaState, dp: DpText): CmaState {
+  const { dp: _, ...rest } = x;
+  return JSON.stringify(dp) === JSON.stringify(BLANK_DP) ? rest : { ...rest, dp };
+}
+
 /** The answers as typed, for the rail (UXR5): the limit, each year's net sales and whether its balance sheet balances
  * (the same check as under Form III), and the two more options. */
 function railOf(s: CmaState): AnswerGroup[] {
@@ -121,8 +130,15 @@ function railOf(s: CmaState): AnswerGroup[] {
     { title: 'The limit', rows: [['Limit you have today', typed(s.existingLimit)], ['The limit you ask for', CASE_CHOICES.find((c) => c.value === s.loanCase)?.label ?? '—']] },
     { title: 'Net sales', rows: cols.map((c) => [`${c.fy} (${KIND[c.kind]})`, typed(s.figures[c.id].sales)]) },
     { title: 'Balance sheet', rows: cols.map((c) => [c.fy, balance(c)]) },
-    { title: 'More options', rows: [['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)]] },
+    { title: 'More options', rows: [['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)],
+      ['Drawing power', dpRail(s)]] },
   ];
+}
+
+/** The drawing power's answer for the rail: what may be drawn, or the power alone before the limit. */
+function dpRail(s: CmaState) {
+  const r = s.dp && dpView(s.dp, s.existingLimit).result;
+  return r ? r.headline.replace(/^You may draw /, '').replace(/^Your statement supports /, '') : '—';
 }
 
 /** The answer bar's words (D-UX-84), as the report's: the limit, whether it meets a lender's levels, the status; never

@@ -3,6 +3,7 @@
  * Forms I to VI and the ratios as tables in words, with the engine's exact figures beside them for the Excel copy.
  * Pure, no DOM. Figures: engine/cma.ts only.
  */
+import type { DpText } from './dp';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
@@ -22,6 +23,8 @@ export interface CmaState {
   loanCase: '' | 'fresh' | 'renewal'; collateral: string; promotersMost: string;
   /** The benchmarks the user changed (BEN1), as typed; kept when the case changes, until reset. */
   benchmarks?: BenchmarkText;
+  /** The stock and debtor statement (CMA4, `dp.ts`), as typed; absent while blank. */
+  dp?: DpText;
 }
 
 /** The year now running starts in April: in January to March it is the one that began last April. */

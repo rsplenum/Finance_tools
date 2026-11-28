@@ -2832,6 +2832,17 @@ if (touched('/cma/')) {
   await page.getByTestId('cma-undo').click();
   await expectValue(page, v, 'field=Net sales (without GST), 2027-28', '2,40,00,000', 'case M\'s plan undone');
   if (await page.getByTestId('cma-used').count()) v('Undo left the banner of the plan used');
+  // CMA4: drawing power from the stock statement, under More options (rule 17), on case M's limit of 60 lakh: the public
+  // worked case (dealplexus.com, tests/drawing-power.test.ts), 22,50,000 from the stock and 14,00,000 from the debtors.
+  await expectText(page, v, 'cma-dp-needs', /^5 still needed/, 'CMA4: the drawing power before the statement');
+  for (const [b, x] of [['stock', '40 L'], ['creditors', '10 L'], ['debtors', '20 L'], ['stockMargin', '25'], ['debtorMargin', '30'], ['drawn', '30 L']]) await leave(page, `#fld-cma-dp-${b}`, x);
+  await expectText(page, v, 'cma-dp-headline', 'You may draw ₹36,50,000', 'CMA4: the public worked case');
+  await expectText(page, v, 'cma-dp-sub', 'Of your limit of ₹60,00,000: the statement does not support the other ₹23,50,000.', 'CMA4: the limit the statement does not support');
+  await expectText(page, v, 'cma-dp-drawn', 'Drawn ₹30,00,000: ₹6,50,000 left to draw.', 'CMA4: the room left');
+  await expectText(page, v, 'cma-dp-stock-under', 'less ₹10,00,000 owed to suppliers and the 25% margin, ₹7,50,000: ₹22,50,000', 'CMA4: the stock worked');
+  await layout(page, v, 'CMA4: drawing power, 390 px');
+  await page.getByTestId('cma-dp-clear').click();
+  if (await page.getByTestId('cma-dp-result').count()) v('CMA4: the drawing power stays after the statement is cleared');
   await ctx.close();
 }
 
