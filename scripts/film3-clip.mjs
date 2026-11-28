@@ -138,15 +138,6 @@ await readOut();
 // under "Prepared by" names the professional who may adopt the estimate, an engineer or an architect: fine on the site,
 // never on film (rule 21). So the frame stops above it while the owner and address are typed, and the camera passes it
 // under a held frame that slides up, as a thumb flicks a phone; it lands below the hint, on the PDF button.
-const lender = p.locator('label[for=fld-pl-lender]');
-await fly(lender, 1, 1500, { fy: 0, dy: -HP / 2 - 10, dip: 0.2, snap: false });
-await say('The owner and the address, for the paper.');
-await hold(400);
-await type(CASE.owner, 2, p.locator('#fld-pl-owner'));
-await hold(300);
-await type(CASE.address, 2, p.locator('#fld-pl-property'));
-await hold(300);
-await readOut();
 const flick = async (to, o) => {
   const hide = (v) => p.evaluate((v) => { for (const x of ['film-band', 'film-glow', 'film-touch']) document.getElementById(x).style.visibility = v; }, v);
   const flat = await hide('hidden').then(() => p.screenshot({ type: 'png' })).finally(() => hide(''));
@@ -164,11 +155,26 @@ const flick = async (to, o) => {
   });
   await hold(700);
 };
+const lender = p.locator('label[for=fld-pl-lender]');
+await flick(lender, { fy: 0, dy: -HP / 2 - 10, snap: false });
+await say('The owner and the address, for the paper.');
+await hold(400);
+await type(CASE.owner, 2, p.locator('#fld-pl-owner'));
+await hold(300);
+await type(CASE.address, 2, p.locator('#fld-pl-property'));
+await hold(300);
+await readOut();
 await flick(id('pl-doc-status'), { fy: 0, dy: HP / 2 - 14, snap: false });
 const pdf = id('pl-download-pdf');
 await hold(500);
 await f.paper(pdf, {
   must: [F.fixed.slice(1)], shown: 'first',
+  // The page on film stops above its signature line, which names who may adopt the estimate (rule 21: never on film).
+  upto: (w) => {
+    const sign = w.find((x) => x.w === 'adopts');
+    if (!sign) throw new Error('The paper\'s first page has no signature line to stop above.');
+    return sign.y0 - 14;
+  },
   zone: (w) => {
     // The total in figures and in words: the line that holds it and the two below.
     const at = w.find((x) => x.w.includes(F.fixed.slice(1)));

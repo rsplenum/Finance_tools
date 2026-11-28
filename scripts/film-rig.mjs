@@ -219,11 +219,13 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
       for (let t = walk.nextNode(); t; t = walk.nextNode()) {
         if (!/architect/i.test(t.textContent) || !shown(t.parentElement)) continue;
         const rg = document.createRange(); rg.selectNodeContents(t);
-        if ([...rg.getClientRects()].some((r) => r.width > 0 && r.bottom > 0 && r.top < HP && r.right > 0 && r.left < W)) return t.textContent.trim().slice(0, 60);
+        if ([...rg.getClientRects()].some((r) => r.width > 0 && r.bottom > 0 && r.top < HP && r.right > 0 && r.left < W)) return `${t.textContent.trim().slice(0, 60)}" (its line at ${Math.round(rg.getClientRects()[0].top)} px of ${HP}`;
       }
       return null;
     }, [W, HP]);
-    if (hit) throw new Error(`Rule 21: at ${(frames / FPS).toFixed(2)} s the frame shows "${hit}".`);
+    if (!hit) return;
+    await p.screenshot({ path: `${OUT}/rule21.png` });
+    throw new Error(`Rule 21: at ${(frames / FPS).toFixed(2)} s the frame shows "${hit}); the frame is at ${OUT}/rule21.png.`);
   };
   const hold = async (ms) => { for (let i = Math.round(ms / DT); i > 0; i--) await step(); };
   /** Where the point fx across, fy down the element (moved dy CSS px) lies in its layer's own coordinates. */
@@ -438,7 +440,7 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
   };
   /** Types the way a person does, a key every few frames, into the box on screen or the one given. */
   const type = async (text, every = 4, into = box()) => {
-    await into.evaluate((e) => e.focus());
+    await into.evaluate((e) => e.focus({ preventScroll: true }));
     for (const ch of text) { await p.keyboard.type(ch); for (let i = 0; i < every; i++) await step(); }
     await into.dispatchEvent('change');
   };
@@ -447,9 +449,11 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
 
   /** The paper (F-1 point 3): the press on the page's own PDF button, the PDF it makes read with pdftotext (the run stops
    * unless its first page shows each of `must`, the whole of it each of `all`, and none says "Provisional" or
-   * "architect": every page, or only the first with `shown: 'first'`), its first page risen over the page, then a close-up on the zone `zone` picks from the page's words.
+   * "architect": every page, or only the first with `shown: 'first'`), its first page risen over the page, then a
+   * close-up on the zone `zone` picks from the page's words. `upto` cuts the page on film where it picks, and the checks
+   * read only the part shown.
    * `lines` are the two lines said: over the whole page, then over the close-up. */
-  const paper = async (button, { must = [], all = [], zone, lines, shown = 'all' }) => {
+  const paper = async (button, { must = [], all = [], zone, lines, shown = 'all', upto }) => {
     const download = p.waitForEvent('download', { timeout: 120000 });
     await press(button);
     // The page makes the PDF in its own time; the film waits on the frame it shows, off the record.
@@ -461,7 +465,16 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     if (!file) throw new Error('The page made no PDF.');
     const PDF = `${OUT}/paper.pdf`;
     await file.saveAs(PDF);
-    const pageOne = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', PDF, '-']).toString();
+    // The first page's words and where each sits, so the camera goes to the zone and `upto` can pick where the page is cut.
+    const bbox = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', PDF, '-']).toString();
+    const pageSize = /<page width="([\d.]+)" height="([\d.]+)"/.exec(bbox).slice(1).map(Number);
+    const wordsAt = [...bbox.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)].map((m) => ({ x0: +m[1], y0: +m[2], x1: +m[3], y1: +m[4], w: m[5] }));
+    // `upto` cuts the first page on film at a height it picks from the page's words (points from the top): the film
+    // shows the page down to there, cropped from the real thing, and its checks read only what the film shows.
+    const cutAt = upto ? Math.round(upto(wordsAt)) : pageSize[1];
+    if (!(cutAt > 0 && cutAt <= pageSize[1])) throw new Error('The paper\'s cut is off its first page.');
+    const crop = upto ? ['-x', '0', '-y', '0', '-W', String(Math.ceil(pageSize[0])), '-H', String(cutAt)] : [];
+    const pageOne = execFileSync('pdftotext', ['-f', '1', '-l', '1', ...crop, '-layout', PDF, '-']).toString();
     const allPages = execFileSync('pdftotext', ['-layout', PDF, '-']).toString();
     const off = must.filter((x) => !pageOne.includes(x)), gone = all.filter((x) => !allPages.includes(x));
     if (off.length) throw new Error(`The paper's first page does not show ${off.join(', ')}.`);
@@ -469,22 +482,19 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     if (/Provisional/.test(pageOne)) throw new Error('The paper filmed is provisional: give it every fact it asks for.');
     // Rule 21 holds over every page, or with `shown: 'first'` over the page the film shows, the only one it shows.
     if (/architect/i.test(shown === 'first' ? pageOne : allPages)) throw new Error('Rule 21: the paper says "architect".');
-    // Where the zone sits on the page, from the PDF's own words, so the camera goes to it.
-    const bbox = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', PDF, '-']).toString();
-    const pageSize = /<page width="([\d.]+)" height="([\d.]+)"/.exec(bbox).slice(1).map(Number);
-    const wordsAt = [...bbox.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)].map((m) => ({ x0: +m[1], y0: +m[2], x1: +m[3], y1: +m[4], w: m[5] }));
-    const z = zone(wordsAt);
+    const z = zone(wordsAt.filter((w) => w.y1 <= cutAt));
     if (!z) throw new Error('The paper\'s first page has no zone to show.');
     const area = { x0: 36, x1: pageSize[0] - 36, ...z };
-    execFileSync('pdftoppm', ['-f', '1', '-l', '1', '-r', '220', '-png', '-singlefile', PDF, `${OUT}/paper-1`]);
-    const sheetH = HP - 24, sheetW = sheetH * (pageSize[0] / pageSize[1]);
+    const R = 220, px = (pt) => String(Math.round((pt * R) / 72));
+    execFileSync('pdftoppm', ['-f', '1', '-l', '1', '-r', String(R), ...(upto ? ['-x', '0', '-y', '0', '-W', px(pageSize[0]), '-H', px(cutAt)] : []), '-png', '-singlefile', PDF, `${OUT}/paper-1`]);
+    const aspect = pageSize[0] / cutAt, sheetH = Math.min(HP - 24, (W - 24) / aspect), sheetW = sheetH * aspect;
     const sheet = { left: (W - sheetW) / 2, top: 12, w: sheetW, h: sheetH };
     const k = (W - 24) / ((area.x1 - area.x0) * (sheetW / pageSize[0]));
-    const zx = ((area.x0 + area.x1) / 2) * (sheetW / pageSize[0]), zy = ((area.y0 + area.y1) / 2) * (sheetH / pageSize[1]);
+    const zx = ((area.x0 + area.x1) / 2) * (sheetW / pageSize[0]), zy = ((area.y0 + area.y1) / 2) * (sheetH / cutAt);
     const to = { x: W / 2 - sheet.left - k * zx, y: HP / 2 - sheet.top - k * zy };
     { // Point 14 on the paper: the close-up's top and bottom edges fall between lines of the page, the zone whole in it.
-      const ppx = sheetH / pageSize[1], win = HP / (k * ppx), top0 = (area.y0 + area.y1) / 2 - win / 2;
-      const rows = wordsAt.map((w) => [w.y0, w.y1]);
+      const ppx = sheetH / cutAt, win = HP / (k * ppx), top0 = (area.y0 + area.y1) / 2 - win / 2;
+      const rows = wordsAt.filter((w) => w.y1 <= cutAt).map((w) => [w.y0, w.y1]);
       const free = (v) => !rows.some(([a, z]) => v > a - 2 && v < z + 2);
       const ok = (t) => t <= area.y0 && t + win >= area.y1 && free(t) && free(t + win);
       const best = [top0, ...rows.flatMap(([a, z]) => [a - 3, z + 3, a - 3 - win, z + 3 - win])].filter(ok).sort((m, n) => Math.abs(m - top0) - Math.abs(n - top0))[0];
