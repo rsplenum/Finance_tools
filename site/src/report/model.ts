@@ -3,6 +3,7 @@
  * report to tables in words, with the engine's exact figures beside them for the Excel copy. The page and the document
  * show the same tables. Pure, no DOM. Figures: engine/report.ts only (with dscr.ts for profit, tax and DSCR).
  */
+import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
@@ -92,6 +93,9 @@ export interface ReportState {
   /** The chapters the owners read and said are right, each by the fingerprint of its words then (read.ts): a change in
    * the words lapses it, a change in a figure alone does not. */
   read?: Record<string, string>;
+  /** The level of report the files are made at (TIERS, engine/data/report/rules/levels.json): Advanced when not chosen.
+   *  A choice of form, never an answer: it changes no figure, so it lapses no check (`checkKey`). */
+  level?: LevelId;
 }
 type Pairs = [string, string][];
 /** The story as typed (WRITE1): every field optional, so a draft kept before it still opens (fields.tsx's useKept). */

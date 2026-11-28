@@ -11,13 +11,13 @@ import { P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
 
 /*
  * The projections' papers (PROJ1), from the page's state as a borrower types it: case P (tests/proj-cases.ts, worked by
- * hand in tests/projections.test.ts) gives the limit for 2027-28 of 34,12,993 and meets every benchmark; case Q misses two
- * and meets them with the 6,53,375 of capital worked there in closed form.
+ * hand in tests/projections.test.ts, run by its proprietor) gives the limit for 2027-28 of 32,29,086 and meets every
+ * benchmark; case Q (a firm) misses two and meets them with the 6,79,510 of capital worked there in closed form.
  */
 const text = (b: Record<HeadId, number>) => Object.fromEntries(HEADS.map((h) => [h.id, String(b[h.id])])) as Record<HeadId, string>;
 const base = emptyState(2026);
-const P: ProjState = { ...base, audited: 'yes', books: { ...base.books, last: text(P_LAST) }, estSales: '2.16 Cr', growth: '10', doc: { name: 'Sample Metals', lender: '', preparedBy: '' } };
-const Q: ProjState = { ...base, audited: 'no', books: { before: text(Q_BEFORE), last: text(Q_LAST) }, growth: '10', doc: { name: 'Sample Metals', lender: '', preparedBy: '' } };
+const P: ProjState = { ...base, audited: 'yes', borrower: 'proprietor', books: { ...base.books, last: text(P_LAST) }, estSales: '2.16 Cr', growth: '10', doc: { name: 'Sample Metals', lender: '', preparedBy: '' } };
+const Q: ProjState = { ...base, audited: 'no', borrower: 'firm', books: { before: text(Q_BEFORE), last: text(Q_LAST) }, growth: '10', doc: { name: 'Sample Metals', lender: '', preparedBy: '' } };
 const MADE = new Date(2026, 10, 27);
 const rowsOf = (d: Doc, part: string) => d.parts.find((p) => p.name === part)!.blocks.flatMap((b) => (b.kind === 'table' ? b.table.rows : [])) as Row[];
 
@@ -25,7 +25,7 @@ describe('projections document, case P', () => {
   const p = preview(P), d = projDoc(P, p, '2026-11-27') as Doc;
   it('the page: the limit for the first projected year, every benchmark met', () => {
     expect(p.needs).toEqual([]);
-    expect(p.view!.limit).toEqual({ n: 3412993, text: '₹34,12,993', fy: '2027-28' });
+    expect(p.view!.limit).toEqual({ n: 3229086, text: '₹32,29,086', fy: '2027-28' });
     expect(p.view!.misses).toBe(0);
     expect(p.view!.checks.every((k) => k.verdict === 'meets')).toBe(true);
   });
@@ -39,7 +39,7 @@ describe('projections document, case P', () => {
   it('has four parts, Form I gives the limit as the page, and every benchmark is on page 1', () => {
     expect(d.parts.map((x) => x.name)).toEqual(['Summary', 'P&L and balance sheet', 'Working capital', 'Ratios']);
     const form1 = rowsOf(d, 'Summary').find((r) => r.cells[0].text === 'Assessed by the turnover method for 2027-28')!;
-    expect(form1.cells[1].figure?.value).toBe(3412993);
+    expect(form1.cells[1].figure?.value).toBe(3229086);
     const reads = rowsOf(d, 'Summary').filter((r) => r.cells.length === 4).map((r) => r.cells[3].text);
     expect(reads.length).toBe(p.view!.checks.length);
     expect(new Set(reads)).toEqual(new Set(['Meets']));
@@ -70,12 +70,12 @@ describe('projections document, case Q: two benchmarks missed, met by the capita
     const v = preview(Q).view!;
     expect(v.misses).toBe(2);
     const fix = v.fixes.find((f) => f.id === 'capitalIn')!;
-    expect(fix.value).toBe('6,53,375');
+    expect(fix.value).toBe('6,79,510');
     const used = { ...Q, levers: { ...Q.levers, capitalIn: fix.value } }, w = preview(used).view!;
     expect(w.misses).toBe(0);
     const d = projDoc(used, preview(used), '2026-11-27') as Doc;
     const box = d.parts[0].blocks.find((b) => b.kind === 'box' && b.title === 'Changes made to meet the benchmarks') as { items: string[] };
-    expect(box.items).toEqual(['Capital brought in this year: ₹6,53,375']);
+    expect(box.items).toEqual(['Capital brought in this year: ₹6,79,510']);
   });
 });
 

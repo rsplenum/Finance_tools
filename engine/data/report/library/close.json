@@ -22,13 +22,13 @@
       "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper, the owners’ own estimate, or an assumption with its reason." }
     },
     {
-      "id": "table.assumptions", "v": 2, "rule": "ch.assume",
+      "id": "table.assumptions", "v": 3, "rule": "ch.assume",
       "parts": {
         "head.what": "What",
         "head.value": "Value",
         "head.backs": "What backs it",
         "start": "When sales start",
-        "start.backs": "[one?The proprietor’s|The partners’] plan (Chapter 5)[payFromSale?; the first instalment falls in the same month|]",
+        "start.backs": "[one?The proprietor’s|The partners’] plan[has.timeline? (Chapter 5)|][payFromSale?; the first instalment falls in the same month|]",
         "capacity": "How much the unit can do at full running",
         "capacity.value": "{units} {unit} a month of {product}",
         "capacity.backs": [
@@ -80,17 +80,17 @@
           { "when": "quote.building", "text": "The building on the {quote.building}; the machines [one?the proprietor’s|the partners’] own figure" },
           { "text": "[one?The proprietor’s|The partners’] own figures" }
         ],
-        "cases": "How much worse the cases in Chapter 9 go",
+        "cases": "How far the cases in Chapter 9 move from the plan",
         "cases.value": "{case.label}: {case.says}",
         "cases.backs": "Assumed: sizes chosen for this kind of business, to be set from a dated source"
       }
     },
     {
-      "id": "close", "v": 2, "rule": "ch.close",
+      "id": "close", "v": 3, "rule": "ch.close",
       "parts": {
         "text": [
-          { "when": "reading.comfortable", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year, and Chapter 9 shows how much room is left if things go worse." },
-          { "when": "reading.tight", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse." },
+          { "when": "reading.comfortable", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse|]." },
+          { "when": "reading.tight", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse|]." },
           { "text": "[one?The proprietor asks|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much." }
         ]
       }

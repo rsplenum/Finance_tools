@@ -161,7 +161,7 @@
   }
  },
  "cmaHome": {
-  "shape": "{collateral:,doc:{lender:,name:,preparedBy:},existingLimit:,figures:{a1:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a2:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a3:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},est:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},proj:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:}},loanCase:,promotersMost:,quasi:,startYear:}",
+  "shape": "{collateral:,doc:{lender:,name:,preparedBy:},existingLimit:,figures:{a1:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a2:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a3:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},est:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},proj:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:}},intangibles:{a1:,a2:,a3:,est:,proj:},loanCase:,promotersMost:,quasi:,startYear:}",
   "s": {
    "startYear": 2026,
    "figures": {
@@ -310,11 +310,18 @@
    },
    "loanCase": "fresh",
    "collateral": "",
-   "promotersMost": ""
+   "promotersMost": "",
+   "intangibles": {
+    "a1": "",
+    "a2": "",
+    "a3": "",
+    "est": "",
+    "proj": ""
+   }
   }
  },
  "cmaK": {
-  "shape": "{collateral:,doc:{lender:,name:,preparedBy:},existingLimit:,figures:{a1:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a2:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a3:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},est:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},proj:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:}},loanCase:,promotersMost:,quasi:,startYear:}",
+  "shape": "{collateral:,doc:{lender:,name:,preparedBy:},existingLimit:,figures:{a1:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a2:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},a3:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},est:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:},proj:{bankWc:,capital:,cash:,creditors:,debtors:,depreciation:,drawings:,employees:,materials:,netBlock:,nonCurrent:,otherCa:,otherCl:,otherDirect:,otherIncome:,promoterLoans:,reserves:,sales:,sga:,stock:,tax:,termLoans:,tlDue12:,tlInterest:,wcInterest:}},intangibles:{a1:,a2:,a3:,est:,proj:},loanCase:,promotersMost:,quasi:,startYear:}",
   "s": {
    "startYear": 2026,
    "figures": {
@@ -463,7 +470,14 @@
    },
    "loanCase": "fresh",
    "collateral": "",
-   "promotersMost": ""
+   "promotersMost": "",
+   "intangibles": {
+    "a1": "",
+    "a2": "",
+    "a3": "",
+    "est": "",
+    "proj": ""
+   }
   }
  },
  "scheduleExample": {

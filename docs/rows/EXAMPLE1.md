@@ -2,7 +2,7 @@
 
 Rahul, 28-11-2026: "Have we removed the option of see a worked example from all our modules? We need to be really creative here with this, because this see the worked example will help the user understand what they need to fill, how they need to fill it, and what will be the output product. But I want to do it in a slightly different way. Than before." Then, on a film offered for it: "That's a video, I was hoping for what we had so that a user can load a worked example and see for himself what the product can do in terms of inputs it takes and output it gives."
 
-Size L, product shape (D-UX-397). Branch `example2` (the first try, `example1`, is left alone).
+Size L, product shape (D-UX-398). Branch `example2` (the first try, `example1`, is left alone).
 
 ## What it is
 
@@ -50,4 +50,4 @@ One shared part, `site/src/LoadExample.tsx`, and a thin hook in each page.
 
 ## For the roll-up
 
-- The HANDOFF line waits: `docs/HANDOFF.md` is at 10,223 of its 10,240-byte cap on main, so no row line fits without cutting other lanes' rows. The line, for whoever frees room: `| EXAMPLE1 | **Load a worked example** (D-UX-397): the tools left in \`docs/rows/EXAMPLE1.md\` | L, high | "Read \`docs/rows/EXAMPLE1.md\`, then carry it on." |`
+- The HANDOFF line waits: `docs/HANDOFF.md` is at 10,223 of its 10,240-byte cap on main, so no row line fits without cutting other lanes' rows. The line, for whoever frees room: `| EXAMPLE1 | **Load a worked example** (D-UX-398): the tools left in \`docs/rows/EXAMPLE1.md\` | L, high | "Read \`docs/rows/EXAMPLE1.md\`, then carry it on." |`

@@ -63,13 +63,13 @@ const violations = [];
 
 // D-BIZ-03: the brand notice, word for word as rule 4 of docs/TRADEMARKS.md gives it, read below on the planning estimate
 // and in its six downloads; and, by rule 1, no logo or product image: site/public and the built site hold no image but the favicon
-// and the home film's still (FILM1), a frame of our own DSCR page that scripts/film1-clip.mjs takes; it shows no brand.
+// and the home films' stills (FILM1, FILM3), frames of our own DSCR and estimate pages that scripts/film1-clip.mjs and film3-clip.mjs take; they show no brand.
 // And the sample papers' pages on home (HOME2), the first, one inside and those fanned behind it (HERO2): our own PDFs
 // drawn at build time (site/src/home/pictures.ts), no brand.
 const TM = await readFile(fileURLToPath(new URL('../docs/TRADEMARKS.md', import.meta.url)), 'utf8');
 const NOTICE = TM.slice(TM.indexOf('4. This notice')).split('\n').find((l) => l.trim().startsWith('> '))?.trim().slice(2) ?? '(rule 4 not found)';
 const SHORT = NOTICE.split(/(?<=\.) /).slice(0, 2).join(' '); // its first two sentences: the bill names brands but shows none of our prices (D-BIZ-05)
-const OURS = ['favicon.svg', 'film/dscr.jpg'];
+const OURS = ['favicon.svg', 'film/dscr.jpg', 'film/estimate.jpg'];
 for (const [dir, label] of [[fileURLToPath(new URL('../site/public/', import.meta.url)), 'site/public'], [DIST, 'the built site']]) {
   const images = (await readdir(dir, { recursive: true })).filter((f) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i.test(f) && !OURS.includes(f.replaceAll('\\', '/')) && !/^samples[\\/][a-z-]+-(first|inside|p\d+)-\d+\.webp$/.test(f));
   if (images.length) violations.push(`${label} holds an image besides the favicon (docs/TRADEMARKS.md, rule 1: no logos or product photos): ${images.join(', ')}`);
@@ -187,6 +187,23 @@ function audit() {
     const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
     if (ratio < (large ? 3 : 4.5)) lowContrast.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.id).trim().slice(0, 30)}" ${ratio.toFixed(1)}:1`);
   }
+  // Words run together: in a flex or grid box with no gap each run of text and each child is its own item, and the space
+  // at an item's edge is dropped ("View<span> report</span> sample" read "Viewreportsample" at 1440 px, TIERS).
+  const joined = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    const s = getComputedStyle(el);
+    if (!/flex|grid/.test(s.display) || parseFloat(s.columnGap) > 0 || !shown(el)) continue;
+    const items = [];
+    let run = null;
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) { if (run === null) items.push((run = { t: '' })); run.t += n.textContent; continue; }
+      const k = n.nodeType === 1 && getComputedStyle(n);
+      if (!k || ['none', 'contents'].includes(k.display) || ['absolute', 'fixed'].includes(k.position)) continue;
+      run = null; items.push({ t: n.textContent, el: true });
+    }
+    const words = items.filter((i) => i.t.trim());
+    if (words.length > 1 && words.some((i) => !i.el) && words.some((a, i) => i < words.length - 1 && (/\s$/.test(a.t) || /^\s/.test(words[i + 1].t)))) joined.push(`${el.tagName.toLowerCase()} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)}"`);
+  }
   return {
     wide: de.scrollWidth > de.clientWidth ? `${de.scrollWidth} px wide at ${de.clientWidth} px` : '',
     title: document.title.trim(),
@@ -194,6 +211,7 @@ function audit() {
     h1: document.querySelectorAll('h1').length,
     smallInputs: [...document.querySelectorAll('input, select, textarea')].filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16).map((el) => el.id || el.tagName),
     lowContrast,
+    joined,
   };
 }
 
@@ -207,6 +225,7 @@ for (const path of pages) {
     if (f.h1 !== 1) v(`${f.h1} h1 headings (want 1)`);
     for (const id of f.smallInputs) v(`input under 16 px: ${id}`);
     for (const t of f.lowContrast) v(`low contrast: ${t}`);
+    for (const t of f.joined) v(`words run together: ${t}`);
     if ((await isDark()) !== (scheme === 'dark')) v('page does not follow the system theme');
     await ctx.close();
   }
@@ -586,6 +605,7 @@ async function layout(page, v, step) {
   if (f.wide) v(`${step}: horizontal scroll: ${f.wide}`);
   for (const id of f.smallInputs) v(`${step}: input under 16 px: ${id}`);
   for (const t of f.lowContrast) v(`${step}: low contrast: ${t}`);
+  for (const t of f.joined) v(`${step}: words run together: ${t}`);
 }
 
 if (touched('/dscr/')) {
@@ -2101,6 +2121,16 @@ if (touched('/project-report/')) {
   if (!/^Cover\|In brief\|1 Who will run the business\|.*\|Annex A\|Annex A, more$/.test(book.map((x) => x.sheet).join('|'))) v(`the report's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
   const { lines, messages } = await docxLines((await save('rep-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length || !lines.some((l) => l.startsWith('Total assets | 55,81,804'))) v(`the report's Word copy reads back ${JSON.stringify(lines.slice(0, 4))} ${JSON.stringify(messages).slice(0, 120)}`);
+  // TIERS: how full a report, beside the downloads (inside #download, so the fields' count stands): three levels, each
+  // drawn as its chapters; Professional's files carry the first year month by month and are named for their level.
+  if (await page.locator('[data-testid="rep-level"] input[type="radio"]').count() !== 3) v('TIERS: the report offers no choice of three levels');
+  if (!(await page.locator('#rep-level-advanced').isChecked())) v('TIERS: the report does not start at Advanced');
+  await page.locator('#rep-level-professional').check();
+  const professional = await save('rep-download-pdf'), professionalText = (await pdfPages(professional.bytes).catch(() => [])).join('\n');
+  if (professional.name !== 'Project report, Professional - Asha Packaging.pdf') v(`TIERS: the Professional PDF is named "${professional.name}"`);
+  if (!professionalText.includes('The first year, month by month') || !professionalText.includes('Each loan and limit')) v('TIERS: the Professional PDF lacks the months or the loans');
+  await layout(page, v, 'the report at Professional, 390 px');
+  await page.locator('#rep-level-advanced').check();
   // REP2 (D-AI-02): the words, one closed fold. Off, the boxes open to write in; then a reply written by hand for case R
   // (tests/fixtures/draft-r.json) stands in for the AI: two sentences dropped and said, and the words in the PDF and the
   // Word copy only once ticked.
@@ -2537,6 +2567,7 @@ if (touched('/project-report/')) {
   // The panel stands clear of the bar on a laptop (Rahul's desktop notes, 15-11-2026: the outline ran under the bar; D-UX-374).
   const [panel, bar] = await page.evaluate(() => [document.querySelector('.builder-paper').getBoundingClientRect().toJSON(), document.querySelector('[data-builder-bar]').getBoundingClientRect().toJSON()]);
   if (bar.right > panel.left + 1 && bar.top < panel.bottom) v(`the bar runs ${Math.round(bar.right - panel.left)} px under the "Your report" panel on the check at 1280 × 900`);
+  for (const t of (await page.evaluate(audit)).joined) v(`the check at 1280 px: words run together: ${t}`);
   await page.locator('.builder-paper [data-testid="rep-pages"]').click();
   await page.locator('dialog[open] [data-testid="rep-paper"]').waitFor({ timeout: 5000 }).catch(() => v('NEW2 review: "See the pages" in the panel beside the check does not open the paper (D-UX-374)'));
   const sheets = await page.locator('dialog[open] [data-testid="rep-paper"] .sheet').count(), blank = await page.locator('dialog[open] [data-locked-sheet]').count();
@@ -2629,9 +2660,12 @@ if (touched('/cma/')) {
 }
 
 // Projections (PROJ1), fictional cases P and Q of tests/proj-cases.ts, worked by hand in tests/projections.test.ts: P's
-// audited 2025-26 books, 2.16 crore expected this year and 10% after give the limit for 2027-28 of 34,12,993 and meet every
-// benchmark; Q, the same business on thin capital and 58 lakh of bank borrowing, misses the current ratio and TOL/TNW and
-// meets both with 6,53,375 of capital, its limit 48,40,000. Three questions on the default path (Rahul, 27-11-2026).
+// audited 2025-26 books, run by its proprietor, 2.16 crore expected this year and 10% after give the limit for 2027-28 of
+// 32,29,086 and meet every benchmark; Q, the same business as a firm on thin capital and 58 lakh of bank borrowing, its
+// books not audited (two years, typed both), misses
+// the current ratio and TOL/TNW, needs funds beyond the limit, and meets all with 6,79,510 of capital, its limit
+// 48,40,000. Four questions on the default path: Rahul's three (27-11-2026) and who runs the business, which sets the tax
+// (PROJ1b, approved by the orchestrator; the load baseline 28 kept).
 if (touched('/projections/')) {
   const { ctx, page, v } = await open('/projections/', { scheme: 'light' });
   const P = { sales: 20000000, otherIncome: 50000, materials: 13000000, otherDirect: 2000000, employees: 1400000, sga: 1000000,
@@ -2639,30 +2673,41 @@ if (touched('/projections/')) {
     promoterLoans: 500000, termLoans: 2400000, tlDue12: 400000, bankWc: 3500000, creditors: 2200000, otherCl: 400000, netBlock: 3400000,
     nonCurrent: 100000, stock: 3400000, debtors: 3600000, cash: 200000, otherCa: 800000 };
   const Q = { wcInterest: 580000, tax: 307500, drawings: 645750, capital: 500000, reserves: 300000, promoterLoans: 200000, bankWc: 5800000, cash: 500000 };
+  // Case Q's books are not audited: the year before as well, as tests/proj-cases.ts holds it (its rates read both years).
+  const QB = { sales: 18500000, otherIncome: 45000, materials: 12025000, otherDirect: 1850000, employees: 1300000, sga: 950000,
+    depreciation: 700000, wcInterest: 540000, tlInterest: 280000, tax: 225000, drawings: 472500, capital: 500000, reserves: 23250,
+    promoterLoans: 200000, termLoans: 2800000, tlDue12: 400000, bankWc: 5400000, creditors: 2000000, otherCl: 380000, netBlock: 4000000,
+    nonCurrent: 100000, stock: 3100000, debtors: 3300000, cash: 53250, otherCa: 750000 };
   if (await page.getByTestId('proj-verdict').count() || await page.getByTestId('proj-limit').count()) v('PROJ1: a limit or verdict shows before the books are in');
   await page.getByText('Audited', { exact: true }).click();
   for (const [h, x] of Object.entries(P)) await leave(page, `#fld-proj-last-${h}`, String(x));
   await expectFigures(page, v, 'proj-balance-last', '1,15,00,000', 'PROJ1: case P\'s books balance');
   await leave(page, '#fld-proj-est', '2.16 Cr');
   await leave(page, '#fld-proj-growth', '10');
-  await ceiling(page, v, 3, 'PROJ1: the projections');
-  await expectFigures(page, v, 'proj-limit', '34,12,993', 'PROJ1: case P\'s limit for 2027-28');
+  if (await page.getByTestId('proj-limit').count()) v('PROJ1b: a limit shows before who runs the business is chosen (it sets the tax)');
+  await page.getByText('Proprietor', { exact: true }).click();
+  await ceiling(page, v, 4, 'PROJ1: the projections');
+  await expectFigures(page, v, 'proj-limit', '32,29,086', 'PROJ1: case P\'s limit for 2027-28');
   if (!(await page.getByTestId('proj-verdict').count())) v('PROJ1: case P meets every benchmark, but no verdict says so');
   await layout(page, v, 'PROJ1: case P, 390 px');
+  await page.getByText('Not audited yet', { exact: true }).click();
+  for (const [h, x] of Object.entries(QB)) await leave(page, `#fld-proj-before-${h}`, String(x));
   for (const [h, x] of Object.entries(Q)) await leave(page, `#fld-proj-last-${h}`, String(x));
   await leave(page, '#fld-proj-est', '');
+  await page.getByText('Partnership firm or LLP', { exact: true }).click();
   await expectFigures(page, v, 'proj-limit', '48,40,000', 'PROJ1: case Q\'s limit for 2027-28');
   if (!(await page.getByTestId('proj-misses').count())) v('PROJ1: case Q misses two benchmarks, but the verdict does not say so');
-  await expectFigures(page, v, 'proj-fix-capitalIn', '6,53,375 …', 'PROJ1: case Q\'s capital, worked in closed form');
+  await expectFigures(page, v, 'proj-gap', '… 2027-28 … 6,53,683 …', 'PROJ1b: case Q\'s funds to find beyond the limit, never borrowed');
+  await expectFigures(page, v, 'proj-fix-capitalIn', '6,79,510 …', 'PROJ1: case Q\'s capital, worked in closed form');
   await page.getByTestId('proj-use-capitalIn').click();
   if (!(await page.getByTestId('proj-verdict').count())) v('PROJ1: the capital used, case Q still misses');
-  await expectFigures(page, v, 'proj-used', '6,53,375', 'PROJ1: the change in use');
+  await expectFigures(page, v, 'proj-used', '6,79,510', 'PROJ1: the change in use');
   await leave(page, '#fld-proj-name', 'Sample Metals');
   const save = saver(page, v);
   const pdf = await save('proj-download-pdf');
   if (pdf.name !== 'Projections - Sample Metals.pdf') v(`PROJ1: the PDF is named "${pdf.name}"`);
   const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
-  if (!pages[0].includes('48,40,000') || !pages[0].includes('Capital brought in this year: ₹6,53,375')) v('PROJ1: the PDF\'s first page does not carry the limit and the change used');
+  if (!pages[0].includes('48,40,000') || !pages[0].includes('Capital brought in this year: ₹6,79,510')) v('PROJ1: the PDF\'s first page does not carry the limit and the change used');
   await page.setViewportSize({ width: 1440, height: 900 });
   await layout(page, v, 'PROJ1: case Q with the capital, 1440 px');
   await ctx.close();
