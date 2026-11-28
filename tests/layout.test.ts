@@ -344,6 +344,7 @@ describe('the rooms as a buyer counts them', () => {
   it.each(Object.keys(CASES))('%s: never one number of rooms, the passage left to the reason', (name) => {
     const e = architect(inputOf(CASES[name])) as ArchitectEstimate, a = e.assumptions.find((x) => x.what === 'Rooms');
     expect(a?.brief).not.toMatch(/\d+ rooms\b|passage/i);
-    expect(a?.reason).toMatch(/passage and foyer/);
+    // FLOW1: the kitchen or the bathrooms on their own are said of their own rooms only; the rest of the home is not theirs.
+    expect(a?.reason).toMatch(e.part && e.part !== 'paint' ? /^(The kitchen|Each bathroom) at the middle of its reported size/ : /passage and foyer/);
   });
 });

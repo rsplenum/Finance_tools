@@ -39,6 +39,8 @@ Read this before building anything Rahul will look at. These are Rahul's correct
 - "a long long vertical scroll and so jam packed", "a mind bender". One job a screen; say it once; every red line has a button. (D-UX-347)
 - The borrower's real question is how much the business can carry. Answer that first. (D-UX-353)
 - "Avoid avoidable repetition: it clutters". What one place shows, another in view beside it does not repeat. (D-UX-237)
+- "Every initial choice the user makes should dictate what down the line choices he should be served with." An early choice rules out every later question, check, assumption, hint and paper line that cannot apply: one choice map per tool, read by all of them (FLOW1, 28-11-2026: "we will become a laughing stock").
+- "Balance, repaid, interest in every line … simply bad UI, UX judgment." A word every row repeats is said once, in a header the rows line up under, on the page and the papers (FLOW1).
 - "I don't want replication on homepage". (D-UX-114)
 - Every element says something, or goes. (D-UX-98)
 - "hiding it behind tabs defeats the whole purpose". (D-UX-78)

@@ -16,6 +16,13 @@ import { lossesCheck } from './dscr-check';
 import { anyLoss, setOffLosses, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
+/**
+ * FLOW1: the rules the years ahead were carried on, as they apply to this case. The rules on a loss (the year's loss set
+ * off, and the other income it is never set off against) show only when the engine found one (`Ahead.losses`): a rule for
+ * losses that never happen is not said.
+ */
+const ON_A_LOSS = new Set(['losses', 'otherIncome']);
+export const aheadRules = (a?: { losses?: unknown }) => AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {

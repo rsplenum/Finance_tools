@@ -37,7 +37,8 @@ export interface ProjFix {
 export interface ProjFixes {
   /** The levels missed as it stands, the security cover aside, and funds still to find. */
   missed: MissId[];
-  /** The changes that meet them, each alone, in the order offered; `cannot` those that do not meet them alone. */
+  /** The changes that meet them, each alone, in the order offered; `cannot` those that apply here but do not meet them
+   * alone. A change with nothing to move in this case (no drawings, no bank borrowing) is in neither (FLOW1). */
   fixes: ProjFix[]; cannot: LeverId[];
 }
 
@@ -101,7 +102,9 @@ export function projFixes(x: ProjInput, lv?: Levels): ProjFixes | undefined {
   // More creditor days only free money: tried when funds are short, as they meet no ratio by themselves.
   for (const id of LEVER_ORDER.filter((id) => id !== 'creditorDays' || missed.includes('funds'))) {
     const g = range(id, x, p);
-    if (!g) { cannot.push(id); continue; }
+    // FLOW1: a lever with nothing to move in this case (no drawings, no bank borrowing, no days) is not offered at all;
+    // "not enough alone" is only for a lever that applies and falls short.
+    if (!g) continue;
     const run = (k: number) => project({ ...x, [id]: g.at(k) });
     const k = least((k) => { const t = run(k); return isProj(t) && missesOf(t, x, lv).length === 0; }, g.steps);
     if (k === undefined) { cannot.push(id); continue; }

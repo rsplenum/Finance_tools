@@ -1106,7 +1106,21 @@ if (touched('/dscr/')) {
   if (!/^Sales price 5% lower: average \d\.\d{2,4}, lowest /.test((await page.getByTestId('lender-price').textContent()) ?? '')) v('D1: no line for the sales price 5% lower');
   if (!(await page.getByTestId('lender-costs').count())) v('D1: no line for costs 10% higher');
   if ((await page.getByTestId('dscr-average').textContent()) !== avg) v('D1: the sales changed the borrower\'s DSCR');
+  // FLOW1 (Rahul, 28-11-2026): a new business is never asked its last audited year, nor its last balance sheet
+  // (site/src/dscr/choices.ts; every rule walked in tests/flow-choices.test.ts).
+  if (await page.locator('[data-testid$="check-audited"]').count()) v('FLOW1: a new business is offered the last audited year among the bank\'s other checks');
+  if (await page.locator('main').getByText('The last audited year', { exact: false }).count()) v('FLOW1: a new business sees "The last audited year"');
+  if (await page.locator('[id$="fld-lender-wc-by"]').count()) v('FLOW1: a new business is asked for working capital from its last balance sheet');
+  if (await page.locator('main').getByText('The business is running', { exact: false }).count()) v('FLOW1: a new business is told it is running');
   await layout(page, v, 'the lenders\' tests open, 375 px');
+  // FLOW1, point 2: the questions closed, the way back stays on the block: change them, or clear them all.
+  await page.getByTestId('lender-change').click();
+  if (await page.getByTestId('lender-here').count()) v('FLOW1: "Close these questions" left them open');
+  if (!(await page.getByTestId('lender-change').isVisible())) v('FLOW1: once the sales are in and the questions closed, no way back to them');
+  await page.getByTestId('lender-clear-all').click();
+  if (await page.getByTestId('lender-price').count()) v('FLOW1: "Clear them all" left the stress lines');
+  if (!/Add this year/.test((await page.getByTestId('lender-ask').textContent()) ?? '')) v('FLOW1: cleared, the block does not ask for the sales again');
+  if ((await page.getByTestId('dscr-average').textContent()) !== avg) v('FLOW1: clearing the checks changed the borrower\'s DSCR');
   // Undo and Start over on top of the report (Rahul: "no option to undo or reset … it's not where it should be").
   if (!(await page.getByTestId('report-undo').isVisible())) v('a change in Professional mode gives no Undo on top of the report');
   if (!(await page.getByTestId('clear').isVisible())) v('no Start over on top of the report');
@@ -1304,6 +1318,11 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   if (!/DSCR 1\.39$/.test(rows[2] ?? '')) v(`point 1: FY 2025-26 pro forma reads "${rows[2]}", want DSCR 1.39`);
   if (!/DSCR 1\.23, below 1\.25$/.test(rows[0] ?? '')) v(`point 1: FY 2023-24 pro forma reads "${rows[0]}", want DSCR 1.23, below 1.25`);
   if (!rows.slice(3).length || !rows.slice(3).every((r) => /^20\d\d-\d\d, projected/.test(r ?? ''))) v(`point 3: the years ahead are not each marked projected: ${rows.slice(3).join(' | ')}`);
+  // FLOW1 point 4: "pro forma" and "projected" said once each, above their years, never in every row (the spoken label keeps them).
+  const groups = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').allInnerTexts();
+  if (groups.length !== 2 || !/^Pro forma/.test(groups[0]) || groups[1] !== 'Projected') v(`FLOW1 point 4: the year by year's headers read ${groups.join(' | ') || 'none'}`);
+  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').allInnerTexts();
+  if (shown.some((r) => /pro forma|projected/i.test(r))) v('FLOW1 point 4: a year\'s row still says "pro forma" or "projected"');
   // Point 5: the years named, never "your figures start in".
   await expectText(page, v, 'years-run', /^Your DSCR runs from FY 2023-24, from your books\. The loan is drawn in FY 2026-27; repayment starts in FY 2027-28 after a 12-month holiday/, 'point 5');
   if (await page.getByText(/your figures start in/i).count()) v('point 5: "your figures start in" still shows');

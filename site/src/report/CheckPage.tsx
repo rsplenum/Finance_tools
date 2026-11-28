@@ -43,7 +43,7 @@ function InBox({ b, update, first, done, same }: { b: Box; update: Update; first
     </span>
     {said && <span role="alert" class="mt-1 block text-sm text-bad">{said}</span>}
     {/* What the figure stands on, said with it. */}
-    {!b.text.trim() && b.key === 'wcRate' && <span class={`mt-1 block text-xs ${MUTED}`}>Blank: the term loan's rate.</span>}
+    {!b.text.trim() && b.blank && <span class={`mt-1 block text-xs ${MUTED}`}>{b.blank}</span>}
   </label>;
 }
 

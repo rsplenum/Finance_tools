@@ -31,6 +31,7 @@ import {
   type ProjFacts, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
+import { ruledOut } from './choices';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
 const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
@@ -76,7 +77,9 @@ export function ProjectionsPage() {
         </>}
         {/* Typed or read, one at a time as on the CMA's front (Front.tsx): the reader is its own #read, the grid shows again on "Type them". */}
         {reading ? <div class="mt-6">
-          <ReadStatement s={cmaFrom(s)} title={P.readTitle} update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x))); return b ? { ...x, books: b } : x; })} />
+          <ReadStatement s={cmaFrom(s)} title={P.readTitle} update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x)));
+            // FLOW1: a year before that is not asked keeps what was typed there, so answering back brings it back.
+            return b ? { ...x, books: ruledOut(x).has('before') ? { ...b, before: x.books.before } : b } : x; })} />
           <button type="button" data-testid="proj-type" class={LINK_BUTTON} onClick={() => setReading(false)}>{P.typeThem}</button>
         </div> : <div id="read" class="mt-6">
           <BooksGrid s={s} update={update} />
@@ -212,11 +215,16 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
         <p data-testid="proj-limit" class="figure text-hero text-ink">{v.limit.text}</p>
         {v.aboveNeed && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveNeed)}</p>}
         {v.limits.length > 1 && <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
-        <ul data-testid="proj-checks" aria-label="Every benchmark, in its worst year ahead" class="mt-5 divide-y divide-line border-y border-line text-sm">
+        {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a
+            screen reader hears each row whole. A benchmark with nothing to read in this case says so, never a figure. */}
+        <div role="presentation" aria-hidden="true" class="mt-5 flex items-end justify-between gap-3 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">
+          <span>{P.checksHead[0]}</span><span class="text-right">{P.checksHead[1]}</span></div>
+        <ul data-testid="proj-checks" aria-label="Every benchmark, in its worst year ahead" class="divide-y divide-line border-b border-line text-sm">
           {v.checks.map((k) => <li key={k.id} data-testid={`proj-check-${k.id}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
-            <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.level}{k.fy ? `; worst ${k.fy}` : ''}</span></span>
-            <span class={`shrink-0 text-right font-semibold tabular-nums ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
-              <span class="block text-xs font-medium">{k.verdict === 'meets' ? 'Meets' : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>
+            <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.na ?? <><span class="sr-only">{P.checksSay.level} </span>{k.level}</>}</span></span>
+            {k.verdict === 'na' ? <span class="shrink-0 text-right text-xs font-medium text-ink-muted">{P.notCounted}</span>
+            : <span class={`shrink-0 text-right font-semibold tabular-nums ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
+              <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy} · </>}{k.verdict === 'meets' ? 'Meets' : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
           </li>)}
         </ul>
         {v.gap.length > 0 && <div data-testid="proj-gap" class="mt-5">

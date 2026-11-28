@@ -11,6 +11,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
+| FLOW1 | **Early choices decide what comes later** (Rahul, 28-11-2026, ledger D-10): done on `flow1` (PR #304) in every tool, with the stresses' way back and a word said once in each header. What is left: `docs/rows/FLOW1.md`, "Left for later" | M | "Read `docs/rows/FLOW1.md`, 'Left for later', then build one." |
 | TAX1 | Losses carried forward (D-POL-28), TAX1b done: what is left and Rahul's questions in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
 | CMA2 | **The CMA, said plainly, two ways in** (Rahul's review C-1, 27-11-2026): plan, traps and his frames in `docs/rows/CMA2.md` | L, high | "Read `docs/rows/CMA2.md`, then use brief-first and take-a-review to build CMA2." |
 | HOME5 | **The home's films and pictures on the page, no frame** (Rahul, 27-11-2026; his words in `docs/rows/HOME4.md`, "Left for later"): off come the tinted panels and the papers' dark box; each sits on the page with a soft colourful glow, as antigravity.google. Branch from `home4` (PR #271) until it merges | M, high | "Read `docs/rows/HOME4.md`, then build HOME5. Walk it at 390 and 1440 px, light and dark, and send me screenshots before merging. Ship with npm run ship, as a draft PR." |

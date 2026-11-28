@@ -603,6 +603,12 @@ const roomsLine = (s: PlanState, v: PlanView) => {
   if (s.part === 'bathrooms') return n === 1 ? '1 bathroom: add one, size it, give it its own level' : `${n} bathrooms: add or take out one, size each, give one its own level`;
   return `${n} rooms: add or take out a room, size each, give one its own level`;
 };
+/** How the rooms are sized, in a sentence: the whole home's share of the carpet area, or a part's own rooms only (FLOW1). */
+const roomsLead = (s: PlanState) => s.part === 'kitchen'
+  ? 'The kitchen is sized as in a home of your carpet area and bedrooms. Pick a size for it, or type its own.'
+  : s.part === 'bathrooms'
+    ? 'Each bathroom is sized as in a home of your carpet area and bedrooms. Pick a size for one, or type its own.'
+    : 'The rooms share the carpet area: a room made larger takes its extra from the others, and a size you type moves no other room. To make them all larger, change the area.';
 function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) {
   const unit = sideUnit(s.unit);
   const levels = [{ value: '', label: 'As the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
@@ -613,8 +619,8 @@ function Rooms({ s, v, update }: { s: PlanState; v: PlanView; update: Update }) 
   return <Section id="pl-rooms" title="Rooms">
     <details data-testid="pl-rooms" class="mt-2">
       <summary class={SUMMARY}>{roomsLine(s, v)}</summary>
-      <p class={`mt-3 text-sm ${MUTED}`}>The rooms share the carpet area: a room made larger takes its extra from the others, and a size you type moves no other room. To make them all larger, change the area.</p>
-      <Shares v={v} />
+      <p class={`mt-3 text-sm ${MUTED}`}>{roomsLead(s)}</p>
+      {v.shares.length > 0 && <Shares v={v} />}
       {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
       <ul class="mt-2 divide-y divide-line">
         {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="py-3">

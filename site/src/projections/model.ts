@@ -11,6 +11,7 @@ import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverI
 import { inr } from '../../../engine/util';
 import { borrowerOf } from '../../../engine/tax';
 import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
+import { fitted } from './choices';
 import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
 
 export { tidyAmount, amountOf };
@@ -71,7 +72,9 @@ export function inputOf(s: ProjState): ProjInput {
 
 export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
 export interface FixView { id: LeverId; text: string; then: string; value: string }
-export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' }
+/** A benchmark in its worst year ahead. `na`: FLOW1, the ratio has nothing to read in this case (no term loan, no interest),
+ * so it is not counted: its reason shown, never a figure. */
+export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' | 'na'; na?: string }
 export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> {
   /** The first projected year's need, as rupee text, when it is above the turnover method's line; else absent. */
   aboveNeed?: string;
@@ -144,13 +147,16 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   // Every level, read in its worst year ahead, as the CMA reads it (cma-plan.ts).
   const d = projDiagnose(p, x), checks: CheckView[] = d.checks.map((k) => ({
     id: k.id, label: k.label, level: `${k.at === 'least' ? 'at least' : 'at most'} ${two(k.level)}`,
-    worst: k.worst === undefined ? '—' : against(k.worst, k.level, k.at), fy: k.fy ?? '', verdict: k.meets === undefined ? 'wait' : k.meets ? 'meets' : 'misses',
+    ...(k.na && k.meets === undefined ? { worst: '', fy: '', verdict: 'na' as const, na: k.na }
+      : { worst: k.worst === undefined ? '—' : against(k.worst, k.level, k.at), fy: k.fy ?? '', verdict: k.meets === undefined ? 'wait' as const : k.meets ? 'meets' as const : 'misses' as const }),
   }));
-  const misses = checks.filter((c) => c.verdict === 'misses').length, wait = checks.filter((c) => c.verdict === 'wait').length;
-  const missed = checks.filter((c) => c.verdict === 'misses').map((c) => c.label);
+  // A benchmark with nothing to read in this case is not counted (FLOW1): the verdict is over the ones that apply.
+  const counted = checks.filter((c) => c.verdict !== 'na');
+  const misses = counted.filter((c) => c.verdict === 'misses').length, wait = counted.filter((c) => c.verdict === 'wait').length;
+  const missed = counted.filter((c) => c.verdict === 'misses').map((c) => c.label);
   // Funds to find beyond what the bank lends (D-UX-46): never borrowed in, said with the benchmarks, and a reason to fix.
   const gap = AHEAD_IDS.filter((id) => p.gap[id] > 0).map((id) => { const y = p.years.find((t) => t.id === id) as Projection['years'][number]; return { fy: y.fy, n: p.gap[id], text: rs(p.gap[id]) }; });
-  const verdict = `${verdictWords('benchmark', checks.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.${gap.length
+  const verdict = `${verdictWords('benchmark', counted.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.${gap.length
     ? ` The business needs more than the bank lends in ${gap.length === 1 ? 'one year' : `${gap.length} years`} ahead: funds to find.` : ''}`;
   const f: ProjFixes | undefined = d.misses.some((id) => id !== 'securityCover') || gap.length ? projFixes(x) : undefined;
   const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;
@@ -236,14 +242,15 @@ export function asksTermLoans(s: ProjState) { return choicesOf(s).termLoans === 
 
 /** The CMA's state with these books as its latest audited years and the years ahead as its estimate and projection. */
 export function cmaFrom(s: ProjState, p?: Projection): CmaState {
-  const c = cmaEmpty(s.startYear), text = (n: number) => inr(n);
+  // FLOW1: the year before goes over only while it is asked (last year's books not audited yet), never a hidden one.
+  const c = cmaEmpty(s.startYear), text = (n: number) => inr(n), before = fitted(s).books.before;
   const ahead = (id: AheadId) => (p ? Object.fromEntries(HEADS.map((h) => [h.id, text(p.figures[id][h.id])])) as Books : c.figures.est);
   return {
     ...c, existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
     // The intangibles typed for the books, and last year's held through the years ahead, as the projections hold them.
     intangibles: { ...c.intangibles, a2: s.intangibles.before, a3: s.intangibles.last, ...(p && s.intangibles.last.trim() ? { est: s.intangibles.last, proj: s.intangibles.last } : {}) },
     doc: { ...c.doc, name: s.doc.name, preparedBy: s.doc.preparedBy, lender: s.doc.lender },
-    figures: { ...c.figures, a2: { ...s.books.before }, a3: { ...s.books.last }, est: ahead('est'), proj: ahead('p1') },
+    figures: { ...c.figures, a2: { ...before }, a3: { ...s.books.last }, est: ahead('est'), proj: ahead('p1') },
   };
 }
 /** These books from the CMA's: its latest audited year, and the one before when it was typed. */

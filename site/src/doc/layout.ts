@@ -377,7 +377,9 @@ function coverChart(L: Layout, c: Chart) {
     L.text(x + 7, L.y - 8, c.levelName, 'R', 8, MUTED);
   }
   L.y -= 15;
-  c.rows.forEach((r) => {
+  c.rows.forEach((r, i) => {
+    // A kind of year named once, above its first row (FLOW1).
+    if (r.group && r.group !== c.rows[i - 1]?.group) { L.room(13 + row); L.text(LEFT, L.y - 9, r.group, 'B', 7.5, MUTED); L.y -= 13; }
     // A note too long for the label's column runs to a second line, never cut (F-1 point 1: no word clipped, on paper too).
     const note = noteOf(c, r), lines = note && !many ? wrap(note, 'B', 7, label - 8) : [], h = row + 8 * Math.max(0, lines.length - 1);
     L.room(h);

@@ -771,15 +771,15 @@ Rule `ch.timeline`; only when `beforeSales`.
 | `drawn` | Loan first drawn |
 | `sale` | [payFromSale?First sales; instalments begin\|First sales] |
 
-#### `timeline.reading` version 2
+#### `timeline.reading` version 3
 
 Rule `ch.timeline`.
 
 | Part | Words |
 |---|---|
-| `text` | when `beforeSales` and `idcAdded`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `beforeSales`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}\|the partners] and counted in the cost of the project.<br>else: Sales start in {start}, the month the loan is first drawn: there are no months without earnings. |
+| `text` | when `expansion` and `beforeSales` and `idcAdded`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `expansion` and `beforeSales`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is paid from the business’s own earnings and counted in the cost of the project.<br>when `beforeSales` and `idcAdded`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `beforeSales`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}\|the partners] and counted in the cost of the project.<br>else: Sales start in {start}, the month the loan is first drawn: there are no months without earnings. |
 
-#### `picture.money-in-out` version 1
+#### `picture.money-in-out` version 2
 
 Rule `ch.cost`.
 
@@ -792,7 +792,7 @@ Rule `ch.cost`.
 | `head.backs` | What backs it |
 | `building` | when `quote.building`: On the {quote.building}<br>else: [one?The proprietor’s\|The partners’] own figure |
 | `machinery` | when `quote.machinery`: On the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] own figure |
-| `idc` | when `idcAdded`: Before the first sale; added to the loan<br>else: Before the first sale; paid by [one?{who}\|the partners] |
+| `idc` | when `idcAdded`: Before the first sale; added to the loan<br>when `expansion`: Before the new line’s first sale; paid from the business’s own earnings<br>else: Before the first sale; paid by [one?{who}\|the partners] |
 | `margin` | [one?The proprietor’s\|The owners’] share of the money held in stock and owed by buyers |
 | `promoter` | [one?The proprietor\|The partners] |
 | `promoter.note` | {promoter.pct} of the cost |
