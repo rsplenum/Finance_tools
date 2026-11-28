@@ -12,6 +12,8 @@
  */
 import DATA from './data/eligibility.json';
 import DEFAULTS from './data/defaults.json';
+import { annuityFactor, fyOf, monthsFrom, solveRate } from './loan';
+import { ageYM, outstandingAfter } from './util';
 
 export const DATES = DATA.dates;
 export const RUNNING_INTEREST = DATA.runningInterest;
@@ -27,20 +29,17 @@ export function monthOf(s?: string): number | undefined {
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return undefined;
   return y * 12 + mo - 1;
 }
-/** The day of the month of 'YYYY-MM-DD' (1 for 'YYYY-MM'). */
-const dayOf = (s: string) => Number(s.slice(8, 10) || 1);
 
 /** Months from today's month to a month: next month is 1, this month 0, a month gone negative. */
 export function monthsTo(today: string | undefined, to: string | undefined): number | undefined {
-  const a = monthOf(today), b = monthOf(to);
-  return a === undefined || b === undefined ? undefined : b - a;
+  return monthOf(today) === undefined || monthOf(to) === undefined ? undefined : monthsFrom(today as string, to as string);
 }
 
-/** Whole years of age on today's date. */
+/** Whole years of age on today's date ('YYYY-MM' read as its 1st). */
 export function ageOn(dob: string | undefined, today: string | undefined): number | undefined {
-  const b = monthOf(dob), t = monthOf(today);
-  if (b === undefined || t === undefined || !dob || !today) return undefined;
-  const months = t - b - (dayOf(today) < dayOf(dob) ? 1 : 0);
+  if (monthOf(dob) === undefined || monthOf(today) === undefined) return undefined;
+  const day = (s: string) => (s.length === 7 ? `${s}-01` : s);
+  const months = ageYM(day(dob as string), day(today as string)).totalMonths;
   return months < 0 ? undefined : Math.floor(months / 12);
 }
 
@@ -51,14 +50,14 @@ export function monthsToExit(dob: string | undefined, exitAge: number, today: st
   return Math.max(0, b + exitAge * 12 - t);
 }
 
-/** The year the last financial year ended (April to March) before today: 2026 for 28-11-2026 (2025-26). */
+/** The year the last financial year ended (April to March) before today: 2026 for 28-11-2026 (2025-26), the year
+ * today's financial year began. */
 export function lastFyEnd(today: string | undefined): number | undefined {
   const t = monthOf(today);
-  if (t === undefined) return undefined;
-  const y = Math.floor(t / 12), mo = (t % 12) + 1;
-  return mo >= 4 ? y : y - 1;
+  return t === undefined ? undefined : Number(fyOf(Math.floor(t / 12), (t % 12) + 1).slice(0, 4));
 }
-export const fyLabel = (end: number) => `${end - 1}-${String(end % 100).padStart(2, '0')}`;
+/** '2025-26' for the year ending in March 2026. */
+export const fyLabel = (end: number) => fyOf(end, 3);
 
 /** A running loan, each asked on its own (EL-4): its EMI, its last EMI's month and who pays it; for an applicant whose
  * books charge its interest, its amount, the balance today and the month it opened. */
@@ -88,23 +87,6 @@ export function shareOf(l: RunningLoan): number | undefined {
   if (l.pays === 'all') return 1;
   if (l.pays === 'part') return ok(l.part) && l.part > 0 && l.part <= l.emi ? l.part / l.emi : undefined;
   return undefined;
-}
-
-/** The value today of n monthly ₹1 at r a month. */
-const a = (n: number, r: number) => (n <= 0 ? 0 : r === 0 ? n : (1 - Math.pow(1 + r, -n)) / r);
-
-/** The monthly rate at which n EMIs of E repay P (bisection on a falling curve); undefined when they cannot. */
-export function solveRate(P: number, E: number, n: number): number | undefined {
-  if (!(P > 0 && E > 0 && n >= 1)) return undefined;
-  if (E * n < P - 1e-6) return undefined;
-  if (Math.abs(E * n - P) <= 1e-6) return 0;
-  let lo = 0, hi = 1;
-  while (E * a(n, hi) > P) hi *= 2;
-  for (let k = 0; k < 200; k++) {
-    const mid = (lo + hi) / 2;
-    if (E * a(n, mid) > P) lo = mid; else hi = mid;
-  }
-  return (lo + hi) / 2;
 }
 
 /** Last year's interest on a running loan in the books, from its terms. */
@@ -141,11 +123,10 @@ export function lastYearInterest(l: RunningLoan, today: string | undefined, fyEn
   const fyFrom = (fyEnd - 1) * 12 + 3, fyTo = fyEnd * 12 + 2;
   const k0 = Math.max(1, fyFrom - O), k1 = Math.min(n, fyTo - O, paid);
   // Balances run back from today's: B(k) = B(paid) / (1+r)^(paid-k) + E × a(paid - k).
-  const back = (k: number) => l.balance! * Math.pow(1 + r, -(paid - k)) + l.emi! * a(paid - k, r);
+  const back = (k: number) => l.balance! * Math.pow(1 + r, -(paid - k)) + l.emi! * annuityFactor(r, paid - k);
   let interest = 0;
   for (let k = k0; k <= k1; k++) interest += back(k - 1) * r;
-  const g = Math.pow(1 + r, paid);
-  const onSchedule = Math.max(0, r === 0 ? l.amount - l.emi * paid : l.amount * g - (l.emi * (g - 1)) / r);
+  const onSchedule = outstandingAfter(l.amount, r * 1200, n, paid, l.emi);
   return {
     ratePct: r * 1200, n, paid, fyEnd, months: Math.max(0, k1 - k0 + 1), interest, share, added: interest * share,
     onSchedule, balance: l.balance, differs: Math.abs(onSchedule - l.balance) > l.emi * RUNNING_INTEREST.agreeWithinEmis, k0, k1,

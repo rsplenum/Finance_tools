@@ -101,6 +101,26 @@ export function annuity(principal: number, r: number, n: number): number {
   return (principal * r * f) / (f - 1);
 }
 
+/** What n level instalments of ₹1 at r a period are worth today: `annuity`'s inverse per rupee, 0 for n ≤ 0. */
+export function annuityFactor(r: number, n: number): number {
+  return n <= 0 ? 0 : r === 0 ? n : (1 - Math.pow(1 + r, -n)) / r;
+}
+
+/** The rate a period at which n level instalments of E repay P (bisection on a falling curve): 0 when they repay it with
+ * no interest, undefined when they cannot. */
+export function solveRate(P: number, E: number, n: number): number | undefined {
+  if (!(P > 0 && E > 0 && n >= 1)) return undefined;
+  if (E * n < P - 1e-6) return undefined;
+  if (Math.abs(E * n - P) <= 1e-6) return 0;
+  let lo = 0, hi = 1;
+  while (E * annuityFactor(hi, n) > P) hi *= 2;
+  for (let k = 0; k < 200; k++) {
+    const mid = (lo + hi) / 2;
+    if (E * annuityFactor(mid, n) > P) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 /** A stepped loan's instalments to a year: the step falls at the 13th, the 25th and so on. */
 export const STEP_EVERY = 12;
 export const STEPPED = DATA.stepped;

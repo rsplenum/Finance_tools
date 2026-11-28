@@ -464,6 +464,22 @@
         { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the words" },
         { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words" },
         { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the rules for the years ahead, under How" }
+      ] },
+    { "id": "loan-maths", "name": "The loan maths shared by the engines", "what": "One loan factor, one rate solved from a loan's terms, one balance after k instalments, one round to the paisa, one month count and financial year: every engine reads them from engine/loan.ts and engine/util.ts (Rahul, 28-11-2026: \"reusing the deterministic engine ... not creating a separate engine for every module\"). Each engine's check works its figures again by its own route, on purpose.",
+      "raised": ["EL-7 engine"],
+      "merge": "Done for the eligibility (ELIG3): its loan factor, rate, balance, months, age, financial year and paisa come from loan.ts and util.ts. Left: the no-cost EMI's rows, to the paisa as a card's statement shows them, which schedule.ts cannot yet round to.",
+      "signatures": ["\\bannuityFactor\\b", "\\bsolveRate\\b"],
+      "places": [
+        { "file": "engine/loan.ts", "kind": "part", "where": "the part: annuity, annuityFactor, solveRate, balanceAt, monthsFrom, monthAfter, fyOf" },
+        { "file": "engine/util.ts", "kind": "part", "where": "the part: emi, principalFromEmi, outstandingAfter (widened with an EMI given, a running loan's), ageYM, round2" },
+        { "file": "engine/eligibility-facts.ts", "kind": "shared", "where": "eligibility: months to a date, age, the last financial year, a running loan's rate and balance" },
+        { "file": "engine/architect.ts", "kind": "shared", "where": "estimate: the paisa" },
+        { "file": "engine/library.ts", "kind": "shared", "where": "estimate's library: the paisa" },
+        { "file": "engine/quote.ts", "kind": "shared", "where": "quotes: the paisa" },
+        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: the largest loan by each way (the loan factor), the paisa. Its no-cost EMI's month-by-month rows to the paisa stay its own: schedule.ts rounds to the rupee or not at all, so they wait for schedule.ts to round to the paisa", "at": "noCostOf" },
+        { "file": "engine/eligibility-check.ts", "kind": "copy", "where": "eligibility's check: its own rate (Newton's method) and balances, apart on purpose so a fault in the shared maths shows (CLAUDE.md 15)" },
+        { "file": "engine/architect-check.ts", "kind": "copy", "where": "estimate's check: its own round to the paisa, apart on purpose" },
+        { "file": "tests/eligibility-twin.ts", "kind": "copy", "where": "the eligibility's twin, in whole numbers and exact fractions: independent on purpose" }
       ] }
   ],
   "figures": {

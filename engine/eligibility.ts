@@ -33,6 +33,8 @@
 import DATA from './data/eligibility.json';
 import DEFAULTS from './data/defaults.json';
 import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
+import { annuityFactor } from './loan';
+import { round2 } from './util';
 import { ageOn, lastFyEnd, lastYearInterest, monthOf, monthsTo, monthsToExit, shareOf, type LoanInterest, type RunningLoan, type TermsFault } from './eligibility-facts';
 export type { LoanInterest, RunningLoan, TermsFault } from './eligibility-facts';
 export { PROFIT_YEAR, RUNNING_INTEREST, DATES, ageOn, lastFyEnd, fyLabel, monthsTo } from './eligibility-facts';
@@ -362,9 +364,6 @@ export function incomeFor(need: number): number {
   return need <= atEdge ? need / (1 - TAKE_HOME.pct / 100) : need + TAKE_HOME.aboveMonth;
 }
 
-/** The value today of n monthly ₹1 at r a month (a(n, r)), 0 for n ≤ 0. */
-export const annuity = (n: number, r: number) => (n <= 0 ? 0 : r === 0 ? n : (1 - Math.pow(1 + r, -n)) / r);
-
 const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 
 /** Months to possession or to the building's finish: a home loan whose purpose builds (the purpose not given: a build
@@ -646,7 +645,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
   for (let T = M + 1, low = Infinity; T <= H; T++) {
     low = Math.min(low, room[T]);
     if (low <= 0) break;
-    const free = low * annuity(T - M, r) * hol, x = cap(free);
+    const free = low * annuityFactor(r, T - M) * hol, x = cap(free);
     if (x > best.L - 1e-6) best = { L: x, T, free, low };
   }
   if (best.L > 0) out.emi = best;
@@ -657,7 +656,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
   const pos: typeof segs = [];
   for (const s of segs) { if (s.room <= 0) break; pos.push(s); }
   if (on('tiered') && pos.length) {
-    const span = (i: number, j: number) => annuity(pos[j].to - M, r) - annuity(pos[i].from - 1 - M, r);
+    const span = (i: number, j: number) => annuityFactor(r, pos[j].to - M) - annuityFactor(r, pos[i].from - 1 - M);
     const lowOf = (i: number, j: number) => Math.min(...pos.slice(i, j + 1).map((s) => s.room));
     const K = TIERS.most, S = pos.length;
     // best[k][j]: the most value from tiers 1..k covering stretches 0..j, with the cut that gives it.
@@ -717,7 +716,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
     for (let T = M + 1, low = Infinity; T <= H; T++) {
       low = Math.min(low, room[T]);
       if (low <= 0) break;
-      const n = T - M, free = (low * annuity(n, r) * hol) / (1 - b * Math.pow(v, n) * hol), x = cap(free);
+      const n = T - M, free = (low * annuityFactor(r, n) * hol) / (1 - b * Math.pow(v, n) * hol), x = cap(free);
       if (x > best.L - 1e-6) best = { L: x, T, free, low };
     }
     if (best.L > 0) out.balloon = best;
@@ -792,7 +791,7 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
     let low = at;
     for (let t = from; t <= to; t++) { const x = L.at(t); if (x.room < low.room) low = x; }
     const tier: Tier = { ...low, from, to, months: to - from + 1, who: at.who, first: rows[0]?.paid ?? 0, last: rows[rows.length - 1]?.paid ?? 0 };
-    if (id === 'tiered') tier.value = low.room * k * (annuity(to - M, r) - annuity(from - 1 - M, r)) * hol;
+    if (id === 'tiered') tier.value = low.room * k * (annuityFactor(r, to - M) - annuityFactor(r, from - 1 - M)) * hol;
     return tier;
   });
   const w: Way = { id, largest, months: raw.T, instalments: inst.length, tiers, first: s.first, last: s.last, schedule: s, interest: s.interest,
@@ -805,7 +804,6 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
   return w;
 }
 
-const round2 = (x: number) => Math.round(x * 100 + (x >= 0 ? 1e-7 : -1e-7)) / 100;
 const monthsOk = (n?: number): n is number => ok(n) && Number.isInteger(n) && n >= 1 && n <= loanRule('nce').maxYears * 12;
 
 /** A no-cost EMI: the EMI is the price over the months; the loan is what those EMIs repay at the rate; the seller's
@@ -817,7 +815,7 @@ export function noCostOf(i: EligInput): NoCost | undefined {
   const months = n.months, price = n.price, emi = round2(price / months);
   const o: NoCost = { price, months, emi, gstPct: NO_COST.gstPct };
   if (!ok(i.ratePct) || i.ratePct < 0) return o;
-  const r = i.ratePct / 1200, loan = round2(emi * annuity(months, r));
+  const r = i.ratePct / 1200, loan = round2(emi * annuityFactor(r, months));
   o.loan = loan;
   o.discount = round2(price - loan);
   const rows: NonNullable<NoCost['rows']> = [];

@@ -53,14 +53,16 @@ export function principalFromEmi(emiAmount: number, annualPct: number, months: n
   return (emiAmount * (f - 1)) / (r * f);
 }
 
-/** Outstanding after k EMIs paid. */
-export function outstandingAfter(principal: number, annualPct: number, months: number, k: number): number {
+/** Outstanding after k EMIs paid: of the EMI rounded up to the rupee, or of the EMI given (a running loan's, typed). */
+export function outstandingAfter(principal: number, annualPct: number, months: number, k: number, e = emi(principal, annualPct, months)): number {
   const r = annualPct / 1200;
-  const e = emi(principal, annualPct, months);
   if (r === 0) return Math.max(0, principal - e * k);
   const f = Math.pow(1 + r, k);
   return Math.max(0, principal * f - (e * (f - 1)) / r);
 }
+
+/** Rounded to the paisa, a half away from zero (a hair added against the binary sum's error). */
+export const round2 = (x: number) => Math.round(x * 100 + (x >= 0 ? 1e-6 : -1e-6)) / 100;
 
 export const LAKH = 100000;
 export const CRORE = 10000000;
