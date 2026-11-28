@@ -1,13 +1,14 @@
 /**
- * The eligibility's paper (ELIG1): what a borrower hands a lender or a DSA before applying, as PDF, Excel and Word
- * (doc/doc.ts). It words the engine's figures and works out none (rule 12): the answer, each tier's months, EMI and whose
- * income pays it, the loan's ways side by side, each income and what counts of it, the room month by month, and every
- * working line, the page's own (`working` in words.ts).
+ * The eligibility's paper (ELIG1, ELIG3): what a borrower hands a lender or a DSA before applying, as PDF, Excel and Word
+ * (doc/doc.ts). It words the engine's figures and works out none (rule 12): the largest loan and the limits on it, each
+ * tier's months, EMI and whose income pays it (one head row), the loan's ways side by side, what we asked, each income and
+ * what counts of it, the room month by month, and every working line, the page's own (`working` in words.ts).
  */
 import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
-import { ELIG_DATA, WAYS, WAY_RULES, loanRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { D, applicantsOf, shown, stepName } from './ask';
 import { MISSING, NOTHING_LINE, PER, WAY_HOW, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
 
 /** The fact each way asks, from the data. */
@@ -25,6 +26,26 @@ function tierTable(w: Way, e: Eligibility, applicants: number): Block {
   return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'For' }, { label: 'EMI a month' }, { label: 'Paid from', wrap: 30 }], rows } };
 }
 
+/** The limits on the loan, each a row, the one that holds it named: what the income carries, what the property allows, what is wanted. */
+function limits(i: EligInput, e: Eligibility, main: Way): Block[] {
+  const cap = e.cap, byIncome = e.limit === 'property' ? e.carries : main.largest;
+  const rows = [
+    ...(byIncome !== undefined ? [{ cells: [{ text: 'What the income carries' }, money(byIncome), { text: e.limit === 'property' ? '' : 'Holds the loan' }] }] : []),
+    ...(cap ? [{ cells: [{ text: `What the property allows: ${cap.sets === 'rbi' && cap.rbi ? `RBI’s ${cap.rbi.pct}%` : `${100 - cap.marginPct}%`} of ${rs(cap.cost)}` }, money(cap.amount), { text: e.limit === 'property' ? 'Holds the loan' : '' }] }] : []),
+    ...(e.wanted ? [{ cells: [{ text: 'The loan wanted' }, money(e.wanted.amount), { text: e.wanted.fits ? 'Fits' : 'Does not fit' }] }] : []),
+  ];
+  return rows.length > 1 ? [{ kind: 'heading', text: 'The limits on the loan' }, { kind: 'table', table: { columns: [{ label: 'Limit', wrap: 44 }, { label: 'Amount' }, { label: '' }], rows } }] : [];
+}
+
+/** What we asked, in the page's words and order (`questions`, `ask.ts`): a row an answer, the step named on its first. */
+function asked(i: EligInput, today: string): string[][] {
+  const look = structuredClone(i), many = applicantsOf(i);
+  return questions(i).flatMap((st) => st.questions.filter((q) => q.answered).map((q, k) => {
+    const d = D(q, look, today);
+    return [k ? '' : stepName(st, many), d.short, shown(d, d.get())];
+  }));
+}
+
 export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc | undefined {
   if (e.counted === undefined) return undefined;
   const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
@@ -39,17 +60,18 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       ...(e.room !== undefined ? [{ label: 'Room for the new EMI, a month', value: rs(e.room), note: `after ${rs(e.keep!)} kept${e.running ? ` and ${rs(e.running)} of running EMIs` : ''}` }] : []),
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
+    ...(main ? limits(i, e, main) : []),
     ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
-    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}.` }] : []),
+    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `${main.tiers.length} tiers here: up to four, one at each change of income. Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}.` }] : []),
     ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months.` },
       tierTable(tiers, e, many)] : []),
     ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'The ways to repay' }, { kind: 'table' as const, table: {
-      columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }],
+      columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }, { label: 'Interest in all' }],
       rows: WAYS.filter((id) => !i.loan || (loanRule(i.loan).ways as string[]).includes(id)).map((id) => {
         const w = e.ways[id], label = { text: `${WAY_NAME[id]}${e.main === id ? ' (the answer)' : ''}: ${WAY_HOW[id].charAt(0).toLowerCase()}${WAY_HOW[id].slice(1)}` };
-        return { cells: w ? [label, money(w.largest), { text: String(w.instalments) }, money(w.first), money(w.last)]
-          : [label, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }] };
+        return { cells: w ? [label, money(w.largest), { text: String(w.instalments) }, money(w.first), money(w.last), money(w.interest)]
+          : [label, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }, { text: '' }] };
       }),
     } }] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
@@ -70,9 +92,14 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% a year on the reducing balance, worked each month and rounded to the rupee; each EMI rounded up to the rupee, the last one closing the loan.` }] : []),
     { kind: 'text', small: true, text: `The norms are common Indian banking practice as of ${dmy(ELIG_DATA.date)}, not any one lender’s policy; each lender sets its own and reads the documents behind each income. Every figure is worked out twice. An estimate, not an offer of a loan.` },
   ] };
+  const answered = asked(i, i.today ?? today);
+  const answers: Part | undefined = answered.length ? { name: 'Asked', flow: true, blocks: [
+    { kind: 'heading', text: 'What we asked, and the answers given' },
+    { kind: 'table', table: { columns: [{ label: 'Step', wrap: 20 }, { label: 'Asked', wrap: 34 }, { label: 'Answer', wrap: 34 }], rows: answered.map((c) => ({ cells: c.map((text) => ({ text })) })) } },
+  ] } : undefined;
   return {
     title: `${loan} eligibility`, header: `${loan} eligibility`, ...(e.provisional ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    creator: SITE_NAME, parts: [head, income],
+    creator: SITE_NAME, parts: answers ? [head, answers, income] : [head, income],
   };
 }

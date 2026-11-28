@@ -439,10 +439,11 @@ describe('ELIG1 paper', async () => {
   const { docText } = await import('../site/src/doc/doc');
   const engineAmounts = (i: EligInput, e: ReturnType<typeof checkedEligibility>) => {
     const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, TAKE_HOME.aboveMonth, i.wanted, i.running,
-      ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes])),
+      ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.tax])), i.asset?.value, e.carries,
+      ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
       ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
-      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.atPossession, w!.paidCap, ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
+      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
@@ -471,6 +472,12 @@ describe('ELIG1 paper', async () => {
   it('B1, F4 and a case with a loan that ends hold only engine figures too', () => {
     for (const i of [B1('paid'), B1('added'), F4, ENDS]) onlyEngine(i);
     expect(onlyEngine(B1('added'))).toContain('To possession');
+  });
+
+  it('R1 (ELIG3): the limits with the one that holds it, the tiers capped at four in words, and what we asked', () => {
+    const t = onlyEngine(R1);
+    for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Holds the loan', 'Does not fit',
+      '2 tiers here: up to four, one at each change of income.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {
