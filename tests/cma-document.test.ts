@@ -36,10 +36,15 @@ describe('CMA document, case K', () => {
     const a = cmaDoc(s, preview(s), '2026-10-11', true) as Doc, i = heads(a).indexOf('The years ahead, carried from the latest audited year until changed');
     expect(i).toBeGreaterThan(-1);
     const list = a.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'list')[1] as { items: string[] };
-    expect(list.items.length).toBe(9);
+    // FLOW1: case K makes no loss ahead, so the rule on a year's loss is not said (8 of the 9 rules).
+    expect(list.items.length).toBe(8);
     expect(list.items[6]).toMatch(/^Tax and drawings: Tax the same share/);
-    // TAX1 (D-POL-28): the loss of a year ahead set off against the next years' profit, with its law.
-    expect(list.items[7]).toMatch(/^A year's loss: Set off against the next year's profit/);
+    expect(list.items.some((x) => /^A year's loss/.test(x))).toBe(false);
+    // TAX1 (D-POL-28): when the engine finds a year ahead's loss, it is set off against the next years' profit, with its law.
+    const lost = cmaDoc(s, preview(s), '2026-10-11', { losses: [] as never[] }) as Doc;
+    const all = lost.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'list')[1] as { items: string[] };
+    expect(all.items.length).toBe(9);
+    expect(all.items[7]).toMatch(/^A year's loss: Set off against the next year's profit/);
   });
   it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
     const bytes = xlsxOf(d, new Date(2026, 9, 11));
