@@ -14,6 +14,9 @@ export const W = {
     title: 'Losses from earlier years, still to set off',
     why: (first: string) => `From your last tax return, if it carries a loss into ${first}: it lowers the tax, so none is taken unless entered here.`,
     business: 'Business loss carried forward', fy: 'Year that loss arose', pick: 'Pick the year', depreciation: 'Depreciation not yet set off',
+    // TAX1b: a line a year, as the return's own schedule of losses lists them; each lasts eight years from its own.
+    businessMore: 'Business loss from another year', fyMore: 'Year it arose',
+    add: 'Add a loss from another year', remove: (n: number) => `Remove loss ${n}`,
     // The set-off itself, changed in place (engine/data/defaults.json `losses`).
     count: 'Set a loss off against later profit?',
     yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',

@@ -46,10 +46,22 @@
       "sure": "cross-checked"
     }
   ],
+  "highest": {
+    "what": "The law's highest rate on a profit, surcharge and cess in, for a rate read off typed figures whose borrower and regime are not known (the CMA's plan): an individual (a proprietor) under the old regime, outside section 202, with income above Rs. 5 crore, pays 30% with a 37% surcharge and 4% cess, 42.744%. The new regime (section 202) caps the surcharge at 25%, so its top is 39%; a firm or LLP and a company pay less",
+    "slab": 30,
+    "surcharge": 37,
+    "cess": 4,
+    "regime": "old",
+    "law": "Part III of the First Schedule to the Finance Act, 2026: Paragraph A (an individual's rates outside section 202) and Paragraph F (the surcharge, 37% above Rs. 5,00,00,000); section 202 of the Income-tax Act, 2025 (the new regime, its surcharge at most 25%)",
+    "source": "Public summaries of the rates for the tax year 2026-27, which say the Finance Act, 2026 kept FY 2025-26's: the 37% surcharge above Rs. 5 crore stays for the old regime and the new regime's top surcharge is 25% (as the Finance Act, 2023 set them). Not yet read on the Act or the Finance Act, 2026; the 4% cess: section 2(16) of the Finance Bill, 2026",
+    "kind": "secondary",
+    "date": "2026-11-28",
+    "sure": "review"
+  },
   "losses": {
     "what": "A loss carried forward and set off (TAX1, D-POL-28). A business loss is set off only against business income, for at most eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no limit; in a year of profit, this year's depreciation comes first, then the business loss brought forward, then the unabsorbed depreciation. A loss is carried forward only when its return is filed in time; the unabsorbed depreciation needs no such return. Both Acts say the same; a loss arising under the 1961 Act is carried on into the 2025 Act's years as the 1961 Act would have.",
     "businessYears": 8,
-    "method": "Tax is on the profit left after a loss of earlier years is set off: a business loss against business profit, for the eight years after the year it arose; then depreciation a loss left unabsorbed, with no time limit. Each return is taken as filed in time",
+    "method": "Tax is on the profit left after a loss of earlier years is set off: a business loss against business profit, the profit before tax less any other income (interest, rent), for the eight years after the year it arose; then depreciation a loss left unabsorbed, with no time limit. Each return is taken as filed in time",
     "lines": { "brought": "Loss brought forward", "setOff": "Set off against this year's profit", "taxable": "Profit taxed", "lapsed": "Loss lapsed, past its eight years", "carried": "Loss carried forward" },
     "acts": [
       {
@@ -76,7 +88,7 @@
         "carriedOver": "section 536(2)(m) and (r)"
       }
     ],
-    "notModelled": "Presumptive income (section 58 of the 2025 Act; sections 44AD and 44ADA of the 1961 Act) allows no loss against it: a business taxed on it is not what these tools model, and is flagged, not worked. Under the concessional regimes (section 200, a company at 22%; section 202, the new regime), a loss or depreciation brought in that came from a deduction the regime denies is not set off: the losses these tools work out come from ordinary depreciation and costs, which the regimes allow; a loss the borrower enters is taken as allowed.",
+    "notModelled": "Presumptive income (section 58 of the 2025 Act; sections 44AD and 44ADA of the 1961 Act) is not what these tools model, and is flagged, not worked. Section 44AD(2) deems every deduction under sections 30 to 38 already given full effect, and section 32(2), unabsorbed depreciation, is among them, so no depreciation is left to carry from or into such a year. Whether a business loss brought forward under section 72 may be set off against presumptive income is argued both ways: section 44AD(1) overrides only sections 28 to 43C, and section 72 sits outside them, so some read the set-off as allowed; others read the deemed income as final. Left for review, not settled here. Under the concessional regimes (section 200, a company at 22%; section 202, the new regime), a loss or depreciation brought in that came from a deduction the regime denies is not set off: the losses these tools work out come from ordinary depreciation and costs, which the regimes allow; a loss the borrower enters is taken as allowed.",
     "law": "Income-tax Act, 2025: section 112 (business loss), 33(11) (unabsorbed depreciation), 112(3) (the order), 121 (the return in time), 119(3) (a closely held company's change of shareholding), 536(2)(m) and (r) (losses under the 1961 Act carried on). Income-tax Act, 1961, for the years to 2025-26: sections 72, 32(2), 72(2), 80 and 79",
     "source": "The 2025 Act's sections: the Income-tax Bill, 2025 (Bill No. 104-C of 2025) as passed by the Lok Sabha on 11-08-2025, read on PRS Legislative Research's copy (prsindia.org/files/bills_acts/bills_parliament/2025/Bill_as_passed_by_LS_Income_Tax_(No.2)_Bill.pdf), PDF pages 77 (section 33(11)), 110 to 111 (section 58(4) and (6)), 168 to 169 (section 112), 177 (section 119(3)), 178 (section 121), 244 to 247 (sections 200(1) and 202(2)) and 513 to 514 (section 536(2)(m) and (r)), read 27-11-2026; the Bill, not the Act as gazetted, so a section number may differ. Its section 200 and 202 agree with the owner's copy of the Act (D-DATA-20). The 1961 Act's sections: not read on an official copy this time (incometaxindia.gov.in and indiacode.nic.in refused this cloud); the 2025 Bill's section 536(2)(m) Table names section 72 of the 1961 Act for business losses and 536(2)(r) names section 32(2) for unabsorbed depreciation",
     "kind": "primary",

@@ -165,8 +165,11 @@ export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
     // TAX1 (D-POL-28): the estimate's loss carried into the projection is set off before tax, so more profit takes the same
     // loss, never a larger share of it. The projection's own rate is its tax over the profit left after the set-off; with no
     // profit left, the latest audited year's (`booksTaxShare`), never none, so a plan is never kinder than the law.
-    const [lossE] = setOffLosses([{ fy: fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000).est, pbt: pbtOf(E), depreciation: E.depreciation }]);
-    const set = Math.min(lossE.carried, Math.max(0, pbt)), set2 = Math.min(lossE.carried, Math.max(0, pbt2)), base = pbt - set;
+    // Its business part takes only the projection's business profit, never its other income (TAX1b); the depreciation all.
+    const fys = fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000);
+    const setOn = (pbtP: number) => setOffLosses([{ fy: fys.est, pbt: pbtOf(E), depreciation: E.depreciation, other: E.otherIncome },
+      { fy: fys.proj, pbt: pbtP, depreciation: P.depreciation, other: P.otherIncome }])[1].setOff;
+    const set = setOn(pbt), set2 = setOn(pbt2), base = pbt - set;
     // A typed tax on the whole profit, the loss not set off, reads as a rate above any the law has: the rate is then the
     // law's highest (TOP_RATE), so the plan stays never kinder than the law and the tax never runs past the profit.
     const own = (P.tax * (pbt2 - set2)) / base;
