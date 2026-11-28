@@ -37,7 +37,7 @@ const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
 
 /** A table of the page as a table of the document: the engine's figures beside the words, and the engine's numbers for the Excel copy. */
-function tableOf(v: ViewTable): Block[] {
+export function tableOf(v: ViewTable): Block[] {
   const t: Table = {
     columns: [{ label: v.first }, ...v.columns.map((label) => ({ label }))],
     rows: v.rows.map((r) => (r.kind === 'head'
@@ -52,7 +52,7 @@ function tableOf(v: ViewTable): Block[] {
 }
 
 /** How each year's working-capital gap is met, as on the page (O2b): the borrower's own part and the bank's, a row a year. */
-const fundingChart = (v: CmaView): Block => ({ kind: 'chart', chart: <Chart>{
+export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block => ({ kind: 'chart', chart: <Chart>{
   title: 'How the working-capital gap is met', unit: 'Rupees, your own part (the net working capital) and the bank’s borrowing',
   names: ['Yours', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`, scale: 100000, decimals: 2,
   rows: v.funding.map((y) => ({ label: y.year, values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),

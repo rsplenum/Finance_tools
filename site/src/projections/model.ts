@@ -1,0 +1,192 @@
+/**
+ * The projections page's state and view (PROJ1). The state holds what was typed, as typed: whether the books are
+ * audited, last year's books (and the year before's when they are not), this year's sales expected, the growth rate,
+ * the More options, and the changes picked from "Make it work". The view is the engine's projection
+ * (engine/projections.ts) read by the CMA's own forms (`viewOf` in cma/model.ts), its years named as this page names
+ * them, the limit of the first projected year, and every ratio against its level. Every figure is the engine's (rule 12).
+ */
+import { HEADS, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
+import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
+import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
+import { inr } from '../../../engine/util';
+import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
+import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
+
+export { tidyAmount, amountOf };
+export type Books = Record<HeadId, string>;
+export interface ProjFacts { name: string; lender: string; preparedBy: string }
+export interface ProjState {
+  startYear: number;
+  audited: '' | 'yes' | 'no';
+  books: Record<PastId, Books>;
+  estSales: string; growth: string;
+  // More options
+  borrower: string; existingLimit: string; quasi: boolean; collateral: string; limitCase: '' | 'fresh';
+  /** The changes picked from "Make it work", as figures typed ('' while none). */
+  levers: Record<LeverId, string>;
+  doc: ProjFacts;
+}
+
+const blankBooks = () => Object.fromEntries(HEADS.map((h) => [h.id, ''])) as Books;
+export const blankLevers = () => Object.fromEntries(LEVER_ORDER.map((id) => [id, ''])) as Record<LeverId, string>;
+export const emptyState = (startYear: number): ProjState => ({
+  startYear, audited: '', books: { before: blankBooks(), last: blankBooks() }, estSales: '', growth: '',
+  borrower: '', existingLimit: '', quasi: false, collateral: '', limitCase: '', levers: blankLevers(), doc: { name: '', lender: '', preparedBy: '' },
+});
+
+/** A figure typed but not understood is NaN, so the engine asks it again; a blank stays blank (as the CMA). */
+const num = (t: string) => (t.trim() ? amountOf(t) ?? NaN : undefined);
+const pct = (t: string) => { const c = t.replace(/%/g, '').trim(); if (!c) return undefined; const n = Number(c); return Number.isFinite(n) ? n : NaN; };
+
+export function inputOf(s: ProjState): ProjInput {
+  const audited = s.audited === '' ? undefined : s.audited === 'yes';
+  const past: ProjInput['past'] = {};
+  for (const id of pastAsked({ audited })) {
+    const row = s.books[id], typed = HEADS.filter((h) => row[h.id].trim());
+    if (typed.length) past[id] = Object.fromEntries(typed.map((h) => [h.id, num(row[h.id]) as number]));
+  }
+  const x: ProjInput = { startYear: s.startYear, audited, past };
+  const put = <K extends keyof ProjInput>(k: K, v: ProjInput[K] | undefined) => { if (v !== undefined) x[k] = v; };
+  put('estSales', num(s.estSales)); put('growthPct', pct(s.growth));
+  if (s.borrower) x.borrower = s.borrower;
+  put('existingLimit', num(s.existingLimit)); put('collateral', num(s.collateral));
+  if (s.quasi) x.quasiEquity = true;
+  if (s.limitCase === 'fresh') x.fresh = true;
+  for (const id of LEVER_ORDER) put(id, id === 'drawingsPct' || id === 'debtorDays' || id === 'stockDays' ? pct(s.levers[id]) : num(s.levers[id]));
+  return x;
+}
+
+// ---- The view ----
+
+export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
+export interface FixView { id: LeverId; text: string; then: string; value: string }
+export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' }
+export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> {
+  /** The first projected year's need, as rupee text, when it is above the turnover method's line; else absent. */
+  aboveNeed?: string;
+  limit: { n: number; text: string; fy: string };
+  limits: LimitBar[];
+  checks: CheckView[]; misses: number; verdict: string;
+  fixes: FixView[]; cannot: string[]; collateral?: string;
+  /** The changes in use, each with what it was. */
+  used: { id: LeverId; text: string }[];
+  growth: { est: string; ahead: string };
+}
+export interface ProjPreview { needs: string[]; blocked?: string; p?: Projection; view?: ProjView }
+
+const rs = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
+const two = (n: number) => n.toFixed(2);
+/** A ratio read against its level with as many decimals as keep the figure from contradicting its verdict (0.996 against at
+ *  least 1.00 shows 0.996, never 1.00; money-maths-checks). */
+const against = (n: number, level: number, at: 'least' | 'most') => {
+  const meets = at === 'least' ? n >= level : n <= level;
+  let d = 2;
+  while (d < 6 && (at === 'least' ? Number(n.toFixed(d)) >= level : Number(n.toFixed(d)) <= level) !== meets) d++;
+  return n.toFixed(d);
+};
+/** A share as typed, without trailing zeros: 70, 62.5. */
+const share = (n: number) => String(Number(n.toFixed(2)));
+const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; used: (n: number) => string; kind: 'rs' | 'pct' | 'days' }> = {
+  capitalIn: { fix: (n) => `Bring in ${rs(n)} of capital this year`, used: (n) => `Capital brought in this year: ${rs(n)}`, kind: 'rs' },
+  drawingsPct: { fix: (n, now) => `Draw ${share(n)}% of each year’s profit, not ${share(now)}%`, used: (n) => `Drawings: ${share(n)}% of each year’s profit`, kind: 'pct' },
+  bankWc: { fix: (n, now) => `Use ${rs(n)} of bank borrowing, not ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
+  debtorDays: { fix: (n, now) => `Collect from debtors in ${n} days, not ${now}`, used: (n) => `Debtors: ${n} days of sales`, kind: 'days' },
+  stockDays: { fix: (n, now) => `Hold ${n} days of stock, not ${now}`, used: (n) => `Stock: ${n} days of the cost of sales`, kind: 'days' },
+};
+export const LEVER_NAMES: Record<LeverId, string> = { capitalIn: 'More capital', drawingsPct: 'Lower drawings', bankWc: 'Less bank borrowing', debtorDays: 'Fewer debtor days', stockDays: 'Fewer stock days' };
+const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
+
+/** A year's kind for the CMA's forms: a past year is drawn as the CMA draws an audited one; its name is put back after. */
+function asCma(p: Projection, x: ProjInput): Cma {
+  const years = p.years.map((y) => ({ ...y, kind: y.kind === 'unaudited' ? 'audited' : y.kind })) as unknown as CmaYear[];
+  const p1 = p.years.find((y) => y.id === 'p1') as Projection['years'][number];
+  return { years, flow: p.flow, turnover: p.turnover, limit: p.limit, existingLimit: x.existingLimit ?? 0, proposed: p1.f.bankWc, flags: p.flags, aboveLine: p.aboveLine };
+}
+
+function viewOfProj(p: Projection, x: ProjInput): ProjView {
+  const { key: _key, aboveNeed: _above, ...v } = viewOf(asCma(p, x), !!x.quasiEquity, { loanCase: p.case });
+  const t1 = p.turnover.find((t) => t.fy === p.limitFy);
+  const byFy = new Map(p.years.map((y) => [y.fy, projYearName(y.fy, y.kind)]));
+  const rename = (c: string) => byFy.get(c.slice(0, 7)) ?? c;
+  const fy = projYears(x.startYear), p1 = p.years.find((y) => y.id === 'p1') as Projection['years'][number];
+  // Form I as the limit of the first projected year, the answer; the CMA's reads its last year.
+  const formI: ViewTable = {
+    id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
+    rows: [
+      ...(x.existingLimit !== undefined ? [{ label: 'Limit you have today, from all banks', values: [inr(x.existingLimit)], n: [x.existingLimit] }] : []),
+      { label: `Bank borrowing in the ${fy.p1} balance sheet`, values: [inr(p1.f.bankWc)], n: [p1.f.bankWc] },
+      { label: `Assessed by the turnover method for ${fy.p1}`, values: [inr(p.limit)], n: [p.limit], kind: 'total' as const },
+    ],
+  };
+  const tables = v.tables.map((t) => (t.id === 'form1' ? formI : { ...t, columns: t.columns.map(rename) }));
+  // Every level, read in its worst year ahead, as the CMA reads it (cma-plan.ts).
+  const d = projDiagnose(p, x), checks: CheckView[] = d.checks.map((k) => ({
+    id: k.id, label: k.label, level: `${k.at === 'least' ? 'at least' : 'at most'} ${two(k.level)}`,
+    worst: k.worst === undefined ? '—' : against(k.worst, k.level, k.at), fy: k.fy ?? '', verdict: k.meets === undefined ? 'wait' : k.meets ? 'meets' : 'misses',
+  }));
+  const misses = checks.filter((c) => c.verdict === 'misses').length, wait = checks.filter((c) => c.verdict === 'wait').length;
+  const missed = checks.filter((c) => c.verdict === 'misses').map((c) => c.label);
+  const verdict = `${verdictWords('benchmark', checks.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.`;
+  const f: ProjFixes | undefined = d.misses.some((id) => id !== 'securityCover') ? projFixes(x) : undefined;
+  const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;
+  const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: `Limit then ${rs(k.projection.limit)}`, value: valueText(k.id, k.needed) }));
+  const used = LEVER_ORDER.filter((id) => x[id] !== undefined).map((id) => ({ id, text: LEVER_WORDS[id].used(x[id] as number) }));
+  return {
+    ...v, tables, years: v.years.map(rename), funding: v.funding.map((y) => ({ ...y, year: rename(y.year) })),
+    ...(v.dscr ? { dscr: { ...v.dscr, columns: v.dscr.columns.map(rename) } } : {}),
+    ...(p.aboveLine && t1 ? { aboveNeed: rs(t1.need) } : {}),
+    limit: { n: p.limit, text: rs(p.limit), fy: fy.p1 },
+    limits: [
+      { key: 'limit', label: `The limit by the turnover method, ${fy.p1}`, n: p.limit, text: rs(p.limit), main: true },
+      { key: 'proposed', label: `Bank borrowing in the projected balance sheet, ${fy.p1}`, n: p1.f.bankWc, text: rs(p1.f.bankWc) },
+      ...(x.existingLimit !== undefined ? [{ key: 'today', label: 'The limit you have today', n: x.existingLimit, text: rs(x.existingLimit) }] : []),
+    ],
+    checks, misses, verdict, fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
+    ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
+    used,
+    growth: { est: `${two(p.estGrowthPct)}%`, ahead: `${two(p.growthPct)}%` },
+  };
+}
+
+export function preview(s: ProjState): ProjPreview {
+  const x = inputOf(s), r = project(x);
+  if ('needs' in r) return { needs: r.needs };
+  if ('blocked' in r) return { needs: [], blocked: r.blocked };
+  return { needs: [], p: r, view: viewOfProj(r, x) };
+}
+
+export const statusText = (p: ProjPreview, more = 0) => (p.blocked ? p.blocked : p.needs.length + more ? questionsLeft(p.needs.length + more) : ALL_ANSWERED);
+
+/** The years the page asks, with their names: the past ones typed, the four ahead worked out. */
+export const pastColumns = (s: ProjState) => {
+  const fy = projYears(s.startYear), audited = s.audited === 'yes';
+  return pastAsked({ audited: s.audited === '' ? true : audited }).map((id) => ({ id, fy: fy[id], name: projYearName(fy[id], audited ? 'audited' : 'unaudited') }));
+};
+export const aheadNames = (s: ProjState) => { const fy = projYears(s.startYear); return AHEAD_IDS.map((id, i) => projYearName(fy[id], i ? 'projection' : 'estimate')); };
+
+/** A past year's subtotals as it is typed, the engine's own (as the CMA's grid shows them): the two sides compared, never forced. */
+export const booksTotals = (s: ProjState, id: PastId): Subtotals => {
+  const row = s.books[id], f: Partial<Record<HeadId, number>> = {};
+  for (const h of HEADS) { const n = row[h.id].trim() ? amountOf(row[h.id]) : undefined; if (n !== undefined) f[h.id] = n; }
+  return subtotalsOf(f, s.quasi);
+};
+export const RULES = PROJ_DATA.rules;
+
+// ---- One business typed once (decision (c)): the CMA filled from these, and these from the CMA ----
+
+/** The CMA's state with these books as its latest audited years and the years ahead as its estimate and projection. */
+export function cmaFrom(s: ProjState, p?: Projection): CmaState {
+  const c = cmaEmpty(s.startYear), text = (n: number) => inr(n);
+  const ahead = (id: AheadId) => (p ? Object.fromEntries(HEADS.map((h) => [h.id, text(p.figures[id][h.id])])) as Books : c.figures.est);
+  return {
+    ...c, existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
+    doc: { ...c.doc, name: s.doc.name, preparedBy: s.doc.preparedBy, lender: s.doc.lender },
+    figures: { ...c.figures, a2: { ...s.books.before }, a3: { ...s.books.last }, est: ahead('est'), proj: ahead('p1') },
+  };
+}
+/** These books from the CMA's: its latest audited year, and the one before when it was typed. */
+export function booksFromCma(c: CmaState): Record<PastId, Books> | undefined {
+  const typed = (b: Books) => HEADS.some((h) => b[h.id]?.trim());
+  if (c.startYear === undefined || !typed(c.figures.a3)) return undefined;
+  return { last: { ...c.figures.a3 }, before: typed(c.figures.a2) ? { ...c.figures.a2 } : blankBooks() };
+}

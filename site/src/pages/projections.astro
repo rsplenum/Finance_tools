@@ -1,0 +1,9 @@
+---
+import Base from '../Base.astro';
+import { ProjectionsPage } from '../projections/Projections';
+---
+<Base name="Projections" description="Financial projections for a cash-credit renewal: last year's books and one growth rate give this year's estimate and three projected years, every ratio against its benchmark, and the limit by the turnover method." look="new">
+  <div data-tool class="mx-auto max-w-3xl px-4 pt-4 pb-16 sm:px-8 sm:pt-8 lg:max-w-7xl">
+  <ProjectionsPage client:load />
+  </div>
+</Base>
