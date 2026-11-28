@@ -171,6 +171,31 @@ describe('the ledger: eight years for a business loss, no limit for depreciation
     }
   });
 
+  /*
+   * TAX1b, the review of PR #293 (fictional, model-worked by hand 28-11-2026, not Rahul's): a business loss of 5,00,000
+   * brought in from 2025-26; 2026-27's profit before tax is 6,00,000, of which 2,00,000 is other income (interest, rent).
+   * The business loss takes only the business's profit, 6,00,000 − 2,00,000 = 4,00,000 (s. 72(1) of the 1961 Act, s. 112(1)
+   * of the 2025 Act): taxed 6,00,000 − 4,00,000 = 2,00,000, and 5,00,000 − 4,00,000 = 1,00,000 carried. Before, the whole
+   * 5,00,000 was set off and 1,00,000 taxed. With 1,50,000 of unabsorbed depreciation brought in too, it takes any income,
+   * so 1,50,000 of the 2,00,000 left: taxed 50,000, the 1,00,000 of business loss still carried. A year whose business makes
+   * a loss inside a profit (business −50,000, other income 1,00,000) sets none of the business loss off, only depreciation.
+   */
+  it('sets a business loss brought forward against the business’s profit only, never its other income', () => {
+    const one: LossInput[] = [{ fy: '2026-27', pbt: 600000, depreciation: 100000, other: 200000 }];
+    const b = { business: [{ fy: '2025-26', amount: 500000 }] }, both = { ...b, depreciation: 150000 };
+    const [x] = setOffLosses(one, b), [y] = setOffLosses(one, both);
+    expect([x.setOffBusiness, x.setOffDepreciation, x.taxable, x.carriedBusiness, x.carried]).toEqual([400000, 0, 200000, 100000, 100000]);
+    expect([y.setOffBusiness, y.setOffDepreciation, y.taxable, y.carriedBusiness, y.carriedDepreciation]).toEqual([400000, 150000, 50000, 100000, 0]);
+    const [z] = setOffLosses([{ fy: '2026-27', pbt: 50000, depreciation: 0, other: 100000 }], both);
+    expect([z.setOffBusiness, z.setOffDepreciation, z.taxable, z.carried]).toEqual([0, 50000, 0, 600000]);
+    // No other income given: the whole profit is the business's, as before.
+    expect(setOffLosses([{ fy: '2026-27', pbt: 600000, depreciation: 0 }], b)[0].taxable).toBe(100000);
+    for (const [ys, before] of [[one, b], [one, both], [[{ fy: '2026-27', pbt: 50000, depreciation: 0, other: 100000 }], both]] as const) {
+      const c = lossesCheck(ys as LossInput[], before), s = setOffLosses(ys as LossInput[], before);
+      s.forEach((v, i) => expect([c[i].taxable, c[i].carried, c[i].lapsed]).toEqual([v.taxable, v.carried, v.lapsed]));
+    }
+  });
+
   it('sets nothing off when the user chooses not to count losses: each year taxed on its own profit (errs low)', () => {
     const n = setOffLosses(years, { notCounted: true });
     expect(n.map((y) => y.taxable)).toEqual(years.map((y) => Math.max(0, y.pbt)));
@@ -201,6 +226,10 @@ describe('the law and the entry for a loss carried in', () => {
     expect(at({ business: '1.5 L', fy: '2024-25' })).toEqual({ business: [{ fy: '2024-25', amount: 150000 }] });
     expect(at({ depreciation: '50,000' })).toEqual({ depreciation: 50000 });
     expect(at({ business: '1 L', count: 'no' })).toEqual({ notCounted: true });
+    // TAX1b: a loss a year, each on its own line; a blank line is passed over, an amount without its year is asked for.
+    expect(at({ business: '1.5 L', fy: '2024-25', more: [{ business: '40,000', fy: '2019-20' }, {}] }))
+      .toEqual({ business: [{ fy: '2024-25', amount: 150000 }, { fy: '2019-20', amount: 40000 }] });
+    expect(at({ more: [{ business: '40,000' }] })).toEqual({ business: [{ fy: '', amount: 40000 }] });
     // The years offered: the eight before the first, latest first.
     expect(lossYearsBefore('2026-27')).toEqual(['2025-26', '2024-25', '2023-24', '2022-23', '2021-22', '2020-21', '2019-20', '2018-19']);
   });
@@ -228,6 +257,24 @@ describe('the levers, the largest loan and the fewest instalments read the loss 
     const r = runDscr(c, DSCR_AS_TYPED) as Plan;
     expect([r.statement.average?.toFixed(4), r.statement.minimum?.fy, r.statement.minimum?.dscr.toFixed(4)]).toEqual(['1.5515', '2026-27', '1.3196']);
     expect(preview(A).average).toBe(r.statement.average?.toFixed(2));
+  });
+  /*
+   * TAX1b, a loss a year (fictional, model-worked by hand 28-11-2026): the same 6,00,000 typed as 4,00,000 from 2018-19 and
+   * 2,00,000 from 2024-25. 2018-19's last year is 2026-27 (eight after it): that year's 1,59,000 comes off it, oldest first,
+   * and its 2,41,000 left lapses at the year's end. 2027-28 sets off 2,00,000: taxed 4,68,000 − 2,00,000 = 2,68,000, tax
+   * 67,000 (1,17,000 with no loss), so 50,000 saved besides 2026-27's 39,750: 21,86,500 + 89,750 = 22,76,250 / 15,06,000
+   * = 1.5115 (1.5515 when the whole 6,00,000 was taken from 2024-25: one line for several years errs high, this way).
+   * 2027-28 is now the lowest year: its cash 5,83,000 with no loss (1.1614 on its debt service of 5,02,000) + 50,000 =
+   * 6,33,000 / 5,02,000 = 1.2610.
+   */
+  it('takes a loss a year, the oldest first and lapsing in its own year', () => {
+    const B = { ...A, losses: { business: '4,00,000', fy: '2018-19', more: [{ business: '2,00,000', fy: '2024-25' }] } } as State;
+    const r = runDscr(dscrCaseOf(B)!, DSCR_AS_TYPED) as Plan;
+    expect([r.statement.average?.toFixed(4), r.statement.minimum?.dscr.toFixed(4)]).toEqual(['1.5115', '1.2610']);
+    expect(r.statement.minimum?.fy).toBe('2027-28');
+    expect(r.losses?.slice(0, 2).map((y) => [y.setOffBusiness, y.lapsed, y.taxable, y.carried])).toEqual([[159000, 241000, 0, 200000], [200000, 0, 268000, 0]]);
+    expect(r.profit[1].tax).toBe(67000);
+    expect(preview(B).statement?.lines.some((l) => l.id === 'lossLapsed')).toBe(true);
   });
   it('while a loss still needs its year, none of them is worked', () => {
     const s = { ...A, losses: { business: '6,00,000' } } as State, p = preview(s), need = 'The year the business loss of 600000 arose, before 2026-27';
