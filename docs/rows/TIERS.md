@@ -25,6 +25,20 @@ Start from brief-first: Rahul's inputs and outputs in his words, one recommendat
 - **The page**: "How full a report" inside the download (`#download`, so the 22 fields stand), each level drawn as its chapters, the added ones marked, with its count and one line. The file names carry the level (`Project report, Advanced - Meera Foods.pdf`).
 - **Money**: `engine/report-month.ts` works each month twice (the report's years and the loan's schedule; the inputs and the loan in closed form) and against its year; any difference withholds the months with the reason. Hand-worked in `tests/report-month.test.ts` (cases P, E with a running loan, R; quarterly; a guarantee fee; a holiday's interest added); the paper's table against the engine in `tests/report-compose.test.ts`; the files read back in `tests/report-paper.test.ts`.
 
+## The level rules out what it leaves out (Rahul, 28-11-2026, D-UX-384)
+
+Rahul: "Initial choices should eliminate irrelevant choices for the selected scenario." For the choice this row adds:
+
+| Level | Left out, on the page and in the PDF, Excel and Word copies |
+|---|---|
+| Basic | The chapters "How the unit will work", "From the loan to the first sale" and "If things go worse": not printed, and not asked to be read and confirmed (`printedAt`, `site/src/report/Read.tsx`, `readNeeds`). The ratio table: not in the files, nor on the page's paper, whose section 6 is then "DSCR, break-even and working capital" (`leftOutAt`). Everything Advanced adds. |
+| Polished | Everything Advanced adds: the first year month by month, each loan and limit, the dates that matter, the better case. |
+| Advanced | Nothing. |
+
+One test walks the three levels (`tests/report-paper.test.ts`, "each level leaves out"). The page's own check (its ratio table, its cases) stays at every level: the level is the report's, not the check's.
+
+On the way, the site check's new "words run together" audit found the same join as "Viewreportsample" in the locked download buttons ("🔒Download PDF", every tool) and the steps' "←Back" (the DSCR); each now wraps its words in one span.
+
 ## Left (the next session, in this order)
 
 1. **Raw material by material, with inventory**: each material's quantity per unit, price and stock days, in place of one share of sales. It needs new inputs under "More options" (rule 17) and a second computation of the stock; the month table then reads each material.

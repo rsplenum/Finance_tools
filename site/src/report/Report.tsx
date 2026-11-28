@@ -625,7 +625,7 @@ export function ReportCalculator() {
           {/* On the check the step itself reads the report: one way on, the confirm (Rahul's review of NEW2, point 9). */}
           {step !== 'check' && <button type="button" data-testid="rep-peek" class={`${BUTTON} lg:hidden`} onClick={see}>See the report</button>}
           {/* The report sample beside the way to the files (Rahul's review of the check, 16-11-2026, point 1). */}
-          {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-sample" class={BUTTON} onClick={openPaper}>View<span class="max-sm:hidden"> report</span> sample</button>}
+          {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-sample" class={BUTTON} onClick={openPaper}><span>View<span class="max-sm:hidden"> report</span> sample</span></button>}
           {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-get" class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
           {next && <button type="button" data-testid="rep-next" class={`ml-auto ${step === 'check' && figures && !ok ? BUTTON : NEXT}`} onClick={() => go(next[0])}>Next<span class="max-sm:sr-only">: {next[1]}</span></button>}
         </div>

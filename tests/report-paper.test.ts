@@ -8,7 +8,7 @@ import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
-import { fileName, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
+import { fileName, pageDoc, readNeeds, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { preview } from '../site/src/report/model';
 import { composeReport } from '../engine/report-compose';
@@ -151,6 +151,29 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(v.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 9, []], ['polished', 12, []], ['advanced', 13, ['monthly']]]);
     expect(v.find((l) => l.id === 'advanced')!.chapters.find((c) => c.id === 'monthly')).toEqual({ id: 'monthly', no: '9', title: 'The first year, month by month' });
   });
+
+  // Rahul, 28-11-2026: an early choice rules out everything after it that it makes irrelevant. Each level walked: what it
+  // leaves out is in none of its three files, nor on the page's paper, nor among the chapters the page asks to confirm.
+  it('each level leaves out what it does not hold, in the PDF, Excel and Word copies and on the page', async () => {
+    const advancedOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'If things go better'];
+    const notBasic = ['How the unit will work', 'From the loan to the first sale', 'If things go worse', 'The ratios a lender reads, year by year'];
+    const walk = { basic: { out: [...notBasic, ...advancedOnly], holds: ['Can the business repay the loan?'] }, polished: { out: advancedOnly, holds: notBasic }, advanced: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...advancedOnly] } } as const;
+    const ex = reportExample(), ratios = preview(ex).view!.tables.find((t) => t.id === 'ratios')!.title;
+    // Not the worked example, whose chapters are ours and need no confirming.
+    const own = (level: keyof typeof walk) => ({ ...ex, level, doc: { ...ex.doc, name: 'Asha Packaging' } });
+    for (const [level, { out, holds }] of Object.entries(walk) as [keyof typeof walk, (typeof walk)[keyof typeof walk]][]) {
+      const s = { ...ex, level }, p = preview(s), doc = reportDoc(s, p, TODAY)!, bytes = xlsxOf(doc, MADE);
+      const files = { pdf: (await pdfPages(pdfOf(doc, MADE))).join('\n'), xlsx: (await workbook(bytes)).flatMap((x) => x.data.flat()).filter((c) => c !== null).join('\n'), docx: (await docxLines(docxOf(doc, MADE))).lines.join('\n') };
+      for (const [kind, text] of Object.entries(files)) {
+        for (const t of out) expect(text, `${level} ${kind}: ${t}`).not.toContain(t);
+        for (const t of holds) expect(text, `${level} ${kind}: ${t}`).toContain(t);
+      }
+      const page = docText(pageDoc(s, p, TODAY)!);
+      if (level === 'basic') expect(page).not.toContain(ratios); else expect(page).toContain(ratios);
+      const o = own(level), asked = readNeeds(o, preview(o)).join('\n');
+      for (const t of ['How the unit will work', 'From the loan to the first sale', 'If things go']) if (level === 'basic') expect(asked).not.toContain(t); else expect(asked).toContain(t);
+    }
+  }, 180_000);
 
   it('the Advanced files read back: the month table in the PDF, the Excel copy and the Word copy alike', async () => {
     const { doc } = at('advanced');

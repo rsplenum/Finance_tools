@@ -87,8 +87,15 @@ export const readSkip = (today: string) => [longDate(today)];
 export function readNeeds(s: ReportState, p: ReportPreview): string[] {
   if (isExample(s)) return [];
   const c = treeOf(s, p);
-  return c ? unread(c.chapters, s.read, readSkip(todayIso())).map(readNeed) : [READ_WAIT];
+  return c ? unread(c.chapters.filter(printedAt(s)), s.read, readSkip(todayIso())).map(readNeed) : [READ_WAIT];
 }
+/**
+ * What the level chosen prints (TIERS, Rahul's rule of 28-11-2026: an early choice rules out what follows it): a chapter
+ * the level drops is neither asked to be read nor counted, and a part it goes without leaves the page's paper too.
+ */
+const levelOf = (s: ReportState) => LEVEL_DEFS.find((l) => l.id === (s.level ?? DEFAULT_LEVEL));
+export const printedAt = (s: ReportState) => { const drop = new Set(levelOf(s)?.drop ?? []); return (ch: { id: string }) => !drop.has(ch.id); };
+export const leftOutAt = (s: ReportState, part: string) => !!levelOf(s)?.without?.includes(part);
 /** Every chapter read and confirmed as it now reads: for a state brought in whole, and for the tests. */
 export function readAll(s: ReportState, p: ReportPreview): ReportState {
   const c = treeOf(s, p);
@@ -326,7 +333,9 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
     rows: brief.map((r) => ({ ...r, kind: r.label.startsWith('DSCR') ? 'ratio' : undefined, values: r.values.slice(0, v.years.length), n: r.n?.slice(0, v.years.length) })) };
   const we = who?.id === 'proprietor' ? 'I' : 'We', our = who?.id === 'proprietor' ? 'my' : 'our';
   const cover = coverOf(s, [asks ? `${asks}` : '', `Projections for ${period}`], needs.length ? { title: `Provisional: ${needs.length} still needed`, text: 'What is still needed is listed in section 1, The project at a glance. The report is to be submitted once it is complete.' } : undefined, today);
-  const sec = (k: number, name: string, blocks: Block[], flow = false) => ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [n(k, TITLES[k - 1]), ...blocks], ...(flow ? { flow } : {}) });
+  const sec = (k: number, name: string, blocks: Block[], flow = false, title = TITLES[k - 1]) => ({ name, section: `${k}. ${title}`, blocks: [n(k, title), ...blocks], ...(flow ? { flow } : {}) });
+  // A level without the ratio table (Basic) leaves it out of this paper too, and out of the section's name.
+  const noRatios = leftOutAt(s, 'table.ratios');
   return {
     ...headOf(s, today),
     ...(needs.length ? { mark: 'Provisional' } : {}),
@@ -350,7 +359,7 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(3, PARTS.cost, [...(whoPays(v) ? [whoPays(v) as Block] : []), ...tableOf(get('cost'), '3.1'), ...tableOf(get('finance'), '3.2'), ...(has('collateral') ? tableOf(get('collateral'), '3.3') : [])]),
       sec(4, PARTS.basis, [{ kind: 'pairs', pairs: basis(s) }], true),
       (() => { let k = 0; const no = () => `5.${++k}`; return sec(5, PARTS.statements, [...(has('sales') ? tableOf(get('sales'), no()) : []), ...tableOf(get('pl'), no()), ...tableOf(get('bs'), no()), ...tableOf(get('cf'), no())]); })(),
-      sec(6, PARTS.ratios, [...tableOf(get('dscr'), '6.1'), ...tableOf(get('bep'), '6.2'), ...tableOf(get('ratios'), '6.3'), ...tableOf(get('wc'), '6.4'), ...(has('worth') ? tableOf(get('worth'), '6.5') : [])]),
+      (() => { let k = 0; const no = () => `6.${++k}`; return sec(6, PARTS.ratios, [...tableOf(get('dscr'), no()), ...tableOf(get('bep'), no()), ...(noRatios ? [] : tableOf(get('ratios'), no())), ...tableOf(get('wc'), no()), ...(has('worth') ? tableOf(get('worth'), no()) : [])], false, noRatios ? 'DSCR, break-even and working capital' : TITLES[5]); })(),
       sec(7, PARTS.repayment, [...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []), ...tableOf(get('schedule'), '')], true),
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
