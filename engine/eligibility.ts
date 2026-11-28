@@ -33,9 +33,12 @@
 import DATA from './data/eligibility.json';
 import DEFAULTS from './data/defaults.json';
 import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
+import { ageOn, lastFyEnd, lastYearInterest, monthOf, monthsTo, monthsToExit, shareOf, type LoanInterest, type RunningLoan, type TermsFault } from './eligibility-facts';
+export type { LoanInterest, RunningLoan, TermsFault } from './eligibility-facts';
+export { PROFIT_YEAR, RUNNING_INTEREST, DATES, ageOn, lastFyEnd, fyLabel, monthsTo } from './eligibility-facts';
 
 export type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
-  | 'exempt' | 'pension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease';
+  | 'exempt' | 'pension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback';
 export type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'nce';
 export type Profile = 'salaried' | 'business' | 'professional';
 export type PurposeId = 'under-construction' | 'ready' | 'resale' | 'plot-build' | 'build' | 'plot' | 'improve' | 'takeover';
@@ -74,6 +77,8 @@ export const NO_COST = DATA.noCost;
 /** Rahul's 85% (28-11-2026): the share of the net rent the EMI may take when the lender's share is not given. */
 export const LRD_SHARE = DEFAULTS.assumptions.find((a) => a.id === 'lrdShare') as { id: string; what: string; value: number; shown: string; why: string; reason: string };
 export const TAKE_HOME = DATA.takeHome;
+export const SALARY = DATA.salary;
+export const PROFIT = DATA.profit as typeof DATA.profit & { kinds: IncomeKind[] };
 export const FUTURE_RENT = DATA.futureRent;
 export const EXIT = DATA.exit;
 export const TIERS = DATA.tiers;
@@ -100,21 +105,48 @@ export function incomesFor(profile: Profile, loan?: LoanKind, purpose?: PurposeI
   const common = COMMON.filter((k) => k !== 'future' || (loan === 'home' && (!purpose || BUYS.includes(purpose))));
   return [...own, ...common.filter((k) => !own.includes(k))];
 }
+/** A home loan whose purpose buys or builds a home: the applicants are asked whether they will let it (EL-3). */
+export const letsOn = (i: EligInput) => i.loan === 'home' && Boolean(i.purpose && BUYS.includes(i.purpose));
+/** A professional's "a salary or commission as well?" (the map's step 4). */
+export const MORE: Partial<Record<Profile, IncomeKind[]>> = { professional: ['salary', 'commission'] };
+/** The other incomes an applicant may add once "Any other income?" is yes: the profile's own beyond its main income and
+ * the professional's "as well", then the common ones; future rent is a question of its own (step 6), never an income. */
+export function otherKinds(profile: Profile): IncomeKind[] {
+  const p = profileRule(profile), more = MORE[profile] ?? [];
+  return incomesFor(profile).filter((k) => k !== p.main && !more.includes(k) && k !== 'future');
+}
 
 export interface IncomeLine {
   kind: IncomeKind;
-  /** In the kind's period; future rent: the property's market value. */
+  /** In the kind's period; a salary: the gross a month; a business or a profession: the net profit before tax, a year;
+   * future rent: the property's market value. */
   amount?: number;
   /** Rent: the municipal taxes paid on the property, a year (0 when none). */
   taxes?: number;
+  /** A salary (ELIG2, EL-1): the deductions a month (tax deducted, provident fund, professional tax; 0 when none). */
+  deductions?: number;
+  /** A salary: does it include variable pay, and how much a month on average. */
+  hasVariable?: boolean; variable?: number;
+  /** A salary: an annual bonus; did it come in each of the last three years, and last year's bonus. */
+  hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number };
+  /** A business or a profession, a year: the depreciation, and the tax paid (0 when none). */
+  depreciation?: number; tax?: number;
+  /** The year before, to average when the profit rose: given or not, and its profit, depreciation and tax. */
+  hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number };
+  /** Interest added back: the running loan it is worked from (its place in `loans`). */
+  loan?: number;
 }
 export interface Applicant {
   /** Salaried, business or professional: sets the incomes offered (ELIG2). */
   profile?: Profile;
-  /** Age today, whole years. */
+  /** The date of birth, 'YYYY-MM-DD' (ELIG2, EL-4): the age and the exit month are worked from it and today. */
+  dob?: string;
+  /** Age today, whole years (before ELIG2; a date of birth rules when given). */
   age?: number;
   /** The employer's retirement age, asked when the applicant has a salary. */
   retireAge?: number;
+  /** The questions' gates: a professional's salary or commission as well; any other income. */
+  hasMore?: boolean; hasOther?: boolean;
   incomes: IncomeLine[];
 }
 /** A running loan that ends: its EMI (part of all the running EMIs) and the EMIs left to pay. */
@@ -140,6 +172,20 @@ export interface EligInput {
   lease?: Lease;
   noCost?: NoCostInput;
   applicants: Applicant[];
+  /** Today's date, 'YYYY-MM-DD', passed in by the page: every date becomes months from this month (ELIG2). */
+  today?: string;
+  /** More than one applicant repays (step 3); the applicants' cards follow it. */
+  joint?: boolean;
+  /** Any running loans, and each by its terms (ELIG2, EL-4): `running` and `ends` are worked from them when answered. */
+  anyRunning?: boolean;
+  loans?: RunningLoan[];
+  /** The financial year (its end, 2026 for 2025-26) of the profit figures, for the interest added back; blank: the last
+   * one ended before today (a stated assumption, `defaults.json` `profitYear`). */
+  profitYear?: number;
+  /** A home loan that buys or builds: will the applicants let it, and its market value; whether an applicant owns the
+   * home they live in is `home`. */
+  letting?: boolean;
+  letValue?: number;
   /** All EMIs running now, a month, all applicants together; undefined until typed (0 when none). */
   running?: number;
   /** Of the running EMIs, those that end, each with the EMIs left (More options); the rest run through the loan. */
@@ -149,8 +195,9 @@ export interface EligInput {
   years?: number;
   wanted?: number;
   home?: Home;
-  /** A property under construction: months to possession, and the interest till then paid or added to the loan. */
-  build?: { months?: number; interest?: 'paid' | 'added' };
+  /** A property under construction: months to possession (or the month of possession or the finish, 'YYYY-MM', which
+   * rules when given), and the interest till then paid or added to the loan. */
+  build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
   /** The step-up way: the EMI's rise a year in %, the income taken to rise as much. */
   stepPct?: number;
   /** The step-down way: the EMI's fall a year in %, the income as it is. */
@@ -162,7 +209,29 @@ export interface EligInput {
 }
 
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
-  | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee';
+  | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee'
+  | 'deductions' | 'variable' | 'bonus' | 'depreciation' | 'tax' | 'prior' | 'loans' | 'part' | 'terms' | 'let' | 'letValue';
+
+/** A salary counted after tax (EL-1): the gross a month less its deductions, plus the variable pay, plus last year's
+ * bonus a month when it came in each of the last three years; `net` once the deductions are typed. */
+export interface SalaryParts { gross: number; deductions?: number; variable?: number; bonus?: number; net?: number }
+/** A business's or a profession's profit counted (EL-1), a year: profit plus depreciation less tax (`cash`); with the year
+ * before, the two years' average when the profit rose, the latest when it fell (`year`, once the tax is typed). */
+export interface ProfitParts {
+  profit: number; depreciation?: number; tax?: number; cash?: number;
+  prior?: { profit: number; depreciation?: number; tax: number; cash: number }; rose?: boolean; year?: number;
+}
+/** A running loan as counted (ELIG2, EL-4, D-POL-31). */
+export interface LoanView {
+  /** Its place in `loans`, and the applicant who pays it (0 while not said). */
+  k: number; who: number;
+  /** The whole EMI, the share of it the applicants pay (1 for all), and the EMI taken off a month. */
+  emi?: number; share?: number; counted?: number;
+  /** EMIs left from next month; undefined while no end is typed (it runs through the loan); 0 or less: ended. */
+  monthsLeft?: number;
+  /** Its interest is in the payer's profit and loss: last year's interest from its terms, or what is wrong with them. */
+  inBooks?: boolean; interest?: LoanInterest; fault?: TermsFault;
+}
 
 /** One income as a lender counts it, a month, and the months it counts (from the loan's start, month 1). */
 export interface CountedLine {
@@ -175,8 +244,10 @@ export interface CountedLine {
   why: string;
   /** The first and last month it counts; `to` once the applicant's age (and retirement age) is known. */
   from: number; to?: number; exitAge?: number;
-  /** Why a line counts nothing (yet). */
-  out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build';
+  /** Why a line counts nothing (yet): a fact missing, or interest added back to a profit that does not count. */
+  out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'tax' | 'profit';
+  /** A salary's parts, a profit's parts, the running loan whose interest is added back. */
+  salary?: SalaryParts; profit?: ProfitParts; loan?: number;
 }
 
 /** A stretch of months with the same room: the income counted, what the applicants keep, the running EMIs, the room. */
@@ -263,8 +334,13 @@ export interface Eligibility {
   carries?: number;
   /** A way the loan allows that waits for its own fact. */
   needs: Partial<Record<WayId, WayFact>>;
-  /** Stated assumptions taken (rule 14's exception): Rahul's 85% of the net rent. */
-  assumed: 'lrdShare'[];
+  /** Stated assumptions taken (rule 14's exception): Rahul's 85% of the net rent; the year of the profit figures. */
+  assumed: ('lrdShare' | 'profitYear')[];
+  /** Each applicant's age today (from the date of birth when given). */
+  ages?: (number | undefined)[];
+  /** The running loans by their terms, and the year of the profit figures whose interest is added back. */
+  loans?: LoanView[];
+  profitYear?: number;
   /** Lease rental discounting: the net rent a month and the share the EMI may take. */
   lease?: { net: number; sharePct: number; assumed: boolean };
   noCost?: NoCost;
@@ -313,6 +389,100 @@ export function keepFor(i: EligInput): (income: number) => number {
   return (g: number) => g * (1 - share / 100);
 }
 
+/** A salary after tax (EL-1): never with the deductions taken as nil; the variable pay and the bonus counted once their
+ * answers are in, and said as missing until then. */
+export function salaryParts(l: IncomeLine, need: (m: Missing) => void = () => {}): SalaryParts {
+  const s: SalaryParts = { gross: l.amount ?? 0 };
+  if (ok(l.deductions) && l.deductions >= 0) s.deductions = l.deductions; else need('deductions');
+  if (l.hasVariable === undefined || (l.hasVariable && !(ok(l.variable) && l.variable >= 0))) need('variable');
+  else if (l.hasVariable) s.variable = ((l.variable as number) * SALARY.variablePct) / 100;
+  const b = l.bonus ?? {};
+  if (l.hasBonus === undefined || (l.hasBonus && (b.all3 === undefined || (b.all3 && !(ok(b.amount) && b.amount >= 0))))) need('bonus');
+  else if (l.hasBonus && b.all3) s.bonus = (b.amount as number) / 12;
+  if (s.deductions !== undefined) s.net = s.gross - s.deductions + (s.variable ?? 0) + (s.bonus ?? 0);
+  return s;
+}
+
+/** A profit after tax (EL-1): profit plus depreciation less tax, never with the tax taken as nil; with the year before,
+ * Rahul's rule: "if yes then Bank will Average", and "if net profit has declined in latest year then only latest year". */
+export function profitParts(l: IncomeLine, need: (m: Missing) => void = () => {}): ProfitParts {
+  const p: ProfitParts = { profit: l.amount ?? 0 };
+  if (ok(l.depreciation) && l.depreciation >= 0) p.depreciation = l.depreciation; else need('depreciation');
+  if (ok(l.tax) && l.tax >= 0) p.tax = l.tax; else need('tax');
+  if (p.tax === undefined) return p;
+  p.cash = p.profit + (p.depreciation ?? 0) - p.tax;
+  p.year = p.cash;
+  if (l.hasPrior) {
+    const q = l.prior ?? {};
+    if (!ok(q.profit) || !(ok(q.tax) && q.tax >= 0)) { need('prior'); return p; }
+    if (!(ok(q.depreciation) && q.depreciation >= 0)) need('prior');
+    const dep = ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : undefined;
+    p.prior = { profit: q.profit, depreciation: dep, tax: q.tax, cash: q.profit + (dep ?? 0) - q.tax };
+    p.rose = p.profit >= q.profit;
+    if (p.rose) p.year = (p.cash + p.prior.cash) / 2;
+  }
+  return p;
+}
+
+/** The applicant's age is known: a date of birth that reads (with today's date), or the age typed. */
+const knowsAge = (a: Applicant, today?: string) => (a.dob ? monthOf(a.dob) !== undefined && monthOf(today) !== undefined : ok(a.age));
+/** The applicant's business or profession, whose books may charge a running loan's interest. */
+const booksOf = (a: Applicant) => a.profile === 'business' || a.profile === 'professional' || a.incomes.some((l) => PROFIT.kinds.includes(l.kind));
+
+/** The facts by date and by terms (ELIG2) turned into what the months need: a possession month into months; the letting
+ * answer into future rent on the first applicant's card; the running loans into the EMIs taken off (the applicants' part)
+ * and their ends, and each loan in a payer's books into last year's interest, added back to that payer's profit. */
+export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { input: EligInput; loans?: LoanView[]; profitYear?: number; assumedYear?: boolean } {
+  if (i.loan === 'nce' || i.loan === 'lrd') return { input: i };
+  const x: EligInput = { ...i, applicants: i.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'addback') })) };
+  if (i.build?.ready !== undefined) {
+    const m = monthsTo(i.today, i.build.ready);
+    x.build = { ...i.build, months: m === undefined ? undefined : Math.max(0, m) };
+  }
+  if (i.letting !== undefined) {
+    x.applicants = x.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'future') }));
+    if (i.letting) {
+      const value = ok(i.letValue) && i.letValue > 0 ? i.letValue : undefined;
+      if (!i.home) need('home');
+      else if (i.home === 'own-live' && value === undefined) need('letValue');
+      if (i.home === 'own-live' && value !== undefined && x.applicants[0]) x.applicants[0].incomes.push({ kind: 'future', amount: value });
+    }
+  }
+  if (i.anyRunning === undefined) return { input: x };
+  if (!i.anyRunning) return { input: { ...x, running: 0, ends: [] } };
+  const loans = i.loans ?? [], many = i.applicants.length > 1;
+  if (!loans.length) need('loans');
+  const fyEnd = ok(i.profitYear) ? i.profitYear : lastFyEnd(i.today);
+  let assumedYear = false;
+  const views = loans.map((l, k): LoanView => {
+    const who = many ? (ok(l.who) ? l.who : undefined) : 1;
+    const v: LoanView = { k, who: who ?? 0 };
+    if (!(ok(l.emi) && l.emi > 0) || !l.ends || !l.pays || who === undefined) need('loans');
+    if (!(ok(l.emi) && l.emi > 0)) return v;
+    const share = shareOf(l);
+    if (l.pays === 'part' && share === undefined) need('part');
+    v.emi = l.emi; v.share = share ?? 1; v.counted = l.emi * v.share;
+    if (l.ends) { v.monthsLeft = monthsTo(i.today, l.ends); if (v.monthsLeft === undefined) need('loans'); }
+    const payer = who !== undefined ? x.applicants[who - 1] : undefined;
+    if (!payer || !booksOf(i.applicants[(who as number) - 1])) return v;
+    v.inBooks = l.inBooks;
+    if (l.inBooks === undefined) need('loans');
+    if (!l.inBooks) return v;
+    const li = lastYearInterest(l, i.today, fyEnd);
+    if (!li || 'fault' in li) { need('terms'); if (li) v.fault = li.fault; return v; }
+    v.interest = li;
+    if (!ok(i.profitYear)) assumedYear = true;
+    if (li.added > 0) payer.incomes.push({ kind: 'addback', amount: li.added, loan: k });
+    return v;
+  });
+  // An EMI whose end is today's month or before has ended; one with no end typed runs through the loan (errs low).
+  const live = views.filter((v) => ok(v.counted) && (v.monthsLeft === undefined || v.monthsLeft > 0));
+  return {
+    input: { ...x, running: live.reduce((s, v) => s + (v.counted as number), 0), ends: live.filter((v) => v.monthsLeft !== undefined).map((v) => ({ emi: v.counted, monthsLeft: v.monthsLeft })) },
+    loans: views, profitYear: fyEnd, assumedYear,
+  };
+}
+
 /** Each income line counted, with the months it counts. */
 export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[] {
   if (i.loan === 'nce') return [];
@@ -334,7 +504,22 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
       const r = incomeRule(l.kind), m = monthly(l.amount, r.period);
       const line: CountedLine = { who: w + 1, kind: l.kind, label: r.label, amount: l.amount, period: r.period, monthly: m, counted: 0, why: r.why, from: 1 };
-      if (r.counts === 'full') line.counted = (m * COUNTED.verifiablePct) / 100;
+      const need = (x: Missing) => { if (!missing.includes(x)) missing.push(x); };
+      if (l.kind === 'salary') {
+        // A salary after tax: its deductions are asked, never taken as nil.
+        const s = (line.salary = salaryParts(l, need));
+        if (s.net === undefined) line.out = 'deductions';
+        else line.counted = (Math.max(0, s.net) * COUNTED.verifiablePct) / 100;
+      } else if (PROFIT.kinds.includes(l.kind)) {
+        const p = (line.profit = profitParts(l, need));
+        if (p.year === undefined) line.out = 'tax';
+        else line.counted = ((Math.max(0, p.year) / 12) * COUNTED.verifiablePct) / 100;
+      } else if (l.kind === 'addback') {
+        // Interest added back counts only beside a profit that counts.
+        if (out.some((o) => o.who === w + 1 && PROFIT.kinds.includes(o.kind) && o.counted > 0)) line.counted = (m * COUNTED.verifiablePct) / 100;
+        else line.out = 'profit';
+        line.loan = l.loan;
+      } else if (r.counts === 'full') line.counted = (m * COUNTED.verifiablePct) / 100;
       else if (r.counts === 'none') { line.counted = (m * COUNTED.cashPct) / 100; line.out = 'cash'; }
       else if (r.counts === 'rent') {
         if (!ok(l.taxes) || l.taxes < 0) { line.out = 'taxes'; if (!missing.includes('taxes')) missing.push('taxes'); }
@@ -346,9 +531,11 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
         else if (!ok(hold)) { line.out = 'build'; }
         else { line.counted = (m * FUTURE_RENT.countedPct) / 100; line.from = hold + 1; }
       }
-      // To the applicant's exit: 75 for a business or a profession, the retirement age entered for a salary.
+      // To the applicant's exit: 75 for a business or a profession, the retirement age entered for a salary; from a date of
+      // birth, through the month the applicant turns that age (DATA.dates).
       const exitAge = r.exit === 'retire' ? a.retireAge : EXIT.self.age;
-      if (ok(a.age) && ok(exitAge)) { line.exitAge = exitAge; line.to = Math.max(0, (exitAge - a.age) * 12); }
+      const to = !ok(exitAge) ? undefined : a.dob ? monthsToExit(a.dob, exitAge, i.today) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
+      if (ok(exitAge) && to !== undefined) { line.exitAge = exitAge; line.to = to; }
       out.push(line);
     }
   });
@@ -664,11 +851,14 @@ export function noCostOf(i: EligInput): NoCost | undefined {
   return o;
 }
 
-export function eligibility(i: EligInput): Eligibility {
+export function eligibility(input: EligInput): Eligibility {
+  let i = input;
   const missing: Missing[] = [];
   const add = (m: Missing) => { if (!missing.includes(m)) missing.push(m); };
-  const order: Missing[] = ['loan', 'purpose', 'forWhom', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'income', 'age', 'retire', 'taxes', 'home', 'running',
-    'value', 'plot', 'margin', 'price', 'months', 'rate', 'card', 'fee', 'build', 'ends'];
+  // By the user's path (questions()): the loan, the applicants, their running loans, the home, the property, the new loan.
+  const order: Missing[] = ['loan', 'purpose', 'forWhom', 'build', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'price', 'months', 'card', 'fee', 'income',
+    'age', 'retire', 'deductions', 'variable', 'bonus', 'depreciation', 'tax', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
+    'letValue', 'value', 'plot', 'margin', 'rate'];
   const done = (o: Eligibility) => { o.missing.sort((a, b) => order.indexOf(a) - order.indexOf(b)); o.provisional = o.missing.length > 0; return o; };
   const lrd = i.loan === 'lrd', rule = i.loan ? loanRule(i.loan) : undefined;
   const base = (hold = 0): Eligibility => ({ lines: [], hold, stretches: [], ways: {}, missing, provisional: true, needs: {}, assumed: [] });
@@ -691,6 +881,11 @@ export function eligibility(i: EligInput): Eligibility {
   // A business's mortgage or loan against property is sized on the business's cash, by the DSCR.
   if (rule?.forWhom && i.forWhom === 'business') { const o = base(); o.missing = []; o.dscr = true; return done(o); }
 
+  // The facts by date and by terms turned into months, EMIs and interest added back (prepare()).
+  const prep = prepare(input, add);
+  i = prep.input;
+  // Whether the home bought will be let out, asked when it is bought (EL-3); a future rent typed the old way stands for it.
+  if (letsOn(input) && input.letting === undefined && !input.applicants.some((a) => a.incomes.some((l) => l.kind === 'future'))) add('let');
   const builds = buildsOn(i);
   const hold = builds ? i.build?.months : 0;
   if (builds && (!i.build || !ok(i.build.months) || !i.build.interest)) add('build');
@@ -702,7 +897,7 @@ export function eligibility(i: EligInput): Eligibility {
     if (!ok(l.monthsLeft) || l.monthsLeft <= 0) add('leaseLeft');
   } else {
     if (!lines.length) add('income');
-    if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0) && !ok(a.age))) add('age');
+    if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0) && !knowsAge(a, i.today))) add('age');
     if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire') && !ok(a.retireAge))) add('retire');
     if (i.running === undefined) add('running');
     const ends = i.ends ?? [];
@@ -717,6 +912,9 @@ export function eligibility(i: EligInput): Eligibility {
   if (i.ratePct === undefined) add('rate');
   const M = ok(hold) ? hold : 0;
   const out: Eligibility = { ...base(M), lines };
+  if (!lrd) out.ages = i.applicants.map((a) => (a.dob ? ageOn(a.dob, i.today) : ok(a.age) ? a.age : undefined));
+  if (prep.loans) { out.loans = prep.loans; out.profitYear = prep.profitYear; }
+  if (prep.assumedYear) out.assumed.push('profitYear');
   const cap = capOf(i);
   if (cap) out.cap = cap;
   if (lrd) {

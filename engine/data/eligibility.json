@@ -27,6 +27,38 @@
     "when": "Only when at least one applicant already owns a home and the applicants live in it: then they can let the property being bought. If they let their own home and live on rent, the new property's future rent does not count.",
     "fromPossession": "A property under construction earns no rent until possession"
   },
+  "salary": {
+    "what": "A salary counted a month, after tax",
+    "why": "The gross salary a month less its deductions (tax deducted at source, provident fund, professional tax), plus the variable pay a month on average, plus the annual bonus a month when it came in each of the last three years",
+    "variablePct": 100,
+    "variableWhy": "Variable pay counts in full at the monthly average typed, until a lender's share is named",
+    "bonusYears": 3,
+    "bonusWhy": "An annual bonus counts as last year's ÷ 12, and only when it came in each of the last three years",
+    "loansOff": "A loan recovered from the salary is a running EMI, so it is not a deduction too: it comes off once",
+    "source": "Rahul's notes, 28-11-2026 (EL-1 points 3 to 6): \"Salary Gross, deductions, Net income\", \"Salary should be asked Monthly\", \"Does Salary include variable monthly pay — If yes how much\", \"Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]\"; the variable pay's share and the bonus a month are ELIG2's reading, to confirm"
+  },
+  "profit": {
+    "what": "A business's or a profession's profit counted, after tax",
+    "why": "Net profit before tax, plus depreciation (a cost no one is paid), less the year's tax; when the net profit rose, the two years' average; when it fell in the latest year, the latest year alone",
+    "kinds": ["business", "profession"],
+    "source": "Rahul's notes, 28-11-2026 (EL-1 points 7 and 8): \"Business income — Net profit, depreciation, Taxes\"; \"Is Net profit in continuous increasing trend; if yes then Bank will Average; you can enter the figures for last two years now or continue with one latest year figures\"; \"If net profit has declined in latest year then only latest year\""
+  },
+  "runningInterest": {
+    "what": "Last year's interest on a running loan whose interest the books charged, added back to the profit",
+    "why": "The profit was struck after this interest, and the loan's EMI comes off the room in full, so the interest is added back and not taken twice; at the part of the EMI the applicants pay",
+    "firstEmi": "The first EMI falls the month after the loan opened",
+    "balanceAfter": "The balance today is after this month's EMI",
+    "agreeWithinEmis": 1,
+    "agreeWhy": "The schedule run on from the amount and the balance typed differ by more than one EMI after a part prepayment or a rate reset: the page says so, and the balance today rules last year's interest",
+    "source": "Rahul, 28-11-2026 (EL-1 point 10, EL-4, D-POL-31): \"we can calculate last year interest that was subtracted to arrive at net prodit and we can add that back to income as we are deducitng emi any way. If running loan emi is paid partly by applicant then we use part deduction only\"; lender practice, not a regulation"
+  },
+  "dates": {
+    "what": "Months from dates, counted from this month",
+    "exit": "An income counts through the month the applicant turns the exit age",
+    "months": "A possession, a finish or a running loan's last EMI in a month counts the months from this month: next month is 1",
+    "why": "A retirement takes effect at the end of the month of the birthday; the new loan's first month is next month",
+    "source": "ELIG2's rule for Rahul's dates of 28-11-2026 (EL-1 point 12, EL-4): the date of birth, the possession date and the running loans' end dates"
+  },
   "takeHome": {
     "what": "What all the applicants together keep each month, out of the income counted, after every EMI (running and new)",
     "upToYear": 1500000,
@@ -53,8 +85,9 @@
   "incomes": [
     { "id": "salary", "label": "Salary", "period": "month", "counts": "full", "exit": "retire", "hint": "Gross salary a month, before tax, as the salary slip shows", "why": "A salary counts in full when the salary slip, bank entries and Form 26AS show it" },
     { "id": "director", "label": "Director's salary", "period": "year", "counts": "full", "exit": "self", "hint": "Gross a year, before tax, from Form 16 or 26AS", "why": "A director's salary counts in full when Form 16 or 26AS shows it" },
-    { "id": "business", "label": "Business", "period": "year", "counts": "full", "exit": "self", "hint": "Profit before tax a year, from the last return", "why": "Business profit counts in full when the return and bank entries show it" },
-    { "id": "profession", "label": "Profession (doctor, advocate, CA and others)", "period": "year", "counts": "full", "exit": "self", "hint": "Professional income before tax a year, from the last return; a salary as well goes on its own line", "why": "Professional income counts in full when the return and Form 26AS show it" },
+    { "id": "business", "label": "Business", "period": "year", "counts": "full", "exit": "self", "hint": "Net profit before tax a year, from the last return; depreciation and the tax beside it", "why": "Business profit counts in full when the return and bank entries show it" },
+    { "id": "addback", "label": "Interest on running loans, added back", "period": "year", "counts": "full", "exit": "self", "hint": "Last year's interest on the running loans the books charged, worked from their terms", "why": "The profit was struck after this interest and the EMIs come off in full, so it is added back (D-POL-31)" },
+    { "id": "profession", "label": "Profession (doctor, advocate, CA and others)", "period": "year", "counts": "full", "exit": "self", "hint": "Net professional income before tax a year, from the last return, depreciation and the tax beside it; a salary as well goes on its own line", "why": "Professional income counts in full when the return and Form 26AS show it" },
     { "id": "share", "label": "Partner's share of profit", "period": "year", "counts": "full", "exit": "self", "hint": "Your share of the firm's profit a year, from the return", "why": "A partner's share counts in full when the firm's return and bank entries show it" },
     { "id": "remuneration", "label": "Partner's remuneration", "period": "year", "counts": "full", "exit": "self", "hint": "Remuneration from the firm a year, from the return", "why": "A partner's remuneration counts in full when the firm's return and bank entries show it" },
     { "id": "capital", "label": "Interest on capital (partner)", "period": "year", "counts": "full", "exit": "self", "hint": "Interest the firm pays on your capital a year, from the return", "why": "Interest on capital counts in full when the firm's return shows it" },
