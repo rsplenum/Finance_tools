@@ -55,6 +55,21 @@ The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now foll
   5. **The rate's basis** is stated under How: with one year's books it is read on the year's end, so where the loans fell over the year it errs high.
 - **Tests** (rule 15): case P reworked by hand with the proprietor's slab tax and a term-loan schedule (`tests/projections.test.ts`, every figure against a Python working kept in the test's comment): limit ₹32,29,086 for 2027-28; case Q as a firm: ₹6,79,510 of capital meets both misses and fills the funds to find. One test each for tax 0, a term loan with no due, cash credit above the limit and 40% growth; every year balances; the CMA's intangibles in `tests/cma.test.ts`.
 
+- **Early choices prune what follows** (Rahul, 28-11-2026, on PR #295: "Every initial choice the user makes should dictate what down the line choices he should be served with. Initial choices should eliminate irrelevant choices for the selected scenario"). Each early choice this row adds or touches, and what it rules out: none of these shows on the page (How, More options) or prints on the PDF, Word or Excel copy for that choice, and the engine does not read a box it hides. `tests/projections-prune.test.ts` walks all 24 cases (books' kind × who runs it × a term loan or none × bank borrowing or none) and asserts each item absent; the papers at each end of every choice. The wording for each choice is in `projections.json` (`cases`, `rulesCases`), read by `rulesFor` (`model.ts`) for How and the paper alike.
+
+  | Early choice | Rules out |
+  |---|---|
+  | Audited (one year's books) | The year before's books (PROJ1); in How, the two years' wording: a year growing faster than last year flagged, rates read over the two years' average |
+  | Not audited yet (two years) | The one year's wording: "no past growth to read your rate against", a rate read on the year's end that errs high |
+  | A proprietor | The firm's flat rate and the company's section 115BAA, in How and on the papers: slab rates only |
+  | A firm or LLP | Slab rates and section 115BAA: its flat rate only |
+  | A company | Slab rates and the firm's flat rate: section 115BAA only |
+  | No term loan owed at last year's end | The Term loans rule in How and on the papers; the term loans' rate and monthly instalment under More options (not shown, not read); "Term loans repaid" in the papers' facts; the More options line names the cash-credit rate instead; the term loans' rate is never asked, even with nil interest in the books, since nothing owed leaves nothing to charge (`ratesOf`, `engine/projections.ts`) |
+  | No bank borrowing in any year typed | "Last year's bank borrowing" and "last year's rate": How says this year borrows the limit you have now, or nothing, at your rate, which is asked |
+  | Bank borrowing | "No borrowing in the books to read one from" |
+
+  Kept on purpose: the working's lines (the profit and loss's term-loan interest, the balance sheet's term loans, a funds flow's "Term loans repaid" for a typed year that repaid them), nil lines too: the working is never cut (lender-documents). A blank box rules out nothing: the general rule shows until the books are typed. The comment's other two points: the projections page has no stress inputs (its fixes under Make it work each have Undo, and Undo all), and a cleared box is blank, never read as 0 (rule 14); each year-by-year table states its labels once, in its header, at 390 and 1440 px and on the three papers. The flow on main's other pages is FLOW1's.
+
 ### For Rahul
 
 1. **Answered** (Rahul, 28-11-2026, on PR #295: "Yes, the fourth question is fine"): who runs the business is a fourth question on the default path (it sets the tax), the field ceiling 3 to 4 (D-UX-397). It opens once the books' kind is chosen, so the page still opens with 28 questions, its baseline.

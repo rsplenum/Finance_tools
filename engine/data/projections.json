@@ -1,6 +1,6 @@
 {
   "title": "Financial projections for a cash-credit renewal",
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "sure": "illustrative",
   "reviewBy": "2027-11-27",
   "status": "Set by Claude at the owner's word (PROJ1, Rahul 27-11-2026: \"The user will provide this year or last 2 years financial in case of unaudited. In case of audited, only 1 year. And we will build the 3-year financial projections. Your user could also provide estimated sales for this year. Half year has been over, so estimated and projected for next 3 years can be provided by us by assuming nothing, asking for a growth rate and applying the growth rate across the board. This is needed for CC limit renewal by MSMEs. But we have to make sure that in projections, all benchmark ratios are met.\"). Our own method, from no published source: one growth rate, the borrower's, applied across the board (D-POL-27); the lines that do not move with sales follow the latest year's own books by rule. Every year is then read as the CMA reads it (engine/cma.ts) and every ratio against its level (ratios.json).",
@@ -32,7 +32,21 @@
       "what": "Growth",
       "brief": "Your rate, across the board",
       "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With two unaudited years, a year growing faster than last year is flagged; audited books give one year, so there is no past growth to read your rate against",
-      "reason": "Your one rate, applied to every line that moves with sales, as asked; nothing else is guessed."
+      "reason": "Your one rate, applied to every line that moves with sales, as asked; nothing else is guessed.",
+      "cases": [
+        {
+          "when": {
+            "audited": "yes"
+          },
+          "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. Audited books give one year, so there is no past growth to read your rate against"
+        },
+        {
+          "when": {
+            "audited": "no"
+          },
+          "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With your two years' books, a year growing faster than last year did is flagged"
+        }
+      ]
     },
     {
       "id": "estimate",
@@ -53,21 +67,85 @@
       "what": "Term loans",
       "brief": "Repaid as your books say",
       "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over what was owed at its end, or over the average of the two years when two are given. With one year's books the rate is read on the year's end though charged on the average, so where the loans fell over the year, as they do when repaid, the rate and the interest err high; give your rate under More options to set it. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month",
-      "reason": "From your own books' figures; a new loan is yours to add."
+      "reason": "From your own books' figures; a new loan is yours to add.",
+      "cases": [
+        {
+          "when": {
+            "termLoans": "none"
+          },
+          "drop": true,
+          "why": "Your books show no term loan owed, so there is nothing to repay"
+        },
+        {
+          "when": {
+            "audited": "yes"
+          },
+          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over what was owed at its end. It is read on the year's end though charged on the average, so where the loans fell over the year, as they do when repaid, the rate and the interest err high; give your rate under More options to set it. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
+        },
+        {
+          "when": {
+            "audited": "no"
+          },
+          "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over the average owed across your two years. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month"
+        }
+      ]
     },
     {
       "id": "bank",
       "what": "Cash credit used",
       "brief": "At the limit worked out",
       "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is read as for the term loans, so with one year's books it is on the year's end, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing",
-      "reason": "A renewal is read on the limit it will get; a need beyond it is yours to fill."
+      "reason": "A renewal is read on the limit it will get; a need beyond it is yours to fill.",
+      "cases": [
+        {
+          "when": {
+            "bank": "none"
+          },
+          "shown": "This year borrows the limit you have now when you give it, else nothing, as your books show no bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at your rate under More options, as there is no borrowing in the books to read one from, on the average borrowed over the year, so borrowing raised in a year pays interest in it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
+        },
+        {
+          "when": {
+            "audited": "yes"
+          },
+          "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is last year's interest over the borrowing at its end, so it errs high where the borrowing fell over the year, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
+        },
+        {
+          "when": {
+            "audited": "no"
+          },
+          "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is last year's interest over the average borrowing across your two years, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing"
+        }
+      ]
     },
     {
       "id": "tax",
       "what": "Tax",
       "brief": "As who runs the business pays",
       "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it at the rates for the year, none in a year of loss. A year's loss, in the books typed or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books typed is not known, so none is taken",
-      "reason": "Last year's tax may hold a past loss or a one-off; the rate follows who pays it."
+      "reason": "Last year's tax may hold a past loss or a one-off; the rate follows who pays it.",
+      "cases": [
+        {
+          "when": {
+            "borrower": "proprietor"
+          },
+          "brief": "As a proprietor pays: slab rates",
+          "shown": "Each year's profit before tax taxed as a proprietor pays it, at the slab rates for the year, none in a year of loss. A year's loss, in the books typed or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books typed is not known, so none is taken"
+        },
+        {
+          "when": {
+            "borrower": "firm"
+          },
+          "brief": "As a firm or LLP pays: its flat rate",
+          "shown": "Each year's profit before tax taxed as a partnership firm or LLP pays it, at its flat rate for the year, none in a year of loss. A year's loss, in the books typed or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books typed is not known, so none is taken"
+        },
+        {
+          "when": {
+            "borrower": "company"
+          },
+          "brief": "As a company pays: section 115BAA",
+          "shown": "Each year's profit before tax taxed as a company on the concessional rate of section 115BAA pays it, none in a year of loss. A year's loss, in the books typed or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books typed is not known, so none is taken"
+        }
+      ]
     },
     {
       "id": "drawings",
@@ -90,5 +168,6 @@
     "daysFloor": 0,
     "creditorDaysMost": 180,
     "why": "capitalMax: the most capital tried, as a multiple of last year's total assets; creditorDaysMost: the most creditor days tried; past either the lever is said not to meet the levels alone. Our own choices, from no published source"
-  }
+  },
+  "rulesCases": "Each rule's cases say it for the choices made: the kind of books (audited), who runs the business (borrower), and whether the books show a term loan or bank borrowing owed (termLoans, bank: none). The first case whose choices all match is shown; a dropped rule is not shown or printed. Before a choice is made, the rule's own words stand (Rahul, 28-11-2026: \"Initial choices should eliminate irrelevant choices for the selected scenario\")"
 }

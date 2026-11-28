@@ -28,7 +28,8 @@ export const P = {
   growthHint: 'One rate for sales and every line that moves with them, each year ahead.',
   borrower: 'Who runs the business?',
   borrowerHint: 'It sets the tax on each year’s profit.',
-  more: 'the year, the loans’ rates and instalment, intangible assets, the limit today, collateral, a fresh limit',
+  // What More options holds: the term loans' rate and instalment only once the books show a loan owed.
+  more: (termLoans: boolean) => `the year, ${termLoans ? 'the loans’ rates and instalment' : 'the cash-credit rate'}, intangible assets, the limit today, collateral, a fresh limit`,
   moreYear: 'The year',
   year: 'The year now running',
   yearToday: 'Today’s, from the date',

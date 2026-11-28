@@ -27,7 +27,7 @@ import { ReadStatement } from '../cma/Read';
 import { DscrYears, FormTable, Funding } from '../cma/Cma';
 import { docNeeds, docStatus, fileName, projDoc } from './document';
 import {
-  RULES, amountOf, blankLevers, booksFromCma, booksTotals, cmaFrom, emptyState, pastColumns, preview, statusText, tidyAmount,
+  amountOf, asksTermLoans, rulesFor, blankLevers, booksFromCma, booksTotals, cmaFrom, emptyState, pastColumns, preview, statusText, tidyAmount,
   type ProjFacts, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
@@ -57,7 +57,7 @@ export function ProjectionsPage() {
   const fromCma = cma ? booksFromCma(cma) : undefined;
   const bring = () => { if (!fromCma) return; setBrought(true);
     update((x) => ({ ...x, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' })); };
-  const fy = projYears(s.startYear), v = p.view, today = startYearOf(new Date());
+  const fy = projYears(s.startYear), v = p.view, today = startYearOf(new Date()), tl = asksTermLoans(s);
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-x-12">
     <div>
       <h1 class="text-title text-ink text-balance">{P.title}</h1>
@@ -91,20 +91,22 @@ export function ProjectionsPage() {
             invalid={badPct(s.growth)} said={badPct(s.growth) ? 'Not understood. Type 10 for 10%.' : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
         </div>
       </Section>
-      <MoreOptions what={P.more}>
+      <MoreOptions what={P.more(tl)}>
         <div class="space-y-5 pt-2">
           <h3 class={GROUP}>{P.moreYear}</h3>
           <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
             options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: projYears(y).est, hint: y === today ? P.yearToday : P.yearOther(projYears(y).last) }))} />
           <h3 class={GROUP}>{P.moreLoans}</h3>
+          {/* The term loans' rate and instalment only once the books show a loan owed (Rahul, 28-11-2026: a choice rules out
+              what does not apply; model.ts `asksTermLoans`). */}
           <div class="grid max-w-xl gap-4 sm:grid-cols-2">
-            <TextField id="fld-proj-tlRate" label={P.tlRate} hint={v ? `${v.rates.tl}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
-              invalid={badPct(s.tlRate)} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />
+            {tl && <TextField id="fld-proj-tlRate" label={P.tlRate} hint={v ? `${v.rates.tl}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
+              invalid={badPct(s.tlRate)} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />}
             <TextField id="fld-proj-wcRate" label={P.wcRate} hint={v ? `${v.rates.wc}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.wcRate}
               invalid={badPct(s.wcRate)} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
           </div>
-          <div class="max-w-sm"><TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={v ? `${v.loans} ${P.tlEmiHint}` : P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
-            invalid={bad(s.tlEmi)} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} /></div>
+          {tl && <div class="max-w-sm"><TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={v ? `${v.loans} ${P.tlEmiHint}` : P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
+            invalid={bad(s.tlEmi)} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} /></div>}
           <h3 class={GROUP}>{P.moreBusiness}</h3>
           <div class="grid max-w-xl gap-4 sm:grid-cols-2">{pastColumns(s).map((c) =>
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
@@ -136,7 +138,7 @@ export function ProjectionsPage() {
           {v.dscr && <DscrYears t={v.dscr} />}
         </details>
       </>}
-      <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={RULES.map((r) => ({ id: r.id, what: r.what, why: r.shown, reason: r.reason,
+      <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={rulesFor(s).map((r) => ({ id: r.id, what: r.what, why: r.shown, reason: r.reason,
         ...(r.id === 'year' ? { shown: `${fy.est}, ${s.startYear === today ? 'from today’s date' : 'as you chose'}`, to: 'fld-proj-year', go: toMore('fld-proj-year') } : { shown: r.brief }) }))} /></How>
       <Download s={s} p={p} update={update} />
       {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-5">

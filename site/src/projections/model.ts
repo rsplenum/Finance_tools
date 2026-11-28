@@ -54,7 +54,9 @@ export function inputOf(s: ProjState): ProjInput {
   const put = <K extends keyof ProjInput>(k: K, v: ProjInput[K] | undefined) => { if (v !== undefined) x[k] = v; };
   put('estSales', num(s.estSales)); put('growthPct', pct(s.growth));
   if (s.borrower) x.borrower = s.borrower;
-  put('tlRatePct', pct(s.tlRate)); put('tlEmi', num(s.tlEmi)); put('wcRatePct', pct(s.wcRate));
+  // The term loans' rate and instalment count only while the books show a loan owed: their boxes are not shown otherwise.
+  if (asksTermLoans(s)) { put('tlRatePct', pct(s.tlRate)); put('tlEmi', num(s.tlEmi)); }
+  put('wcRatePct', pct(s.wcRate));
   // Intangibles only for the years asked; a blank year has none (the box says "if any").
   const intangibles = Object.fromEntries(pastAsked({ audited }).filter((id) => s.intangibles[id].trim()).map((id) => [id, num(s.intangibles[id]) as number]));
   if (Object.keys(intangibles).length) x.intangibles = intangibles;
@@ -201,6 +203,33 @@ export const booksTotals = (s: ProjState, id: PastId): Subtotals => {
   return subtotalsOf(f, s.quasi);
 };
 export const RULES = PROJ_DATA.rules;
+
+/** What the early choices settle (Rahul, 28-11-2026: "Initial choices should eliminate irrelevant choices for the
+ * selected scenario"): the kind of books, who runs the business, whether last year's books show a term loan owed (none
+ * owed leaves nothing to repay or charge ahead), and whether any year typed shows bank borrowing (none leaves no rate to
+ * read, so it is asked). A blank box settles nothing (''), so nothing is ruled out before it is known. */
+export interface Choices { audited: string; borrower: string; termLoans: '' | 'none' | 'some'; bank: '' | 'none' | 'some' }
+export function choicesOf(s: ProjState): Choices {
+  const owed = (h: HeadId, years: PastId[]): Choices['bank'] => {
+    const ns = years.map((y) => { const t = s.books[y][h].trim(), n = t ? amountOf(t) : undefined; return n !== undefined && Number.isFinite(n) ? n : undefined; });
+    return ns.some((n) => n !== undefined && n > 0) ? 'some' : ns.some((n) => n === undefined) ? '' : 'none';
+  };
+  return { audited: s.audited, borrower: s.borrower, termLoans: owed('termLoans', ['last']),
+    bank: owed('bankWc', s.audited === 'no' ? ['last', 'before'] : ['last']) };
+}
+interface RuleCase { when: Partial<Choices>; brief?: string; shown?: string; drop?: boolean }
+export interface RuleShown { id: string; what: string; brief: string; shown: string; reason: string }
+/** The rules the years ahead were built on, each said for the choices made (projections.json `cases`, `rulesCases`):
+ * the first case whose choices all match, a dropped rule left out; the page's How and the paper's list both read these. */
+export function rulesFor(s: ProjState): RuleShown[] {
+  const c = choicesOf(s);
+  return (RULES as unknown as (RuleShown & { cases?: RuleCase[] })[]).flatMap(({ cases, ...r }) => {
+    const k = cases?.find((x) => Object.entries(x.when).every(([key, v]) => c[key as keyof Choices] === v));
+    return k?.drop ? [] : [{ ...r, brief: k?.brief ?? r.brief, shown: k?.shown ?? r.shown }];
+  });
+}
+/** The term loans' boxes under More options (their rate, the monthly instalment) show only once the books show one owed. */
+export function asksTermLoans(s: ProjState) { return choicesOf(s).termLoans === 'some'; }
 
 // ---- One business typed once (decision (c)): the CMA filled from these, and these from the CMA ----
 

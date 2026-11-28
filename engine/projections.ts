@@ -168,12 +168,13 @@ export function projNeeds(x: ProjInput): string[] {
 /** The rates the interest is put at, per cent a year: yours when given; else last year's interest over what was owed,
  * its closing (one year: the year's end, though the interest is charged on the average) or the average of the two years'
  * closing. A rate is undefined, so asked for (CLAUDE.md 14), when the books show nothing borrowed to read it from or nil
- * interest on a balance, never 0%; the term loans' is 0 when none are owed. */
+ * interest on a balance, never 0%; the term loans' is 0 when none are owed at last year's end. */
 function ratesOf(x: ProjInput, L: Figures): { tl: number | undefined; tlFrom: 'books' | 'yours'; wc: number | undefined; wcFrom: 'books' | 'yours' } {
   const P = x.audited === false && whole(x.past.before) ? x.past.before : undefined;
   const on = (h: 'termLoans' | 'bankWc') => (P ? (P[h] + L[h]) / 2 : L[h]);
   const read = (owed: number, interest: number) => (owed > 0 && interest > 0 ? (interest / owed) * 100 : undefined);
-  const tl = isNum(x.tlRatePct) ? x.tlRatePct : on('termLoans') > 0 ? read(on('termLoans'), L.tlInterest) : 0;
+  // Nothing owed at last year's end leaves nothing to charge in the years ahead, so no rate is asked (Rahul: early choices prune what follows).
+  const tl = isNum(x.tlRatePct) ? x.tlRatePct : L.termLoans > 0 ? read(on('termLoans'), L.tlInterest) : 0;
   const wc = isNum(x.wcRatePct) ? x.wcRatePct : read(on('bankWc'), L.wcInterest);
   return { tl, tlFrom: isNum(x.tlRatePct) ? 'yours' : 'books', wc, wcFrom: isNum(x.wcRatePct) ? 'yours' : 'books' };
 }
