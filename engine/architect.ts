@@ -60,7 +60,9 @@ export interface Rules {
   kinds: Record<WorkKind, { label: string; on: string[]; why: string }>;
   /** One part renovated on its own: the kinds of room it takes (null, every room), its sections on, and the whole home's
    * families it keeps, each measured over its rooms (D-UX-276). */
-  parts: Record<Part, { label: string; name: string; rooms: RoomKind[] | null; on: string[]; shown?: string[]; whole: string[]; why: string }>;
+  parts: Record<Part, { label: string; name: string; rooms: RoomKind[] | null; on: string[]; shown?: string[]; whole: string[]; why: string;
+    /** A part with rooms of its own (FLOW1): the short reason of each assumption said of those rooms only. */
+    assumed?: { rooms: string; words: string; typed: string; openings: string; points: string; src: string[]; why: string } }>;
   programmes: Record<Bhk, Programme>;
   bathrooms: { rule: string } & Sourced;
   extras: ExtraRoom[];
@@ -928,29 +930,56 @@ export function counted(rooms: Room[]): string {
 function assumptions(ctx: Ctx, bhk: Bhk, cityName: string, factor: number | null): Assumption[] {
   const p = R.programmes[bhk], sqft = (x: number) => Math.round(x * SQFT_PER_SQM);
   const m = ctx.input.areaUnit === 'sqm', side = (x: number) => String(+(m ? x : x * FT_PER_M).toFixed(2));
+  // FLOW1: the kitchen or the bathrooms on their own speak of their own rooms only; painting reaches every room.
+  const P = ctx.part ? R.parts[ctx.part] : null, mine = P?.rooms ? P.assumed : undefined, rs = mine ? ctx.scope : ctx.rooms;
   const word = (r: Room) => (!r.typed && r.word && r.word !== 'medium' ? `, ${wordName(r.word)}` : '');
-  const noBalcony = p.balcony > 0 && ctx.input.balcony === false ? '; no balcony, taken out' : '';
-  const rooms = ctx.rooms.map((r) => `${r.name} ${sqft(r.sqm)} sq ft${r.typed ? ` (${side(r.l)} × ${side(r.b)} ${m ? 'm' : 'ft'}, your size)` : ''}${word(r)}${r.level ? `, at ${levelName(r.level)}` : ''}`).join('; ') + noBalcony;
-  const own = ctx.rooms.some((r) => r.typed) ? ' A size you typed is used as it is, and the other rooms keep their planned sizes.' : '';
-  const words = worded(ctx.rooms) ? ` ${R.sizes.why}` : '';
-  const added = R.extras.filter((x) => ctx.rooms.some((r) => r.kind === x.kind)), addedWhy = added.map((x) => ` ${x.why}`).join('');
-  const baths = ctx.rooms.filter((r) => r.kind === 'bath').length;
+  const noBalcony = !mine && p.balcony > 0 && ctx.input.balcony === false ? '; no balcony, taken out' : '';
+  const rooms = rs.map((r) => `${r.name} ${sqft(r.sqm)} sq ft${r.typed ? ` (${side(r.l)} × ${side(r.b)} ${m ? 'm' : 'ft'}, your size)` : ''}${word(r)}${r.level ? `, at ${levelName(r.level)}` : ''}`).join('; ') + noBalcony;
+  const own = rs.some((r) => r.typed) ? ` A size you typed is used as it is, and the other ${mine ? 'rooms of the home' : 'rooms'} keep their planned sizes.` : '';
+  const words = worded(rs) ? ` ${R.sizes.why}` : '';
+  const added = R.extras.filter((x) => rs.some((r) => r.kind === x.kind)), addedWhy = added.map((x) => ` ${x.why}`).join('');
+  const baths = rs.filter((r) => r.kind === 'bath').length;
   const on = R.sections.filter((s) => ctx.on(s.id)).map((s) => s.name).join(', ');
-  const h = ctx.house, typed = ctx.rooms.filter((r) => r.typed).length;
+  const h = ctx.house, typed = rs.filter((r) => r.typed).length;
   const can = R.sections.filter((s) => sectionFor(s.id, ctx.kind, ctx.part)), nOn = can.filter((s) => ctx.on(s.id)).length, off = can.length - nOn;
   return [
     ...(h ? houseAssumed(ctx, h, side, m) : []),
-    { what: 'Rooms', brief: `${counted(ctx.rooms)}${typed ? `; ${typed} sized by you` : ''}`, shown: rooms,
-      reason: typed ? REASON.roomsTyped : words ? REASON.roomsWords : REASON.rooms,
+    { what: 'Rooms', brief: `${counted(rs)}${typed ? `; ${typed} sized by you` : ''}`, shown: rooms,
+      reason: mine ? (typed ? mine.typed : words ? mine.words : mine.rooms) : typed ? REASON.roomsTyped : words ? REASON.roomsWords : REASON.rooms,
       why: `${p.why}${addedWhy}${words} ${R.shares.passage.why} ${R.shares.walls.why}${own}`, src: [...new Set([...p.src, ...added.flatMap((x) => x.src), ...R.shares.passage.src, ...(words ? R.sizes.src : [])])] },
-    { what: 'Bathrooms', brief: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, shown: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, reason: ctx.input.baths ? 'As you chose.' : REASON.baths, why: R.bathrooms.why, src: R.bathrooms.src },
+    // The number of bathrooms, wherever the work reaches one: not for the kitchen on its own.
+    ...(baths ? [{ what: 'Bathrooms', brief: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, shown: `${baths}${ctx.input.baths ? ', as you chose' : ''}`, reason: ctx.input.baths ? 'As you chose.' : REASON.baths, why: R.bathrooms.why, src: R.bathrooms.src }] : []),
     { what: 'Ceiling height', brief: `${f2(ctx.H)} m`, shown: `${f2(ctx.H)} m`, reason: ctx.input.heightM !== undefined ? 'As you gave it.' : REASON.height, why: R.height.why, src: R.height.src },
     { what: 'Sections', brief: `${nOn} on${off ? `, ${off} off` : ''}`, shown: on, reason: ctx.part ? REASON.parts[ctx.part] : REASON.kinds[ctx.kind], why: ctx.part ? R.parts[ctx.part].why : R.kinds[ctx.kind].why, src: ['own'] },
     { what: 'City', brief: factor === null ? `${cityName}: rates as they are` : `${cityName}: labour × ${factor.toFixed(3)}`, shown: factor === null ? `${cityName}: no city figure, so the rates are used as they are` : `${cityName}: labour and fitted rates × ${factor.toFixed(3)}`, reason: factor === null ? REASON.noCity : REASON.city, why: R.cities.why, src: R.cities.src },
     { what: 'Rates', brief: `As reported, ${LIBRARY_DATE.split('-').reverse().join('-')}`, shown: `As reported on ${LIBRARY_DATE.split('-').reverse().join('-')}, the middle of each range`, reason: REASON.rates, why: LIBRARY_STATUS, src: [] },
-    { what: 'Doors and windows', brief: 'The Code’s sizes', shown: `Main door 1000 mm, bedroom doors 900 mm, bathroom doors 750 mm${added.map((x) => `, ${x.kind === 'utility' ? 'the utility\'s opening' : `the ${x.name.toLowerCase()}'s door`} ${R.openings[x.kind].w} mm`).join('')}, all 2100 mm high; 4 × 4 ft windows, at least a tenth of each room's floor`, reason: REASON.openings, why: `${R.openings.windowShare.why}`, src: [...new Set([...R.openings.main.src, ...added.flatMap((x) => R.openings[x.kind].src), ...R.openings.windowShare.src])] },
-    { what: 'Electrical points', brief: 'By the room', shown: 'By the room: a 2BHK about 40, a 3BHK about 50', reason: REASON.points, why: R.points.why, src: R.points.src },
+    mine ? partOpenings(rs, mine.openings) : { what: 'Doors and windows', brief: 'The Code’s sizes', shown: `Main door 1000 mm, bedroom doors 900 mm, bathroom doors 750 mm${added.map((x) => `, ${x.kind === 'utility' ? 'the utility\'s opening' : `the ${x.name.toLowerCase()}'s door`} ${R.openings[x.kind].w} mm`).join('')}, all 2100 mm high; 4 × 4 ft windows, at least a tenth of each room's floor`, reason: REASON.openings, why: `${R.openings.windowShare.why}`, src: [...new Set([...R.openings.main.src, ...added.flatMap((x) => R.openings[x.kind].src), ...R.openings.windowShare.src])] },
+    // Only where the work reaches the wiring: painting on its own does not.
+    ...(!sectionFor('electrical', ctx.kind, ctx.part) ? [] : mine ? [partPoints(rs, mine.points)]
+      : [{ what: 'Electrical points', brief: 'By the room', shown: 'By the room: a 2BHK about 40, a 3BHK about 50', reason: REASON.points, why: R.points.why, src: R.points.src }]),
   ];
+}
+
+/** The kitchen's or the bathrooms' own doors and windows (FLOW1): the openings of those rooms only, from the data. */
+function partOpenings(rs: Room[], reason: string): Assumption {
+  const O = R.openings, ft = (mm: number) => +(mm / 304.8).toFixed(1), kitchen = rs.some((r) => r.kind === 'kitchen');
+  const [door, win] = kitchen ? [O.kitchen, O.kitchenWindow] : [O.bath, O.ventilator];
+  const shown = kitchen
+    ? `The kitchen's opening ${door.w} mm wide, ${door.h} mm high, with no door priced; a ${ft(win.w)} × ${ft(win.h)} ft window, its sill ${win.sill} mm above the floor`
+    : `Each bathroom's door ${door.w} mm wide, ${door.h} mm high; a ${ft(win.w)} × ${ft(win.h)} ft ventilator, its sill ${win.sill} mm above the floor`;
+  return { what: 'Doors and windows', brief: kitchen ? 'An opening and a window' : 'A door and a ventilator each', shown, reason, why: `${door.why} ${win.why}`, src: [...new Set([...door.src, ...win.src])] };
+}
+
+/** The kitchen's or the bathrooms' own electrical points (FLOW1): each room's by the rule for its kind, as its lines count them. */
+const POINT_WORD: Record<string, [string, string]> = { lights: ['light', 'lights'], fans: ['fan', 'fans'], sockets: ['socket', 'sockets'], power: ['power point', 'power points'], ac: ['AC point', 'AC points'], tv: ['TV point', 'TV points'], exhaust: ['exhaust point', 'exhaust points'] };
+function partPoints(rs: Room[], reason: string): Assumption {
+  const kinds = [...new Set(rs.map((r) => r.kind))], total = rs.reduce((t, r) => t + pointsOf(r), 0);
+  const each = kinds.map((k) => {
+    const n = rs.filter((r) => r.kind === k), one = pointsOf(n[0]);
+    const parts = Object.entries(R.points[k]).filter(([w, v]) => w !== 'masterExtra' && v).map(([w, v]) => `${v} ${POINT_WORD[w]?.[v === 1 ? 0 : 1] ?? w}`).join(', ');
+    return `${n.length > 1 ? `${one} in each ${KIND_WORD[k] ?? k}` : `${one} in the ${KIND_WORD[k] ?? k}`}: ${parts}`;
+  });
+  return { what: 'Electrical points', brief: `${total} point${total === 1 ? '' : 's'}`, shown: `${each.join('; ')}${rs.length > 1 ? `; ${total} in all` : ''}`, reason, why: R.points.why, src: R.points.src };
 }
 
 /** A new house's own assumptions: its outline and stairs, the floors, the plot, the structure, the outside works, the water and the stages. */
@@ -991,7 +1020,9 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
   const total = sum(() => true), section = (id: string) => sum((l) => l.section === id), inRooms = sum((l) => l.room !== null);
   const check = (text: string, n: number) => out.push({ text, decides: true, n });
   const note = (text: string, n: number) => out.push({ text, decides: false, n });
-  for (const r of ctx.rooms) {
+  // FLOW1: the kitchen or the bathrooms on their own are checked in their own rooms only; painting reaches every room.
+  const mine = !!(ctx.part && R.parts[ctx.part].rooms);
+  for (const r of mine ? ctx.scope : ctx.rooms) {
     const want = below[r.id];
     if (want) check(r.typed
       ? `${r.name} is ${f2(r.sqm)} sq m as you sized it, below the Code's ${want} sq m.`
@@ -999,7 +1030,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
         ? `${r.name} works out at ${f2(r.sqm)} sq m with the sizes picked, below the Code's ${want} sq m: make it larger, or another room smaller.`
         : `${r.name} works out at ${f2(r.sqm)} sq m, below the Code's ${want} sq m: is the carpet area right for ${BHKS.find((b) => b.id === bhk)?.label}?`, sum((l) => l.room === r.id));
   }
-  if (ctx.rooms.some((r) => r.typed) && sqft(roomsSqm) !== sqft(plannedSqm)) check(`With your sizes the rooms and the passage come to ${sqft(roomsSqm)} sq ft, against the ${sqft(plannedSqm)} sq ft the carpet area leaves for them after the inside walls: check the sizes, or the carpet area.`, inRooms);
+  if (!mine && ctx.rooms.some((r) => r.typed) && sqft(roomsSqm) !== sqft(plannedSqm)) check(`With your sizes the rooms and the passage come to ${sqft(roomsSqm)} sq ft, against the ${sqft(plannedSqm)} sq ft the carpet area leaves for them after the inside walls: check the sizes, or the carpet area.`, inRooms);
   if (ctx.on('furniture')) note(`The furniture is ${ctx.rooms.some((r) => r.kind === 'living') ? 'a sofa and a dining set for the living room, and ' : ''}a bed and a mattress for each bedroom; side tables, ${ctx.rooms.some((r) => r.kind === 'study') ? 'a chair for the study\'s desk' : 'a study desk'}, rugs and bed linen are not in yet.`, section('furniture'));
   if (ctx.on('furnishings')) note(`The soft furnishings are curtains for each window of ${ctx.rooms.some((r) => r.kind === 'living') ? 'the living room and ' : ''}the bedrooms${ctx.rooms.some((r) => r.kind === 'study') ? ' and the study' : ''}; blinds and cushions are not in yet.`, section('furnishings'));
   if (ctx.home === 'house' && !ctx.house && !ctx.part) note('A house: its rooms inside are worked out as a flat\'s of the same carpet area and bedrooms. The terrace, the outside walls, the compound and the water tank are not in this estimate yet.', total);

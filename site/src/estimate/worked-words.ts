@@ -44,6 +44,12 @@ export const E = {
   fits: (left: string) => `Within your budget, with ${left} to spare.`,
   overBy: (by: string) => `Over your budget by ${by}. Pick one way:`,
   none: 'No level or choice reaches this budget for this home. A smaller area, or one part of the work at a time, may.',
+  /** One part of a renovation on its own speaks of that part, never of the whole home (FLOW1). */
+  partNone: {
+    kitchen: 'No level or choice reaches this budget for the kitchen. A smaller kitchen may.',
+    bathrooms: 'No level or choice reaches this budget for the bathrooms. Fewer or smaller bathrooms may.',
+    paint: 'No level or choice reaches this budget for the painting. A smaller area may.',
+  },
   take: 'Take this', taken: 'Taken. Undo',
   way: {
     level: (level: string) => `Everything at ${level}`,
@@ -54,6 +60,7 @@ export const E = {
     laterWhy: 'Bought once the work is done, and they move with you.',
     up: (level: string) => `${level} also fits`,
     upWhy: 'The whole home one level higher, within your budget.',
+    partUpWhy: { kitchen: 'The kitchen one level higher, within your budget.', bathrooms: 'The bathrooms one level higher, within your budget.', paint: 'The painting one level higher, within your budget.' },
   },
   wait: 'Working it out',
   needs: (list: string[]) => `Still needed: ${list.join('; ')}.`,
