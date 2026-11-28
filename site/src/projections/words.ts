@@ -17,7 +17,8 @@ export const P = {
   liabilities: 'What the business owes',
   assets: 'What the business owns',
   grossProfit: 'Gross profit',
-  netProfit: 'Profit before tax',
+  /** The engine's subtotal (engine/cma.ts `subtotalsOf`): after tax, as the CMA's own grid calls it. */
+  netProfit: 'Net profit, after tax',
   sidesWait: (n: number) => `${n} figure${n === 1 ? '' : 's'} to go before the two sides can be compared.`,
   balances: (t: string) => `The two sides balance at ${t}.`,
   differs: (t: string, more: boolean) => `The two sides differ by ${t}: what it owns is ${more ? 'more' : 'less'}. Look at the figures before going on.`,
@@ -38,6 +39,10 @@ export const P = {
   result: 'The projections',
   limitLabel: (fy: string) => `The limit by the turnover method, ${fy}`,
   wait: 'The limit and every ratio show once the books and the growth rate are in.',
+  /** The benchmarks' header, said once above the rows (FLOW1); each row's own words for a screen reader. */
+  checksHead: ['Ratio, against its benchmark', 'Worst year ahead'] as const,
+  checksSay: { level: 'benchmark', fy: 'worst in' },
+  notCounted: 'Not counted',
   above: (need: string) => `The need, ${need}, is above the turnover method’s line: a lender works this limit another way.`,
   fixTitle: 'Make it work',
   fixLede: 'Each change below meets every benchmark missed, alone. Pick one; nothing changes until you do.',
