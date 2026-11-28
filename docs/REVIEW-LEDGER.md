@@ -229,6 +229,30 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 16 | A swapped bedroom takes its own bathroom: "Yes" | They move as one block | flow, home-plan |
 | 17 | A full-screen plan on a phone: "Yes" | "Full screen" on the plan; Escape returns | flow |
 
+## Eligibility
+
+**E-1 (28-11-2026), Rahul's handwritten notes on the live `/eligibility/` page, three pages** (taken into ELIG2, `docs/rows/ELIG2.md`; his notes of 27-11-2026 are the row's brief).
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Home loan chosen (But other options didn't fold)", "Is this advisable" | **Again**: his note of 27-11-2026 ("the options for personal and other loans should fold"); planned in ELIG2, not yet built, so the live page is still the old one. Choosing a loan folds the others to one line with "Change" | flow |
+| 2 | "Applicant Age — Kind of income — exit age" | Read as the order on each applicant's card: the age, then the kind of income (salaried, business, professional), then the exit age that kind sets (the retirement age for a salary). Rahul to confirm the reading | flow |
+| 3 | "Salary Gross, deductions, Net income", "Does it include taxes?" | Planned: the salary asked a month as gross and deductions (tax deducted, PF, professional tax), the engine works the net; the income counted is after tax, and the page says so. Today the engine takes the gross before tax and never takes the tax off: an engine change | maths, show |
+| 4 | "Salary should be asked Monthly" | Planned: every part of a salary asked a month | flow |
+| 5 | "Does Salary include variable monthly pay — If yes how much" | Planned: a yes or no under the salary; yes opens how much a month | flow, maths |
+| 6 | "Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]" | Planned: a yes or no; yes asks whether it came in each of the last three years and how much; counted only if it did | maths |
+| 7 | "Business income — Net profit, depreciation, Taxes" | Planned: asked as three, a year (net profit before tax, depreciation, tax paid); counted: profit plus depreciation less tax. Professional income the same | maths |
+| 8 | Display: "Is Net profit in continuous increasing trend; if yes then Bank will Average; you can enter the figures for last two years now or continue with one latest year figures"; "If net profit has declined in latest year then only latest year figures will be used" | Planned: said beside the profit; the year before is optional; the engine takes the two years' average when the profit rose and the latest year when it fell, which is the lower of the two | maths, show |
+| 9 | "Future rent is not another income; we explicitly ask the user if they intend to rent out the proposed property; if they say yes we ask the existing home condition" | Planned: future rent leaves "Add an income" and becomes a yes or no on a home loan that buys or builds ("Will you let the home you are buying?"); yes asks whether an applicant owns the home they live in. The engine's rule stays: counted from possession, only then | flow |
+| 10 | "Running EMIs → (especially proprietor) … we are deducting the interest twice, once before net profit & second after net profit"; "add back interest paid in last year to avoid double counting" | **Again**: O3 and D-9 point 6 for the DSCR (D-POL-18), now in the eligibility. Planned: a business or professional applicant with running loans is asked the interest they paid on them last year; the engine adds it back to the profit, and the running EMIs come off in full | maths |
+| 11 | "We ask Running EMI a month — also ask when they end — right after we ask [Rate of Interest, Tenure]; user might be confused into thinking whether we are asking running EMI ROI & Tenure or proposed loan ROI & Tenure" | Planned: each running EMI with its months left on one line; the new loan's rate and tenure under their own heading, "The new loan", away from the running loans | flow, show |
+| 12 | "Fix the formatting of the property under construction; ask for possession date of the property" | Planned: the possession date asked as a month and year, the engine works the months from today; the block's text faults in the row's list | flow, show |
+| 13 | "The presentation of 'The largest home loan the income carries' needs to look more effective communication" | **Again**: O2. Planned: the largest loan large, drawn against the value less the margin and the loan wanted, the limit that binds named | show |
+| 14 | The single EMI: "limited to the minimum tenure in which monthly income after taxes, existing EMI & take home pay is enough"; A (45, salaried, exit 60, 1,00,000) and B (45, business, exit 75, 50,000): "For EMI to run 30y — The EMI can't be more than 50000"; son 280 months, father 180: "if emi (single) can't be repaid by son alone then single emi can't be given" beyond 180 months; "in every month of tenure sufficient income should be available to service EMI" | Already the engine's rule: one EMI over a tenure is held to the least room in every month of it. Planned: drawn as the room month by month with the EMI's line across it, the month that binds marked; the room after tax (point 3) | maths, show |
+| 15 | "Also show the Repayment schedule" | Planned: the schedule tool's view for the loan found | show |
+| 16 | "Total interest charged over loan term" | Planned: beside the schedule, from the engine | show, maths |
+| 17 | "How much interest cost will increase or decrease if Bank raises interest rates (Sensitivity Analysis)" | Planned: a rate to drag, the EMI, the total interest and its change live beside it, and whether the EMI still fits the room; every figure the engine's | show, maths |
+
 ## Home
 
 **H-1 (26-11-2026): Rahul's sketch, notebook page 1, and two outside reviews he passed on** (an audit of the live home, and a plan to adapt antigravity.google with the films). Its launch points built in HOME2 (`docs/rows/HOME2.md`), 26-11-2026.

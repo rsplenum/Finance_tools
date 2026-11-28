@@ -56,6 +56,37 @@ Lease rental discounting asks no profile: the lease's rent is the income. No-cos
 
 A salaried applicant adds the retirement age (one field). Each further income or applicant adds its lines. Each way's own fact sits under its card, outside the count.
 
+## Rahul's notes of 28-11-2026 (review E-1, `docs/REVIEW-LEDGER.md`)
+
+Three handwritten pages on the live page, each point in the ledger in his words. They change the contract so:
+
+**Each applicant's card, in this order:** the age, the kind of income (salaried, business, professional), then the exit age that kind sets (a salary's retirement age).
+
+**Income is counted after tax** (Rahul: "monthly income after taxes, existing EMI & take home pay"). Today the engine counts a salary gross and business profit before tax and takes no tax off; this changes the room for every loan:
+
+| Income | Asked | Counted |
+|---|---|---|
+| Salary | a month: gross and deductions (tax deducted, PF, professional tax); "Does your salary include variable pay?" yes opens how much a month; "Do you get an annual bonus?" yes asks whether it came in each of the last three years and how much | gross less deductions, plus the variable pay, plus the bonus a month only when it came in each of the three years |
+| Business, profession | a year: net profit before tax, depreciation, tax paid; the year before optional, with Rahul's line beside it: "Is net profit rising? A bank averages the two years: enter last year's too, or go on with the latest year alone. If it fell in the latest year, only the latest year counts." | profit plus depreciation less tax: the two years' average when the profit rose, the latest year when it fell (the lower of the two) |
+| Running loans, a business or professional applicant | the interest paid on them last year (Rahul: "add back interest paid in last year to avoid double counting") | added back to the profit, the running EMIs then taken off in full (the DSCR's rule, D-POL-18, O3) |
+
+**Future rent is a question, not an income** (a home loan that buys or builds): "Will you let the home you are buying?" Yes asks whether an applicant owns the home they live in; the engine's rule stays (counted from possession, and only then).
+
+**Running loans and the new loan apart:** each running EMI with its months left on one line ("when they end"); the new loan's rate and tenure under their own heading, "The new loan", after the running loans, so neither is taken for the other.
+
+**Under construction:** the possession date asked as a month and year; the engine works the months from today's date, which the page passes in. Its block's formatting goes in the text faults below.
+
+**The answer and the rule behind it (show-dont-tell):**
+
+- The largest loan, large, drawn against the value less the margin and the loan wanted, the limit that binds named.
+- The single EMI's rule drawn, as the engine already works it ("in every month of tenure sufficient income should be available to service EMI"): the room month by month after tax, the running EMIs and the take-home, the EMI's line across it, the month that binds marked; Rahul's A and B case (₹1,00,000 to age 60, ₹50,000 to 75: over 30 years one EMI holds to ₹50,000) is the picture's test, his figures, not ours.
+- The repayment schedule for the loan found, from the schedule tool's view (`site/src/schedule/`), and the total interest over the term.
+- The rate's effect: a rate to drag, the EMI, the total interest and its change live beside it, and whether the EMI still fits the room; every figure the engine's, worked twice.
+
+**The question ceiling, raised by Rahul's word of 28-11-2026:** a salaried applicant +3 (gross and deductions in place of one salary, the variable-pay yes or no, the bonus yes or no); a business or professional applicant +2 (depreciation and tax beside the profit); a home loan that buys or builds +1 (will you let it). Each yes opens its own fact, outside the count, as do the year before and last year's interest on running loans.
+
+**Size:** these grow the row past L. Built in this lane while the budget holds; at the budget plus a quarter, what is left goes to an ELIG3 row with its plan here.
+
 ## The engine (rule 12)
 
 - `engine/eligibility.ts`: the loan kinds, the purpose, the profile, the property cap and which limit binds, lease rental discounting, the no-cost EMI's cost with GST, the new ways (step-down, balloon, interest only to the end).
@@ -71,6 +102,13 @@ Listed as found, each with its fix; filled while walking the page.
 
 - The longest tenures for the new loans (mortgage loan 15, lease rental discounting 12, consumer loan 2, no-cost EMI 2 years) and the ways each loan allows are planning levels: confirm or overrule.
 - Lease rental discounting at 85% of the net rent when the share is blank: your word of 28-11-2026, recorded as the assumption.
+- Your notes of 28-11-2026, my reading and picks, each to confirm or overrule:
+  - "Applicant Age — Kind of income — exit age": read as the order of the questions on each applicant's card.
+  - Salary deductions: tax deducted, PF and professional tax; a loan recovered from the salary goes with the running EMIs instead, so it comes off once.
+  - Variable pay counts in full at the monthly average the applicant types, until you name a share a lender takes.
+  - The bonus counts as the latest year's a month (÷ 12), only when it came in each of the last three years.
+  - "Net profit" read as before tax, so: profit plus depreciation less tax.
+  - The rate's effect shows the EMI at the same tenure (and whether it still fits), with one line beside it on the tenure a lender would stretch to at the same EMI.
 
 ## Status
 
@@ -84,3 +122,4 @@ Listed as found, each with its fix; filled while walking the page.
     4. The page (`site/src/eligibility/Eligibility.tsx`): first screenshot today's page at 390 and 1440 px, light and dark, and list the text faults above; then the loan cards that fold with Change, the profile, the purpose, value and margin, the two limits drawn, each way with its one fact, the LRD and no-cost EMI panels, the business mortgage's pointer to /dscr/.
     5. The paper (`site/src/eligibility/document.ts`), R1 in `site/src/home/samples.ts`, the site check's counts per loan and profile (`scripts/site-check.mjs`), the FILM5 note, `npm run twins` and `npm run map:take`.
   - Then: post the preview (https://elig2-loans.finance-tools-9if.pages.dev/eligibility/) on #299 with a line on what to try.
+- 28-11-2026, Rahul's handwritten notes (E-1) read, confirmed to him and taken into the plan above. They join the steps so: in step 1 and the engine before it, income after tax (salary gross less deductions, variable pay, the bonus; profit plus depreciation less tax, the two-year rule; last year's interest on running loans added back), the possession date to months, the schedule, total interest and the rate's effect (each in `eligibility-check.ts` and the Python as well); in step 4, the card's order, future rent as a question, "The new loan" apart from the running loans, the under-construction block, and the answer, the month-by-month room, the schedule and the rate drawn.
