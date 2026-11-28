@@ -3197,7 +3197,7 @@ if (touched('/repayment-schedule/')) {
 }
 
 // Loan eligibility (ELIG1, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
-// and by scripts/eligibility-model.py: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
+// and by the twin in tests/eligibility-twin.ts: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
 // applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
 // first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
 // (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead. The

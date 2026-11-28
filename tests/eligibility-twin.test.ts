@@ -1,0 +1,264 @@
+/**
+ * ELIG2's twin against the engine (rule 15, Rahul 28-11-2026): tests/eligibility-twin.ts works the eligibility again from
+ * Rahul's norms alone, in whole paise and exact fractions; every figure of the engine's must match it, the loan, the
+ * tenure and the EMIs to the paisa, the values today to half a paisa. The named cases also hold to the figures worked by
+ * hand in the header of tests/eligibility.test.ts (copied from there); the sweep holds the engine to the twin on the
+ * 120 fixed cases the Python model ran (replaced by this twin, Rahul 28-11-2026), made again here, with no saved answers.
+ * Every figure is fictional.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { checkedEligibility } from '../engine/eligibility-check';
+import { fixedToNumber, qToNumber, rupees, sweepCases, twin, type TwinInput, type TwinResult } from './eligibility-twin';
+
+type Engine = ReturnType<typeof checkedEligibility>;
+const engine = (c: TwinInput): Engine => checkedEligibility(c as unknown as Parameters<typeof checkedEligibility>[0]);
+const HALF_PAISA = 0.005;
+
+/** Every difference between the twin and the engine on one case, as plain lines (none: they agree). */
+function differences(c: TwinInput, t: TwinResult = twin(c), e: Engine = engine(c)): string[] {
+  const out: string[] = [];
+  const exact = (what: string, a: unknown, b: unknown) => { if (a !== b) out.push(`${what}: twin ${String(a)}, engine ${String(b)}`); };
+  const near = (what: string, a: number | undefined, b: number | undefined, by: number) => {
+    if (a === undefined || b === undefined ? a !== b : !(Math.abs(a - b) <= by)) out.push(`${what}: twin ${a}, engine ${b}`);
+  };
+  if (e.check.notes.length) out.push(`the engine's own check: ${e.check.notes.join('; ')}`);
+  if (c.loan === 'nce') {
+    const a = t.noCost, b = e.noCost;
+    exact('no-cost EMI', Boolean(a), Boolean(b));
+    if (!a || !b) return out;
+    const p = (x?: bigint) => (x === undefined ? undefined : rupees(x));
+    for (const k of ['emi', 'loan', 'discount', 'interest', 'gst', 'fee', 'cost'] as const) exact(`no-cost ${k}`, p(a[k]), b[k]);
+    exact('no-cost card', a.card, b.card);
+    near('no-cost rate %', a.ratePct === undefined ? undefined : fixedToNumber(a.ratePct), b.ratePct, 1e-6);
+    exact('no-cost rows', a.rows?.length, b.rows?.length);
+    (a.rows ?? []).forEach((r, k) => {
+      const s = b.rows?.[k];
+      for (const f of ['opening', 'interest', 'principal', 'paid', 'gst'] as const) exact(`no-cost row ${r.k} ${f}`, rupees(r[f]), s?.[f]);
+    });
+    return out;
+  }
+  exact('ways', Object.keys(t.ways).sort().join(' '), Object.keys(e.ways).sort().join(' '));
+  for (const [id, w] of Object.entries(t.ways)) {
+    const v = e.ways[id as keyof Engine['ways']];
+    if (!v) continue;
+    exact(`${id} largest`, rupees(w.largest), v.largest);
+    exact(`${id} months`, w.months, v.months);
+    exact(`${id} first`, rupees(w.first), v.first);
+    exact(`${id} last`, rupees(w.last), v.last);
+    exact(`${id} interest`, rupees(w.interest), v.interest);
+    near(`${id} worth`, fixedToNumber(w.worth), v.worth, HALF_PAISA);
+    near(`${id} roomWorth`, fixedToNumber(w.roomWorth), v.roomWorth, HALF_PAISA);
+  }
+  exact('cap', t.cap ? rupees(t.cap.amount) : undefined, e.cap?.amount);
+  exact('limit', t.limit, e.limit);
+  exact('main', t.main, e.main);
+  near('morePct', t.morePct === undefined ? undefined : qToNumber(t.morePct), e.morePct, 1e-9);
+  for (const l of t.loans ?? []) {
+    const v = e.loans?.find((x) => x.k === l.k)?.interest;
+    near(`running loan ${l.k + 1}'s interest last year`, l.interest === undefined ? undefined : fixedToNumber(l.interest), v?.interest, HALF_PAISA);
+  }
+  return out;
+}
+
+/** The twin's figures in rupees, for the hand-worked checks: each way's largest, worth (to the paisa) and tenure. */
+function figures(c: TwinInput) {
+  const t = twin(c), e = engine(c);
+  expect(differences(c, t, e)).toEqual([]);
+  const way = (id: string) => { const w = t.ways[id]; return w && { largest: rupees(w.largest), worth: Math.round(fixedToNumber(w.worth) * 100) / 100, months: w.months, first: rupees(w.first), last: rupees(w.last) }; };
+  const room = (k: number) => Math.round(qToNumber(t.rooms[k].room) * 100) / 100;
+  return { t, e, way, room };
+}
+
+// ---- The named cases: Rahul's norms, each fact and each way at least once ----
+const TODAY = '2026-11-28';
+const SAL = { deductions: 0, hasVariable: false, hasBonus: false };
+const BIZ = { depreciation: 0, tax: 0 };
+const READY = { purpose: 'ready', letting: false, asset: { value: 50000000, marginPct: 20 } };
+const R1: TwinInput = { loan: 'home', ...READY, today: TODAY, joint: true, applicants: [
+  { profile: 'business', dob: '1976-11-01', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] },
+  { profile: 'professional', dob: '1966-11-01', incomes: [{ kind: 'profession', amount: 900000, ...BIZ }] }], running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
+const LOAN = { emi: 21248, ends: '2029-04', pays: 'all' as const, inBooks: true, amount: 1000000, balance: 545324, opened: '2024-04' };
+const OWNER: TwinInput = { loan: 'home', ...READY, today: TODAY, applicants: [{ profile: 'business', dob: '1986-06-15', incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, tax: 0, hasPrior: false }] }],
+  anyRunning: true, loans: [LOAN], ratePct: 8.5 };
+const F4: TwinInput = { loan: 'home', ...READY, applicants: [30, 50, 57, 64].map((age) => ({ profile: 'business', age, incomes: [{ kind: 'business', amount: 400000, ...BIZ }] })), running: 0, ratePct: 8.5 };
+const S1: TwinInput = { loan: 'home', ...READY, letting: true, letValue: 5000000, applicants: [{ profile: 'salaried', age: 35, retireAge: 60, incomes: [{ kind: 'salary', amount: 80000, ...SAL }, { kind: 'rent', amount: 20000, taxes: 12000 }] }],
+  home: 'own-live', running: 8000, ratePct: 8.5, wanted: 6000000 };
+const B1 = (interest: 'paid' | 'added'): TwinInput => ({ loan: 'home', ...READY, purpose: 'under-construction', applicants: [{ profile: 'salaried', age: 40, retireAge: 60, incomes: [{ kind: 'salary', amount: 100000, ...SAL }] }], running: 0, ratePct: 8.5, build: { months: 24, interest } });
+const ENDS: TwinInput = { loan: 'vehicle', asset: { value: 2000000, marginPct: 10 }, applicants: [{ profile: 'salaried', age: 30, retireAge: 58, incomes: [{ kind: 'salary', amount: 60000, ...SAL }] }], running: 20000, ends: [{ emi: 12000, monthsLeft: 18 }], ratePct: 9.5 };
+const LRD: TwinInput = { loan: 'lrd', lease: { rent: 500000, taxes: 600000, monthsLeft: 120 }, asset: { value: 600000000, marginPct: 40 }, applicants: [], ratePct: 9.5 };
+const VEH: TwinInput = { loan: 'vehicle', asset: { value: 50000000, marginPct: 10 }, applicants: [{ profile: 'salaried', age: 30, retireAge: 58, incomes: [{ kind: 'salary', amount: 60000, ...SAL }] }], running: 0, ratePct: 9.5, balloonPct: 20, stepPct: 5, downPct: 5 };
+const MORT: TwinInput = { loan: 'mortgage', forWhom: 'own', asset: { value: 500000000, marginPct: 40 }, applicants: [{ profile: 'business', age: 50, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], running: 0, ratePct: 10, lump: 2000000 };
+const NCE = (card: boolean): TwinInput => ({ loan: 'nce', applicants: [], ratePct: 15, noCost: { price: 60000, months: 6, card, fee: 199 } });
+const PROP: TwinInput = { loan: 'property', forWhom: 'own', today: TODAY, asset: { value: 30000000, marginPct: 40 }, applicants: [{ profile: 'professional', age: 42, incomes: [{ kind: 'profession', amount: 2400000, depreciation: 50000, tax: 300000 }, { kind: 'interest', amount: 120000 }] }], running: 15000, ratePct: 10.5, stepPct: 5, lump: 3000000 };
+const PERSONAL: TwinInput = { loan: 'personal', today: TODAY, applicants: [{ profile: 'salaried', age: 33, retireAge: 60, incomes: [{ kind: 'salary', amount: 90000, deductions: 4000, hasVariable: false, hasBonus: false }] }], running: 5000, ratePct: 12, downPct: 5 };
+const CONSUMER: TwinInput = { loan: 'consumer', today: TODAY, asset: { value: 150000, marginPct: 10 }, applicants: [{ profile: 'salaried', age: 28, retireAge: 58, incomes: [{ kind: 'salary', amount: 40000, ...SAL }] }], running: 0, ratePct: 14 };
+/** Running EMIs of ₹25,000 on a salary of ₹30,000 for the first 12 months, while interest is added till possession at 24. */
+const SHORT_HOLD: TwinInput = { loan: 'home', ...READY, purpose: 'under-construction', today: TODAY, applicants: [{ profile: 'salaried', age: 40, retireAge: 60, incomes: [{ kind: 'salary', amount: 30000, ...SAL }] }],
+  running: 25000, ends: [{ emi: 25000, monthsLeft: 12 }], ratePct: 8.5, build: { months: 24, interest: 'added' } };
+/** VEH's applicant buying a vehicle of ₹24,46,667: 90% is ₹22,02,000.30, the limit ₹22,02,000, what the room's ₹22,02,645.64 rounds down to. */
+const AT_LIMIT: TwinInput = { ...VEH, asset: { value: 2446667, marginPct: 10 }, balloonPct: undefined, stepPct: undefined, downPct: undefined };
+
+describe('ELIG2 twin: the engine against the twin, on the named cases and the hand-worked figures', () => {
+  it('R1, Rahul’s two applicants: one income lasts longer, so the one EMI holds to the least room of its tenure', () => {
+    const { t, way } = figures(R1);
+    expect(t.rooms.map((r) => [r.from, r.to, qToNumber(r.room)])).toEqual([[1, 180, 125000], [181, 300, 60000]]);
+    expect(way('emi')).toMatchObject({ largest: 12693000, worth: 12693711.65, months: 180, first: 124993 });
+    expect(way('tiered')).toMatchObject({ largest: 14052000, worth: 14052044.26 });
+    expect(way('principal')).toMatchObject({ largest: 10449000, worth: 10449557.52, months: 205 });
+    expect(way('step')).toMatchObject({ largest: 16921000, worth: 16921211.46, months: 180 });
+    expect([t.main, Math.round(qToNumber(t.morePct!) * 100) / 100, t.limit]).toEqual(['tiered', 10.71, 'income']);
+  });
+
+  it('a business owner’s running loan in the books: last year’s interest added back, paid whole and paid in part', () => {
+    const whole = figures(OWNER);
+    expect(Math.round(fixedToNumber(whole.t.loans![0].interest!) * 100) / 100).toBe(77198.16);
+    expect([whole.room(0), whole.t.rooms[0].to, whole.room(1)]).toEqual([42611.91, 29, 63859.91]);
+    expect([whole.way('emi')?.largest, whole.way('tiered')?.largest, whole.way('principal')?.largest]).toEqual([5541000, 7749000, 4321000]);
+    expect([whole.way('emi')?.worth, whole.way('tiered')?.worth, whole.way('principal')?.worth]).toEqual([5541833.91, 7749959.41, 4321207.59]);
+    const part = figures({ ...OWNER, loans: [{ ...LOAN, pays: 'part', part: 10624 }] });
+    expect(Math.round(fixedToNumber(part.t.loans![0].added!) * 100) / 100).toBe(38599.08);
+    expect([part.way('emi')?.worth, part.way('tiered')?.worth, part.way('principal')?.worth]).toEqual([6672526.26, 7776589, 5202857.32]);
+  });
+
+  it('F4, four applicants: four tiers', () => {
+    const { t, way } = figures(F4);
+    expect(t.ways.tiered?.tiers?.length).toBe(4);
+    expect(way('emi')).toMatchObject({ largest: 7130000, worth: 7130800.88, months: 132 });
+    expect(way('tiered')).toMatchObject({ largest: 9290000, worth: 9290296.76 });
+    expect(way('principal')).toMatchObject({ largest: 7764000, worth: 7764239.16, months: 274 });
+  });
+
+  it('S1, a salary, rent and future rent: counted while they live in their home, not while away', () => {
+    const { t, way, room } = figures(S1);
+    expect([qToNumber(t.rooms[0].income), room(0), t.rooms[0].to, room(1)]).toEqual([109000, 57400, 300, 9400]);
+    expect(way('emi')).toMatchObject({ largest: 7128000, worth: 7128423.92 });
+    expect(way('tiered')).toMatchObject({ largest: 7183000, worth: 7183555.61 });
+    expect(way('principal')?.largest).toBe(5510000);
+    expect(t.main).toBe('emi');
+    expect(figures({ ...S1, home: 'own-away' }).way('emi')?.largest).toBe(6383000);
+  });
+
+  it('B1, possession in 24 months: interest paid till then, and interest added', () => {
+    const paid = figures(B1('paid')), added = figures(B1('added'));
+    expect(paid.way('emi')).toMatchObject({ largest: 6626000, worth: 6626484.73 });
+    expect(paid.t.ways.emi!.interest > 0n && rupees(paid.t.ways.emi!.largest) * 8.5 / 1200 <= 60000).toBe(true);
+    expect(added.way('emi')).toMatchObject({ largest: 5593000, worth: 5593883.19 });
+  });
+
+  it('P74 and DOB: a pension at 74, and a date of birth', () => {
+    expect(figures({ loan: 'home', ...READY, applicants: [{ age: 74, incomes: [{ kind: 'pension', amount: 60000 }] }], running: 0, ratePct: 9 }).way('emi'))
+      .toMatchObject({ largest: 411000, worth: 411656.86, months: 12 });
+    const dob = figures({ loan: 'home', ...READY, today: TODAY, applicants: [{ profile: 'business', dob: '1966-06-15', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], running: 0, ratePct: 8.5 });
+    expect(dob.way('emi')).toMatchObject({ largest: 6007000, worth: 6007573.28, months: 175 });
+    expect(dob.way('principal')?.worth).toBe(4688372.09);
+  });
+
+  it('AB, a salary to 60 and a business to 75, with running EMIs', () => {
+    const { way } = figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 45, retireAge: 60, incomes: [{ kind: 'salary', amount: 50000, ...SAL }, { kind: 'business', amount: 1500000, ...BIZ }] }], running: 25000, ratePct: 8.5 });
+    expect(way('emi')).toMatchObject({ largest: 10154000, worth: 10154969.32, months: 180 });
+    expect(way('tiered')).toMatchObject({ largest: 11580000, worth: 11580166.83 });
+    expect(way('principal')).toMatchObject({ largest: 8579000, worth: 8579823.7, months: 219 });
+  });
+
+  it('a salary with variable pay and a bonus; profit over two years, risen (averaged) and fallen (latest)', () => {
+    const sal = figures({ loan: 'home', ...READY, applicants: [{ profile: 'salaried', age: 40, retireAge: 60, incomes: [{ kind: 'salary', amount: 100000, deductions: 10000, hasVariable: true, variable: 5000, hasBonus: true, bonus: { all3: true, amount: 120000 } }] }], running: 0, ratePct: 8.5 });
+    expect([qToNumber(sal.t.rooms[0].income), sal.room(0), sal.t.rooms[0].to]).toEqual([105000, 63000, 240]);
+    expect([sal.way('emi')?.worth, sal.way('principal')?.worth]).toEqual([7259542.91, 5600000]);
+    const biz = (latest: [number, number, number], prior: [number, number, number]) => figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 40, incomes: [{ kind: 'business', amount: latest[0], depreciation: latest[1], tax: latest[2],
+      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2] } }] }], running: 0, ratePct: 8.5 });
+    const rose = biz([1200000, 100000, 200000], [1000000, 100000, 150000]), fell = biz([1000000, 100000, 150000], [1200000, 100000, 200000]);
+    expect([Math.round(qToNumber(rose.t.rooms[0].income) * 100) / 100, rose.room(0), rose.way('emi')?.worth, rose.way('principal')?.worth]).toEqual([85416.67, 51250, 6665249.22, 5197183.1]);
+    expect([fell.room(0), fell.way('emi')?.worth, fell.way('principal')?.worth]).toEqual([47500, 6177548.06, 4816901.41]);
+  });
+
+  it('the asset’s limit, binding and not: RBI’s bands, an improvement, a plot and a building', () => {
+    const cap = (asset: TwinInput['asset'], purpose = 'ready', build?: TwinInput['build']) => figures({ ...R1, purpose, asset, build });
+    expect([25e5, 35e5, 1e7, 2e7].map((value) => rupees(cap({ value, marginPct: 10 }).t.cap!.amount))).toEqual([2250000, 3000000, 7500000, 15000000]);
+    expect(rupees(cap({ value: 2e7, marginPct: 10 }, 'improve').t.cap!.amount)).toBe(18000000);
+    expect(rupees(cap({ value: 2e6, plot: 1e6, marginPct: 10 }, 'plot-build', { months: 12, interest: 'paid' }).t.cap!.amount)).toBe(2700000);
+    const held = cap({ value: 1e7, marginPct: 20 });
+    expect([held.t.limit, held.way('emi')?.largest, held.t.ways.emi?.capped, held.t.ways.tiered]).toEqual(['property', 7500000, true, undefined]);
+    const free = figures(R1);
+    expect([rupees(free.t.cap!.amount), free.t.cap!.sets, free.t.limit]).toEqual([37500000, 'rbi', 'income']);
+  });
+
+  it('lease rental discounting: the share asked (70%, 75%) and left blank (85%, assumed)', () => {
+    const l85 = figures(LRD), l70 = figures({ ...LRD, lease: { ...LRD.lease, sharePct: 70 } });
+    expect([l85.room(0), l85.way('emi')?.worth, l85.way('principal')?.worth, l85.t.ways.emi?.months]).toEqual([382500, 29560063.36, 23538461.54, 120]);
+    expect([l70.room(0), l70.way('emi')?.worth, l70.way('principal')?.worth]).toEqual([315000, 24343581.59, 19384615.38]);
+    const l75 = figures({ ...LRD, lease: { ...LRD.lease, sharePct: 75 }, stepPct: 5 });
+    expect([l75.room(0), Object.keys(l75.t.ways).sort()]).toEqual([337500, ['emi', 'principal', 'step']]);
+  });
+
+  it('a vehicle: one EMI, a balloon, equal principal, step-up and step-down; running EMIs that end', () => {
+    const { way } = figures(VEH);
+    expect([way('emi')?.worth, way('balloon')?.worth, way('principal')?.worth, way('step')?.worth, way('down')?.worth]).toEqual([2202645.64, 2455909.82, 1816216.22, 2515284.89, 1935083.95]);
+    expect([way('emi')?.largest, way('balloon')?.largest, way('principal')?.largest, way('step')?.largest, way('down')?.largest]).toEqual([2202000, 2455000, 1816000, 2515000, 1935000]);
+    const ends = figures(ENDS);
+    expect([ends.room(0), ends.t.rooms[0].to, ends.room(1)]).toEqual([16000, 18, 28000]);
+    expect([ends.way('emi')?.worth, ends.way('emi')?.largest, ends.way('tiered')?.worth, ends.way('tiered')?.largest]).toEqual([978953.62, 978000, 1512590.89, 1512000]);
+  });
+
+  it('a mortgage with interest only, a loan against property, a personal loan, a consumer loan', () => {
+    const mort = figures(MORT);
+    expect(mort.way('emi')?.worth).toBe(5583446.33);
+    expect([mort.way('bullet')?.largest, mort.way('bullet')?.first, rupees(mort.t.ways.bullet!.lump!)]).toEqual([2000000, 16667, 2000000]);
+    const ways = (c: TwinInput) => Object.keys(figures(c).t.ways).sort();
+    expect(ways(PROP)).toEqual(['bullet', 'emi', 'principal', 'step']);
+    expect(ways(PERSONAL)).toEqual(['down', 'emi']);
+    expect(ways(CONSUMER)).toEqual(['emi']);
+  });
+
+  it('a no-cost EMI, on a credit card and not', () => {
+    const card = twin(NCE(true)).noCost!, plain = twin(NCE(false)).noCost!;
+    expect(differences(NCE(true))).toEqual([]);
+    expect(differences(NCE(false))).toEqual([]);
+    expect([card.emi, card.loan, card.interest, card.gst, card.cost].map((x) => rupees(x!))).toEqual([10000, 57460.1, 2539.91, 457.19, 656.19]);
+    expect(Math.round(fixedToNumber(card.ratePct!) * 1000) / 1000).toBe(3.759);
+    expect([plain.gst, plain.cost].map((x) => rupees(x!))).toEqual([0, 199]);
+  });
+});
+
+describe('ELIG2 twin: the 120-case sweep, every loan, profile and way', () => {
+  const cases = sweepCases();
+  it('makes 120 cases, every loan among them', () => {
+    expect(cases.length).toBe(120);
+    expect(new Set(cases.map((c) => c.loan)).size).toBe(8);
+  });
+  it('the engine matches the twin on every case', () => {
+    const bad: string[] = [];
+    cases.forEach((c, k) => { const d = differences(c); if (d.length) bad.push(`case ${k} (${c.loan}): ${d.join(' | ')}`); });
+    expect(bad).toEqual([]);
+  });
+});
+
+// Where the engine and the twin part, reported to Rahul on 28-11-2026 and pinned here until Rahul decides: the twin is
+// not bent to agree. When the engine changes, these fail and say which way it went.
+describe('ELIG2 twin: the engine and the twin part (for Rahul to decide)', () => {
+  it('interest added till possession: months that pay nothing ask nothing of the room (the engine asks room ≥ 0, eligibility.ts:769)', () => {
+    // Months 25–240: room 30,000 − 12,000 = ₹18,000. 18,000 × a(216) ÷ (1+r)^24 = 0.3 × B1's 55,93,883.19 = 16,78,164.96.
+    const t = twin(SHORT_HOLD), e = engine(SHORT_HOLD);
+    expect([rupees(t.ways.emi!.largest), Math.round(fixedToNumber(t.ways.emi!.worth) * 100) / 100, t.ways.emi!.months]).toEqual([1678000, 1678164.96, 240]);
+    expect(rupees(t.ways.principal!.largest)).toBe(1297000);
+    expect([Object.keys(e.ways), e.noRoom]).toEqual([[], true]);
+  });
+
+  it('the room’s loan rounds down to exactly the asset’s limit: the engine says the income holds and keeps worth above the limit (eligibility.ts:960)', () => {
+    const t = twin(AT_LIMIT), e = engine(AT_LIMIT), w = t.ways.emi!;
+    expect([rupees(w.largest), fixedToNumber(w.worth), w.capped, t.limit]).toEqual([2202000, 2202000, true, 'property']);
+    expect([e.ways.emi!.largest, Math.round(e.ways.emi!.worth * 100) / 100, e.ways.emi!.capped, e.limit]).toEqual([2202000, 2202645.64, undefined, 'income']);
+    expect(differences(AT_LIMIT)).toEqual(['emi worth: twin 2202000, engine 2202645.640578063', 'limit: twin property, engine income']);
+  });
+});
+
+describe('ELIG2 twin: independence', () => {
+  it('imports nothing of the engine’s but its data files', () => {
+    const src = readFileSync('tests/eligibility-twin.ts', 'utf8');
+    const from = [...src.matchAll(/\b(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s*['"]([^'"]+)['"]/gm)]
+      .map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]);
+    expect(from.length).toBeGreaterThan(0);
+    expect(from.filter((p) => p.includes('engine/') && !/^\.\.\/engine\/data\/[\w-]+\.json$/.test(p))).toEqual([]);
+    expect(from.filter((p) => !p.startsWith('../engine/data/'))).toEqual([]);
+  });
+});

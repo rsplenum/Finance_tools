@@ -4,7 +4,7 @@ Rahul, 27-11-2026 (verbatim): "Multiple loans like home loan, mortgage loan, veh
 
 Rahul on lease rental discounting, 28-11-2026 (verbatim): "Assume 85% buy also Ask the user if no answer is forthcoming go with our assumption."
 
-**The deliverable:** `/eligibility/` reworked: eight loans, the profile, the purpose, the property's value and margin, the loan on each repayment way, the text faults fixed; the engine, its second route and a Python third route; the PDF, Excel and Word copies; case R1 updated. Size L, money.
+**The deliverable:** `/eligibility/` reworked: eight loans, the profile, the purpose, the property's value and margin, the loan on each repayment way, the text faults fixed; the engine, its second route and a third, the twin in TypeScript, run in CI; the PDF, Excel and Word copies; case R1 updated. Size L, money.
 
 ## The contract (brief-first)
 
@@ -130,7 +130,7 @@ Three handwritten pages on the live page, each point in the ledger in his words.
 - `engine/eligibility.ts`: the loan kinds, the purpose, the profile, the property cap and which limit binds, lease rental discounting, the no-cost EMI's cost with GST, the new ways (step-down, balloon, interest only to the end).
 - `engine/eligibility-check.ts` works every figure again by its own route; a figure the two disagree on is withheld.
 - Running loans (EL-4, D-POL-31): the rate solved from the amount, the EMI and the months from opening to the end; last year's interest from that schedule, and again as the EMIs paid in the year less the fall in the balance, the two compared; the age and the exit month from the date of birth and today.
-- `scripts/eligibility-model.py`, the third route by hand, never importing the engine; its fixtures cover every loan, every profile, each way, the cap binding and not, LRD asked and at 85%, the no-cost EMI on a card and not.
+- `tests/eligibility-twin.ts`, the third route (Rahul, 28-11-2026: in TypeScript, no Python, D-TECH-120), never importing the engine; it covers every loan, every profile, each way, the cap binding and not, LRD asked and at 85%, the no-cost EMI on a card and not, the interest added back and the income in every month; its cases are below.
 - Levels in `engine/data/eligibility.json`, dated 28-11-2026: the loans' longest tenures and the ways each allows (planning levels, unverified); the GST rate with its notification and date; the LRD share in `defaults.json`.
 
 ## The build, in order (Rahul's word, 28-11-2026: "execute it")
@@ -144,7 +144,7 @@ Everything above, built in this order; each step pushed when it runs, so nothing
    - running loans: who pays (alone, shared here, a part shared outside); last year's interest from the terms, by two routes, added back at the applicant's part;
    - future rent as a question, 60% of 4% of the market value, from possession;
    - the answer's figures: the room month by month, the schedule and total interest, the rate's effect.
-3. **The Python model**, the third route by hand, rewritten to these rules, with `--sweep` writing the fixtures over every loan, profile and way.
+3. **The third route**, first the Python model, then (Rahul, 28-11-2026) the twin that replaced it, `tests/eligibility-twin.ts`, run in CI with no saved answers. Done.
 4. **Tests**: R1, S1, B1 and F4 again; your A and B case (₹1,00,000 to 60, ₹50,000 to 75); every loan, the cap, RBI's bands, the lease at 85% and asked, the no-cost EMI, the add-back, the part share; all green.
 5. **The words** (`site/src/eligibility/words.ts`), which also mends the preview's build.
 6. **The page**: today's page shot at 390 and 1440 px, light and dark, its text faults listed below; then the flow from `questions(input)`, one step at a time, each answered step folded with Change, the steps left shrinking; the answer drawn: the largest loan against the value less the margin and the loan wanted, the room month by month with the EMI's line, the schedule and the total interest, the rate to drag.
@@ -153,12 +153,54 @@ Everything above, built in this order; each step pushed when it runs, so nothing
 
 At the budget plus a quarter, what is left goes to an ELIG3 row with this list.
 
+## The trial cases: the twin against the engine (28-11-2026)
+
+`tests/eligibility-twin.ts` works each case again from Rahul's norms alone (`engine/data/eligibility.json`, `defaults.json`, the rounding in `schedule.json`), importing nothing of the engine's: money in whole paise (BigInt), the room a month as an exact fraction, values today in fixed point at 40 digits; the room month by month, the largest loan of each way summed month by month, equal principal checked instalment by instalment, tiers tried at every cut. `tests/eligibility-twin.test.ts` holds the engine to it in CI on every push: on every case below the loan, the tenure and every EMI match **to the paisa**, the values today to half a paisa; and on the 120-case sweep (every loan, profile and way, the cases the Python model ran, made again call by call). 18 of 18 pass, in about 2 seconds. Every case is fictional and model-worked until Rahul confirms. In brackets: the first instalment, then the last, and the months.
+
+| Case | Loan | The twin and the engine, alike |
+|---|---|---|
+| R1, Rahul's two applicants | home | one EMI ₹1,26,93,000 (₹1,24,993 → ₹1,24,990, 180); tiers ₹1,40,52,000 (₹1,25,000 → ₹59,809, 300); equal principal ₹1,04,49,000 (₹1,24,985 → ₹51,277, 205); step-up ₹1,69,21,000 (₹1,24,999 → ₹2,47,080, 180). The asset's limit ₹3,75,00,000 (RBI's band); the income binds; tiers lead, 10.71% more |
+| A business owner's running loan, its EMI paid whole | home | last year's interest added back ₹77,198.16; one EMI ₹55,41,000 (₹42,606 → ₹41,822, 360); tiers ₹77,49,000 (₹42,611 → ₹63,785, 360); equal principal ₹43,21,000 (₹42,610 → ₹12,007, 360) |
+| The same, half its EMI paid | home | ₹38,599.08 added back; one EMI ₹66,72,000; tiers ₹77,76,000; equal principal ₹52,02,000 (all 360) |
+| F4, four applicants | home | one EMI ₹71,30,000 (132); tiers ₹92,90,000 (360); equal principal ₹77,64,000 (274) |
+| S1, future rent | home | one EMI ₹71,28,000 (₹57,397 → ₹56,992, 300); tiers ₹71,83,000 (360); equal principal ₹55,10,000 (300) |
+| S1, living away from their own home | home | one EMI ₹63,83,000; tiers ₹64,03,000; equal principal ₹49,34,000 |
+| B1, possession in 24 months, interest paid | home | one EMI ₹66,26,000 (240); equal principal ₹51,22,000 |
+| B1, interest added | home | one EMI ₹55,93,000 (240); equal principal ₹43,24,000 |
+| P74, a pension at 74 | home | one EMI ₹4,11,000 (₹35,943 → ₹35,940, 12); equal principal ₹3,96,000 |
+| Born 15-06-1966 | home | one EMI ₹60,07,000 (175); equal principal ₹46,88,000 |
+| AB, a salary to 60 and a business to 75, running EMIs ₹25,000 (EL-1, point 14: the one EMI held to what the longest income carries alone over 30 years, so it takes 15) | home | one EMI ₹1,01,54,000 (180); tiers ₹1,15,80,000 (360); equal principal ₹85,79,000 (219) |
+| A salary with variable pay and a bonus | home | one EMI ₹72,59,000 (240); equal principal ₹55,99,000 |
+| Two years of profit, risen (their mean) | home | one EMI ₹66,65,000; equal principal ₹51,97,000 |
+| Two years of profit, fallen (the latest) | home | one EMI ₹61,77,000; equal principal ₹48,16,000 |
+| The property's limit binding (R1 on a ₹1 crore home) | home | one EMI, equal principal and step-up each ₹75,00,000 (one EMI ₹73,856 → ₹73,657, 180); RBI's band; the property binds |
+| An improvement of ₹2 crore | home | as R1; the limit ₹1,80,00,000 (the margin's) |
+| A plot of ₹10 lakh and a building of ₹20 lakh | home | ₹27,00,000 each way; the property binds |
+| Lease rental, the share blank (85%) | lrd | one EMI ₹2,95,60,000 (₹3,82,500 → ₹3,82,338, 120); equal principal ₹2,35,38,000 |
+| Lease rental, 70% asked | lrd | one EMI ₹2,43,43,000; equal principal ₹1,93,84,000 |
+| Lease rental, 75% asked, step-up 5% | lrd | one EMI ₹2,60,82,000; equal principal ₹2,07,69,000; step-up ₹3,15,88,000 |
+| Vehicle | vehicle | one EMI ₹22,02,000; equal principal ₹18,16,000; step-up ₹25,15,000; step-down ₹19,35,000; balloon ₹24,55,000 (₹35,987 → ₹5,26,948); all 84 |
+| Vehicle, a running EMI ending at 18 months | vehicle | one EMI ₹9,78,000; tiers ₹15,12,000; equal principal ₹8,07,000 |
+| Mortgage | mortgage | one EMI ₹55,83,000; equal principal ₹43,20,000; interest only ₹20,00,000 (₹16,667 → ₹20,16,667, 180) |
+| Loan against property, a professional | property | one EMI ₹1,12,32,000; equal principal ₹86,79,000; step-up ₹1,47,20,000; interest only ₹30,00,000 (all 180) |
+| Personal | personal | one EMI ₹20,94,000 (60); step-down ₹19,18,000; no asset's limit |
+| Consumer | consumer | one EMI ₹1,35,000 (₹6,482 → ₹6,475, 24); the property binds |
+| No-cost EMI on a credit card | nce | ₹10,000 × 6; what they repay ₹57,460.10; the interest ₹2,539.91; GST ₹457.19; the cost ₹656.19; 3.759% a year |
+| No-cost EMI, not on a card | nce | GST nil; the cost ₹199; 1.140% a year |
+
+A third check, by closed form: the no-cost EMI's ₹57,460.10 (its exact interest ₹2,539.90; the statement's ₹2,539.91 is the sum of each month's rounded to the paisa), R1's EMI ₹1,24,992.99 rounded up to ₹1,24,993, the owner's ₹42,605.50 to ₹42,606: all agree.
+
+Not worked by the twin: the loan wanted (`wanted`). Where the norms are silent the twin says what it chose: on a tie the longer tenure; tiers held to the asset's limit scaled as the loan; a month with nothing to pay (interest added till possession) asks nothing of the room.
+
 ## Text faults found (390 and 1440 px, light and dark)
 
 Listed as found, each with its fix; filled while walking the page.
 
 ## For Rahul
 
+- Two places where the twin and the engine part, each pinned in `tests/eligibility-twin.test.ts` until you decide:
+  1. **A month of no room before the EMI starts.** Salary ₹30,000, running EMIs ₹25,000 for 12 more months, possession in 24 months with the interest added, 8.5%: the room is below nil for the first 12 months, when nothing of the new loan is paid. The engine refuses the loan; the twin, asking nothing of those months, gives one EMI ₹16,78,000 and equal principal ₹12,97,000 over 240 months. My pick: keep the engine's refusal (it errs low, and a lender sees today's EMIs above the income), unless you say the months before the first EMI do not count.
+  2. **A tie at the property's limit.** A vehicle of ₹24,46,667 at a 10% margin: the limit ₹22,02,000, and the income carries ₹22,02,645.64, which rounds to the same ₹22,02,000. Both give ₹22,02,000; the engine says the income binds, the twin says the property does. My pick: the property binds (it is what holds the loan, as the engine's own definition says), fixed in ELIG3.
 - The longest tenures for the new loans (mortgage loan 15, lease rental discounting 12, consumer loan 2, no-cost EMI 2 years) and the ways each loan allows are planning levels: confirm or overrule.
 - Lease rental discounting at 85% of the net rent when the share is blank: your word of 28-11-2026, recorded as the assumption.
 - Your notes of 28-11-2026, my reading and picks, each to confirm or overrule:
@@ -173,8 +215,11 @@ Listed as found, each with its fix; filled while walking the page.
 
 ## Status
 
+- 28-11-2026, the twin (Rahul: "move the eligibility check from Python to TypeScript"): `tests/eligibility-twin.ts` and its test replace `scripts/eligibility-model.py` and its saved answers, both deleted; every trial case above matches the engine to the paisa, and the 120-case sweep runs in CI. Two disagreements are for Rahul, above; a third is latent (`engine/eligibility.ts` lowers by 1% after 100 tries, not by ₹1,000; never reached), for ELIG3. The names of the Python check changed in the same commit: the header of `tests/eligibility.test.ts`, the comment in `scripts/site-check.mjs`, `docs/rows/ELIG1.md`, the ledger; no skill named it.
+  - **Not to merge yet:** as below, #299 stays draft until the page asks the new facts (ELIG3). The site check's case R1 on `/eligibility/` stays red until then, so these commits are WIP.
+  - **ELIG3 adds:** the tie at the limit (For Rahul, 2) once Rahul says; the 1% step in the engine's lowering to the round-to.
 - 28-11-2026, at the budget plus a quarter (L, 250 steps): steps 1 to 5 done and pushed; the whole suite green (96 files, 1,923 tests) and the type check clean, on main merged in.
-  - **Done:** `questions(input)` and its branch walk; the new rules in `engine/eligibility.ts`, each worked again in `engine/eligibility-check.ts` (dates, salary parts, two years of profit, running loans by their terms with last year's interest added back at the applicants' part, future rent at 60% of 4% from possession, the asset's limit with RBI's bands, every way, the no-cost EMI, the rate's effect); `scripts/eligibility-model.py` rewritten as the third route, 120 cases in `tests/fixtures/eligibility-python.json`, all agreeing; tests for Rahul's A and B case, the add-back, a part paid, dates, the limit, the lease at 85% and asked, a balloon, interest only, the no-cost EMI, the rate's effect and every branch of the questions; the words for every new fact and way; the paper lists the loan's own ways; R1 in the samples with the new facts; six data blocks marked.
+  - **Done:** `questions(input)` and its branch walk; the new rules in `engine/eligibility.ts`, each worked again in `engine/eligibility-check.ts` (dates, salary parts, two years of profit, running loans by their terms with last year's interest added back at the applicants' part, future rent at 60% of 4% from possession, the asset's limit with RBI's bands, every way, the no-cost EMI, the rate's effect); the Python model rewritten as the third route, 120 cases, all agreeing (since replaced by the twin, below); tests for Rahul's A and B case, the add-back, a part paid, dates, the limit, the lease at 85% and asked, a balloon, interest only, the no-cost EMI, the rate's effect and every branch of the questions; the words for every new fact and way; the paper lists the loan's own ways; R1 in the samples with the new facts; six data blocks marked.
   - **Fixed on the way:** the rate's check read the instalment's number as its amount; it reads the EMI paid now, and the first EMI too.
   - **Not to merge yet:** today's page asks none of the new facts (the purpose, the deductions, depreciation and tax, the value and margin), so every answer on it would stay provisional. #299 stays draft until the page asks them.
   - **ELIG3, next, on this branch and PR (L, high):**
@@ -186,7 +231,7 @@ Listed as found, each with its fix; filled while walking the page.
 - 28-11-2026, 05:30 UTC, paused by the orchestrator (work in progress, pushed as is; the checks are not yet green).
   - **Done, on the branch:** the engine for all eight loans (`engine/eligibility.ts`) and its second route (`engine/eligibility-check.ts`), the data (`engine/data/eligibility.json`: loans with their ways, purposes, profiles, common incomes, RBI's 2017 LTV bands, the lease, the no-cost EMI with GST at 18% on a card's interest only), and `lrdShare` 85% in `engine/data/defaults.json` with Rahul's words as its reason (D-POL-29, in `docs/DECISIONS.md`). Trial cases all agree with the second route: R1 (resale, value ₹2 crore, margin 25%) cap ₹1.5 crore, one EMI ₹1,26,93,000, tiers ₹1,40,52,000, limit income; R1 at ₹1.2 crore and 20% margin, RBI's ₹90 lakh binds, limit property; LRD at 85% (rent ₹3 lakh, taxes ₹1.2 lakh, 108 months, 9.5%) one EMI ₹1,78,50,000; NCE on a card (₹60,000, 6 months, 15%, fee ₹199) GST ₹457.19, cost ₹656.19. These are model-worked, not yet in Python.
   - **Not done, next, in order:**
-    1. `scripts/eligibility-model.py`: follow the new rules (the build hold only on a home loan whose purpose builds or is not given; each loan's own ways, so no equal principal on a personal loan; mortgage 15, LRD 12, consumer 2 years), then add LRD, the margin and RBI cap, step-down, balloon, bullet and the no-cost EMI, and a `--sweep` that writes `tests/fixtures/eligibility-python.json` over every loan, profile and way. 29 of the 80 old fixtures now differ for exactly those two rule changes.
+    1. The Python model (since replaced by the twin): follow the new rules (the build hold only on a home loan whose purpose builds or is not given; each loan's own ways, so no equal principal on a personal loan; mortgage 15, LRD 12, consumer 2 years), then add LRD, the margin and RBI cap, step-down, balloon, bullet and the no-cost EMI, and a sweep over every loan, profile and way. 29 of the 80 old fixtures now differ for exactly those two rule changes.
     2. `tests/eligibility.test.ts`: R1 gets purpose resale, value ₹2 crore, margin 25% (figures above); the personal loan's 0% case has no equal principal; the missing lists start with purpose; new tests for every loan, the cap, RBI, LRD (asked and assumed) and the no-cost EMI. 8 tests fail now, all from the new design.
     3. `site/src/eligibility/words.ts`: labels for the new missing facts and the ways down, balloon and bullet (type errors now).
     4. The page (`site/src/eligibility/Eligibility.tsx`): first screenshot today's page at 390 and 1440 px, light and dark, and list the text faults above; then the loan cards that fold with Change, the profile, the purpose, value and margin, the two limits drawn, each way with its one fact, the LRD and no-cost EMI panels, the business mortgage's pointer to /dscr/.

@@ -241,11 +241,21 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-6 (28-11-2026), Rahul in chat:** "move the eligibility check from Python to TypeScript. Do this as part of the ELIG2 rework, since its saved cases have to be redone anyway"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Rewrite the Python model as a TypeScript test under `tests/`, independent (his norms in `eligibility.json` and `defaults.json`, nothing from `engine/*.ts`), the same method, exact in whole paise | **Done**: `tests/eligibility-twin.ts`, BigInt paise and exact fractions; a test reads its source and fails on any engine import | maths |
+| 2 | Cover every case the new design needs, with interest added back for a business person's running loans and enough income in every month (EL-1, point 14) | **Done**: 28 trial cases, every loan, profile and way, in `docs/rows/ELIG2.md`, each matching the engine to the paisa; two disagreements for Rahul there | maths |
+| 3 | In CI with vitest on every push; no saved answers; delete the Python model and its fixture | **Done**: both deleted; the 120-case sweep made again call by call | maths |
+| 4 | Update everything that names the Python check in the same commit | **Done**: `tests/eligibility.test.ts`, `scripts/site-check.mjs`, the row files, this ledger, the map; no skill named it | maths |
+| 5 | One line in `docs/DECISIONS.md`, with the reason | **Done**: D-TECH-120 | maths |
+
 **EL-5 (28-11-2026), Rahul in chat, on EL-3**
 
 | # | Point | Answered | Skill |
 |---|---|---|---|
-| 1 | "I meant 4% not 3.5%" | **Done 28-11-2026 (D-POL-30)**: the future rent's yearly rate is back to 4% of the market value, 60% of it counted; the data, the engine's notes, the Python model, S1's figures and the plan changed together. S1 by hand and by the engine: ₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000, tiers ₹71,83,000, equal principal ₹55,10,000 | maths |
+| 1 | "I meant 4% not 3.5%" | **Done 28-11-2026 (D-POL-30)**: the future rent's yearly rate is back to 4% of the market value, 60% of it counted; the data, the engine's notes, the Python model (since replaced by the twin, EL-6), S1's figures and the plan changed together. S1 by hand and by the engine: ₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000, tiers ₹71,83,000, equal principal ₹55,10,000 | maths |
 
 **EL-4 (28-11-2026), Rahul in chat, on EL-1 points 2 and 10**
 
@@ -260,7 +270,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | Point | Answered | Skill |
 |---|---|---|---|
-| 1 | "Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income" | **Done 28-11-2026 (D-POL-30)**, the rate corrected by EL-5: `futureRent` 4% (ELIG1's, kept), the 60% unchanged, nothing more taken off; the engine, its check and the Python model read it; S1 worked by hand and by the engine alike (₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000). Planned: the market value asked after the letting question and the own-home question, in the flow's step 6 | maths, flow |
+| 1 | "Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income" | **Done 28-11-2026 (D-POL-30)**, the rate corrected by EL-5: `futureRent` 4% (ELIG1's, kept), the 60% unchanged, nothing more taken off; the engine, its check and the Python model read it (the twin since, EL-6); S1 worked by hand and by the engine alike (₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000). Planned: the market value asked after the letting question and the own-home question, in the flow's step 6 | maths, flow |
 
 **EL-2 (28-11-2026), Rahul in chat:** "The eligibility module needs a serious and massive redesign of the workflow, each option user chooses and gives us information, should decide what is not applicable to the user now"
 

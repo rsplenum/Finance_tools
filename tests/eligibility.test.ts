@@ -1,11 +1,12 @@
 /**
  * ELIG1: loan eligibility from income, on Rahul's norms (engine/data/eligibility.json, 27-11-2026). Rule 15: each figure
- * from outside the model and worked a second way: by hand below, and in Python by scripts/eligibility-model.py, which sums
- * each month's value today in 40-digit decimals (not the engine's closed forms) and tries every cut into tiers. Every
+ * from outside the model and worked a second way: by hand below, and by the twin in tests/eligibility-twin.ts, which
+ * imports nothing of the engine's but Rahul's norms, sums each month's value today in whole paise and exact fractions (not
+ * the engine's closed forms) and tries every cut into tiers; tests/eligibility-twin.test.ts holds the engine to it. Every
  * case is fictional and model-worked until Rahul confirms. r = 8.5/1200 a month unless said; a(n) = (1 − (1+r)^−n) ÷ r.
  *
  * Public: the EMI of ₹10,00,000 at 10% a year over 20 years is ₹9,650.22 (the standard reducing-balance EMI's common
- * example, as lenders' EMI calculators show it); in Python 1000000*(10/1200)*(1+10/1200)**240/((1+10/1200)**240-1) = 9650.2164.
+ * example, as lenders' EMI calculators show it); worked again, 1000000*(10/1200)*(1+10/1200)**240/((1+10/1200)**240-1) = 9650.2164.
  *
  * R1, Rahul's two applicants: A aged 50, business ₹12,00,000 a year; B aged 60, professional fees ₹9,00,000 a year; both
  * exit at 75; a home loan at 8.5%, no running EMIs, a 5% step-up asked, ₹2 crore wanted.
@@ -16,14 +17,14 @@
  *     → ₹1,26,93,000, its EMI rounded up ₹1,24,993.
  *   Tiers: 1,26,93,711.65 + 60,000 × (a(300) − a(180)) = 1,26,93,711.65 + 13,58,332.61 = 1,40,52,044.26 → ₹1,40,52,000;
  *     they add ₹13,59,000, 10.71% of the one-EMI loan: 10% or more, so tiers are the answer.
- *   Equal principal (Python, every tenure tried): 1,04,49,557.52 over 205 months → ₹1,04,49,000.
- *   Step-up 5% a year, the income taken to rise as much (Python): 1,69,21,211.46 over 180 months → ₹1,69,21,000.
- *   ₹2 crore over 180 months: EMI ₹1,96,948 (Python ceil of 2e7 × r ÷ (1 − (1+r)^−180)); the income x with x − 50,000 ≥
+ *   Equal principal (the twin, every tenure tried): 1,04,49,557.52 over 205 months → ₹1,04,49,000.
+ *   Step-up 5% a year, the income taken to rise as much (the twin): 1,69,21,211.46 over 180 months → ₹1,69,21,000.
+ *   ₹2 crore over 180 months: EMI ₹1,96,948 (the ceiling of 2e7 × r ÷ (1 − (1+r)^−180)); the income x with x − 50,000 ≥
  *     1,96,948 is ₹2,46,948, ₹71,948 more than ₹1,75,000.
  *
  * F4, four tiers: four applicants aged 30, 50, 57 and 64, each business ₹4,00,000 a year (₹33,333.33 a month); exits at
  *   months 540, 300, 216 and 132; a home loan runs 360 months at most. Rooms: 1–132 ₹83,333.33 (₹16 lakh a year, ₹50,000
- *   kept); 133–216 ₹60,000; 217–300 ₹40,000; 301–360 ₹20,000. Python: one EMI 71,30,800.88 over 132 months → ₹71,30,000;
+ *   kept); 133–216 ₹60,000; 217–300 ₹40,000; 301–360 ₹20,000. The twin: one EMI 71,30,800.88 over 132 months → ₹71,30,000;
  *   tiers 92,90,296.76 → ₹92,90,000; equal principal 77,64,239.16 over 274 months → ₹77,64,000.
  *
  * S1, rent and future rent: aged 35, retiring at 60, salary ₹80,000 a month, rent ₹20,000 a month with municipal taxes
@@ -45,46 +46,45 @@
  *   Months 1–180: ₹1,75,000 counted, ₹50,000 kept, room ₹1,00,000; 181–360: ₹1,25,000 (₹15 lakh a year: 40% is ₹50,000),
  *   room ₹50,000. One EMI over 30 years holds to ₹50,000: 50,000 × a(360) = 65,02,682.17; over 15 it carries 1,00,000 ×
  *   a(180) = 1,01,54,969.32 → ₹1,01,54,000. Tiers 50,000 × (a(180) + a(360)) = 1,15,80,166.83 → ₹1,15,80,000. Equal principal
- *   (Python) 85,79,823.70 over 219 months → ₹85,79,000.
+ *   (the twin) 85,79,823.70 over 219 months → ₹85,79,000.
  * ADD, interest added back: aged 40, a business of ₹12,00,000 a year; a loan of ₹10,00,000 opened April 2024, 60 EMIs of
  *   ₹21,248 to April 2029 (10% a year, rounded up), its balance today ₹5,45,324 (31 EMIs paid), in the books. The rate the
  *   terms imply, by Newton: 10.0019% a year. FY 2025-26 holds its EMIs 12 to 23; their interest, 12 EMIs less the fall in
- *   the balance run back from today's: 2,54,976 − 1,77,777.84 = ₹77,198.16 (Python halves for the rate: the same). Counted
+ *   the balance run back from today's: 2,54,976 − 1,77,777.84 = ₹77,198.16 (the twin, by halves for the rate: the same). Counted
  *   1,00,000 + 77,198.16 ÷ 12 = 1,06,433.18 (₹12.77 lakh a year: 40% kept, 42,573.27); room 63,859.91 − 21,248 = 42,611.91
- *   for the 29 months the loan runs, then 63,859.91. Python: one EMI 55,41,833.91, tiers 77,49,959.41, equal principal
- *   43,21,207.59. Half the EMI paid (₹10,624): half the interest, 38,599.08, added back; Python 66,72,526.26, 77,76,589.00,
+ *   for the 29 months the loan runs, then 63,859.91. The twin: one EMI 55,41,833.91, tiers 77,49,959.41, equal principal
+ *   43,21,207.59. Half the EMI paid (₹10,624): half the interest, 38,599.08, added back; the twin 66,72,526.26, 77,76,589.00,
  *   52,02,857.32.
  * DOB: born 15-06-1966, a business of ₹12,00,000 a year: to 75, June 2041, 175 months from December 2026; room ₹60,000;
- *   60,000 × a(175) = 60,07,573.28 → ₹60,07,000; equal principal (Python) 46,88,372.09.
+ *   60,000 × a(175) = 60,07,573.28 → ₹60,07,000; equal principal (the twin) 46,88,372.09.
  * Salary parts: ₹1,00,000 less deductions ₹10,000, variable pay ₹5,000, a bonus of ₹1,20,000 a year in each of three
  *   years (₹10,000 a month): ₹1,05,000; 40% kept, room ₹63,000 to 60 (240 months); 63,000 × a(240) = 72,59,542.91;
  *   equal principal 63,000 ÷ (1/240 + 8.5/1200) = ₹56,00,000.
  * Two years of profit: ₹12 lakh, depreciation ₹1 lakh, tax ₹2 lakh (₹11 lakh) after ₹10 lakh, ₹1 lakh, ₹1.5 lakh (₹9.5
  *   lakh): it rose, so their mean, ₹10.25 lakh, ₹85,416.67 a month, room 51,250 × a(360) = 66,65,249.22; it fell (the years
- *   swapped): the latest, ₹9.5 lakh, room 47,500 × a(360) = 61,77,548.06. Equal principal (Python) 51,97,183.10, 48,16,901.41.
+ *   swapped): the latest, ₹9.5 lakh, room 47,500 × a(360) = 61,77,548.06. Equal principal (the twin) 51,97,183.10, 48,16,901.41.
  * The asset's limit at a 10% margin: ₹25 lakh, 90% (RBI to ₹30 lakh) ₹22.5 lakh; ₹35 lakh, the margin's ₹31.5 lakh above
  *   ₹30 lakh, the 80% band's ₹28 lakh below it, so ₹30 lakh; ₹1 crore, 80% capped at ₹75 lakh; ₹2 crore, 75%, ₹1.5 crore.
  *   An improvement has no band: ₹1.8 crore. A plot of ₹10 lakh and a building of ₹20 lakh: 90% of ₹30 lakh, ₹27 lakh.
  * LRD: rent ₹5,00,000 a month less taxes ₹6,00,000 a year, ₹4,50,000; 85% of it (assumed), room ₹3,82,500 for the 120
  *   months left, at 9.5%: 3,82,500 × a(120) = 2,95,60,063.36; at 70% asked, 3,15,000 × a(120) = 2,43,43,581.59. Equal
- *   principal (Python) 2,35,38,461.54 and 1,93,84,615.38.
+ *   principal (the twin) 2,35,38,461.54 and 1,93,84,615.38.
  * Vehicle at 9.5%, aged 30 retiring at 58, salary ₹60,000: room ₹36,000 for 84 months: one EMI 36,000 × a(84) =
- *   22,02,645.64; with 20% left to the end, 22,02,645.64 ÷ (1 − 0.2 × (1+r)^−84) = 24,55,909.82; Python: equal principal
+ *   22,02,645.64; with 20% left to the end, 22,02,645.64 ÷ (1 − 0.2 × (1+r)^−84) = 24,55,909.82; the twin: equal principal
  *   18,16,216.22, step-up 5% 25,15,284.89, step-down 5% 19,35,083.95.
  * Mortgage at 10%, aged 50, a business of ₹12 lakh: room ₹60,000 for 180 months: 60,000 × a(180) = 55,83,446.33; interest
  *   only, ₹20 lakh to be repaid from a sum at the end: its interest ₹16,667 fits, so the ₹20 lakh sets it.
  * No-cost EMI: ₹60,000 over 6 months at 15%: EMIs ₹10,000; what they repay, 10,000 × a(6) = ₹57,460.10, so the seller's
  *   discount is the interest, each month's to the paisa as the card's statement shows it: ₹2,539.91 (exact, ₹2,539.90);
  *   on a card, GST 18% of each month's, to the paisa: ₹457.19 (exact, ₹457.18); with a ₹199 fee, ₹656.19; the rate at
- *   which ₹10,000 and each month's GST repay ₹59,801, by Newton: 3.759% a year (Python halves: the same).
+ *   which ₹10,000 and each month's GST repay ₹59,801, by Newton: 3.759% a year (the twin, by halves: the same).
  * Another rate: R1's ₹1,26,93,000 over 180 months, EMI ₹1,32,544 at 9.5% (over its room) and ₹1,17,666 at 7.5%.
  * Ends: aged 30, retiring at 58, salary ₹60,000, running EMIs ₹20,000 of which ₹12,000 ends after 18 months, a vehicle
- *   loan (84 months) at 9.5%: room ₹16,000 for months 1–18, ₹28,000 after. Python: one EMI 9,78,953.62 → ₹9,78,000;
+ *   loan (84 months) at 9.5%: room ₹16,000 for months 1–18, ₹28,000 after. The twin: one EMI 9,78,953.62 → ₹9,78,000;
  *   tiers 15,12,590.89 → ₹15,12,000, 54.6% more.
  */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TAKE_HOME, TIERS, eligibility, type EligInput, type WayId } from '../engine/eligibility';
+import { TAKE_HOME, TIERS, eligibility, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
 import { lakhCrore, principalFromEmi } from '../engine/util';
 
@@ -251,44 +251,6 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(tamper((x) => { x.main = 'emi'; })).toBe(false);
   });
 
-  it('a sweep of 120 fixed cases agrees with the Python model: each way, the asset limit, each running loan’s interest, the no-cost EMI', () => {
-    type Py = Partial<Record<WayId, [string, number]>> & { extra?: { cap?: number; interest?: string[] }; nce?: Record<string, string> };
-    const cases: { case: EligInput; python: Py }[] = JSON.parse(readFileSync('tests/fixtures/eligibility-python.json', 'utf8'));
-    let ways = 0, interests = 0, capped = 0, nces = 0;
-    for (const { case: c, python } of cases) {
-      const e = checkedEligibility(c);
-      expect(e.check.notes).toEqual([]);
-      expect(e.missing).toEqual([]);
-      if (python.nce) {
-        // The engine rounds each row to the paisa; Python works them exact: within a rupee, and the rate within 0.01%.
-        const n = e.noCost!, p = python.nce;
-        for (const k of ['emi', 'loan', 'interest', 'gst', 'cost'] as const) expect(Math.abs(n[k]! - Number(p[k])), k).toBeLessThan(1);
-        expect(Math.abs(n.ratePct! - Number(p.ratePct))).toBeLessThan(0.01);
-        nces++;
-        continue;
-      }
-      expect(e.cap?.amount).toBe(python.extra?.cap);
-      const got = (e.loans ?? []).filter((l) => l.interest).map((l) => l.interest!.interest), want = python.extra?.interest ?? [];
-      expect(got.length).toBe(want.length);
-      got.forEach((x, k) => expect(Math.abs(x - Number(want[k]))).toBeLessThan(1));
-      interests += got.length;
-      for (const id of new Set([...Object.keys(python).filter((k) => k !== 'extra'), ...Object.keys(e.ways)]) as Set<WayId>) {
-        const p = python[id] ? Number(python[id]![0]) : 0, w = e.ways[id];
-        // The engine rounds down to the thousand and lowers a step if the rounded-up EMI would not fit: never above the
-        // Python figure, never ₹2,000 below it; a way below ₹2,000 may be dropped.
-        if (!w) { expect(p, id).toBeLessThan(2000); continue; }
-        expect(p - w.largest, id).toBeGreaterThanOrEqual(0);
-        expect(p - w.largest, id).toBeLessThan(2000);
-        expect(w.months).toBe(python[id]![1]);
-        if (w.largest === e.cap?.amount) capped++;
-        ways++;
-      }
-      if (e.ways.tiered && e.ways.emi) expect(e.main === 'tiered').toBe(e.morePct! >= TIERS.mainFromPct);
-      if (e.ways.tiered) expect(e.ways.tiered.tiers.length).toBeLessThanOrEqual(TIERS.most);
-    }
-    expect([ways > 300, interests > 10, capped > 30, nces]).toEqual([true, true, true, 15]);
-  });
-
   it('a random sweep: every case agrees with its own second computation', () => {
     const kinds = ['salary', 'director', 'business', 'profession', 'share', 'pension', 'rent', 'farm', 'interest', 'cash', 'other'] as const;
     const loans = ['home', 'property', 'vehicle', 'personal', 'mortgage', 'consumer', 'lrd'] as const;
@@ -316,7 +278,7 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
 });
 
 describe('ELIG2: the facts by date and terms, the asset’s limit and every loan', () => {
-  const near = (w: number | undefined, python: number) => { expect(python - (w ?? -1e9)).toBeGreaterThanOrEqual(0); expect(python - (w ?? -1e9)).toBeLessThan(2000); };
+  const near = (w: number | undefined, worth: number) => { expect(worth - (w ?? -1e9)).toBeGreaterThanOrEqual(0); expect(worth - (w ?? -1e9)).toBeLessThan(2000); };
   const LOAN = { emi: 21248, ends: '2029-04', pays: 'all' as const, inBooks: true, amount: 1000000, balance: 545324, opened: '2024-04' };
   const ADD: EligInput = { loan: 'home', ...READY, today: TODAY, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], anyRunning: true, loans: [LOAN], ratePct: 8.5 };
 
