@@ -1144,6 +1144,74 @@ if (touched('/dscr/')) {
   if (pages.some((x) => /^DSCR statement Example\n/.test(x))) v('the typed case\'s PDF is marked Example');
   await ctx.close();
 }
+// "Load a worked example" (EXAMPLE1, Rahul 28-11-2026: "so that a user can load a worked example and see for himself what
+// the product can do"): the same case, loaded on a tap of the one quiet link, with its output at once under a band that
+// names it fictional; a grey line under each filled figure; a figure changed moves the answer and is never kept; each
+// paper made is marked on every page and sheet; "Clear and start my own" puts the page, its fields and what the device
+// keeps back byte for byte, from empty and from a draft. Focus goes to the band on load and back to the link on clear.
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
+  const state = () => page.evaluate(() => ({
+    device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
+    text: document.querySelector('main')?.innerText ?? '',
+    fields: JSON.stringify([...document.querySelectorAll('main input, main select, main textarea')].map((e) => [e.id, e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value])),
+  }));
+  const focused = () => page.evaluate(() => { const a = document.activeElement; return a?.getAttribute('data-testid') ?? a?.closest('[data-testid]')?.getAttribute('data-testid') ?? a?.tagName; });
+  const settle = () => page.waitForTimeout(1200);
+  const round = async (from) => {
+    const step = `the worked example, loaded from ${from}`;
+    await page.getByTestId('example-load').waitFor();
+    if ((await page.getByTestId('example-link').innerText()).split('\n').filter(Boolean).length !== 2) v(`${step}: the link is not one line and the case's line`);
+    await settle();
+    const before = await state();
+    await page.getByTestId('example-load').click();
+    await page.getByTestId('example-band').waitFor();
+    await settle();
+    if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
+    if (!/^Worked example: Asha Traders \(fictional\)\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
+    await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, step);
+    if (!(await page.getByTestId('years-chart').isVisible())) v(`${step}: no DSCR by year`);
+    if (await page.locator('[data-testid="example-hint"]:visible').count() < 5) v(`${step}: the filled figures carry no line on where each comes from`);
+    if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
+    // A figure changed in place moves the answer, and is never kept.
+    await page.locator('[data-fact="amount"]').first().click();
+    await page.locator('[data-testid="in-place"] #fact-amount').fill('20 L');
+    await page.getByTestId('in-place-done').click();
+    await page.getByTestId('in-place').waitFor({ state: 'detached' });
+    await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 20lakh …`, `${step}, ₹20 lakh asked`);
+    if ((await state()).device !== before.device) v(`${step}: a figure changed in the example was kept on the device`);
+    if (!(await page.getByTestId('example-band').isVisible())) v(`${step}: the band went on a change`);
+    // Every paper made while it is loaded is marked, and named so.
+    await openFold(page, 'paper');
+    const save = saver(page, v);
+    const pdf = await save('download-pdf');
+    if (!pdf.name.startsWith('Worked example - ')) v(`${step}: the PDF is named "${pdf.name}"`);
+    const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
+    for (const [i, t] of pages.entries()) if (!t.includes('Worked example: fictional')) v(`${step}: PDF page ${i + 1} is not marked a worked example`);
+    if (from === 'empty') {
+      const book = await workbook((await save('download-xlsx')).bytes);
+      for (const s of book) if (!s.data.flat().map(String).some((x) => x.includes('Worked example: fictional'))) v(`${step}: the Excel sheet ${s.sheet} is not marked`);
+      const word = (await save('download-docx')).bytes;
+      if (!(await docxPart(word, 'word/header1.xml'))?.includes('Worked example: fictional')) v(`${step}: the Word copy's header is not marked`);
+    }
+    await page.getByTestId('example-clear').click();
+    await page.getByTestId('example-load').waitFor();
+    await settle();
+    if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
+    const after = await state();
+    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
+  };
+  await round('empty');
+  // A draft of the user's own (the borrower answered), kept on the device and put back by Carry on.
+  await page.getByTestId('start').click();
+  await answer(page, 'borrower', 'firm');
+  await page.locator('[data-testid="ask"]:not([data-step="borrower"])').waitFor();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  if (!(await page.getByTestId('resume').count())) v('EXAMPLE1: the draft typed is not offered to carry on');
+  await round('a draft');
+  await ctx.close();
+}
 
 // When it falls short (D-UX-346): the home page's case S, worked by hand in tests/dscr-worked.test.ts and
 // tests/dscr-plan.test.ts, drawn in October 2026 as there (a firm, ₹4,50,000 this year with no growth; ₹12,00,000 at 12% over 5 years; the targets
@@ -1892,6 +1960,66 @@ const confirmReport = async (page, v, why) => {
   else if (!(await page.getByTestId('rep-confirmed').count())) return v(`the report has no check to confirm (${why})`);
   await page.getByTestId('rep-confirmed').waitFor({ timeout: 5000 }).catch(() => v(`the report's check did not fold once confirmed (${why})`));
 };
+// The project report's worked example (EXAMPLE1): Meera Foods, the page's own tested case (tests/report-example.test.ts,
+// tests/load-example.test.ts), opens on the check with its full paper; a figure changed on the cost step is never kept, the
+// paper made is marked on every page, and Clear puts the page and the draft back byte for byte, from empty and from a draft.
+if (touched('/project-report/')) {
+  const { ctx, page, v } = await open('/project-report/', { scheme: 'light', at: NOV });
+  const state = () => page.evaluate(() => ({
+    device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
+    text: document.querySelector('main')?.innerText ?? '',
+    fields: JSON.stringify([...document.querySelectorAll('main input, main select, main textarea')].map((e) => [e.id, e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value])),
+  }));
+  const focused = () => page.evaluate(() => { const a = document.activeElement; return a?.getAttribute('data-testid') ?? a?.closest('[data-testid]')?.getAttribute('data-testid') ?? a?.tagName; });
+  const settle = () => page.waitForTimeout(1500);
+  const round = async (from) => {
+    const step = `the project report's worked example, loaded from ${from}`;
+    await page.getByTestId('example-load').waitFor();
+    if ((await page.getByTestId('example-link').innerText()).split('\n').filter(Boolean).length !== 2) v(`${step}: the link is not one line and the case's line`);
+    await settle();
+    const before = await state();
+    await page.getByTestId('example-load').click();
+    await page.getByTestId('example-band').waitFor();
+    await settle();
+    if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
+    if (!/^Worked example: Meera Foods \(fictional\)\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
+    if (await page.locator('[data-builder]').getAttribute('data-at') !== 'check') v(`${step}: it does not open on the check`);
+    if (await page.getByTestId('example-hint').count() < 15) v(`${step}: the filled figures carry no line on where each comes from`);
+    if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
+    // A figure changed on its step moves the report, and is never kept.
+    await page.getByTestId('rep-step-cost').click();
+    if (await page.locator('[data-testid="example-hint"]:visible').count() < 2) v(`${step}: the cost step's figures carry no line`);
+    await leave(page, '#fld-cost-machinery', '30 L');
+    if ((await state()).device !== before.device) v(`${step}: a figure changed in the example was kept on the device`);
+    if (!(await page.getByTestId('example-band').isVisible())) v(`${step}: the band went on a change`);
+    // The paper made while it is loaded is marked on every page, and named so; no payment is asked for it.
+    await page.getByTestId('rep-step-check').click();
+    await confirmReport(page, v, step);
+    const save = saver(page, v);
+    const pdf = await save('rep-download-pdf');
+    if (!pdf.name.startsWith('Worked example - ')) v(`${step}: the PDF is named "${pdf.name}"`);
+    const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
+    for (const [i, t] of pages.entries()) if (!t.includes('Worked example: fictional')) v(`${step}: PDF page ${i + 1} is not marked a worked example`);
+    if ((await state()).device !== before.device) v(`${step}: the check or the download wrote to the device`);
+    await page.getByTestId('example-clear').click();
+    await page.getByTestId('example-load').waitFor();
+    await settle();
+    if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
+    const after = await state();
+    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
+  };
+  await round('empty');
+  // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
+  await leave(page, '#fld-rep-name', 'My Unit');
+  await page.getByTestId('rep-step-cost').click();
+  await page.waitForTimeout(800);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  if (!(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('report'))))) v('EXAMPLE1: the report\'s draft is not kept');
+  await round('a draft');
+  await ctx.close();
+}
+
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
   if (!(await page.isChecked('field=Simple…'))) v('the project report opens in expert mode');
@@ -2076,6 +2204,8 @@ if (touched('/project-report/')) {
   // drawn as its chapters; Professional's files carry the first year month by month and are named for their level.
   if (await page.locator('[data-testid="rep-level"] input[type="radio"]').count() !== 3) v('TIERS: the report offers no choice of three levels');
   if (!(await page.locator('#rep-level-advanced').isChecked())) v('TIERS: the report does not start at Advanced');
+  // PRICE2: each level's price shows on its choice only while the gate is on (`live`, or ?pay=on); off, no price shows.
+  if (!paid && await page.locator('[data-testid^="rep-level-price-"]').count()) v('PRICE2: a level shows a price while the gate is off');
   await page.locator('#rep-level-professional').check();
   const professional = await save('rep-download-pdf'), professionalText = (await pdfPages(professional.bytes).catch(() => [])).join('\n');
   if (professional.name !== 'Project report, Professional - Asha Packaging.pdf') v(`TIERS: the Professional PDF is named "${professional.name}"`);

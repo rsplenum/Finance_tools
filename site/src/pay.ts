@@ -9,12 +9,13 @@
  * back a pass. The pass and the name it opens stay in this browser: only the tool's name goes to our server.
  */
 import PRICE from '../../engine/data/price.json';
-import { isPaid, priceOf, type PaidTool, type PaperPrice } from '../../engine/price';
+import { isPaid, levelsOf, opens, priceOf, type PaidTool, type PaperPrice } from '../../engine/price';
 
 /** Each Downloads' `pre` names its tool: the DSCR has none, the report "rep", the CMA "cma". Any other is free. */
 const TOOLS: Record<string, PaidTool> = { '': 'dscr', rep: 'report', cma: 'cma' };
 export const toolOf = (pre: string): PaidTool | undefined => (Object.hasOwn(TOOLS, pre) && isPaid(TOOLS[pre]) ? TOOLS[pre] : undefined);
-export const priceFor = (pre: string): PaperPrice | undefined => { const t = toolOf(pre); return t && priceOf(t); };
+/** The price of the paper behind `pre`, at `level` for the project report (priced by level, PRICE2). */
+export const priceFor = (pre: string, level?: string): PaperPrice | undefined => { const t = toolOf(pre); return t && priceOf(t, level); };
 export const DAYS = PRICE.days;
 /** Rahul's "go live" (price.json): the gate shut for everyone, not only on a preview with `?pay=on`. */
 export const LIVE = PRICE.live;
@@ -41,7 +42,7 @@ interface Held { pass: string; paper: string; name: string }
  * A payment Razorpay took whose check has not come back (the line dropped, or our server or Razorpay erred): its ids, kept
  * before the check, so the next tap checks it again and never opens a second payment (the review of PAY1).
  */
-interface Owed { order: string; payment: string; signature: string; paper: string; name: string }
+interface Owed { order: string; payment: string; signature: string; paper: string; name: string; level?: string }
 const OWED = (tool: string) => `pay:${tool}:owed`;
 
 // The browser's storage, which every tab shares, read afresh each time; this tab's own copy only once storage refuses
@@ -70,26 +71,30 @@ const held = (tool: string): Held[] =>
 const owedOf = (tool: string): Owed[] =>
   read(OWED(tool)).filter((o): o is Owed => !!o && ['order', 'payment', 'signature', 'paper'].every((k) => typeof (o as Record<string, unknown>)[k] === 'string'));
 /** Whether this paper was paid for but its check has not come back: the next tap checks it again and charges nothing. */
-export const owed = (tool: string, paper: string): boolean => !!paper && owedOf(tool).some((o) => o.paper === paper);
+export const owed = (tool: string, paper: string, level?: string): boolean => !!paper && owedOf(tool).some((o) => o.paper === paper && o.level === level);
+const claim = (h: Held): { tool?: string; level?: string; until?: number } => {
+  try { return JSON.parse(atob(h.pass.split('.')[0])) as { tool?: string; level?: string; until?: number }; } catch { return {}; }
+};
 const until = (tool: string, h: Held): number | undefined => {
-  try {
-    const c = JSON.parse(atob(h.pass.split('.')[0])) as { tool?: string; until?: number };
-    return c.tool === tool && typeof c.until === 'number' && c.until > Date.now() ? c.until : undefined;
-  } catch { return undefined; }
+  const c = claim(h);
+  return c.tool === tool && typeof c.until === 'number' && c.until > Date.now() ? c.until : undefined;
 };
 
 /** The papers of a tool paid on this device and still open: each one's name and until when (ms). */
-export function paidPapers(tool: string): { name: string; paper: string; until: number }[] {
-  return held(tool).flatMap((h) => { const u = until(tool, h); return u ? [{ name: h.name, paper: h.paper, until: u }] : []; });
+export function paidPapers(tool: string): { name: string; paper: string; until: number; level?: string }[] {
+  return held(tool).flatMap((h) => { const u = until(tool, h); return u ? [{ name: h.name, paper: h.paper, until: u, level: claim(h).level }] : []; });
 }
-/** Until when this paper is open on this device (ms), or undefined. */
-export const paidUntil = (tool: string, paper: string): number | undefined =>
-  paper ? paidPapers(tool).find((p) => p.paper === paper)?.until : undefined;
+/**
+ * Until when this paper is open on this device (ms), or undefined. For the report, at `level`: a pass opens the level paid
+ * and those below it (price.json `up`); with no level asked (its pages on the screen, report/gate.ts), any level paid.
+ */
+export const paidUntil = (tool: string, paper: string, level?: string): number | undefined =>
+  paper ? paidPapers(tool).find((p) => p.paper === paper && (level === undefined || opens(tool, p.level, level)))?.until : undefined;
 
 /** Whether the downloads behind `pre`, for the paper named in `file`, wait for a payment now. Free tools never do. */
-export function locked(pre: string, file: string): boolean {
+export function locked(pre: string, file: string, level?: string): boolean {
   const tool = toolOf(pre);
-  return !!tool && !!priceOf(tool) && gateOn() && !paidUntil(tool, paperKey(nameOf(file)));
+  return !!tool && !!priceOf(tool, level) && gateOn() && !paidUntil(tool, paperKey(nameOf(file)), level);
 }
 
 type Rzp = new (o: Record<string, unknown>) => { open(): void; on(e: string, f: (r: unknown) => void): void };
@@ -113,7 +118,9 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 function keep(tool: string, h: Held) {
-  write(KEY(tool), [...held(tool).filter((x) => x.paper !== h.paper && until(tool, x)), h]);
+  // A pass for a higher level stands in for a lower one of the same paper; a lower one never drops a higher.
+  const ls = levelsOf(tool), rank = (x: Held) => ls.indexOf(claim(x).level ?? '');
+  write(KEY(tool), [...held(tool).filter((x) => until(tool, x) && (x.paper !== h.paper || rank(x) > rank(h))), h]);
   // The report's pages on the screen open with its paper (report/gate.ts); they listen for this.
   dispatchEvent(new Event('paid'));
 }
@@ -122,7 +129,7 @@ function keep(tool: string, h: Held) {
 async function check(tool: PaidTool, o: Owed): Promise<true> {
   let pass: string;
   try {
-    ({ pass } = await post<{ pass: string }>('/pay/done', { tool, order: o.order, payment: o.payment, signature: o.signature }));
+    ({ pass } = await post<{ pass: string }>('/pay/done', { tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature }));
     if (typeof pass !== 'string' || !pass) throw new Error('no pass');
   } catch {
     throw new Error(`Your payment went through, but we could not check it yet. Tap “Open the paper you paid for” to check it again: you will not be charged again. If it still does not open, write to us with the payment number ${o.payment}.`);
@@ -136,12 +143,12 @@ async function check(tool: PaidTool, o: Owed): Promise<true> {
  * Opens Razorpay's checkout for the paper named in `file`; resolves true once paid and checked, false when closed unpaid.
  * A payment for this paper already taken but not yet checked is checked again instead, with no new payment.
  */
-export async function buy(pre: string, file: string): Promise<boolean> {
-  const tool = toolOf(pre), name = nameOf(file), paper = paperKey(name), price = tool && priceOf(tool);
+export async function buy(pre: string, file: string, level?: string): Promise<boolean> {
+  const tool = toolOf(pre), name = nameOf(file), paper = paperKey(name), price = tool && priceOf(tool, level);
   if (!tool || !price || !paper) return false;
-  const due = owedOf(tool).find((x) => x.paper === paper);
+  const due = owedOf(tool).find((x) => x.paper === paper && x.level === level);
   if (due) return check(tool, due);
-  const [Razorpay, o] = await Promise.all([loadCheckout(), post<{ order: string; amount: number; currency: string; key: string }>('/pay/order', { tool })]);
+  const [Razorpay, o] = await Promise.all([loadCheckout(), post<{ order: string; amount: number; currency: string; key: string }>('/pay/order', { tool, level })]);
   if (o.amount !== price.total) throw new Error('The price did not match. Reload the page and try again.');
   return new Promise<boolean>((done, fail) => {
     const r = new Razorpay({
@@ -149,7 +156,7 @@ export async function buy(pre: string, file: string): Promise<boolean> {
       modal: { ondismiss: () => done(false) },
       handler: (p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         // Razorpay has the money now: its ids are kept before the check, so a check that fails never costs a second payment.
-        const due: Owed = { order: p.razorpay_order_id, payment: p.razorpay_payment_id, signature: p.razorpay_signature, paper, name };
+        const due: Owed = { order: p.razorpay_order_id, payment: p.razorpay_payment_id, signature: p.razorpay_signature, paper, name, ...(level ? { level } : {}) };
         write(OWED(tool), [...owedOf(tool).filter((x) => x.payment !== due.payment), due]);
         check(tool, due).then(done, fail);
       },

@@ -15,7 +15,8 @@ import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
 import { afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
-import { PLAIN, SHORT, W } from './words';
+import { EXAMPLE, PLAIN, SHORT, W } from './words';
+import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, markExample, useExample, useExampleOn } from '../LoadExample';
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
@@ -31,6 +32,8 @@ import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
 import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc, reportLevels, type LevelView } from './document';
+import { priceLine, priceOf } from '../../../engine/price';
+import { gateOn } from '../pay';
 import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
 import { readBox } from './read';
 import { Read } from './Read';
@@ -39,7 +42,7 @@ import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
 import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
 import type { CheckState } from '../CheckStep';
-import { withoutPencil } from './example';
+import { reportExample, withoutPencil } from './example';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
@@ -217,16 +220,27 @@ const MODE_KEY = 'report-mode';
 const savedMode = (): Mode => { try { return localStorage.getItem(MODE_KEY) === 'expert' ? 'expert' : 'simple'; } catch { return 'simple'; } };
 const saveMode = (m: Mode) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* the mode is a convenience */ } };
 
+/** What the worked example takes over on the page, kept on load and put back on Clear (EXAMPLE1). */
+type ExampleView = { step: StepId; more: boolean; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string }; checked?: string; seen: boolean };
+
 export function ReportCalculator() {
-  const [s, setS] = useState<ReportState>({ ...EMPTY, mode: 'simple' });
-  useEffect(() => { if (savedMode() === 'expert') setS((x) => withMode(x, 'expert')); }, []);
+  // Opens empty (EMPTY1); the borrower's own case, kept on the device. The worked example (EXAMPLE1) is a case of its own,
+  // loaded on a tap: the page reads and changes it while it is loaded, and the borrower's case and draft wait untouched.
+  const [own, setOwn] = useState<ReportState>({ ...EMPTY, mode: 'simple' });
+  useEffect(() => { if (savedMode() === 'expert') setOwn((x) => withMode(x, 'expert')); }, []);
+  // The view the example takes over, set below; kept on load and put back on Clear.
+  const view0 = useRef<() => ExampleView>(() => ({} as ExampleView)), back0 = useRef<(v: ExampleView) => void>(() => {}), enter0 = useRef<() => void>(() => {});
+  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: () => reportExample(new Date()), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current() });
+  const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
   const simple = s.mode === 'simple', blank = { ...EMPTY, mode: s.mode };
   const typed = JSON.stringify(s) !== JSON.stringify(blank);
-  useKept('report', s, setS, blank, true, withoutPencil);
-  const toMode = (m: Mode) => { saveMode(m); update((x) => withMode(x, m)); };
+  const ownBlank = { ...EMPTY, mode: own.mode };
+  // Only the borrower's own case is kept: nothing done in the example is written to the draft.
+  useKept('report', own, setOwn, ownBlank, true, withoutPencil);
+  const toMode = (m: Mode) => { if (!ex.on) saveMode(m); update((x) => withMode(x, m)); };
   // The mode sits in More options (UXR5b, S12): open while expert, and never shut under the hand that picks Simple.
   const [more, setMore] = useState(!simple);
   useEffect(() => { if (!simple) setMore(true); }, [simple]);
@@ -272,7 +286,7 @@ export function ReportCalculator() {
   const confirm = () => { setChecked(key); setSeen(true); focusNext('#download-h'); };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed([]); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
-  const c = useStart('rep', s, setS, () => blank, () => { setUsed([]); setChecked(undefined); setSeen(false); });
+  const c = useStart('rep', own, setOwn, () => ownBlank, () => { setUsed([]); setChecked(undefined); setSeen(false); });
   // The security cover's row links to the collateral field (review finding 4); in simple mode, property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (simple && !withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
   // A missing figure's link: to its box, in expert mode when only it has one.
@@ -284,14 +298,16 @@ export function ReportCalculator() {
   // The nearest plan's buttons: to the figure's box, in expert mode when only it has one.
   const toField = (id: string) => (e: Event) => (id === 'fld-collateral' ? toCollateral(e) : document.getElementById(id) ? goTo(id)(e) : toExpert(id)(e));
   const mark = (id: string, hint?: string) => { const c = used.find((u) => u.field === id); return c ? `Changed by the plan; it was ${c.was || 'empty'}.${hint ? ` ${hint}` : ''}` : hint; };
+  // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
+  const hinted = (id: string, el: ComponentChildren) => (ex.on && EXAMPLE.hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
   // Each setter builds on the latest state (x), never on the one this render saw.
-  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string) =>
+  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string) => hinted(id,
     <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
-      invalid={bad(value, amountOf)} said={notUnderstood(value, amountOf, '10,00,000 or 10 L')} onCommit={(t) => update((x) => set(x, t))} />;
+      invalid={bad(value, amountOf)} said={notUnderstood(value, amountOf, '10,00,000 or 10 L')} onCommit={(t) => update((x) => set(x, t))} />);
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
-  const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string) =>
+  const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string) => hinted(id,
     <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}
-      invalid={bad(value, plainOf)} said={notUnderstood(value, plainOf, 'a number, like 10')} onCommit={(t) => update((x) => set(x, t))} />;
+      invalid={bad(value, plainOf)} said={notUnderstood(value, plainOf, 'a number, like 10')} onCommit={(t) => update((x) => set(x, t))} />);
   const tick = (id: string, label: string, on: boolean, set: (x: ReportState, v: boolean) => ReportState, hint?: string) =>
     <label class="mt-4 flex items-start gap-2 text-ink">
       <input id={id} type="checkbox" class="mt-1" checked={on} onChange={(e) => { const v = (e.currentTarget as HTMLInputElement).checked; update((x) => set(x, v)); }} />
@@ -309,11 +325,15 @@ export function ReportCalculator() {
   // phone behind "See the paper".
   const root = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), peek = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<StepId>('business');
+  // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
+  view0.current = () => ({ step, more, used, fixNote, checked, seen });
+  enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
+  back0.current = (v) => { flip(v.step, false); setMore(v.more); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
     setStep(id);
-    if (keep) saveStep(id);
+    if (keep && !ex.on) saveStep(id);
   };
   into.current = (el) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as StepId); };
   // The progress line, Back and Next: the step's heading takes the focus, and the page comes back up to the line.
@@ -346,7 +366,9 @@ export function ReportCalculator() {
   // The sheet over the page holds the companion (a phone's "See the report") or the paper itself ("Open the full report").
   const [view, setView] = useState<'companion' | 'paper'>('companion'), viewed = useRef(view);
   viewed.current = view;
-  const [open, setOpen] = useState(false);
+  const [paid, setOpen] = useState(false);
+  // The worked example's paper shows whole, marked as the example on every page (EXAMPLE1): it is not the borrower's.
+  const open = paid || ex.on;
   // The pages open on `?paper=open` or once this borrower's report is paid (PAY1), and as soon as the payment lands.
   const file = fileName(s, p, 'pdf');
   useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
@@ -359,7 +381,7 @@ export function ReportCalculator() {
     return () => m.removeEventListener('change', set);
   }, []);
   const figures = !!p.view && !p.blocked;
-  const paper = useMemo(() => { const d = paperDoc(s, p, today); return ok || d.mark ? d : { ...d, mark: 'Draft' }; }, [s, p, today, ok]);
+  const paper = useMemo(() => { const d = paperDoc(s, p, today), m = ok || d.mark ? d : { ...d, mark: 'Draft' }; return ex.on ? markExample(m) : m; }, [s, p, today, ok, ex.on]);
   const pages = useMemo(() => sectionPages(paper), [paper]);
   // The paper stands at the part the step fills.
   const stand = (smooth: boolean) => {
@@ -396,10 +418,10 @@ export function ReportCalculator() {
       {body}
     </section>;
   };
-  return <>
+  return <ExampleScope c={EXAMPLE} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
-      <StartLine c={c} />
+      {ex.on ? <ExampleBand onClear={ex.clear} /> : <><StartLine c={c} /><ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" /></>}
       <nav aria-label="Steps" data-steps class="mt-4">
         <ol class="steps" style={{ '--n': STEPS.length, '--i': at }}>{STEPS.map(([id, , name], i) => {
           const open = figures || p.needs.length ? left[id] : 0, done = id === 'check' ? ok : id === 'words' ? wordsTrue(s.words) && !left.words : typed && !p.blocked && !left[id];
@@ -421,6 +443,7 @@ export function ReportCalculator() {
           <Facts s={s} update={update} />
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
+    <ExampleHint id="fld-borrower" class="mt-1" />
         </>)}
         {stepOf('cost', <Group id="cost">
       <p class={`mt-2 ${HINT}`}>{W.cost}</p>
@@ -488,6 +511,7 @@ export function ReportCalculator() {
       {simple && s.scheme !== 'mudra' && <>
         <Choice name="fld-security" legend="What backs the loan besides the project's own assets?" options={SECURITY_CHOICES} value={s.security}
           onChange={(security) => update((x) => ({ ...x, security }))} />
+        <ExampleHint id="fld-security" class="mt-1" />
         {withProperty(s) && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
         {s.security === 'hybrid' && hybridBack}
       </>}
@@ -509,6 +533,7 @@ export function ReportCalculator() {
           <Group id="wc" title="Working capital">
       <Choice name="fld-wcBy" legend="The working-capital limit (cash credit)" options={WC_CHOICES} value={by} columns
         onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
+      <ExampleHint id="fld-wcBy" class="mt-1" />
       {wbars ? <div data-testid="rep-worked" class="mt-3 max-w-md">
         <p class="sr-only">{worked}</p>
         <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
@@ -543,8 +568,8 @@ export function ReportCalculator() {
               : s.products.length > 1 ? `Product or service ${k + 1}` : 'What it sells'}</legend>
             {/* What it is sold by (OR6): the count and the price take its words; it changes no sum. */}
             <div class="mt-2 grid gap-4 @md:grid-cols-2">
-              <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />
-              <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />
+              {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}
+              {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />)}
               {percent(`fld-product-${k}-units`, `How many ${u.many} a month at full running`, pr.units, set('units'))}
               {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
             </div>
@@ -557,10 +582,10 @@ export function ReportCalculator() {
       </>}
       {simple && s.salesBy === 'typed' && <p class="mt-4 text-ink">Sales are typed by year in expert mode.</p>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {simple ? <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
+        {simple ? hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
             hint={W.holiday}
             said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : 'Not understood. Type 2027-03 or Mar 2027.') : undefined}
-            onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />
+            onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)
           : percent('fld-monthsToStart', 'Months from the loan to the first sales (0 if at once)', s.monthsToStart, (x, monthsToStart) => ({ ...x, monthsToStart }), 'months')}
         {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', 'Materials and other variable costs (% of sales)', s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%')}
         {hf ? sum('rep-fixed-sum', hf) : simple ? amount('fld-fixedMonth', 'Fixed costs a month', s.fixedMonth ?? '', (x, fixedMonth) => ({ ...x, fixedMonth }), 'Salaries, rent and other overheads.')
@@ -648,7 +673,7 @@ export function ReportCalculator() {
         ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{sheets}</div></div>
         : <div class="peek-body">{!wide && companion}</div>}
     </dialog>
-  </div></>;
+  </div></ExampleScope>;
 }
 
 const head = (label: string, key: string | number) => <p key={key} class={`pt-2 text-xs font-semibold tracking-wide uppercase ${MUTED}`}>{label}</p>;
@@ -1120,8 +1145,12 @@ function Shape({ r, top }: { r: RepayRow; top: number }) {
 function Facts({ s, update }: { s: ReportState; update: Update }) {
   const f = s.doc, set = (patch: Partial<ReportFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
-  const field = (id: keyof ReportFacts, label: string, hint?: string) =>
-    <TextField id={`fld-rep-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+  // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
+  const ex = useExampleOn();
+  const field = (id: keyof ReportFacts, label: string, hint?: string) => {
+    const box = <TextField id={`fld-rep-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    return ex?.hints[`fld-rep-${id}`] ? <div>{box}<ExampleHint id={`fld-rep-${id}`} /></div> : box;
+  };
   return <Group id="facts">
     <div class="mt-4 grid gap-4 @md:grid-cols-2">
       {field('name', 'Business’s name')}
@@ -1185,7 +1214,7 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
       {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
-      <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
+      <Downloads pre="rep" level={s.level ?? DEFAULT_LEVEL} cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
       <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
       {sample}
@@ -1198,12 +1227,15 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
  * at that level, a mark a chapter and the ones it adds over the standard level in marigold, so the choice shows what it
  * changes before it is made; the files below follow it.
  */
+/** Each level's price (PRICE2, engine/data/price.json), shown on its choice while the gate is on: Rahul's go live, or a preview with `?pay=on`. */
+const levelPrice = (l: LevelId) => priceOf('report', l);
 function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: LevelId; onChange: (l: LevelId) => void }) {
   return <div data-testid="rep-level"><Choice name="rep-level" legend="How full a report" value={value} onChange={onChange} options={levels.map((l) => ({
     value: l.id, label: l.label,
     hint: <>
       <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
       <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
+      {gateOn() && levelPrice(l.id) && <span data-testid={`rep-level-price-${l.id}`} class="mt-1 block font-medium tabular-nums text-ink">{priceLine(levelPrice(l.id)!)}</span>}
     </>,
   }))} /></div>;
 }

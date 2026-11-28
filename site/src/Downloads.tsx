@@ -11,6 +11,7 @@ import { priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
 import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
+import { exampleFile, markExample, useExampleOn } from './LoadExample';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -28,24 +29,29 @@ const CARDS: Record<FileKind | 'print', [string, string, string]> = {
 const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const NO_NAME = "Add the borrower's name to the paper first: one payment opens one borrower's paper.";
 
-export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
+export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: { pre: string; level?: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */
   quiet?: boolean;
   /** Each file a card with its use, the PDF first and marked as the one for the lender. */
   cards?: boolean }) {
   const id = (k: string) => (pre ? `${pre}-${k}` : k);
+  // While a worked example is loaded (LoadExample.tsx), every file is marked fictional on every page and sheet, named so,
+  // and free: it cannot stand as a paper, as the free preview cannot.
+  const example = !!useExampleOn();
+  const doc = (today: string, preview?: boolean) => { const d = made(today, preview); return d && example ? markExample(d) : d; };
+  const name = (kind: FileKind) => (example ? exampleFile(named(kind)) : named(kind));
   useEffect(() => void warm(), []);
   // The gate reads the address and this browser's passes, so only once mounted: until then it stands as the file says
   // (shut when live), and the server's page and the first paint agree (GOTCHAS: hydration). A payment re-reads it.
   const [mounted, setMounted] = useState(false), [, seen] = useState(0), [paying, setPaying] = useState(false), [err, setErr] = useState('');
   useEffect(() => { setMounted(true); const f = () => seen((n) => n + 1); addEventListener('paid', f); return () => removeEventListener('paid', f); }, []);
   const files = useRef<HTMLDivElement>(null);
-  const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre), paper = paperKey(nameOf(file));
-  const shut = mounted ? locked(pre, file) : LIVE && !!price;
-  const held = mounted && tool && price && gateOn() ? paidPapers(tool) : [], mine = held.find((h) => h.paper === paper);
+  const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre, level), paper = paperKey(nameOf(file));
+  const shut = example ? false : mounted ? locked(pre, file, level) : LIVE && !!price;
+  const held = mounted && !example && tool && price && gateOn() ? paidPapers(tool) : [], mine = held.find((h) => h.paper === paper);
   const others = held.filter((h) => h.paper !== paper);
   // Paid, but the check did not come back: the gate's one button checks it again, with no second payment (pay.ts).
-  const due = mounted && !!tool && owed(tool, paper);
+  const due = mounted && !example && !!tool && owed(tool, paper, level);
   useEffect(() => setErr(''), [paper]);
 
   const now = () => new Date();
@@ -53,7 +59,7 @@ export function Downloads({ pre, doc, name, quiet, cards }: { pre: string; doc: 
     if (paying) return;
     if (!paper) return setErr(NO_NAME);
     setPaying(true); setErr('');
-    buy(pre, file).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
+    buy(pre, file, level).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
       .catch((e: Error) => setErr(e.message || 'The payment could not start. Try again.')).finally(() => setPaying(false));
   };
   // The free preview: the same PDF, every page marked so it cannot stand as the paper, opened like Print.

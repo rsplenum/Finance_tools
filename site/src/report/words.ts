@@ -127,3 +127,36 @@ export const SHORT: Record<string, string> = {
   dscrAverage: 'Repays, on average', dscrLowest: 'Repays, every year', interestCover: 'Interest cover', tolTnw: 'All debts',
   debtEquity: 'Long-term loans', facr: 'Assets to loan', currentRatio: 'Short-term cushion', securityCover: 'Security',
 };
+
+/**
+ * The worked example as the page names it (EXAMPLE1): Meera Foods, the case in `example.ts`. Under each figure it fills,
+ * where that figure comes from in the borrower's papers and how to type it, by the field's id.
+ */
+export const EXAMPLE = {
+  name: 'Meera Foods',
+  line: 'Meera Foods, a fictional snack maker in Nashik borrowing ₹18 lakh',
+  hints: {
+    'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
+    'fld-rep-activity': 'What it makes or sells, as the Udyam registration puts it.',
+    'fld-rep-address': 'Where the unit runs: from the rent agreement or the property papers.',
+    'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
+    'fld-cost-building': 'The contractor’s quotation for the shed and civil work: type 6 L.',
+    'fld-cost-machinery': 'The suppliers’ quotations for the machines, with freight and fitting, added up: type 20 L.',
+    'fld-tl-amount': 'The project’s cost less the promoters’ own money, as the bank’s offer puts it: 18 L.',
+    'fld-tl-rate': 'From the bank’s offer or sanction letter: type 10 for 10%.',
+    'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
+    'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
+    'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
+    'fld-product-0-name': 'Each thing the business will sell, as its bills will name it.',
+    'fld-product-0-unit': 'How it is billed: by the kg here.',
+    'fld-product-0-units': 'A month’s output at full running, from the machine’s capacity in its quotation: 3,000 kg.',
+    'fld-product-0-price': 'The price to the trade before GST, from buyers’ quotes or the price list: 220 a kg.',
+    'fld-product-1-name': 'A second product: tap Add another product or service.',
+    'fld-product-1-unit': 'How it is billed: by the kg here.',
+    'fld-product-1-units': 'A month’s output at full running: 2,000 kg.',
+    'fld-product-1-price': 'The price to the trade before GST: 220 a kg.',
+    'fld-sellFrom': 'The month of the first bill, a few months after the machines are in.',
+    'fld-variablePct': 'Raw material, packing and power as a share of sales, from the suppliers’ rates: type 68.',
+    'fld-fixedMonth': 'Salaries, rent and the other costs that come every month whatever is sold: 1 L.',
+  } as Record<string, string>,
+};
