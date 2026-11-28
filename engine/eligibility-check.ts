@@ -351,8 +351,10 @@ export function checkAtRate(i: EligInput, e: Eligibility, a: AtRate): EligCheck 
   const M = e.hold, r = a.ratePct / 1200, n = w.months - M;
   const base = M > 0 && i.build?.interest === 'added' ? w.largest * Math.pow(1 + r, M) : w.largest;
   const emi = r === 0 ? base / n : (base * r) / (1 - Math.pow(1 + r, -n));
-  const rows = a.schedule.rows, inst = rows.find((row) => row.instalment)?.instalment;
+  // The schedule rounds the EMI up to the rupee: its first instalment and the EMI said are that, within the rupee.
+  const rows = a.schedule.rows, inst = rows.find((row) => row.instalment)?.paid;
   if (!ok(inst) || Math.abs(inst - emi) > 1) notes.push(`the EMI at ${a.ratePct}%: ${inst} against ${emi.toFixed(2)}`);
+  if (!ok(a.first) || Math.abs(a.first - emi) > 1 || a.first !== inst) notes.push(`the first EMI at ${a.ratePct}%`);
   const paid = rows.reduce((s, row) => s + row.paid, 0);
   if (Math.abs(paid - w.largest - a.interest) > 1) notes.push(`the interest at ${a.ratePct}%: ${a.interest} against ${(paid - w.largest).toFixed(2)}`);
   if (Math.abs(a.change - (a.interest - w.interest)) > 0.01) notes.push('the change in interest');
