@@ -1,0 +1,77 @@
+---
+/**
+ * The hero loop (HERO3, docs/rows/HERO3.md): the first thing on home that moves, under the headline. A film made in the
+ * studio (rsplenum/video-studio, videos/hero-loop), never page code (film-craft §1): about 12 s, silent, looping without a
+ * seam, every figure the engine's for the home's fictional DSCR sample (scripts/hero-figures.mjs), the same case whose
+ * statement is the first sample paper linked under it. Rendered twice, each on the page's own background, so the film's
+ * edge never shows: light on white, dark on the night canvas.
+ * - The still first: the poster of the page's look shows at once; the film loads only once the page has, and only with
+ *   motion allowed (Base.astro's `.js`); it plays while in view, its Pause under it (WCAG 2.2.2). Under reduced motion or
+ *   without script, the poster alone.
+ * - Its words stay as text for a screen reader (WCAG 1.2.1); the four sample papers are real links under it.
+ */
+import { FAN, samples } from './samples';
+const S = samples();
+const FILM = '/film/hero-loop';
+// What the film shows, in order, for a screen reader: its figures are facts.json's (the studio checks every frame).
+const LINES = [
+  'A firm’s few answers go in: profit ₹4.5 lakh a year, a loan of ₹12 lakh at 12% over 96 instalments.',
+  'Out comes the DSCR for each year, every one above the bank’s 1.25: the lowest 1.36, the average 1.60.',
+  'The verdict: meets both benchmarks, on a statement ready for the bank.',
+];
+---
+<section data-ag="stage" aria-labelledby="loop-title" class="px-4 pb-20 sm:px-8 sm:pb-28">
+  <h2 id="loop-title" class="sr-only">Your figures in, a bank-ready answer out</h2>
+  <figure data-loop class="loop m-0 mx-auto flex flex-col items-center">
+    <div class="box relative w-full">
+      <img data-loop-poster="light" src={`${FILM}-light.jpg`} width="864" height="1080" alt="" decoding="async" fetchpriority="high" class="poster" />
+      <img data-loop-poster="dark" src={`${FILM}-dark.jpg`} width="864" height="1080" alt="" decoding="async" loading="lazy" class="poster" />
+      <video
+        id="hero-loop"
+        data-loop-video
+        muted
+        loop
+        playsinline
+        preload="none"
+        width="864"
+        height="1080"
+        aria-label="Your figures in, a bank-ready answer out: the film"
+        aria-describedby="hero-loop-text"
+        class="film"
+      ></video>
+    </div>
+    <button
+      type="button"
+      data-loop-button
+      hidden
+      aria-controls="hero-loop"
+      class="mt-6 inline-flex min-h-11 flex-none items-center gap-2 rounded-full bg-canvas px-5 py-2 text-sm font-medium whitespace-nowrap text-ink ring-1 ring-line hover:bg-surface"
+    >
+      <svg data-loop-icon="pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>
+      <svg data-loop-icon="play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" hidden><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
+      <span data-loop-label>Pause</span><span class="sr-only"> the film</span>
+    </button>
+    <figcaption class="mt-6 max-w-md text-center">
+      <p data-sweep class="text-sm text-pretty text-ink-muted">The papers each tool writes, for a fictional business or family. Open one to read it whole.</p>
+      <ul class="m-0 mt-3 flex list-none flex-wrap justify-center gap-x-5 gap-y-1 p-0 text-sm">
+        {FAN.map((id) => (
+          <li><a href={S[id].href} data-sample={id} class="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">{S[id].label}</a></li>
+        ))}
+      </ul>
+    </figcaption>
+    <div id="hero-loop-text" class="sr-only"><p>The film, in order:</p><ol>{LINES.map((l) => <li>{l}</li>)}</ol></div>
+  </figure>
+</section>
+<style>
+  /* As wide as a phone allows; on a desktop as tall as the screen leaves under the bar, never past 28rem wide. */
+  .loop { width: min(100%, 28rem, calc((100svh - 9rem) * 0.8)); }
+  .box { aspect-ratio: 4 / 5; }
+  .poster, .film { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  /* The poster of the page's look; the other one never loads (lazy, and display none). */
+  [data-loop-poster='dark'] { display: none; }
+  :global(.dark) [data-loop-poster='dark'] { display: block; }
+  :global(.dark) [data-loop-poster='light'] { display: none; }
+  /* The film sits on its poster, unseen until its first frame plays: that frame is the poster, so nothing jumps. */
+  .film { opacity: 0; }
+  .film[data-playing] { opacity: 1; }
+</style>
