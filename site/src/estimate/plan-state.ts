@@ -12,6 +12,7 @@ import type { ArchitectInput, Bhk, ExtraKind, Level, Part, SizeWord, WorkKind } 
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import type { ChoiceGroup, LineView, PlanPreview } from './plan-model';
+import { fitted } from './choices';
 export type Home = 'flat' | 'house';
 export type AreaUnit = 'sqft' | 'sqm';
 /** What only the document needs, asked beside the download. */
@@ -139,9 +140,10 @@ function roomSizes(s: PlanState): Record<string, { l: number; b: number }> {
 
 /**
  * The engine's input from the answers. A height or a room's size not understood is not passed on: the rule's, or the
- * planned size, stays until it is typed again.
+ * planned size, stays until it is typed again. What the early choices rule out is not passed on either (FLOW1, `fitted`).
  */
-export function inputOf(s: PlanState): ArchitectInput {
+export function inputOf(state: PlanState): ArchitectInput {
+  const s = fitted(state);
   const area = plainOf(s.area), h = heightOf(s.height), rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
   return {
     kind: s.kind, ...(s.kind === 'renovate' && s.part ? { part: s.part } : {}), property: builds(s.kind) ? 'house' : s.home, ...(floors ? { floors } : {}),
