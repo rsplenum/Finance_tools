@@ -102,6 +102,16 @@
         { "file": "site/src/estimate/Estimate.tsx", "kind": "shared", "where": "estimate: under More options" },
         { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the papers, after the name" }
       ] },
+    { "id": "load-example", "name": "Load a worked example", "what": "One quiet link on an empty tool fills it with its fictional, tested case and its output; a band names it and clears it back; a grey line under each filled figure; every paper made while it is loaded is marked.",
+      "raised": ["EXAMPLE1"],
+      "signatures": ["<ExampleLink\\b", "<ExampleBand\\b", "<ExampleHint\\b", "\\buseExample\\(", "\\bmarkExample\\(", "function ExampleLink\\b"],
+      "places": [
+        { "file": "site/src/LoadExample.tsx", "kind": "part", "where": "the part: the link, the band, the hint, the case kept apart from the user's, the mark" },
+        { "file": "site/src/Downloads.tsx", "kind": "shared", "where": "every paper made while it is loaded: marked, named so, never gated" },
+        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR: the link under How to start; the band on the questions and the report" },
+        { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: a hint under each figure of the case" }
+      ]
+    },
     { "id": "sheet", "name": "Pop-ups and sheets", "what": "One question at a time in a sheet that floats in, the page dimmed, riding on the keyboard.",
       "raised": ["D-2 6", "D-5 4", "D-6 2", "D-7 b"],
       "merge": "The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx.",
@@ -355,6 +365,7 @@
         { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked", "at": "PlanBoard" },
         { "file": "site/src/menu.ts", "kind": "copy", "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "focusBox" },
+        { "file": "site/src/LoadExample.tsx", "kind": "copy", "where": "the worked example: the band takes the focus after its link is tapped, the link takes it back after Clear; never unasked", "at": "useExample" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },

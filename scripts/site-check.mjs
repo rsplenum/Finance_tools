@@ -1110,6 +1110,74 @@ if (touched('/dscr/')) {
   if (pages.some((x) => /^DSCR statement Example\n/.test(x))) v('the typed case\'s PDF is marked Example');
   await ctx.close();
 }
+// "Load a worked example" (EXAMPLE1, Rahul 28-11-2026: "so that a user can load a worked example and see for himself what
+// the product can do"): the same case, loaded on a tap of the one quiet link, with its output at once under a band that
+// names it fictional; a grey line under each filled figure; a figure changed moves the answer and is never kept; each
+// paper made is marked on every page and sheet; "Clear and start my own" puts the page, its fields and what the device
+// keeps back byte for byte, from empty and from a draft. Focus goes to the band on load and back to the link on clear.
+if (touched('/dscr/')) {
+  const { ctx, page, v } = await open('/dscr/', { scheme: 'light', at: NOV });
+  const state = () => page.evaluate(() => ({
+    device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
+    text: document.querySelector('main')?.innerText ?? '',
+    fields: JSON.stringify([...document.querySelectorAll('main input, main select, main textarea')].map((e) => [e.id, e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value])),
+  }));
+  const focused = () => page.evaluate(() => { const a = document.activeElement; return a?.getAttribute('data-testid') ?? a?.closest('[data-testid]')?.getAttribute('data-testid') ?? a?.tagName; });
+  const settle = () => page.waitForTimeout(1200);
+  const round = async (from) => {
+    const step = `the worked example, loaded from ${from}`;
+    await page.getByTestId('example-load').waitFor();
+    if ((await page.getByTestId('example-link').innerText()).split('\n').filter(Boolean).length !== 2) v(`${step}: the link is not one line and the case's line`);
+    await settle();
+    const before = await state();
+    await page.getByTestId('example-load').click();
+    await page.getByTestId('example-band').waitFor();
+    await settle();
+    if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
+    if (!/^Worked example: Asha Traders \(fictional\)\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
+    await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, step);
+    if (!(await page.getByTestId('years-chart').isVisible())) v(`${step}: no DSCR by year`);
+    if (await page.locator('[data-testid="example-hint"]:visible').count() < 5) v(`${step}: the filled figures carry no line on where each comes from`);
+    if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
+    // A figure changed in place moves the answer, and is never kept.
+    await page.locator('[data-fact="amount"]').first().click();
+    await page.locator('[data-testid="in-place"] #fact-amount').fill('20 L');
+    await page.getByTestId('in-place-done').click();
+    await page.getByTestId('in-place').waitFor({ state: 'detached' });
+    await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 20lakh …`, `${step}, ₹20 lakh asked`);
+    if ((await state()).device !== before.device) v(`${step}: a figure changed in the example was kept on the device`);
+    if (!(await page.getByTestId('example-band').isVisible())) v(`${step}: the band went on a change`);
+    // Every paper made while it is loaded is marked, and named so.
+    await openFold(page, 'paper');
+    const save = saver(page, v);
+    const pdf = await save('download-pdf');
+    if (!pdf.name.startsWith('Worked example - ')) v(`${step}: the PDF is named "${pdf.name}"`);
+    const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
+    for (const [i, t] of pages.entries()) if (!t.includes('Worked example: fictional')) v(`${step}: PDF page ${i + 1} is not marked a worked example`);
+    if (from === 'empty') {
+      const book = await workbook((await save('download-xlsx')).bytes);
+      for (const s of book) if (!s.data.flat().map(String).some((x) => x.includes('Worked example: fictional'))) v(`${step}: the Excel sheet ${s.sheet} is not marked`);
+      const word = (await save('download-docx')).bytes;
+      if (!(await docxPart(word, 'word/header1.xml'))?.includes('Worked example: fictional')) v(`${step}: the Word copy's header is not marked`);
+    }
+    await page.getByTestId('example-clear').click();
+    await page.getByTestId('example-load').waitFor();
+    await settle();
+    if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
+    const after = await state();
+    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
+  };
+  await round('empty');
+  // A draft of the user's own (the borrower answered), kept on the device and put back by Carry on.
+  await page.getByTestId('start').click();
+  await answer(page, 'borrower', 'firm');
+  await page.locator('[data-testid="ask"]:not([data-step="borrower"])').waitFor();
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  if (!(await page.getByTestId('resume').count())) v('EXAMPLE1: the draft typed is not offered to carry on');
+  await round('a draft');
+  await ctx.close();
+}
 
 // When it falls short (D-UX-346): the home page's case S, worked by hand in tests/dscr-worked.test.ts and
 // tests/dscr-plan.test.ts, drawn in October 2026 as there (a firm, ₹4,50,000 this year with no growth; ₹12,00,000 at 12% over 5 years; the targets

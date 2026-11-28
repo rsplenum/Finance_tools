@@ -96,6 +96,23 @@ export function exampleState(month: string): State {
 }
 export const exampleCase = (month: string): Case => ({ s: exampleState(month), mine: [] });
 
+/**
+ * The worked example as a borrower would type it on the plan's walk (EXAMPLE1): Rahul's fictional firm, a new business,
+ * every question answered as the site check types it (profit 6 L growing 5%, no working-capital interest, depreciation or
+ * running loans, 12 L at 12% over 5 years, drawn this month, repaid by EMI), and the paper's own two facts filled, so the
+ * report and the paper show whole. Loaded only on a tap, never into the borrower's own case (LoadExample.tsx).
+ */
+export const EXAMPLE_NAME = { borrower: 'Asha Traders', lender: 'Any bank' };
+export function exampleLoaded(month: string): Case {
+  let s = blankCase(month).s;
+  const typed: [FactId, string][] = [['borrower', 'firm'], ['fy', NEW_BUSINESS], ['profit', '6 L'], ['growth', '5'], ['interest', ''], ['depreciation', ''], ['amount', '12 L'], ['rate', '12']];
+  for (const [id, t] of typed) s = writeFact(s, id, t);
+  s = writeLoans(s, []);
+  s = writeYears(s, { years: '5', holiday: '0' });
+  s = writeRepayment(s, { disbursed: month, repayment: 'emi' });
+  return { s: { ...s, doc: { ...s.doc, ...EXAMPLE_NAME } }, mine: [...PLAN_WALK] };
+}
+
 
 /** A fact as its field holds it. */
 export function factText(s: State, id: FactId): string {

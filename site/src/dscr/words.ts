@@ -505,3 +505,25 @@ export const N = {
   },
   needs: (what: string) => `Your answer for ${what}`,
 } as const;
+
+/**
+ * The worked example (EXAMPLE1): the case the link loads, and under each figure while it is loaded, where the figure comes
+ * from in the borrower's papers and how to type it. Hints, never questions; shown only in the example.
+ */
+export const EXAMPLE = {
+  name: 'Asha Traders',
+  line: 'Asha Traders, a fictional new firm borrowing ₹12 lakh',
+  hints: {
+    borrower: 'Who signs the loan papers: a person, a firm or a company. It sets the tax.',
+    fy: 'A new business has no audited accounts yet, so its figures come from its plan.',
+    profit: 'From the plan’s first year: profit before interest, depreciation and tax. Type 6 L or 6,00,000.',
+    growth: 'From the plan: how much sales grow each year. Type 5 for 5%.',
+    interest: 'Interest on a cash credit or overdraft, from the plan or the bank’s letter. None here.',
+    depreciation: 'From the plan’s fixed assets, or the accounts. None here.',
+    emis: 'Loans already running, one card each, from each loan’s statement. None here.',
+    amount: 'The loan asked, from the bank’s quote or sanction letter. Type 12 L or 12,00,000.',
+    rate: 'The yearly rate on the bank’s quote. Type 12 for 12%.',
+    years: 'The term on the quote, counting any holiday. Type 5.',
+    repayment: 'From the bank’s letter: the month it is drawn and how it is repaid. Here, EMIs from this month.',
+  },
+};

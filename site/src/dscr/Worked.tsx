@@ -21,7 +21,7 @@ import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
 import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
-  applyOption, barsOf, pastBarsOf, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
+  applyOption, barsOf, pastBarsOf, blankCase, exampleLoaded, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
   type Case, type FactId, type OptionCard,
@@ -30,7 +30,8 @@ import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
-import { N, W } from './words';
+import { EXAMPLE, N, W } from './words';
+import { ExampleBand, ExampleLink, ExampleScope, useExample } from '../LoadExample';
 import { Ways, type WayPart } from '../MakeItWork';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
@@ -100,25 +101,40 @@ function questionOf(c: Case, id: FactId): AskQuestion {
 
 export function DscrWorked() {
   // Opens empty (EMPTY1, Rahul, 26-11-2026): never an example; a draft the borrower kept comes back.
-  const [c, setC] = useState<Case>(() => blankCase(thisMonth()));
+  const [ownCase, setOwnCase] = useState<Case>(() => blankCase(thisMonth()));
   const [view, setView] = useState<View>({ at: 'intro' });
   // Answers kept from a last visit never open the report by themselves (Rahul, 22-11-2026, point 1: "Opening DSCR
   // immediately fills the form and takes you to output … confusing to a new user"): the start shows, with a card to pick up.
   const [resume, setResume] = useState(false);
   const [mode, setMode] = useState<Mode>('simple');
-  // The mode is kept with the answers, so a professional comes back to every field.
-  const kept = useMemo<Kept>(() => (mode === 'pro' ? { ...c, pro: true } : c), [c, mode]);
+  const [past, setPast] = useState<Case[]>([]), last = useRef(0);
+  const [used, setUsed] = useState<{ title: string }>();
+  const [cleared, setCleared] = useState<Case>();
+  const [open, setOpen] = useState<FactId>();
+  // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
+  const [emptied, setEmptied] = useState<Case>();
+  // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
+  // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was, view and undo alike.
+  const ex = useExample<Case, { view: View; mode: Mode; resume: boolean; past: Case[]; used?: { title: string }; cleared?: Case; open?: FactId; emptied?: Case }>(ownCase, setOwnCase, {
+    make: () => exampleLoaded(thisMonth()),
+    snap: () => ({ view, mode, resume, past, used, cleared, open, emptied }),
+    restore: (v) => { setView(v.view); setMode(v.mode); setResume(v.resume); setPast(v.past); setUsed(v.used); setCleared(v.cleared); setOpen(v.open); setEmptied(v.emptied); },
+    enter: () => { setView({ at: 'report' }); setMode('simple'); setResume(false); setPast([]); setUsed(undefined); setCleared(undefined); setOpen(undefined); setEmptied(undefined); },
+  });
+  const c = ex.s, setC = ex.set;
+  // The mode is kept with the answers, so a professional comes back to every field. Only the borrower's own case is kept,
+  // with the mode it had before an example was loaded: nothing done in the example is ever written to the draft.
+  const ownMode = ex.on ? ex.before?.mode ?? mode : mode;
+  const kept = useMemo<Kept>(() => (ownMode === 'pro' ? { ...ownCase, pro: true } : ownCase), [ownCase, ownMode]);
   useWorkedKept<Kept>({
     tool: 'dscr', version: KEPT_VERSION, blank: () => blankCase(thisMonth()), forward,
     isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(blankCase(thisMonth()).s),
-  }, kept, (x) => { setC({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setResume(true); });
+  }, kept, (x) => { setOwnCase({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setResume(true); });
   const p = useMemo(() => previewOf(c.s), [c.s]);
-  const [open, setOpen] = useState<FactId>();
   const r = readingOf(c, p);
   const options = useMemo(() => (r.state === 'short' || r.state === 'cannot' ? optionsFor(c.s, p) : []), [c.s, p, r.state]);
 
   // Undo: every change made from the report, the last twenty; typing in Professional mode counts as one change a pause.
-  const [past, setPast] = useState<Case[]>([]), last = useRef(0);
   const remember = (x: Case, typing = false) => {
     const now = Date.now();
     if (typing && now - last.current < 1500) { last.current = now; return; }
@@ -126,8 +142,6 @@ export function DscrWorked() {
     setPast((h) => [...h.slice(-19), x]);
   };
   const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; };
-  const [used, setUsed] = useState<{ title: string }>();
-  const [cleared, setCleared] = useState<Case>();
   const own = c.mine.length > 0;
 
   // A change from Professional mode: whatever fact it touched becomes the borrower's.
@@ -179,8 +193,6 @@ export function DscrWorked() {
   };
   const use = (o: OptionCard, least?: boolean) => { remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(blankCase(thisMonth())); setView({ at: 'intro' }); };
-  // Professional mode, from the start: every fact the borrower's and empty, the stated assumptions kept.
-  const [emptied, setEmptied] = useState<Case>();
   const empty = (): Case => ({ s: frontDoor(thisMonth()), mine: [...FACTS] });
   const isEmpty = c.mine.length === FACTS.length && JSON.stringify(c.s) === JSON.stringify(empty().s);
   const emptyForm = () => { remember(c); setEmptied(c); setC(empty()); setUsed(undefined); };
@@ -241,12 +253,15 @@ export function DscrWorked() {
               : id === 'ahead'
                 ? (label: string) => <AheadAsk s={c.s} mine={c.mine.includes(id)} label={label} onDone={(a) => write((s) => writeAhead(s, a))} />
                 : undefined;
-    return <Ask q={questionOf(c, id)} at={view.i + 1} of={walk.length} single={view.single} body={body}
+    const q = questionOf(c, id);
+    // In the worked example, each question says where its figure comes from in the borrower's papers (EXAMPLE1).
+    const hint = ex.on ? (EXAMPLE.hints as Record<string, string>)[id] : undefined;
+    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
       parts={id === 'profit' ? { ...N.ask.parts, under: [N.ask.parts.minus], totalLabel: N.ask.parts.total, sum: profitParts } : undefined}
-      help={<AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} />} />;
+      help={<AskHelp id={id} borrower={c.mine.includes('borrower') ? c.s.borrower : undefined} />} /></ExampleScope>;
   }
 
   const target = c.s.target;
@@ -268,6 +283,7 @@ export function DscrWorked() {
             <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
               <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
           </div>
+          <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-6" />
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
         </div>
@@ -350,7 +366,8 @@ export function DscrWorked() {
     {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
   </>;
 
-  return <div data-testid="report" data-mode={mode} class="pb-6">
+  return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
+    {ex.on && <ExampleBand key="example" onClear={ex.clear} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
       <ModeSwitch mode={mode} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />
@@ -358,7 +375,7 @@ export function DscrWorked() {
     <nav key="nav" aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
       {own && !pro && <button type="button" data-testid="change-answers" class={QUIET} onClick={() => ask(0, 'report')}>{N.report.change}</button>}
       {past.length > 0 && <button type="button" data-testid="report-undo" class={QUIET} onClick={undo}>{N.report.undo}</button>}
-      {own ? <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>
+      {ex.on ? null : own ? <button type="button" data-testid="clear" class={QUIET} onClick={startOver}>{N.report.over}</button>
         : <button type="button" data-testid="back-start" class={QUIET} onClick={() => setView({ at: 'intro' })}>{N.ask.back}</button>}
     </nav>
     {mark && <p key="mark" data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
@@ -419,7 +436,7 @@ export function DscrWorked() {
         <DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare />
       </Fold>
     </div>
-  </div>;
+  </div></ExampleScope>;
 }
 
 /** The two ways in, switched on top of the report: Simple (the answer and what we filled in) and Professional (every field). */
