@@ -22,6 +22,7 @@ import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
+import { fitted } from './choices';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { worthOf, type Worth } from '../../../engine/worth';
 import type { Draft, Dropped, NoteId, SectionId } from '../../../engine/narrative';
@@ -181,24 +182,34 @@ export const ACTIVITY_CHOICES: { value: Activity; label: string }[] = [{ value: 
 // Each still standing, and the days only those not typed over (review finding 8: the ledger never lists a value changed).
 // The guarantee's only while there is one: CGTMSE's rate and slab only at its own rate, its limit only with one, its
 // margin money only under PMEGP.
-export function assumptionsOf(s: ReportState) {
+// FLOW1: read through the choice map (`choices.ts`), so an assumption a choice rules out is never listed; with the
+// engine's years, the losses' only where they can apply: a year's loss set off only with a loss year, the losses carried in
+// only while a year pays tax. An expansion's own words where it differs (`expansion` on the assumption, report.json).
+export function assumptionsOf(s0: ReportState, years?: TaxYears) {
+  const s = fitted(s0);
   const days = (['stock', 'debtors', 'creditors'] as const).filter((k) => s.days[k] === EMPTY.days[k]);
   const g = guaranteeOf(s), own = !s.feeRate.trim(), limit = (limitOf(s) ?? 0) > 0;
   const shows: Record<string, boolean> = {
     simpleCost: HEADS.every((h) => SIMPLE_COST.includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || !s.subsidy.trim()),
-    simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest,
+    simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest && inputOf(s).loan.moratoriumMonths !== 0,
+    wcUsed: wcByOf(s) !== 'none',
     simpleFixedGrowth: !s.fixedGrowth.trim(), simpleWcRate: !s.wcRate.trim() && limit,
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
     cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
     // TAX1: a new unit has no loss from before its first year; an expansion's is not asked yet, so none is taken.
-    lossesBefore: s.salesBy === 'expansion',
+    lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false,
+    losses: years?.loss !== false,
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
     .map((a) => (a.id === 'days' && days.length < 3 ? { ...a, brief: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', '), shown: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', ') }
-      : a.id === 'simpleFunds' && s.scheme === 'pmegp' ? { ...a, shown: 'No unsecured loans' } : a));
+      : a.id === 'simpleFunds' && s.scheme === 'pmegp' ? { ...a, shown: 'No unsecured loans' }
+      : s.salesBy === 'expansion' && 'expansion' in a && a.expansion ? { ...a, ...(a.expansion as unknown as Partial<typeof a>) } : a));
 }
+/** Whether any of the report's years makes a loss, and whether any pays tax: which loss assumptions can apply (FLOW1). */
+export interface TaxYears { loss: boolean; taxed: boolean }
+export const taxYearsOf = (ys: { pbt: number; tax: number }[]): TaxYears => ({ loss: ys.some((y) => y.pbt < 0), taxed: ys.some((y) => y.tax > 0) });
 /** The fixed assets simple mode asks; the other heads are its assumption of none. */
 export const SIMPLE_COST: HeadId[] = ['machinery', 'building'];
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -281,7 +292,8 @@ export function headsSum(s: ReportState, side: 'variable' | 'fixed'): string | u
 }
 
 /** What expert mode set apart from simple mode's assumptions, listed in simple mode with its value (D-UX-112). */
-export function changedOf(s: ReportState): string[] {
+export function changedOf(s0: ReportState): string[] {
+  const s = fitted(s0);
   if (!simple(s)) return [];
   const out: string[] = [], x = inputOf(s);
   const others = HEADS.filter((h) => !SIMPLE_COST.includes(h.id) && s.cost[h.id].trim());
@@ -341,7 +353,10 @@ export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
 export const plainOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
 export const tidyAmount = (t: string) => { const n = amountOf(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };
 
-export function inputOf(s: ReportState): ReportInput {
+/** The engine's input, from the case as its early choices leave it (FLOW1, `choices.ts`): a figure a choice rules out is
+ * never counted, though the saved answers keep it. */
+export function inputOf(s0: ReportState): ReportInput {
+  const s = fitted(s0);
   const x = fieldsOf(s), v = typedHeads(s.heads?.variable), f = typedHeads(s.heads?.fixed);
   // Costs by head (expert mode): a side with a head typed is added up from its heads, in place of its total.
   if (v.length || f.length) x.costHeads = { variable: Object.fromEntries(v.map(([id, t]) => [id, plainOf(t) ?? NaN])), fixed: Object.fromEntries(f.map(([id, t]) => [id, amountOf(t) ?? NaN])) };
@@ -624,10 +639,14 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
     rows: [
       line(ys, 'Stock', (y) => y.stock), line(ys, 'Debtors', (y) => y.debtors), line(ys, 'Current assets', (y) => y.currentAssets, 'total'),
       line(ys, 'Less: creditors', (y) => y.creditors), line(ys, 'Working-capital gap', (y) => y.gap, 'total'),
-      // The shares are the rule's, read from its dated data (rule 13), as the security cover's are above.
-      line(ys, `Bank finance, second method (${WORKING_CAPITAL.mpbfSharePct}% of current assets less creditors)`, (y) => y.mpbf),
-      line(ys, `By turnover: working capital, ${WORKING_CAPITAL.turnoverNeedPct}% of sales`, (y) => y.turnoverNeed), line(ys, `By turnover: bank finance, ${WORKING_CAPITAL.turnoverBankPct}% of sales`, (y) => y.turnoverBank),
-      line(ys, 'Limit applied for', () => r.wcLimit, 'total'),
+      // The shares are the rule's, read from its dated data (rule 13), as the security cover's are above. With no limit
+      // asked, the bank's share and the limit are not printed (FLOW1: the choice of none rules them out): the gap is the
+      // owners' to meet.
+      ...(r.wcLimit > 0.5 ? [
+        line(ys, `Bank finance, second method (${WORKING_CAPITAL.mpbfSharePct}% of current assets less creditors)`, (y) => y.mpbf),
+        line(ys, `By turnover: working capital, ${WORKING_CAPITAL.turnoverNeedPct}% of sales`, (y) => y.turnoverNeed), line(ys, `By turnover: bank finance, ${WORKING_CAPITAL.turnoverBankPct}% of sales`, (y) => y.turnoverBank),
+        line(ys, 'Limit applied for', () => r.wcLimit, 'total'),
+      ] : []),
     ],
   };
   const schedule: ViewTable = {
@@ -655,6 +674,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
  * (D-UX-50, D-UX-52); `collateralNote`: what the security cover needs. */
 export interface ReportPreview {
   needs: string[]; blocked?: string; view?: ReportView; short?: string; runsOut?: string; flags: string[];
+  /** Whether a year makes a loss and whether one pays tax: which loss assumptions apply (FLOW1). */
+  taxYears?: TaxYears;
   checks?: CheckRow[]; misses?: string; collateralNote?: string;
   /** The term loan's life month by month (O2, as the DSCR's): the engine's own schedule in words. */
   schedule?: ScheduleView;
@@ -677,8 +698,8 @@ export interface ReportPreview {
 const runsOut = (c: NonNullable<Report['cashShort']>, rs: (n: number) => string) =>
   `Cash runs out in ${c.first}: ₹${rs(c.need)} short at its lowest${c.fy === c.first ? '' : `, in ${c.fy}`}.`;
 const worthOf2 = (r: Report, x: ReportInput) => { const w = worthOf(r, x), tiles = worthTiles(w); return { worth: worthLine(w), ...(tiles ? { worthTiles: tiles } : {}) }; };
-export function preview(s: ReportState): ReportPreview {
-  const x = inputOf(s), r = projectReport(x);
+export function preview(s0: ReportState): ReportPreview {
+  const s = fitted(s0), x = inputOf(s), r = projectReport(x);
   if ('blocked' in r) return { needs: [], blocked: r.blocked, flags: [] };
   if ('needs' in r) return { needs: needsWords(s, r.needs), flags: [] };
   const asks = simple(s) ? simpleNeeds(s) : [];
@@ -690,7 +711,7 @@ export function preview(s: ReportState): ReportPreview {
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
-    needs: open, view: viewOf(r, x), schedule: lifeOf(r), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
+    needs: open, view: viewOf(r, x), schedule: lifeOf(r), taxYears: taxYearsOf(r.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(r.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...(collateralNote ? { collateralNote } : {}), ...(own ? { benchmarks: own } : {}), ...(hybridLine(r) ? { hybrid: hybridLine(r) } : {}),
@@ -1435,8 +1456,8 @@ const byYear = (values: string[], years: string[]) => {
 
 /** What was collected, read back before the report (OR8): the engine's input as parsed and its tables' words, a group a
  * section; nothing is added up here. The benchmarks are the page's (p.checks). */
-export function checkOf(s: ReportState, p: ReportPreview): CheckGroup[] {
-  const v = p.view;
+export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
+  const s = fitted(s0), v = p.view;
   if (!v) return [];
   const x = inputOf(s), table = (id: string) => v.tables.find((t) => t.id === id);
   const rows = (id: string) => (table(id)?.rows ?? []).filter((r) => r.kind !== 'head').map((r) => ({ label: r.label, value: `₹${r.values[0]}` }));

@@ -141,6 +141,8 @@
         { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
         { "file": "site/src/report/home-case.ts", "kind": "copy", "where": "project report: the home case" },
         { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" }
+      ], "skip": [
+        { "file": "site/src/report/choices.ts", "why": "the report’s choice map names the holiday only to rule out its interest when there is none; it asks and draws nothing" }
       ] },
     { "id": "more-options", "name": "More options", "what": "One closed fold for what the default path does not ask; never a fold holding only the mode.",
       "raised": ["PR-2 8", "PR-5 12"],
@@ -176,6 +178,8 @@
         { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" },
         { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA: the two ways in, Simple and Professional, and the tabs between them (CMA2)" },
         { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words of the two ways in (CMA2)" }
+      ], "skip": [
+        { "file": "site/src/report/choices.ts", "why": "the report’s choice map reads simple mode only to rule out collateral where no property backs the loan; it is no way in" }
       ] },
     { "id": "running-summary", "name": "The running summary", "what": "What was typed, kept in view beside the questions and the result, each line a way back to change it.",
       "raised": ["D-5 4", "PR-5 2", "PR-5 11"],

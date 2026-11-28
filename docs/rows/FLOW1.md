@@ -62,9 +62,36 @@ take 9.2%).
 Left for later in the DSCR: with books typed, the last audited year's check still asks four of its five figures the
 books hold (profit, depreciation, interest, tax). Fill them from the books and ask only the sales.
 
-### Project report, projections, CMA, estimate, TAX1's loss questions
+### Project report (`site/src/report/choices.ts`, walked in `tests/flow-report.test.ts`)
 
-Swept in this row after the DSCR; each map lands here as it is built.
+| Early choice | Rules out |
+|---|---|
+| Sales by **an expansion** (a running business adds a line) | PMEGP among the schemes (it finances new units only, report.json); a PMEGP already chosen is set aside with a note at the sales choice, and choosing a new unit brings it back. Its assumptions say its own case: the holiday's interest paid from the business's own earnings, the new line's first years of sales |
+| The scheme: **PMEGP** | A capital subsidy of its own: the margin money is the subsidy |
+| The scheme: **Mudra** | Collateral, its value and the way to type it, on the page and the paper; whether a Tarun loan was repaid, printed only where Mudra asks it |
+| What backs the loan (simple mode): **CGTMSE or nothing** | Collateral and its value |
+| **No holiday** (a moratorium of 0) | Interest in the holiday, paid or added, and its stated assumption |
+| Working capital: **no limit** | A limit and rate typed earlier; "the limit fully used"; the bank's share, the turnover method and the limit applied for in the working-capital table; the working-capital method among the rules used |
+| Working capital: **worked out by the engine** | A limit typed earlier |
+| The engine's own years | The loss set-off's assumption with no loss year; the losses carried in with no year paying tax |
+
+Also: simple mode's "Blank: the term loan's rate" shows only in simple mode, where it is true.
+
+### Estimate (`site/src/estimate/choices.ts`, walked in `tests/flow-estimate.test.ts`)
+
+| Early choice | Rules out |
+|---|---|
+| **The kitchen or the bathrooms on their own** | Other rooms' size words, typed sizes and own levels; the extras (pooja room, study, utility, store); the balcony taken out; the bar of shares; the whole home's rooms and doors in the assumptions; other rooms in the below-Code check; the typed-sizes note |
+| **The kitchen on its own** | Also the bathrooms (their number and attachment) and the Bathrooms assumption |
+| **The painting on its own** | Electrical points. The rooms still count, and bathrooms and openings stay: paint covers the walls above the tiles, and openings come off the wall area |
+| **A renovation**, whole or a part | The plot and the sewer; the floors |
+| **A new house or an extension** | Flat or house |
+
+Checked a second way: the kitchen of the 2BHK of 850 sq ft in Pune at Standard is ₹3,11,526.51 with or without the whole home's answers typed first (the hand sum is in the test, which also shows those answers moved the figure before this fix). Kept: "flat or house" for a part, which its names and drawing read (no rate does).
+
+### Projections, CMA, TAX1's loss questions
+
+Swept in this row next; each map lands here as it is built.
 
 ## For Rahul
 
