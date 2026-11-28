@@ -114,8 +114,8 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
       const [sales, need, share] = b.rows.map(cells);
       if (!sales || !need) return undefined;
       const rows = head.slice(1).flatMap((fy, i): Chart['rows'] => (sales[i + 1] && need[i + 1]
-        ? [{ label: fy, values: [shown(sales[i + 1]), shown(need[i + 1])], texts: [sales[i + 1], need[i + 1]], ...(share?.[i + 1] ? { note: `${share[0].toLowerCase()} ${share[i + 1]}` } : {}) }] : []));
-      return [{ kind: 'chart', chart: { title, unit: head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
+        ? [{ label: fy, values: [shown(sales[i + 1]), shown(need[i + 1])], texts: [sales[i + 1], need[i + 1]], ...(share?.[i + 1] ? { note: share[i + 1] } : {}) }] : []));
+      return [{ kind: 'chart', chart: { title, unit: share ? `${head[0]}; beside each year, ${share[0].toLowerCase()}` : head[0], names: [sales[0], need[0]], tightName: '', rows } }, ...under];
     }
     case 'months-cover': {
       // TIERS, the Professional report: each month's cash against what falls due, on one scale (the years' cover chart's

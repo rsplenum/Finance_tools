@@ -13,7 +13,11 @@ import {
 
 export type BoxKind = 'amount' | 'percent' | 'number' | 'text' | 'month';
 /** A box in place of a figure: its words for a screen reader, what it holds, and the state with it typed. */
-export interface Box { key: string; label: string; kind: BoxKind; unit?: string; text: string; set: (s: ReportState, t: string) => ReportState }
+export interface Box {
+  key: string; label: string; kind: BoxKind; unit?: string; text: string; set: (s: ReportState, t: string) => ReportState;
+  /** What a blank box stands for, when the case gives it one (simple mode's limit rate is the term loan's). */
+  blank?: string;
+}
 /** A choice in place of a line's words. */
 export interface Pick { key: string; label: string; options: { value: string; label: string }[]; value: string; set: (s: ReportState, v: string) => ReportState }
 export interface SumLine {
@@ -89,7 +93,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (l.label === 'The working-capital limit') return { ...base, id: 'wcLimit', edit: { pick: { key: 'wcBy', label: 'The working-capital limit',
           options: [{ value: 'worked', label: 'Worked out' }, { value: 'typed', label: 'My own' }, { value: 'none', label: 'None' }], value: wcByOf(s) ?? '', set: (x, v) => ({ ...x, wcBy: v as ReportState['wcBy'] }) },
           ...(wcByOf(s) === 'typed' ? { boxes: [box('wcLimit', 'The limit you will ask for', 'amount', s.wcLimit, (x, t) => ({ ...x, wcLimit: t }))] } : {}) } };
-        if (l.label === 'Its interest rate') return { ...base, id: 'wcRate', edit: { boxes: [box('wcRate', 'The limit’s interest rate', 'percent', s.wcRate, (x, t) => ({ ...x, wcRate: t }), '% a year')] } };
+        if (l.label === 'Its interest rate') return { ...base, id: 'wcRate', edit: { boxes: [{ ...box('wcRate', 'The limit’s interest rate', 'percent', s.wcRate, (x, t) => ({ ...x, wcRate: t }), '% a year'), ...(s.mode === 'simple' ? { blank: 'Blank: the term loan’s rate.' } : {}) }] } };
         return base;
       case 'document': {
         const f = l.label === 'Business’s name' ? 'name' : l.label === 'What the business does' ? 'activity' : l.label === 'Business’s address' ? 'address'

@@ -14,18 +14,19 @@ Rahul's second most repeated ask: *"work with the user always in mind and how he
 3. **One verdict, said once,** before any download; the download never reads as fine when a benchmark is missed.
 4. **Order by the user's path.** Nothing new is offered after the end; extras ("bank's other checks", "more options") sit beside the question they answer, closed, saying what they add, or after "You can stop here".
 5. **Simple and Professional differ in how they ask,** not in what they work out.
+6. **An early choice decides what comes later** (FLOW1, a repeat of D-UX-384): every question, check, option, assumption, hint and paper line the case rules out is gone, through one choice map the page, the model and the papers all read (`site/src/dscr/choices.ts`, walked by `tests/flow-choices.test.ts`); and every "if things go worse" keeps a way back (change, clear one, clear all).
 
 ## Editing
 
-6. **Change in place.** Every figure the user gave changes where it shows, in both modes, on the page and in the summary: one sheet (`site/src/worked/Sheet.tsx`) riding the keyboard, never an inline pop-over, never a jump to another step.
-7. **Never re-ask** a figure already typed; tapping it opens the card it came from.
-8. **Switching between one figure and its parts keeps both.**
-9. **Focus without a keyboard**: a box that takes focus by itself goes through `focusBox` so the help shows first.
+7. **Change in place.** Every figure the user gave changes where it shows, in both modes, on the page and in the summary: one sheet (`site/src/worked/Sheet.tsx`) riding the keyboard, never an inline pop-over, never a jump to another step.
+8. **Never re-ask** a figure already typed; tapping it opens the card it came from.
+9. **Switching between one figure and its parts keeps both.**
+10. **Focus without a keyboard**: a box that takes focus by itself goes through `focusBox` so the help shows first.
 
 ## Fixes
 
-10. **Every fix in one place** ("Make it work"), one button kind, applied where tapped, with its effect visible next to it; a slider's result rides with the slider on a phone.
-11. **Two features doing one job become one** (What if and "how far" became one list of cases with break points).
+11. **Every fix in one place** ("Make it work"), one button kind, applied where tapped, with its effect visible next to it; a slider's result rides with the slider on a phone.
+12. **Two features doing one job become one** (What if and "how far" became one list of cases with break points).
 
 ## Before handover
 

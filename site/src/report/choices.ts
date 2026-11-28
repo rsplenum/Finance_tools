@@ -1,0 +1,91 @@
+/**
+ * FLOW1 (Rahul, 28-11-2026): "Every initial choice the user makes should dictate what down the line choices he should be
+ * served with. Initial choices should eliminate irrelevant choices for the selected scenario."
+ *
+ * The project report's choice map, as the DSCR's (`site/src/dscr/choices.ts`): each early choice and every later question,
+ * optional field, stated assumption and paper line it rules out. The page hides what `ruledOut` names; the model and the
+ * papers read `fitted`, so a figure typed before the choice changed is never counted or printed (the saved answers keep
+ * it, so choosing back brings it back). `tests/flow-choices.test.ts` walks every rule here.
+ */
+import { parseAmount } from '../../../engine/parse';
+import type { ReportState } from './model';
+
+/** The things a choice can rule out, by name. */
+export type ReportItem =
+  /** PMEGP among the schemes: for new units only (its own condition, engine/data/report.json). */
+  | 'scheme:pmegp'
+  /** The capital subsidy box: under PMEGP its margin money is the subsidy. */
+  | 'subsidy'
+  /** Interest in the holiday, paid or added to the loan, and its stated assumption: there is no holiday. */
+  | 'holidayInterest'
+  /** A limit typed: the engine works it out, or none is asked. */
+  | 'wcLimit'
+  /** The limit's rate, its stated assumption "fully used", the bank's share and the limit rows: no limit is asked. */
+  | 'wcRate'
+  /** Collateral's market value and the way to type it: Mudra lends without, or the borrower said no property backs it. */
+  | 'collateral';
+
+export interface ReportRule {
+  choice: string;
+  when: string;
+  holds: (s: ReportState) => boolean;
+  rulesOut: { id: ReportItem; what: string }[];
+}
+
+const months = (t: string) => (t.trim() ? parseAmount(t, false) : undefined);
+/** How the limit is set, as the model reads it (`wcByOf` in model.ts): a state with only a limit typed is 'typed'. */
+const wcBy = (s: ReportState) => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);
+
+export const REPORT_CHOICES: ReportRule[] = [
+  {
+    choice: 'salesBy', when: 'An expansion: a running business adds a line', holds: (s) => s.salesBy === 'expansion',
+    rulesOut: [{ id: 'scheme:pmegp', what: 'PMEGP, which finances new units only' }],
+  },
+  {
+    choice: 'scheme', when: 'PMEGP', holds: (s) => s.scheme === 'pmegp' && s.salesBy !== 'expansion',
+    rulesOut: [{ id: 'subsidy', what: 'A capital subsidy of its own: the margin money is the subsidy' }],
+  },
+  {
+    choice: 'scheme', when: 'Mudra', holds: (s) => s.scheme === 'mudra',
+    rulesOut: [{ id: 'collateral', what: 'Collateral and the way to type its value: Mudra lends without' }],
+  },
+  {
+    choice: 'security', when: 'No property backs the loan', holds: (s) => s.mode === 'simple' && (s.security === 'cgtmse' || s.security === 'neither'),
+    rulesOut: [{ id: 'collateral', what: 'Collateral and the way to type its value' }],
+  },
+  {
+    choice: 'moratorium', when: 'No holiday before the first instalment', holds: (s) => months(s.loan.moratoriumMonths) === 0,
+    rulesOut: [{ id: 'holidayInterest', what: 'Interest in the holiday, paid or added to the loan, and its stated assumption' }],
+  },
+  {
+    choice: 'wcBy', when: 'No working-capital limit', holds: (s) => wcBy(s) === 'none',
+    rulesOut: [
+      { id: 'wcLimit', what: 'A limit typed earlier, on the page and the papers' },
+      { id: 'wcRate', what: 'The limit’s rate, "fully used", the bank’s share and the limit applied for' },
+    ],
+  },
+  {
+    choice: 'wcBy', when: 'The limit worked out by the engine', holds: (s) => wcBy(s) === 'worked',
+    rulesOut: [{ id: 'wcLimit', what: 'A limit typed earlier, on the page and the papers' }],
+  },
+];
+
+/** What the case's early choices rule out. */
+export const ruledOut = (s: ReportState): Set<ReportItem> =>
+  new Set(REPORT_CHOICES.filter((c) => c.holds(s)).flatMap((c) => c.rulesOut.map((r) => r.id)));
+
+/** The case as the model and the papers read it: what the early choices rule out taken away. The same object when nothing
+ * is, so a page's memo by identity holds. Never saved: the saved answers keep every figure typed. */
+export function fitted(s: ReportState): ReportState {
+  if (!ruledOut(s).size) return s;
+  let x = s;
+  // An expansion sets PMEGP aside first: what PMEGP itself rules out (the subsidy box) then no longer holds.
+  if (ruledOut(x).has('scheme:pmegp') && x.scheme === 'pmegp') x = { ...x, scheme: '' };
+  const out = ruledOut(x);
+  if (out.has('subsidy') && x.subsidy.trim()) x = { ...x, subsidy: '' };
+  if (out.has('collateral') && x.collateral.trim()) x = { ...x, collateral: '' };
+  if (out.has('holidayInterest') && x.loan.holidayInterest) { const { holidayInterest: _, ...loan } = x.loan; x = { ...x, loan }; }
+  if (out.has('wcLimit') && x.wcLimit.trim()) x = { ...x, wcLimit: '' };
+  if (out.has('wcRate') && x.wcRate.trim()) x = { ...x, wcRate: '' };
+  return x;
+}

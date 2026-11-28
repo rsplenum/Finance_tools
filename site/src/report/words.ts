@@ -74,6 +74,9 @@ export const W = {
   lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
   cost: 'Leave a head empty if there is none. The working-capital margin is added for you.',
   promoters: 'The promoters bring in the rest.',
+  // FLOW1: PMEGP's own condition (engine/data/report.json): only new units can apply.
+  noPmegp: 'PMEGP finances new units only, so an expansion is not offered it.',
+  pmegpSetAside: 'PMEGP finances new units only: it is set aside for an expansion, and the report goes ahead with no scheme. Choosing a new unit again brings it back.',
   holiday: 'The holiday runs until then, unless you type another.',
   heads: 'A side with heads typed is added up from them.',
   pending: 'Answer this to finish the report.',

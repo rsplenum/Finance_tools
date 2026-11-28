@@ -16,6 +16,8 @@ export interface YearRow {
   ratio?: string; below?: boolean; note?: string; spoken: string;
   /** A part year (F-1 point 7): its ratio set muted, never read as a full year's; `partLine` says why once. */
   part?: boolean;
+  /** The kind of year, said once above the first row of its kind (FLOW1: never in every row); `spoken` still says it. */
+  group?: string;
 }
 
 export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; partLine?: string; rows: YearRow[] }) {
@@ -38,7 +40,8 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
       {p.partLine && <span data-testid="part-line" class="w-full text-sm">{p.partLine}</span>}
     </figcaption>
     <ul class="mt-5 divide-y divide-line/60">
-      {p.rows.map((r, i) => <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
+      {p.rows.flatMap((r, i) => [...(r.group && r.group !== p.rows[i - 1]?.group ? [<li key={`group-${r.key}`} aria-hidden="true" data-testid="yeargroup"
+        class="pt-4 pb-1 text-sm font-medium text-ink-muted">{r.group}</li>] : []), <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
         class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
         <div aria-hidden="true" class="min-w-0">
           <div class="flex items-baseline justify-between gap-2 text-base leading-tight">
@@ -55,7 +58,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
           {r.below && <span class="mr-1 text-base font-semibold text-bad">↓</span>}
           <span data-part={r.part || undefined} class={`figure ${r.part && !r.below ? 'text-[1.25rem] text-ink-muted' : 'text-[1.75rem]'} ${r.below ? 'text-bad' : r.part ? '' : 'text-ink'}`}>{r.ratio ?? '–'}</span>
         </span>
-      </li>)}
+      </li>])}
     </ul>
   </figure>;
 }

@@ -27,7 +27,8 @@ import { monthText } from '../dscr/model';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, guaranteeOf, limitOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
-import { assumptionsOf, inputOf } from './model';
+import { assumptionsOf, inputOf, tarunAsked } from './model';
+import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
@@ -42,11 +43,12 @@ import SERVICE from '../../../engine/data/report/rules/service.json';
 /** How sure each rule the report rests on is (D-DATA-25, TRUST1): the tax by who the borrower is, the working-capital
  *  method, and the scheme and guarantee chosen. A mark never changes a figure. The levels the ratios are read against are
  *  the page's, not the report's: the report shows no level (DOC1). */
-const sureRules = (s: ReportState) => {
-  const who = BORROWERS.find((b) => b.id === s.borrower), gid = guaranteeOf(s);
+// FLOW1: each of these reads the case as its early choices leave it (`choices.ts`): nothing a choice rules out is printed.
+const sureRules = (s0: ReportState) => {
+  const s = fitted(s0), who = BORROWERS.find((b) => b.id === s.borrower), gid = guaranteeOf(s);
   return [
     ...(who ? [`The tax for a ${who.label.replace(/^\w/, (c) => c.toLowerCase())}: ${sureLower(who)}.`] : []),
-    `The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`,
+    ...(wcByOf(s) === 'none' ? [] : [`The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`]),
     ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
     ...(gid ? [`The guarantee fee (${gid.toUpperCase()}): ${sureLower(GUARANTEES[gid] as Marked)}.`] : []),
   ];
@@ -171,8 +173,8 @@ function tableOf(v: ViewTable, no?: string): Block[] {
 const amount = (t: string) => (t.trim() ? `₹${tidyAmount(t)}` : 'None');
 
 /** The proposal as typed: the scheme, the guarantee, the loans, any subsidy, the collateral. */
-function proposal(s: ReportState): [string, string][] {
-  const pairs: [string, string][] = [];
+function proposal(s0: ReportState): [string, string][] {
+  const s = fitted(s0), pairs: [string, string][] = [];
   // Simple mode's loan as expert mode's fields hold it: its month, holiday and instalments as assumed or worked out.
   const e = withMode(s, 'expert'), l = e.loan, rep = REPAYMENT_CHOICES.find((r) => r.value === l.repayment)?.label ?? '';
   const month = parseMonth(l.disbursed), m = plainOf(l.moratoriumMonths);
@@ -180,7 +182,8 @@ function proposal(s: ReportState): [string, string][] {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
     pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, s.activity))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
-  if (s.scheme === 'mudra') pairs.push(['Scheme', `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}`]);
+  // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
+  if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
   pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
@@ -191,12 +194,13 @@ function proposal(s: ReportState): [string, string][] {
   if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
-  if (s.collateral.trim()) pairs.push(['Collateral: market value', amount(s.collateral)]);
+  if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral: market value', amount(s.collateral)]);
   return pairs;
 }
 
 /** The basis of the projections as typed: sales, the costs, the working capital's days. */
-function basis(s: ReportState): [string, string][] {
+function basis(s0: ReportState): [string, string][] {
+  const s = fitted(s0);
   // Simple mode's months, fixed costs and their growth as expert mode's fields hold them (as the proposal's loan above):
   // read raw, they printed "undefined" on a simple report's paper.
   const pairs: [string, string][] = [], e = withMode(s, 'expert'), months = plainOf(e.monthsToStart), growth = plainOf(e.fixedGrowth);
@@ -392,12 +396,12 @@ const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
  * from the write-up step (WRITE1), cleaned by read.ts; what a chapter lacks drops its sentence and is listed as missing.
  * Not yet numbered: the record's number comes with REC1.
  */
-function storyOf(s: ReportState, today: string): ReportStory {
+function storyOf(s: ReportState, today: string, p?: ReportPreview): ReportStory {
   const f = s.doc;
   return {
     name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) } /* numbered by REC1 in reportDoc */,
     ...storyFrom(s.story),
-    assumed: assumptionsOf(s).map((a) => a.id),
+    assumed: assumptionsOf(s, p?.taxYears).map((a) => a.id),
   };
 }
 
@@ -409,7 +413,7 @@ export function treeInput(s: ReportState, p: ReportPreview, today: string): Comp
   }
   const statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
-  return { input: inputOf(s), story: storyOf(s, today), statements, trade: { rules: rulesOf(s) } };
+  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) } };
 }
 
 /** The levels of report for the page's choice (TIERS): each with this report's own chapters at that level, as the engine

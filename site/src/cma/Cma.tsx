@@ -24,9 +24,11 @@ import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
 import { RatioYears } from '../worked/RatioYears';
 import { fyLabels, type HeadId, type YearId } from '../../../engine/cma';
+import type { Ahead } from '../../../engine/cma-ahead';
+import { assumptionsFor, type CmaWay } from './choices';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
-  ASSUMED_SET, ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
+  ASSUMED_SET, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
   type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
 } from './model';
 
@@ -36,11 +38,19 @@ const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
 /** The year today's date falls in, April to March: the year now running unless the user picks another (PROJ1b). */
 const today = startYearOf(new Date());
 const KIND = { audited: 'audited', estimate: 'estimate', projection: 'projection' } as const;
+/** FLOW1: a run of years of one kind named once, after its years: "2023-24, 2024-25, 2025-26, audited", never the kind each time. */
+const firstOfKind = <T extends { kind: string }>(cols: T[], i: number) => i === 0 || cols[i - 1].kind !== cols[i].kind;
+const yearsLine = (cols: { fy: string; kind: keyof typeof KIND }[]) => cols.filter((_, i) => firstOfKind(cols, i)).map((c) => {
+  const run = cols.filter((x) => x.kind === c.kind);
+  return `${run.map((x) => x.fy).join(', ')}, ${KIND[c.kind]}`;
+}).join('; ');
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 
 /** The forms whole. Under the CMA's front (NEW3, `Front.tsx`) it takes the page's state (`s`, `setS`) and leaves the
  * statement reader to the front (`inside`); alone, it keeps its own. */
-export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaState) => CmaState)) => void; inside?: boolean; pencil?: (y: YearId, h: HeadId) => boolean } = {}) {
+export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaState) => CmaState)) => void; inside?: boolean; pencil?: (y: YearId, h: HeadId) => boolean;
+  /** FLOW1: the Simple's first choice and the years ahead it carried, so what is assumed says this case's own words. */
+  way?: CmaWay | ''; ahead?: Pick<Ahead, 'losses'> } = {}) {
   const blank = () => emptyState(startYearOf(new Date()));
   const [own, setOwn] = useState<CmaState>(blank);
   const s = o.s ?? own, setS = o.setS ?? setOwn;
@@ -114,13 +124,13 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.view && <Forms p={p} wide={f.wide} />}
-    <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={ASSUMPTIONS.map((a) => {
+    <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={assumptionsFor(o.way).map((a) => {
       // The rows changed under More options open it at their box.
       const box = ({ quasi: 'fld-cma-quasi', years: 'fld-cma-year', tnw: 'fld-cma-intangibles-a3' } as Record<string, string>)[a.id];
       return { ...a, own: SHARED.ownSet(ASSUMED_SET), ...(box ? { to: box, go: (e: Event) => { e.preventDefault();
         reach(o.inside ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById(box)); }); } } : {}) };
     })} /></How>
-    <Download s={s} p={p} update={update} ahead={!!o.pencil && (['est', 'proj'] as YearId[]).some((y) => HEADS.some((h) => o.pencil?.(y, h.id)))} />
+    <Download s={s} p={p} update={update} way={o.way} ahead={!!o.pencil && (['est', 'proj'] as YearId[]).some((y) => HEADS.some((h) => o.pencil?.(y, h.id))) && (o.ahead ?? true)} />
     </div>
     {/* The limit and its status on every screen of the forms (review finding 4), as the DSCR's answer bar, from load. */}
     <AnswerBar to="result" testid="cma-answer-bar" text={barText(p, s)} onSee={ready && !f.fold ? f.see : undefined} />
@@ -137,7 +147,7 @@ function railOf(s: CmaState): AnswerGroup[] {
     return Math.abs(d) < 0.005 ? `Balances at ${rs(t.assets)}` : `Differs by ${rs(Math.abs(d))}`; };
   return [
     { title: 'The limit', rows: [['Limit you have today', typed(s.existingLimit)], ['The limit you ask for', CASE_CHOICES.find((c) => c.value === s.loanCase)?.label ?? '—']] },
-    { title: 'Net sales', rows: cols.map((c) => [`${c.fy} (${KIND[c.kind]})`, typed(s.figures[c.id].sales)]) },
+    { title: 'Net sales', rows: cols.map((c, i) => [firstOfKind(cols, i) ? `${c.fy} (${KIND[c.kind]})` : c.fy, typed(s.figures[c.id].sales)]) },
     { title: 'Balance sheet', rows: cols.map((c) => [c.fy, balance(c)]) },
     { title: 'More options', rows: [['The year now running', `${cols.find((c) => c.kind === 'estimate')?.fy ?? '—'}${s.startYear === today ? ', today’s' : ''}`],
       ['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)]] },
@@ -149,7 +159,7 @@ function railOf(s: CmaState): AnswerGroup[] {
 function barText(p: CmaPreview, s: CmaState) {
   if (!p.view) return statusText(p);
   const l = levelsOf(s), c = l?.checks;
-  const said = c && workWords( c.filter((k) => k.verdict === 'misses').length, c.filter((k) => k.verdict === 'wait').length);
+  const said = c && workWords(c.filter((k) => k.verdict === 'misses').length, l?.waiting ?? 0);
   return [`Limit ${p.view.key[0]?.value}`, said, statusText(p)].filter(Boolean).join(' · ');
 }
 
@@ -184,7 +194,7 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
     {form === 'II' && <>
       {/* Where one year shows at a time its buttons name the years, so the line does not (UXR6). */}
       <p data-testid="cma-years" class={`mt-2 ${HINT}`}>
-        <span class="@max-[52rem]:hidden">Years: {cols.map((c) => `${c.fy} (${KIND[c.kind]})`).join(', ')}. </span>{W.typing}
+        <span class="@max-[52rem]:hidden">Years: {yearsLine(cols)}. </span>{W.typing}
       </p>
       <KeptLine />
     </>}
@@ -269,7 +279,8 @@ export function DscrYears({ t }: { t: DscrView }) {
   const dscr = t.rows.find((r) => r.kind === 'ratio');
   const items: YearItem<ViewRow>[] = t.keys.map((y, k) => ({
     key: y.key, lines: t.rows, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
-    tile: { r: dscr?.values[k] ?? '', name: y.fy, kind: KIND[y.kind] }, head: t.columns[k],
+    // FLOW1: the kind is the card's own head ("2025-26 (audited)") and the wide view's column, said once, never on every tile.
+    tile: { r: dscr?.values[k] ?? '', name: y.fy }, head: t.columns[k],
   }));
   return <YearByYear pre="cma-dscr-" title={t.title} sub={<>{W.dscr.sub} {Y.sum}</>} items={items} start="proj">
     <SideBySide label={t.title}><FormGrid t={t} /></SideBySide>
@@ -291,8 +302,8 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
   return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" class={fold ? 'mt-4' : 'answer-panel mt-10 lg:mt-4'}>
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), count('wait'))} rule={answerRule(!p.needs.length)}
-        text={lv.misses ?? `${verdictWords('benchmark', lv.checks.length, 0, count('wait'))}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
+      {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
+        text={lv.misses ?? `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}
         go={p.needs.length ? needGo(p.needs[0], s) : undefined}>
         {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
@@ -344,29 +355,36 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   const top = Math.max(1, ...years.map((y) => Math.max(y.gap, y.bank + Math.max(0, y.nwc), y.margin ?? 0)));
   const at = (n: number) => `${((Math.max(0, n) / top) * 100).toFixed(2)}%`;
   const margin = years.some((y) => y.margin !== undefined);
+  // FLOW1 (Rahul, 28-11-2026): the words every row shares said once, in a header the bare figures line up under, at 390
+  // and 1440 px (as the DSCR's schedule). The header is for the eye; each figure carries its own words for a screen reader.
+  const cols = margin ? 'grid-cols-4 sm:grid-cols-[7rem_repeat(4,minmax(0,1fr))]' : 'grid-cols-3 sm:grid-cols-[7rem_repeat(3,minmax(0,1fr))]';
+  const say = (w: string) => <span class="sr-only">{w} </span>;
   return <figure data-testid="cma-funding" class="m-0 mt-10 max-w-3xl">
     <h3 class="text-title text-ink">How the working-capital gap is met</h3>
-    <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>The gap is the current assets less the current liabilities other than the bank. You meet part of it, the net working capital; the bank lends the rest.</p>
-    <p aria-hidden="true" class={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm ${MUTED}`}>
-      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />Yours</span>
-      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink/25" />The bank’s</span>
-      {margin && <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The {pct}% margin you should bring</span>}
-    </p>
-    <ol class="mt-3 space-y-4">
+    <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>The gap is the current assets less the current liabilities other than the bank. You meet part of it, the net working capital; the bank lends the rest. In rupees.</p>
+    <div role="presentation" aria-hidden="true" data-testid="cma-funding-head" class={`mt-3 grid ${cols} items-end gap-x-3 border-b border-line pb-1.5 text-xs font-medium ${MUTED}`}>
+      <span class="hidden sm:block">Year</span>
+      <span class="text-right">Gap</span>
+      <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink" />Yours</span>
+      <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block size-2.5 shrink-0 rounded-sm bg-ink/25" />The bank’s</span>
+      {margin && <span class="inline-flex items-center justify-end gap-1.5 text-right"><span class="inline-block h-3 w-0.5 shrink-0 bg-marigold" />The {pct}% margin</span>}
+    </div>
+    <ol class="mt-2 space-y-3">
       {years.map((y) => {
         const old = y.kind === 'audited', own = Math.max(0, y.nwc);
         return <li key={y.year}>
-          <p class="flex items-baseline justify-between gap-3 text-sm">
-            <span class={old ? MUTED : 'font-medium text-ink'}>{y.year}</span>
-            <span class="figure whitespace-nowrap text-ink">Gap ₹{y.texts.gap}</span>
+          <p class={`grid ${cols} items-baseline gap-x-3 text-sm tabular-nums`}>
+            <span class={`col-span-full sm:col-span-1 ${old ? MUTED : 'font-medium text-ink'}`}>{y.year}</span>
+            <span class="figure whitespace-nowrap text-right text-ink">{say('Gap')}{y.texts.gap}</span>
+            <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('Yours')}{y.texts.nwc}</span>
+            <span class={`whitespace-nowrap text-right ${MUTED}`}>{say('The bank’s')}{y.texts.bank}</span>
+            {margin && <span class={`whitespace-nowrap text-right ${y.short ? 'text-warn' : MUTED}`}>{y.texts.margin ? <>{say(`The ${pct}% margin`)}{y.texts.margin}<span class="block text-xs">{y.short ? 'short' : 'met'}</span></> : ''}</span>}
           </p>
           <div aria-hidden="true" class={`relative mt-1 h-3 rounded-full bg-ink/6${old ? ' opacity-60' : ''}`}>
             <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink" style={{ width: at(own) }} />
             <div class="absolute inset-y-0 rounded-r-full bg-ink/25" style={{ left: at(own), width: at(y.bank) }} />
             {y.margin !== undefined && <div class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(y.margin) }} />}
           </div>
-          <p class={`mt-1 text-sm tabular-nums ${MUTED}`}>Yours ₹{y.texts.nwc} · the bank’s ₹{y.texts.bank}
-            {y.texts.margin && <span class={y.short ? 'text-warn' : undefined}> · the {pct}% margin ₹{y.texts.margin}{y.short ? ', short' : ', met'}</span>}</p>
         </li>;
       })}
     </ol>
@@ -396,7 +414,7 @@ const docItem = (n: string) => {
   const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
 };
-function Download({ s, p, update, ahead }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean }) {
+function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses'>; way?: CmaWay | '' }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
@@ -416,7 +434,7 @@ function Download({ s, p, update, ahead }: { s: CmaState; p: CmaPreview; update:
       ? <div class="mt-5">
         <p data-testid="cma-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
         {own.length > 0 && <ul data-testid="cma-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
-        <Downloads pre="cma" doc={(today) => cmaDoc(s, p, today, ahead)} name={(kind) => fileName(s, p, kind)} />
+        <Downloads pre="cma" doc={(today) => cmaDoc(s, p, today, ahead, way)} name={(kind) => fileName(s, p, kind)} />
         <InAppNote id="cma-in-app" />
       </div>
       : null}

@@ -38,7 +38,7 @@ export function fileName(s: ProjState, p: ProjPreview, ext: string): string {
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
-const READ = { meets: 'Meets', misses: 'Falls short', wait: 'Not read yet' } as const;
+const READ = { meets: 'Meets', misses: 'Falls short', wait: 'Not read yet', na: 'Not counted' } as const;
 // The limit's chart names only what stands beside it: a lower borrowing picked, the limit today (PROJ1b).
 const AGAINST: Record<string, string> = { proposed: 'the borrowing projected', today: 'the limit today' };
 const limitsTitle = (rows: { key: string }[]) => {
@@ -63,7 +63,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
   // Every benchmark against its worst year ahead, Meets or Falls short (D-DOC-31): the page's checks, word for word.
   const checks: Table = {
     columns: [{ label: 'Ratio' }, { label: 'Benchmark' }, { label: 'Worst year ahead' }, { label: 'Reading' }],
-    rows: v.checks.map((k) => ({ cells: [{ text: k.label }, { text: k.level }, { text: k.fy ? `${k.worst} (${k.fy})` : k.worst }, { text: READ[k.verdict] }] })),
+    rows: v.checks.map((k) => ({ cells: [{ text: k.label }, { text: k.level }, { text: k.na ?? (k.fy ? `${k.worst} (${k.fy})` : k.worst) }, { text: READ[k.verdict] }] })),
   };
   const first: Block[] = [
     { kind: 'title', text: name || 'Projections', sub: `Projected financial statements for a cash-credit limit, ${span}` },

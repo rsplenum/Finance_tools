@@ -73,6 +73,20 @@ export function stressTests(proj: ProjectionYear[], loan: LoanInput, def: Defini
   return out;
 }
 
+/**
+ * FLOW1 (Rahul, 28-11-2026: the costs line fell from 1.65 to 0.04): why a stress falls so far. In the year `fy`, profit
+ * before interest, depreciation and tax as a share of sales (`margin`, %), and the share of sales each stress takes from it
+ * (`take`, %): a lower price takes its % of sales; higher costs take their % of the costs, sales less that profit. When a
+ * stress takes as much as the margin, nothing is left to pay the loan from. Undefined without the year's sales or profit.
+ */
+export interface StressRoom { fy: string; margin: number; take: { id: StressId; label: string; pct: number }[] }
+export function stressRoom(proj: ProjectionYear[], extra: LenderYear[], fy: string): StressRoom | undefined {
+  const s = extra.find((e) => e.fy === fy)?.sales, p = proj.find((x) => x.fy === fy)?.pbdit;
+  if (!isNum(s) || s <= 0 || !isNum(p)) return undefined;
+  const m = p / s;
+  return { fy, margin: m * 100, take: LENDER.stress.map((c) => ({ id: c.id as StressId, label: c.label, pct: c.id === 'price' ? c.pct : c.pct * (1 - m) })) };
+}
+
 /** Promoters' loans repaid as given: the repayment is debt service in full, beside the loan's, as existing EMIs are. */
 export function promotersRepaid(proj: ProjectionYear[], loan: LoanInput, def: Definition, extra: LenderYear[], start?: string): Summary | Needs | Blocked | undefined {
   const by = new Map(extra.map((e) => [e.fy, e.promoterLoans]));

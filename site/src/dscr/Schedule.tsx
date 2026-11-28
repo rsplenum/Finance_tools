@@ -20,6 +20,9 @@ const MUTED = 'text-ink-muted';
 const HINT = 'mt-1 text-sm text-ink-muted';
 const UP = 62, GAP = 6, LOW = 100 - UP - GAP; // the chart's two bands, as shares of its height
 
+/** The year rows' columns, shared by their header so each figure sits under its word, at 390 px and on a desktop. */
+const YEAR_COLS = 'grid-cols-[4.6rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] sm:grid-cols-[8rem_1fr_1fr_1fr]';
+
 export function Schedule({ sch }: { sch: ScheduleView }) {
   const months = useMemo(() => sch.years.flatMap((y) => y.months.map((m) => ({ ...m, fy: y.fy }))), [sch]);
   const N = Math.max(1, months.length);
@@ -165,15 +168,20 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
     {/* The years, each opening to its months; the year the line is in stands out. */}
     <h4 class="mt-8 text-sm font-semibold text-ink">{W.life.years}</h4>
     <p class={HINT}>{W.openMonths}</p>
-    <div class="mt-2 divide-y divide-line/60">
+    {/* FLOW1, point 3: the words once, in a header the years line up under; each row is only its figures. */}
+    <div role="presentation" aria-hidden="true" class={`mt-3 grid ${YEAR_COLS} items-end gap-x-3 border-b border-line px-2 pb-1.5 text-xs font-medium ${MUTED}`}>
+      <span>{W.sched.year}</span>
+      <span class="inline-flex items-center justify-end gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />{W.sched.repaidShort}</span>
+      <span class="inline-flex items-center justify-end gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-marigold" />{W.sched.interestShort}</span>
+      <span class="text-right">{W.sched.left}</span>
+    </div>
+    <div data-testid="schedule-years" class="divide-y divide-line/60">
       {sch.years.map((y) => <details key={y.fy} data-testid={`schedule-${y.fy}`} class={`group rounded-control transition-colors ${y.fy === m.fy ? 'bg-ink/4' : ''}`}>
-        <summary class="grid cursor-pointer list-none grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-0.5 px-2 py-3 text-ink sm:grid-cols-[8rem_1fr_1fr_1fr] [&::-webkit-details-marker]:hidden">
-          <span class="font-medium tabular-nums"><span aria-hidden="true" class="mr-1.5 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
-          <span class="text-right text-sm text-ink-muted tabular-nums sm:order-last">{W.sched.left} <span data-sch="closing" class="figure text-lg text-ink">{y.closing}</span></span>
-          <span class="col-span-2 flex flex-wrap gap-x-4 text-sm text-ink-muted tabular-nums sm:col-span-2 sm:grid sm:grid-cols-2">
-            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-sch="principal" class="text-ink">{y.principal}</span> {W.sched.repaidShort}</span>
-            <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-sch="interest" class="text-ink">{y.interest}</span> {W.sched.interestShort}</span>
-          </span>
+        <summary class={`grid cursor-pointer list-none ${YEAR_COLS} items-baseline gap-x-3 px-2 py-3 text-sm text-ink tabular-nums sm:text-base [&::-webkit-details-marker]:hidden`}>
+          <span class="font-medium whitespace-nowrap"><span aria-hidden="true" class="mr-1 inline-block text-ink-muted transition-transform group-open:rotate-90">›</span>{y.fy}</span>
+          <span class="text-right"><span class="sr-only">{W.sched.repaidShort} </span><span data-sch="principal">{y.principal}</span></span>
+          <span class="text-right"><span class="sr-only">{W.sched.interestShort} </span><span data-sch="interest">{y.interest}</span></span>
+          <span class="text-right"><span class="sr-only">{W.sched.left} </span><span data-sch="closing" class="figure text-base sm:text-lg">{y.closing}</span></span>
         </summary>
         <div class="overflow-x-auto px-3 pb-3">
           <table class="w-full border-collapse text-xs tabular-nums sm:text-sm">

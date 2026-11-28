@@ -166,13 +166,13 @@ function YearWheel<L extends SumLine>({ pre, items, shown, pick }: { pre: string
     <div ref={strip} role="group" aria-label={Y.showSum} data-testid={`${pre}year-wheel`}
       onKeyDown={(e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); } }}
       class="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-[calc(50%-3.25rem)] pt-3 pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] [&::-webkit-scrollbar]:hidden">
-      {items.map(({ key: k, tile: t }) => {
-        const on = shown === k;
+      {items.map(({ key: k, tile: t }, i) => {
+        const on = shown === k, lead = i === 0 || items[i - 1].tile.kind !== t.kind;
         return <button key={k} type="button" data-key={k} data-testid={`${pre}year-${k}`} data-kind={t.kind} aria-pressed={on} tabIndex={on ? 0 : -1} onClick={() => go(k)}
           class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-[background-color,color] ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
           <span class={`text-xs tabular-nums ${on ? 'font-semibold' : ''}`}>{t.name ?? k}</span>
           <span class={`figure mt-0.5 text-xl leading-none tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
-          {t.kind && <span class={`mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}`}>{t.kind}</span>}
+          {t.kind && <span class={lead ? `mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}` : 'sr-only'}>{t.kind}</span>}
           {t.sub && <span class={`text-[0.6875rem] leading-tight tabular-nums ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
         </button>;
       })}
