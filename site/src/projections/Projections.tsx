@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   AnswerBar, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, MoreOptions, Section, STATE, StartLine, TextField, Tick,
-  Verdict, answerRule, goTo, keptDraft, keepDraft, useKept, useStart,
+  Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
 import { printable } from '../doc/face';
@@ -27,12 +27,17 @@ import { ReadStatement } from '../cma/Read';
 import { DscrYears, FormTable, Funding } from '../cma/Cma';
 import { docNeeds, docStatus, fileName, projDoc } from './document';
 import {
-  RULES, amountOf, blankLevers, booksFromCma, booksTotals, cmaFrom, emptyState, pastColumns, preview, statusText, tidyAmount,
+  amountOf, asksTermLoans, rulesFor, blankLevers, booksFromCma, booksTotals, cmaFrom, emptyState, pastColumns, preview, statusText, tidyAmount,
   type ProjFacts, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
+import { ruledOut } from './choices';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
+const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
+/** A box under More options: opens it, then takes the focus (as the CMA's quasi-equity row). */
+const toMore = (id: string) => (e: Event) => { e.preventDefault();
+  reach('more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById(id)?.querySelector('input:checked, input') ?? document.getElementById(id)); }); };
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t);
 const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
@@ -53,7 +58,7 @@ export function ProjectionsPage() {
   const fromCma = cma ? booksFromCma(cma) : undefined;
   const bring = () => { if (!fromCma) return; setBrought(true);
     update((x) => ({ ...x, books: fromCma, audited: x.audited || (Object.values(fromCma.before).some((t) => t.trim()) ? 'no' : 'yes'), existingLimit: x.existingLimit || cma?.existingLimit || '' })); };
-  const fy = projYears(s.startYear), v = p.view;
+  const fy = projYears(s.startYear), v = p.view, today = startYearOf(new Date()), tl = asksTermLoans(s);
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-x-12">
     <div>
       <h1 class="text-title text-ink text-balance">{P.title}</h1>
@@ -63,9 +68,18 @@ export function ProjectionsPage() {
       <Section id="books" title={P.books}>
         <Choice name="fld-proj-audited" legend={P.auditedQ} options={P.audited.map((o) => ({ ...o }))} value={s.audited || undefined} columns
           onChange={(audited) => update((x) => ({ ...x, audited }))} />
+        {/* Who runs the business opens once the books' kind is chosen: the next question in the page's order, so the page opens
+            with the 28 questions of its baseline (scripts/load-baseline.json, PROJ1b). */}
+        {s.audited && <>
+          <Choice name="fld-proj-borrower" legend={P.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.borrower || undefined} columns
+            onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
+          <p class={HINT}>{P.borrowerHint}</p>
+        </>}
         {/* Typed or read, one at a time as on the CMA's front (Front.tsx): the reader is its own #read, the grid shows again on "Type them". */}
         {reading ? <div class="mt-6">
-          <ReadStatement s={cmaFrom(s)} title={P.readTitle} update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x))); return b ? { ...x, books: b } : x; })} />
+          <ReadStatement s={cmaFrom(s)} title={P.readTitle} update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x)));
+            // FLOW1: a year before that is not asked keeps what was typed there, so answering back brings it back.
+            return b ? { ...x, books: ruledOut(x).has('before') ? { ...b, before: x.books.before } : b } : x; })} />
           <button type="button" data-testid="proj-type" class={LINK_BUTTON} onClick={() => setReading(false)}>{P.typeThem}</button>
         </div> : <div id="read" class="mt-6">
           <BooksGrid s={s} update={update} />
@@ -80,11 +94,26 @@ export function ProjectionsPage() {
             invalid={badPct(s.growth)} said={badPct(s.growth) ? 'Not understood. Type 10 for 10%.' : undefined} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} />
         </div>
       </Section>
-      <MoreOptions what={P.more}>
+      <MoreOptions what={P.more(tl)}>
         <div class="space-y-5 pt-2">
-          <Choice name="fld-proj-borrower" legend={P.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.borrower || undefined}
-            onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
-          <p class={HINT}>{P.borrowerHint}</p>
+          <h3 class={GROUP}>{P.moreYear}</h3>
+          <Choice name="fld-proj-year" legend={P.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
+            options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: projYears(y).est, hint: y === today ? P.yearToday : P.yearOther(projYears(y).last) }))} />
+          <h3 class={GROUP}>{P.moreLoans}</h3>
+          {/* The term loans' rate and instalment only once the books show a loan owed (Rahul, 28-11-2026: a choice rules out
+              what does not apply; model.ts `asksTermLoans`). */}
+          <div class="grid max-w-xl gap-4 sm:grid-cols-2">
+            {tl && <TextField id="fld-proj-tlRate" label={P.tlRate} hint={v ? `${v.rates.tl}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.tlRate}
+              invalid={badPct(s.tlRate)} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} />}
+            <TextField id="fld-proj-wcRate" label={P.wcRate} hint={v ? `${v.rates.wc}. ${P.rateHint}` : P.rateHint} unit="%" inputMode="decimal" value={s.wcRate}
+              invalid={badPct(s.wcRate)} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} />
+          </div>
+          {tl && <div class="max-w-sm"><TextField id="fld-proj-tlEmi" label={P.tlEmi} hint={v ? `${v.loans} ${P.tlEmiHint}` : P.tlEmiHint} unit="₹" inputMode="decimal" value={s.tlEmi} tidy={tidyAmount}
+            invalid={bad(s.tlEmi)} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} /></div>}
+          <h3 class={GROUP}>{P.moreBusiness}</h3>
+          <div class="grid max-w-xl gap-4 sm:grid-cols-2">{pastColumns(s).map((c) =>
+            <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
+              invalid={bad(s.intangibles[c.id])} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
           <div class="max-w-sm"><TextField id="fld-proj-existing" label={P.existing} unit="₹" inputMode="decimal" value={s.existingLimit} tidy={tidyAmount}
             invalid={bad(s.existingLimit)} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
           <label class="flex items-start gap-2 text-ink">
@@ -112,7 +141,8 @@ export function ProjectionsPage() {
           {v.dscr && <DscrYears t={v.dscr} />}
         </details>
       </>}
-      <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={RULES.map((r) => ({ id: r.id, what: r.what, shown: r.brief, why: r.shown, reason: r.reason }))} /></How>
+      <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={rulesFor(s).map((r) => ({ id: r.id, what: r.what, why: r.shown, reason: r.reason,
+        ...(r.id === 'year' ? { shown: `${fy.est}, ${s.startYear === today ? 'from today’s date' : 'as you chose'}`, to: 'fld-proj-year', go: toMore('fld-proj-year') } : { shown: r.brief }) }))} /></How>
       <Download s={s} p={p} update={update} />
       {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-5">
         <h2 class="font-heading text-xl font-semibold text-ink">{P.toCma}</h2>
@@ -152,6 +182,18 @@ function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
   </div>;
 }
 
+/** Where the first thing still needed is answered: the books' choice, who runs the business, the growth, a box under More
+ * options, or the books themselves. */
+function needGo(n: string, s: ProjState): { to: string; onClick?: (e: Event) => void } {
+  if (n.startsWith('Whether')) return { to: 'fld-proj-audited' };
+  if (n.startsWith('Who runs')) return { to: 'fld-proj-borrower' };
+  if (/growth rate/.test(n) && !s.growth.trim()) return { to: 'fld-proj-growth' };
+  if (n.startsWith('How the term loans')) return { to: 'fld-proj-last-tlDue12' };
+  const more = n.startsWith('The term loans’ rate') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
+    : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The year') ? 'fld-proj-year' : undefined;
+  return more ? { to: more, onClick: toMore(more) } : { to: 'read' };
+}
+
 /** The answer: the verdict, what is still needed, the limit against the borrowing and today's, and "Make it work". */
 function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update }) {
   const v = p.view;
@@ -160,9 +202,10 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" class="answer-panel mt-10 lg:sticky lg:top-4 lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {ready && v && <Verdict id={v.misses ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length)} rule={answerRule(!p.needs.length)} text={v.verdict} />}
+      {ready && v && <Verdict id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
+        rule={answerRule(!p.needs.length)} text={v.verdict} />}
       {!ready && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule answer
-        go={p.needs.length ? { to: p.needs[0].startsWith('Whether') ? 'books' : p.needs.some((n) => /growth/i.test(n)) && !s.growth.trim() ? 'fld-proj-growth' : 'read', what: p.needs[0] } : undefined}>
+        go={p.needs.length ? { ...needGo(p.needs[0], s), what: p.needs[0] } : undefined}>
         {p.needs.length > 0 && <ul data-testid="proj-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {p.needs.slice(0, 8).map((n) => <li key={n} class={CHIP}>{n}</li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
       </Counter>}
@@ -171,20 +214,31 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
         <p class="text-sm text-ink-muted">{P.limitLabel(v.limit.fy)}</p>
         <p data-testid="proj-limit" class="figure text-hero text-ink">{v.limit.text}</p>
         {v.aboveNeed && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveNeed)}</p>}
-        <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>
-        <ul data-testid="proj-checks" aria-label="Every benchmark, in its worst year ahead" class="mt-5 divide-y divide-line border-y border-line text-sm">
+        {v.limits.length > 1 && <div class="mt-4"><AmountBars unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
+        {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a
+            screen reader hears each row whole. A benchmark with nothing to read in this case says so, never a figure. */}
+        <div role="presentation" aria-hidden="true" class="mt-5 flex items-end justify-between gap-3 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">
+          <span>{P.checksHead[0]}</span><span class="text-right">{P.checksHead[1]}</span></div>
+        <ul data-testid="proj-checks" aria-label="Every benchmark, in its worst year ahead" class="divide-y divide-line border-b border-line text-sm">
           {v.checks.map((k) => <li key={k.id} data-testid={`proj-check-${k.id}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
-            <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.level}{k.fy ? `; worst ${k.fy}` : ''}</span></span>
-            <span class={`shrink-0 text-right font-semibold tabular-nums ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
-              <span class="block text-xs font-medium">{k.verdict === 'meets' ? 'Meets' : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>
+            <span class="text-ink">{k.label}<span class="block text-ink-muted">{k.na ?? <><span class="sr-only">{P.checksSay.level} </span>{k.level}</>}</span></span>
+            {k.verdict === 'na' ? <span class="shrink-0 text-right text-xs font-medium text-ink-muted">{P.notCounted}</span>
+            : <span class={`shrink-0 text-right font-semibold tabular-nums ${k.verdict === 'misses' ? 'text-bad' : 'text-ink'}`}>{k.worst}
+              <span class="block text-xs font-medium">{k.fy && <><span class="sr-only">{P.checksSay.fy} </span>{k.fy} · </>}{k.verdict === 'meets' ? 'Meets' : k.verdict === 'misses' ? 'Falls short' : 'Not read yet'}</span></span>}
           </li>)}
         </ul>
+        {v.gap.length > 0 && <div data-testid="proj-gap" class="mt-5">
+          <p class="font-medium text-ink">{P.gapTitle}</p>
+          <p class="text-sm text-ink-muted">{P.gapLede}</p>
+          <ul class="mt-1 divide-y divide-line border-y border-line text-sm">{v.gap.map((g) => <li key={g.fy} data-testid={`proj-gap-${g.fy}`} class="flex min-h-11 items-center justify-between gap-3 py-1.5">
+            <span class="text-ink">{g.fy}</span>{' '}<span class="font-semibold tabular-nums text-bad">{g.text}</span>{' '}</li>)}</ul>
+        </div>}
         <p class="mt-3"><a href="#download" onClick={goTo('download')} data-testid="proj-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>
       </div> : !p.blocked && <p data-testid="proj-wait" class={`${HINT} mt-4`}>{P.wait}</p>}
     </div>
     {ready && v && (v.fixes.length > 0 || v.cannot.length > 0 || v.collateral) && <div data-testid="proj-fixes" class="mt-4 rounded-card bg-surface p-4 sm:p-5">
       <h3 class="font-heading text-lg font-semibold text-ink">{P.fixTitle}</h3>
-      <p class={HINT}>{P.fixLede}</p>
+      <p class={HINT}>{P.fixLede(P.fixWhat(v.misses > 0, v.gap.length > 0))}</p>
       <ul class="mt-3 space-y-3">{v.fixes.map((f) => <li key={f.id} data-testid={`proj-fix-${f.id}`} class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span class="text-base text-ink">{f.text}<span class="block text-sm text-ink-muted">{f.then}</span></span>
         <button type="button" data-testid={`proj-use-${f.id}`} class={BUTTON} onClick={() => setLever(f.id, f.value)}>{P.use}</button>

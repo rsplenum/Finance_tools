@@ -21,6 +21,7 @@ import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { Schedule } from '../dscr/Schedule';
+import { fitted, ruledOut } from './choices';
 import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
 import { printable } from '../doc/face';
@@ -29,7 +30,8 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc, reportLevels, type LevelView } from './document';
+import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
 import { readBox } from './read';
 import { Read } from './Read';
 import { Words } from './Words';
@@ -295,7 +297,9 @@ export function ReportCalculator() {
       <input id={id} type="checkbox" class="mt-1" checked={on} onChange={(e) => { const v = (e.currentTarget as HTMLInputElement).checked; update((x) => set(x, v)); }} />
       <span>{label}{hint && <span class={`block text-sm ${MUTED}`}>{hint}</span>}</span>
     </label>;
-  const g = guaranteeOf(s);
+  // FLOW1: the page offers only what the case's early choices leave (`choices.ts`); the boxes still edit the saved answers.
+  const fs = fitted(s), out = ruledOut(s);
+  const g = guaranteeOf(fs);
   const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), changed = changedOf(s), worked = workedLine(s), wbars = workedBars(s);
   const sum = (testid: string, text: string) => <p data-testid={testid} class="mt-2 self-end text-ink @md:col-span-1">{text}</p>;
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
@@ -422,15 +426,16 @@ export function ReportCalculator() {
       <p class={`mt-2 ${HINT}`}>{W.cost}</p>
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {HEADS.filter((h) => !simple || SIMPLE_COST.includes(h.id)).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, h.label, s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
-          h.id === 'building' && s.scheme === 'pmegp' ? PMEGP_SHED : undefined)}</Fragment>)}
+          h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined)}</Fragment>)}
       </div>
         </Group>)}
         {stepOf('loan', <>
           <Group id="finance">
       <p class={`mt-2 ${HINT}`}>{W.promoters}</p>
-      <Choice name="fld-scheme" legend="A government scheme" options={SCHEME_CHOICES} value={s.scheme} columns
+      <Choice name="fld-scheme" legend="A government scheme" options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns
         onChange={(scheme) => update((x) => ({ ...x, scheme }))} />
-      {s.scheme === 'pmegp' && <>
+      {out.has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={`mt-2 ${HINT}`}>{W.noPmegp}</p>}
+      {fs.scheme === 'pmegp' && <>
         <p class={`mt-2 ${HINT}`}>The margin money is worked out by the scheme's rules, the guideline of 2023: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>
         <Choice name="fld-category" legend="The borrower's category" options={CATEGORY_CHOICES} value={s.category}
           onChange={(category) => update((x) => ({ ...x, category }))} />
@@ -450,7 +455,7 @@ export function ReportCalculator() {
       </div>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {amount('fld-tl-amount', 'Term loan you will ask for', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))}
-        {!simple && s.scheme !== 'pmegp' && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }))}
+        {!simple && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }))}
         {!simple && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }))}
         {!simple && amount('fld-cashAtStart', 'Your own money kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
           'Cash at the start, beyond your share of the project.')}
@@ -478,7 +483,7 @@ export function ReportCalculator() {
       {period && parts && <PeriodStrip parts={parts} checks={period.checks} />}
       {!simple && <Choice name="fld-tl-repayment" legend="How it is repaid" options={REPAYMENT_CHOICES} value={s.loan.repayment}
         onChange={(repayment) => update((x) => ({ ...x, loan: { ...x.loan, repayment } }))} />}
-      {!simple && <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest}
+      {!simple && !out.has('holidayInterest') && <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest}
         onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest } }))} />}
       {simple && s.scheme !== 'mudra' && <>
         <Choice name="fld-security" legend="What backs the loan besides the project's own assets?" options={SECURITY_CHOICES} value={s.security}
@@ -511,7 +516,7 @@ export function ReportCalculator() {
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {(simple ? by === 'typed' : by !== 'worked' && by !== 'none') && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
         {!simple && <>
-          {percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%')}
+          {!out.has('wcRate') && percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%')}
           {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
             {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k])}
           </Fragment>)}
@@ -527,6 +532,7 @@ export function ReportCalculator() {
         {stepOf('sales', <Group id="operations">
       {!simple && <Choice name="fld-salesBy" legend="Sales come from" options={SALES_BY} value={s.salesBy} columns
         onChange={(salesBy) => update((x) => ({ ...x, salesBy }))} />}
+      {!simple && out.has('scheme:pmegp') && s.scheme === 'pmegp' && <p data-testid="rep-pmegp-set-aside" class={`mt-2 ${HINT}`}>{W.pmegpSetAside}</p>}
       {/* One line per product or service (D-UX-109): what it is, how many a month at full running, its price; they add up to sales. */}
       {s.salesBy !== 'typed' && <>
         {s.products.map((pr, k) => {
@@ -600,7 +606,7 @@ export function ReportCalculator() {
               const to = ASSUMED_BOX[a.id];
               return { ...a, to, go: to && simple && !IN_SIMPLE.has(to) ? toExpert(to) : undefined };
             })}>
-          <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm}
+          <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm} onLevel={(level) => setS((x) => ({ ...x, level }))}
             sample={<Sample paper={paper} pages={pages} open={open} onOpen={openPaper} />} />
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
               shown whole to be copied (Rahul's review of NEW2, point 1). */}
@@ -624,7 +630,7 @@ export function ReportCalculator() {
           {/* On the check the step itself reads the report: one way on, the confirm (Rahul's review of NEW2, point 9). */}
           {step !== 'check' && <button type="button" data-testid="rep-peek" class={`${BUTTON} lg:hidden`} onClick={see}>See the report</button>}
           {/* The report sample beside the way to the files (Rahul's review of the check, 16-11-2026, point 1). */}
-          {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-sample" class={BUTTON} onClick={openPaper}>View<span class="max-sm:hidden"> report</span> sample</button>}
+          {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-sample" class={BUTTON} onClick={openPaper}><span>View<span class="max-sm:hidden"> report</span> sample</span></button>}
           {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-get" class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
           {next && <button type="button" data-testid="rep-next" class={`ml-auto ${step === 'check' && figures && !ok ? BUTTON : NEXT}`} onClick={() => go(next[0])}>Next<span class="max-sm:sr-only">: {next[1]}</span></button>}
         </div>
@@ -659,18 +665,31 @@ function ReportTable({ t }: { t: ViewTable }) {
     <div class={`overflow-x-auto px-4 pb-4 ${cards ? 'max-sm:hidden' : ''}`} tabIndex={0} role="region" aria-label={t.title}>
       <TableGrid t={t} />
     </div>
-    {cards && <div class="space-y-3 px-4 pb-4 text-sm sm:hidden">
-      {byRow
-        ? t.rows.map((r, i) => <div key={i} data-testid={`rep-${t.id}-card-${i}`} class="rounded-control bg-surface p-3">
-          <p class="font-medium text-ink">{r.label}</p>
-          <div class="mt-1">{t.columns.map((c, k) => line(c, r.values[k], undefined, k))}</div>
-        </div>)
-        : t.columns.map((c, k) => <div key={c} data-testid={`rep-${t.id}-card-${k}`} class="rounded-control bg-surface p-3">
-          <p class="font-medium text-ink">{c}</p>
-          <div class="mt-1">{t.rows.map((r, i) => (r.kind === 'head' ? head(r.label, i) : line(r.label, r.values[k], r.kind, i, r.memo)))}</div>
-        </div>)}
+    {cards && byRow && <YearRows t={t} />}
+    {cards && !byRow && <div class="space-y-3 px-4 pb-4 text-sm sm:hidden">
+      {t.columns.map((c, k) => <div key={c} data-testid={`rep-${t.id}-card-${k}`} class="rounded-control bg-surface p-3">
+        <p class="font-medium text-ink">{c}</p>
+        <div class="mt-1">{t.rows.map((r, i) => (r.kind === 'head' ? head(r.label, i) : line(r.label, r.values[k], r.kind, i, r.memo)))}</div>
+      </div>)}
     </div>}
   </details>;
+}
+
+/** A table a row a year on a phone (the schedule): its words once, in a header the years line up under; each row only its
+ * figures, each named for a screen reader (FLOW1, Rahul 28-11-2026: "the word balance in every line"). */
+function YearRows({ t }: { t: ViewTable }) {
+  const cols = { gridTemplateColumns: `4.2rem repeat(${t.columns.length}, minmax(0, 1fr))` };
+  return <div class="px-4 pb-4 text-sm sm:hidden">
+    <div role="presentation" aria-hidden="true" style={cols} class="grid items-end gap-x-2 border-b border-line pb-1.5 text-xs font-medium text-ink-muted">
+      <span>{t.first}</span>{t.columns.map((c) => <span key={c} class="text-right">{c}</span>)}
+    </div>
+    <div class="divide-y divide-line/60">
+      {t.rows.map((r, i) => <div key={i} data-testid={`rep-${t.id}-card-${i}`} style={cols} class="grid items-baseline gap-x-2 py-2 tabular-nums text-ink">
+        <span class="font-medium">{r.label}</span>
+        {t.columns.map((c, k) => <span key={c} class="text-right"><span class="sr-only">{c} </span>{r.values[k] ?? '—'}</span>)}
+      </div>)}
+    </div>
+  </div>;
 }
 
 /** A table's rows under its columns, as a project report sets them out. */
@@ -790,8 +809,8 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
     });
   };
   // Met on the project's own assets, the cover reads once: no note, no ask (UX5b, the critic's finding 3).
-  const collateral = (c: CheckRow) => (p.collateralNote || (!s.collateral.trim() && c.verdict !== 'meets')) && <p data-testid="rep-collateral-note" class={HINT}>
-    {p.collateralNote}{!s.collateral.trim() && <>{p.collateralNote ? ' ' : ''}<a href="#fld-collateral" data-testid="rep-to-collateral" onClick={toCollateral}
+  const collateral = (c: CheckRow) => (p.collateralNote || (!s.collateral.trim() && s.scheme !== 'mudra' && c.verdict !== 'meets')) && <p data-testid="rep-collateral-note" class={HINT}>
+    {p.collateralNote}{!s.collateral.trim() && s.scheme !== 'mudra' && <>{p.collateralNote ? ' ' : ''}<a href="#fld-collateral" data-testid="rep-to-collateral" onClick={toCollateral}
       class="text-link underline underline-offset-4">Type its market value</a>.</>}</p>;
   // What the scheme and the guarantee add, once (CHECK1), beside the scheme in the summary's business section.
   const schemeNotes = figures && scheme.length > 0 && <dl data-testid="rep-scheme" class="mt-3 space-y-2 border-t border-line pt-3 text-sm">{scheme.map((k) => <div key={k.label}>
@@ -1131,8 +1150,10 @@ function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, nu
 /** The files. A report that misses a benchmark, or runs out of cash, never reads as ready (the owner's note 12; D-UX-247):
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
-function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; sample: ComponentChildren }) {
+function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; onLevel: (l: LevelId) => void; sample: ComponentChildren }) {
   const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok, reads = readLine(s, p), first = reads && readBox(readNeeds(s, p)[0]);
+  // The levels are composed only once the files are offered: three reports' worth of work, kept while nothing changes.
+  const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
@@ -1163,12 +1184,28 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
       {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
+      {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
       <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
       <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
       {sample}
     </div>
   </Group>;
+}
+
+/**
+ * The level of report (TIERS): one engine, each level choosing its chapters. Each is drawn as this report's own chapters
+ * at that level, a mark a chapter and the ones it adds over the standard level in marigold, so the choice shows what it
+ * changes before it is made; the files below follow it.
+ */
+function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: LevelId; onChange: (l: LevelId) => void }) {
+  return <div data-testid="rep-level"><Choice name="rep-level" legend="How full a report" value={value} onChange={onChange} options={levels.map((l) => ({
+    value: l.id, label: l.label,
+    hint: <>
+      <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
+      <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
+    </>,
+  }))} /></div>;
 }
 
 /**

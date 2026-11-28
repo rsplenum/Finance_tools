@@ -21,6 +21,7 @@ const ROWS: Record<string, number[]> = {
 /** The years from 2023-24 (audited) to 2027-28 (projection); a fresh limit, as the levels for it; the limit now 65 lakh. */
 export const CMA_HOME: CmaState = {
   startYear: 2026, existingLimit: inr(65_00_000), quasi: false, loanCase: 'fresh', collateral: '', promotersMost: '',
+  intangibles: Object.fromEntries(YEARS.map((y) => [y.id, ''])) as CmaState['intangibles'],
   doc: { name: 'Example Electricals', preparedBy: '' },
   figures: Object.fromEntries(YEARS.map((y, k) => [y.id, Object.fromEntries(HEADS.map((h) => [h.id, inr(Math.round(ROWS[h.id][k] * 100_000))]))])) as Grid,
 };

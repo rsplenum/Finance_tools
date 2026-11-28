@@ -15,7 +15,10 @@ describe('the repayment schedule paper', () => {
     if ('needs' in a) throw new Error(a.needs.join());
     const text = docText(scheduleDoc(a, '2026-11-26')!);
     expect(text).toContain('88,849 a month for 11 months');
-    expect(text).toContain('Month 12');
+    // The month said once, in the column's header; the twelfth month's row is its number alone (FLOW1). Hand: 87,967 + 880 = 88,847.
+    expect(text).toMatch(/^Month \| Instalment/m);
+    expect(text).toMatch(/^12 \| 12 \| 87,967 \| 880 \| 87,967 \| 88,847 \| 0$/m);
+    expect(text).not.toMatch(/^Month \d/m);
     expect(text).toContain('Every month');
   });
   it('lays every fact of the loan on the paper, none run off the page (FILM6, 27-11-2026)', () => {

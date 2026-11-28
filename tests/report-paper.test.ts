@@ -8,7 +8,7 @@ import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
-import { reportDoc, treeInput } from '../site/src/report/document';
+import { fileName, pageDoc, readNeeds, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { preview } from '../site/src/report/model';
 import { composeReport } from '../engine/report-compose';
@@ -100,7 +100,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(all).toContain('Sales 79,20,000');
     expect(all).toContain('DSCR (A ÷ B) 2.31');
     // The break-even chart's note keeps its figure (cut at the label column's width, it lost it: PAPER2a review).
-    expect(all).toContain('break-even, share of sales 70.3%');
+    // Its name is said once, in the chart's unit (FLOW1), the figure beside its year.
+    expect(all).toContain('beside each year, break-even, share of sales');
+    expect(all).toContain('70.3%');
     for (const page of pages.slice(1)) expect(page).toMatch(/Report no\. FS-2026-SNK-0001, version 1/);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
@@ -111,5 +113,83 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
     expect(word.some((l) => l.startsWith('Sales | 79,20,000'))).toBe(true);
+  }, 60_000);
+
+  // TIERS: one engine, a level choosing its chapters; the same figures at every level, each file named for its level.
+  const at = (level: 'basic' | 'professional') => { const s = { ...reportExample(), level }, p = preview(s); return { s, p, doc: reportDoc(s, p, TODAY)! }; };
+  const sectionsOf = (d: ReturnType<typeof made>['doc']) => d.parts.map((x) => x.section).filter(Boolean) as string[];
+
+  it('Basic: the short report, numbered from 1 without the unit, the timeline and the cases; the same first year', () => {
+    const { s, p, doc } = at('basic'), sections = sectionsOf(doc), text = docText(doc);
+    expect(sections.filter((x) => /^\d+\. /.test(x)).map((x) => x.split('. ')[0])).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(sections).not.toContain('4. How the unit will work');
+    expect(text).not.toMatch(/If things go worse|How the unit will work|undefined|NaN|\{|\}/);
+    for (const [, n] of text.matchAll(/Chapter (\d+)/g)) expect(Number(n)).toBeLessThanOrEqual(9);
+    expect(text.split('\n').find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
+    expect(fileName(s, p, 'pdf')).toBe('Project report, Basic - Meera Foods.pdf');
+    expect(fileName(made().s, made().p, 'pdf')).toBe('Project report - Meera Foods.pdf');
+  });
+
+  it('Professional: the first year month by month after chapter 8, each loan and limit, the dates that matter, a better case', () => {
+    const { s, p, doc } = at('professional'), sections = sectionsOf(doc), lines = docText(doc).split('\n');
+    expect(sections.slice(sections.indexOf('8. Can the business repay the loan?'), sections.indexOf('8. Can the business repay the loan?') + 3)).toEqual(['8. Can the business repay the loan?', '9. The first year, month by month', '10. If things go better or worse']);
+    expect(sections).toContain('13. What is still to be done, and the declaration');
+    // ₹18,00,000 at 10% over 60 months after six months' holiday: EMI 38,244.68 (tests/report-example.test.ts) and the
+    // limit's 3,77,556 at 10%, 3,146.30 a month, in each month's due and cash; the year's sales 79,20,000.
+    expect(lines).toContain('Apr 2027: 1.08 | 0.38');
+    expect(lines.find((l) => l.startsWith('The year | 79.20 | '))).toBeDefined();
+    expect(lines).toContain('The new term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a holiday of six months');
+    expect(lines).toContain('October 2026 | The loan is first drawn');
+    expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
+    expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
+    // Rule 12 at this level too: no figure the tree, the page or the user did not give.
+    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), SITE_NAME].join('\n');
+    const figures = docText(doc).replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
+    expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
+  });
+
+  it('the level choice names each level’s chapters, and what each adds to Advanced', () => {
+    const s = reportExample(), v = reportLevels(s, preview(s), TODAY)!;
+    expect(v.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 9, []], ['advanced', 12, []], ['professional', 13, ['monthly']]]);
+    expect(v.find((l) => l.id === 'professional')!.chapters.find((c) => c.id === 'monthly')).toEqual({ id: 'monthly', no: '9', title: 'The first year, month by month' });
+  });
+
+  // Rahul, 28-11-2026: an early choice rules out everything after it that it makes irrelevant. Each level walked: what it
+  // leaves out is in none of its three files, nor on the page's paper, nor among the chapters the page asks to confirm.
+  it('each level leaves out what it does not hold, in the PDF, Excel and Word copies and on the page', async () => {
+    const professionalOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'If things go better'];
+    const notBasic = ['How the unit will work', 'From the loan to the first sale', 'If things go worse', 'The ratios a lender reads, year by year'];
+    const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Can the business repay the loan?'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...professionalOnly] } } as const;
+    const ex = reportExample(), ratios = preview(ex).view!.tables.find((t) => t.id === 'ratios')!.title;
+    // Not the worked example, whose chapters are ours and need no confirming.
+    const own = (level: keyof typeof walk) => ({ ...ex, level, doc: { ...ex.doc, name: 'Asha Packaging' } });
+    for (const [level, { out, holds }] of Object.entries(walk) as [keyof typeof walk, (typeof walk)[keyof typeof walk]][]) {
+      const s = { ...ex, level }, p = preview(s), doc = reportDoc(s, p, TODAY)!, bytes = xlsxOf(doc, MADE);
+      const files = { pdf: (await pdfPages(pdfOf(doc, MADE))).join('\n'), xlsx: (await workbook(bytes)).flatMap((x) => x.data.flat()).filter((c) => c !== null).join('\n'), docx: (await docxLines(docxOf(doc, MADE))).lines.join('\n') };
+      for (const [kind, text] of Object.entries(files)) {
+        for (const t of out) expect(text, `${level} ${kind}: ${t}`).not.toContain(t);
+        for (const t of holds) expect(text, `${level} ${kind}: ${t}`).toContain(t);
+      }
+      const page = docText(pageDoc(s, p, TODAY)!);
+      if (level === 'basic') expect(page).not.toContain(ratios); else expect(page).toContain(ratios);
+      const o = own(level), asked = readNeeds(o, preview(o)).join('\n');
+      for (const t of ['How the unit will work', 'From the loan to the first sale', 'If things go']) if (level === 'basic') expect(asked).not.toContain(t); else expect(asked).toContain(t);
+    }
+  }, 180_000);
+
+  it('the Professional files read back: the month table in the PDF, the Excel copy and the Word copy alike', async () => {
+    const { doc } = at('professional');
+    const all = (await pdfPages(pdfOf(doc, MADE))).join('\n');
+    expect(all).toContain('The first year, month by month');
+    expect(all).toContain('Each loan and limit');
+    expect(all).toContain('The dates that matter');
+    const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
+    expect(await formulaParts(bytes)).toEqual([]);
+    expect(book.map((x) => x.sheet)).toEqual(doc.parts.map((x) => x.name));
+    const months = book.flatMap((x) => x.data).find((r) => r[0] === 'Apr 2027' && r.length > 7)?.filter((c) => c !== null);
+    expect(months?.slice(0, 2)).toEqual(['Apr 2027', '6.60']);
+    const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
+    expect(messages).toEqual([]);
+    expect(word.some((l) => l.startsWith('Apr 2027 | 6.60 | 5.49 | 1.11 | '))).toBe(true);
   }, 60_000);
 });

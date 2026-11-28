@@ -74,6 +74,8 @@ export const F = {
   firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
   firstBanker: (need: string, margin: string) => `By the turnover method: a quarter of your sales is needed, ${need}; you bring 5%, ${margin}; the bank the rest.`,
   firstLeaves: 'This leaves out the working capital already in your books, which can only lower it. Give us the audited statement to see it whole.',
+  /** FLOW1: no audited books yet, so nothing is in books to leave out: what the first figure takes instead. */
+  firstLeavesNone: 'Your own share is taken at the least a lender asks, 5% of sales: bring more of your own and the bank’s part is lower by as much.',
   above: 'This page works out the turnover method only; the CMA’s forms give the lender every figure for the gap method.',
   statement: 'Give us the audited statement',
   orType: 'Or type the figures yourself',

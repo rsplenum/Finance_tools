@@ -15,6 +15,7 @@ import {
 import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
+import { fitted } from './choices';
 import { drawnOf, type DrawnView } from './drawing';
 
 export * from './plan-state';
@@ -159,8 +160,9 @@ export interface BillView { no: number; name: string; lines: { no: string; item:
 export interface PlanPreview { needs: string[]; blocked?: string; view?: PlanView; working?: true }
 
 /** The estimate so far: what is still needed, or the estimate in words. */
-export function planPreview(s: PlanState): PlanPreview {
-  const needs = planNeeds(s);
+export function planPreview(state: PlanState): PlanPreview {
+  // FLOW1: the page, the model and the papers read the case as its early choices leave it.
+  const s = fitted(state), needs = planNeeds(s);
   if (needs.length) return { needs };
   const input = inputOf(s), e = architect(input);
   if (!('total' in e)) return stopped(e);
@@ -299,6 +301,8 @@ function roomsOf(s: PlanState, e: ArchitectEstimate): RoomView[] {
 
 /** The bar of shares: each part's share of the carpet area in whole per cent, and its width, the bar kept to 100 when sizes typed overrun it. */
 function sharesOf(e: ArchitectEstimate): ShareView[] {
+  // The kitchen or the bathrooms on their own: the whole home's shares are not theirs to show (FLOW1).
+  if (partRooms(e)) return [];
   const sum = e.shares.reduce((t, x) => t + x.share, 0), full = Math.max(1, sum);
   return e.shares.map((x) => ({ id: x.id, name: x.name, kind: x.kind, share: `${Math.round(x.share * 100)}%`, width: (x.share / full) * 100 }));
 }

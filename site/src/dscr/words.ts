@@ -14,10 +14,15 @@ export const W = {
     title: 'Losses from earlier years, still to set off',
     why: (first: string) => `From your last tax return, if it carries a loss into ${first}: it lowers the tax, so none is taken unless entered here.`,
     business: 'Business loss carried forward', fy: 'Year that loss arose', pick: 'Pick the year', depreciation: 'Depreciation not yet set off',
+    // TAX1b: a line a year, as the return's own schedule of losses lists them; each lasts eight years from its own.
+    businessMore: 'Business loss from another year', fyMore: 'Year it arose',
+    add: 'Add a loss from another year', remove: (n: number) => `Remove loss ${n}`,
     // The set-off itself, changed in place (engine/data/defaults.json `losses`).
     count: 'Set a loss off against later profit?',
     yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',
     no: 'No, tax each year on its own profit', noHint: 'Errs low: as when a return is filed late.',
+    /** The choice of No, said on the paper among the figures as entered (FLOW1): never left unsaid. */
+    paper: ['A year’s loss', 'Not set off, as chosen: each year taxed on its own profit'] as const,
   },
   // The year the figures start in, as a picture of the years (Rahul, 21-11-2026, point 4: never "No instalment falls in …").
   start: {
@@ -58,6 +63,10 @@ export const W = {
   pastYears: 'Past years, from the books',
   // DSCR7, point 3: one year by year, each year marked where its figures come from (D-POL-23 for the pro forma).
   yearKind: { actual: 'actual', proForma: 'pro forma', projected: 'projected' },
+  /** Said once above each kind of year (FLOW1), never in every row. */
+  yearGroup: { past: 'Pro forma: the books with the new loan (actual DSCR in brackets)', ahead: 'Projected',
+    /** On paper the actual sits under its year, as any note does (layout.ts), so the header says where. */
+    pastPaper: 'Pro forma: the books with the new loan; under each year, its actual DSCR' },
   kindLead: 'Past years from your books: actual, and pro forma with the new loan’s instalments added. Then the years ahead, projected.',
   actualCard: 'Actual, from your books',
   proForma: {
@@ -79,6 +88,9 @@ export const W = {
   worseLine: 'Banks also try your figures with a lower sales price and higher costs. These checks never change your answer above.',
   worseKey: (t: string) => `The benchmark, ${t}. The figure at each line’s end is its lowest year.`,
   asExpected: 'Your figures, as they stand',
+  /** FLOW1: why a check falls below 1.00, from the engine's shares of sales (`stressRoom`). */
+  worseRoom: (fy: string, margin: string, label: string, one: boolean, take: string, all: boolean) =>
+    `Why so low: in ${fy} your profit before interest, depreciation and tax is ${margin} of sales, and ${one ? 'a ' : ''}${label} ${one ? 'takes' : 'take'} ${take} of sales, ${all ? 'more than all of it' : 'most of it'}.`,
   notCovered: 'the cash does not cover what is due',
   addSales: 'Add this year’s sales to see them',
   closeSales: 'Close these questions',
@@ -109,7 +121,8 @@ export const W = {
     marks: { first: 'First instalment', cross: 'Repays more than interest', half: 'Half repaid', last: 'Last instalment' } as Record<'first' | 'cross' | 'half' | 'last', string>,
     years: 'Year by year',
   },
-  sched: { owed: 'Balance at the year’s end', repaid: 'Repaid in the year', interest: 'Interest in the year', left: 'Balance', repaidShort: 'repaid', interestShort: 'interest' },
+  /** FLOW1, point 3: each word once, in the header the years line up under (Rahul: "balance, repaid, interest in every line"). */
+  sched: { owed: 'Balance at the year’s end', repaid: 'Repaid in the year', interest: 'Interest in the year', year: 'Year', left: 'Balance at end', repaidShort: 'Repaid', interestShort: 'Interest' },
   tests: 'About the lender’s tests',
   download: 'Download the statement',
   borrowerName: 'Borrower’s name',
@@ -295,6 +308,8 @@ export const N = {
     /** The fy question's last choice (REV7): no audited accounts yet, so the figures are this year's, from the plan. */
     fyNew: 'A new business: no audited accounts yet',
     profitNew: 'This year’s plan. Type 6 L or 6,00,000.',
+    /** FLOW1: a new business has no accounts yet, so its figures come from its plan. */
+    depreciationNew: 'As in your plan. It lowers the tax.',
     profitIn: (fy: string) => `In FY ${fy}, audited. Type 6 L or 6,00,000.`,
     fyChoice: (fy: string) => `FY ${fy}`, fyOpen: (fy: string, next: string) => `FY ${fy}: the audit of ${next} is still open`,
     hint: {
@@ -471,7 +486,11 @@ export const N = {
         ask: 'Will any of it be paid back before this loan ends?', no: 'No, it stays in', yes: 'Yes, some', byYear: 'Type what is paid back each year; leave a year empty for none.' },
       audited: { title: 'The last audited year', what: 'Five figures from your last audited accounts, set beside your first year.',
         when: 'The year before your first year of figures. Its sales also start the cash check.' },
-      cash: { title: 'The cash check', what: 'Whether the cash left after stock, unpaid bills and worn machines still pays the EMIs.' },
+      cash: { title: 'The cash check', what: 'Whether the cash left after stock, unpaid bills and worn machines still pays the EMIs.',
+        /** FLOW1: a new business has no balance sheet, and nothing tied up before its first year. */
+        fresh: 'A new business starts with nothing tied up: all of it is built up in its first year.' },
+      /** FLOW1, point 2 (Rahul, 28-11-2026: "There is no button to undo"): every check a way back to its stated default. */
+      clear: 'Clear this check', clearAll: 'Clear them all', change: 'Change these checks', cleared: 'Cleared: back as set at first.',
     },
     stops: { how: 'Method', loan: 'Loan', years: 'Years', business: 'Business', figures: 'Figures', target: 'Target', lender: 'Checks' },
     how: 'How it is worked out',

@@ -44,6 +44,9 @@ const rowsOf = (ks: RatioCheck[], s: CmaState) => {
 /** The bars, or what they wait on: the CMA's figures, then whether the limit is fresh or a renewal. */
 export interface LevelsView {
   ask?: string; checks?: CheckRow[]; misses?: string; missCount?: number; collateralNote?: string; foot?: string;
+  /** FLOW1: the checks that apply in this case, and of them the ones not read yet. A ratio with nothing to read (no term
+   * loan falls due, so no DSCR or FACR) shows its reason and is not counted, never "not read yet". */
+  counted?: number; waiting?: number;
   /** Which benchmarks are the user's, and a looser one's warning (BEN1). */
   benchmarks?: string;
 }
@@ -53,9 +56,10 @@ export function levelsOf(s: CmaState): LevelsView | undefined {
   if (!c) return { ask: 'Needed to read it against the default benchmark ratios: whether the limit is fresh or enhanced, or a renewal (above).' };
   const lv = benchLevels(s.benchmarks), d = cmaDiagnose(r, x, c, lv), sc = d.checks.find((k) => k.id === 'securityCover') as RatioCheck;
   const need = sc.meets ? undefined : cmaCollateralNeeded(r, x, c, lv), own = benchmarksNote(d.checks);
+  const applies = d.checks.filter((k) => !(k.na && k.meets === undefined)), waiting = applies.filter((k) => k.meets === undefined).length;
   return {
-    checks: rowsOf(d.checks, s), foot: FOOT(c, lv), missCount: d.misses.length, ...(own ? { benchmarks: own } : {}),
-    ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
+    checks: rowsOf(d.checks, s), foot: FOOT(c, lv), missCount: d.misses.length, counted: applies.length, waiting, ...(own ? { benchmarks: own } : {}),
+    ...(d.misses.length ? { misses: `${verdictWords('benchmark', applies.length, d.misses.length, waiting)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...(need === undefined || need === 0 ? {} : {
       collateralNote: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${sc.level.toFixed(2)}.`,
     }),

@@ -30,7 +30,7 @@ export function budgetView(s: PlanState, t: string): BudgetView | undefined {
     const lvl = o.level ? LEVEL_NAMES[o.level - 1] : '';
     const [title, why] = o.way === 'level' ? [E.way.level(lvl), E.way.levelWhy]
       : o.way === 'finishes' ? [E.way.finishes(lvl), E.way.finishesWhy]
-        : o.way === 'up' ? [E.way.up(lvl), E.way.upWhy]
+        : o.way === 'up' ? [E.way.up(lvl), s.kind === 'renovate' && s.part ? E.way.partUpWhy[s.part] : E.way.upWhy]
           : [E.way.later(listed((o.out ?? []).map((x) => x.name.toLowerCase()))), E.way.laterWhy];
     return {
       way: o.way, title, why, was: money(o.was), becomes: money(o.becomes), left: money(o.left),
@@ -42,5 +42,5 @@ export function budgetView(s: PlanState, t: string): BudgetView | undefined {
           : { ...x, level: o.level, sliders: {}, items: {}, brands: {}, roomLevels: {}, change: undefined },
     };
   });
-  return { fits: f.fits, line: f.fits ? E.fits(money(f.left)) : ways.length ? E.overBy(money(f.over)) : E.none, ways };
+  return { fits: f.fits, line: f.fits ? E.fits(money(f.left)) : ways.length ? E.overBy(money(f.over)) : s.kind === 'renovate' && s.part ? E.partNone[s.part] : E.none, ways };
 }

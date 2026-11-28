@@ -10,7 +10,7 @@
  * to download: the document's own facts asked once, then a PDF, an Excel copy and a Word copy made in the browser (document.ts).
  * Figures: engine/dscr.ts only, via model.ts.
  */
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
 import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
@@ -31,8 +31,9 @@ import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from '
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
   parseFy, preview, rowValues, rowsOf, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, type LossesText,
+  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
+import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
 import { N, W } from './words';
@@ -261,7 +262,7 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
                 title={f[0].modeKey === 'interestOther' ? W.finance.wc : W.finance.tl} />)}</FinanceCost>);
           })()}
         </div>
-        {plan && <LossesBefore s={s} update={update} first={years[0]} />}
+        {plan && !ruledOut(s).has('lossesBefore') && <LossesBefore s={s} update={update} first={years[0]} />}
         {plan && <div class="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" data-testid="add-year" class={BUTTON} onClick={() => setYears(years.length + 1)}>Add a year after {last}</button>
           {years.length > (y.loanYears ?? 0) && <button type="button" data-testid="remove-year" class={BUTTON} onClick={() => setYears(years.length - 1)}>Remove {last}</button>}
@@ -276,7 +277,7 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
  * arose (one of the eight it may still count in), and depreciation still unabsorbed. None is taken unless entered.
  */
 function LossesBefore({ s, update, first }: { s: State; update: Update; first: string }) {
-  const t = s.losses ?? {}, typed = !!(t.business?.trim() || t.depreciation?.trim() || t.count);
+  const t = s.losses ?? {}, typed = !!(t.business?.trim() || t.depreciation?.trim() || t.count || t.more?.length);
   return <details id="losses-before" data-testid="losses-before" open={typed} class="mt-4 rounded-card border border-line p-3">
     <summary class="cursor-pointer font-medium text-ink">{W.losses.title}</summary>
     <LossesFields s={s} update={update} first={first} />
@@ -284,19 +285,33 @@ function LossesBefore({ s, update, first }: { s: State; update: Update; first: s
 }
 
 /** The losses' own controls: whether a loss is set off at all, and what is carried in. More options and the two
- * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. */
+ * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. A business loss is typed a line a year
+ * (TAX1b): each year's lasts its own eight years, so the oldest lapses first. The first line keeps its ids. */
 function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update; first: string; pre?: string }) {
   const t = s.losses ?? {}, L = W.losses, set = (k: keyof LossesText) => (v: string) => update((x) => ({ ...x, losses: { ...x.losses, [k]: v || undefined } }));
-  const years = lossYearsBefore(first);
+  const years = lossYearsBefore(first), rows = lossRowsOf(t), more = t.more ?? [];
+  const setRow = (i: number, k: keyof LossYearText) => (v: string) => i === 0 ? set(k)(v)
+    : update((x) => ({ ...x, losses: { ...x.losses, more: (x.losses?.more ?? []).map((r, j) => (j === i - 1 ? { ...r, [k]: v || undefined } : r)) } }));
+  const tail = (i: number) => (i ? `-${i + 1}` : '');
   return <>
     <Choice name={`${pre}fld-losses-count`} legend={L.count} value={t.count === 'no' ? 'no' : 'yes'} columns onChange={(v) => set('count')(v === 'no' ? 'no' : '')}
       options={[{ value: 'yes', label: L.yes, hint: L.yesHint }, { value: 'no', label: L.no, hint: L.noHint }]} />
-    {t.count !== 'no' && <>
+    {t.count !== 'no' && !ruledOut(s).has('lossesBefore') && <>
       <p class={`mt-4 ${HINT}`}>{L.why(first)}</p>
-      <div class="mt-3 grid gap-3 sm:grid-cols-3">
-        <Cell id={`${pre}fld-losses-business`} label={L.business} value={t.business ?? ''} onCommit={set('business')} kind="amount" />
-        <SelectField id={`${pre}fld-losses-fy`} label={<span class={`text-xs font-normal ${MUTED}`}>{L.fy}</span>} value={t.fy ?? ''} placeholder={L.pick}
-          options={years.map((fy) => ({ value: fy, label: fy }))} onChange={set('fy')} invalid={!!t.business?.trim() && !years.includes(t.fy ?? '')} />
+      <div class="mt-3 grid items-end gap-3 sm:grid-cols-2" data-testid={`${pre}losses-years`}>
+        {rows.map((r, i) => <Fragment key={i}>
+          <Cell id={`${pre}fld-losses-business${tail(i)}`} label={i ? L.businessMore : L.business} value={r.business ?? ''} onCommit={setRow(i, 'business')} kind="amount" />
+          <SelectField id={`${pre}fld-losses-fy${tail(i)}`} label={<span class={`text-xs font-normal ${MUTED}`}>{i ? L.fyMore : L.fy}</span>} value={r.fy ?? ''} placeholder={L.pick}
+            options={years.map((fy) => ({ value: fy, label: fy }))} onChange={setRow(i, 'fy')} invalid={!!r.business?.trim() && !years.includes(r.fy ?? '')} />
+        </Fragment>)}
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {rows.length < years.length && <button type="button" data-testid={`${pre}add-loss-year`} class={BUTTON}
+          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: [...(x.losses?.more ?? []), {}] } }))}>{L.add}</button>}
+        {more.length > 0 && <button type="button" data-testid={`${pre}remove-loss-year`} class={BUTTON}
+          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: more.slice(0, -1).length ? more.slice(0, -1) : undefined } }))}>{L.remove(rows.length)}</button>}
+      </div>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
         <Cell id={`${pre}fld-losses-depreciation`} label={L.depreciation} value={t.depreciation ?? ''} onCommit={set('depreciation')} kind="amount" />
       </div>
     </>}
@@ -652,7 +667,9 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
   const short = (x: (typeof lines)[number]) => x.l.below || x.l.meets === false;
   const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
   // Opened, the questions stay open after the sales go in, until closed.
-  const [here, setHere] = useState(false);
+  const [here, setHere] = useState(false), [cleared, setCleared] = useState(false);
+  // FLOW1, point 2: once anything is typed in the checks, a way back is always on the block: change them, or clear them all.
+  const typed = lenderTyped(edit?.s.lender);
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
     <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
@@ -674,10 +691,14 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
       </li>)}
     </ul>}
     {lv !== undefined && lines.length > 0 && <p class="mt-2 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="h-3.5 w-[3px] rounded-full bg-marigold" />{W.worseKey(level!.text)}</p>}
-    {(v.ask || (edit && here)) && <p data-testid="lender-ask" class="mt-1 max-w-xl text-base text-ink-muted">{v.ask}{v.ask && ' '}
-      {edit ? <button type="button" aria-expanded={here} aria-controls="lender-here" onClick={() => setHere((x) => !x)}
-        class="inline-flex min-h-11 items-center text-left font-medium text-link underline underline-offset-4">{here ? W.closeSales : W.addSales}</button>
-        : <a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{W.addSales}</a>}</p>}
+    {v.room && <p data-testid="lender-room" class="mt-2 max-w-xl text-base text-ink">{v.room}</p>}
+    {(v.ask || (edit && (here || typed))) && <p data-testid="lender-ask" class="mt-1 flex max-w-xl flex-wrap items-center gap-x-4 text-base text-ink-muted"><span class={v.ask ? '' : 'sr-only'}>{v.ask}</span>
+      {edit ? <button type="button" data-testid="lender-change" aria-expanded={here} aria-controls="lender-here" onClick={() => setHere((x) => !x)}
+        class="inline-flex min-h-11 items-center text-left font-medium text-link underline underline-offset-4">{here ? W.closeSales : v.ask ? W.addSales : C.change}</button>
+        : <a href="#lender" onClick={openMore} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{W.addSales}</a>}
+      {edit && typed && <button type="button" data-testid="lender-clear-all" onClick={() => { edit.update((st) => ({ ...st, lender: NO_LENDER })); setCleared(true); }}
+        class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{C.clearAll}</button>}</p>}
+    <p role="status" class="text-sm text-ink-muted">{cleared && !typed ? C.cleared : ''}</p>
     {edit && here && <LenderHere s={edit.s} update={edit.update} id="lender-here" />}
     {v.notStressed && <p class="mt-2 text-sm text-ink-muted">{v.notStressed}.</p>}
     {v.needs.length > 0 && <ul class="mt-1 list-disc pl-5 text-sm text-warn">{v.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -833,8 +854,6 @@ export function InPlace({ id, s, update }: { id: string; s: State; update: Updat
 }
 
 /** The bank's other checks, each a part on its own: the step lays them out as cards; an assumption changed in place uses one. */
-type CheckId = 'sales' | 'promoters' | 'audited' | 'cash';
-const CHECKS: CheckId[] = ['sales', 'promoters', 'audited', 'cash'];
 const C = N.pro.checks;
 const filled = (xs: (string | undefined)[]) => xs.some((x) => !!x?.trim());
 
@@ -868,13 +887,14 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
     </div>;
   }
   // Working capital from the last balance sheet (DSCR row C, point 7): three figures the borrower knows, worked by the engine.
-  const byBooks = wcByOf(l) === 'books';
+  const fresh = ruledOut(s).has('wc:books'), byBooks = !fresh && wcByOf(l) === 'books';
   const book = (key: keyof WcBooks) => <TextField id={`${pre}fld-lender-books-${key}`} label={WC_BOOKS_LABELS[key]} unit="₹" inputMode="decimal" value={l.books?.[key] ?? ''} tidy={tidyAmount}
     said={notUnderstood(l.books?.[key] ?? '', amountOf, '6,00,000 or 6 L')} onCommit={(t) => set((x) => ({ ...x, books: { ...x.books, [key]: t } }))} />;
   return <div>
     <p data-testid="lender-cash-why" class={HINT}>{LENDER.cashWhy}.</p>
-    <div class="mt-3"><Pills id={`${pre}fld-lender-wc-by`} legend="Money tied up in stock and unpaid bills (working capital)" value={wcByOf(l)}
-      options={[['books', 'From your last balance sheet'], ['pct', 'As a % of sales']]} onChange={(wcBy) => set((x) => ({ ...x, wcBy }))} /></div>
+    {fresh ? <p data-testid="lender-cash-fresh" class={`mt-3 ${HINT}`}>{C.cash.fresh}</p>
+      : <div class="mt-3"><Pills id={`${pre}fld-lender-wc-by`} legend="Money tied up in stock and unpaid bills (working capital)" value={wcByOf(l)}
+      options={[['books', 'From your last balance sheet'], ['pct', 'As a % of sales']]} onChange={(wcBy) => set((x) => ({ ...x, wcBy }))} /></div>}
     {byBooks
       ? <div class="mt-2 grid gap-3 sm:grid-cols-3">{book('stock')}{book('debtors')}{book('creditors')}</div>
       : <div class="mt-2 grid gap-3 sm:grid-cols-2"><TextField id={`${pre}fld-lender-wc`} label="Working capital needed, % of sales" unit="%" hint="Stock and debtors less creditors, as a share of sales." inputMode="decimal" value={l.wcPct}
@@ -911,8 +931,9 @@ function LenderChecks({ s, update, y, p, pre = '', open }: { s: State; update: U
   const tests = LENDER.stress.map((t) => t.label.charAt(0).toLowerCase() + t.label.slice(1)).join(', and ');
   // In place, the checks lie flat on the panel's own ground, one under the other, rather than cards on a card.
   const x = pre ? '' : 'px-4';
+  const set = (f: (x: LenderText) => LenderText) => update((st) => ({ ...st, lender: f(st.lender ?? NO_LENDER) }));
   return <div class={pre ? 'divide-y divide-line' : 'mt-5 grid gap-2'}>
-    {CHECKS.map((k) => <details key={k} id={`${pre}check-${k}`} data-testid={`${pre}check-${k}`} open={k === open} class={`check scroll-mt-4 ${pre ? '' : 'rounded-card bg-surface'}`}>
+    {checksFor(s).map((k) => <details key={k} id={`${pre}check-${k}`} data-testid={`${pre}check-${k}`} open={k === open} class={`check scroll-mt-4 ${pre ? '' : 'rounded-card bg-surface'}`}>
       <summary class={`flex min-h-14 cursor-pointer list-none items-center gap-3 ${x} py-3 [&::-webkit-details-marker]:hidden`}>
         <span class="min-w-0 flex-1">
           <span class="block font-semibold text-ink">{C[k].title}</span>
@@ -922,7 +943,9 @@ function LenderChecks({ s, update, y, p, pre = '', open }: { s: State; update: U
           {added[k] ? C.added : k === 'promoters' ? C.stays : C.none}</span>
         <svg aria-hidden="true" viewBox="0 0 16 16" class="check-chev size-4 shrink-0 text-ink-muted"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </summary>
-      <div class={`${pre ? 'pt-1' : 'border-t border-line pt-3'} ${x} pb-4`}><LenderPart k={k} s={s} update={update} y={y} p={p} pre={pre} /></div>
+      <div class={`${pre ? 'pt-1' : 'border-t border-line pt-3'} ${x} pb-4`}><LenderPart k={k} s={s} update={update} y={y} p={p} pre={pre} />
+        {added[k] && <button type="button" data-testid={`${pre}check-${k}-clear`} onClick={() => set((l) => clearCheck(l, k))}
+          class="mt-3 inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{C.clear}</button>}</div>
     </details>)}
   </div>;
 }
@@ -1007,7 +1030,7 @@ export function Professionals({ s, update, bar, lead, end, onStep }: {
     steps.push(plan ? { id: 'loan', name: stop.loan, body: <Loan s={s} update={update} y={y} p={p} was={() => undefined} /> }
       : { id: 'years', name: stop.years, body: <YearsSection s={s} update={update} y={y} /> });
     steps.push({ id: 'figures', name: plan ? stop.business : stop.figures, body: <><Figures s={s} update={update} rows={rows} y={y} p={p} />
-      {plan && <PastSection s={s} update={update} y={y} />}</> });
+      {plan && !ruledOut(s).has('past') && <PastSection s={s} update={update} y={y} />}</> });
     steps.push({ id: 'target', name: stop.target, body: <TargetSection s={s} update={update} /> });
     if (plan) steps.push({ id: 'lender', name: stop.lender, body: <LenderSection s={s} update={update} y={y} p={p} /> });
   }

@@ -1,0 +1,90 @@
+{
+  "title": "The report's words: what the Professional report adds (the first year month by month, the dates that matter, each loan and limit)",
+  "date": "2026-11-28",
+  "reviewBy": "2027-11-28",
+  "source": "TIERS (docs/rows/TIERS.md): Rahul, 27-11-2026, “we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced”. The months are engine/report-month.ts's, worked twice. Every figure fills a slot from the engine.",
+  "status": "Words only. A part prints only at the Professional level (engine/data/report/rules/levels.json).",
+  "pieces": [
+    {
+      "id": "lede.monthly", "v": 1, "rule": "ch.monthly",
+      "parts": { "text": "Chapter 8 reads whole years. A lender also asks how the first year goes, month by month, from the first sale in {start}: whether each month’s own cash meets what falls due to the bank, and if not, how much must be in hand to carry it. Each month’s sales and costs are its year’s spread evenly over the months it sells; each loan’s interest and instalments fall in the months its schedule says. Before tax, which is paid by the year." }
+    },
+    {
+      "id": "picture.months-cover", "v": 1, "rule": "ch.monthly",
+      "parts": {
+        "title": [
+          { "when": "monthsShort", "text": "Some months’ cash falls short of what is due" },
+          { "text": "Each month’s cash meets what falls due" }
+        ],
+        "note": "₹ lakh. Cash for the loans: profit before interest, depreciation and tax, less the interest on the working-capital limit[guarantee? and the guarantee fee|]. Due: each term loan’s interest and instalment in the month.",
+        "head": "₹ lakh",
+        "cash": "Cash for the loans",
+        "due": "Due to the bank"
+      }
+    },
+    {
+      "id": "table.months", "v": 1, "rule": "ch.monthly",
+      "parts": {
+        "title": "The first year, month by month",
+        "note": "₹ lakh. Costs: materials and the like, and the fixed costs. Interest and fees: the working-capital limit’s[guarantee?, the guarantee’s|] and each term loan’s. Left: what the month leaves after the loans; since the first sale, the months added up.",
+        "head.month": "Month",
+        "head.sales": "Sales",
+        "head.costs": "Costs",
+        "head.pbdit": "Before interest",
+        "head.finance": "Interest and fees",
+        "head.repaid": "Loan repaid",
+        "head.left": "Left",
+        "head.total": "Since the first sale",
+        "year": "The year"
+      }
+    },
+    {
+      "id": "reading.monthly", "v": 1, "rule": "ch.monthly",
+      "parts": {
+        "text": [
+          { "when": "monthsTotalShort", "text": "Since the first sale, what is left after the loans is lowest in {months.low.month}, at {months.low}: below nothing, so [one?{who}|the partners] must have that much in hand, or draw it from the limit, by then." },
+          { "when": "monthsShort", "text": "In {months.short.n} the month’s own cash falls short of what is due ({months.short}), but what the months before left carries it: since the first sale, what is left never falls below nothing." },
+          { "when": "monthsEven", "text": "Every month’s cash meets what falls due, and each month leaves the same after the loans, {months.least}." },
+          { "text": "Every month’s cash meets what falls due; the least any month leaves after the loans is {months.least}, in {months.least.month}." }
+        ]
+      }
+    },
+    {
+      "id": "withheld.monthly", "v": 1, "rule": "ch.monthly",
+      "parts": { "text": "The months are not printed: {months.why}" }
+    },
+    {
+      "id": "table.milestones", "v": 1, "rule": "ch.timeline.milestones",
+      "parts": {
+        "title": "The dates that matter",
+        "head.when": "When",
+        "head.what": "What happens",
+        "drawn": "The loan is first drawn",
+        "start": "The first sale",
+        "first": "The first instalment",
+        "full": "The unit at its planned full use, {use.full}",
+        "last": "The term loan repaid in full",
+        "running": "A loan already running repaid in full"
+      }
+    },
+    {
+      "id": "table.facilities", "v": 1, "rule": "ch.cost.facilities",
+      "parts": {
+        "title": "Each loan and limit",
+        "head.what": "Loan or limit",
+        "head.amount": "₹ lakh",
+        "head.rate": "Rate a year",
+        "head.how": "How it is repaid",
+        "loan": "The new term loan",
+        "loan.how": "{n} [monthly?monthly|quarterly] instalments from {first}[holiday?, after a holiday of {mor}|]",
+        "added": "Of which, interest added to it in the holiday",
+        "wc": "The working-capital limit",
+        "wc.how": "Drawn as the unit needs it; renewed each year",
+        "running": "A loan already running",
+        "running.how": "As it runs today, until {running.end}",
+        "guarantee": "The guarantee on the loans ({guarantee.label})",
+        "guarantee.how": "A fee each year on what it guarantees, a finance cost"
+      }
+    }
+  ]
+}

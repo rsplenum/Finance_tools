@@ -26,8 +26,9 @@ const over = (a: number, b: number) => (b > 0 ? a / b : undefined);
 /** `rsv`: the collateral's realisable sale value. The lender's ratios (MV4) by other routes: the cash for the loan from this
  * file's own net profit; what is secured as the outside liabilities less the creditors, the other current liabilities and
  * the promoters' loans left in them; the security as the assets less those that are not (non-current, cash, other). */
-export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct: number, marginPct: number, rsv = 0): CmaCheckYear[] {
+export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct: number, marginPct: number, rsv = 0, extra: { intangibles?: number; repaid?: number }[] = []): CmaCheckYear[] {
   return years.map((f, k) => {
+    const e = extra[k] ?? {};
     const pbt = sum(f, INCOME) - sum(f, COSTS), netProfit = pbt - f.tax;
     const pbdit = f.sales - f.materials - f.otherDirect - f.employees - f.sga, interest = f.wcInterest + f.tlInterest;
     const promoterIn = quasi ? f.promoterLoans : 0;
@@ -39,16 +40,18 @@ export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct
     const need = (f.sales * needPct) / 100, margin = (f.sales * marginPct) / 100;
     const available = netProfit + f.depreciation + f.tlInterest, secured = outside - f.creditors - f.otherCl - (f.promoterLoans - promoterIn);
     const security = assets - f.nonCurrent - f.cash - f.otherCa + rsv;
+    // The tangible net worth: the owners' funds less any intangibles given; the principal: the year before's due, or the repaid given.
+    const tnw = netWorth - (e.intangibles ?? 0), principal = before ? (e.repaid ?? before.tlDue12) : undefined;
     return {
       pbt, netProfit, pbdit, currentLiabilities, termLiabilities, netWorth, outside, currentAssets, assets, nwc,
-      currentRatio: over(currentAssets, currentLiabilities), tolTnw: over(outside, netWorth), debtEquity: over(termLiabilities, netWorth),
+      currentRatio: over(currentAssets, currentLiabilities), tolTnw: over(outside, tnw), debtEquity: over(termLiabilities, tnw),
       interestCover: over(pbdit, interest), netMarginPct: f.sales > 0 ? (100 * netProfit) / f.sales : undefined,
       stockDays: cos > 0 ? (f.stock * daysInYear) / cos : undefined, debtorDays: f.sales > 0 ? (f.debtors * daysInYear) / f.sales : undefined,
       creditorDays: f.materials > 0 ? (f.creditors * daysInYear) / f.materials : undefined,
       growthPct: before && before.sales > 0 ? (100 * (f.sales - before.sales)) / before.sales : undefined,
       limit: Math.max(0, need - Math.max(margin, nwc)), bankChange: before ? f.bankWc - before.bankWc : 0,
-      available, principal: before?.tlDue12, service: before ? f.tlInterest + before.tlDue12 : undefined,
-      dscr: before ? over(available, f.tlInterest + before.tlDue12) : undefined, facr: over(f.netBlock, secured - f.bankWc),
+      available, principal, service: principal !== undefined ? f.tlInterest + principal : undefined,
+      dscr: principal !== undefined ? over(available, f.tlInterest + principal) : undefined, facr: over(f.netBlock, secured - f.bankWc),
       security, secured, securityCover: over(security, secured),
     };
   });

@@ -141,6 +141,8 @@
         { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
         { "file": "site/src/report/home-case.ts", "kind": "copy", "where": "project report: the home case" },
         { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" }
+      ], "skip": [
+        { "file": "site/src/report/choices.ts", "why": "the report’s choice map names the holiday only to rule out its interest when there is none; it asks and draws nothing" }
       ] },
     { "id": "more-options", "name": "More options", "what": "One closed fold for what the default path does not ask; never a fold holding only the mode.",
       "raised": ["PR-2 8", "PR-5 12"],
@@ -176,6 +178,8 @@
         { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" },
         { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA: the two ways in, Simple and Professional, and the tabs between them (CMA2)" },
         { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words of the two ways in (CMA2)" }
+      ], "skip": [
+        { "file": "site/src/report/choices.ts", "why": "the report’s choice map reads simple mode only to rule out collateral where no property backs the loan; it is no way in" }
       ] },
     { "id": "running-summary", "name": "The running summary", "what": "What was typed, kept in view beside the questions and the result, each line a way back to change it.",
       "raised": ["D-5 4", "PR-5 2", "PR-5 11"],
@@ -360,6 +364,7 @@
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
+        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: a need or a fix tapped opens its box" },
         { "file": "site/src/worked/Ask.tsx", "kind": "shared", "where": "one question a screen: DSCR, project report" },
         { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the loan question" },
         { "file": "site/src/report/FixIt.tsx", "kind": "copy", "where": "project report: the fixes" },
@@ -503,8 +508,10 @@
     { "id": "home-report", "name": "Home's project report case", "where": "site/src/report/home-case.ts", "about": "The snack unit on home's report intro: the sales that make it work (`REPORT_FIX`).", "figures": [
         {"id": "home-report.sales", "name": "the sales that meet the benchmark", "as": "rupees", "value": 8211000}
       ] },
-    { "id": "home-estimate", "name": "Home's estimate case, the Pune flat", "where": "site/src/estimate/home-case.ts", "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard.", "figures": [
-        {"id": "home-estimate.total", "name": "the estimate as typed", "as": "rupees", "value": 1247185}
+    { "id": "home-estimate", "name": "Home's estimate case, the Pune flat", "where": "site/src/estimate/home-case.ts", "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard; the story's budget of 12 lakh, met with the two bedrooms at Basic (FILM3, scripts/film3-clip.mjs). Each total is worked a second way by engine/architect-check.ts; the rate a sq ft by hand from it.", "figures": [
+        {"id": "home-estimate.total", "name": "the estimate as typed", "as": "rupees", "value": 1247185},
+        {"id": "home-estimate.sqft", "name": "the estimate a sq ft of carpet area", "as": "rupees", "value": 1247},
+        {"id": "home-estimate.fixed", "name": "the estimate with the two bedrooms at Basic", "as": "rupees", "value": 1165322}
       ] },
     { "id": "home-cma", "name": "Home's CMA case, the electrical trader", "where": "site/src/cma/home-case.ts", "about": "The capital the promoters bring that makes it work (`CMA_FIX`).", "figures": [
         {"id": "home-cma.capital", "name": "the capital the promoters bring", "as": "rupees", "value": 555000}

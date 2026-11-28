@@ -19,6 +19,8 @@ export type Grid = Record<YearId, Record<HeadId, string>>;
  * says; `collateral`, its market value (More options); `promotersMost`, the most they can bring in all, for the plan. */
 export interface CmaState {
   startYear: number; figures: Grid; existingLimit: string; quasi: boolean; doc: CmaFacts;
+  /** Intangible assets in each year's books, as typed (PROJ1b, More options): off the net worth for the tangible net worth. */
+  intangibles: Record<YearId, string>;
   loanCase: '' | 'fresh' | 'renewal'; collateral: string; promotersMost: string;
   /** The benchmarks the user changed (BEN1), as typed; kept when the case changes, until reset. */
   benchmarks?: BenchmarkText;
@@ -29,7 +31,7 @@ export const startYearOf = (d: Date) => d.getFullYear() - (d.getMonth() < 3 ? 1 
 const blankYear = () => Object.fromEntries(HEADS.map((h) => [h.id, ''])) as Record<HeadId, string>;
 export const emptyState = (startYear: number): CmaState => ({
   startYear, figures: Object.fromEntries(YEARS.map((y) => [y.id, blankYear()])) as Grid, existingLimit: '', quasi: false, doc: { name: '', preparedBy: '', lender: '' },
-  loanCase: '', collateral: '', promotersMost: '',
+  loanCase: '', collateral: '', promotersMost: '', intangibles: Object.fromEntries(YEARS.map((y) => [y.id, ''])) as Record<YearId, string>,
 });
 /** Case K (tests/cma.test.ts), typed in for the years from `startYear`, to try the page. */
 export const exampleState = (s: CmaState): CmaState => ({
@@ -51,7 +53,10 @@ export function inputOf(s: CmaState): CmaInput {
     if (typed.length) figures[y.id] = Object.fromEntries(typed.map((h) => [h.id, amountOf(row[h.id]) ?? NaN]));
   }
   const collateral = s.collateral.trim() ? amountOf(s.collateral) ?? NaN : undefined;
-  return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}) };
+  // Intangibles only where typed; one typed but not understood is NaN, so the engine asks it again.
+  const intangibles = Object.fromEntries(YEARS.filter((y) => s.intangibles[y.id]?.trim()).map((y) => [y.id, amountOf(s.intangibles[y.id]) ?? NaN]));
+  return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}),
+    ...(Object.keys(intangibles).length ? { intangibles } : {}) };
 }
 
 /** A year's subtotals as it is typed (UX9, review finding 3), the engine's: a figure not understood keeps its subtotal waiting. */

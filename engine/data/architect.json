@@ -60,13 +60,31 @@
       "label": "Kitchen", "name": "Just the kitchen", "rooms": ["kitchen"],
       "on": ["civil", "flooring", "walls", "kitchen", "electrical", "plumbing"],
       "whole": ["protection", "cleaning", "debris", "making-good"],
-      "why": "Just the kitchen: its old floor taken up and laid again, the cabinets, the counter and the tiles above it, the sink and its tap, the kitchen's wiring, lights and exhaust point, its water and drain points and its paint; its floor covered while the work goes on, the debris carted away, the plaster made good and the kitchen cleaned. The kitchen's size comes from the carpet area and the bedrooms, as for the whole home: type yours under Rooms. The window and the appliances are often kept, so they start off and can be switched on. Our own rule."
+      "why": "Just the kitchen: its old floor taken up and laid again, the cabinets, the counter and the tiles above it, the sink and its tap, the kitchen's wiring, lights and exhaust point, its water and drain points and its paint; its floor covered while the work goes on, the debris carted away, the plaster made good and the kitchen cleaned. The kitchen's size comes from the carpet area and the bedrooms, as for the whole home: type yours under Rooms. The window and the appliances are often kept, so they start off and can be switched on. Our own rule.",
+      "assumed": {
+        "rooms": "The kitchen at the middle of its reported size, its share of your carpet area as in the whole home.",
+        "words": "The kitchen where its size word puts it, its share of your carpet area as in the whole home.",
+        "typed": "Your size as typed.",
+        "openings": "The usual kitchen opening, and its window.",
+        "points": "Our rule for a kitchen, the one that puts a whole home inside its reported range.",
+        "src": ["own"],
+        "why": "The kitchen on its own is assumed by the whole home's rules, said of the kitchen only: the rest of the home is not part of the work (FLOW1)."
+      }
     },
     "bathrooms": {
       "label": "Bathrooms", "name": "Just the bathrooms", "rooms": ["bath"],
       "on": ["civil", "waterproofing", "bathrooms", "walls", "electrical", "plumbing"],
       "whole": ["cleaning", "debris", "making-good"],
-      "why": "Just the bathrooms: in each, the old tiles and fittings taken out, the floor waterproofed, new floor and wall tiles, the WC, the basin and the taps, the shower screen, the vanity and the mirror, the geyser, the wiring, lights and exhaust point, the water and drain points and the paint above the tiles; the debris carted away, the plaster made good and the bathrooms cleaned. Their number and sizes come from the carpet area and the bedrooms, as for the whole home: change them under Rooms. The doors are often kept, so they start off and can be switched on. Our own rule."
+      "why": "Just the bathrooms: in each, the old tiles and fittings taken out, the floor waterproofed, new floor and wall tiles, the WC, the basin and the taps, the shower screen, the vanity and the mirror, the geyser, the wiring, lights and exhaust point, the water and drain points and the paint above the tiles; the debris carted away, the plaster made good and the bathrooms cleaned. Their number and sizes come from the carpet area and the bedrooms, as for the whole home: change them under Rooms. The doors are often kept, so they start off and can be switched on. Our own rule.",
+      "assumed": {
+        "rooms": "Each bathroom at the middle of its reported size, its share of your carpet area as in the whole home.",
+        "words": "Each bathroom where its size word puts it, its share of your carpet area as in the whole home.",
+        "typed": "Your sizes as typed; the other bathrooms keep their planned share.",
+        "openings": "The usual bathroom door, and a ventilator in each.",
+        "points": "Our rule for a bathroom, the one that puts a whole home inside its reported range.",
+        "src": ["own"],
+        "why": "The bathrooms on their own are assumed by the whole home's rules, said of the bathrooms only: the rest of the home is not part of the work (FLOW1)."
+      }
     },
     "paint": {
       "label": "Painting", "name": "Just painting", "rooms": null,

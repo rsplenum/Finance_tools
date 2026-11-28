@@ -90,7 +90,7 @@ export function Steps({ steps, words, bar, lead, end, onStep }: {
     {(n > 1 || bar || end) && <div data-builder-bar class="builder-bar">
       {bar}
       <div class="mt-1.5 flex items-center gap-2">
-        {at > 0 && <button type="button" data-testid={`back-${id}`} class={BUTTON} onClick={() => go(at - 1)}><span aria-hidden="true">← </span>{words.back}</button>}
+        {at > 0 && <button type="button" data-testid={`back-${id}`} class={BUTTON} onClick={() => go(at - 1)}><span><span aria-hidden="true">← </span>{words.back}</span></button>}
         {/* The step in hand stays in sight however far the form is scrolled (DSCR7, point 7): the bar is pinned to the foot. */}
         {n > 1 && <span data-testid="step-now" class="min-w-0 truncate text-sm text-ink-muted tabular-nums">{words.step(at + 1, n)}<span class="max-sm:hidden">: {steps[at].name}</span></span>}
         {nextStep

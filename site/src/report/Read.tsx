@@ -11,7 +11,7 @@ import { todayIso } from '../../../engine/review';
 import { afterDraw, BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, STATE, Tick, fine } from '../fields';
 import { Blocks } from './SpecimenCopy';
 import { preview, type ReportPreview, type ReportState, type StoryText } from './model';
-import { isExample, readSkip, storyNeeds, tradeCases, treeOf } from './document';
+import { isExample, printedAt, readSkip, storyNeeds, tradeCases, treeOf } from './document';
 import { asksOf, blankOf, chapterTitle, coveredBy, fingerprint, gapsOf, getAt, heldOf, isRead, setAt, storyFrom, whyNot, type Ask, type ReadId, type StoryPart } from './read';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
@@ -124,7 +124,8 @@ export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; updat
   const c = treeOf(s, p);
   if (!c) return <p data-testid="rep-read-wait" class={`mt-4 ${HINT}`}>The chapters show here, as they will print, once the figures are worked out: answer the questions in the steps before this one first.</p>;
   const example = isExample(s), skip = readSkip(todayIso()), given = storyFrom(s.story);
-  const chapters = c.chapters.filter((ch) => isRead(ch.id));
+  // Only the chapters the level chosen prints (TIERS): Basic's paper has no unit, timeline or cases to confirm.
+  const chapters = c.chapters.filter((ch) => isRead(ch.id) && printedAt(s)(ch));
   const stateOf = (ch: Chapter): Shown => (example || s.read?.[ch.id] === fingerprint(ch, skip) ? 'done' : s.read?.[ch.id] ? 'lapsed' : 'open');
   const left = chapters.filter((ch) => stateOf(ch) !== 'done');
   const set: Set = (path, v) => update((x) => ({ ...x, story: setAt(x.story, path, v) }));

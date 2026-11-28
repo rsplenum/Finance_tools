@@ -27,14 +27,15 @@ import { monthText } from '../dscr/model';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, guaranteeOf, limitOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
-import { assumptionsOf, inputOf } from './model';
+import { assumptionsOf, inputOf, tarunAsked } from './model';
+import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
 import { stampPaper } from './record';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
-import { composeReport, type ComposeInput, type Composed, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
+import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Composed, type LevelId, type ReportStory, type Span, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
 import { READ_WAIT, fingerprint, isRead, readNeed, storyFrom, unread } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
@@ -42,11 +43,12 @@ import SERVICE from '../../../engine/data/report/rules/service.json';
 /** How sure each rule the report rests on is (D-DATA-25, TRUST1): the tax by who the borrower is, the working-capital
  *  method, and the scheme and guarantee chosen. A mark never changes a figure. The levels the ratios are read against are
  *  the page's, not the report's: the report shows no level (DOC1). */
-const sureRules = (s: ReportState) => {
-  const who = BORROWERS.find((b) => b.id === s.borrower), gid = guaranteeOf(s);
+// FLOW1: each of these reads the case as its early choices leave it (`choices.ts`): nothing a choice rules out is printed.
+const sureRules = (s0: ReportState) => {
+  const s = fitted(s0), who = BORROWERS.find((b) => b.id === s.borrower), gid = guaranteeOf(s);
   return [
     ...(who ? [`The tax for a ${who.label.replace(/^\w/, (c) => c.toLowerCase())}: ${sureLower(who)}.`] : []),
-    `The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`,
+    ...(wcByOf(s) === 'none' ? [] : [`The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`]),
     ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
     ...(gid ? [`The guarantee fee (${gid.toUpperCase()}): ${sureLower(GUARANTEES[gid] as Marked)}.`] : []),
   ];
@@ -87,8 +89,15 @@ export const readSkip = (today: string) => [longDate(today)];
 export function readNeeds(s: ReportState, p: ReportPreview): string[] {
   if (isExample(s)) return [];
   const c = treeOf(s, p);
-  return c ? unread(c.chapters, s.read, readSkip(todayIso())).map(readNeed) : [READ_WAIT];
+  return c ? unread(c.chapters.filter(printedAt(s)), s.read, readSkip(todayIso())).map(readNeed) : [READ_WAIT];
 }
+/**
+ * What the level chosen prints (TIERS, Rahul's rule of 28-11-2026: an early choice rules out what follows it): a chapter
+ * the level drops is neither asked to be read nor counted, and a part it goes without leaves the page's paper too.
+ */
+const levelOf = (s: ReportState) => LEVEL_DEFS.find((l) => l.id === (s.level ?? DEFAULT_LEVEL));
+export const printedAt = (s: ReportState) => { const drop = new Set(levelOf(s)?.drop ?? []); return (ch: { id: string }) => !drop.has(ch.id); };
+export const leftOutAt = (s: ReportState, part: string) => !!levelOf(s)?.without?.includes(part);
 /** Every chapter read and confirmed as it now reads: for a state brought in whole, and for the tests. */
 export function readAll(s: ReportState, p: ReportPreview): ReportState {
   const c = treeOf(s, p);
@@ -110,7 +119,9 @@ export const docStatus = (s: ReportState, p: ReportPreview) => {
 };
 export function fileName(s: ReportState, p: ReportPreview, ext: string): string {
   const name = s.doc.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
-  return `Project report${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
+  // The level in the name when it is not the standard one (TIERS), so two files of one report never take the same name.
+  const level = s.level && s.level !== DEFAULT_LEVEL ? `, ${LEVEL_DEFS.find((l) => l.id === s.level)?.label ?? s.level}` : '';
+  return `Project report${level}${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
@@ -162,8 +173,8 @@ function tableOf(v: ViewTable, no?: string): Block[] {
 const amount = (t: string) => (t.trim() ? `₹${tidyAmount(t)}` : 'None');
 
 /** The proposal as typed: the scheme, the guarantee, the loans, any subsidy, the collateral. */
-function proposal(s: ReportState): [string, string][] {
-  const pairs: [string, string][] = [];
+function proposal(s0: ReportState): [string, string][] {
+  const s = fitted(s0), pairs: [string, string][] = [];
   // Simple mode's loan as expert mode's fields hold it: its month, holiday and instalments as assumed or worked out.
   const e = withMode(s, 'expert'), l = e.loan, rep = REPAYMENT_CHOICES.find((r) => r.value === l.repayment)?.label ?? '';
   const month = parseMonth(l.disbursed), m = plainOf(l.moratoriumMonths);
@@ -171,7 +182,8 @@ function proposal(s: ReportState): [string, string][] {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
     pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, s.activity))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
-  if (s.scheme === 'mudra') pairs.push(['Scheme', `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}`]);
+  // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
+  if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
   pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
@@ -182,12 +194,13 @@ function proposal(s: ReportState): [string, string][] {
   if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
-  if (s.collateral.trim()) pairs.push(['Collateral: market value', amount(s.collateral)]);
+  if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral: market value', amount(s.collateral)]);
   return pairs;
 }
 
 /** The basis of the projections as typed: sales, the costs, the working capital's days. */
-function basis(s: ReportState): [string, string][] {
+function basis(s0: ReportState): [string, string][] {
+  const s = fitted(s0);
   // Simple mode's months, fixed costs and their growth as expert mode's fields hold them (as the proposal's loan above):
   // read raw, they printed "undefined" on a simple report's paper.
   const pairs: [string, string][] = [], e = withMode(s, 'expert'), months = plainOf(e.monthsToStart), growth = plainOf(e.fixedGrowth);
@@ -324,7 +337,9 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
     rows: brief.map((r) => ({ ...r, kind: r.label.startsWith('DSCR') ? 'ratio' : undefined, values: r.values.slice(0, v.years.length), n: r.n?.slice(0, v.years.length) })) };
   const we = who?.id === 'proprietor' ? 'I' : 'We', our = who?.id === 'proprietor' ? 'my' : 'our';
   const cover = coverOf(s, [asks ? `${asks}` : '', `Projections for ${period}`], needs.length ? { title: `Provisional: ${needs.length} still needed`, text: 'What is still needed is listed in section 1, The project at a glance. The report is to be submitted once it is complete.' } : undefined, today);
-  const sec = (k: number, name: string, blocks: Block[], flow = false) => ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [n(k, TITLES[k - 1]), ...blocks], ...(flow ? { flow } : {}) });
+  const sec = (k: number, name: string, blocks: Block[], flow = false, title = TITLES[k - 1]) => ({ name, section: `${k}. ${title}`, blocks: [n(k, title), ...blocks], ...(flow ? { flow } : {}) });
+  // A level without the ratio table (Basic) leaves it out of this paper too, and out of the section's name.
+  const noRatios = leftOutAt(s, 'table.ratios');
   return {
     ...headOf(s, today),
     ...(needs.length ? { mark: 'Provisional' } : {}),
@@ -348,7 +363,7 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(3, PARTS.cost, [...(whoPays(v) ? [whoPays(v) as Block] : []), ...tableOf(get('cost'), '3.1'), ...tableOf(get('finance'), '3.2'), ...(has('collateral') ? tableOf(get('collateral'), '3.3') : [])]),
       sec(4, PARTS.basis, [{ kind: 'pairs', pairs: basis(s) }], true),
       (() => { let k = 0; const no = () => `5.${++k}`; return sec(5, PARTS.statements, [...(has('sales') ? tableOf(get('sales'), no()) : []), ...tableOf(get('pl'), no()), ...tableOf(get('bs'), no()), ...tableOf(get('cf'), no())]); })(),
-      sec(6, PARTS.ratios, [...tableOf(get('dscr'), '6.1'), ...tableOf(get('bep'), '6.2'), ...tableOf(get('ratios'), '6.3'), ...tableOf(get('wc'), '6.4'), ...(has('worth') ? tableOf(get('worth'), '6.5') : [])]),
+      (() => { let k = 0; const no = () => `6.${++k}`; return sec(6, PARTS.ratios, [...tableOf(get('dscr'), no()), ...tableOf(get('bep'), no()), ...(noRatios ? [] : tableOf(get('ratios'), no())), ...tableOf(get('wc'), no()), ...(has('worth') ? tableOf(get('worth'), no()) : [])], false, noRatios ? 'DSCR, break-even and working capital' : TITLES[5]); })(),
       sec(7, PARTS.repayment, [...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []), ...tableOf(get('schedule'), '')], true),
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
@@ -381,12 +396,12 @@ const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
  * from the write-up step (WRITE1), cleaned by read.ts; what a chapter lacks drops its sentence and is listed as missing.
  * Not yet numbered: the record's number comes with REC1.
  */
-function storyOf(s: ReportState, today: string): ReportStory {
+function storyOf(s: ReportState, today: string, p?: ReportPreview): ReportStory {
   const f = s.doc;
   return {
     name: ok(f.name), address: ok(f.address), oneLine: ok(f.activity), report: { no: 'not yet numbered', version: 1, date: longDate(today) } /* numbered by REC1 in reportDoc */,
     ...storyFrom(s.story),
-    assumed: assumptionsOf(s).map((a) => a.id),
+    assumed: assumptionsOf(s, p?.taxYears).map((a) => a.id),
   };
 }
 
@@ -398,13 +413,30 @@ export function treeInput(s: ReportState, p: ReportPreview, today: string): Comp
   }
   const statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
-  return { input: inputOf(s), story: storyOf(s, today), statements, trade: { rules: rulesOf(s) } };
+  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) } };
+}
+
+/** The levels of report for the page's choice (TIERS): each with this report's own chapters at that level, as the engine
+ *  composes them, and the ones it adds over the standard level; undefined until the report has figures. */
+export interface LevelView { id: LevelId; label: string; says: string; chapters: { id: string; no: string; title: string }[]; added: string[] }
+export function reportLevels(s: ReportState, p: ReportPreview, today: string): LevelView[] | undefined {
+  if (!p.view || p.blocked) return undefined;
+  const base = treeInput(s, p, today), at = LEVEL_DEFS.map((l) => [l, composeReport({ ...base, level: l.id })] as const);
+  const std = at.find(([l]) => l.id === DEFAULT_LEVEL)?.[1];
+  if (!std || 'needs' in std || 'blocked' in std) return undefined;
+  const has = new Set(std.chapters.map((ch) => ch.id)), plain = (t: Span[]) => t.map((x) => (x.t === 'br' ? ' ' : x.s)).join('');
+  return at.flatMap(([l, c]) => ('needs' in c || 'blocked' in c ? [] : [{
+    id: l.id, label: l.label, says: l.says,
+    chapters: c.chapters.filter((ch) => /^\d+$/.test(ch.no)).map((ch) => ({ id: ch.id, no: ch.no, title: plain(ch.title) })),
+    added: c.chapters.filter((ch) => !has.has(ch.id)).map((ch) => ch.id),
+  }]));
 }
 
 /** The trade's rules the factory works by: a service's, or a maker's. */
 const rulesOf = (s: ReportState) => (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules;
-/** The worse cases the trade works, each a cause for the owners to write (chapter 9). */
-export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base');
+/** The worse cases the trade works, each a cause for the owners to write (the cases chapter); a case of things going
+ *  better (TIERS, the Professional report) needs no cause. */
+export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base' && !k.better);
 /** The story's facts the tree found missing ("piece.part: {slot}"), in plain words, each once. */
 const STORY_NEEDS: Record<string, string> = {
   'promoter.name': 'The name of the owner or the first partner', who: 'The name of the owner or the first partner',
@@ -437,13 +469,17 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
 export function reportDoc(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
-  const input = treeInput(s, p, today), first = composeReport(input);
+  const input: ComposeInput = { ...treeInput(s, p, today), ...(s.level ? { level: s.level } : {}) }, first = composeReport(input);
   if ('needs' in first || 'blocked' in first) return old;
+  // The chapters are read and confirmed on the page at the standard level (the Read step's own tree), so another level's
+  // paper waits only on those of them it prints: a level chosen never lapses a chapter confirmed (TIERS).
+  const readAt = input.level && input.level !== DEFAULT_LEVEL ? composeReport({ ...input, level: undefined }) : first;
+  const prints = new Set(first.chapters.map((ch) => ch.id));
   // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
   // number, the report's number and version from this device's record, kept once the paper is final. The free preview
   // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
   // A chapter confirmed changes the paper as an answer does (WRITE1), so the chapters still waiting are part of the answers.
-  const waiting = isExample(s) ? [] : unread(first.chapters, s.read, readSkip(today)).map((ch) => ch.id);
+  const waiting = isExample(s) || 'needs' in readAt || 'blocked' in readAt ? [] : unread(readAt.chapters, s.read, readSkip(today)).map((ch) => ch.id).filter((id) => prints.has(id));
   const needs = allNeeds(s, p), answers = answersPrint({ ...input, story: { ...input.story, report: undefined }, waiting });
   const ed = edition(first.used, input.trade.rules), example = isExample(s);
   const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length && !preview);

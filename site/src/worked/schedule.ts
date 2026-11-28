@@ -75,9 +75,10 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
  */
 export function scheduleChart(sch: ScheduleView): Chart {
   return {
-    title: 'The loan year by year: what is repaid and the interest', unit: 'Rupees, repaid / interest',
+    // FLOW1, point 3: the words once, in the line above the rows; each row's note is the balance alone.
+    title: 'The loan year by year: what is repaid and the interest', unit: 'Rupees, repaid / interest; beside each year, the balance at its end',
     names: ['Repaid', 'Interest'], tightName: '',
     rows: sch.years.map((y) => ({ label: y.fy, values: [y.n.principal, y.n.interest] as [number, number],
-      texts: [y.principal, y.interest] as [string, string], note: `${y.closing} left` })),
+      texts: [y.principal, y.interest] as [string, string], note: y.closing })),
   };
 }
