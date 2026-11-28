@@ -5,3 +5,38 @@ The row: `docs/HANDOFF.md`. Written 27-11-2026 by the RATIOS session, from the o
 **Project report templates, basic to advanced** (Rahul, 27-11-2026: "we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced"): one engine, each level adds chapters; Advanced adds monthly figures for the first year, best, base and worst cases, more than one loan or facility, an implementation timeline, and raw material by material with inventory; more trade packs beyond the four in `engine/data/report/trades/`
 
 Start from brief-first: Rahul's inputs and outputs in his words, one recommendation, the bold version built for real.
+
+## The contract (TIERS session, 28-11-2026)
+
+- **Inputs:** none new. The level is a choice beside the download (inside `#download`), not a question: the default path stays at 22 fields (rule 17).
+- **Outputs:** one report in three levels, each in PDF, Excel and Word, from one engine and one composer:
+  - **Basic**: the short report a small loan needs. Who runs it, what it does, who buys, the cost and how it is paid for, sales and profit, repayment, the risks, the assumptions, the close, and the statements (no ratio table, no worked ratios, no cases).
+  - **Polished** (the default, today's report): every chapter of `standard.json`.
+  - **Advanced**: Polished, plus the first year month by month (a new chapter), best, base and worst cases year by year, the timetable from the first draw to the last instalment, and every loan and facility in one table.
+- **Who:** a borrower, a DSA or an accountant, on a phone or a desktop.
+- **The data:** `engine/data/report/rules/levels.json`, dated, names each level's chapters and the parts it leaves out; the best case sits in each trade's case file beside the others, marked for Advanced.
+- **Money:** the month by month is new (`engine/report-month.ts`), worked twice: from the report's own years and from the inputs, the loan from its schedule and in closed form; the months must also add to the years. Hand-worked test in `tests/report-month.test.ts`.
+
+## Done (TIERS session, 28-11-2026)
+
+- **The levels**: `engine/data/report/rules/levels.json`; the composer (`engine/report-compose.ts`) prints a level's chapters, numbers them from 1 (annexes keep their letters) and renumbers every "Chapter N" in the words. Polished composes exactly as before (a test holds it).
+- **Basic**: leaves out chapters 4 (the unit), 5 (the timeline) and 9 (the cases) and the worked ratios table; every one of the nine questions a lender asks is still answered by a chapter it prints (tested on the three specimens).
+- **Advanced**: chapter 9, the first year month by month (a cash-against-due picture and a table: sales, costs, before interest, interest and fees, repaid, left, since the first sale; one sentence on the month that is tightest, or that every month leaves the same); a better case beside the worse ones (sales 10% more, materials 2 points less of sales, each trade's case file); "Each loan and limit" at the end of chapter 6 (the term loan, the interest added, the limit, each running loan, the CGTMSE guarantee); "The dates that matter" in chapter 5 (drawn, first sale, first instalment, full use, last instalment, each running loan's end).
+- **The page**: "How full a report" inside the download (`#download`, so the 22 fields stand), each level drawn as its chapters, the added ones marked, with its count and one line. The file names carry the level (`Project report, Advanced - Meera Foods.pdf`).
+- **Money**: `engine/report-month.ts` works each month twice (the report's years and the loan's schedule; the inputs and the loan in closed form) and against its year; any difference withholds the months with the reason. Hand-worked in `tests/report-month.test.ts` (cases P, E with a running loan, R; quarterly; a guarantee fee; a holiday's interest added); the paper's table against the engine in `tests/report-compose.test.ts`; the files read back in `tests/report-paper.test.ts`.
+
+## Left (the next session, in this order)
+
+1. **Raw material by material, with inventory**: each material's quantity per unit, price and stock days, in place of one share of sales. It needs new inputs under "More options" (rule 17) and a second computation of the stock; the month table then reads each material.
+2. **A second new term loan** (a loan for the building and another for machines, or a later tranche): `engine/report.ts` takes one new loan; the facilities table already lists loans as rows.
+3. **More trade packs** beyond the four in `engine/data/report/trades/`.
+4. **Seasons**: the months spread each year evenly over the months it sells; a trade with seasons (sugar, ice cream, fireworks) needs a share by month, asked or from a dated trade file.
+5. Basic keeps Annex A whole (the statements and the loan month by month); a shorter annex is a choice for Rahul.
+
+## For Rahul
+
+- **The names and the count.** You said "basic to polished to sophisticated, whatever, to advanced". Built: Basic, Polished, Advanced. Should "Sophisticated" be a fourth, between Polished and Advanced? It is one line in `levels.json` once you say what it holds.
+- **Prices.** Every level sells at today's ₹499 (`engine/data/price.json`, untouched). Should Basic cost less, or Advanced more? Yours to set.
+- **The best case's size** (sales 10% more, materials 2 points less of sales) is assumed, like the worse cases, and says so in the report. Set it from a source when you have one.
+- **Basic leaves out the cases of things going worse.** Some lenders ask for them on every loan; if so, Basic keeps chapter 9.
+- **The months are even** when sales start at the year's start: each year's figure is spread evenly, and the report says so. A business with seasons needs your word on where the shares come from (item 4 above).

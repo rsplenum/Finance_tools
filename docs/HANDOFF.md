@@ -29,7 +29,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 | O3 | **The project report's running loans by their terms** (`docs/REVIEW-LEDGER.md` O3; D-1 points 1 and 3, D-POL-18): the plan, traps and tests in `docs/rows/O3.md` | M, high | "Read `docs/REVIEW-LEDGER.md` O3, the `loan-cash-model` skill and `docs/rows/O3.md`, then build O3." |
 | RC1 | The release check on `main`, once every Monday PR is merged (D-BIZ-20); its row whole in `docs/HANDOFF-ARCHIVE.md` ("Rows waiting, kept whole") and `docs/ROADMAP.md` | M, high | there |
 | ACCT1 | **Optional accounts and an encrypted online workspace** (D-BIZ-34): plan in `docs/rows/ACCT1.md` | L, Extra | "Read its plan, then use brief-first." |
-| TIERS | **Project report templates, basic to advanced** (Rahul, 27-11-2026): plan in `docs/rows/TIERS.md` | L, Extra | "Read its plan, then use brief-first." |
+| TIERS | **Project report templates, basic to advanced** (Rahul, 27-11-2026): built, left in `docs/rows/TIERS.md` | L, Extra | "Read its plan's Left, then use brief-first." |
 | CMA4 | **The CMA, deeper** (import, Tandon, drawing power, bank formats): plan in `docs/rows/CMA4.md` | L, Extra | "Read its plan, then use brief-first." |
 | PRO2 | **For firms**: client management, the firm's branding on papers, and bank formats, after ACCT1 | M, high | after ACCT1: "Use brief-first to plan and build PRO2." |
 

@@ -29,7 +29,8 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc, reportLevels, type LevelView } from './document';
+import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
 import { readBox } from './read';
 import { Read } from './Read';
 import { Words } from './Words';
@@ -600,7 +601,7 @@ export function ReportCalculator() {
               const to = ASSUMED_BOX[a.id];
               return { ...a, to, go: to && simple && !IN_SIMPLE.has(to) ? toExpert(to) : undefined };
             })}>
-          <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm}
+          <Download s={s} p={p} ok={ok} lapsed={!!checked && !ok} onConfirm={confirm} onLevel={(level) => setS((x) => ({ ...x, level }))}
             sample={<Sample paper={paper} pages={pages} open={open} onOpen={openPaper} />} />
           {/* The statements on the screen only once the pages are open (PAY1; ?paper=open for now): locked, the report is not
               shown whole to be copied (Rahul's review of NEW2, point 1). */}
@@ -1131,8 +1132,10 @@ function Sample({ paper, pages, open, onOpen }: { paper: Doc; pages: [string, nu
 /** The files. A report that misses a benchmark, or runs out of cash, never reads as ready (the owner's note 12; D-UX-247):
  * the Check step's own words, the way to mend it first, the files after and quieter. Never blocked: the lender decides
  * (D-DOC-03), and its pages say the same. */
-function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; sample: ComponentChildren }) {
+function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportState; p: ReportPreview; ok: boolean; lapsed: boolean; onConfirm: () => void; onLevel: (l: LevelId) => void; sample: ComponentChildren }) {
   const own = docNeeds(s.doc, s.words), ready = !!p.view && !p.blocked && ok, reads = readLine(s, p), first = reads && readBox(readNeeds(s, p)[0]);
+  // The levels are composed only once the files are offered: three reports' worth of work, kept while nothing changes.
+  const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
     ? 'No document while the two computations disagree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
@@ -1163,12 +1166,28 @@ function Download({ s, p, ok, lapsed, onConfirm, sample }: { s: ReportState; p: 
       {/* The chapters to confirm are said here as what they are, never counted with the questions (WRITE1, CHECK1). */}
       {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
+      {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
       <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
       <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
       {sample}
     </div>
   </Group>;
+}
+
+/**
+ * The level of report (TIERS): one engine, each level choosing its chapters. Each is drawn as this report's own chapters
+ * at that level, a mark a chapter and the ones it adds over the standard level in marigold, so the choice shows what it
+ * changes before it is made; the files below follow it.
+ */
+function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: LevelId; onChange: (l: LevelId) => void }) {
+  return <div data-testid="rep-level"><Choice name="rep-level" legend="How full a report" value={value} onChange={onChange} options={levels.map((l) => ({
+    value: l.id, label: l.label,
+    hint: <>
+      <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
+      <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
+    </>,
+  }))} /></div>;
 }
 
 /**

@@ -1,0 +1,25 @@
+{
+  "title": "The project report's levels: what each holds beyond the one before",
+  "date": "2026-11-28",
+  "reviewBy": "2027-11-28",
+  "source": "TIERS (docs/rows/TIERS.md): Rahul, 27-11-2026, “we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced”. The chapters are standard.json's; Polished is standard.json as it stands.",
+  "status": "The report's form, not a rate: nothing here is a figure. One engine works every level; a level only chooses the chapters and the parts printed.",
+  "default": "polished",
+  "levels": [
+    {
+      "id": "basic", "label": "Basic",
+      "says": "The short report for a small loan: who runs it, what it sells, the money, the repayment year by year, the risks and the statements.",
+      "drop": ["unit", "timeline", "cases"],
+      "without": ["table.ratios"]
+    },
+    {
+      "id": "polished", "label": "Polished",
+      "says": "The full report most lenders ask for: every chapter, the cases of things going worse, every ratio worked."
+    },
+    {
+      "id": "advanced", "label": "Advanced",
+      "says": "Polished, and the first year month by month, a better case beside the worse ones, each loan and limit, and the dates that matter.",
+      "add": [{ "id": "monthly", "after": "repay", "title": "The first year, month by month" }]
+    }
+  ]
+}

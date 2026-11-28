@@ -34,7 +34,7 @@ import { paperFromTree } from './paper';
 import { stampPaper } from './record';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
-import { composeReport, type ComposeInput, type Composed, type ReportStory, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
+import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Composed, type LevelId, type ReportStory, type Span, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
 import { READ_WAIT, fingerprint, isRead, readNeed, storyFrom, unread } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
@@ -110,7 +110,9 @@ export const docStatus = (s: ReportState, p: ReportPreview) => {
 };
 export function fileName(s: ReportState, p: ReportPreview, ext: string): string {
   const name = s.doc.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
-  return `Project report${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
+  // The level in the name when it is not the standard one (TIERS), so two files of one report never take the same name.
+  const level = s.level && s.level !== DEFAULT_LEVEL ? `, ${LEVEL_DEFS.find((l) => l.id === s.level)?.label ?? s.level}` : '';
+  return `Project report${level}${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
@@ -401,10 +403,27 @@ export function treeInput(s: ReportState, p: ReportPreview, today: string): Comp
   return { input: inputOf(s), story: storyOf(s, today), statements, trade: { rules: rulesOf(s) } };
 }
 
+/** The levels of report for the page's choice (TIERS): each with this report's own chapters at that level, as the engine
+ *  composes them, and the ones it adds over the standard level; undefined until the report has figures. */
+export interface LevelView { id: LevelId; label: string; says: string; chapters: { id: string; no: string; title: string }[]; added: string[] }
+export function reportLevels(s: ReportState, p: ReportPreview, today: string): LevelView[] | undefined {
+  if (!p.view || p.blocked) return undefined;
+  const base = treeInput(s, p, today), at = LEVEL_DEFS.map((l) => [l, composeReport({ ...base, level: l.id })] as const);
+  const std = at.find(([l]) => l.id === DEFAULT_LEVEL)?.[1];
+  if (!std || 'needs' in std || 'blocked' in std) return undefined;
+  const has = new Set(std.chapters.map((ch) => ch.id)), plain = (t: Span[]) => t.map((x) => (x.t === 'br' ? ' ' : x.s)).join('');
+  return at.flatMap(([l, c]) => ('needs' in c || 'blocked' in c ? [] : [{
+    id: l.id, label: l.label, says: l.says,
+    chapters: c.chapters.filter((ch) => /^\d+$/.test(ch.no)).map((ch) => ({ id: ch.id, no: ch.no, title: plain(ch.title) })),
+    added: c.chapters.filter((ch) => !has.has(ch.id)).map((ch) => ch.id),
+  }]));
+}
+
 /** The trade's rules the factory works by: a service's, or a maker's. */
 const rulesOf = (s: ReportState) => (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules;
-/** The worse cases the trade works, each a cause for the owners to write (chapter 9). */
-export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base');
+/** The worse cases the trade works, each a cause for the owners to write (the cases chapter); a case of things going
+ *  better (TIERS, the Advanced report) needs no cause. */
+export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base' && !k.better);
 /** The story's facts the tree found missing ("piece.part: {slot}"), in plain words, each once. */
 const STORY_NEEDS: Record<string, string> = {
   'promoter.name': 'The name of the owner or the first partner', who: 'The name of the owner or the first partner',
@@ -437,13 +456,17 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
 export function reportDoc(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
-  const input = treeInput(s, p, today), first = composeReport(input);
+  const input: ComposeInput = { ...treeInput(s, p, today), ...(s.level ? { level: s.level } : {}) }, first = composeReport(input);
   if ('needs' in first || 'blocked' in first) return old;
+  // The chapters are read and confirmed on the page at the standard level (the Read step's own tree), so another level's
+  // paper waits only on those of them it prints: a level chosen never lapses a chapter confirmed (TIERS).
+  const readAt = input.level && input.level !== DEFAULT_LEVEL ? composeReport({ ...input, level: undefined }) : first;
+  const prints = new Set(first.chapters.map((ch) => ch.id));
   // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
   // number, the report's number and version from this device's record, kept once the paper is final. The free preview
   // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
   // A chapter confirmed changes the paper as an answer does (WRITE1), so the chapters still waiting are part of the answers.
-  const waiting = isExample(s) ? [] : unread(first.chapters, s.read, readSkip(today)).map((ch) => ch.id);
+  const waiting = isExample(s) || 'needs' in readAt || 'blocked' in readAt ? [] : unread(readAt.chapters, s.read, readSkip(today)).map((ch) => ch.id).filter((id) => prints.has(id));
   const needs = allNeeds(s, p), answers = answersPrint({ ...input, story: { ...input.story, report: undefined }, waiting });
   const ed = edition(first.used, input.trade.rules), example = isExample(s);
   const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length && !preview);
