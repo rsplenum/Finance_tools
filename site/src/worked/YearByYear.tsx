@@ -28,7 +28,7 @@ export const Y = {
 const MUTED = 'text-ink-muted';
 
 /** A line of a year's sum: `id` marks cash available (A) and debt service (B); a `ratio` line is the DSCR. */
-export interface SumLine { label: string; kind?: 'head' | 'total' | 'ratio'; id?: string }
+export interface SumLine { label: string; kind?: 'head' | 'total' | 'ratio' | 'memo'; id?: string }
 /** One year of the strip: its tile, the line above its card, and its sum read through `at` (words) and `n` (rupees). */
 export interface YearItem<L extends SumLine = SumLine> {
   key: string;
@@ -273,7 +273,7 @@ function YearCard<L extends SumLine>({ lines: all, at, n, was }: { lines: L[]; a
     </div>}
     </div>
     <dl class="mt-3 text-sm lg:mt-0 lg:self-end">
-      {amounts.map((l, j) => <div key={j} class={`flex items-baseline justify-between gap-3 py-1 ${l.kind ? 'border-t border-ink/15 font-semibold text-ink' : MUTED}`}>
+      {amounts.map((l, j) => <div key={j} class={`flex items-baseline justify-between gap-3 py-1 ${l.kind === 'memo' ? `pl-3 text-xs ${MUTED}` : l.kind ? 'border-t border-ink/15 font-semibold text-ink' : MUTED}`}>
         <dt class="min-w-0">{l.label}</dt>
         <dd data-line={l.id} class="whitespace-nowrap text-ink tabular-nums">{roll(at(l), j + 3)}</dd>
       </div>)}

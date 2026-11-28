@@ -11,6 +11,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
+| TAX1 | Losses carried forward (D-POL-28): what is left, and Rahul's questions, in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
 | CMA2 | **The CMA, said plainly, two ways in** (Rahul's review C-1, 27-11-2026): plan, traps and his frames in `docs/rows/CMA2.md` | L, high | "Read `docs/rows/CMA2.md`, then use brief-first and take-a-review to build CMA2." |
 | HOME5 | **The home's films and pictures on the page, no frame** (Rahul, 27-11-2026; his words in `docs/rows/HOME4.md`, "Left for later"): off come the tinted panels and the papers' dark box; each sits on the page with a soft colourful glow, as antigravity.google. Branch from `home4` (PR #271) until it merges | M, high | "Read `docs/rows/HOME4.md`, then build HOME5. Walk it at 390 and 1440 px, light and dark, and send me screenshots before merging. Ship with npm run ship, as a draft PR." |
 | LIB2, WRITE1, PAPER2a, PAPER2b, REC1, NEW3, NEW4, CASE1, PAY1 | The plan's queue after LIB1, in its order: the whole row in `docs/HANDOFF-ARCHIVE.md`, "Moved on 27-11-2026 (RATIOS)" | L, Extra each; WRITE1, REC1 and PAY1 M | "Read that row, then build <row>." |
@@ -44,4 +45,3 @@ One row runs at a time and writes the shared docs itself (D-TECH-70). Bring `mai
 ## Budgets and actuals
 | Date | Row | Budget | Actual |
 |---|---|---|---|
-| 28-11-2026 | PROJ1 | L, Extra (about 200 steps) | about 380 steps with RATIOS's fixes, 10 compactions; over: page, papers and CMA round trip |

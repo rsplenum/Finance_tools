@@ -49,9 +49,11 @@ describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
   it('names what holds it back, year by year, and when the cash runs out', () => {
     expect(w.missed).toEqual(['currentRatio', 'dscrAverage', 'dscrLowest', 'interestCover']);
     expect(w.held.map((h) => h.cause)).toEqual(['earns', 'cushion']);
-    expect(w.years.map((y) => (y.dscr as number).toFixed(2))).toEqual(['0.82', '1.02', '1.24', '1.54', '1.92']);
+    // 2026-27's loss of 72,083.33, all depreciation, is set off in 2027-28 (TAX1): tax 36,764 for 59,254, so 2027-28 reads
+    // 1.05 (1.02 before) and its cash is short by 1,75,955 − 22,490 = 1,53,465.
+    expect(w.years.map((y) => (y.dscr as number).toFixed(2))).toEqual(['0.82', '1.05', '1.24', '1.54', '1.92']);
     expect(dscrR(7000000, 65).toFixed(4)).toBe((w.years[0].dscr as number).toFixed(4));
-    expect([w.cash?.fy, Math.round(w.cash?.need as number)]).toEqual(['2027-28', 175955]);
+    expect([w.cash?.fy, Math.round(w.cash?.need as number)]).toEqual(['2027-28', 153465]);
   });
 
   it('keeps the loan with more sales: ₹82,11,000 in 2026-27, a plant selling ₹1,41,43,206 at full use', () => {
@@ -215,12 +217,15 @@ describe('the longer repayment by whole years, the fewest beside it (D-POL-24)',
     const at = (n: number) => misses(withChange(R, { instalments: n }));
     expect(at(132).every((id) => at(127).includes(id))).toBe(true);
   });
-  it('with a holiday of 6 months: 90 instalments, 96 months in all, 8 years; 87 beside, ₹31,250 less', () => {
+  // The holiday's first year loses 91,528, all depreciation, carried into 2027-28 (TAX1), which then meets its level from
+  // 82 instalments (87 before TAX1): 81 still misses the lowest year.
+  it('with a holiday of 6 months: 90 instalments, 96 months in all, 8 years; 82 beside, ₹83,333 less', () => {
     const x: ReportInput = { ...R, loan: { ...R.loan, moratoriumMonths: 6 } }, v = way(all(work(x)), 'instalments');
-    expect([v.change, v.least?.change]).toEqual([{ instalments: 90 }, { instalments: 87 }]);
-    // 25 L × 10% ÷ 12 × 3 ÷ 2 = 31,250; the holiday's interest is the same for both.
-    expect(v.least?.interestLess).toBeCloseTo(31250, 1);
-    expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 6, 90) - interestOver(2500000, 10, 6, 87), 4);
+    expect([v.change, v.least?.change]).toEqual([{ instalments: 90 }, { instalments: 82 }]);
+    expect(misses(withChange(x, { instalments: 81 }))).toContain('dscrLowest');
+    // 25 L × 10% ÷ 12 × 8 ÷ 2 = 83,333.33; the holiday's interest is the same for both.
+    expect(v.least?.interestLess).toBeCloseTo(83333.33, 1);
+    expect(v.least?.interestLess).toBeCloseTo(interestOver(2500000, 10, 6, 90) - interestOver(2500000, 10, 6, 82), 4);
   });
   // TWIN2's walk: at 77 L a longer repayment works alone (84, or 76 beside), and the pair of some more sales with a longer
   // repayment said "₹77,00,000 (now ₹77,00,000), and 84 instalments": the repayment alone again. The pair now stops at a

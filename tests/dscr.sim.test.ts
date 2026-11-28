@@ -100,16 +100,22 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
     if (p.schedule.some((y) => y.interest < -1e-9 || y.principal < -1e-9)) bad('negative interest or principal');
     if (Math.abs(p.schedule[p.schedule.length - 1].closing) > 0.01) bad('balance left at the end');
 
-    // D1: both computations agree on every stress line, and a lower price or higher costs never raise a year's cash by
-    // more than the cess on the cut: in a band of marginal relief the tax falls by the cut and its 4% cess (docs/GOTCHAS.md).
+    // D1: both computations agree on every stress line, and a lower price or higher costs never raise the cash by more
+    // than the cess on the cut: in a band of marginal relief the tax falls by the cut and its 4% cess (docs/GOTCHAS.md).
+    // Since a loss is carried forward (TAX1), a cut in one year can lower a later year's tax, so the bound holds on the
+    // years so far added up: the profit taxed up to any year falls by no more than the cuts up to it.
     const extra = proj.map((y) => ({ fy: y.fy, sales: Math.max(y.pbdit ?? 0, 0) + Math.round(rnd() * 5e7) }));
     const st = stressTests(proj, loan, def, extra);
     if (!Array.isArray(st)) bad(`no stress lines for complete facts: ${JSON.stringify(st).slice(0, 160)}`);
-    else for (const line of st) line.rows.forEach((r, i) => {
-      const b0 = p.statement.rows[i], sales = extra[i].sales, pbdit = proj[i].pbdit ?? 0;
-      const cut = line.pct / 100 * (line.id === 'price' ? sales : sales - pbdit);
-      if (r.available - b0.available > 0.04 * cut + 0.01) bad(`${line.label} raised ${r.fy}'s cash by ${r.available - b0.available} on a cut of ${cut}`);
-    });
+    else for (const line of st) {
+      let raised = 0, cuts = 0;
+      line.rows.forEach((r, i) => {
+        const b0 = p.statement.rows[i], sales = extra[i].sales, pbdit = proj[i].pbdit ?? 0;
+        cuts += line.pct / 100 * (line.id === 'price' ? sales : sales - pbdit);
+        raised += r.available - b0.available;
+        if (raised > 0.04 * cuts + 0.01) bad(`${line.label} raised the cash to ${r.fy} by ${raised} on cuts of ${cuts}`);
+      });
+    }
 
     // When the loan runs (the page's years and read-back): the schedule's years, the first instalment in the first year
     // that repays principal, the last in the last year.
@@ -144,9 +150,11 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
       if (!('statement' in later)) bad(`starting in ${p.schedule[1].fy} gave ${JSON.stringify(later).slice(0, 120)}`);
       else {
         if (later.beforeStart.length !== 1 || later.beforeStart[0].fy !== p.schedule[0].fy || Math.abs(later.beforeStart[0].interest - p.schedule[0].interest) > 0.01) bad('left-out year or its interest differs from the schedule');
+        // A loss the left-out year carried on (TAX1) is no longer set off: the later years can only pay more tax then.
+        const carried = p.losses?.[0]?.carried ?? 0;
         later.statement.rows.forEach((x, i) => {
-          const same = p.statement.rows[i + 1];
-          if (x.fy !== same.fy || Math.abs(x.available - same.available) > 0.01 || Math.abs(x.service - same.service) > 0.01) bad(`${x.fy} changed when ${p.schedule[0].fy} was left out`);
+          const same = p.statement.rows[i + 1], off = x.available - same.available;
+          if (x.fy !== same.fy || (carried > 0 ? off > 0.01 : Math.abs(off) > 0.01) || Math.abs(x.service - same.service) > 0.01) bad(`${x.fy} changed when ${p.schedule[0].fy} was left out`);
         });
       }
     }
@@ -178,6 +186,9 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
       const before = p.statement.rows[i], was = p.profit[i], now = bigger.profit[i];
       const saved = was.pbt === now.pbt ? 0 : (was.tax - now.tax) / (was.pbt - now.pbt);
       if (saved > 1 + 1e-9) { seen.relief++; return; }
+      // The larger loan's interest deepened a loss carried into this year (TAX1): its tax falls by more than this year's
+      // interest saves, so this year's DSCR may rise.
+      if ((bigger.losses?.[i]?.setOff ?? 0) > (p.losses?.[i]?.setOff ?? 0) + 0.01) return;
       if (x.counted && (x.dscr as number) >= 1 && (x.dscr as number) > (before.dscr as number) + 1e-9 * Math.abs(before.dscr as number))
         bad(`${x.fy}: DSCR rose from ${before.dscr} to ${x.dscr} with a larger loan`);
     });

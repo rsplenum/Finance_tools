@@ -22,7 +22,7 @@ import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
 import { rs } from '../../../engine/util';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import TAX_FILE from '../../../engine/data/tax.json';
-import { BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SourceNote, STATE, TextField, Tick, InAppNote} from '../fields';
+import { BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote} from '../fields';
 import { Downloads } from '../Downloads';
 import { printable } from '../doc/face';
 import { isoDate } from '../download';
@@ -31,7 +31,7 @@ import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from '
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
   parseFy, preview, rowValues, rowsOf, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf,
+  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, type LossesText,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
 import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
@@ -261,6 +261,7 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
                 title={f[0].modeKey === 'interestOther' ? W.finance.wc : W.finance.tl} />)}</FinanceCost>);
           })()}
         </div>
+        {plan && <LossesBefore s={s} update={update} first={years[0]} />}
         {plan && <div class="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" data-testid="add-year" class={BUTTON} onClick={() => setYears(years.length + 1)}>Add a year after {last}</button>
           {years.length > (y.loanYears ?? 0) && <button type="button" data-testid="remove-year" class={BUTTON} onClick={() => setYears(years.length - 1)}>Remove {last}</button>}
@@ -268,6 +269,38 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
         </div>}
       </>}
   </Section>;
+}
+
+/**
+ * Losses carried in from before the first year (TAX1, D-POL-28), closed until opened: a business loss and the year it
+ * arose (one of the eight it may still count in), and depreciation still unabsorbed. None is taken unless entered.
+ */
+function LossesBefore({ s, update, first }: { s: State; update: Update; first: string }) {
+  const t = s.losses ?? {}, typed = !!(t.business?.trim() || t.depreciation?.trim() || t.count);
+  return <details id="losses-before" data-testid="losses-before" open={typed} class="mt-4 rounded-card border border-line p-3">
+    <summary class="cursor-pointer font-medium text-ink">{W.losses.title}</summary>
+    <LossesFields s={s} update={update} first={first} />
+  </details>;
+}
+
+/** The losses' own controls: whether a loss is set off at all, and what is carried in. More options and the two
+ * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. */
+function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update; first: string; pre?: string }) {
+  const t = s.losses ?? {}, L = W.losses, set = (k: keyof LossesText) => (v: string) => update((x) => ({ ...x, losses: { ...x.losses, [k]: v || undefined } }));
+  const years = lossYearsBefore(first);
+  return <>
+    <Choice name={`${pre}fld-losses-count`} legend={L.count} value={t.count === 'no' ? 'no' : 'yes'} columns onChange={(v) => set('count')(v === 'no' ? 'no' : '')}
+      options={[{ value: 'yes', label: L.yes, hint: L.yesHint }, { value: 'no', label: L.no, hint: L.noHint }]} />
+    {t.count !== 'no' && <>
+      <p class={`mt-4 ${HINT}`}>{L.why(first)}</p>
+      <div class="mt-3 grid gap-3 sm:grid-cols-3">
+        <Cell id={`${pre}fld-losses-business`} label={L.business} value={t.business ?? ''} onCommit={set('business')} kind="amount" />
+        <SelectField id={`${pre}fld-losses-fy`} label={<span class={`text-xs font-normal ${MUTED}`}>{L.fy}</span>} value={t.fy ?? ''} placeholder={L.pick}
+          options={years.map((fy) => ({ value: fy, label: fy }))} onChange={set('fy')} invalid={!!t.business?.trim() && !years.includes(t.fy ?? '')} />
+        <Cell id={`${pre}fld-losses-depreciation`} label={L.depreciation} value={t.depreciation ?? ''} onCommit={set('depreciation')} kind="amount" />
+      </div>
+    </>}
+  </>;
 }
 
 /** Who the borrower is: it sets the tax (worked out for that borrower) and which existing EMIs count (D-POL-06). */
@@ -772,7 +805,7 @@ const IN_ROWS: Record<string, string[]> = {
   runningEmi: ['otherLoans'], aheadEstimate: ['pbdit'],
 };
 /** Every assumption is changed where it is listed (DSCR7, point 2, as a class: tests/dscr-in-place.test.ts holds it). */
-export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit']);
+export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit', 'losses', 'lossesBefore']);
 /** Whether an assumption is changed where it is listed. */
 export const changedInPlace = (id: string) => IN_PLACE.has(id);
 
@@ -789,6 +822,7 @@ export function InPlace({ id, s, update }: { id: string; s: State; update: Updat
   if (id === 'start' && p) return <StartQuestion s={s} y={y} p={p} update={update} />;
   if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;
+  if (id === 'losses' || id === 'lossesBefore') return <LossesFields s={s} update={update} first={y.years[0] ?? ''} pre="in-" />;
   if (id === 'loanStart') {
     const f = loanFields(s, update, () => undefined);
     return <div>{f.drawn}{f.repaid}<div class="mt-4">{f.holiday}</div>{f.holidayInterest}</div>;
@@ -981,7 +1015,7 @@ export function Professionals({ s, update, bar, lead, end, onStep }: {
 }
 
 const lineClass = (kind?: string) => kind === 'total' || kind === 'ratio'
-  ? 'font-semibold text-ink' : 'text-ink';
+  ? 'font-semibold text-ink' : kind === 'memo' ? MUTED : 'text-ink';
 /** The three lines the sum is about, cash available (A), debt service (B) and the DSCR, set on a light band. */
 const keyLine = (l: Line) => l.id === 'available' || l.id === 'service' || l.id === 'dscr';
 
@@ -1083,8 +1117,8 @@ function Grid({ st, parts, pre, pf }: { st: StatementView; parts: Record<string,
         </tr>
       </thead>
       <tbody>
-        {st.lines.map((l, j) => <tr key={j} class={`border-b border-line ${l.kind ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
-            <th scope="row" class={`py-1.5 pr-3 pl-1 text-left font-normal ${lineClass(l.kind)}`}>{l.label}</th>
+        {st.lines.map((l, j) => <tr key={j} class={`border-b border-line ${l.kind && l.kind !== 'memo' ? 'border-t border-t-ink/25' : ''} ${keyLine(l) ? 'bg-ink/4' : ''}`}>
+            <th scope="row" class={`py-1.5 pr-3 text-left font-normal ${l.kind === 'memo' ? 'pl-4' : 'pl-1'} ${lineClass(l.kind)}`}>{l.label}</th>
             {l.values.map((v, i) => <td key={i} data-testid={l.id ? `${pre}${l.id}-${st.years[i]}` : undefined}
               class={`px-2 py-1.5 text-right tabular-nums ${!st.counted[i] && l.kind === 'ratio' ? `font-semibold ${MUTED}` : lineClass(l.kind)}`}>{v}</td>)}
             {st.total && <td data-testid={l.id ? `${pre}${l.id}-total` : undefined} class={`px-2 py-1.5 text-right font-semibold tabular-nums ${lineClass(l.kind)}`}>{l.total?.text ?? ''}</td>}

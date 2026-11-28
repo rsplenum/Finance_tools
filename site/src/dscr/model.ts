@@ -11,7 +11,7 @@ import {
   BENCHMARKS, COMPONENTS, LOAN_LABELS, OPTIONS, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
   isFy, limitText, loanTimeline, maxLoanAmount, PAST_LABELS, PAST_MOST, pastStatement, planStatement, shortestRepayment, shortfall, targetNeeds,
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
-  type Target, type YearFigures, type Plan, type DebtSplit,
+  type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
 } from '../../../engine/dscr';
 import { LENDER, auditedYear, cashCheck, promotersRepaid, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanTerms, type RunningTerms } from '../../../engine/loan';
@@ -20,7 +20,7 @@ import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
-import { BORROWERS, borrowerOf, taxSummary } from '../../../engine/tax';
+import { BORROWERS, LOSS_LINES, borrowerOf, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
 import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
@@ -119,6 +119,9 @@ export interface State {
   latestFy?: string;
   /** The largest loan on the last audited years (PAPER1d, point 8): asked yes or no; with yes, the security and its LTV. */
   sizing?: SizingText;
+  /** Losses carried in from before the first year (TAX1, under More options): a business loss and the year it arose, and
+   * depreciation still unabsorbed. Absent or blank: none is taken (engine/data/defaults.json `lossesBefore`). */
+  losses?: LossesText;
   /** No audited accounts yet (REV7): a new business, its figures this year's estimate from its plan. */
   newBusiness?: boolean;
   /** The years ahead (REV7), for a business with audited accounts: this year's estimate of profit before interest,
@@ -646,15 +649,42 @@ export function withPlanStart(s: State, start?: string): State {
   return { ...next, cells };
 }
 
+/** Losses carried in, as typed (TAX1): amounts in rupees, the year as 2024-25. */
+/** `count` 'no': the user chose to set no loss off (engine/data/defaults.json `losses`, changed in place). */
+export interface LossesText { business?: string; fy?: string; depreciation?: string; count?: 'no' }
+
+/** The losses carried in, read from what is typed: undefined when nothing is; an amount not understood stays NaN, so the
+ * engine asks for it again (lossesBeforeNeeds), never taken as nil. */
+export function lossesBeforeIn(s: State): LossesBefore | undefined {
+  const t = s.losses, read = (x?: string) => (x?.trim() ? amountOf(x) ?? NaN : undefined);
+  if (t?.count === 'no') return { notCounted: true };
+  const business = read(t?.business), depreciation = read(t?.depreciation);
+  if (business === undefined && depreciation === undefined) return undefined;
+  return { ...(business !== undefined ? { business: [{ fy: t?.fy ?? '', amount: business }] } : {}), ...(depreciation !== undefined ? { depreciation } : {}) };
+}
+/** The eight years before the first year, latest first: the years a business loss carried in may have arisen in and still
+ * count (engine/data/tax.json `losses.businessYears`). */
+export function lossYearsBefore(first?: string): string[] {
+  const y = Number(first?.slice(0, 4));
+  if (!Number.isFinite(y)) return [];
+  return Array.from({ length: BUSINESS_LOSS_YEARS }, (_, i) => `${y - 1 - i}-${String((y - i) % 100).padStart(2, '0')}`);
+}
+
 /** An assumption the answer still rests on: what, as assumed, why, and where on the page to change it. */
 export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string; /** In a few words, and why in one sentence (NEW4). */ brief?: string; reason?: string }
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DEFAULTS.date.split('-').reverse().join('-');
 
 const WHERE: Record<string, string> = {
+  losses: 'losses-before', lossesBefore: 'losses-before',
   method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
   depreciation: 'row-depreciation', interest: 'row-interestOther', interestNone: 'row-interestOther', otherLoans: 'row-otherLoans', nonCash: 'row-nonCash',
   start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans', aheadEstimate: 'row-pbdit',
+};
+
+const assumedLine = (id: string): AssumedLine => {
+  const a = ASSUMPTION[id];
+  return { id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[id] };
 };
 
 /** The assumptions (engine/data/defaults.json) still as assumed; one that makes no difference to these figures is not listed. */
@@ -697,8 +727,9 @@ export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x)
 /** One line of the DSCR statement: a figure for each year, in words (`values`) and as the engine gave it (`n`, for the Excel copy). */
 /** A line of the statement: the words for each year, the engine's exact figures in `n`, and its Total column. */
 export interface Line {
-  label: string; values: string[]; n?: (number | undefined)[]; kind?: 'head' | 'total' | 'ratio';
-  id?: 'pbdit' | 'asset' | 'pbt' | 'tax' | 'available' | 'emis' | 'service' | 'dscr';
+  /** `memo`: a line beside the sum, not in it: the loss brought forward, set off and carried on (TAX1). */
+  label: string; values: string[]; n?: (number | undefined)[]; kind?: 'head' | 'total' | 'ratio' | 'memo';
+  id?: 'pbdit' | 'asset' | 'pbt' | 'tax' | 'available' | 'emis' | 'service' | 'dscr' | 'lossBrought' | 'lossSetOff' | 'taxable' | 'lossLapsed' | 'lossCarried';
   total?: { text: string; n: number };
 }
 /**
@@ -893,13 +924,30 @@ function verdictOf(st: Statement, t: Target): Preview['verdict'] {
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /**
+ * The loss lines beside the tax (TAX1, D-POL-28), from the engine's set-off: brought forward, set off against this
+ * year's profit, the profit taxed, any lapsed past its eight years, and carried forward. Memo lines: the sum runs from
+ * profit before tax to profit after tax as before; these say why the tax is on less. None when no year has a loss.
+ */
+export function lossLines(losses?: SetOffYear[]): Line[] {
+  if (!losses) return [];
+  const of = (k: 'brought' | 'setOff' | 'taxable' | 'lapsed' | 'carried') => ({ values: losses.map((y) => inr(y[k])), n: losses.map((y) => y[k]) });
+  return [
+    { label: LOSS_LINES.brought, ...of('brought'), kind: 'memo', id: 'lossBrought' },
+    { label: LOSS_LINES.setOff, ...of('setOff'), kind: 'memo', id: 'lossSetOff' },
+    { label: LOSS_LINES.taxable, ...of('taxable'), kind: 'memo', id: 'taxable' },
+    ...(losses.some((y) => y.lapsed > 0) ? [{ label: LOSS_LINES.lapsed, ...of('lapsed'), kind: 'memo', id: 'lossLapsed' } as Line] : []),
+    { label: LOSS_LINES.carried, ...of('carried'), kind: 'memo', id: 'lossCarried' },
+  ];
+}
+
+/**
  * The statement's lines, from the engine's figures: the profit build-up when the page works it out, then A, B, DSCR. With
  * the average by totals, each line carries its total over the years counted, and the DSCR line the average.
  */
 /** Each year's term-loan debt service taken apart (DSCR row A): new term loans and loans already running. */
 interface SplitView { years: DebtSplit[]; total?: Omit<DebtSplit, 'fy'>; several: boolean }
 
-function statementView(st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView): StatementView {
+function statementView(st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[]): StatementView {
   const sums = def.average === 'totals' && st.total && st.average !== undefined ? st.total : undefined;
   const sum = (n?: number) => (sums && n !== undefined ? { total: { text: inr(n), n } } : {});
   const amounts = (n: (number | undefined)[], total?: number) => ({ values: n.map((x) => inr(x)), n, ...sum(total) });
@@ -930,6 +978,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
         : [{ label: 'Less: interest on term loans', ...pc('interestTL') }]),
       { label: 'Less: interest on working capital', ...pc('interestOther') },
       { label: 'Profit before tax', ...pc('pbt'), kind: 'total', id: 'pbt' },
+      ...lossLines(losses),
       { label: 'Less: tax', ...pc('tax'), id: 'tax' },
       { label: 'Profit after tax', ...pc('pat'), kind: 'total' },
     );
@@ -1045,8 +1094,8 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   };
 }
 
-function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView) {
-  p.statement = statementView(st, t, def, parts, profit, profitTotal, split);
+function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[]) {
+  p.statement = statementView(st, t, def, parts, profit, profitTotal, split, losses);
   if (t.minimum !== undefined) p.marks = st.rows.filter((r) => r.dscr !== undefined)
     .map((r) => ({ fy: r.fy, dscr: ratioText(r.dscr as number, t.minimum), n: r.dscr as number, meets: (r.dscr as number) >= (t.minimum as number), counted: r.counted }));
   const skipped = st.rows.filter((r) => !r.counted).map((r) => r.fy);
@@ -1115,7 +1164,9 @@ export function preview(s: State): Preview {
     p.leadingInterest = am.years.filter((d) => y.leading.includes(d.fy)).map((d) => ({ fy: d.fy, amount: rs(d.interest) }));
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? borrowerOf(s.borrower)?.id : undefined;
-  const proj = y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}) }) as ProjectionYear);
+  // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
+  const before = lossesBeforeIn(s);
+  const proj = y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = runningPageNeeds(s);
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
@@ -1125,8 +1176,12 @@ export function preview(s: State): Preview {
     p.needs.push(...oneRepaymentNeed(tenureNeeds(s, merged([...('needs' in r ? r.needs.filter((n) => y.years.length || n !== 'At least one year of figures') : []), ...pageNeeds]))));
   else if ('blocked' in r) p.blocked ??= r.blocked;
   else if (!y.startNeeded) {
-    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 });
+    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses);
     if (!tNeeds.length) p.verdict = verdictOf(r.statement, target);
+    // TAX1 (D-POL-28): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
+    // matters only while some year is taxed.
+    if (r.losses) p.assumed.push(assumedLine('losses'));
+    if (!before && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
@@ -1199,7 +1254,11 @@ export function dscrCaseOf(s: State): DscrCase | undefined {
   const long = projFor(s, fyRange(y.years[0], Math.max(y.years.length, count)));
   const keys = long ? (Object.keys(long[0]) as (keyof ProjectionYear)[]).filter((k) => long[0][k] !== undefined) : [];
   const full = long?.every((x) => keys.every((k) => x[k] !== undefined));
-  const proj = (full ? long : undefined) ?? projFor(s, y.years);
+  const found = (full ? long : undefined) ?? projFor(s, y.years);
+  // Losses carried in (TAX1) ride on the first year, as on the page, so every reading of the case takes the same; while
+  // one still needs its year or amount there is no case to work on.
+  const before = lossesBeforeIn(s), proj = found && before ? [{ ...found[0], lossesBefore: before }, ...found.slice(1)] : found;
+  if (proj && lossesBeforeNeeds(proj).length) return undefined;
   return proj && { proj, shown: y.years.length, loan, def, target, ...(y.start ? { start: y.start } : {}) };
 }
 
