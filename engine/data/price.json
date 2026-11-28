@@ -1,19 +1,53 @@
 {
   "title": "What a paper costs, and what one payment opens (PAY1)",
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "sure": "illustrative",
   "reviewBy": "2027-05-27",
-  "status": "Rahul's prices for pay per paper (option A of his file, D-BIZ-29). Each price is shown plus GST, never with GST in it; the GST and the sum to pay come from engine/price.ts, worked twice. The answer on every page and a watermarked preview of every paper stay free with no sign-up; only the clean paper's files (PDF, Excel, Word, Print) are paid. One payment opens one borrower's paper on the device it was paid on for `days` days, so the figures can be revised and the paper downloaded again. The Worker charges from this file, never from what a browser sends. `live` false keeps every download free until Rahul says go live; `?pay=on` shows the gate on a preview for review, with Razorpay in test mode.",
-  "source": "Rahul's file 'ArthaGanit paid plans for professionals' (27-11-2026, docs/rows/PAY1.md), option A: the DSCR Rs. 199, the project report Rs. 499, the full CMA (Forms I to VI) Rs. 499, one clean PDF, Excel and Word and 30 days of free revisions to that file, a watermarked preview free; and Rahul's answers of 27-11-2026: prices shown plus GST, the gate off until he says go live, Razorpay in test mode",
+  "status": "Rahul's prices for pay per paper (option A of his file, D-BIZ-29). The project report is priced by its level (TIERS, PRICE2): Basic, Advanced and Professional, each its own price. Each price is shown plus GST, never with GST in it; the GST and the sum to pay come from engine/price.ts, worked twice. The answer on every page and a watermarked preview of every paper stay free with no sign-up; only the clean paper's files (PDF, Excel, Word, Print) are paid. One payment opens one borrower's paper on the device it was paid on for `days` days, so the figures can be revised and the paper downloaded again. The Worker charges from this file, never from what a browser sends. `live` false keeps every download free until Rahul says go live; `?pay=on` shows the gate on a preview for review, with Razorpay in test mode.",
+  "source": "Rahul's file 'ArthaGanit paid plans for professionals' (27-11-2026, docs/rows/PAY1.md), option A: the DSCR Rs. 199, the project report Rs. 499, the full CMA (Forms I to VI) Rs. 499, one clean PDF, Excel and Word and 30 days of free revisions to that file, a watermarked preview free; and Rahul's answers of 27-11-2026: prices shown plus GST, the gate off until he says go live, Razorpay in test mode; and for the project report's levels, Rahul's answer of 28-11-2026 (docs/rows/TIERS.md, relayed by the orchestrator): priced apart, “Yes, that's the whole point of basic and advanced”, “It's 299,399,499”: Basic Rs. 299, Advanced Rs. 399, Professional Rs. 499, replacing the one Rs. 499 for every level",
   "live": false,
   "currency": "INR",
   "days": 30,
   "papers": {
-    "dscr": { "what": "DSCR statement", "rupees": 199 },
-    "report": { "what": "Project report", "rupees": 499, "holds": "the DSCR and a CMA summary inside it" },
-    "cma": { "what": "CMA data, Forms I to VI", "rupees": 499 }
+    "dscr": {
+      "what": "DSCR statement",
+      "rupees": 199
+    },
+    "report": {
+      "what": "Project report",
+      "holds": "the DSCR and a CMA summary inside it",
+      "levels": {
+        "basic": {
+          "what": "Project report, Basic",
+          "rupees": 299,
+          "source": "Rahul, 28-11-2026 (docs/rows/TIERS.md)",
+          "sure": "illustrative"
+        },
+        "advanced": {
+          "what": "Project report, Advanced",
+          "rupees": 399,
+          "source": "Rahul, 28-11-2026 (docs/rows/TIERS.md)",
+          "sure": "illustrative"
+        },
+        "professional": {
+          "what": "Project report, Professional",
+          "rupees": 499,
+          "source": "Rahul, 28-11-2026 (docs/rows/TIERS.md)",
+          "sure": "illustrative"
+        }
+      },
+      "up": "A payment opens the level paid for and the levels below it. A higher level is a payment of its own at its full price: whether moving up pays only the difference is Rahul's to say (asked 28-11-2026); until then nothing is charged, the gate being off."
+    },
+    "cma": {
+      "what": "CMA data, Forms I to VI",
+      "rupees": 499
+    }
   },
-  "free": ["estimate", "eligibility", "repayment"],
+  "free": [
+    "estimate",
+    "eligibility",
+    "repayment"
+  ],
   "freeWhy": "Rahul's file leans to the estimate staying free (homeowners will not buy a professional plan): free until he says. The eligibility and the repayment schedule are not in the file: free, with no paid paper.",
   "gst": {
     "pct": 18,

@@ -22,14 +22,16 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/or
   if (env.EVENTS_LIMIT && !(await env.EVENTS_LIMIT.limit({ key: `pay:${req.headers.get('cf-connecting-ip') ?? 'unknown'}` })).success)
     return json({ error: 'too many tries; wait a minute' }, 429);
   const body = await req.json().catch(() => undefined) as Record<string, unknown> | undefined;
-  const price = body && typeof body.tool === 'string' ? priceOf(body.tool) : undefined;
+  // The project report is priced by its level (PRICE2): the level comes from the browser, its price only from the file.
+  const level = body && typeof body.level === 'string' ? body.level : undefined;
+  const price = body && typeof body.tool === 'string' ? priceOf(body.tool, level) : undefined;
   if (!body || !price) return json({ error: 'not a paid paper' }, 400);
   const auth = { authorization: `Basic ${btoa(`${id}:${secret}`)}` };
 
   if (path === '/pay/order') {
     const r = await fetch(`${RZP}/orders`, {
       method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
-      body: JSON.stringify({ amount: price.total, currency: PRICE.currency, receipt: `${body.tool}-${Date.now()}`, notes: { tool: body.tool } }),
+      body: JSON.stringify({ amount: price.total, currency: PRICE.currency, receipt: `${body.tool}-${Date.now()}`, notes: { tool: body.tool, ...(price.level ? { level: price.level } : {}) } }),
     });
     if (!r.ok) return json({ error: 'the payment could not start' }, 502);
     const o = await r.json() as { id: string; amount: number; currency: string };
@@ -41,10 +43,10 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/or
   if (!timingSafeEqual(await hmac(secret, `${order}|${payment}`), signature as string)) return json({ error: 'the payment did not check' }, 400);
   const r = await fetch(`${RZP}/orders/${order}`, { headers: auth });
   if (!r.ok) return json({ error: 'the payment could not be checked' }, 502);
-  const o = await r.json() as { amount: number; notes?: { tool?: string } };
-  if (o.notes?.tool !== body.tool || o.amount !== price.total) return json({ error: 'the payment was for another paper' }, 400);
+  const o = await r.json() as { amount: number; notes?: { tool?: string; level?: string } };
+  if (o.notes?.tool !== body.tool || o.notes?.level !== price.level || o.amount !== price.total) return json({ error: 'the payment was for another paper' }, 400);
   const until = Date.now() + PRICE.days * 86_400_000;
-  const claim = btoa(JSON.stringify({ tool: body.tool, until, order }));
+  const claim = btoa(JSON.stringify({ tool: body.tool, ...(price.level ? { level: price.level } : {}), until, order }));
   return json({ pass: `${claim}.${await hmac(secret, claim)}`, tool: body.tool, until }, 200);
 }
 
