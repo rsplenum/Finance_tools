@@ -11,9 +11,10 @@
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
-import { analyse, aboveLineText, fyOf, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover } from './cma';
+import { analyse, aboveLineText, fyOf, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
-import { borrowerOf, taxOn } from './tax';
+import { borrowerOf, taxOn, type Borrower } from './tax';
+import { isSchedule, repaymentSchedule, type Plan } from './schedule';
 import type { Blocked, Needs } from './dscr';
 import { inr } from './util';
 
@@ -30,21 +31,23 @@ const KIND: Record<ProjKind, string> = { audited: 'audited', unaudited: 'unaudit
 /** A year as the page and the papers name it: "2025-26 (audited)". */
 export const projYearName = (fy: string, kind: ProjKind) => `${fy} (${KIND[kind]})`;
 
-/** The changes a borrower may pick when a level is missed (projections-fix.ts); none by default. */
+/** The changes a borrower may pick when a level is missed or funds are short (projections-fix.ts); none by default. */
 export interface ProjLevers {
   /** Capital the promoters bring in this year, in rupees. */
   capitalIn?: number;
-  /** Drawings or dividend as a share of each year's profit after tax, per cent, in place of last year's. */
+  /** Drawings or dividend as a share of each year's profit after tax, per cent, in place of last year's (this year: the half ahead). */
   drawingsPct?: number;
-  /** The bank borrowing for working capital in every year ahead, in rupees, in place of last year's. */
+  /** The most bank borrowing for working capital in every year ahead, in rupees, below last year's this year and the limit after. */
   bankWc?: number;
   /** Debtors and stock in days (of sales, and of the cost of sales) in the years ahead, in place of growing with sales. */
   debtorDays?: number;
   stockDays?: number;
+  /** Creditors in days of materials in the years ahead, in place of growing with sales. */
+  creditorDays?: number;
 }
 
 export interface ProjInput extends ProjLevers {
-  /** The year now running, the estimate's, starts in April of this year: 2026 for 2026-27. */
+  /** The year now running, the estimate's, starts in April of this year: 2026 for 2026-27 (today's, changeable). */
   startYear: number;
   /** Last year's books audited (one year asked) or not (two years asked). */
   audited?: boolean;
@@ -54,9 +57,17 @@ export interface ProjInput extends ProjLevers {
   estSales?: number;
   /** The one growth rate for the years ahead, per cent a year. */
   growthPct?: number;
-  // More options
-  /** Who pays the tax (tax.json): without it, last year's share of profit before tax. */
+  /** Who runs the business, so who pays the tax (tax.json): asked, as the books' heads cannot show it (PROJ1b). */
   borrower?: string;
+  // More options
+  /** The term loans' rate, per cent a year, in place of the books'. */
+  tlRatePct?: number;
+  /** The monthly instalment on all the term loans, in rupees: with it they follow their own schedule (engine/schedule.ts). */
+  tlEmi?: number;
+  /** The cash-credit rate, per cent a year, in place of the books'. */
+  wcRatePct?: number;
+  /** Intangible assets in each past year's books, off the tangible net worth; held ahead at last year's. */
+  intangibles?: Partial<Record<PastId, number>>;
   /** The cash-credit limit now, from all banks: shown beside the limit worked out. */
   existingLimit?: number;
   quasiEquity?: boolean;
@@ -74,10 +85,18 @@ export interface Projection {
   limit: number; limitFy: string; existingLimit?: number;
   /** The growth used: this year's (from the sales expected, or the rate) and the years after. */
   estGrowthPct: number; growthPct: number;
-  /** Bank borrowing raised above the year's figure so that cash stays at nil or more, by year (0 when not). */
-  raised: Record<AheadId, number>;
-  /** How tax was put: by who pays it, or at last year's share of profit before tax (`taxPct`). */
-  tax: { by: 'borrower'; borrower: string } | { by: 'books'; taxPct: number };
+  /** Funds still to find at each year's end beyond the bank borrowing (cash below nil), 0 when none: never borrowed in. */
+  gap: Record<AheadId, number>;
+  /** The most the bank lends in each year ahead: last year's borrowing this year, the turnover method's limit after. */
+  bankAt: Record<AheadId, number>;
+  /** The term-loan principal repaid in each year ahead. */
+  repaid: Record<AheadId, number>;
+  /** Who pays the tax (tax.json). */
+  borrower: string;
+  /** The rates the interest was put at, per cent a year, and whose. */
+  rates: { tl: number; tlFrom: 'books' | 'yours'; wc: number; wcFrom: 'books' | 'yours' };
+  /** Term loans repaid as the books show due, or by their schedule at the instalment given. */
+  loans: { by: 'books'; due: number } | { by: 'schedule'; emi: number; months: number };
   /** Drawings as a share of profit after tax (`pct`), or held in rupees when last year had no profit. */
   drawings: { pct: number } | { held: number };
   flags: Flag[]; aboveLine: boolean; case: Case;
@@ -92,6 +111,7 @@ const liab = (f: Figures) => f.capital + f.reserves + f.promoterLoans + f.termLo
 const asset = (f: Figures) => f.netBlock + f.nonCurrent + f.stock + f.debtors + f.cash + f.otherCa;
 const costOf = (f: Figures) => f.materials + f.otherDirect + f.depreciation;
 const pbtOf = (f: Figures) => f.sales + f.otherIncome - costOf(f) - f.employees - f.sga - f.wcInterest - f.tlInterest;
+const GROWN = ['sales', 'otherIncome', 'materials', 'otherDirect', 'employees', 'sga', 'stock', 'debtors', 'creditors', 'otherCa', 'otherCl'] as const;
 
 /** Each year's financial year: the two past years, this year's, the three ahead. */
 export function projYears(startYear: number): Record<PastId | AheadId, string> {
@@ -111,78 +131,161 @@ export function projNeeds(x: ProjInput): string[] {
   if (whole(L) && !(L.sales > 0)) needs.push('Last year’s sales, above 0');
   if (x.estSales !== undefined && !(isNum(x.estSales) && x.estSales > 0)) needs.push('This year’s sales expected, as a figure above 0, or left empty');
   if (!(isNum(x.growthPct) && x.growthPct > -100)) needs.push('Your growth rate for the years ahead');
-  if (x.borrower !== undefined && !borrowerOf(x.borrower)) needs.push('Who pays the tax: a proprietor, a firm or a company');
-  else if (x.borrower === undefined && whole(L) && !(pbtOf(L) > 0)) needs.push('Who pays the tax: last year made no profit to read the tax from');
+  if (!borrowerOf(x.borrower)) needs.push('Who runs the business: a proprietor, a firm or LLP, or a company');
+  for (const [k, what] of [['tlRatePct', 'The term loans’ rate'], ['wcRatePct', 'The cash-credit rate']] as const)
+    if (x[k] !== undefined && !(isNum(x[k]) && (x[k] as number) >= 0 && (x[k] as number) <= 60)) needs.push(`${what}, as a figure from 0 to 60 per cent`);
+  if (x.tlEmi !== undefined && !(isNum(x.tlEmi) && x.tlEmi > 0)) needs.push('The monthly instalment on the term loans, as a figure above 0, or left empty');
+  if (whole(L) && (x.audited === true || whole(x.past.before))) {
+    const rates = ratesOf(x, L);
+    if (L.termLoans > 0 && !(L.tlDue12 > 0) && x.tlEmi === undefined)
+      needs.push(`How the term loans are repaid: last year’s books show nothing due within 12 months against ${rs(L.termLoans)} owed; give the part due, or the monthly instalment under More options`);
+    if (L.termLoans > 0 && isNum(x.tlEmi) && x.tlEmi > 0 && x.tlEmi <= (L.termLoans * rates.tl) / 1200 + 1e-9)
+      needs.push(`A monthly instalment above the term loans’ interest of ${rs(r((L.termLoans * rates.tl) / 1200))} a month, or the instalment left empty`);
+    if (!isNum(rates.wc)) needs.push('The cash-credit rate under More options: the books show no bank borrowing to read it from');
+  }
   if (x.existingLimit !== undefined && !(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('The limit you have now, as a figure of 0 or more');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral’s market value, as a figure of 0 or more');
-  for (const [k, what] of [['capitalIn', 'The capital brought in'], ['bankWc', 'The bank borrowing'], ['debtorDays', 'The debtor days'], ['stockDays', 'The stock days']] as const)
+  for (const id of pastAsked({ audited: x.audited })) {
+    const v = x.intangibles?.[id];
+    if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`The intangible assets in ${projYearName(fy[id], pastKind(x))}, as a figure of 0 or more`);
+  }
+  for (const [k, what] of [['capitalIn', 'The capital brought in'], ['bankWc', 'The bank borrowing'], ['debtorDays', 'The debtor days'], ['stockDays', 'The stock days'], ['creditorDays', 'The creditor days']] as const)
     if (x[k] !== undefined && !(isNum(x[k]) && (x[k] as number) >= 0)) needs.push(`${what}, as a figure of 0 or more`);
   if (x.drawingsPct !== undefined && !(isNum(x.drawingsPct) && x.drawingsPct >= 0 && x.drawingsPct <= 100)) needs.push('The drawings, as a share of profit from 0 to 100');
   return needs;
 }
 
-/** The years ahead, filled from last year's books by the rules in projections.json, in whole rupees. */
-function fill(x: ProjInput, L: Figures): { figures: Record<AheadId, Figures>; raised: Record<AheadId, number>; estG: number; tax: Projection['tax']; drawings: Projection['drawings'] } | Blocked {
-  const g = (x.growthPct as number) / 100, estG = isNum(x.estSales) ? x.estSales / L.sales - 1 : g;
-  const B = x.borrower === undefined ? undefined : borrowerOf(x.borrower);
-  const s = {
-    dep: share(L.depreciation, L.netBlock + L.depreciation), tlRate: share(L.tlInterest, L.termLoans), wcRate: share(L.wcInterest, L.bankWc),
-    tax: share(L.tax, pbtOf(L)), drawings: x.drawingsPct !== undefined ? x.drawingsPct / 100 : pbtOf(L) - L.tax > 0 ? L.drawings / (pbtOf(L) - L.tax) : undefined,
+/** The rates the interest is put at, per cent a year: yours when given; else last year's interest over what was owed,
+ * its closing (one year) or the average of the two years' closing. The cash-credit rate is undefined when the books
+ * show no bank borrowing to read it from (a need); the term loans' is 0 when none are owed. */
+function ratesOf(x: ProjInput, L: Figures): { tl: number; tlFrom: 'books' | 'yours'; wc: number | undefined; wcFrom: 'books' | 'yours' } {
+  const P = x.audited === false && whole(x.past.before) ? x.past.before : undefined;
+  const on = (h: 'termLoans' | 'bankWc') => (P ? (P[h] + L[h]) / 2 : L[h]);
+  const tl = isNum(x.tlRatePct) ? x.tlRatePct : on('termLoans') > 0 ? (L.tlInterest / on('termLoans')) * 100 : 0;
+  const wc = isNum(x.wcRatePct) ? x.wcRatePct : on('bankWc') > 0 ? (L.wcInterest / on('bankWc')) * 100 : undefined;
+  return { tl, tlFrom: isNum(x.tlRatePct) ? 'yours' : 'books', wc, wcFrom: isNum(x.wcRatePct) ? 'yours' : 'books' };
+}
+
+/** The term loans owed at the running year's start, repaid at the monthly instalment given, from its April: the
+ * schedule engine's (engine/schedule.ts, the one under engine/loan.ts), unrounded; by financial year. */
+function loanSchedule(startYear: number, owed: number, ratePct: number, emi: number): { years: Map<string, { interest: number; principal: number; closing: number }>; months: number } | Blocked {
+  const q = ratePct / 1200, x = q > 0 ? -Math.log(1 - (q * owed) / emi) / Math.log(1 + q) : owed / emi;
+  const n = Math.ceil(x - 1e-9);
+  if (!(n >= 1 && n <= 600)) return { blocked: 'The instalment given repays the term loans over more than 50 years, so no figures are shown. Please give a larger one.' };
+  const plan: Plan = {
+    amount: owed, ratePct, holidayMonths: 0, every: 1, start: `${startYear}-04`, exact: true, tenureMonths: n,
+    ...(n === 1 ? { kind: 'emi' as const } : { kind: 'tiered' as const, tiers: [{ count: n - 1, instalment: emi }, { count: 1 }] }),
   };
-  const DAYS = CMA.daysInYear;
-  const figures = {} as Record<AheadId, Figures>, raised = {} as Record<AheadId, number>;
+  const s = repaymentSchedule(plan);
+  if (!isSchedule(s)) return { blocked: 'The term loans’ schedule could not be worked, so no figures are shown. Please report this.' };
+  return { years: new Map(s.years.map((y) => [y.year, y])), months: s.count };
+}
+
+/** The years ahead, filled from last year's books by the rules in projections.json, in whole rupees. */
+function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'bankAt' | 'repaid' | 'rates' | 'loans' | 'drawings'> & { estG: number } | Blocked {
+  const g = (x.growthPct as number) / 100, estG = isNum(x.estSales) ? x.estSales / L.sales - 1 : g;
+  const B = borrowerOf(x.borrower) as Borrower, rt = ratesOf(x, L), tlRate = rt.tl / 100, wcRate = (rt.wc as number) / 100;
+  const dep = share(L.depreciation, L.netBlock + L.depreciation), DAYS = CMA.daysInYear, h = DATA.estAhead.value;
+  const sBooks = pbtOf(L) - L.tax > 0 ? L.drawings / (pbtOf(L) - L.tax) : undefined, yours = isNum(x.drawingsPct) ? x.drawingsPct / 100 : undefined;
+  const fy = projYears(x.startYear), need = TURNOVER.needPct / 100, margin = TURNOVER.marginPct / 100;
+  const emi = isNum(x.tlEmi) && L.termLoans > 0 ? x.tlEmi : undefined;
+  const sched = emi !== undefined ? loanSchedule(x.startYear, L.termLoans, rt.tl, emi) : undefined;
+  if (sched && 'blocked' in sched) return sched;
+  const figures = {} as Record<AheadId, Figures>, gap = {} as Record<AheadId, number>, bankAt = {} as Record<AheadId, number>, repaid = {} as Record<AheadId, number>;
   let b = L, factor = 1;
   for (const [i, id] of AHEAD_IDS.entries()) {
     factor *= 1 + (i === 0 ? estG : g);
-    const grow = (h: HeadId) => r(L[h] * factor), f = {} as Figures;
-    for (const h of ['sales', 'otherIncome', 'materials', 'otherDirect', 'employees', 'sga', 'stock', 'debtors', 'creditors', 'otherCa', 'otherCl'] as const) f[h] = grow(h);
+    const f = {} as Figures;
+    for (const k of GROWN) f[k] = r(L[k] * factor);
     if (i === 0 && isNum(x.estSales)) f.sales = r(x.estSales);
-    f.depreciation = r(b.netBlock * s.dep); f.netBlock = b.netBlock - f.depreciation;
-    f.tlInterest = r(b.termLoans * s.tlRate);
-    f.wcInterest = s.wcRate > 0 ? r(b.bankWc * s.wcRate) : b.wcInterest;
-    // The days, when chosen (a change offered by the fix): the money they free repays the bank borrowing first.
+    f.depreciation = r(b.netBlock * dep); f.netBlock = b.netBlock - f.depreciation;
+    // Term loans: repaid as the books show due, or by their schedule; never more than owed.
+    if (sched) {
+      const y = sched.years.get(fy[id]), next = sched.years.get(id === 'p3' ? fyOf(x.startYear + 4) : fy[AHEAD_IDS[i + 1]]);
+      f.termLoans = !y || y.closing < 0.5 ? 0 : Math.min(b.termLoans, r(y.closing));
+      f.tlInterest = y ? r(y.interest) : 0;
+      // The part due within 12 months is what next year repays: this closing less next year's, both to the rupee.
+      f.tlDue12 = !next || next.closing < 0.5 ? f.termLoans : Math.max(0, f.termLoans - r(next.closing));
+    } else {
+      f.termLoans = b.termLoans - Math.min(b.tlDue12, b.termLoans);
+      f.tlInterest = r((tlRate * (b.termLoans + f.termLoans)) / 2);
+      f.tlDue12 = Math.min(L.tlDue12, f.termLoans);
+    }
+    repaid[id] = b.termLoans - f.termLoans;
+    // The days, when chosen (a change offered by the fix): the money they free fills any funds to find, then repays the bank.
     let freed = 0;
     if (isNum(x.debtorDays)) { const d = r((f.sales * x.debtorDays) / DAYS); freed += f.debtors - d; f.debtors = d; }
     if (isNum(x.stockDays)) { const d = r((costOf(f) * x.stockDays) / DAYS); freed += f.stock - d; f.stock = d; }
-    const pbt = pbtOf(f);
-    f.tax = B ? r(taxOn(pbt, B)) : pbt > 0 ? r(pbt * s.tax) : 0;
-    const np = pbt - f.tax;
-    f.drawings = s.drawings === undefined ? b.drawings : Math.max(0, r(np * s.drawings));
+    if (isNum(x.creditorDays)) { const d = r((f.materials * x.creditorDays) / DAYS); freed += d - f.creditors; f.creditors = d; }
     f.capital = b.capital + (i === 0 && isNum(x.capitalIn) ? r(x.capitalIn) : 0);
-    f.reserves = b.reserves + np - f.drawings;
     f.promoterLoans = b.promoterLoans; f.nonCurrent = b.nonCurrent;
-    f.termLoans = Math.max(0, b.termLoans - b.tlDue12); f.tlDue12 = Math.min(L.tlDue12, f.termLoans);
-    f.bankWc = Math.max(0, (isNum(x.bankWc) ? r(x.bankWc) : L.bankWc) - Math.max(0, freed));
-    f.cash = 0;
-    let cash = liab(f) - asset(f);
-    raised[id] = cash < 0 ? -cash : 0;
-    if (cash < 0) { f.bankWc += -cash; cash = 0; }
-    f.cash = cash;
+    // The bank borrowing and its interest, worked together: interest on the year's average borrowed, which moves the
+    // profit, the net working capital and so the limit; repeated until the borrowing does not move (a rupee at most).
+    const at = (bank: number) => {
+      f.wcInterest = r((wcRate * (b.bankWc + bank)) / 2);
+      const pbt = pbtOf(f);
+      f.tax = r(taxOn(pbt, B));
+      const np = pbt - f.tax;
+      const s = yours === undefined ? sBooks : i === 0 && sBooks !== undefined ? (1 - h) * sBooks + h * yours : yours;
+      f.drawings = s !== undefined ? Math.max(0, r(np * s))
+        : yours !== undefined && i === 0 ? r((1 - h) * L.drawings + h * Math.max(0, np * yours)) : b.drawings;
+      f.reserves = b.reserves + np - f.drawings;
+      const nwc = f.capital + f.reserves + f.promoterLoans + f.termLoans - f.tlDue12 - f.netBlock - f.nonCurrent;
+      const limit = Math.max(0, need * f.sales - Math.max(margin * f.sales, nwc));
+      const most = Math.min(i === 0 ? L.bankWc : Math.floor(limit + 1e-6), isNum(x.bankWc) ? r(x.bankWc) : Infinity);
+      f.bankWc = most; f.cash = 0;
+      const room = liab(f) - asset(f), repay = room < 0 ? 0 : Math.min(Math.max(0, freed), room, most);
+      return { most, bank: most - repay, cash: room - repay };
+    };
+    let bank = b.bankWc, got = at(bank), tries = 0;
+    while (got.bank !== bank && tries++ < 60) { bank = got.bank; got = at(bank); }
+    if (got.bank !== bank) {
+      const low = Math.min(bank, got.bank);
+      got = at(low);
+      if (Math.abs(got.bank - low) > 1) return { blocked: `The bank borrowing for ${fy[id]} does not settle with its interest, so no figures are shown. Please report this.` };
+      got = { ...got, bank: Math.min(low, got.bank) }; at(got.bank);
+    }
+    f.bankWc = got.bank; f.cash = liab(f) - asset(f);
+    bankAt[id] = got.most; gap[id] = Math.max(0, -f.cash);
     // Second route: the cash from the year before through the funds flow, never from the balance sheet.
+    const np = pbtOf(f) - f.tax;
     const flow = b.cash + np + f.depreciation - f.drawings + (f.capital - b.capital)
       - (f.stock - b.stock) - (f.debtors - b.debtors) - (f.otherCa - b.otherCa) + (f.creditors - b.creditors) + (f.otherCl - b.otherCl)
       - (b.termLoans - f.termLoans) + (f.bankWc - b.bankWc) - (f.netBlock + f.depreciation - b.netBlock);
-    if (Math.abs(flow - f.cash) > 0.01 || Math.abs(liab(f) - asset(f)) > 0.01)
+    if (Math.abs(flow - f.cash) > 0.01 || Math.abs(liab(f) - asset(f)) > 0.01 || Math.abs(f.wcInterest - r((wcRate * (b.bankWc + f.bankWc)) / 2)) > 0.01)
       return { blocked: `The two computations disagree on ${id === 'est' ? 'this year' : 'a projected year'}’s cash, so no figures are shown. Please report this.` };
     figures[id] = f; b = f;
   }
-  const tax: Projection['tax'] = B ? { by: 'borrower', borrower: B.id } : { by: 'books', taxPct: s.tax * 100 };
-  return { figures, raised, estG, tax, drawings: s.drawings === undefined ? { held: L.drawings } : { pct: s.drawings * 100 } };
+  const loans: Projection['loans'] = sched && !('blocked' in sched) ? { by: 'schedule', emi: emi as number, months: sched.months } : { by: 'books', due: L.tlDue12 };
+  return {
+    figures, gap, bankAt, repaid, estG, loans, rates: { ...rt, wc: rt.wc as number },
+    drawings: sBooks === undefined ? { held: L.drawings } : { pct: sBooks * 100 },
+  };
 }
 
-function flagsOf(p: { years: ProjYear[]; turnover: Turnover[]; raised: Record<AheadId, number>; limit: number; limitFy: string }, need: number): Flag[] {
+interface FlagsIn { years: ProjYear[]; turnover: Turnover[]; gap: Record<AheadId, number>; repaid: Record<AheadId, number>; loans: Projection['loans'] }
+function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   const flags: Flag[] = [], past = p.years.filter((y) => y.kind === 'audited' || y.kind === 'unaudited');
   const was = past.map((y) => y.growthPct).filter(isNum), ahead = p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
   if (was.length) for (const y of ahead) if (isNum(y.growthPct) && y.growthPct > was[0] + 1e-9)
     flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${y.growthPct.toFixed(2)}%, faster than last year’s ${was[0].toFixed(2)}%` });
+  // Two unaudited years must join up: last year's capital and reserves, and its term loans, from the year before.
+  const P = x.past.before, L = x.past.last;
+  if (x.audited === false && whole(P) && whole(L)) {
+    const fyL = past.find((y) => y.id === 'last')?.fy ?? '', np = pbtOf(L) - L.tax, worth = P.capital + P.reserves + np - L.drawings;
+    if (Math.abs(L.capital + L.reserves - worth) > 0.5)
+      flags.push({ id: 'join-worth', text: `${fyL}: the capital and reserves, ${rs(L.capital + L.reserves)}, do not follow from the year before’s ${rs(P.capital + P.reserves)} with the profit less drawings, ${rs(worth)}: capital brought in or taken out, or a slip` });
+    if (L.termLoans > P.termLoans - P.tlDue12 + 0.5 || L.termLoans < P.termLoans - P.tlDue12 - 0.5)
+      flags.push({ id: 'join-loans', text: `${fyL}: the term loans, ${rs(L.termLoans)}, do not follow from the year before’s ${rs(P.termLoans)} less the ${rs(P.tlDue12)} then due, ${rs(P.termLoans - P.tlDue12)}: a new loan, a prepayment, or a slip` });
+  }
+  if (p.loans.by === 'schedule' && whole(L) && L.tlDue12 > 0 && Math.abs(p.repaid.est - L.tlDue12) > 0.5) {
+    const est = ahead[0];
+    flags.push({ id: 'tl-due', text: `${est.fy}: the instalment repays ${rs(p.repaid.est)} of the term loans, where last year’s books show ${rs(L.tlDue12)} due within 12 months` });
+  }
   for (const t of p.turnover) if (t.short > 0)
     flags.push({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rs(t.nwc)}, is below the borrower’s 5% margin of ${rs(t.margin)}, short by ${rs(t.short)}; the limit is worked on the 5% margin` });
-  for (const id of AHEAD_IDS) if (p.raised[id] > 0) {
-    const y = p.years.find((k) => k.id === id) as ProjYear;
-    flags.push({ id: `raised-${id}`, text: `${y.fy}: the bank borrowing rises by ${rs(p.raised[id])}, as cash would otherwise fall below nil` });
-  }
-  const used = ahead.find((y) => y.fy === p.limitFy);
-  if (used && used.f.bankWc > p.limit + 0.005) flags.push({ id: 'proposed', text: `${p.limitFy}: the projected balance sheet borrows ${rs(used.f.bankWc)} from banks for working capital, ${rs(used.f.bankWc - p.limit)} more than the limit by the turnover method` });
+  for (const y of ahead) if (p.gap[y.id as AheadId] > 0)
+    flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: funds to find, shown as cash below nil` });
   if (need > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: aboveLineText(rs(need)) });
   for (const y of p.years) if (y.netWorth <= 0) flags.push({ id: `worth-${y.id}`, text: `${y.fy}: the net worth is nil or less, so the ratios on it are not worked out` });
   return flags;
@@ -194,18 +297,23 @@ export function project(x: ProjInput): Projection | Needs | Blocked {
   const L = x.past.last as Figures, fy = projYears(x.startYear), kind = pastKind(x);
   const filled = fill(x, L);
   if ('blocked' in filled) return filled;
-  const rows: { id: ProjYearId; fy: string; kind: ProjKind; f: Figures }[] = [
-    ...pastAsked(x).map((id) => ({ id, fy: fy[id], kind, f: x.past[id] as Figures })),
-    ...AHEAD_IDS.map((id, i) => ({ id, fy: fy[id], kind: (i === 0 ? 'estimate' : 'projection') as ProjKind, f: filled.figures[id] })),
+  const held = x.intangibles?.last;
+  const rows: YearIn<ProjYearId, ProjKind>[] = [
+    ...pastAsked(x).map((id) => ({ id, fy: fy[id], kind, f: x.past[id] as Figures, ...(isNum(x.intangibles?.[id]) ? { intangibles: x.intangibles?.[id] } : {}) })),
+    ...AHEAD_IDS.map((id, i) => ({
+      id, fy: fy[id], kind: (i === 0 ? 'estimate' : 'projection') as ProjKind, f: filled.figures[id], repaid: filled.repaid[id], ...(isNum(held) ? { intangibles: held } : {}),
+    })),
   ];
   const rsv = ((x.collateral ?? 0) * LEVELS.collateral.rsvPct) / 100;
   const a = analyse(rows, !!x.quasiEquity, rsv);
   if ('blocked' in a) return a;
   const first = a.turnover.find((t) => t.fy === fy.p1) as Turnover;
-  const base = { years: a.years, turnover: a.turnover, raised: filled.raised, limit: first.limit, limitFy: first.fy };
+  const { estG, ...rest } = filled;
   return {
-    ...base, flow: a.flow, figures: filled.figures, ...(isNum(x.existingLimit) ? { existingLimit: x.existingLimit } : {}),
-    estGrowthPct: filled.estG * 100, growthPct: x.growthPct as number, tax: filled.tax, drawings: filled.drawings,
-    flags: flagsOf(base, first.need), aboveLine: first.need > TURNOVER.maxLimit, case: x.fresh ? 'fresh' : 'renewal',
+    ...rest, years: a.years, turnover: a.turnover, flow: a.flow, limit: first.limit, limitFy: first.fy,
+    ...(isNum(x.existingLimit) ? { existingLimit: x.existingLimit } : {}),
+    estGrowthPct: estG * 100, growthPct: x.growthPct as number, borrower: (borrowerOf(x.borrower) as Borrower).id,
+    flags: flagsOf({ years: a.years, turnover: a.turnover, gap: filled.gap, repaid: filled.repaid, loans: filled.loans }, x, first.need),
+    aboveLine: first.need > TURNOVER.maxLimit, case: x.fresh ? 'fresh' : 'renewal',
   };
 }

@@ -11,6 +11,10 @@
     "why": "Audited books carry one year; books not yet audited carry two, so the year before shows the trend the growth rate is read beside (Rahul, 27-11-2026)"
   },
   "ahead": 3,
+  "estAhead": {
+    "value": 0.5,
+    "why": "Half the year now running is over (Rahul, 27-11-2026), so a change picked now for it acts on the half still ahead"
+  },
   "case": {
     "value": "renewal",
     "why": "Projections are made here for a cash-credit limit's renewal (Rahul, 27-11-2026), so the levels are a renewal's; a fresh or enhanced limit's are under More options"
@@ -20,14 +24,14 @@
       "id": "growth",
       "what": "Growth",
       "brief": "Your rate, across the board",
-      "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities",
+      "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities. With two unaudited years, a year growing faster than last year is flagged; audited books give one year, so there is no past growth to read your rate against",
       "reason": "Your one rate, applied to every line that moves with sales, as asked; nothing else is guessed."
     },
     {
       "id": "estimate",
       "what": "This year",
       "brief": "Your sales if given, else your rate",
-      "shown": "The year now running grows from last year as your expected sales say, every line in step; without them, at your growth rate",
+      "shown": "The year now running grows from last year as your expected sales say, every line in step; without them, at your growth rate. Half of it is over, so a change you pick for it (lower drawings) acts on the half still ahead",
       "reason": "Half the year is over: your own figure for it, when you have one, comes first."
     },
     {
@@ -41,22 +45,22 @@
       "id": "loans",
       "what": "Term loans",
       "brief": "Repaid as your books say",
-      "shown": "Each year repays what last year's books show due within 12 months, until nothing is owed; interest at last year's rate on what is owed at the start of each year",
+      "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year (last year's interest over what was owed at its end, or over the average of the two years when two are given). With the monthly instalment under More options, the loans follow their own schedule month by month",
       "reason": "From your own books' figures; a new loan is yours to add."
     },
     {
       "id": "bank",
       "what": "Cash credit used",
-      "brief": "As last year",
-      "shown": "The bank borrowing for working capital held at last year's figure, its interest at last year's rate; it rises only if cash would fall below nil, and cash takes what is left over",
-      "reason": "A renewal shows the limit in use; cash is what balances the balance sheet."
+      "brief": "At the limit worked out",
+      "shown": "This year keeps last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing",
+      "reason": "A renewal is read on the limit it will get; a need beyond it is yours to fill."
     },
     {
       "id": "tax",
       "what": "Tax",
-      "brief": "Last year's share of profit",
-      "shown": "The same share of profit before tax as last year, none in a year of loss; or the tax a proprietor, firm or company pays, when you say which under More options",
-      "reason": "Your own books' rate, until you say who pays the tax."
+      "brief": "As who runs the business pays",
+      "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it (the rates of tax.json), none in a year of loss; a loss is not yet carried to later years, so the tax after one errs high",
+      "reason": "Last year's tax may hold a past loss or a one-off; the rate follows who pays it."
     },
     {
       "id": "drawings",
@@ -69,14 +73,15 @@
       "id": "held",
       "what": "Capital and the rest",
       "brief": "Held as last year",
-      "shown": "Capital, promoters' loans, and investments and other non-current assets held at last year's figures",
+      "shown": "Capital, promoters' loans, investments and other non-current assets, and any intangibles you list, held at last year's figures",
       "reason": "Nothing new is assumed coming in or going out."
     }
   ],
   "levers": {
-    "status": "The changes offered when a level is missed (PROJ1 decision (a), D-POL-26): each alone, the smallest that meets every level missed and loses none met, worked by the whole projection again at every trial; the borrower picks, nothing bends by itself. The freed money from fewer days repays the bank borrowing first, past nil it is cash.",
+    "status": "The changes offered when a level is missed (PROJ1 decision (a), D-POL-26): each alone, the smallest that meets every level missed and loses none met, worked by the whole projection again at every trial; the borrower picks, nothing bends by itself. The money freed by fewer debtor or stock days, or more creditor days, first fills any funds still to find, then repays the bank borrowing, past nil it is cash (PROJ1b).",
     "capitalMax": 10,
     "daysFloor": 0,
-    "why": "capitalMax: the most capital tried, as a multiple of last year's total assets; past it the lever is said not to meet the levels alone"
+    "creditorDaysMost": 180,
+    "why": "capitalMax: the most capital tried, as a multiple of last year's total assets; creditorDaysMost: the most creditor days tried; past either the lever is said not to meet the levels alone. Our own choices, from no published source"
   }
 }

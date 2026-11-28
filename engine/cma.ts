@@ -155,11 +155,13 @@ function totals(f: Figures, quasi: boolean) {
   return { currentLiabilities, termLiabilities, netWorth, outside, liabilities, currentAssets, assets };
 }
 
-function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, f: Figures, quasi: boolean, rsv: number, before?: Figures): CmaYear<I, K> {
+function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, f: Figures, quasi: boolean, rsv: number, before?: Figures, e: YearExtra = {}): CmaYear<I, K> {
   const costOfSales = f.materials + f.otherDirect + f.depreciation, grossProfit = f.sales - costOfSales;
   const pbit = grossProfit - f.employees - f.sga, interest = f.wcInterest + f.tlInterest, opPbt = pbit - interest;
   const pbt = opPbt + f.otherIncome, netProfit = pbt - f.tax, t = totals(f, quasi);
-  const available = netProfit + f.depreciation + f.tlInterest, service = before ? f.tlInterest + before.tlDue12 : undefined;
+  // The principal repaid: the year before's due within 12 months, or the figure a projection's schedule repaid (PROJ1b).
+  const principal = before ? e.repaid ?? before.tlDue12 : undefined;
+  const available = netProfit + f.depreciation + f.tlInterest, service = principal !== undefined ? f.tlInterest + principal : undefined;
   const security = f.netBlock + f.stock + f.debtors + rsv, secured = f.termLoans + f.bankWc;
   // The year as a lender reads it (RATIOS): each ratio is worked once, in engine/ratio-set.ts. Interest cover on profit
   // before interest, depreciation and tax, as on the CMA's forms (D-UX-56); the days on the cost of sales, sales and
@@ -167,9 +169,9 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
   const books: Books = {
     fy, sales: f.sales, grossProfit, ebitda: pbit + f.depreciation, coverProfit: pbit + f.depreciation, interest, pbt, pat: netProfit,
     currentAssets: t.currentAssets, currentLiabilities: t.currentLiabilities, outside: t.outside, termDebt: t.termLiabilities, netWorth: t.netWorth,
-    // The CMA's heads hold no line for intangible assets (they sit in investments and other non-current assets), so the
-    // tangible net worth is read as the net worth, a stated assumption (cma.json `tnw`): a new head would raise the count.
-    tangibleWorth: t.netWorth,
+    // The heads hold no line for intangible assets (they sit in the fixed or the non-current assets): the figure given
+    // under More options comes off the net worth; without it the tangible net worth is the net worth (cma.json `tnw`).
+    tangibleWorth: t.netWorth - (e.intangibles ?? 0),
     netBlock: f.netBlock, termLoans: f.termLoans, assets: t.assets, capitalEmployed: t.netWorth + t.termLiabilities,
     stock: f.stock, stockBase: costOfSales, debtors: f.debtors, debtorBase: f.sales, creditors: f.creditors, creditorBase: f.materials,
     available, ...(service !== undefined ? { service } : {}), security, secured, read: kind === 'estimate' || kind === 'projection',
@@ -182,7 +184,7 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
     currentRatio: v('currentRatio'), tolTnw: v('tolTnw'), debtEquity: v('debtEquity'),
     interestCover: v('interestCover'), netMarginPct: v('netMarginPct'),
     stockDays: v('stockDays'), debtorDays: v('debtorDays'), creditorDays: v('creditorDays'),
-    available, ...(before ? { principal: before.tlDue12 } : {}), ...(service !== undefined ? { service } : {}), dscr: v('dscr'),
+    available, ...(principal !== undefined ? { principal } : {}), ...(service !== undefined ? { service } : {}), dscr: v('dscr'),
     facr: v('facr'), security, secured, securityCover: v('securityCover'), books,
   };
 }
@@ -255,7 +257,10 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
 }
 
 /** A year to read: its id, financial year, kind and figures, the oldest first. */
-export interface YearIn<I extends string = YearId, K extends string = YearKind> { id: I; fy: string; kind: K; f: Figures }
+/** What a year may carry beside its heads: intangible assets in the books (off the tangible net worth), and the
+ * principal a projection repaid when it is not the year before's due within 12 months (PROJ1b). */
+export interface YearExtra { intangibles?: number; repaid?: number }
+export interface YearIn<I extends string = YearId, K extends string = YearKind> extends YearExtra { id: I; fy: string; kind: K; f: Figures }
 
 /**
  * The years read as the CMA reads them: Forms II to IV and the ratios a year, the funds flow from the second, and the
@@ -264,10 +269,10 @@ export interface YearIn<I extends string = YearId, K extends string = YearKind> 
  */
 export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[], quasi: boolean, rsv: number): { years: CmaYear<I, K>[]; flow: FlowYear[]; turnover: Turnover[] } | Blocked {
   const years: CmaYear<I, K>[] = [];
-  for (const r of rows) years.push(yearOf(r.id, r.fy, r.kind, r.f, quasi, rsv, years.at(-1)?.f));
+  for (const r of rows) years.push(yearOf(r.id, r.fy, r.kind, r.f, quasi, rsv, years.at(-1)?.f, r));
   const flow = years.slice(1).map((y, i) => flowOf(y, years[i]));
   const turnover = years.filter((y) => y.kind === 'estimate' || y.kind === 'projection').map(turnoverOf);
-  const check = cmaCheck(rows.map((r) => r.f), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv);
+  const check = cmaCheck(rows.map((r) => r.f), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv, rows.map((r) => ({ intangibles: r.intangibles, repaid: r.repaid })));
   for (const [i, y] of years.entries()) {
     const c = check[i];
     for (const k of ['pbt', 'netProfit', 'pbdit', 'currentLiabilities', 'termLiabilities', 'netWorth', 'outside', 'currentAssets', 'assets', 'nwc', 'available', 'security', 'secured'] as const)
