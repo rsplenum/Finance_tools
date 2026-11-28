@@ -924,7 +924,7 @@ function verdictOf(st: Statement, t: Target): Preview['verdict'] {
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /**
- * The loss lines beside the tax (TAX1, D-POL-26), from the engine's set-off: brought forward, set off against this
+ * The loss lines beside the tax (TAX1, D-POL-28), from the engine's set-off: brought forward, set off against this
  * year's profit, the profit taxed, any lapsed past its eight years, and carried forward. Memo lines: the sum runs from
  * profit before tax to profit after tax as before; these say why the tax is on less. None when no year has a loss.
  */
@@ -1178,7 +1178,7 @@ export function preview(s: State): Preview {
   else if (!y.startNeeded) {
     fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses);
     if (!tNeeds.length) p.verdict = verdictOf(r.statement, target);
-    // TAX1 (D-POL-26): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
+    // TAX1 (D-POL-28): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
     // matters only while some year is taxed.
     if (r.losses) p.assumed.push(assumedLine('losses'));
     if (!before && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));

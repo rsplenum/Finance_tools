@@ -210,7 +210,7 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
 }
 
 /**
- * The losses a second way (TAX1, D-POL-26), without a list of losses: the business losses as one line of amounts in the
+ * The losses a second way (TAX1, D-POL-28), without a list of losses: the business losses as one line of amounts in the
  * order they arose, and a pointer to how much of it is gone (set off or lapsed, both from the oldest), so what is left is
  * the amounts that arose less the pointer; a loss lapses by moving the pointer past every amount older than the limit.
  * The unabsorbed depreciation in closed form: with C the running sum of the profit left after the business losses less

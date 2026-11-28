@@ -219,8 +219,9 @@ describe('the figures, as printed: worked a second way by hand', () => {
   it('A.5: each ratio’s lines add to its two sides as printed, and the ratio printed is the sum done again', () => {
     const want: Record<string, (y: ReportYear) => number | undefined> = {
       currentRatio: (y) => (y.stock + y.debtors + y.cash) / (y.wcLoan + y.creditors),
-      debtEquity: (y) => y.termLoan / y.netWorth,
-      tolTnw: (y) => (y.unsecured + y.termLoan + y.wcLoan + y.creditors) / y.netWorth,
+      // On the tangible net worth (RATIOS fix 1), here the assets less what no buyer would pay for, less what is owed.
+      debtEquity: (y) => y.termLoan / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
+      tolTnw: (y) => (y.unsecured + y.termLoan + y.wcLoan + y.creditors) / (y.assets - y.preliminaryLeft - (y.unsecured + y.termLoan + y.wcLoan + y.creditors)),
       interestCover: (y) => (y.pbt + y.tlInterest + y.wcInterest + y.guaranteeFee) / (y.tlInterest + y.wcInterest + y.guaranteeFee),
       netMarginPct: (y) => (y.pat / y.sales) * 100,
       facr: (y) => y.netBlock / y.termLoan,
@@ -363,7 +364,7 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
         expect(text(row('Current ratio').cells[j + 1]).replace('↓ ', '')).toMatch(new RegExp(`^${cr.toFixed(2)}`));
       });
       // Under each name, how it reads: the verdict, and the usual level where lenders set one.
-      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Falls short)(, usual at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|One year)$/);
+      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Falls short)(, usual at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
       expect(lines(row('Current ratio').cells[0])[1]).toBe('Meets, usual at least 1.10');
       expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, usual at most /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);

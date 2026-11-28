@@ -162,7 +162,7 @@ describe('a big business with a nil limit (CMA3)', () => {
 });
 
 /*
- * TAX1 (D-POL-26), fictional case M-down (model-worked by hand, 27-11-2026, not Rahul's): case M's audited year with a large
+ * TAX1 (D-POL-28), fictional case M-down (model-worked by hand, 27-11-2026, not Rahul's): case M's audited year with a large
  * term loan, ₹100 L at 10% (interest 10), ₹80 L of it due within 12 months, and its cash ₹107 L to repay it; PBT 101 − 60
  * − 10 − 8 − 6 − 2 − 2 − 10 = 3, tax 0.75 (25%), net profit 2.25, drawings 0.75 (a third). Liabilities 20 + 10 + 5 + 100 + 20 + 15 + 5 = 175 = assets 18 + 2 + 24 + 20 + 4 + 107. Sales fall to ₹49 L
  * next year: 30% a year (0.7 × 0.7 = 0.49).

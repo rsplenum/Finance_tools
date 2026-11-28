@@ -11,7 +11,9 @@ const groups = [
   { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data in the format lenders expect.' }] },
   // The repayment schedule is built ahead of its flip to Ready (REPAY1, after HOME3): linked here till then, never twice.
   { h: 'Tools', links: [...READY.map((t) => ({ href: t.href, name: t.name, line: t.what })),
-    ...(READY.some((t) => t.href === '/repayment-schedule/') ? [] : [{ href: '/repayment-schedule/', name: 'Repayment schedule', line: TOOLS.find((t) => t.row === 'REPAY1')?.what }])] },
+    ...(READY.some((t) => t.href === '/repayment-schedule/') ? [] : [{ href: '/repayment-schedule/', name: 'Repayment schedule', line: TOOLS.find((t) => t.row === 'REPAY1')?.what }]),
+    // The projections (PROJ1) are linked here until Rahul sets their place in the top bar and on the home (docs/rows/PROJ1.md).
+    { href: '/projections/', name: 'Projections', line: 'Last year’s books and one growth rate: three years ahead, every ratio against its benchmark and the cash-credit limit.' }] },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
   { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for two fictional businesses, as a clean copy and a marked copy.' }] },
 ];

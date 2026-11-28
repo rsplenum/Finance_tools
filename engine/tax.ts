@@ -91,7 +91,7 @@ export function taxSummary(b: Borrower): string {
   return [at(always), ...b.surcharge.filter(([from]) => from > 0).map(([from, s]) => `${at(s)} above ${rs(from)}`)].join('; ');
 }
 
-// ---- Losses carried forward and set off (TAX1, D-POL-26) ----
+// ---- Losses carried forward and set off (TAX1, D-POL-28) ----
 
 /** The highest share of a profit the law takes from any borrower, surcharge and cess in (a proprietor's top slab: 30% with
  * a 25% surcharge and 4% cess, 39%): a rate read off typed figures is never taken above it. */

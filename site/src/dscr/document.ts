@@ -251,7 +251,7 @@ function methodBlocks(s: State, p: Preview, def: Definition): Block[] {
       `Debt service (B) = ${sum(service)}.`,
       `Years counted: ${lower(choiceLabel(def, 'years'))}.`,
       `The average: ${lower(choiceLabel(def, 'average'))}. The lowest year is the lowest DSCR among the years counted.`,
-      // A loss carried forward (TAX1, D-POL-26): the tax is on what the set-off leaves, by the Acts the years fall under.
+      // A loss carried forward (TAX1, D-POL-28): the tax is on what the set-off leaves, by the Acts the years fall under.
       ...(p.statement?.lines.some((l) => l.id === 'lossCarried') ? [lossesMethod(p.statement.years)] : []),
     ] },
   ];

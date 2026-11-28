@@ -4,7 +4,8 @@ The row: L, Extra, worked in the TAX1 lane on Rahul's standing word (27-11-2026)
 
 **Deliverable.** A year's loss now lowers the tax of the years after it, as the Income-tax Acts allow, in the DSCR, the project report and the CMA's years ahead, through one ledger in the tax engine. Each tool's year by year (page, PDF, Word and Excel) shows the loss brought forward, set off against the year's profit, the profit taxed, any loss lapsed and the loss carried forward, beside the sum and never in it.
 
-## The law, as Rahul decided it (D-POL-26)
+## The law, as Rahul decided it (D-POL-28)
+The brief named D-POL-26; PROJ1 took 26 and 27 on main first, so TAX1's decision is D-POL-28.
 - A **business loss** is set off only against business income, for the **8 years** after the year it arose; then it lapses.
 - **Unabsorbed depreciation** has no time limit.
 - **Order** in a year of profit: this year's depreciation (already in its profit before tax), then the business loss brought forward (oldest first), then the unabsorbed depreciation.
@@ -33,13 +34,14 @@ The row: L, Extra, worked in the TAX1 lane on Rahul's standing word (27-11-2026)
 - **No loss, no change**: the base report run is unchanged (average 2.905407, tax 2,34,558.74), and every case without a loss year keeps its figures.
 
 ## What moved (every figure, old → new)
+Measured on top of main after PROJ1 and RATIOS merged (28-11-2026). The Sample Metals Balanced plan's four moves (loan 56,33,000, limit 17,00,000, 54 instalments, use 80.6%) came first on main from RATIOS's tangible net worth; TAX1 leaves them as they are.
+
 | Where | Figure | Before | After |
 |---|---|---|---|
 | Report, "If things go worse", much worse | DSCR 2028-29 | 1.48 | 1.56 |
 | Report case P (`tests/report.test.ts`) | 2027-28 tax; DSCR | 97,189.21; 1.2989 | 67,026.19; 1.3541 |
 | Report case Q, fixed costs 15 L | lowest cash 2030-31 | −12,21,023.74 | −11,74,130.14 |
-| Report, the weak case (`tests/report-page.test.ts`) | average DSCR; its bar | 1.26; 42.2 | 1.27; 42.4 |
-| Report, the Sample Metals Balanced plan (`tests/solve.test.ts`, `tests/report-page.test.ts`) | moves | loan 52,58,000, use 80.4% | loan 56,33,000, limit 17,00,000, 54 instalments, use 80.6% |
+| Report, the weak case (`tests/report-page.test.ts`; 2027-28 taxed on 1,17,833.34, 22,490 less) | average DSCR; its bar | 1.26 (1.2649); 42.2 | 1.27 (1.2721); 42.4 |
 | Report, as typed (`tests/work.test.ts`) | 2027-28 DSCR; cash short | 1.02; 1,75,955 | 1.05; 1,53,465 |
 | DSCR, the lender's stress lines (`tests/lender.test.ts`, `tests/dscr-document.test.ts`): costs 10% higher | average | 0.99 (0.9944) | 1.00 (1.0012) |
 | DSCR, the lender's stress lines, case A′: sales price 5% lower | average | 0.60 | 0.63 |
@@ -64,7 +66,6 @@ The row: L, Extra, worked in the TAX1 lane on Rahul's standing word (27-11-2026)
 3. **The concessional regimes** (115BAA/115BAC; s. 200 and 202) deny some losses; the losses these tools make come from ordinary costs and depreciation, which the regimes allow, and an entered loss is taken as allowed.
 4. **The CMA** treats other income as business income for the set-off.
 5. **The CMA's old proportional tax was kinder** to a plan with more sales (₹31,235 where the law gives ₹57,000 in case M-down).
-6. **The Balanced plan's path changed** (four smaller moves); the old two still pass.
-7. **A company's loss** assumes no change of more than 49% in its shareholding (s. 119(3), s. 79).
-8. **The `lossesBefore` row** shows on every DSCR plan that pays tax: it errs low, but it is one more line to read.
-9. **"Not counted"** is a user choice; by law the unabsorbed depreciation would still carry even when a return is late (s. 80 covers the business loss only).
+6. **A company's loss** assumes no change of more than 49% in its shareholding (s. 119(3), s. 79).
+7. **The `lossesBefore` row** shows on every DSCR plan that pays tax: it errs low, but it is one more line to read.
+8. **"Not counted"** is a user choice; by law the unabsorbed depreciation would still carry even when a return is late (s. 80 covers the business loss only).

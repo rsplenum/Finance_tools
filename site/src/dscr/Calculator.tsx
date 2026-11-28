@@ -272,7 +272,7 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
 }
 
 /**
- * Losses carried in from before the first year (TAX1, D-POL-26), closed until opened: a business loss and the year it
+ * Losses carried in from before the first year (TAX1, D-POL-28), closed until opened: a business loss and the year it
  * arose (one of the eight it may still count in), and depreciation still unabsorbed. None is taken unless entered.
  */
 function LossesBefore({ s, update, first }: { s: State; update: Update; first: string }) {

@@ -20,7 +20,7 @@ import RATIOS from './data/ratios.json';
 import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
-/** The report's stated assumptions (report.json), with the tax law's set-off of a loss after the tax (TAX1, D-POL-26): the
+/** The report's stated assumptions (report.json), with the tax law's set-off of a loss after the tax (TAX1, D-POL-28): the
  * DSCR's own words (defaults.json `losses`), one text for both tools. */
 const LOSSES_ASSUMED = DEFAULTS.assumptions.find((a) => a.id === 'losses')!;
 export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, LOSSES_ASSUMED] : [a]));
@@ -529,7 +529,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const runVariable = (runS[k] * v) / 100;
     const books: Books = {
       fy: r.fy, months: months[k], sales: r.sales, grossProfit: contribution, ebitda: r.pbdit, coverProfit: p.pbt + interest, interest, pbt: p.pbt, pat: p.pat,
-      currentAssets: currentAssets + cash, currentLiabilities: limit + lv.creditors, outside: unsecured + tlLeft + limit + lv.creditors, termDebt: tlLeft, netWorth,
+      currentAssets: currentAssets + cash, currentLiabilities: limit + lv.creditors, outside: unsecured + tlLeft + limit + lv.creditors, termDebt: tlLeft, netWorth, tangibleWorth: netWorth - preliminaryLeft,
       netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft,
       stock: lv.stock, stockBase: runVariable, debtors: lv.debtors, debtorBase: runS[k], creditors: lv.creditors, creditorBase: runVariable,
       ...(st.counted ? { available: st.available, service: st.service } : {}),

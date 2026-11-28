@@ -57,7 +57,7 @@ describe("promoters' loans repaid (fictional case L)", () => {
   });
 });
 
-describe('a loss carried in from before, in the lender’s lines too (TAX1, D-POL-26)', () => {
+describe('a loss carried in from before, in the lender’s lines too (TAX1, D-POL-28)', () => {
   // A business loss of 1,00,000 from 2024-25, entered under More options, rides on the first year, as the page puts it.
   // Promoters' line (the base profits): 2026-27 before tax 1,59,000 takes all of it: taxed 59,000, tax 14,750 (39,750
   //   before); 4,35,250 / 3,41,000 = 1.2764; the other years as before. Average 22,11,500 / 17,06,000 = 1.2963; the plan

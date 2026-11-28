@@ -100,7 +100,7 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
   const r = Math.round;
 
   const out: Partial<Record<YearId, Figures>> = {}, raised: Partial<Record<YearId, number>> = {};
-  // TAX1 (D-POL-26): a loss in a year ahead is carried to the next and set off before it is taxed, as the tax law allows.
+  // TAX1 (D-POL-28): a loss in a year ahead is carried to the next and set off before it is taxed, as the tax law allows.
   // None is brought in from the audited years: the books' loss is not the return's (`ahead` rule `tax`).
   const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000), years: LossInput[] = [];
   let set: SetOffYear[] = [];

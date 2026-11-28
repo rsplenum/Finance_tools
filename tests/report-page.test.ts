@@ -142,8 +142,8 @@ describe('the project report to download', () => {
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
     const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), tree, '02-10-2026', SITE_NAME].join('\n');
-    // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; so are the version's codes
-    // (82DC-9D60-7566), whose groups can fall all in digits.
+    // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
+    // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(300);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
@@ -255,18 +255,23 @@ describe('changed benchmarks on the page (BEN1)', () => {
 
 describe('the lender\'s levels and make it viable, in words', () => {
   const weak = { ...R, sales: '70 L' };
+  // By hand (tests/viable.test.ts): the promoters 8,75,342.47 less the year's loss of 72,083.33, 8,03,259.14, less the
+  // 80,000 of preliminary expenses left, a tangible net worth of 7,23,259.14; owed 20,00,000 + 5,00,000 + 3,73,972.60.
+  // TAX1 (D-POL-28), by hand: 2026-27's loss of 72,083.33 is set off in 2027-28, taxed on 1,89,916.67 less it, 1,17,833.34,
+  // at a firm's 31.2%: 36,764.00, 22,490.00 less, so the average is 1.2721 (1.2649 without the set-off), its bar 42.4.
   it('each ratio against its level in its worst year, and what misses', () => {
     const p = preview(weak);
+    expect([(2873972.60 / 723259.14).toFixed(2), (2000000 / 723259.14).toFixed(2)]).toEqual(['3.97', '2.77']);
     expect(p.checks?.map((c) => `${c.label} | ${c.level} | ${c.verdict} ${c.worst}`)).toEqual([
-      'Current ratio | 1.10 or more | misses 0.94 in 2026-27', 'Total outside liabilities ÷ net worth | 5.00 or less | meets 3.58 in 2026-27',
-      'Term loan ÷ net worth (debt-equity) | 4.00 or less | meets 2.49 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.27 over the loan',
+      'Current ratio | 1.10 or more | misses 0.94 in 2026-27', 'Total outside liabilities ÷ tangible net worth | 5.00 or less | meets 3.97 in 2026-27',
+      'Term loan ÷ tangible net worth (debt-equity) | 4.00 or less | meets 2.77 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.27 over the loan',
       'DSCR in the lowest year | 1.25 or more | misses 0.82 in 2026-27', 'Interest cover | 1.50 or more | misses 0.74 in 2026-27',
       'Fixed-asset cover | 1.20 or more | meets 1.39 in 2026-27', 'Security cover | 1.20 or more | meets 1.49 in 2026-27 on the project’s own assets',
     ]);
     expect([p.misses, p.collateralNote]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, DSCR in the lowest year and interest cover.', undefined]);
     // The bars (the level at the middle) and the rupees short, rounded up from tests/viable.test.ts's hand figures.
     expect(p.checks?.map((c) => [c.id, c.bar.toFixed(1), c.short])).toEqual([
-      ['currentRatio', '42.5', 'Short by ₹1,44,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '35.8', undefined], ['debtEquity', '31.1', undefined],
+      ['currentRatio', '42.5', 'Short by ₹1,44,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '39.7', undefined], ['debtEquity', '34.6', undefined],
       ['dscrAverage', '42.4', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
       ['dscrLowest', '32.7', 'Short by ₹3,13,855 of cash to pay the loan in 2026-27.'], ['interestCover', '24.8', 'Short by ₹2,13,125 of profit before interest and tax in 2026-27.'],
       ['facr', '57.9', undefined], ['securityCover', '62.2', undefined],
@@ -670,14 +675,14 @@ describe('Fix it for me on the page (FIX1)', () => {
   it('types the fixture: the same sales, profit and cash in every year', () => {
     const fig = (x: ReportInput) => (projectReport(x) as Report).years.map((y) => [y.sales, y.pat, y.cash].map((n) => n.toFixed(2)));
     expect(fig(inputOf(SM))).toEqual(fig(SAMPLE.input as ReportInput));
-    expect([preview(SM).misses, preview(SM).runsOut]).toEqual(['Misses 5 of 8 benchmarks: current ratio, total outside liabilities ÷ net worth, average DSCR, DSCR in the lowest year and interest cover.', '2026-27']);
+    expect([preview(SM).misses, preview(SM).runsOut]).toEqual(['Misses 6 of 8 benchmarks: current ratio, total outside liabilities ÷ tangible net worth, term loan ÷ tangible net worth (debt-equity), average DSCR, DSCR in the lowest year and interest cover.', '2026-27']);
   });
   it('offers the plans that pass, each move as was → becomes', () => {
     const v = solvedOf(SM)!;
     expect(v.nearest).toBeUndefined();
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
-      ['earnMore', 'Earn more', ['Use of the capacity by year: 50%, 65%, 80% → 85%, 85%, 85%', 'Price: ₹250 → ₹251.25'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.'],
-      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹56,33,000', 'Working-capital limit: ₹20,00,000 → ₹17,00,000', 'Instalments: 72 → 54, a term of 5 years', 'Use of the capacity by year: 50%, 65%, 80% → 80.6%, 85%, 85%'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.']]);
+      ['earnMore', 'Earn more', ['Use of the capacity by year: 50%, 65%, 80% → 85%, 85%, 85%', 'Price: ₹250 → ₹251.25'], 'Passes all 8 checks, and cash never runs out', 'Before: 2 of 8. Now: 8 of 8.'],
+      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹56,33,000', 'Working-capital limit: ₹20,00,000 → ₹17,00,000', 'Instalments: 72 → 54, a term of 5 years', 'Use of the capacity by year: 50%, 65%, 80% → 80.6%, 85%, 85%'], 'Passes all 8 checks, and cash never runs out', 'Before: 2 of 8. Now: 8 of 8.']]);
     for (const c of v.plans) {
       const more = Math.ceil(own(applySolution(SM, c).s) - own(SM) - 1e-6);
       expect(c.brings).toBe(`You bring ₹${inr(more)} more.`);

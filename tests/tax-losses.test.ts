@@ -1,5 +1,5 @@
 /**
- * TAX1 (D-POL-26): a loss carried forward and set off as the Income-tax Acts allow, through the one tax engine
+ * TAX1 (D-POL-28): a loss carried forward and set off as the Income-tax Acts allow, through the one tax engine
  * (engine/tax.ts setOffLosses, worked again by engine/dscr-check.ts lossesCheck). Fictional cases, model-worked by hand
  * and again by a short Python loop; none from any office or employer (CLAUDE.md 15).
  *

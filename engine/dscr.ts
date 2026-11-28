@@ -44,7 +44,7 @@ export interface ProjectionYear {
   /** A tax rate, or instead who the borrower is (`taxBy`, an id in engine/data/tax.json), which sets the tax. */
   taxPct?: number;
   taxBy?: string;
-  /** Losses from before the first year, still to be set off (TAX1, D-POL-26): read from the first year that carries it.
+  /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
    * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
   lossesBefore?: LossesBefore;
 }
@@ -72,7 +72,7 @@ export interface BeforeStart { fy: string; interest: number }
 export interface DebtSplit { fy: string; interestNew: number; interestRunning: number; principalNew: number; principalRunning: number }
 /** `profitTotal`: each line of the profit added up over the years counted, beside the statement's `total`. `schedule` is
  * the new loan's own (the one the solvers move); `split` takes each year's term-loan debt service apart. */
-/** `losses`: each year's loss brought forward, set off and carried on, by the tax law (TAX1, D-POL-26); only when a loss
+/** `losses`: each year's loss brought forward, set off and carried on, by the tax law (TAX1, D-POL-28); only when a loss
  * arises or is brought in, so a run with none is as before. The tax is on `taxable`, profit before tax less the loss set off. */
 export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[] }
 /** The repayment schedule month by month, its totals by financial year, the level instalment (EMI or principal), and the interest over the whole loan. */
@@ -406,7 +406,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     const pbt = p.pbdit + p.assetIncome - p.depreciation - p.nonCash - interestTL - p.interestOther;
     return { y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, pbt };
   });
-  // A loss is carried forward and set off as the tax law allows (TAX1, D-POL-26), and the tax is on what is left.
+  // A loss is carried forward and set off as the tax law allows (TAX1, D-POL-28), and the tax is on what is left.
   const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.pbt, depreciation: x.p.depreciation })), before);
   const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, pbt }, i) => {
     const taxable = losses[i].taxable;

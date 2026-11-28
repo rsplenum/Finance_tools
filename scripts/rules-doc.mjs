@@ -91,7 +91,7 @@ out.push('**What the page assumes until you change it**', '', ...report.assumpti
 out.push('**How the figures are worked out**', '', ...report.method.map((m) => `- ${m}`), '');
 // The lender's levels the project report and the CMA are read against (engine/ratios.ts, engine/cma-plan.ts, D-UX-51, D-UX-52, D-UX-56).
 out.push(`## ${ratios.title}`, '', `Dated ${date(ratios.date)}. ${ratios.status} Source: ${ratios.source} (${ratios.sure}).`, '');
-out.push(`| Ratio | ${ratios.cases.fresh} | ${ratios.cases.renewal} | How |`, '|---|---|---|---|', ...ratios.ratios.map((r) => `| ${r.label} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.fresh.toFixed(2)} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.renewal.toFixed(2)} | ${r.how}; on the CMA, ${r.cmaHow} |`), '');
+out.push(`| Ratio | ${ratios.cases.fresh} | ${ratios.cases.renewal} | How | Source |`, '|---|---|---|---|---|', ...ratios.ratios.map((r) => `| ${r.label} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.fresh.toFixed(2)} | ${r.at === 'least' ? 'at least' : 'at most'} ${r.renewal.toFixed(2)} | ${r.how}; on the CMA, ${r.cmaHow} | ${r.source}. Dated ${date(r.date)}; ${r.sure}${r.lenderSpecific ? ", a lender’s own level, unverified" : ""} |`), '');
 out.push(`- **Collateral**: realisable sale value ${ratios.collateral.rsvPct}% and distress sale value ${ratios.collateral.dsvPct}% of the market value. ${ratios.collateral.source}.`,
   `- **The longest term**: ${ratios.term.longestMonths} months. ${ratios.term.source}.`, `- **Use of the capacity in a plan**: at most ${ratios.capacity.mostUsePct}%. ${ratios.capacity.source}.`, '');
 

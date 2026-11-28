@@ -50,6 +50,9 @@ export interface Books {
   currentAssets: number; currentLiabilities: number;
   /** Total outside liabilities; the term debt the debt-equity ratio reads; net worth. */
   outside: number; termDebt: number; netWorth: number;
+  /** Tangible net worth: net worth less what the business could not sell, the preliminary expenses not yet written off
+   *  and any intangible asset the tool keeps. TOL/TNW and debt-equity read on it, as a lender does; returns on net worth. */
+  tangibleWorth: number;
   /** Net fixed assets and the term loans they cover. */
   netBlock: number; termLoans: number;
   assets: number;
@@ -73,8 +76,8 @@ const has = (...v: (number | undefined)[]) => v.every((x) => x !== undefined);
 /** Each ratio's formula, once: the top and the bottom from the year's books, and what the quotient is multiplied by. */
 const DEFS: Def[] = [
   { id: 'currentRatio', parts: (b) => [b.currentAssets, b.currentLiabilities], scale: 1 },
-  { id: 'debtEquity', parts: (b) => [b.termDebt, b.netWorth], scale: 1 },
-  { id: 'tolTnw', parts: (b) => [b.outside, b.netWorth], scale: 1 },
+  { id: 'debtEquity', parts: (b) => [b.termDebt, b.tangibleWorth], scale: 1 },
+  { id: 'tolTnw', parts: (b) => [b.outside, b.tangibleWorth], scale: 1 },
   { id: 'interestCover', parts: (b) => [b.coverProfit, b.interest], scale: 1 },
   { id: 'facr', parts: (b) => [b.netBlock, b.termLoans], scale: 1 },
   { id: 'dscr', parts: (b) => (has(b.available, b.service) ? [b.available as number, b.service as number] : undefined), scale: 1 },
@@ -112,15 +115,15 @@ export function workYear(b: Books): Partial<Record<SetId, Worked>> {
 }
 
 export type Tool = 'report' | 'cma';
-export type Verdict = 'meets' | 'short' | 'rising' | 'falling' | 'steady' | 'one';
+export type Verdict = 'meets' | 'short' | 'rising' | 'falling' | 'steady' | 'varies' | 'one';
 export interface RatioCell { fy: string; value?: number; none?: string; below?: boolean; months?: number; read: boolean }
 export interface RatioRow {
   id: SetId; group: Group; unit: Unit; label: string; what: string; how: string;
   /** The benchmark, when the ratio has one: its level, which side meets, and the default it replaced when the user changed it. */
   level?: number; at?: 'least' | 'most'; byDefault?: number;
   years: RatioCell[];
-  /** Against a benchmark, Meets or Falls short over the years read; with none, the direction from the first full year to
-   *  the last (`one` with a single figure). */
+  /** Against a benchmark, Meets or Falls short over the years read; with none, the direction over the whole run from the
+   *  first full year (`one` with a single figure; `varies` when a year between leaves the band the ends set). */
   verdict: Verdict;
   /** The years read that fall short, or show a dash that fails (net worth at or below nil). */
   shortIn: string[];
@@ -162,7 +165,8 @@ export function ratioRows(books: Books[], tool: Tool, c: Case | null = 'fresh', 
       return { fy: b.fy, ...(x?.value !== undefined ? { value: x.value } : { none: x?.none ?? 'not read this year' }), ...(level !== undefined ? { below } : {}), ...(b.months !== undefined ? { months: b.months } : {}), read };
     });
     const shortIn = years.filter((y) => y.below).map((y) => y.fy);
-    const verdict: Verdict = level !== undefined ? (shortIn.length ? 'short' : 'meets') : direction(years);
+    const run = level !== undefined ? undefined : direction(years);
+    const verdict: Verdict = level !== undefined ? (shortIn.length ? 'short' : 'meets') : (run as Run).verdict;
     rows.push({
       id, group: w.group as Group, unit: w.unit as Unit, ...ratioWords(id, tool),
       ...(level !== undefined && bench && c ? { level, at, ...(Math.abs(level - bench[c]) > EPS ? { byDefault: bench[c] } : {}) } : {}),
@@ -172,28 +176,41 @@ export function ratioRows(books: Books[], tool: Tool, c: Case | null = 'fresh', 
   return rows;
 }
 
-/** From the first full year with a figure to the last: Steady within `steadyPct` of the first, else Rising or Falling.
- *  A part first year (fewer months of sales) is left out when a full year follows. */
-function direction(years: RatioCell[]): Verdict {
+type Run = { verdict: Verdict };
+/**
+ * The direction over the whole run, from the first full year with a figure (a part first year is left out when a full year
+ * follows), the band `steadyPct` of the first year's figure (RATIOS fix 3: ROCE 30.0, 39.8, 29.0 read "Steady" on its ends
+ * alone). Steady when every year stays within the band of the first; Rising when the last is above the band and no year
+ * falls below the first or rises above the last by more than the band; Falling the same way down; else Up and down: each
+ * year's figure stands beside it.
+ */
+function direction(years: RatioCell[]): Run {
   const all = years.filter((y) => y.value !== undefined), full = all.filter((y) => (y.months ?? 12) >= 12);
-  const ys = full.length >= 2 ? full : all;
-  if (ys.length < 2) return 'one';
-  const a = ys[0].value as number, z = ys[ys.length - 1].value as number;
-  if (Math.abs(z - a) <= (SET.steadyPct / 100) * Math.abs(a) + EPS) return 'steady';
-  return z > a ? 'rising' : 'falling';
+  const ys = (full.length >= 2 ? full : all).map((y) => y.value as number);
+  if (ys.length < 2) return { verdict: 'one' };
+  const a = ys[0], z = ys[ys.length - 1], band = (SET.steadyPct / 100) * Math.abs(a) + EPS;
+  const lo = Math.min(...ys), hi = Math.max(...ys);
+  if (ys.every((v) => Math.abs(v - a) <= band)) return { verdict: 'steady' };
+  if (z > a + band && lo >= a - band && hi <= z + band) return { verdict: 'rising' };
+  if (z < a - band && hi <= a + band && lo >= z - band) return { verdict: 'falling' };
+  return { verdict: 'varies' };
 }
 
 /** A verdict in words, the page's and the papers' alike. */
 export const verdictWord = (v: Verdict): string => (SET.verdicts as Record<Verdict, string>)[v];
 
 /**
- * A year's figure as printed: times to two places, or four where two would put it on the wrong side of its benchmark
- * (1.0996 against 1.10, money-maths-checks); a per cent to one place; days whole. Formatting only, never a sum.
- * `bare` leaves the unit off, for a page that names it once in the ratio's heading.
+ * A year's figure as printed: times to two places, or more where two would put it on the other side of its benchmark from
+ * where the engine reads it (1.0996 against at least 1.10, 3.004 against at most 3, money-maths-checks): the same test as
+ * `ratioRows`, so a figure never reads as meeting beside "Falls short". A per cent to one place; days whole. Formatting
+ * only, never a sum. `bare` leaves the unit off, for a page that names it once in the ratio's heading.
  */
-export function ratioFigure(row: Pick<RatioRow, 'unit' | 'level'>, v: number, bare = false): string {
+export function ratioFigure(row: Pick<RatioRow, 'unit' | 'level' | 'at'>, v: number, bare = false): string {
   if (row.unit === 'days') return `${Math.round(v)}${bare ? '' : SET.units.days}`;
   if (row.unit === 'pct') return `${v.toFixed(1)}${bare ? '' : SET.units.pct}`;
-  const two = v.toFixed(2), lv = row.level;
-  return lv !== undefined && v < lv !== Number(two) < lv ? v.toFixed(4) : two;
+  const lv = row.level;
+  if (lv === undefined) return v.toFixed(2);
+  const off = (x: number) => (row.at === 'most' ? x > lv + EPS : x < lv - EPS);
+  for (let places = 2; places < 8; places++) if (off(Number(v.toFixed(places))) === off(v)) return v.toFixed(places);
+  return v.toFixed(8);
 }

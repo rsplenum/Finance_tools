@@ -410,7 +410,7 @@ const line = (ys: ReportYear[], label: string, f: (y: ReportYear) => number, kin
   ({ label, values: ys.map((y) => rupees(f(y))), n: ys.map(f), ...(kind ? { kind } : {}) });
 const head = (label: string): ViewRow => ({ label, values: [], kind: 'head' });
 /**
- * The loss lines under the profit before tax (TAX1, D-POL-26), from the engine's set-off, as on the DSCR: brought forward,
+ * The loss lines under the profit before tax (TAX1, D-POL-28), from the engine's set-off, as on the DSCR: brought forward,
  * set off against this year's profit, the profit taxed, any lapsed past its eight years, carried forward. Memo lines beside
  * the sum, never in it; none when no year has a loss.
  */
@@ -605,8 +605,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
   const keyRatios: ViewTable = {
     id: 'ratios', title: 'Key ratios', first: 'Ratio', columns: years,
     rows: [
-      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term loan ÷ net worth', (y) => y.debtEquity),
-      ratios(ys, 'Total outside liabilities ÷ net worth', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
+      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term loan ÷ tangible net worth', (y) => y.debtEquity),
+      ratios(ys, 'Total outside liabilities ÷ tangible net worth', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
       ratios(ys, 'Net profit margin', (y) => y.netMarginPct, pct), ratios(ys, 'Net fixed assets ÷ term loan', (y) => y.facr), ratios(ys, 'DSCR', (y) => y.dscr),
       ...(r.collateral ? [ratios(ys, 'Security cover, with the collateral at its realisable value', (y) => y.securityCover)] : []),
     ],

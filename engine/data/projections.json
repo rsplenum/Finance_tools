@@ -1,0 +1,82 @@
+{
+  "title": "Financial projections for a cash-credit renewal",
+  "date": "2026-11-27",
+  "sure": "illustrative",
+  "reviewBy": "2027-11-27",
+  "status": "Set by Claude at the owner's word (PROJ1, Rahul 27-11-2026: \"The user will provide this year or last 2 years financial in case of unaudited. In case of audited, only 1 year. And we will build the 3-year financial projections. Your user could also provide estimated sales for this year. Half year has been over, so estimated and projected for next 3 years can be provided by us by assuming nothing, asking for a growth rate and applying the growth rate across the board. This is needed for CC limit renewal by MSMEs. But we have to make sure that in projections, all benchmark ratios are met.\"). Our own method, from no published source: one growth rate, the borrower's, applied across the board (D-POL-27); the lines that do not move with sales follow the latest year's own books by rule. Every year is then read as the CMA reads it (engine/cma.ts) and every ratio against its level (ratios.json).",
+  "source": "The owner's instruction of 27-11-2026 (PROJ1); the turnover method and the forms as in cma.json; the tax as in tax.json",
+  "past": {
+    "audited": 1,
+    "unaudited": 2,
+    "why": "Audited books carry one year; books not yet audited carry two, so the year before shows the trend the growth rate is read beside (Rahul, 27-11-2026)"
+  },
+  "ahead": 3,
+  "case": {
+    "value": "renewal",
+    "why": "Projections are made here for a cash-credit limit's renewal (Rahul, 27-11-2026), so the levels are a renewal's; a fresh or enhanced limit's are under More options"
+  },
+  "rules": [
+    {
+      "id": "growth",
+      "what": "Growth",
+      "brief": "Your rate, across the board",
+      "shown": "Every line that moves with the business grows at your rate each year: sales, other income, materials, wages and other direct costs, salaries, selling and admin costs, stock, debtors, creditors, and the other current assets and liabilities",
+      "reason": "Your one rate, applied to every line that moves with sales, as asked; nothing else is guessed."
+    },
+    {
+      "id": "estimate",
+      "what": "This year",
+      "brief": "Your sales if given, else your rate",
+      "shown": "The year now running grows from last year as your expected sales say, every line in step; without them, at your growth rate",
+      "reason": "Half the year is over: your own figure for it, when you have one, comes first."
+    },
+    {
+      "id": "assets",
+      "what": "Fixed assets",
+      "brief": "No new purchase",
+      "shown": "No new assets bought; depreciation at last year's rate on what is left of the block each year",
+      "reason": "A purchase is yours to state; wear follows your books."
+    },
+    {
+      "id": "loans",
+      "what": "Term loans",
+      "brief": "Repaid as your books say",
+      "shown": "Each year repays what last year's books show due within 12 months, until nothing is owed; interest at last year's rate on what is owed at the start of each year",
+      "reason": "From your own books' figures; a new loan is yours to add."
+    },
+    {
+      "id": "bank",
+      "what": "Cash credit used",
+      "brief": "As last year",
+      "shown": "The bank borrowing for working capital held at last year's figure, its interest at last year's rate; it rises only if cash would fall below nil, and cash takes what is left over",
+      "reason": "A renewal shows the limit in use; cash is what balances the balance sheet."
+    },
+    {
+      "id": "tax",
+      "what": "Tax",
+      "brief": "Last year's share of profit",
+      "shown": "The same share of profit before tax as last year, none in a year of loss; or the tax a proprietor, firm or company pays, when you say which under More options",
+      "reason": "Your own books' rate, until you say who pays the tax."
+    },
+    {
+      "id": "drawings",
+      "what": "Drawings or dividend",
+      "brief": "Last year's share of profit",
+      "shown": "The same share of the year's profit after tax as last year; if last year had no profit, the same rupees",
+      "reason": "Your own books' habit."
+    },
+    {
+      "id": "held",
+      "what": "Capital and the rest",
+      "brief": "Held as last year",
+      "shown": "Capital, promoters' loans, and investments and other non-current assets held at last year's figures",
+      "reason": "Nothing new is assumed coming in or going out."
+    }
+  ],
+  "levers": {
+    "status": "The changes offered when a level is missed (PROJ1 decision (a), D-POL-26): each alone, the smallest that meets every level missed and loses none met, worked by the whole projection again at every trial; the borrower picks, nothing bends by itself. The freed money from fewer days repays the bank borrowing first, past nil it is cash.",
+    "capitalMax": 10,
+    "daysFloor": 0,
+    "why": "capitalMax: the most capital tried, as a multiple of last year's total assets; past it the lever is said not to meet the levels alone"
+  }
+}

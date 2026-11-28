@@ -47,7 +47,7 @@
     }
   ],
   "losses": {
-    "what": "A loss carried forward and set off (TAX1, D-POL-26). A business loss is set off only against business income, for at most eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no limit; in a year of profit, this year's depreciation comes first, then the business loss brought forward, then the unabsorbed depreciation. A loss is carried forward only when its return is filed in time; the unabsorbed depreciation needs no such return. Both Acts say the same; a loss arising under the 1961 Act is carried on into the 2025 Act's years as the 1961 Act would have.",
+    "what": "A loss carried forward and set off (TAX1, D-POL-28). A business loss is set off only against business income, for at most eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no limit; in a year of profit, this year's depreciation comes first, then the business loss brought forward, then the unabsorbed depreciation. A loss is carried forward only when its return is filed in time; the unabsorbed depreciation needs no such return. Both Acts say the same; a loss arising under the 1961 Act is carried on into the 2025 Act's years as the 1961 Act would have.",
     "businessYears": 8,
     "method": "Tax is on the profit left after a loss of earlier years is set off: a business loss against business profit, for the eight years after the year it arose; then depreciation a loss left unabsorbed, with no time limit. Each return is taken as filed in time",
     "lines": { "brought": "Loss brought forward", "setOff": "Set off against this year's profit", "taxable": "Profit taxed", "lapsed": "Loss lapsed, past its eight years", "carried": "Loss carried forward" },

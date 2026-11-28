@@ -9,7 +9,7 @@ export const W = {
     why: 'Both are costs before tax; only the term loans’ interest and instalments are debt service. This loan’s interest comes from its terms.',
     wc: 'Working-capital interest (cash credit, overdraft)', tl: 'Term loans already running',
   },
-  // TAX1 (D-POL-26): a loss carried in from before the first year, under More options; none is taken unless entered.
+  // TAX1 (D-POL-28): a loss carried in from before the first year, under More options; none is taken unless entered.
   losses: {
     title: 'Losses from earlier years, still to set off',
     why: (first: string) => `From your last tax return, if it carries a loss into ${first}: it lowers the tax, so none is taken unless entered here.`,
