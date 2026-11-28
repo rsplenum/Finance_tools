@@ -9,7 +9,10 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { afterDraw, BUTTON, FILLED, opensAnswers } from './fields';
 
-export interface AnswerGroup { title: string; rows: [string, string][] }
+/** A group of answers: its title, a note said once for its rows (the unit they share, ELIG3), and each row's label and
+ * value, with the id a tap on it opens (`AnswersRail`'s `onRow`). */
+/** A row: its label, its value, and with `onRow` the id it opens and its kind (`data-kind`, which the site check counts). */
+export interface AnswerGroup { title: string; note?: string; rows: [string, string, string?, string?][] }
 const WIDE = '(min-width: 64rem)';
 
 /** Whether the page is wide enough for the rail (1024 px, as the answer panel beside the questions, UX8). */
@@ -94,15 +97,32 @@ export function SeeAnswer({ pre, onSee }: { pre: string; onSee?: () => void }) {
   return onSee ? <div class="hidden lg:block"><button type="button" data-testid={`${pre}-fold`} class={`mt-4 ${BUTTON}`} onClick={onSee}>See the answer</button></div> : null;
 }
 
-/** The answers as a rail: each group's labels over their values, then the one way back to change them. */
-export function AnswersRail({ pre, groups, onChange }: { pre: string; groups: AnswerGroup[]; onChange: () => void }) {
-  return <nav data-testid={`${pre}-rail`} aria-labelledby={`${pre}-rail-h`} class="text-sm">
-    <h2 id={`${pre}-rail-h`} class="text-xs font-medium tracking-wide text-ink-muted uppercase">Your answers</h2>
+/**
+ * The answers as a rail: each group's labels over their values, then the one way back to change them. With `onRow`
+ * (ELIG3, Rahul's EL-7 point 2: "Why so many change buttons") each row is itself the button that opens its answer, its
+ * label and its whole value wrapped, never cut; one quiet `cue` under the heading says so once, and the row being changed
+ * (`open`) gives its place to the card that changes it (`openNode`), so the change happens where the answer is.
+ */
+export function AnswersRail({ pre, groups, onChange, onRow, open, openNode, cue, title = 'Your answers', class: cls = 'text-sm' }: {
+  pre: string; groups: AnswerGroup[]; onChange?: () => void;
+  onRow?: (id: string) => void; open?: string; openNode?: ComponentChildren; cue?: string; title?: string; class?: string;
+}) {
+  return <nav data-testid={`${pre}-rail`} aria-labelledby={`${pre}-rail-h`} class={cls}>
+    <h2 id={`${pre}-rail-h`} class="text-xs font-medium tracking-wide text-ink-muted uppercase">{title}</h2>
+    {cue && <p data-testid={`${pre}-rail-cue`} class="mt-0.5 text-sm text-ink-muted">{cue}</p>}
     {groups.map((g) => <div key={g.title} class="border-t border-line py-2 first-of-type:border-0">
-      <h3 class="font-medium text-ink">{g.title}</h3>
-      <dl class="mt-1">{g.rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{k}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>
+      <h3 class="font-medium text-ink">{g.title}{g.note && <span class="ml-2 text-sm font-normal text-ink-muted">{g.note}</span>}</h3>
+      {onRow ? <ul class="mt-1">{g.rows.map(([k, v, id, kind]) => <li key={k + (id ?? '')} class="-mx-2">
+        {id !== undefined && id === open && openNode ? <div class="mx-2 my-2">{openNode}</div>
+          : <button type="button" data-testid={`${pre}-row`} data-row={id} data-kind={kind} disabled={id === undefined} onClick={() => id !== undefined && onRow(id)}
+            class="grid min-h-11 w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-4 rounded-control px-2 py-1.5 text-left enabled:hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
+            <span class="text-ink-muted">{k}<span class="sr-only">: </span></span>
+            <span class="font-medium tabular-nums text-ink">{v}</span>
+          </button>}
+      </li>)}</ul>
+      : <dl class="mt-1">{g.rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{k}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>}
     </div>)}
-    <button type="button" data-testid={`${pre}-rail-change`} class={`mt-2 ${BUTTON}`} onClick={onChange}>Change an answer</button>
+    {onChange && <button type="button" data-testid={`${pre}-rail-change`} class={`mt-2 ${BUTTON}`} onClick={onChange}>Change an answer</button>}
   </nav>;
 }
 
