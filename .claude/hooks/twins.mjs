@@ -81,11 +81,24 @@ function toolLines(root, map, file, told) {
   if (!m || told.has(`tool:${m[1]}`) || !toolsOf(root).has(m[1])) return [];
   told.add(`tool:${m[1]}`);
   const inTool = (x) => x.file.startsWith(`site/src/${m[1]}/`);
-  const absent = (map.parts ?? []).filter((p) => !p.places?.some(inTool) && !(p.skip ?? []).some(inTool))
+  const absent = (map.parts ?? []).filter((p) => !p.scan && !p.places?.some(inTool) && !(p.skip ?? []).some(inTool))
     .map((p) => ({ p, home: p.places?.find((x) => x.kind === 'part' && !inTool(x)) })).filter((x) => x.home);
   if (!absent.length) return [];
   const say = absent.map(({ p, home }) => `${p.name} (${short(home.file)}${home.at ? ` ${home.at}` : ''})`);
   return [`The ${m[1]} tool is on none of these parts yet: ${say.join('; ')}. Before building one of these blocks here, read its row in docs/TWINS.md and build on the part (widen it if it cannot serve), never a new copy; then add the place to ${MAP} and run npm run twins.`];
+}
+
+// Before a session's first edit to the engine's code: the maths the engine already has, each with its file, so a new
+// module imports it instead of working it again (Rahul, 28-11-2026: "reusing the deterministic engine and deterministic
+// parts already built not creating separate engine for every module … so that we grow from strength to strength").
+function engineLines(map, file, told) {
+  if (!/^engine\/[^/]+\.ts$/.test(file) || told.has('engine')) return [];
+  told.add('engine');
+  const parts = (map.parts ?? []).filter((p) => p.scan === 'engine').map((p) => ({ p, homes: p.places.filter((x) => x.kind === 'part') }));
+  if (!parts.length) return [];
+  const built = parts.filter((x) => x.homes.length).map(({ p, homes }) => `${p.name} (${homes.map((h) => `${h.file}${h.at ? ` ${h.at}` : ''}`).join('; ')})`);
+  const none = parts.filter((x) => !x.homes.length).map(({ p }) => p.name.toLowerCase());
+  return [`The engine already has: ${built.join('; ')}. Import these, widening one if it cannot serve, never a new copy${none.length ? `; no shared part yet for ${none.join(', ')}: put one in engine/util.ts rather than another copy` : ''}. Loan maths carried across the tools: loan-cash-model, "Carry it across"; each row: docs/TWINS.md.`];
 }
 
 // The worked figures quoted in the text being changed, with every other file quoting them.
@@ -176,10 +189,10 @@ function wordLines(root, file, tool, old, told) {
 
 // A file under site/src that now matches a part and is not on its row.
 function newCopyLines(root, map, file, told) {
-  if (!file.startsWith('site/src/')) return [];
   let whole = null;
   const lines = [];
   for (const p of map.parts ?? []) {
+    if (!file.startsWith(`${p.scan ?? 'site/src'}/`)) continue;
     // Keyed by the file: each new copy is its own miss, though the part was named before an earlier edit.
     if (told.has(`copy:${file}:${p.id}`) || p.places?.some((x) => x.file === file) || (p.skip ?? []).some((x) => x.file === file)) continue;
     whole ??= (() => { try { return strip(fs.readFileSync(path.join(root, file), 'utf8')); } catch { return ''; } })();
@@ -222,7 +235,7 @@ export function respond(input, { root, stateFile }) {
   let lines;
   if (input.hook_event_name === 'PreToolUse') {
     const old = editedText(root, file, tool, ti, 'old');
-    lines = [...toolLines(root, map, file, told), ...partLines(root, map, file, tool, ti, told), ...figureLines(root, map, file, old, told), ...ruleLines(root, file, tool, ti, told), ...wordLines(root, file, tool, old, told)];
+    lines = [...toolLines(root, map, file, told), ...engineLines(map, file, told), ...partLines(root, map, file, tool, ti, told), ...figureLines(root, map, file, old, told), ...ruleLines(root, file, tool, ti, told), ...wordLines(root, file, tool, old, told)];
   } else lines = [...newCopyLines(root, map, file, told), ...skillLines(file, input.transcript_path, told)];
   if (told.size !== state.told.length) fs.writeFileSync(stateFile, JSON.stringify({ told: [...told] }));
   return lines.length ? lines.join('\n') : null;
@@ -236,7 +249,9 @@ function selfTest() {
     { id: 'v', name: 'The verdict', signatures: ['<Verdict\\b'], places: [
       { file: 'site/src/fields.tsx', kind: 'part', where: 'the part' }, { file: 'site/src/a/Page.tsx', kind: 'shared', where: 'tool A' },
       { file: 'site/src/b/Page.tsx', kind: 'copy', where: 'tool B' }] },
-    { id: 'm', name: 'Motion', signatures: ['data-settle'], places: [{ file: 'site/src/look.ts', kind: 'part', where: 'the part' }] }],
+    { id: 'm', name: 'Motion', signatures: ['data-settle'], places: [{ file: 'site/src/look.ts', kind: 'part', where: 'the part' }] },
+    { id: 'f', name: 'The loan factor', scan: 'engine', signatures: ['Math\\.pow\\(1 \\+ r'], places: [{ file: 'engine/loan.ts', kind: 'part', where: 'the part', at: 'annuity' }] },
+    { id: 's', name: 'The search', scan: 'engine', signatures: ['\\(lo \\+ hi\\) / 2'], places: [] }],
   figures: { kinds: [{ file: 'docs/DECISIONS.md', kind: 'history', why: 'as taken' }, { file: 'site/src/home/film.json', kind: 'recording', why: 'the film' }],
     cases: [{ id: 'k', name: 'Case K', where: 'site/src/k.ts', about: 'A made-up case.', figures: [{ id: 'k.loan', name: 'the loan', as: 'rupees', value: 123456 }] }] } }));
   put('site/src/k.ts', 'export const K = 1;');
@@ -294,6 +309,16 @@ function selfTest() {
   check('before the first edit to a tool, the parts it is not on, with their files', out, (o) => o.includes('The c tool is on none of these parts yet: The verdict (fields.tsx); Motion (look.ts)') && o.includes('docs/TWINS.md'));
   check('the tool line comes once a session', before(edit('site/src/c/New.tsx', 'y', 'z'), 's15'), (o) => !o.includes('none of these parts'));
   check('the home is no tool', before(edit('site/src/home/H.tsx', 'x', 'y'), 's16'), (o) => !o.includes('none of these parts'));
+  check('a tool is not told of the engine\'s parts', out, (o) => !o.includes('loan factor'));
+
+  put('engine/loan.ts', 'export const annuity = (P, r, n) => P * r / (1 - Math.pow(1 + r, -n));');
+  put('engine/elig.ts', 'export const x = 1;');
+  out = before(edit('engine/elig.ts', 'x', 'y'), 's17');
+  check('before the first edit to the engine, what it already has, with its file', out, (o) => o.includes('The engine already has: The loan factor (engine/loan.ts annuity)') && o.includes('no shared part yet for the search'));
+  check('the engine line comes once a session', before(edit('engine/elig.ts', 'y', 'z'), 's17'), (o) => !o.includes('already has'));
+  check('the engine\'s data is not its code', before(edit('engine/data/x.json', 'x', 'y'), 's18'), (o) => !o.includes('already has'));
+  put('engine/elig.ts', 'export const f = (r, n) => (1 - Math.pow(1 + r, -n)) / r;');
+  check('a new copy in the engine is named after the edit', run(edit('engine/elig.ts', '', 'x'), 'log-both.jsonl', 's19'), (o) => o.includes('engine/elig.ts now matches The loan factor'));
 
   fs.rmSync(dir, { recursive: true, force: true });
   forget();
