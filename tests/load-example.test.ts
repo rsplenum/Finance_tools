@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { barsOf, exampleCase, exampleLoaded, PLAN_WALK, previewOf, readingOf, unanswered, walkOf } from '../site/src/dscr/worked';
 import { allNeeds, statementDoc } from '../site/src/dscr/document';
 import { EXAMPLE } from '../site/src/dscr/words';
+import { ruledOut } from '../site/src/dscr/choices';
 import { EXAMPLE_LINE, EXAMPLE_MARK, exampleFile, markExample } from '../site/src/LoadExample';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
@@ -66,6 +67,16 @@ describe('the DSCR worked example, loaded', () => {
     expect(text).not.toMatch(/audited year|last audited|is running, so/i);
     const pages = await pdfPages(pdfOf(doc, MADE));
     for (const [i, t] of pages.entries()) expect(t, `page ${i + 1}`).not.toMatch(/audited year|is running, so/i);
+  });
+
+  it('fills nothing its first choice rules out, and no assumption calls it running (FLOW1\'s map)', () => {
+    expect([...ruledOut(c.s)]).toContain('check:audited');
+    expect(c.s.past).toBeUndefined();
+    expect(c.s.sizing).toBeUndefined();
+    expect(Object.values(c.s.lender?.audited ?? {}).filter(Boolean)).toEqual([]);
+    expect(c.s.lender?.books).toBeUndefined();
+    const said = JSON.stringify(p.assumed);
+    expect(said).not.toMatch(/is running/i);
   });
 });
 
