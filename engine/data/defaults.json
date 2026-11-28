@@ -156,6 +156,26 @@
       "why": "Most term loans are repaid by monthly EMI. Pick another way on the loan's card if its statement says so",
       "reason": "Most term loans are repaid by monthly EMI.",
       "decided": "Claude, for PAPER1d (22-11-2026), the owner's point 13: a running loan asks only its amount, rate, month taken, tenure and holiday"
+    },
+    {
+      "id": "losses",
+      "what": "A year's loss",
+      "value": "carried",
+      "shown": "Set off against later profit before it is taxed, each return filed in time",
+      "why": "A business loss is set off against business profit for the eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no time limit (Income-tax Act, 2025, sections 112 and 33(11); the 1961 Act's sections 72 and 32(2) for the years to 2025-26). A business loss is carried only when its year's return is filed by the due date",
+      "brief": "Set off later",
+      "reason": "The tax law lets a loss lower later years' tax, when each return is filed in time.",
+      "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-26): losses carried forward as the tax law allows, in every tool"
+    },
+    {
+      "id": "lossesBefore",
+      "what": "Losses from before these years",
+      "value": "none",
+      "shown": "None",
+      "why": "A loss carried in lowers the tax and raises the DSCR, so none is taken unless you enter it under More options, with the year it arose",
+      "brief": "None",
+      "reason": "A loss carried in from earlier years would lower the tax, so none is taken unless you enter it.",
+      "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-26)"
     }
   ]
 }

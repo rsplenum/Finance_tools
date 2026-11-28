@@ -90,3 +90,103 @@ export function taxSummary(b: Borrower): string {
   const always = b.surcharge.find(([from]) => from === 0)?.[1] ?? 0;
   return [at(always), ...b.surcharge.filter(([from]) => from > 0).map(([from, s]) => `${at(s)} above ${rs(from)}`)].join('; ');
 }
+
+// ---- Losses carried forward and set off (TAX1, D-POL-26) ----
+
+/** The highest share of a profit the law takes from any borrower, surcharge and cess in (a proprietor's top slab: 30% with
+ * a 25% surcharge and 4% cess, 39%): a rate read off typed figures is never taken above it. */
+export const TOP_RATE = Math.max(...BORROWERS.map((b) => b.slabs[b.slabs.length - 1][1] * (1 + (b.surcharge[b.surcharge.length - 1]?.[1] ?? 0) / 100) * (1 + b.cess / 100))) / 100;
+
+/** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */
+export const LOSSES = TAX.losses;
+/** The loss lines' names, the same on every page and paper. */
+export const LOSS_LINES = LOSSES.lines;
+/** Which Act a tax year falls under: the Income-tax Act, 2025 from its first tax year, the 1961 Act before. */
+export const actOf = (fy: string) => LOSSES.acts.find((a) => fy >= (a.from ?? '') && fy <= (a.to ?? '9999')) ?? LOSSES.acts[0];
+
+/** A year's figures the set-off reads: profit before tax, and the depreciation charged in it. */
+export interface LossInput { fy: string; pbt: number; depreciation: number }
+/** Losses carried into the first year, entered by the user (More options): each business loss by the year it arose, and
+ * the depreciation still unabsorbed. None is taken unless entered (engine/data/defaults.json `lossesBefore`). `notCounted`:
+ * the user's choice to set no loss off at all, each year taxed on its own profit (errs low, as for a return filed late). */
+export interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
+/**
+ * One year's losses. Brought forward into it, set off against its profit, its own loss, lapsed at its end and carried on to
+ * the next year, each as a business loss (it lasts `businessYears` and is set off only against business income) and as
+ * unabsorbed depreciation (no time limit). brought + this year's loss − set off − lapsed = carried.
+ */
+export interface SetOffYear {
+  fy: string;
+  broughtBusiness: number; broughtDepreciation: number; brought: number;
+  setOffBusiness: number; setOffDepreciation: number; setOff: number;
+  lossBusiness: number; lossDepreciation: number; loss: number;
+  lapsed: number;
+  carriedBusiness: number; carriedDepreciation: number; carried: number;
+  /** The profit taxed: profit before tax, nil on a loss, less what is set off. */
+  taxable: number;
+}
+
+const yearNo = (fy: string) => Number(fy.slice(0, 4));
+
+/**
+ * Losses carried forward and set off, year by year, as the Income-tax Acts allow (engine/data/tax.json `losses`): the
+ * year's own depreciation is in its profit before tax already; a year's profit then takes the business loss brought
+ * forward, oldest first, and only then the unabsorbed depreciation. A loss year's loss is unabsorbed depreciation up to
+ * that year's depreciation and a business loss beyond it. A business loss lapses after the eighth year following the one
+ * it arose in; unabsorbed depreciation never lapses. A ledger, loss by loss: dscr-check.ts works the same figures again
+ * from running totals.
+ */
+export function setOffLosses(years: LossInput[], before: LossesBefore = {}): SetOffYear[] {
+  // Not counted, by the user's choice: each year is taxed on its own profit and no loss is carried (errs low).
+  if (before.notCounted) return years.map((y) => ({ fy: y.fy, broughtBusiness: 0, broughtDepreciation: 0, brought: 0, setOffBusiness: 0, setOffDepreciation: 0, setOff: 0,
+    lossBusiness: 0, lossDepreciation: 0, loss: 0, lapsed: 0, carriedBusiness: 0, carriedDepreciation: 0, carried: 0, taxable: Math.max(0, y.pbt) }));
+  const limit = LOSSES.businessYears;
+  // A loss already past its years before the first year lapsed then: it is not brought in.
+  const first = years.length ? yearNo(years[0].fy) : 0;
+  let pool = (before.business ?? []).filter((b) => b.amount > 0).map((b) => ({ from: yearNo(b.fy), amount: b.amount }))
+    .filter((b) => b.from + limit >= first).sort((a, b) => a.from - b.from);
+  let dep = Math.max(0, before.depreciation ?? 0);
+  return years.map((y) => {
+    const n = yearNo(y.fy);
+    // A loss entered from longer ago than the law allows is lapsed before this year can use it.
+    let lapsed = pool.filter((b) => b.from + limit < n).reduce((t, b) => t + b.amount, 0);
+    pool = pool.filter((b) => b.from + limit >= n);
+    const broughtBusiness = pool.reduce((t, b) => t + b.amount, 0) + lapsed, broughtDepreciation = dep;
+    let left = Math.max(0, y.pbt), setOffBusiness = 0;
+    for (const b of pool) {
+      const take = Math.min(b.amount, left);
+      b.amount -= take; left -= take; setOffBusiness += take;
+    }
+    pool = pool.filter((b) => b.amount > 0);
+    const setOffDepreciation = Math.min(dep, left);
+    dep -= setOffDepreciation; left -= setOffDepreciation;
+    const lossDepreciation = y.pbt < 0 ? Math.min(Math.max(0, y.depreciation), -y.pbt) : 0;
+    const lossBusiness = y.pbt < 0 ? -y.pbt - lossDepreciation : 0;
+    if (lossBusiness > 0) pool.push({ from: n, amount: lossBusiness });
+    dep += lossDepreciation;
+    // A business loss whose last year this is lapses at its end.
+    lapsed += pool.filter((b) => b.from + limit <= n).reduce((t, b) => t + b.amount, 0);
+    pool = pool.filter((b) => b.from + limit > n);
+    const carriedBusiness = pool.reduce((t, b) => t + b.amount, 0);
+    return {
+      fy: y.fy, broughtBusiness, broughtDepreciation, brought: broughtBusiness + broughtDepreciation,
+      setOffBusiness, setOffDepreciation, setOff: setOffBusiness + setOffDepreciation,
+      lossBusiness, lossDepreciation, loss: lossBusiness + lossDepreciation, lapsed,
+      carriedBusiness, carriedDepreciation: dep, carried: carriedBusiness + dep, taxable: left,
+    };
+  });
+}
+
+/**
+ * The law the set-off follows over these years, in words: each Act the years fall under, with its sections for a business
+ * loss and for unabsorbed depreciation ("Income-tax Act, 2025: section 112(1) and (2), section 33(11)").
+ */
+export function lossesLaw(fys: string[]): string {
+  const acts = LOSSES.acts.filter((a) => fys.some((fy) => actOf(fy) === a));
+  return acts.map((a) => `${a.act}: ${a.business}, ${a.depreciation}${acts.length > 1 ? (a.to ? `, to ${a.to}` : `, from ${a.from}`) : ''}`).join('; ');
+}
+/** The method in one sentence, with its law, for the page and the paper: "Tax is on the profit left … (Income-tax Act, 2025: …)." */
+export const lossesMethod = (fys: string[]) => `${LOSSES.method} (${lossesLaw(fys)}).`;
+
+/** Whether any year brings, sets off, makes or carries a loss: when none does, the papers show no loss lines. */
+export const anyLoss = (s: SetOffYear[]) => s.some((y) => y.brought > 0 || y.loss > 0 || y.carried > 0 || y.lapsed > 0);

@@ -9,6 +9,16 @@ export const W = {
     why: 'Both are costs before tax; only the term loans’ interest and instalments are debt service. This loan’s interest comes from its terms.',
     wc: 'Working-capital interest (cash credit, overdraft)', tl: 'Term loans already running',
   },
+  // TAX1 (D-POL-26): a loss carried in from before the first year, under More options; none is taken unless entered.
+  losses: {
+    title: 'Losses from earlier years, still to set off',
+    why: (first: string) => `From your last tax return, if it carries a loss into ${first}: it lowers the tax, so none is taken unless entered here.`,
+    business: 'Business loss carried forward', fy: 'Year that loss arose', pick: 'Pick the year', depreciation: 'Depreciation not yet set off',
+    // The set-off itself, changed in place (engine/data/defaults.json `losses`).
+    count: 'Set a loss off against later profit?',
+    yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',
+    no: 'No, tax each year on its own profit', noHint: 'Errs low: as when a return is filed late.',
+  },
   // The year the figures start in, as a picture of the years (Rahul, 21-11-2026, point 4: never "No instalment falls in …").
   start: {
     legend: 'Your figures start in',

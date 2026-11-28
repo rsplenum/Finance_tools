@@ -112,7 +112,9 @@ describe('Sample Metals as typed: five of eight levels miss and the cash runs ou
   it('two plans work; Borrow less cannot mend months that earn less than their own costs, and is the nearest', () => {
     expect(s.plans.map((p) => [p.id, p.works])).toEqual([['earnMore', true], ['balanced', true], ['borrowLess', false]]);
     expect(moves(by(s, 'earnMore'))).toEqual([['use', 50, 85], ['price', 250, 251.25]]);
-    expect(moves(by(s, 'balanced'))).toEqual([['loan', 7500000, 5258000], ['use', 50, 80.4]]);
+    // Since TAX1 the first year's loss is carried forward, so the search scores each step afresh and takes another path to
+    // four smaller moves; the two it found before (a loan of 52,58,000 and the use from 80.4%) still work.
+    expect(moves(by(s, 'balanced'))).toEqual([['loan', 7500000, 5633000], ['wc', 2000000, 1700000], ['instalments', 72, 54], ['use', 50, 80.6]]);
     const near = by(s, 'borrowLess');
     expect([near.still, near.runsOut]).toEqual([['interestCover'], undefined]);
     // By hand: profit before interest in the three months is below nil whatever the loan.

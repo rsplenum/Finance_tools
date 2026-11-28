@@ -134,8 +134,10 @@ describe('the closers and the verdict', () => {
         : { ...y, utilisationPct: (y.utilisationPct as number[]).map((p, i) => (p >= 85 && (S.utilisationPct as number[])[i] + ((k.to as number) - (k.from as number)) > 85 ? p : Math.round((p - 0.1) * 10) / 10)) };
       expect(fits(less, c.asked)).toBe(false);
     }
-    // 13 months met the average only through its last part year; without it too (D-POL-25), 16.
-    expect(c.closers.find((k) => k.id === 'holiday')).toMatchObject({ from: 6, to: 16 });
+    // 13 months, with and without its last part year (D-POL-25): the loss of 7,25,000 in 2026-27 is carried forward (TAX1),
+    // so 2027-28 and 2028-29 pay 7,25,000 × 31.2% = 2,26,200 less tax, and the average without 2033-34 is 1,48,79,891.97 ÷
+    // 98,97,395.83 = 1.5034 (1,46,53,691.97 ÷ 98,97,395.83 = 1.4806 before TAX1, when it took 16).
+    expect(c.closers.find((k) => k.id === 'holiday')).toMatchObject({ from: 6, to: 13 });
     // Your own money: the promoters' share was → becomes, at the figure; it does not close, the cut being past half the loan.
     const own = c.closers.find((k) => k.id === 'own');
     expect(own).toMatchObject({ closes: false, reaches: c.carries });

@@ -50,10 +50,13 @@ describe('the project report page', () => {
     expect(p.needs[0]).toBe('Who the borrower is: it sets the tax');
     expect(p.needs).not.toContain('Days of stock, 0 to 365');
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
-    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'utilisation', 'price',
+    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'lossesBefore', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
-    expect(assumptionsOf(EMPTY).length).toBe(7);
-    expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax']);
+    // TAX1: the tax law's set-off of a loss (defaults.json `losses`, the DSCR's words) follows the tax; an expansion adds none carried in.
+    expect(assumptionsOf(EMPTY).length).toBe(8);
+    expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax', 'losses']);
+    expect(assumptionsOf({ ...EMPTY, salesBy: 'expansion' }).map((a) => a.id)).toContain('lossesBefore');
+    expect(assumptionsOf(EMPTY).map((a) => a.id)).not.toContain('lossesBefore');
   });
   it('case R as typed: the hand-worked first year in every table', () => {
     const p = preview(R);
@@ -139,8 +142,9 @@ describe('the project report to download', () => {
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
     const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), tree, '02-10-2026', SITE_NAME].join('\n');
-    // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures.
-    const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
+    // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; so are the version's codes
+    // (82DC-9D60-7566), whose groups can fall all in digits.
+    const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(300);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
@@ -255,7 +259,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     const p = preview(weak);
     expect(p.checks?.map((c) => `${c.label} | ${c.level} | ${c.verdict} ${c.worst}`)).toEqual([
       'Current ratio | 1.10 or more | misses 0.94 in 2026-27', 'Total outside liabilities ÷ net worth | 5.00 or less | meets 3.58 in 2026-27',
-      'Term loan ÷ net worth (debt-equity) | 4.00 or less | meets 2.49 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.26 over the loan',
+      'Term loan ÷ net worth (debt-equity) | 4.00 or less | meets 2.49 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.27 over the loan',
       'DSCR in the lowest year | 1.25 or more | misses 0.82 in 2026-27', 'Interest cover | 1.50 or more | misses 0.74 in 2026-27',
       'Fixed-asset cover | 1.20 or more | meets 1.39 in 2026-27', 'Security cover | 1.20 or more | meets 1.49 in 2026-27 on the project’s own assets',
     ]);
@@ -263,7 +267,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     // The bars (the level at the middle) and the rupees short, rounded up from tests/viable.test.ts's hand figures.
     expect(p.checks?.map((c) => [c.id, c.bar.toFixed(1), c.short])).toEqual([
       ['currentRatio', '42.5', 'Short by ₹1,44,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '35.8', undefined], ['debtEquity', '31.1', undefined],
-      ['dscrAverage', '42.2', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
+      ['dscrAverage', '42.4', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
       ['dscrLowest', '32.7', 'Short by ₹3,13,855 of cash to pay the loan in 2026-27.'], ['interestCover', '24.8', 'Short by ₹2,13,125 of profit before interest and tax in 2026-27.'],
       ['facr', '57.9', undefined], ['securityCover', '62.2', undefined],
     ]);
@@ -652,7 +656,7 @@ describe('today\'s sales and a new line, on the page', () => {
 
 // Fix it for me (FIX1, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json), typed as text. The
 // plans are engine/solve.ts's, worked by hand in tests/solve.test.ts: Earn more is the use at 85% in every year with the
-// price at ₹251.25; Balanced is a loan of ₹52,58,000 and the use from 80.4%; Borrow
+// price at ₹251.25; Balanced is a loan of ₹56,33,000, a limit of ₹17,00,000, 54 instalments and the use from 80.6%; Borrow
 // less leaves interest cover short in the part first year, so it is not offered. What the promoters bring more is read
 // here a second way: the project's cost less the term loan, after against before.
 const SM: ReportState = {
@@ -673,7 +677,7 @@ describe('Fix it for me on the page (FIX1)', () => {
     expect(v.nearest).toBeUndefined();
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
       ['earnMore', 'Earn more', ['Use of the capacity by year: 50%, 65%, 80% → 85%, 85%, 85%', 'Price: ₹250 → ₹251.25'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.'],
-      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹52,58,000', 'Use of the capacity by year: 50%, 65%, 80% → 80.4%, 85%, 85%'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.']]);
+      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹56,33,000', 'Working-capital limit: ₹20,00,000 → ₹17,00,000', 'Instalments: 72 → 54, a term of 5 years', 'Use of the capacity by year: 50%, 65%, 80% → 80.6%, 85%, 85%'], 'Passes all 8 checks, and cash never runs out', 'Before: 3 of 8. Now: 8 of 8.']]);
     for (const c of v.plans) {
       const more = Math.ceil(own(applySolution(SM, c).s) - own(SM) - 1e-6);
       expect(c.brings).toBe(`You bring ₹${inr(more)} more.`);
@@ -688,7 +692,7 @@ describe('Fix it for me on the page (FIX1)', () => {
       return changes.map((k) => `${k.label}: ${k.was} → ${k.now}`);
     });
     expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 85, 85, 85', 'Price, Castings: 250 → 251.25'],
-      ['Use of the capacity: 50, 65, 80 → 80.4, 85, 85', 'Term loan: 75 L → 52,58,000']]);
+      ['Use of the capacity: 50, 65, 80 → 80.6, 85, 85', 'Term loan: 75 L → 56,33,000', 'Instalments: 72 → 54', 'Working-capital limit: 20 L → 17,00,000']]);
   });
   it('keeps within the most the promoters can bring, and names what the nearest leaves short when none passes', () => {
     // The promoters bring ₹26,81,250 now (the cost of ₹1,01,81,250 less the loan); Earn more asks ₹11,59,555 more.

@@ -196,7 +196,8 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(lines).toContain('Depreciation: ₹1,50,000 every year');
     expect(lines).toContain('Tax rate (%): 31.2% every year');
     // The assumptions are listed on the page only (the owner, D-DOC-03); the lines they leave at None are left out.
-    expect(p.assumed).toHaveLength(9); // working-capital interest is chosen here (Same every year), so not assumed
+    // Working-capital interest is chosen here (Same every year), so not assumed; no loss carried in (TAX1) is.
+    expect(p.assumed).toHaveLength(10);
     expect(text).not.toContain('Assumed until changed');
     for (const a of p.assumed) expect(text).not.toContain(a.why);
     expect(text).not.toMatch(/^(Extra income from the new asset|Loans already running|Other non-cash charges[^:]*):/m);
@@ -471,8 +472,9 @@ describe('fictional case P: who the borrower is, loans already running and the n
 //   4,26,000, 4,81,000; less 25% tax, plus depreciation and term-loan interest, cash 3,16,500, 4,70,500, 4,83,500,
 //   4,69,750: 3,16,500 ÷ 3,41,000 = 0.928 the lowest, in 2026-27; 17,40,250 ÷ 15,06,000 = 1.156 on average;
 // - costs 10% higher: costs 20,00,000, 22,50,000, 24,00,000, 24,00,000, so that profit less 2,00,000, 2,25,000,
-//   2,40,000, 2,40,000; profit before tax -41,000 (no tax), 2,43,000, 3,46,000, 4,01,000; cash 2,50,000, 4,14,250,
-//   4,23,500, 4,09,750: 2,50,000 ÷ 3,41,000 = 0.733 the lowest; 14,97,500 ÷ 15,06,000 = 0.994 on average;
+//   2,40,000, 2,40,000; profit before tax -41,000 (no tax), 2,43,000, 3,46,000, 4,01,000; the loss of 41,000 is carried
+//   forward and set off in 2027-28 (TAX1), which is taxed on 2,02,000; cash 2,50,000, 4,24,500, 4,23,500, 4,09,750:
+//   2,50,000 ÷ 3,41,000 = 0.733 the lowest; 15,07,750 ÷ 15,06,000 = 1.001 on average (0.994 before TAX1);
 // - promoters' loans repaid: 5,83,000 ÷ 6,02,000 = 0.968 the lowest, in 2027-28; 21,86,500 ÷ 17,06,000 = 1.282;
 // - the cash check: working capital's growth 20% of 3,00,000, 5,00,000, 2,00,000, 0 = 60,000, 1,00,000, 40,000, 0;
 //   cash left 4,10,250 - 60,000 - 50,000 - 3,41,000 = -40,750, then -69,000, 59,500, 3,30,750; cover 3,00,250 ÷ 3,41,000
@@ -501,7 +503,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   it('shows each test as the page does, with the figures worked by hand above', () => {
     expect(lines).toContain('Test | Average | Lowest year | In');
     expect(lines).toContain('Sales price 5% lower | 1.16 | 0.93 | 2026-27');
-    expect(lines).toContain('Costs 10% higher | 0.99 | 0.73 | 2026-27');
+    expect(lines).toContain('Costs 10% higher | 1.00 | 0.73 | 2026-27');
     expect(lines).toContain("With the owners' loans paid back as given, counted with the instalments as a lender would | 1.28 | 0.97 | 2027-28");
     expect(lines).toContain("Promoters' loans repaid | 0 | 1,00,000 | 1,00,000 | 0");
     expect(lines).toContain("Debt service with them (B + promoters' loans) | 3,41,000 | 6,02,000 | 5,54,000 | 2,09,000");
@@ -517,7 +519,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     const sens = rowsOf(doc, 'Sensitivity'), fig = (label: string) => sens.find((r) => r.cells[0].text === label)!.cells.slice(1).map((c) => c.figure?.value);
     expect(fig('Sales price 5% lower')[0]).toBeCloseTo(1740250 / 1506000, 10);
     expect(fig('Sales price 5% lower')[1]).toBeCloseTo(316500 / 341000, 10);
-    expect(fig('Costs 10% higher')[0]).toBeCloseTo(1497500 / 1506000, 10);
+    expect(fig('Costs 10% higher')[0]).toBeCloseTo(1507750 / 1506000, 10);
     expect(fig('Costs 10% higher')[1]).toBeCloseTo(250000 / 341000, 10);
     expect(fig('Cash left')).toEqual([-40750, -69000, 59500, 330750]);
     expect(fig('Cover: (A less working capital and capex) ÷ B')).toEqual([300250 / 341000, 433000 / 502000, 513500 / 454000, 539750 / 209000]);

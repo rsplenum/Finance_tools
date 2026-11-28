@@ -114,6 +114,8 @@ Dated 02-10-2026. Set by Claude at the owner's request (30-09-2026: work everyth
 | A past year's finance cost, when not split | All of it taken as interest on term loans | Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes. Type the term-loan part of each year to count it exactly |
 | Growth after this year's estimate | The later years grow at the rate this year's estimate implies over the latest audited year | One estimate says how fast the business is growing; the years after it are taken to keep that pace. Pick growth a year instead to set it yourself |
 | How a loan already running is repaid | By EMI every month | Most term loans are repaid by monthly EMI. Pick another way on the loan's card if its statement says so |
+| A year's loss | Set off against later profit before it is taxed, each return filed in time | A business loss is set off against business profit for the eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no time limit (Income-tax Act, 2025, sections 112 and 33(11); the 1961 Act's sections 72 and 32(2) for the years to 2025-26). A business loss is carried only when its year's return is filed by the due date |
+| Losses from before these years | None | A loss carried in lowers the tax and raises the DSCR, so none is taken unless you enter it under More options, with the year it arose |
 
 ## Construction and renovation estimates
 
@@ -164,6 +166,7 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 - **Loans already running**: Each one's interest in the profit and paid from the year's cash, its interest and principal in the DSCR until it ends; their balances and principal stay outside the balance sheet and the cash flow, which start from the new project. Today's balance sheet is not asked (O3, 26-11-2026); the DSCR counts each loan in full.
 - **Drawings and dividends**: None: the profits stay in the business. Type them in the figures if the owners take money out.
 - **Tax**: Paid in the year it falls due. No tax is left owing in the balance sheet.
+- **Losses from before these years**: None. An expansion's losses carried in from earlier years are not asked yet; one would lower the tax and raise the DSCR, so none is taken and the figures err low.
 - **Use of the capacity**: 60% in the first year of sales, 70% in the second, 80% from the third. A new unit rarely runs full at once; type the business's own in expert mode.
 - **The price a unit**: Held where it is in every year. On the careful side: sales grow only with the use of the capacity.
 - **The guarantee fee**: Paid by the borrower every year, at the scheme's rate, as a finance cost. The bank may bear it, pass it on or add a risk-based fee; type the sanction letter's rate in expert mode (0 if the bank bears it).

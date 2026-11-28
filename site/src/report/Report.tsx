@@ -646,8 +646,8 @@ export function ReportCalculator() {
 }
 
 const head = (label: string, key: string | number) => <p key={key} class={`pt-2 text-xs font-semibold tracking-wide uppercase ${MUTED}`}>{label}</p>;
-const line = (label: string, value: string | undefined, kind: ViewRow['kind'], key: string | number) =>
-  <p key={key} class={`flex justify-between gap-3 py-0.5 text-ink ${kind ? 'font-semibold' : ''}`}><span>{label}</span><span class="text-right tabular-nums">{value}</span></p>;
+const line = (label: string, value: string | undefined, kind: ViewRow['kind'], key: string | number, memo?: boolean) =>
+  <p key={key} class={`flex justify-between gap-3 py-0.5 ${memo ? `pl-3 text-xs ${MUTED}` : `text-ink ${kind ? 'font-semibold' : ''}`}`}><span>{label}</span><span class="text-right tabular-nums">{value}</span></p>;
 
 /** One of the report's tables as paper, its years across from 640 px; below, a card a year naming its rows (review finding 7,
  * docs/DESIGN.md, Table). The repayment's rows are its years, so a card a row; a table of one column stays a table. */
@@ -667,7 +667,7 @@ function ReportTable({ t }: { t: ViewTable }) {
         </div>)
         : t.columns.map((c, k) => <div key={c} data-testid={`rep-${t.id}-card-${k}`} class="rounded-control bg-surface p-3">
           <p class="font-medium text-ink">{c}</p>
-          <div class="mt-1">{t.rows.map((r, i) => (r.kind === 'head' ? head(r.label, i) : line(r.label, r.values[k], r.kind, i)))}</div>
+          <div class="mt-1">{t.rows.map((r, i) => (r.kind === 'head' ? head(r.label, i) : line(r.label, r.values[k], r.kind, i, r.memo)))}</div>
         </div>)}
     </div>}
   </details>;
@@ -685,8 +685,8 @@ function TableGrid({ t }: { t: ViewTable }) {
       {t.rows.map((r, i) => r.kind === 'head'
         ? <tr key={i}><th colSpan={cols} scope="colgroup" class="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">{r.label}</th></tr>
         : <tr key={i} class={`border-b border-line ${r.kind ? 'border-t border-t-ink/25' : ''}`}>
-          <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}>{r.label}</th>
-          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.kind ? 'font-semibold' : ''} text-ink`}>{x}</td>)}
+          <th scope="row" class={`min-w-48 py-1.5 pr-3 text-left ${r.memo ? `pl-4 font-normal ${MUTED}` : `${r.kind ? 'font-semibold' : 'font-normal'} text-ink`}`}>{r.label}</th>
+          {r.values.map((x, k) => <td key={k} class={`px-2 py-1.5 text-right whitespace-nowrap tabular-nums ${r.memo ? MUTED : `${r.kind ? 'font-semibold' : ''} text-ink`}`}>{x}</td>)}
         </tr>)}
     </tbody>
   </table>;

@@ -18,7 +18,7 @@ import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/sc
 import { STEPPED, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { runningOf } from '../dscr/model';
-import { BORROWERS } from '../../../engine/tax';
+import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
@@ -191,6 +191,8 @@ export function assumptionsOf(s: ReportState) {
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
     cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
+    // TAX1: a new unit has no loss from before its first year; an expansion's is not asked yet, so none is taken.
+    lossesBefore: s.salesBy === 'expansion',
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
@@ -394,7 +396,8 @@ function fieldsOf(s: ReportState): ReportInput {
 export type RowKind = 'head' | 'total' | 'ratio';
 /** A row: its words for each column, and the engine's exact figures (`fig`: rupees, or a ratio or percentage). */
 /** `id` marks cash available (A) and debt service (B), which the year by year draws (TWIN3). */
-export interface ViewRow { label: string; values: string[]; n?: (number | undefined)[]; kind?: RowKind; fig?: 'ratio'; id?: 'available' | 'service' }
+/** `memo`: a line beside the sum, not in it (TAX1: the loss brought forward, set off and carried on, by the profit before tax). */
+export interface ViewRow { label: string; values: string[]; n?: (number | undefined)[]; kind?: RowKind; fig?: 'ratio'; id?: 'available' | 'service'; memo?: true }
 /** A table: `first` heads the column naming each row; `columns` head the others (the years, or "Rupees"). */
 export interface ViewTable { id: string; title: string; first: string; columns: string[]; rows: ViewRow[] }
 
@@ -406,6 +409,20 @@ const pct = (x?: number) => (x === undefined || !Number.isFinite(x) ? '—' : `$
 const line = (ys: ReportYear[], label: string, f: (y: ReportYear) => number, kind?: RowKind): ViewRow =>
   ({ label, values: ys.map((y) => rupees(f(y))), n: ys.map(f), ...(kind ? { kind } : {}) });
 const head = (label: string): ViewRow => ({ label, values: [], kind: 'head' });
+/**
+ * The loss lines under the profit before tax (TAX1, D-POL-26), from the engine's set-off, as on the DSCR: brought forward,
+ * set off against this year's profit, the profit taxed, any lapsed past its eight years, carried forward. Memo lines beside
+ * the sum, never in it; none when no year has a loss.
+ */
+function lossRows(ys: ReportYear[], losses?: SetOffYear[]): ViewRow[] {
+  if (!losses) return [];
+  const of = (k: 'brought' | 'setOff' | 'taxable' | 'lapsed' | 'carried', label: string): ViewRow => {
+    const n = ys.map((y) => losses.find((l) => l.fy === y.fy)?.[k]);
+    return { label, values: n.map((x) => (x === undefined ? '—' : rupees(x))), n, memo: true };
+  };
+  return [of('brought', LOSS_LINES.brought), of('setOff', LOSS_LINES.setOff), of('taxable', LOSS_LINES.taxable),
+    ...(losses.some((l) => l.lapsed > 0) ? [of('lapsed', LOSS_LINES.lapsed)] : []), of('carried', LOSS_LINES.carried)];
+}
 const ratios = (ys: ReportYear[], label: string, f: (y: ReportYear) => number | undefined, show = ratio): ViewRow =>
   ({ label, values: ys.map((y) => show(f(y))), n: ys.map(f), fig: 'ratio' });
 
@@ -527,7 +544,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
         : [line(ys, 'Less: interest on the term loan', (y) => y.tlInterest)]),
       line(ys, 'Less: interest on working capital', (y) => y.wcInterest),
       ...(g ? [line(ys, `Less: guarantee fee (${g.id.toUpperCase()})`, (y) => y.guaranteeFee)] : []),
-      line(ys, 'Profit before tax', (y) => y.pbt, 'total'), line(ys, 'Less: tax', (y) => y.tax), line(ys, 'Profit after tax', (y) => y.pat, 'total'),
+      line(ys, 'Profit before tax', (y) => y.pbt, 'total'), ...lossRows(ys, r.plan.losses),
+      line(ys, 'Less: tax', (y) => y.tax), line(ys, 'Profit after tax', (y) => y.pat, 'total'),
     ],
   };
   const bs: ViewTable = {

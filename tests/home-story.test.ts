@@ -128,7 +128,9 @@ describe('the project report scene', () => {
     for (const s of [REPORT_CASE, REPORT_FIXED]) expect(reportPreview(s).checks?.find((c) => c.id === 'dscrLowest')?.worst).toMatch(/ in 2026-27$/);
     expect([p.level.text, sum(p.sum.typed), p.chip.typed, sum(p.sum.fixed), p.chip.fixed]).toEqual([
       '1.25', '5,95,000 ÷ 7,27,083 = 0.82', 'Below level 1.25', '9,09,099 ÷ 7,27,083 = 1.25', 'Meets 1.25']);
-    expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.02', '1.24', '1.54', '1.92']);
+    // As typed, 2026-27 loses 72,083.33, all of it depreciation, carried forward (TAX1): 2027-28 is taxed on 1,89,916.67 −
+    // 72,083.33 = 1,17,833.34, tax 36,764 (59,254 before), cash 7,13,236 ÷ 6,77,083.33 = 1.05 (1.02 before TAX1).
+    expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.05', '1.24', '1.54', '1.92']);
     expect(p.rows.map((b) => b.fixed.text)).toEqual(['1.25', '1.49', '1.81', '2.21', '2.73']);
     expect([p.weakest.typed, p.weakest.fixed]).toEqual([0, 0]);
   });
