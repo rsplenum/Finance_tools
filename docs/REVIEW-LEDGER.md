@@ -232,6 +232,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-3 (28-11-2026), Rahul in chat, on EL-1 point 9:** "Yes but after that"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income" | **Done 28-11-2026 (D-POL-30)**: `futureRent` 3.5% in place of ELIG1's 4%, the 60% unchanged, nothing more taken off; the engine, its check and the Python model read it; S1 worked again by hand (₹8,750 a month on a ₹50 lakh flat, one EMI ₹70,35,000). Planned: the market value asked after the letting question and the own-home question, in the flow's step 6 | maths, flow |
+
 **EL-2 (28-11-2026), Rahul in chat:** "The eligibility module needs a serious and massive redesign of the workflow, each option user chooses and gives us information, should decide what is not applicable to the user now"
 
 | # | Point | Answered | Skill |

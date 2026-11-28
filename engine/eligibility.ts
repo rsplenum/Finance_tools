@@ -1,7 +1,7 @@
 /**
  * Loan eligibility from income (ELIG1, D-BIZ-32): the largest loan the applicants' income carries, every kind of income,
  * repaid four ways. Pure: no DOM. Rahul's norms (27-11-2026) live in `data/eligibility.json` (rule 13): a proved income
- * counts in full and cash never; rent less municipal taxes; future rent at 60% of 4% a year of the market value, when an
+ * counts in full and cash never; rent less municipal taxes; future rent at 60% of 3.5% a year of the market value, when an
  * applicant owns the home the applicants live in; the applicants together keep 40% of the income counted up to ₹15 lakh
  * a year, ₹50,000 a month above, and EMIs (running and new) may use the rest; income stops counting at the exit age (75
  * for a business or a profession, the employer's retirement age for a salary).
@@ -167,7 +167,7 @@ export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' 
 /** One income as a lender counts it, a month, and the months it counts (from the loan's start, month 1). */
 export interface CountedLine {
   who: number; kind: IncomeKind; label: string; amount: number; period: IncomeRule['period'];
-  /** A month as given (future rent: the yearly 4% of the market value, a month). */
+  /** A month as given (future rent: the yearly 3.5% of the market value, a month). */
   monthly: number;
   /** Counted a month. */
   counted: number;
@@ -270,7 +270,7 @@ export interface Eligibility {
   noCost?: NoCost;
 }
 
-/** A month's figure from an amount in its period (future rent: 4% a year of the value). */
+/** A month's figure from an amount in its period (future rent: 3.5% a year of the value). */
 export const monthly = (amount: number, period: IncomeRule['period']) =>
   period === 'year' ? amount / 12 : period === 'value' ? (amount * FUTURE_RENT.yieldPct) / 100 / 12 : amount;
 
