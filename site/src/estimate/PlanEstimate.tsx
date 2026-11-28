@@ -22,6 +22,7 @@ import { printable } from '../doc/face';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
 import { Downloads } from '../Downloads';
+import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
 import {
@@ -76,12 +77,15 @@ export function PlanEstimate({ state, onState }: { state?: PlanState; onState?: 
   const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
   const s = state ?? own, mine = !onState;
   const setS = (x: PlanState | ((s: PlanState) => PlanState)) => (onState ? onState(typeof x === 'function' ? x : () => x) : setOwn(x));
-  useKept('plan', s, mine ? setS : () => {}, EMPTY_PLAN);
+  // Only its own answers are kept: under the Simple page, that page keeps the owner's, and never a worked example (EXAMPLE1).
+  useKept('plan', own, setOwn, EMPTY_PLAN);
+  const example = !!useExampleOn();
   const c = useStart('pl', s, setS, () => EMPTY_PLAN, () => setUndo(null));
   const update: Update = (f) => setS(f);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]);
   const place = useAnswerPlace('pl-result');
-  sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
+  // A worked example is never offered to the typed quotation as the owner's plan.
+  if (!example) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
   // The six answers fold the first time the estimate works out (A8), and the answer takes the focus: from 1024 px to the
   // rail beside it, on a phone to "Edit answers" and its one line (OR9, LOOP1d); "See the answer" folds them again.
   const v = p.view, f = useFold(!!v && !p.blocked, 'pl-result-h'), first = useRef(false);

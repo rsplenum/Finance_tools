@@ -109,7 +109,9 @@
         { "file": "site/src/LoadExample.tsx", "kind": "part", "where": "the part: the link, the band, the hint, the case kept apart from the user's, the mark" },
         { "file": "site/src/Downloads.tsx", "kind": "shared", "where": "every paper made while it is loaded: marked, named so, never gated" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR: the link under How to start; the band on the questions and the report" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: a hint under each figure of the case" }
+        { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: a hint under each figure of the case" },
+        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report: the link at the start; the band on every step; a hint under each filled figure" },
+        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the link under the two ways in; the band on the questions, the full page and the reading; a hint under each answer" }
       ]
     },
     { "id": "sheet", "name": "Pop-ups and sheets", "what": "One question at a time in a sheet that floats in, the page dimmed, riding on the keyboard.",

@@ -1941,6 +1941,66 @@ const confirmReport = async (page, v, why) => {
   else if (!(await page.getByTestId('rep-confirmed').count())) return v(`the report has no check to confirm (${why})`);
   await page.getByTestId('rep-confirmed').waitFor({ timeout: 5000 }).catch(() => v(`the report's check did not fold once confirmed (${why})`));
 };
+// The project report's worked example (EXAMPLE1): Meera Foods, the page's own tested case (tests/report-example.test.ts,
+// tests/load-example.test.ts), opens on the check with its full paper; a figure changed on the cost step is never kept, the
+// paper made is marked on every page, and Clear puts the page and the draft back byte for byte, from empty and from a draft.
+if (touched('/project-report/')) {
+  const { ctx, page, v } = await open('/project-report/', { scheme: 'light', at: NOV });
+  const state = () => page.evaluate(() => ({
+    device: JSON.stringify(Object.entries(localStorage).sort()), tab: JSON.stringify(Object.entries(sessionStorage).sort()),
+    text: document.querySelector('main')?.innerText ?? '',
+    fields: JSON.stringify([...document.querySelectorAll('main input, main select, main textarea')].map((e) => [e.id, e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value])),
+  }));
+  const focused = () => page.evaluate(() => { const a = document.activeElement; return a?.getAttribute('data-testid') ?? a?.closest('[data-testid]')?.getAttribute('data-testid') ?? a?.tagName; });
+  const settle = () => page.waitForTimeout(1500);
+  const round = async (from) => {
+    const step = `the project report's worked example, loaded from ${from}`;
+    await page.getByTestId('example-load').waitFor();
+    if ((await page.getByTestId('example-link').innerText()).split('\n').filter(Boolean).length !== 2) v(`${step}: the link is not one line and the case's line`);
+    await settle();
+    const before = await state();
+    await page.getByTestId('example-load').click();
+    await page.getByTestId('example-band').waitFor();
+    await settle();
+    if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
+    if (!/^Worked example: Meera Foods \(fictional\)\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
+    if (await page.locator('[data-builder]').getAttribute('data-at') !== 'check') v(`${step}: it does not open on the check`);
+    if (await page.getByTestId('example-hint').count() < 15) v(`${step}: the filled figures carry no line on where each comes from`);
+    if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
+    // A figure changed on its step moves the report, and is never kept.
+    await page.getByTestId('rep-step-cost').click();
+    if (await page.locator('[data-testid="example-hint"]:visible').count() < 2) v(`${step}: the cost step's figures carry no line`);
+    await leave(page, '#fld-cost-machinery', '30 L');
+    if ((await state()).device !== before.device) v(`${step}: a figure changed in the example was kept on the device`);
+    if (!(await page.getByTestId('example-band').isVisible())) v(`${step}: the band went on a change`);
+    // The paper made while it is loaded is marked on every page, and named so; no payment is asked for it.
+    await page.getByTestId('rep-step-check').click();
+    await confirmReport(page, v, step);
+    const save = saver(page, v);
+    const pdf = await save('rep-download-pdf');
+    if (!pdf.name.startsWith('Worked example - ')) v(`${step}: the PDF is named "${pdf.name}"`);
+    const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
+    for (const [i, t] of pages.entries()) if (!t.includes('Worked example: fictional')) v(`${step}: PDF page ${i + 1} is not marked a worked example`);
+    if ((await state()).device !== before.device) v(`${step}: the check or the download wrote to the device`);
+    await page.getByTestId('example-clear').click();
+    await page.getByTestId('example-load').waitFor();
+    await settle();
+    if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
+    const after = await state();
+    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
+  };
+  await round('empty');
+  // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
+  await leave(page, '#fld-rep-name', 'My Unit');
+  await page.getByTestId('rep-step-cost').click();
+  await page.waitForTimeout(800);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+  if (!(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('report'))))) v('EXAMPLE1: the report\'s draft is not kept');
+  await round('a draft');
+  await ctx.close();
+}
+
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
   if (!(await page.isChecked('field=Simple…'))) v('the project report opens in expert mode');

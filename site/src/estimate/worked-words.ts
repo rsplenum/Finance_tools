@@ -59,3 +59,20 @@ export const E = {
   needs: (list: string[]) => `Still needed: ${list.join('; ')}.`,
   answerNext: 'Answer it',
 };
+
+/**
+ * The worked example as the page names it (EXAMPLE1): the case under the link and, under each answer it fills, where the
+ * answer comes from in the owner's papers and how to give it. Keyed by the question's id. Never "architect" (rule 21).
+ */
+export const EXAMPLE = {
+  name: 'the Pune flat',
+  line: 'A fictional 2 BHK flat of 1,000 sq ft in Pune, renovated at Standard',
+  hints: {
+    work: 'A renovation: the flat stands, and its rooms are redone. Only one part (the kitchen, say)? Pick that instead.',
+    home: 'A flat: the rooms come from the flat’s plan in the sale agreement.',
+    city: 'Pune: where the flat is, from its address. The rates are that city’s.',
+    area: 'The carpet area in the sale agreement, in sq ft: typed as 1,000. Only sq m given? Switch the unit.',
+    bhk: '2 BHK: the bedrooms in the sale agreement. The rooms, doors and windows follow from it.',
+    level: 'Standard: the fittings and finishes wanted. Each level is priced, so switch and compare.',
+  } as Record<string, string>,
+};
