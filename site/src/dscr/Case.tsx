@@ -6,9 +6,11 @@
  *   sentence of figures, the new loan with its timeline drawn. Every figure is a button that opens its question in a sheet.
  * Figures: the engine's only (`readingOf`, `factsOf`, `yearsOf`); the bar's widths are the engine's two amounts to scale.
  */
+import type { ComponentChildren } from 'preact';
 import { monthShort, yearsOf } from './model';
 import { factsOf, type Case, type FactId, type Hero } from './worked';
 import { N } from './words';
+import { ExampleHint, useExampleOn } from '../LoadExample';
 
 /** The rupee sign set small and high beside a large figure, as a figure is set in print. */
 export function Rupee({ text }: { text: string }) {
@@ -71,10 +73,13 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
     if (!x) return null;
     return <span class={KIND[x.kind] ?? 'text-ink'}>{shown(id, none)}</span>;
   };
-  const tile = (id: FactId, label: string) => f[id] && tap(id, <>
+  const tile = (id: FactId, label: string) => f[id] && hinted(id, tap(id, <>
     <span class="block text-sm leading-tight text-ink-muted">{label}</span>
     <span class="figure mt-1 block text-xl">{val(id)}</span>
-  </>, 'flex min-w-0 flex-col justify-between px-2 py-2 -mx-2', label);
+  </>, 'flex min-w-0 flex-col justify-between px-2 py-2 -mx-2', label));
+  // While the worked example is loaded (EXAMPLE1), a grey line under each figure says where it comes from and how to type it.
+  const ex = !!useExampleOn();
+  const hinted = (id: FactId, node: ComponentChildren) => (ex && node ? <div class="min-w-0">{node}<ExampleHint id={id} /></div> : node);
   const cardCls = 'rounded-card border border-line bg-surface/60 px-4 py-4 sm:px-5';
   const head = (t: string) => <h3 class="caps text-ink-muted">{t}</h3>;
   const profitIsFigure = /₹|\d/.test(f.profit?.text ?? '');
@@ -90,27 +95,30 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
     <div data-testid="case-business" class={cardCls}>
       <div class="flex items-center justify-between gap-3">{head(N.card.business)}
         {tap('borrower', <span class="inline-flex min-h-9 items-center rounded-full border border-line px-3 text-sm font-medium">{val('borrower')}</span>, '-my-1 rounded-full')}</div>
-      {tap('profit', <>
+      <ExampleHint id="borrower" />
+      {hinted('profit', tap('profit', <>
         <span class={`block ${profitIsFigure ? 'figure text-[2.25rem] leading-tight' : 'text-lg font-semibold'}`}>{profitIsFigure && f.profit ? <span class={KIND[f.profit.kind]}><Rupee text={f.profit.text} /></span> : val('profit')}</span>
-      </>, 'mt-1 -mx-2 px-2 py-1')}
+      </>, 'mt-1 -mx-2 px-2 py-1'))}
       <p class="text-base text-ink-muted">{profitIsFigure ? N.card.profitLine : ''}{f.fy && <>{profitIsFigure ? ' · ' : ''}{tap('fy', val('fy'), 'inline px-1 -mx-1')}</>}</p>
-      <div class="mt-3 grid grid-cols-3 gap-x-3 border-t border-line pt-2">
+      <ExampleHint id="fy" />
+      <div class={`mt-3 grid ${ex ? 'gap-y-2' : 'grid-cols-3'} gap-x-3 border-t border-line pt-2`}>
         {tile('growth', N.card.grows)}{tile('interest', N.card.wc)}{tile('depreciation', N.card.dep)}
       </div>
     </div>
 
-    <div data-testid="case-running" class={`${cardCls} flex items-center justify-between gap-3`}>
+    <div data-testid="case-running" class={`${cardCls} flex flex-wrap items-center justify-between gap-x-3`}>
       {head(N.card.running)}
       {tap('emis', <span class="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-base">{val('emis', N.facts.noLoans)}</span>, 'rounded-full -my-1')}
+      <ExampleHint id="emis" class="mt-1 basis-full" />
     </div>
 
     <div data-testid="case-loan" class={cardCls}>
       {head(N.card.loan)}
-      <div class="mt-1 flex flex-wrap items-end justify-between gap-x-4">
-        {tap('amount', <span class="figure block text-[2.25rem] leading-tight">{f.amount && <span class={KIND[f.amount.kind]}><Rupee text={f.amount.text} /></span>}</span>, '-mx-2 px-2 py-1')}
-        <div class="flex gap-x-5 pb-1.5">
+      <div class={`mt-1 flex ${ex ? 'flex-col gap-y-2' : 'flex-wrap items-end justify-between'} gap-x-4`}>
+        {hinted('amount', tap('amount', <span class="figure block text-[2.25rem] leading-tight">{f.amount && <span class={KIND[f.amount.kind]}><Rupee text={f.amount.text} /></span>}</span>, '-mx-2 px-2 py-1'))}
+        <div class={`flex ${ex ? 'flex-col gap-y-2' : 'gap-x-5 pb-1.5'}`}>
           {tile('rate', N.card.rate)}
-          {f.years && tap('years', <><span class="block text-sm text-ink-muted">{N.card.repaid}</span><span class="figure mt-0.5 block text-xl">{val('years')}</span></>, 'min-w-0 px-2 py-2 -mx-2', N.card.repaid)}
+          {f.years && hinted('years', tap('years', <><span class="block text-sm text-ink-muted">{N.card.repaid}</span><span class="figure mt-0.5 block text-xl">{val('years')}</span></>, 'min-w-0 px-2 py-2 -mx-2', N.card.repaid))}
         </div>
       </div>
       {line && <div data-testid="case-timeline" class="mt-4" aria-hidden="true">
@@ -124,7 +132,7 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
           <span class="text-right">{N.card.last} {monthShort(y!.lastInstalment!)}</span>
         </div>
       </div>}
-      {tap('repayment', <span class="text-base text-ink">{val('repayment')}{hol > 0 && c.s.loan.repayment !== 'stepped' ? <span class="text-ink-muted"> · {c.s.loan.holidayInterest === 'added' ? N.card.added : N.card.paid}</span> : null}</span>, 'mt-2 -mx-2 block px-2 py-1.5')}
+      {hinted('repayment', tap('repayment', <span class="text-base text-ink">{val('repayment')}{hol > 0 && c.s.loan.repayment !== 'stepped' ? <span class="text-ink-muted"> · {c.s.loan.holidayInterest === 'added' ? N.card.added : N.card.paid}</span> : null}</span>, 'mt-2 -mx-2 block px-2 py-1.5'))}
       {f.sizing && tap('sizing', <span class="text-base">{val('sizing')}</span>, 'mt-1 -mx-2 block px-2 py-1.5')}
     </div>
     <p class="text-sm text-ink-muted">{N.card.tap}</p>

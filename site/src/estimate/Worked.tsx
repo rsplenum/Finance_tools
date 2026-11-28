@@ -14,7 +14,9 @@ import { Sheet } from '../worked/Sheet';
 import { useKept } from '../fields';
 import { Drawn } from './Drawn';
 import { inr } from '../../../engine/util';
-import { E } from './worked-words';
+import { E, EXAMPLE } from './worked-words';
+import { ESTIMATE_EXAMPLE } from './home-case';
+import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, useExample, useExampleOn } from '../LoadExample';
 import { CompareBody, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
 import {
   BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, PART_CHOICES, WORK_CHOICES, areaLabel, builds, floorsQuestion, plainOf,
@@ -85,16 +87,25 @@ function factsOf(s: PlanState): FactShown[] {
 let budgetLoad: Promise<typeof import('./budget-view')> | undefined;
 
 export function EstimateWorked() {
-  const [s, setS] = useState<PlanState>(EMPTY_PLAN);
+  const [own, setOwn] = useState<PlanState>(EMPTY_PLAN);
   const [view, setView] = useState<View>({ at: 'intro' });
   const [past, setPast] = useState<PlanState[]>([]);
   const [cleared, setCleared] = useState<{ s: PlanState }>();
-  useKept('plan', s, setS, EMPTY_PLAN);
+  // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
+  // owner's own answers and their kept draft wait untouched, and Clear puts the page back as it was, view and undo alike.
+  const ex = useExample<PlanState, { view: View; past: PlanState[]; cleared?: { s: PlanState } }>(own, setOwn, {
+    make: () => ESTIMATE_EXAMPLE,
+    snap: () => ({ view, past, cleared }),
+    restore: (v) => { setView(v.view); setPast(v.past); setCleared(v.cleared); },
+    enter: () => { setView({ at: 'report' }); setPast([]); setCleared(undefined); },
+  });
+  const s = ex.s, setS = ex.set;
+  useKept('plan', own, setOwn, EMPTY_PLAN);
   const work = useWork(), p = useMemo(() => previewOf(s, work), [s, work]), v = p.view;
   // A draft kept for the tab, whole: it opens on its reading, never on the questions again.
   const woke = useRef(false);
   useEffect(() => {
-    if (woke.current || view.at !== 'intro') return;
+    if (woke.current || view.at !== 'intro' || ex.on) return;
     // Whole, on its reading; partly answered, on the full page where every answer shows in its box.
     if (JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN)) { woke.current = true; setView({ at: p.needs.length ? 'pro' : 'report' }); }
   }, [s, p.needs.length]);
@@ -133,10 +144,12 @@ export function EstimateWorked() {
       else if (gap >= 0) setView({ at: 'ask', i: gap });
       else { setPast([]); setView({ at: 'report' }); }
     };
-    return <Ask q={questionOf(s, id)} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back}
+    const q = questionOf(s, id), hint = ex.on ? EXAMPLE.hints[id] : undefined;
+    // In the worked example, each question says where its answer comes from in the owner's papers (EXAMPLE1).
+    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back}
       problem={(t) => (id === 'area' ? (typeof plainOf(t) === 'number' && (plainOf(t) as number) > 0 ? undefined : E.areaBad) : t ? undefined : ' ')}
       reads={(t) => { const n = plainOf(t); return id === 'area' && typeof n === 'number' && t.replace(/[\s,]/g, '') !== String(n) ? `${inr(n)} ${unitWord(s)}` : undefined; }}
-      onAnswer={onAnswer} />;
+      onAnswer={onAnswer} /></ExampleScope>;
   }
 
   const begin = (pro: boolean) => {
@@ -162,6 +175,7 @@ export function EstimateWorked() {
             <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin(true)}>
               <span class="text-lg font-semibold">{E.pro}</span><span class="mt-0.5 text-base text-ink-muted">{E.proLine}</span></button>
           </div>
+          {!ex.on && <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-6" />}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
             <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setCleared(undefined); setView({ at: gapOf(cleared.s) < 0 ? 'report' : 'pro' }); }}>{E.undo}</button></p>}
         </div>
@@ -180,19 +194,20 @@ export function EstimateWorked() {
   </div>;
   const nav = <nav aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
     {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
-    <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>
+    {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
   </nav>;
+  const band = ex.on && <ExampleBand key="example" onClear={ex.clear} />;
 
   if (view.at === 'pro') {
-    return <div data-testid="pro">{bar}{nav}<div class="mt-6"><PlanEstimate state={s} onState={record} /></div></div>;
+    return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="pro">{band}{bar}{nav}<div class="mt-6"><PlanEstimate state={s} onState={record} /></div></div></ExampleScope>;
   }
 
-  return <div data-testid="report">
-    {bar}{nav}
+  return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="report">
+    {band}{bar}{nav}
     {!v ? <div class="mt-8"><p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{p.needs.length ? E.needs(p.needs) : p.blocked ?? E.wait}</p>
       {p.needs.length > 0 && <button type="button" data-testid="answer-next" class={`${MAIN} mt-4`} onClick={() => begin(false)}>{E.answerNext}</button>}</div> : <Report s={s} v={v} p={p}
       ask={(id) => setView({ at: 'ask', i: Math.max(0, walkOf(s).indexOf(id as Id)), single: true })} change={change} toPro={() => setView({ at: 'pro' })} />}
-  </div>;
+  </div></ExampleScope>;
 }
 
 type Preview = ReturnType<typeof previewOf>;
@@ -201,7 +216,7 @@ type PlanView = NonNullable<Preview['view']>;
 function Report({ s, v, p, ask, change, toPro }: {
   s: PlanState; v: PlanView; p: Preview; ask: (id: string) => void; change: (s: PlanState) => void; toPro: () => void;
 }) {
-  const [budget, setBudget] = useState(false);
+  const [budget, setBudget] = useState(false), example = !!useExampleOn();
   const rows = [...v.bar].sort((a, b) => b.n - a.n).map((b) => ({ key: b.id, label: b.name, n: b.n, text: inr(b.n / 1e5, 2) }));
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
     <div>
@@ -221,6 +236,8 @@ function Report({ s, v, p, ask, change, toPro }: {
         <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
       </div>
       <div class="mt-8"><FactLine facts={factsOf(s)} label={E.facts} onTap={ask} /></div>
+      {/* In the worked example, where each answer comes from (EXAMPLE1); nothing otherwise. */}
+      {example && <ul data-testid="est-example-hints" class="mt-2 space-y-1">{walkOf(s).map((id) => <li key={id}><ExampleHint id={id} /></li>)}</ul>}
       <div class="mt-2 -ml-3"><button type="button" data-testid="to-pro" class={QUIET} onClick={toPro}>{E.every}</button></div>
     </div>
     <div class="mt-10 lg:col-span-2">
