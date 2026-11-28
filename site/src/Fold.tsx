@@ -110,9 +110,12 @@ export function AnswersRail({ pre, groups, onChange, onRow, open, openNode, cue,
   return <nav data-testid={`${pre}-rail`} aria-labelledby={`${pre}-rail-h`} class={cls}>
     <h2 id={`${pre}-rail-h`} class="text-xs font-medium tracking-wide text-ink-muted uppercase">{title}</h2>
     {cue && <p data-testid={`${pre}-rail-cue`} class="mt-0.5 text-sm text-ink-muted">{cue}</p>}
-    {groups.map((g) => <div key={g.title} class="border-t border-line py-2 first-of-type:border-0">
-      <h3 class="font-medium text-ink">{g.title}{g.note && <span class="ml-2 text-sm font-normal text-ink-muted">{g.note}</span>}</h3>
-      {onRow ? <ul class="mt-1">{g.rows.map(([k, v, id, kind]) => <li key={k + (id ?? '')} class="-mx-2">
+    {groups.map((g) => {
+      // A group of one line is that line, under the group's name: never a heading and its own line saying it again (EL-7 point 2).
+      const one = g.rows.length === 1 && !g.note, rows = one ? g.rows.map(([, ...rest]) => [g.title, ...rest] as typeof g.rows[number]) : g.rows;
+      return <div key={g.title} class="border-t border-line py-2 first-of-type:border-0">
+      {!one && <h3 class="font-medium text-ink">{g.title}{g.note && <span class="ml-2 text-sm font-normal text-ink-muted">{g.note}</span>}</h3>}
+      {onRow ? <ul class={one ? '' : 'mt-1'}>{rows.map(([k, v, id, kind]) => <li key={k + (id ?? '')} class="-mx-2">
         {id !== undefined && id === open && openNode ? <div class="mx-2 my-2">{openNode}</div>
           : <button type="button" data-testid={`${pre}-row`} data-row={id} data-kind={kind} disabled={id === undefined} onClick={() => id !== undefined && onRow(id)}
             class="grid min-h-11 w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-4 rounded-control px-2 py-1.5 text-left enabled:hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
@@ -120,8 +123,9 @@ export function AnswersRail({ pre, groups, onChange, onRow, open, openNode, cue,
             <span class="font-medium tabular-nums text-ink">{v}</span>
           </button>}
       </li>)}</ul>
-      : <dl class="mt-1">{g.rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{k}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>}
-    </div>)}
+      : <dl class={one ? '' : 'mt-1'}>{rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{k}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>}
+    </div>;
+    })}
     {onChange && <button type="button" data-testid={`${pre}-rail-change`} class={`mt-2 ${BUTTON}`} onClick={onChange}>Change an answer</button>}
   </nav>;
 }
