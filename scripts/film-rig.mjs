@@ -69,8 +69,12 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
         const r = x.getBoundingClientRect();
         if (!r.height || r.height / k > h * 0.95) continue;
         const cs = getComputedStyle(x);
-        const paint = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Top', 'Bottom', 'Left', 'Right'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && !/, 0\)$/.test(cs[`border${s}Color`]));
-        if (paint && shown(x)) solid.push([y(r.top), y(r.bottom)]);
+        const line = (s) => parseFloat(cs[`border${s}Width`]) > 0 && !/, 0\)$/.test(cs[`border${s}Color`]);
+        const fill = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || line('Left') || line('Right');
+        if (!shown(x)) continue;
+        // A row of a divided list (only a hairline above or below, no fill) is a rule line, not a box: solid only there.
+        if (fill) solid.push([y(r.top), y(r.bottom)]);
+        else { if (line('Top')) solid.push([y(r.top) - 1, y(r.top) + 2]); if (line('Bottom')) solid.push([y(r.bottom) - 2, y(r.bottom) + 1]); }
       }
       return solid;
     };
@@ -200,7 +204,8 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
         const r = e.getBoundingClientRect();
         if (r.height > HP * 0.9 || r.width > W + 2 || !cut(r)) continue;
         const cs = getComputedStyle(e);
-        const paint = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/^rgba\(.*, 0\)$/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Top', 'Bottom', 'Left', 'Right'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && !/, 0\)$/.test(cs[`border${s}Color`]));
+        // A box with a fill, a shadow or a side border; a divided list's row (a hairline above or below only) is no box.
+        const paint = (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/^rgba\(.*, 0\)$/.test(cs.backgroundColor)) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Left', 'Right'].some((s) => parseFloat(cs[`border${s}Width`]) > 0 && !/, 0\)$/.test(cs[`border${s}Color`]));
         if (paint && shown(e)) out.push(`box <${e.tagName.toLowerCase()}> "${(e.innerText || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40)}" at ${Math.round(r.top)} to ${Math.round(r.bottom)}`);
       }
       return out;
@@ -484,7 +489,7 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     if (/architect/i.test(shown === 'first' ? pageOne : allPages)) throw new Error('Rule 21: the paper says "architect".');
     const z = zone(wordsAt.filter((w) => w.y1 <= cutAt));
     if (!z) throw new Error('The paper\'s first page has no zone to show.');
-    const area = { x0: 36, x1: pageSize[0] - 36, ...z };
+    const area = { x0: 36, x1: pageSize[0] - 36, ...z }; // a zone may give its own width (x0, x1) for a closer close-up
     const R = 220, px = (pt) => String(Math.round((pt * R) / 72));
     execFileSync('pdftoppm', ['-f', '1', '-l', '1', '-r', String(R), ...(upto ? ['-x', '0', '-y', '0', '-W', px(pageSize[0]), '-H', px(cutAt)] : []), '-png', '-singlefile', PDF, `${OUT}/paper-1`]);
     const aspect = pageSize[0] / cutAt, sheetH = Math.min(HP - 24, (W - 24) / aspect), sheetW = sheetH * aspect;
@@ -513,9 +518,13 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     }), [`data:image/png;base64,${readFileSync(`${OUT}/paper-1.png`).toString('base64')}`, sheet, HP]);
     await say(lines[0]);
     await hold(2200);
-    await p.evaluate(([to, k]) => {
+    await p.evaluate(([to, k, HP]) => {
       document.querySelector('#film-paper .sheet').animate([{ transform: 'none' }, { transform: `translate(${to.x}px,${to.y}px) scale(${k})` }], { duration: 1500, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-    }, [to, k]);
+      // Then a slow push while the close-up is read, about the frame's middle: the hold still moves (film-craft 4).
+      const d = document.getElementById('film-paper');
+      d.style.transformOrigin = `50% ${HP / 2}px`;
+      d.animate([{ scale: '1' }, { scale: '1.035' }], { duration: 5200, delay: 1400, easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' });
+    }, [to, k, HP]);
     await hold(800);
     await readOut();
     await say(lines[1]);
@@ -535,9 +544,15 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
   };
 
   /** The open: a full title over the page, held, then shrunk into the band. `big` are its lines (html). */
-  const open = async (big, holdMs = 3200) => {
+  // The title never stands still while it is read: it drifts up a few px (its own `translate`, apart from the transform
+  // its close animates), and with `later` its second line rises in after the first, read first, frame 1 sharp.
+  const open = async (big, holdMs = 3200, { later = 0 } = {}) => {
     await p.evaluate(([H]) => { document.getElementById('film-band').style.height = `${H}px`; document.getElementById('film-band').style.backgroundColor = 'oklch(0.255 0.06 268 / .92)'; }, [H]);
-    await p.evaluate((b) => { const t = document.getElementById('film-title'); t.innerHTML = b.map((x) => `<div class="big">${x}</div>`).join(''); t.style.opacity = '1'; }, big);
+    await p.evaluate(([b, ms, later]) => {
+      const t = document.getElementById('film-title'); t.innerHTML = b.map((x) => `<div class="big">${x}</div>`).join(''); t.style.opacity = '1';
+      t.animate([{ translate: '0 6px' }, { translate: '0 -6px' }], { duration: ms + 900, easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' });
+      if (later) [...t.children].slice(1).forEach((c) => c.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: later, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }));
+    }, [big, holdMs, later]);
     words.push({ at: 0, text: big.map(plain).join(' ') });
     await hold(holdMs);
     await title(`<div class="big">${big[0]}</div>`, false);

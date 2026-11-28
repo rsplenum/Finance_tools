@@ -37,7 +37,8 @@ await top();
 saw(await where());
 const asked = seen[0]?.[1];
 if (asked !== 6) throw new Error(`The first screen does not count six questions ("${await where()}").`);
-await f.open(['A <b>2 BHK</b> flat in Pune is to be redone.', 'What will the work cost, before anyone quotes?']);
+// Its letters ÷ 15 s + 1 s: the two lines, 64 letters, held 5.3 s with the shrink into the band.
+await f.open(['A <b>2 BHK</b> flat in Pune.', 'What will it cost, before anyone quotes?'], 4900, { later: 900 });
 await say('Six plain questions. A flat in Pune, to renovate.');
 await hold(600);
 await choose(id('ask-choice-renovate'));
@@ -89,7 +90,7 @@ await fly(compare, 1, 1100, { dy: -60 });
 await say('Every section at each of the five levels.');
 await hold(400);
 await press(compare);
-await hold(700);
+await hold(120); // the section opens under the camera: leave at once, never resting across its new lines
 await fly(p.locator('#est-compare'), 1, 1500, { fy: 0.55 });
 await readOut();
 
@@ -109,10 +110,9 @@ const toPro = id('to-pro');
 await fly(toPro, 1, 1700, { dip: 0.2 });
 await say('A budget of <b>₹12 lakh</b>? Go room by room.');
 await hold(500);
-await press(toPro);
-await hold(900);
+await press(toPro); // the page becomes Professional under the camera: it leaves on the same frame
 const rooms = p.locator('details[data-testid=pl-rooms]');
-await fly(rooms.locator('summary').first(), 1, 900, { dy: -60 });
+await fly(rooms.locator('summary').first(), 1, 900, { fy: 0, dy: HP / 2 - 60 });
 await readOut();
 if (!(await rooms.evaluate((d) => d.open))) { await press(rooms.locator('summary').first()); await hold(700); }
 await say('The two bedrooms at Basic.');
@@ -120,12 +120,17 @@ for (const room of ['bedroom-1', 'bedroom-2']) {
   const more = id(`pl-room-more-${room}`);
   await fly(more, 1, 900, { dy: 40 });
   await hold(300);
-  if (!(await more.evaluate((d) => d.open))) { await press(more.locator('summary').first()); await hold(500); }
+  if (!(await more.evaluate((d) => d.open))) await press(more.locator('summary').first());
+  // Opened, the room grows under the camera: it moves on the same frame, to the level.
   const pick = p.locator(`#fld-roomlevel-${room}`);
-  await fly(pick, 1, 500, { dy: 20 });
+  await fly(pick, 1, 600, { dy: 20 });
+  await hold(300);
   await press(pick);
   await pick.selectOption('1');
-  await hold(700);
+  await hold(200);
+  // The level re-lays the rows under it: the camera settles again, its edges back between lines.
+  await fly(pick, 1, 400, { dy: 20 });
+  await hold(300);
 }
 await readOut();
 await must([F.fixed.slice(1)], 'The two bedrooms at Basic');
@@ -156,7 +161,7 @@ const flick = async (to, o) => {
   await hold(700);
 };
 const lender = p.locator('label[for=fld-pl-lender]');
-await flick(lender, { fy: 0, dy: -HP / 2 - 10, snap: false });
+await flick(lender, { fy: 0, dy: -HP / 2 - 24 });
 await say('The owner and the address, for the paper.');
 await hold(400);
 await type(CASE.owner, 2, p.locator('#fld-pl-owner'));
@@ -177,8 +182,10 @@ await f.paper(pdf, {
   },
   zone: (w) => {
     // The total in figures and in words: the line that holds it and the two below.
+    // As wide as the words on the page, never its margins: a closer close-up, no line cut at either side.
     const at = w.find((x) => x.w.includes(F.fixed.slice(1)));
-    return at && { y0: at.y0 - 26, y1: at.y1 + 30 };
+    const x0 = Math.min(...w.map((x) => x.x0)) - 8, x1 = Math.max(...w.map((x) => x.x1)) + 8;
+    return at && { y0: at.y0 - 26, y1: at.y1 + 30, x0, x1 };
   },
   lines: ['The estimate as a PDF, every line priced.', 'The total, in figures and in words.'],
 });
