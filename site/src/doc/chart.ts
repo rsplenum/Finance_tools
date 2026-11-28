@@ -30,7 +30,7 @@ export function chartXml(c: Chart): string {
   const tight = c.rows.findIndex((r) => r.tight);
   // The cover chart (point 5): each year's DSCR beside its year, the due laid over the cash, only the cash's figure shown.
   const cover = c.kind === 'cover';
-  const labels = `<c:ptCount val="${n}"/>${c.rows.map((r, i) => `<c:pt idx="${i}"><c:v>${xml(cover && r.ratio ? `${r.label}   DSCR ${r.ratio}` : r.label)}</c:v></c:pt>`).join('')}`;
+  const labels = `<c:ptCount val="${n}"/>${c.rows.map((r, i) => `<c:pt idx="${i}"><c:v>${xml(cover && r.ratio ? `${r.label}   ${r.ratio}` : r.label)}</c:v></c:pt>`).join('')}`;
   const values = (k: 0 | 1) => `<c:formatCode>${xml(format)}</c:formatCode><c:ptCount val="${n}"/>`
     + c.rows.map((r, i) => `<c:pt idx="${i}"><c:v>${Number((r.values[k] / scale).toFixed(10))}</c:v></c:pt>`).join('');
   const cat = `<c:cat><c:strLit>${labels}</c:strLit></c:cat>`;

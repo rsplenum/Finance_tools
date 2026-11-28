@@ -1230,6 +1230,11 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   if (!/DSCR 1\.39$/.test(rows[2] ?? '')) v(`point 1: FY 2025-26 pro forma reads "${rows[2]}", want DSCR 1.39`);
   if (!/DSCR 1\.23, below 1\.25$/.test(rows[0] ?? '')) v(`point 1: FY 2023-24 pro forma reads "${rows[0]}", want DSCR 1.23, below 1.25`);
   if (!rows.slice(3).length || !rows.slice(3).every((r) => /^20\d\d-\d\d, projected/.test(r ?? ''))) v(`point 3: the years ahead are not each marked projected: ${rows.slice(3).join(' | ')}`);
+  // FLOW1 point 4: "pro forma" and "projected" said once each, above their years, never in every row (the spoken label keeps them).
+  const groups = await page.locator('[data-testid="years-band"] [data-testid="yeargroup"]').allInnerTexts();
+  if (groups.length !== 2 || !/^Pro forma/.test(groups[0]) || groups[1] !== 'Projected') v(`FLOW1 point 4: the year by year's headers read ${groups.join(' | ') || 'none'}`);
+  const shown = await page.locator('[data-testid="years-band"] [data-testid^="yearbar-"]').allInnerTexts();
+  if (shown.some((r) => /pro forma|projected/i.test(r))) v('FLOW1 point 4: a year\'s row still says "pro forma" or "projected"');
   // Point 5: the years named, never "your figures start in".
   await expectText(page, v, 'years-run', /^Your DSCR runs from FY 2023-24, from your books\. The loan is drawn in FY 2026-27; repayment starts in FY 2027-28 after a 12-month holiday/, 'point 5');
   if (await page.getByText(/your figures start in/i).count()) v('point 5: "your figures start in" still shows');

@@ -21,6 +21,8 @@ export const W = {
     count: 'Set a loss off against later profit?',
     yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',
     no: 'No, tax each year on its own profit', noHint: 'Errs low: as when a return is filed late.',
+    /** The choice of No, said on the paper among the figures as entered (FLOW1): never left unsaid. */
+    paper: ['A year’s loss', 'Not set off, as chosen: each year taxed on its own profit'] as const,
   },
   // The year the figures start in, as a picture of the years (Rahul, 21-11-2026, point 4: never "No instalment falls in …").
   start: {
@@ -61,6 +63,10 @@ export const W = {
   pastYears: 'Past years, from the books',
   // DSCR7, point 3: one year by year, each year marked where its figures come from (D-POL-23 for the pro forma).
   yearKind: { actual: 'actual', proForma: 'pro forma', projected: 'projected' },
+  /** Said once above each kind of year (FLOW1), never in every row. */
+  yearGroup: { past: 'Pro forma: the books with the new loan (actual DSCR in brackets)', ahead: 'Projected',
+    /** On paper the actual sits under its year, as any note does (layout.ts), so the header says where. */
+    pastPaper: 'Pro forma: the books with the new loan; under each year, its actual DSCR' },
   kindLead: 'Past years from your books: actual, and pro forma with the new loan’s instalments added. Then the years ahead, projected.',
   actualCard: 'Actual, from your books',
   proForma: {

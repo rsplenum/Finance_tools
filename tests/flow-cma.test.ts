@@ -92,8 +92,8 @@ describe('CMA rule: no audited books yet (books, the years ahead from them, the 
     const f = fitted(placed.s, 'none', placed.pencil);
     for (const y of [...AUDITED, 'est', 'proj'] as YearId[]) expect(blank(f.figures[y]), y).toBe(true);
     expect(rulesFor('none', placed.ahead)).toEqual([]);
-    // With the books kept, the same case shows its rules (no year ahead makes a loss, so not the loss rule).
-    expect(rulesFor('type', placed.ahead).map((r) => r.id)).toEqual(AHEAD.rules.map((r) => r.id).filter((id) => id !== 'losses'));
+    // With the books kept, the same case shows its rules (no year ahead makes a loss, so neither rule on a loss).
+    expect(rulesFor('type', placed.ahead).map((r) => r.id)).toEqual(AHEAD.rules.map((r) => r.id).filter((id) => id !== 'losses' && id !== 'otherIncome'));
   });
 
   it('the stated assumption on the years says this case\'s own reason, with its source in the data file', () => {
@@ -117,8 +117,8 @@ describe('CMA rule: the rule on a year\'s loss shows only when a year ahead make
   it('case K makes no loss ahead: the rule is not shown or printed', () => {
     const a = projectAhead(inputOf(K));
     expect('figures' in a && a.losses).toBeFalsy();
-    expect(aheadRules('figures' in a ? a : undefined).some((r) => r.id === 'losses')).toBe(false);
-    expect(aheadRules(undefined)).toHaveLength(AHEAD.rules.length - 1);
+    expect(aheadRules('figures' in a ? a : undefined).some((r) => r.id === 'losses' || r.id === 'otherIncome')).toBe(false);
+    expect(aheadRules(undefined)).toHaveLength(AHEAD.rules.length - 2);
   });
 
   it('a fictional loss year (case K\'s 2025-26 with selling costs raised by 60 lakh): the rule is shown', () => {
@@ -131,6 +131,7 @@ describe('CMA rule: the rule on a year\'s loss shows only when a year ahead make
     const ahead = a as Exclude<typeof a, { needs: string[] } | { blocked: string }>;
     expect(ahead.losses?.length).toBeGreaterThan(0);
     expect(aheadRules(ahead).some((r) => r.id === 'losses')).toBe(true);
+    expect(aheadRules(ahead).some((r) => r.id === 'otherIncome')).toBe(true);
     expect(rulesFor('type', ahead).some((r) => r.id === 'losses')).toBe(true);
     expect(rulesFor('none', ahead)).toEqual([]);
   });

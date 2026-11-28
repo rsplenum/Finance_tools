@@ -168,11 +168,12 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
     ...(level !== undefined && Number.isFinite(level) && levelText ? { level, levelName: `Cash needed for ${levelText}` } : {}),
     // The audited years first, each pro forma with its actual beside (DSCR7, points 1 and 3, as the page draws them).
     rows: [...pastBarsOf(p).map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
-      ...(b.meets === false ? { tight: true } : {}), note: [W.yearKind.proForma, b.actual && `${W.yearKind.actual} ${b.actual}`].filter(Boolean).join(', '), ratio: b.ratio })),
+      ...(b.meets === false ? { tight: true } : {}), ...(b.actual ? { note: b.actual } : {}), group: W.yearGroup.pastPaper, ratio: b.ratio })),
     ...bars.map((b) => {
       const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
       return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
-        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}) };
+        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}),
+        ...(pastBarsOf(p).length ? { group: W.yearGroup.ahead } : {}) };
     })],
   };
 }
@@ -325,6 +326,7 @@ function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
   if (s.source === 'own') pairs.push(['Years', y.years.length > 1 ? `${y.years[0]} to ${y.years[y.years.length - 1]}` : y.years[0]]);
   const who = BORROWER_CHOICES.find((b) => b.id === s.borrower);
   if (s.source === 'plan' && who) pairs.push(['The borrower', who.label]);
+  if (s.source === 'plan' && p.lossesNo) pairs.push([W.losses.paper[0], W.losses.paper[1]]);
   for (const r of rowsOf(s)) {
     const mode = modeOf(s, r), assumed = held.has(ASSUMPTION_OF[r.modeKey] ?? '');
     // In a block of rows answered together, only the rows its answer uses; by each loan's terms, the block once.

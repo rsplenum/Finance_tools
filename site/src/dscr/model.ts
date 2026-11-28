@@ -758,6 +758,8 @@ export interface Preview {
   lowest?: string;
   lowestYear?: string;
   notCounted?: string;
+  /** A year makes a loss and the user chose to set none off (TAX1): the paper says so among the figures as entered (FLOW1). */
+  lossesNo?: boolean;
   notes: string[];
   /** `missed`: how many of the targets fall short, for the plain head (OR3); `rows`, each target against its figure, for
    * the picture (`Pictures.tsx`), and `head`, the verdict's words before its colon. */
@@ -1193,6 +1195,7 @@ export function preview(state: State): Preview {
     // TAX1 (D-POL-28): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
     // matters only while some year is taxed.
     if (r.losses) p.assumed.push(assumedLine('losses'));
+    if (s.losses?.count === 'no' && r.profit.some((x) => x.pbt < 0)) p.lossesNo = true;
     if (!before && !ruledOut(s).has('lossesBefore') && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `

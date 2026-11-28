@@ -297,14 +297,15 @@ export function DscrWorked() {
   // ahead, marked projected once past years stand above them.
   const pastRows: YearRow[] = pastBarsOf(p).map((b) => {
     const below = b.meets === false, note = [W.yearKind.proForma, b.actual && `${W.yearKind.actual} ${b.actual}`].filter(Boolean).join(' · ');
-    return { key: `past-${b.fy}`, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: b.ratio, below, note,
+    return { key: `past-${b.fy}`, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: b.ratio, below,
+      note: b.actual ? `(${b.actual})` : undefined, group: W.yearGroup.past,
       spoken: `${b.fy}, ${note}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh, DSCR ${b.ratio}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
   });
   const run = runOf(c.s, yearsOf(c.s));
   const years: YearRow[] = [...pastRows, ...barsOf(p).map((b) => {
     const m = markOfYear.get(b.fy), below = !!m && m.counted && !m.meets;
     return { key: b.fy, label: b.fy, cash: b.cash, due: b.service, cashText: b.cashText, dueText: b.serviceText, ratio: m?.dscr, below, part: !!b.part,
-      note: [pastRows.length && W.yearKind.projected, b.part].filter(Boolean).join(' · ') || undefined,
+      note: b.part || undefined, ...(pastRows.length ? { group: W.yearGroup.ahead } : {}),
       spoken: `${b.fy}${pastRows.length ? `, ${W.yearKind.projected}` : ''}${b.part ? `, ${b.part}` : ''}: ${N.chart.cash} ₹${b.cashText} lakh, ${N.chart.service} ₹${b.serviceText} lakh${m ? `, DSCR ${m.dscr}` : ''}${below ? `, ${N.years.below} ${target.minimum}` : ''}` };
   })];
   const barsShown = whole && years.length > 0, partLine = years.some((y) => y.part) ? N.years.partLine : undefined;

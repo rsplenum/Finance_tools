@@ -89,10 +89,58 @@ Also: simple mode's "Blank: the term loan's rate" shows only in simple mode, whe
 
 Checked a second way: the kitchen of the 2BHK of 850 sq ft in Pune at Standard is ₹3,11,526.51 with or without the whole home's answers typed first (the hand sum is in the test, which also shows those answers moved the figure before this fix). Kept: "flat or house" for a part, which its names and drawing read (no rate does).
 
-### Projections, CMA, TAX1's loss questions
+### CMA (`site/src/cma/choices.ts`, walked in `tests/flow-cma.test.ts`)
 
-Swept in this row next; each map lands here as it is built.
+| Early choice | Rules out |
+|---|---|
+| **No audited books yet** | The audited years' figures (not asked, read or counted); the years ahead the books pencilled in (the borrower's own figures kept) and the rules they were carried on; the limit today; the reading by the books (the limit, what it needs, the flags) and its papers; "three audited years" as assumed, replaced by the case's own reason with its source |
+| Any way: **no year ahead makes a loss** | The rule on a year's loss, and the other income it is never set off against (main's TAX1b), on the page and the papers |
+| Any way: **no term loan** | The DSCR and FACR from the verdict's count: each row says why it is not counted, and the verdict never says "not read yet" for them |
+
+Left for later in the CMA: in the Professional mode, books typed while "No audited books yet" is chosen are still read (the engine needs all five years there); a ratio not counted still draws an empty grey bar with its reason (shared `Board.tsx`).
+
+### Projections (`site/src/projections/choices.ts`, walked in `tests/flow-cma.test.ts`)
+
+| Early choice | Rules out |
+|---|---|
+| **Last year's books audited** | The year before's books: not asked, not counted, and not carried to the CMA the page fills; kept in the saved answers, so choosing back brings them back |
+| **No drawings**, or **no bank borrowing** | That change, as a fix or as "not enough alone" |
+| **No term loan** | The DSCR and FACR read "Not counted" with their reason, on the page and the papers, outside the verdict's count |
+
+Also: the profit line reads "Net profit, after tax", which is what the engine works out (case P: 14,60,000 before tax less 3,65,000 tax is 10,95,000).
+
+### TAX1's loss questions
+
+- The DSCR: a new business is never asked for losses carried in (its map above); "none carried in" is listed only while some year pays tax; a loss set off is listed only when a year makes one; and "No, tax each year on its own profit", once chosen, is said on the paper among the figures as entered wherever a year makes a loss, never left unsaid (`tests/flow-words.test.ts`).
+- The project report: the same two assumptions only where the engine's years can use them (the table above).
+- The CMA: the rule on a year's loss only where a year ahead makes one (the table above).
+- Kept: the DSCR's box for losses carried in stays, closed, while no year pays tax: hiding it as the figures change would move the page under the user's hand (smooth-flow 1).
+
+### A word every row repeats, said once (point 4, across the tools)
+
+| Where | Was | Now |
+|---|---|---|
+| The DSCR's schedule (page) | Balance, Repaid, Interest on every year's row | One header, Year, Repaid, Interest, Balance at end, the figures lined up under it at 390 and 1440 px |
+| The DSCR's year by year (page and paper) | "pro forma · actual 1.91" and "projected" on every row | "Pro forma" and "Projected" once each, above their years; the actual in brackets beside its year; a screen reader still hears every row whole |
+| The Word and Excel chart | "DSCR" before every year's ratio | The ratio alone beside its year |
+| The year strip (DSCR, report, CMA) | Each tile's kind | Named where its run starts; the others say it to a screen reader only |
+| The repayment schedule's paper | "Year 1", "Month 1" in each row | The number alone under the "Year" or "Month" header |
+| The report's break-even chart | "break-even, share of sales" beside every year | Said once in the chart's unit |
+| The report's phone year table | Each column's name in each row | Once, in its header |
+| The CMA's funding chart, "Years:" and the sales rail | Each figure's name beside it | One header; each kind named once |
+| The projections' checks | Each check's name repeated | One header |
+
+Walked by `tests/flow-words.test.ts`, `tests/schedule-document.test.ts`, `tests/report-paper.test.ts`, and the site check's DSCR7 walk (the year by year's two headers, no row saying either again).
+
+Left for later, all tools: the site check walks the new business on the DSCR page only; the report's, the estimate's and the CMA's maps are walked by their tests, not yet on the page.
+
+## Left for later
+
+Each in its section above: the DSCR's last audited year, filled from the books with only its sales asked; the CMA's Professional mode, which still reads books typed under "No audited books yet", and a ratio not counted that still draws an empty grey bar; the site check walking the report's, the estimate's and the CMA's maps on the page, as it walks the DSCR's.
 
 ## For Rahul
 
-Nothing to decide yet.
+Nothing to decide; two wordings to glance at when you next open the CMA:
+
+- The profit line now reads **"Net profit, after tax"**, which is what the engine works out.
+- With **"No audited books yet"**, the first assumption reads: "Your own share is taken at the least a lender asks, 5% of sales …". Say if a lender you know asks differently.

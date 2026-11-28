@@ -52,11 +52,11 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     ['Figures', exact ? 'To the paisa, unrounded' : 'As a lender rounds: interest to the rupee, the instalment up to the next rupee'],
   ];
   // With a prepayment, the year's prepaid beside its repaid, so each year's balance follows from the one before.
-  const years: Row[] = s.years.map((y) => ({ cells: [{ text: y.year }, { text: String(y.instalments), figure: { value: y.instalments, kind: 'count', decimals: 0 } },
+  const years: Row[] = s.years.map((y) => ({ cells: [{ text: y.year.replace(/^Year (\d+)$/, '$1') }, { text: String(y.instalments), figure: { value: y.instalments, kind: 'count', decimals: 0 } },
     amount(y.principal, exact), ...(s.prepaid ? [amount(y.prepaid ?? 0, exact)] : []), amount(y.interest, exact), amount(y.closing, exact)] }));
   years.push({ kind: 'total', cells: [{ text: 'Over the loan' }, { text: String(s.count), figure: { value: s.count, kind: 'count', decimals: 0 } },
     { text: '' }, ...(s.prepaid ? [amount(s.prepaid, exact)] : []), amount(s.interest, exact), { text: '' }] });
-  const months: Row[] = s.rows.map((r) => ({ cells: [{ text: monthLabel(s, r.k) }, { text: r.instalment ? String(r.instalment) : r.k <= (plan.holidayMonths ?? 0) ? 'Holiday' : '' },
+  const months: Row[] = s.rows.map((r) => ({ cells: [{ text: monthLabel(s, r.k).replace(/^Month (\d+)$/, '$1') }, { text: r.instalment ? String(r.instalment) : r.k <= (plan.holidayMonths ?? 0) ? 'Holiday' : '' },
     amount(r.opening, exact), amount(r.interest, exact), amount(r.principal, exact), amount(r.paid, exact), ...(s.prepaid ? [amount(r.prepaid ?? 0, exact)] : []), amount(r.closing, exact)] }));
   const blocks: Block[] = [
     { kind: 'heading', text: 'The loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },

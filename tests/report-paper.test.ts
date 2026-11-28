@@ -100,7 +100,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(all).toContain('Sales 79,20,000');
     expect(all).toContain('DSCR (A ÷ B) 2.31');
     // The break-even chart's note keeps its figure (cut at the label column's width, it lost it: PAPER2a review).
-    expect(all).toContain('break-even, share of sales 70.3%');
+    // Its name is said once, in the chart's unit (FLOW1), the figure beside its year.
+    expect(all).toContain('beside each year, break-even, share of sales');
+    expect(all).toContain('70.3%');
     for (const page of pages.slice(1)) expect(page).toMatch(/Report no\. FS-2026-SNK-0001, version 1/);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
