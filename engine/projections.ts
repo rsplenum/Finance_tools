@@ -11,7 +11,7 @@
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
-import { analyse, aboveLineText, fyOf, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover } from './cma';
+import { analyse, aboveLineText, fyOf, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Tandon, type Turnover } from './cma';
 import type { Case } from './ratio-set';
 import { borrowerOf, taxOn } from './tax';
 import type { Blocked, Needs } from './dscr';
@@ -68,6 +68,8 @@ export interface ProjInput extends ProjLevers {
 export interface Projection {
   /** The past years (audited or not), then this year's estimate and the three projected. */
   years: ProjYear[]; flow: FlowYear[]; turnover: Turnover[];
+  /** CMA4: the limit by the working-capital gap, the Tandon first and second methods, for the same years as `turnover`. */
+  tandon: Tandon[];
   /** The figures the years ahead were filled with, in whole rupees, by year. */
   figures: Record<AheadId, Figures>;
   /** The limit by the turnover method for the first projected year, the answer; its year; the limit now when given. */
@@ -204,7 +206,7 @@ export function project(x: ProjInput): Projection | Needs | Blocked {
   const first = a.turnover.find((t) => t.fy === fy.p1) as Turnover;
   const base = { years: a.years, turnover: a.turnover, raised: filled.raised, limit: first.limit, limitFy: first.fy };
   return {
-    ...base, flow: a.flow, figures: filled.figures, ...(isNum(x.existingLimit) ? { existingLimit: x.existingLimit } : {}),
+    ...base, flow: a.flow, tandon: a.tandon, figures: filled.figures, ...(isNum(x.existingLimit) ? { existingLimit: x.existingLimit } : {}),
     estGrowthPct: filled.estG * 100, growthPct: x.growthPct as number, tax: filled.tax, drawings: filled.drawings,
     flags: flagsOf(base, first.need), aboveLine: first.need > TURNOVER.maxLimit, case: x.fresh ? 'fresh' : 'renewal',
   };

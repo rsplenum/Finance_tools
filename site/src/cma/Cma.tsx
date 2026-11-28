@@ -16,7 +16,13 @@ import { printable } from '../doc/face';
 import { inr } from '../../../engine/util';
 import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { ReadStatement } from './Read';
+import { DrawingPower } from './DrawingPower';
+import { BLANK_DP, dpView, type DpText } from './dp';
 import { Levels } from './Levels';
+import { Meter } from './Meter';
+import { meterOf } from './meter';
+import { gapView } from './gap';
+import { GapHints } from './GapHints';
 import { W } from './words';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
@@ -27,7 +33,7 @@ import type { HeadId, YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
   ASSUMED_SET, ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
-  type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
+  type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type MethodBar, type ViewRow, type ViewTable,
 } from './model';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
@@ -76,7 +82,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
   const figures = <div id="cma-figures" class="@container" {...reveal}>
     <Grid form="II" title="Profit and loss (Form II)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
     <Grid form="III" title="Balance sheet (Form III)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
-    <MoreOptions id={o.inside ? 'cma-more' : undefined} what="promoters’ loans, collateral">
+    <MoreOptions id={o.inside ? 'cma-more' : undefined} what="promoters’ loans, collateral, drawing power">
       <div class="pt-2">
         <label class="flex items-start gap-2 text-ink">
           <input id="fld-cma-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
@@ -87,6 +93,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
             tidy={tidyAmount} invalid={bad(s.collateral)} said={bad(s.collateral) ? 'Not understood. Type 50,00,000 or 50 L.' : undefined}
             onCommit={(collateral) => update((x) => ({ ...x, collateral }))} />
         </div>
+        <DrawingPower t={s.dp ?? BLANK_DP} limit={s.existingLimit} set={(f) => update((x) => withDp(x, f(x.dp ?? BLANK_DP)))} />
       </div>
     </MoreOptions>
     <SeeAnswer pre="cma" onSee={ready && !f.fold ? f.see : undefined} />
@@ -95,7 +102,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
     <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={o.inside ? undefined : <StartLine c={c}>
       <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>}>{top}{figures}</AnswersColumn>
-    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} />
+    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} pencil={o.pencil} />
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.view && <Forms p={p} wide={f.wide} />}
@@ -107,6 +114,12 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
     {/* The limit and its status on every screen of the forms (review finding 4), as the DSCR's answer bar, from load. */}
     <AnswerBar to="result" testid="cma-answer-bar" text={barText(p, s)} onSee={ready && !f.fold ? f.see : undefined} />
   </div>;
+}
+
+/** The statement as typed into the state, dropped once blank again, so a cleared card leaves no trace (Clear all, the draft). */
+function withDp(x: CmaState, dp: DpText): CmaState {
+  const { dp: _, ...rest } = x;
+  return JSON.stringify(dp) === JSON.stringify(BLANK_DP) ? rest : { ...rest, dp };
 }
 
 /** The answers as typed, for the rail (UXR5): the limit, each year's net sales and whether its balance sheet balances
@@ -121,8 +134,15 @@ function railOf(s: CmaState): AnswerGroup[] {
     { title: 'The limit', rows: [['Limit you have today', typed(s.existingLimit)], ['The limit you ask for', CASE_CHOICES.find((c) => c.value === s.loanCase)?.label ?? '—']] },
     { title: 'Net sales', rows: cols.map((c) => [`${c.fy} (${KIND[c.kind]})`, typed(s.figures[c.id].sales)]) },
     { title: 'Balance sheet', rows: cols.map((c) => [c.fy, balance(c)]) },
-    { title: 'More options', rows: [['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)]] },
+    { title: 'More options', rows: [['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)],
+      ['Drawing power', dpRail(s)]] },
   ];
+}
+
+/** The drawing power's answer for the rail: what may be drawn, or the power alone before the limit. */
+function dpRail(s: CmaState) {
+  const r = s.dp && dpView(s.dp, s.existingLimit).result;
+  return r ? r.headline.replace(/^You may draw /, '').replace(/^Your statement supports /, '') : '—';
 }
 
 /** The answer bar's words (D-UX-84), as the report's: the limit, whether it meets a lender's levels, the status; never
@@ -208,6 +228,9 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
         </div>; })}
     </div>
     {blocked && <p class="mt-2 text-sm text-bad">{blocked}</p>}
+    {/* Where each unbalanced year's gap may be (CMA4, D-UX-46): on a phone, the year shown; never a figure changed. */}
+    {form === 'III' && !blocked && cols.map((c) => { const g = gapView(s, c.id);
+      return g && <div key={c.id} class={c.id === year ? '' : '@max-[52rem]:hidden'}><GapHints v={g} at={c.id} year={c.fy} /></div>; })}
     {form === 'III' && next && <p class="mt-2 @min-[52rem]:hidden"><button type="button" data-testid="cma-next-year" class={LINK_BUTTON} onClick={() => onNext(next.id)}>Next year: {next.fy}</button></p>}
   </Section>;
 }
@@ -262,7 +285,7 @@ export function DscrYears({ t }: { t: DscrView }) {
  * needed, opening to the list; the limit, the limit now and the current ratio with "—" until known, never 0 (review
  * finding 2); then the plan used and the lender's levels.
  */
-function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean }) {
+function Result({ s, p, update, use, used, undo, keep, fold, pencil }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean; pencil?: (y: YearId, h: HeadId) => boolean }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
   const outline = [`Limit by the turnover method, ${last}`, 'Limit you have today', `Current ratio, ${last}`];
   const now = amountOf(s.existingLimit);
@@ -275,11 +298,10 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
       {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), count('wait'))} rule={answerRule(!p.needs.length)}
         text={lv.misses ?? `${verdictWords('benchmark', lv.checks.length, 0, count('wait'))}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}
-        go={p.needs.length ? { to: 'cma-figures', what: p.needs[0] } : undefined}>
-        {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
-        {p.needs.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
-          {p.needs.slice(0, 8).map((n) => <li key={n} title={n} class={CHIP}><span aria-hidden="true">{chipOf(n)}</span><span class="sr-only">{n}</span></li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
-      </Counter>
+        go={p.needs.length ? { to: 'cma-figures', what: p.needs[0] } : undefined} />
+      {/* What is missing drawn form by form, a bar a year, each opening its first box (CMA4; show-dont-tell "a count and
+          chips"): the chips it replaces named a year's gaps, the meter shows where in the year they are. */}
+      {p.needs.length > 0 && !p.blocked && <Meter m={meterOf(s, pencil)} />}
       {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
       {/* Worked out: the limit against the borrowing planned and today's, on one scale (O2b), then the current ratio. */}
       {v && !p.blocked ? <div class="mt-4">
@@ -310,9 +332,6 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
   </section></div>;
 }
 
-/** A need as a chip: the year without its kind, the count without "the first …", a bracket left off; the full words stay for screen readers and on hover. */
-const chipOf = (n: string) => n.replace(/ \((?:audited|estimate|projection)\)/, '').replace(/, the first .*$/, '').replace(/ \([^()]*\)$/, '');
-const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
 
 /**
  * How each year's working-capital gap is met, before the forms (O2b, show-dont-tell: a picture before a table): a bar a
@@ -354,11 +373,48 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   </figure>;
 }
 
+/**
+ * CMA4: the three ways a lender works the limit for the projected year, on one scale (show-dont-tell, "a choice between
+ * methods: each option's parts drawn, this case's result under each"): a bar a method, as long as what is to be funded
+ * (the need, or the gap); the bank's part, the limit, at its end; a marigold tick where the borrower's margin reaches. The
+ * one a lender uses for this business is in ink and named. Every figure is the engine's; only the lengths are drawn here.
+ */
+export function Methods({ rows }: { rows: MethodBar[] }) {
+  if (!rows.length) return null;
+  const top = Math.max(1, ...rows.map((m) => Math.max(m.base, m.margin)));
+  const at = (n: number) => `${((Math.max(0, n) / top) * 100).toFixed(2)}%`;
+  return <figure data-testid="cma-methods" class="m-0 mt-10 max-w-3xl">
+    <h3 class="text-title text-ink">The limit, three ways</h3>
+    <p class={`mt-1 max-w-prose text-sm ${MUTED}`}>Lenders work a limit up to ₹5 crore by the turnover method, and a larger one by the working-capital gap, the second method. Each bar is what is to be funded; the bank lends the part at its end.</p>
+    <p aria-hidden="true" class={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm ${MUTED}`}>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink" />The bank’s</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-sm bg-ink/12" />Yours</span>
+      <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The margin you should bring</span>
+    </p>
+    <ol class="mt-3 space-y-5">
+      {rows.map((m) => <li key={m.key} data-testid={`cma-method-${m.key}`} data-main={m.main || undefined}>
+        <p class="flex items-baseline justify-between gap-3">
+          <span class={m.main ? 'font-semibold text-ink' : `text-sm ${MUTED}`}>{m.name}{m.main && <span class="ml-2 text-sm font-normal text-ink-muted">the lender’s</span>}</span>
+          <span data-testid={`cma-method-${m.key}-limit`} class={`figure whitespace-nowrap ${m.main ? 'text-xl text-ink' : 'text-base text-ink-muted'}`}>{m.texts.limit}</span>
+        </p>
+        <div aria-hidden="true" class="relative mt-1 h-3 rounded-full bg-ink/6">
+          <div class="absolute inset-y-0 left-0 rounded-l-full bg-ink/12" style={{ width: at(m.base) }} />
+          <div class={`absolute inset-y-0 rounded-r-full ${m.main ? 'bg-ink' : 'bg-ink/40'}`} style={{ left: at(m.base - m.limit), width: at(m.limit) }} />
+          <div class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(m.margin) }} />
+        </div>
+        <p class={`mt-1 text-sm tabular-nums ${MUTED}`}>{m.how}: {m.baseLabel.toLowerCase()} {m.texts.base}, your margin {m.texts.margin}
+          {m.short > 0 && <span class="text-warn">, short by {m.texts.short}</span>}</p>
+      </li>)}
+    </ol>
+  </figure>;
+}
+
 /** The forms under the answer, full width from 1024 px: what to look at, then Forms I to VI and the ratios. */
 function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
   const v = p.view;
   if (!v) return null;
   return <section id="cma-forms" aria-label="Forms I to VI">
+    <Methods rows={v.methods} />
     <Funding years={v.funding} pct={v.marginPct} />
     {v.flags.length > 0 && <div class="mt-8">
       <h3 class="text-title text-ink">To look at</h3>

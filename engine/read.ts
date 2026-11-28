@@ -72,13 +72,13 @@ const isHead = (h: string): h is HeadId => h in LABEL;
 
 /**
  * The figures the answer points to, for the page's audited years from `startYear` (the year now running). `chosen` is
- * the units the borrower picked, which wins over the statement's words.
+ * the units the borrower picked, which wins over the statement's words; `where` names a place in the notes (a workbook's
+ * sheet and row, CMA4).
  */
-export function place(lines: Line[], answer: Answer, startYear: number, chosen?: number): Read {
+export function place(lines: Line[], answer: Answer, startYear: number, chosen?: number, where = (a: At) => `page ${a.page}, line ${a.line}`): Read {
   const notes: string[] = [];
   const byAt = new Map(lines.map((l) => [`${l.page}:${l.line}`, l]));
   const lineAt = (a: At) => (a.page > 0 ? byAt.get(`${a.page}:${a.line}`) : undefined);
-  const where = (a: At) => `page ${a.page}, line ${a.line}`;
 
   // The years: the header line's year ends, mapped to the audited years a1 (oldest) to a3 (the one before this year).
   const fy = fyLabels(startYear), audited = YEARS.filter((y) => y.kind === 'audited').map((y) => y.id as YearId);

@@ -308,7 +308,8 @@ export const CMA_SCENE: ToolScene = (() => {
   if (r.meets || !f.meets || r.worst.fy !== f.worst.fy || r.limit.text !== f.limit.text) throw new Error('The CMA scene needs a case that misses and capital that meets it.');
   const rows = yearRows(r.years, f.years, level.n, 'least'), audited = rows.filter((x) => !x.judged).length;
   const doc = cmaDoc(CMA_FIXED, cmaPreview(CMA_FIXED), todayIso()), title = doc?.parts[0].blocks.find((b) => b.kind === 'title');
-  const forms = blocksOf(doc, 'heading').filter((h) => /^Form [IVX]+\. /.test(h.text)).length;
+  // Six forms, counted by number: Form V holds two tables, the turnover method and the gap's (CMA4).
+  const forms = new Set(blocksOf(doc, 'heading').map((h) => /^Form ([IVX]+)\. /.exec(h.text)?.[1]).filter(Boolean)).size;
   const sure = blocksOf(doc, 'heading').some((h) => h.text === 'How sure the rules are');
   if (!doc || title?.kind !== 'title' || !title.sub || forms !== 6 || !partOf(doc, 'Ratios') || !sure
     || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE)) throw new Error('The CMA scene\'s document lacks a part it shows.');

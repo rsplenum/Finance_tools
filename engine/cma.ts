@@ -19,6 +19,8 @@ export const ASSUMPTIONS = DATA.assumptions;
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const TURNOVER = DATA.turnover;
+/** CMA4: the Tandon Committee's first and second methods, the borrower's share of the gap and of the current assets. */
+export const TANDON = DATA.tandon;
 export type HeadId = (typeof DATA.heads)[number]['id'];
 export type YearId = (typeof DATA.years)[number]['id'];
 export type YearKind = 'audited' | 'estimate' | 'projection';
@@ -57,6 +59,12 @@ export interface CmaYear<I extends string = YearId, K extends string = YearKind>
 }
 /** Form V by the turnover method, for the estimate and the projection. */
 export interface Turnover { fy: string; turnover: number; need: number; margin: number; nwc: number; onMargin: number; onNwc: number; limit: number; short: number }
+/** One of the Tandon methods for a year (CMA4): the borrower's margin, the gap less it, the gap less the net working capital
+ *  the balance sheet holds, the limit (the lower, never below nil) and how far the net working capital falls short of the margin. */
+export interface GapMethod { margin: number; onMargin: number; onNwc: number; limit: number; short: number }
+/** Form V by the working-capital gap (CMA4), for the estimate and the projection: the current assets, the current
+ *  liabilities other than bank borrowing, the gap between them, and the first and second methods on it. */
+export interface Tandon { fy: string; currentAssets: number; otherCl: number; gap: number; nwc: number; first: GapMethod; second: GapMethod }
 /** Form VI, the funds flow, for each year after the first given. */
 export interface FlowYear {
   fy: string;
@@ -67,15 +75,22 @@ export interface FlowYear {
 export interface Flag { id: string; text: string }
 export interface Cma {
   years: CmaYear[]; flow: FlowYear[]; turnover: Turnover[];
+  /** CMA4: the limit by the working-capital gap, the Tandon first and second methods, for the same years as `turnover`. */
+  tandon: Tandon[];
   /** The limit by the turnover method for the projected year, the answer; and the limits now and proposed (Form I). */
   limit: number; existingLimit: number; proposed: number; flags: Flag[];
   /** CMA3: the projected year's need, 25% of its sales, is above the turnover method's ₹5 crore line (`turnover.maxLimit`),
    *  so lenders work the limit out by the working-capital gap. The need is never below the limit, so this covers a limit
    *  above the line too; a nil limit can carry it when the business's own working capital covers a large need. */
   aboveLine: boolean;
+  /** CMA4: the method a lender works this limit by, and its limit for the projected year: the turnover method up to the
+   *  ₹5 crore line, the second method on the working-capital gap above it (`aboveLine`). */
+  method: 'turnover' | 'second'; assessed: number;
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** A head's figure as the engine takes it: a number, and 0 or more unless the head may be less (other income, reserves). */
+export const headOk = (h: (typeof HEADS)[number], v: unknown) => isNum(v) && (!!h.negative || v >= 0);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)));
 export const fyOf = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
@@ -111,7 +126,7 @@ export function yearNeeds(name: string, f: Partial<Record<HeadId, number>>, quas
   const needs: string[] = [];
   // A figure typed but not read is named first, before the blanks of its year (design review 5, UX4).
   const missing = HEADS.filter((h) => f[h.id] === undefined).map((h) => h.label);
-  const wrong = HEADS.filter((h) => f[h.id] !== undefined && !(isNum(f[h.id]) && (h.negative || (f[h.id] as number) >= 0))).map((h) => h.label);
+  const wrong = HEADS.filter((h) => f[h.id] !== undefined && !headOk(h, f[h.id])).map((h) => h.label);
   if (wrong.length) needs.push(`${name}: ${wrong.join(', ')} as a figure of 0 or more`);
   if (missing.length) needs.push(`${name}: ${missing.length === 1 ? missing[0] : `${missing.length} figures, the first ${missing[0]}`}`);
   if (wrong.length || missing.length) return needs;
@@ -193,6 +208,22 @@ function turnoverOf(y: CmaYear<string, string>): Turnover {
   return { fy: y.fy, turnover, need, margin, nwc: y.nwc, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - y.nwc) };
 }
 
+/** CMA4: the Tandon methods on the working-capital gap (engine/data/cma.json `tandon`). The gap is the current assets less
+ *  the current liabilities other than bank borrowing; the first method's margin is a quarter of the gap (nil when there is
+ *  none), the second's a quarter of the current assets. Each limit is the lower of the gap less the margin and the gap less
+ *  the net working capital, as the turnover method's is (Form V). */
+function tandonOf(y: CmaYear<string, string>): Tandon {
+  const otherCl = y.currentLiabilities - y.f.bankWc, gap = y.currentAssets - otherCl;
+  const method = (margin: number): GapMethod => {
+    const onMargin = gap - margin, onNwc = gap - y.nwc;
+    return { margin, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - y.nwc) };
+  };
+  return {
+    fy: y.fy, currentAssets: y.currentAssets, otherCl, gap, nwc: y.nwc,
+    first: method((Math.max(0, gap) * TANDON.firstPct) / 100), second: method((y.currentAssets * TANDON.secondPct) / 100),
+  };
+}
+
 function flowOf(y: CmaYear<string, string>, b: CmaYear<string, string>): FlowYear {
   const d = (h: HeadId) => y.f[h] - b.f[h], pos = (v: number) => Math.max(0, v), neg = (v: number) => Math.max(0, -v);
   const capital = d('capital') + d('reserves') - y.retained, term = d('termLoans') - d('tlDue12'), promoter = d('promoterLoans');
@@ -249,9 +280,13 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
   const rows = yearsGiven(x).map((id) => ({ id, fy: fy[id], kind: (YEARS.find((t) => t.id === id) as { kind: string }).kind as YearKind, f: x.figures[id] as Figures }));
   const a = analyse(rows, quasi, rsv);
   if ('blocked' in a) return a;
-  const { years, flow, turnover } = a;
+  const { years, flow, turnover, tandon } = a;
   const limit = (turnover.at(-1) as Turnover).limit, need = (turnover.at(-1) as Turnover).need, proposed = (years.at(-1) as CmaYear).f.bankWc;
-  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed, need), aboveLine: need > TURNOVER.maxLimit };
+  const aboveLine = need > TURNOVER.maxLimit, second = (tandon.at(-1) as Tandon).second.limit;
+  return {
+    years, flow, turnover, tandon, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed, need), aboveLine,
+    method: aboveLine ? 'second' : 'turnover', assessed: aboveLine ? second : limit,
+  };
 }
 
 /** A year to read: its id, financial year, kind and figures, the oldest first. */
@@ -262,12 +297,13 @@ export interface YearIn<I extends string = YearId, K extends string = YearKind> 
  * limit by the turnover method for each year ahead (an estimate or a projection); every figure worked again by
  * cma-check.ts, and nothing returned unless both agree. Shared with PROJ1's projections (engine/projections.ts).
  */
-export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[], quasi: boolean, rsv: number): { years: CmaYear<I, K>[]; flow: FlowYear[]; turnover: Turnover[] } | Blocked {
+export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[], quasi: boolean, rsv: number): { years: CmaYear<I, K>[]; flow: FlowYear[]; turnover: Turnover[]; tandon: Tandon[] } | Blocked {
   const years: CmaYear<I, K>[] = [];
   for (const r of rows) years.push(yearOf(r.id, r.fy, r.kind, r.f, quasi, rsv, years.at(-1)?.f));
   const flow = years.slice(1).map((y, i) => flowOf(y, years[i]));
-  const turnover = years.filter((y) => y.kind === 'estimate' || y.kind === 'projection').map(turnoverOf);
-  const check = cmaCheck(rows.map((r) => r.f), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv);
+  const ahead = years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
+  const turnover = ahead.map(turnoverOf), tandon = ahead.map(tandonOf);
+  const check = cmaCheck(rows.map((r) => r.f), quasi, DATA.daysInYear, TURNOVER.needPct, TURNOVER.marginPct, rsv, [TANDON.firstPct, TANDON.secondPct]);
   for (const [i, y] of years.entries()) {
     const c = check[i];
     for (const k of ['pbt', 'netProfit', 'pbdit', 'currentLiabilities', 'termLiabilities', 'netWorth', 'outside', 'currentAssets', 'assets', 'nwc', 'available', 'security', 'secured'] as const)
@@ -281,7 +317,13 @@ export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[]
     const c = check[years.findIndex((y) => y.fy === t.fy)];
     if (!money(t.limit, c.limit as number)) return blocked(`${t.fy}: the limit by the turnover method`);
   }
-  return { years, flow, turnover };
+  for (const t of tandon) {
+    const c = check[years.findIndex((y) => y.fy === t.fy)];
+    for (const [m, k] of [['first', 0], ['second', 1]] as const)
+      if (!money(t[m].limit, c.tandon[k].limit) || !money(t[m].margin, c.tandon[k].margin) || !money(t[m].short, c.tandon[k].short) || !money(t.gap, c.gap))
+        return blocked(`${t.fy}: the limit by the Tandon ${m} method`);
+  }
+  return { years, flow, turnover, tandon };
 }
 
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });

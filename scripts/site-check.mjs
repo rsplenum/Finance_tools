@@ -2641,6 +2641,11 @@ if (touched('/cma/')) {
     const got = await page.getByTestId('cma-form3').locator('tr', { has: page.locator('th', { hasText: label }) }).first().locator('td').allTextContents();
     if (got.at(-1) !== '2,96,80,000') v(`the CMA Form III "${label}" ends ${JSON.stringify(got.at(-1))}, want 2,96,80,000`);
   }
+  // CMA4: the limit three ways, case K's projection (tests/cma-tandon.test.ts, by hand): the turnover method's ₹1,04,00,000,
+  // the answer below ₹5 crore, beside the gap's first method, ₹89,10,000, and its second, ₹73,60,000.
+  for (const [key, want] of [['turnover', '1,04,00,000'], ['first', '89,10,000'], ['second', '73,60,000']])
+    await expectFigures(page, v, `cma-method-${key}-limit`, want, `CMA4: case K's limit by the ${key} method`);
+  if (await page.getByTestId('cma-method-turnover').getAttribute('data-main') !== 'true') v('CMA4: case K is below ₹5 crore, yet the turnover method is not drawn as the answer');
   // TWIN3: the DSCR year by year is the strip the DSCR and the report draw. It opens on the projection, 54 ÷ 9 = 6.00
   // (tests/cma.test.ts by hand); each tile carries its year's DSCR, and 2023-24, with no year before it, is left out.
   const dscrTiles = await page.locator('[data-testid="cma-dscr-year-wheel"] [data-key]').evaluateAll((xs) => xs.map((x) => `${x.dataset.key} ${x.querySelector('.figure')?.textContent}`));
@@ -2678,6 +2683,7 @@ if (touched('/cma/')) {
   if (pdf.name !== 'CMA data - K Steel Furniture Pvt Ltd.pdf') v(`the CMA PDF is named "${pdf.name}"`);
   const text = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
   if (!text.includes('1,04,00,000') || !text.includes('2,96,80,000')) v('the CMA PDF does not read back its limit and its balance sheet');
+  if (!text.includes('Form V. The limit by the working-capital gap') || !text.includes('89,10,000')) v('CMA4: the CMA PDF does not carry the gap\'s two methods');
   if (/DSCR|benchmark|viable/i.test(text)) v('the CMA PDF carries the levels or the plan (MV4 keeps them on the page)');
   const xlsx = (await save('cma-download-xlsx')).bytes;
   const book = await workbook(xlsx).catch((e) => v(`the CMA Excel copy is not read: ${e.message}`)) ?? [];
@@ -2713,7 +2719,7 @@ if (touched('/cma/')) {
   await page.getByTestId('ask-field').fill('30 Cr');
   await page.getByTestId('ask-next').click();
   await expectText(page, v, 'reading-text', /^By the turnover method about ₹6,00,00,000, but this business needs ₹7,50,00,000 of working capital, over ₹5 crore/, 'NEW3: the first limit above ₹5 crore');
-  if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say it works the turnover method only');
+  if (!(await page.getByTestId('cma-above').count())) v('NEW3: above ₹5 crore the CMA does not say the gap needs the books');
   // A figure is changed where it shows: its fact opens its own question, and Done comes back to the reading.
   await page.locator('[data-fact="sales"]').click();
   await page.getByTestId('ask-split').click();
@@ -2735,6 +2741,19 @@ if (touched('/cma/')) {
     nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
   for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
   await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA2: case M\'s year balances');
+  // CMA4: where a gap may be, never plugged (D-UX-46): other current liabilities 7 lakh for 5, the 2 lakh due within 12
+  // months counted twice (tests/cma-gap.test.ts, rounding after it).
+  await leave(page, '#fld-cma-a3-otherCl', '7 L');
+  await expectText(page, v, 'cma-gap-title', 'Where the ₹2,00,000 may be', 'CMA4: case M with the instalments due counted twice');
+  await expectText(page, v, 'cma-gap-line', /^The ₹2,00,000 of term loans due within 12 months may be in Other current liabilities and provisions too: it belongs only inside the term loans\. Go to it$/, 'CMA4: the likeliest slip first');
+  await expectText(page, v, page.getByTestId('cma-gap-line').nth(1), /^It may be rounding: the figures are to the nearest ₹1,00,000/, 'CMA4: rounding last');
+  await expectText(page, v, 'cma-gap-sides', /^What it has adds to ₹85,00,000, what it owes and owns to ₹87,00,000/, 'CMA4: both sides, in Simple\'s words');
+  await layout(page, v, 'CMA4: where the gap may be, 390 px');
+  await page.getByTestId('cma-gap-line').first().getByRole('link', { name: 'Go to it' }).click();
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-cma-a3-otherCl') v('CMA4: the hint\'s "Go to it" does not reach other current liabilities');
+  await leave(page, '#fld-cma-a3-otherCl', '5 L');
+  await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA4: case M balances again');
+  if (await page.getByTestId('cma-gap-a3').count()) v('CMA4: the hints stay once the year balances');
   await page.getByTestId('ask-next').click();
   await expectText(page, v, page.locator('#ask-q'), 'Limit you have today, from all banks', 'NEW3: the limit today, asked once the books are in');
   await ceiling(page, v, 2, 'CMA2: the limit today');
@@ -2761,13 +2780,30 @@ if (touched('/cma/')) {
     return `${e.value}${e.dataset.pencil ? ' in pencil' : ''}`;
   });
   if (quick !== '70,00,000') v(`NEW3: a figure typed just after the sales ahead came back as ${quick}, want 70,00,000 in ink`);
+  // CMA4: Professional's balance sheet names the year with its hints, the year shown on a phone.
+  await leave(page, '#fld-cma-a3-otherCl', '7 L');
+  await expectText(page, v, 'cma-gap-title', /^20\d\d-\d\d: Where the ₹2,00,000 may be$/, 'CMA4: case M\'s gap in Professional');
+  await expectText(page, v, 'cma-gap-sides', /^The assets add to ₹85,00,000, the liabilities to ₹87,00,000/, 'CMA4: both sides, in Professional\'s words');
+  // CMA4: the meter on Forms I to VI, under the status while anything is open: case M's three years given, 3 × 14 boxes
+  // of the balance sheet in, 2025-26's (or the year's) bar marked as not balancing and opening its first box.
+  await expectText(page, v, 'cma-meter-count-III', '42 of 42', 'CMA4: the meter counts case M\'s balance sheets, the years left out not asked');
+  if (!/does not balance/.test(await page.getByTestId('cma-meter-III-a3').getAttribute('aria-label') ?? '')) v('CMA4: the meter does not mark the year that does not balance');
+  if (await page.getByTestId('cma-meter-III-a1').evaluate((e) => e.tagName) !== 'SPAN') v('CMA4: the meter offers a way into an audited year left out');
+  await layout(page, v, 'CMA4: the meter, 390 px');
+  await page.getByTestId('cma-meter-III-a3').click();
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-cma-a3-capital') v('CMA4: the meter\'s year does not open its balance sheet\'s first box');
+  await page.getByTestId('cma-gap-a3').getByRole('link', { name: 'Go to it' }).first().click();
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-cma-a3-otherCl') v('CMA4: Professional\'s "Go to it" does not reach other current liabilities');
+  await leave(page, '#fld-cma-a3-otherCl', '5 L');
+  if (await page.getByTestId('cma-gap-a3').count()) v('CMA4: Professional\'s hints stay once the year balances');
+  if (await page.getByTestId('cma-meter').count()) v('CMA4: the meter stays once Forms I to III are whole');
   await ctx.close();
 }
 
 // CMA3: the ₹5 crore line is tested on the need, not the limit. Fictional case N (tests/cma-ahead.test.ts): case M's audited
 // year × 500, ₹500 crore of sales, and ₹560 crore expected: the need is ₹140 crore, the firm's own working capital
-// (₹181.63 crore) covers it, so no bank limit by the turnover method; but a lender sizes a business this big by the gap,
-// so the reading is provisional and says so, never "no bank limit" as final.
+// (₹181.63 crore) covers it, so no bank limit by the turnover method; but a lender sizes a business this big by the gap.
+// CMA4: the answer is the gap's second method, ₹100 crore (tests/cma-tandon.test.ts, worked by hand), never "no bank limit".
 if (touched('/cma/')) {
   const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
   await page.getByTestId('start').click();
@@ -2783,9 +2819,9 @@ if (touched('/cma/')) {
   await page.getByTestId('ask-field').fill('560 Cr');
   await page.getByTestId('ask-next').click();
   await page.getByTestId('ask-none').click();
-  await expectText(page, v, 'reading-text', /^By the turnover method no bank limit for 2027-28, but the business needs ₹1,40,00,00,000, over ₹5 crore/, 'CMA3: case N, a nil limit on a need of ₹140 crore');
-  if ((await page.getByTestId('reading').getAttribute('data-state')) !== 'wait') v(`CMA3: case N's reading is ${await page.getByTestId('reading').getAttribute('data-state')}, want provisional (wait)`);
-  if (!(await page.getByTestId('cma-above').count())) v('CMA3: case N, a need of ₹140 crore, does not say it works the turnover method only');
+  await expectText(page, v, 'reading-text', /^A bank may lend ₹1,00,00,00,000 for working capital in 2027-28, by the working-capital gap: the business needs ₹1,40,00,00,000/, 'CMA4: case N by the gap\'s second method');
+  if ((await page.getByTestId('reading').getAttribute('data-state')) !== 'carries') v(`CMA4: case N's reading is ${await page.getByTestId('reading').getAttribute('data-state')}, want carries`);
+  if (!(await page.getByTestId('cma-above').count())) v('CMA3: case N, a need of ₹140 crore, does not say lenders use the gap');
   await layout(page, v, 'CMA3: a big business with no bank limit, 390 px');
   await ctx.close();
 }
@@ -2826,6 +2862,17 @@ if (touched('/cma/')) {
   await page.getByTestId('cma-undo').click();
   await expectValue(page, v, 'field=Net sales (without GST), 2027-28', '2,40,00,000', 'case M\'s plan undone');
   if (await page.getByTestId('cma-used').count()) v('Undo left the banner of the plan used');
+  // CMA4: drawing power from the stock statement, under More options (rule 17), on case M's limit of 60 lakh: the public
+  // worked case (dealplexus.com, tests/drawing-power.test.ts), 22,50,000 from the stock and 14,00,000 from the debtors.
+  await expectText(page, v, 'cma-dp-needs', /^5 still needed/, 'CMA4: the drawing power before the statement');
+  for (const [b, x] of [['stock', '40 L'], ['creditors', '10 L'], ['debtors', '20 L'], ['stockMargin', '25'], ['debtorMargin', '30'], ['drawn', '30 L']]) await leave(page, `#fld-cma-dp-${b}`, x);
+  await expectText(page, v, 'cma-dp-headline', 'You may draw ₹36,50,000', 'CMA4: the public worked case');
+  await expectText(page, v, 'cma-dp-sub', 'Of your limit of ₹60,00,000: the statement does not support the other ₹23,50,000.', 'CMA4: the limit the statement does not support');
+  await expectText(page, v, 'cma-dp-drawn', 'Drawn ₹30,00,000: ₹6,50,000 left to draw.', 'CMA4: the room left');
+  await expectText(page, v, 'cma-dp-stock-under', 'less ₹10,00,000 owed to suppliers and the 25% margin, ₹7,50,000: ₹22,50,000', 'CMA4: the stock worked');
+  await layout(page, v, 'CMA4: drawing power, 390 px');
+  await page.getByTestId('cma-dp-clear').click();
+  if (await page.getByTestId('cma-dp-result').count()) v('CMA4: the drawing power stays after the statement is cleared');
   await ctx.close();
 }
 
@@ -2867,6 +2914,36 @@ if (touched('/cma/')) {
   await page.setInputFiles('#read-file', { name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(scan) });
   await expectText(page, v, 'read-said', 'This looks scanned: type the figures, or upload the text PDF your CA sends.', 'a scanned statement');
   if (sent) v('a scanned statement was sent to the reader');
+  await ctx.close();
+}
+// CMA4: the same statement K as a CA's Excel workbook (tests/fixtures/statement-k-xlsx.ts): read on the phone into a line
+// a row, each figure shown with its sheet and row, the same eight checks tying, nothing filled before a tick.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
+  const answer = await readFile(fixture('statement-k.xlsx.answer.json'), 'utf8');
+  let sent;
+  await page.route('**/api/read', (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"answer":${answer}}` }); });
+  await toPro(page);
+  if (!/\.xlsx/.test(await page.locator('#read-file').getAttribute('accept') ?? '')) v('CMA4: the reader does not take an Excel workbook');
+  await page.setInputFiles('#read-file', fixture('statement-k.xlsx'));
+  if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('CMA4: statement K\'s workbook was not read');
+  else {
+    const lines = sent?.lines ?? [];
+    if (Object.keys(sent ?? {}).join() !== 'lines' || !lines.some((l) => l.text === 'Share capital 1 30 30')) v('CMA4: the workbook\'s rows were not sent as lines');
+    const ties = await page.locator('[data-testid^="read-checks-"] li[data-state="ties"]').count();
+    if (ties !== 8) v(`CMA4: ${ties} of the workbook's 8 checks tie`);
+    const where = await page.locator('label:has([data-testid="read-a3-capital"])').innerText();
+    if (!where.includes('sheet “Balance sheet”, row 6: Share capital 1 30 30')) v(`CMA4: share capital is not shown with its sheet and row: ${where}`);
+    if (await page.locator('#fld-cma-a3-sales').evaluate((e) => e.value)) v('CMA4: a figure from the workbook was filled before any tick');
+    await page.getByTestId('read-all-a3').click();
+    await expectValue(page, v, 'field=Net sales (without GST), 2025-26', '3,90,00,000', 'CMA4: the workbook\'s year confirmed');
+    await layout(page, v, 'CMA4: a workbook read, 390 px');
+  }
+  sent = undefined;
+  await page.setInputFiles('#read-file', { name: 'old.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]) });
+  await expectText(page, v, 'read-said', /^This is an older Excel file \(\.xls\)/, 'CMA4: an older Excel file');
+  if (sent) v('CMA4: an older Excel file was sent to the reader');
   await ctx.close();
 }
 

@@ -68,7 +68,7 @@ describe('CMA page, case K: the DSCR year by year (TWIN3)', () => {
 
 /*
  * CMA3: fictional case N (tests/cma-ahead.test.ts, worked by hand there): ₹560 crore of sales next year, a need of ₹140
- * crore, no bank limit by the turnover method. The ₹5 crore line is the need's, so the warning is on each copy, PDF, Excel
+ * crore, no bank limit by the turnover method, ₹100 crore by the gap's second method (CMA4). The ₹5 crore line is the need's, so the warning is on each copy, PDF, Excel
  * and Word, in the "To look at" box the engine's flags fill.
  */
 describe('CMA document, case N: the ₹5 crore line on every copy', () => {
@@ -83,8 +83,9 @@ describe('CMA document, case N: the ₹5 crore line on every copy', () => {
   const p = preview(s), d = cmaDoc(s, p, '2026-11-27') as Doc;
   const flag = 'This business needs ₹1,40,00,00,000 of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method';
   const squash = (t: string) => t.replace(/\s+/g, ' ');
-  it('the page and the document carry the flag, the limit nil', () => {
-    expect(p.view?.limits[0].n).toBe(0);
+  // CMA4: the turnover method's nil stands in Form V; the answer is the gap's second method, ₹100 crore (tests/cma-tandon.test.ts).
+  it('the page and the document carry the flag, the limit by the second method', () => {
+    expect(p.view?.limits[0].n).toBe(100 * 1e7);
     expect(p.view?.aboveNeed).toBe('₹1,40,00,00,000');
     expect(p.view?.flags).toContain(flag);
   });

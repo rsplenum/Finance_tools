@@ -90,7 +90,7 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead = false)
     parts: [
       { name: 'Summary', blocks: first },
       { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
-      { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
+      { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form5b'), ...table('form6')] },
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: ASSUMPTIONS.map((a) => `${a.what}: ${a.shown}. ${a.why}.`) },
         ...(ahead ? [{ kind: 'heading', text: 'The years ahead, carried from the latest audited year until changed' } as Block,
@@ -98,6 +98,7 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead = false)
         // How sure the rules are (D-DATA-25, TRUST1): a mark never changes a figure.
         { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
           `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}; lenders apply their own norms.`,
+          `The working-capital gap's methods, and the limit as the lower of the gap less the margin and the gap less the net working capital: ${sureLower(CMA_FILE.tandon as Marked)}.`,
           `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}; each lender sets its own.`] }] },
     ],
   };

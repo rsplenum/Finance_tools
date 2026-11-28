@@ -46,6 +46,24 @@
     "source": "The turnover method for small enterprises (Nayak Committee, followed in RBI's guidance on MSE lending): working capital of 25% of the projected annual turnover, of which at least 5% comes from the borrower's own long-term funds and the bank finances the rest, at least 20%, for fund-based limits up to Rs. 5 crore; above that, the working-capital gap (second) method. As stated in Bandhan Bank's Policy for Lending to MSME (www.bandhan.bank.in, 2025-11) and Karnataka Bank's Financing MSME sector (karnatakabank.com, 2024-01), read through search results on 11-10-2026; both pages, and rbi.org.in, were refused from here. CMA3 (27-11-2026): the Rs. 5 crore line is tested on the need (25% of the turnover), not on the limit: the method is for fund-based limits up to Rs. 5 crore, and a business that needs more working capital than that is assessed by the gap whatever part its own funds cover",
     "sure": "illustrative"
   },
+  "tandon": {
+    "firstPct": 25,
+    "secondPct": 25,
+    "source": "The Tandon Committee's methods of lending (RBI's Study Group to Frame Guidelines for Follow-up of Bank Credit, 1975). First method: \"The contribution by the borrowing unit is fixed at a minimum of 25% working capital gap from long-term funds. The remaining 75% of the working capital gap would be financed by the bank.\" Second method: \"The borrower will have to provide a minimum of 25% of total current assets from long-term funds.\" The working-capital gap is \"Gross Current Assets ... Less : Current Liabilities other than bank borrowings\" (mbaknol.com, Tandon Committee Report on Working Capital, read 28-11-2026); \"Method 1: MPBF=0.75(CA-CL)\" and \"Method 2: MPBF=0.75(CA)-CL\", with the worked case of Mercury Company Limited (vskills.in, Maximum Permissible Bank Finance, read 28-11-2026; tests/cma-tandon.test.ts). Two readings are ours and need review: the term-loan instalments due within 12 months count among the current liabilities other than bank borrowing, as in the CMA's Form IV; and the limit is the lower of the gap less the borrower's margin and the gap less the net working capital the balance sheet holds, as the CMA's Form V sets it out, so a borrower who brings more than the margin is lent only the rest. Neither was quoted from a page read here. The third method (core current assets) is not worked: no figure asks the core.",
+    "sure": "review"
+  },
+  "drawingPower": {
+    "stockMarginPct": 25,
+    "debtorMarginPct": [25, 40],
+    "ageDays": 90,
+    "source": "Drawing power from the monthly stock and debtor statement: \"Deduct the margin the sanction letter sets, commonly 25 percent for stock and 25 to 40 percent for debtors, though each bank decides\"; \"Stock bought on credit and not yet paid for is often deducted, because the supplier is funding it\"; debtors \"excluding debts older than the bank's cut-off, often 90 days\"; \"Drawing power is the lower of the result and the sanctioned limit\" (terra-insight.com, What is drawing power in a cash credit account, read 28-11-2026). \"Is there a universal drawing-power formula? No\": the margins are the sanction letter's (dealplexus.com, Cash credit drawing power, read 28-11-2026). Both pages' worked cases are in tests/drawing-power.test.ts. The margins and the age are asked, from the sanction letter; these are only the hints beside the boxes.",
+    "sure": "illustrative"
+  },
+  "gap": {
+    "powers": [1, 2, 3, 5, 7],
+    "source": "CMA4: where a balance sheet that does not balance most likely went wrong, each slip tried on one typed figure and kept only if the two sides then match (engine/cma-gap.ts): a figure typed in the wrong unit is tried with these powers of ten, each way (a zero or two too many or too few, or in thousands, lakh or crore). Our own choice, from no published source, with the accountants' usual checks (the whole gap, half of it, a gap that divides by 9). Rounding is read only within half the figures' common unit a figure. The hints only say where to look; the sheet is never made to balance (D-UX-46)",
+    "sure": "illustrative"
+  },
   "assumptions": [
     { "id": "years", "what": "The years", "shown": "Financial years ending in March: the estimate is for the year now running, the projection for the next, and the three before the estimate are audited", "why": "Change the dates in the document if the figures are for other years", "brief": "March year-ends, 3 audited", "reason": "The usual for an audited firm; change the dates if yours differ." },
     { "id": "quasi", "what": "Unsecured loans from promoters", "value": false, "shown": "Counted as borrowing, not as the owners' funds", "why": "On the careful side: a lender counts them as the owners' funds only when they stay in the business till the bank's loan is repaid. Change it under More options", "brief": "As borrowing", "reason": "A lender counts them as owners' funds only if they stay till its loan is repaid." },

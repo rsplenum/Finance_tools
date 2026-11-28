@@ -4,7 +4,9 @@
  * and the term liabilities are taken out, net working capital as long-term funds less long-term uses (cma.ts takes current
  * assets less current liabilities: the two agree only when the balance sheet balances), the limit in closed form
  * (the need less the larger of the margin and the net working capital), and the change in bank borrowing straight from
- * the balance sheets, which the funds flow in cma.ts must close to. cma.ts shows no figure unless both agree.
+ * the balance sheets, which the funds flow in cma.ts must close to. The Tandon methods (CMA4) in closed form too: the gap
+ * as this file's current assets less what is left of its current liabilities once the bank's borrowing is out, the limit
+ * as the gap less the larger of the margin and the net working capital. cma.ts shows no figure unless both agree.
  */
 type F = Record<string, number>;
 
@@ -18,6 +20,8 @@ export interface CmaCheckYear {
   currentAssets: number; assets: number; nwc: number; currentRatio?: number; tolTnw?: number; debtEquity?: number; interestCover?: number;
   netMarginPct?: number; stockDays?: number; debtorDays?: number; creditorDays?: number; growthPct?: number; limit: number; bankChange: number;
   available: number; principal?: number; service?: number; dscr?: number; facr?: number; security: number; secured: number; securityCover?: number;
+  /** CMA4: the working-capital gap and the Tandon first and second methods on it. */
+  gap: number; tandon: { margin: number; limit: number; short: number }[];
 }
 
 const sum = (f: F, heads: string[]) => heads.reduce((a, h) => a + f[h], 0);
@@ -26,7 +30,7 @@ const over = (a: number, b: number) => (b > 0 ? a / b : undefined);
 /** `rsv`: the collateral's realisable sale value. The lender's ratios (MV4) by other routes: the cash for the loan from this
  * file's own net profit; what is secured as the outside liabilities less the creditors, the other current liabilities and
  * the promoters' loans left in them; the security as the assets less those that are not (non-current, cash, other). */
-export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct: number, marginPct: number, rsv = 0): CmaCheckYear[] {
+export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct: number, marginPct: number, rsv = 0, tandonPct: [number, number] = [25, 25]): CmaCheckYear[] {
   return years.map((f, k) => {
     const pbt = sum(f, INCOME) - sum(f, COSTS), netProfit = pbt - f.tax;
     const pbdit = f.sales - f.materials - f.otherDirect - f.employees - f.sga, interest = f.wcInterest + f.tlInterest;
@@ -39,7 +43,12 @@ export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct
     const need = (f.sales * needPct) / 100, margin = (f.sales * marginPct) / 100;
     const available = netProfit + f.depreciation + f.tlInterest, secured = outside - f.creditors - f.otherCl - (f.promoterLoans - promoterIn);
     const security = assets - f.nonCurrent - f.cash - f.otherCa + rsv;
+    const gap = currentAssets - (currentLiabilities - f.bankWc);
+    const tandon = [(tandonPct[0] / 100) * (gap > 0 ? gap : 0), (tandonPct[1] / 100) * currentAssets].map((m) => ({
+      margin: m, limit: Math.max(0, gap - Math.max(m, nwc)), short: nwc < m ? m - nwc : 0,
+    }));
     return {
+      gap, tandon,
       pbt, netProfit, pbdit, currentLiabilities, termLiabilities, netWorth, outside, currentAssets, assets, nwc,
       currentRatio: over(currentAssets, currentLiabilities), tolTnw: over(outside, netWorth), debtEquity: over(termLiabilities, netWorth),
       interestCover: over(pbdit, interest), netMarginPct: f.sales > 0 ? (100 * netProfit) / f.sales : undefined,
