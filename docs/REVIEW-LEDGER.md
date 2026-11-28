@@ -214,6 +214,21 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 4 | "The UI/UX of other options" (the More options card) "and the alignment of text inside the Read a statement button is off": the label sits high and left in a pill taller than it | CMA2: `BUTTON` and `FILLED` (fields.tsx) centre their label, every pill on every tool; More options became Professional, a card with a picture of the five years and six forms | show |
 | 5 | Effective communication, text and graphics together, on the whole CMA module. **Again**: O2 swept the CMA's limit, needs and funding, not its first screens, the statement step or More options | CMA2: the opening's picture of a CMA, the books with their totals and balance, the invoice picture, the reading as bars and one sentence of tappable facts | show |
 
+## Estimate
+
+**E-2 (27-11-2026): the plan on a four-floor house, on Rahul's phone and desktop** (NEW4 points 10 to 17; the full wording and answers in `docs/rows/NEW4-review.md`). Earlier estimate points (1 to 9) are in the same file.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 10 | "Where do you have balcony on ground floor?" | A sit-out at the front door on the ground floor, facing the road; balconies upstairs only | home-plan |
+| 11 | "The first floor has a lot of empty space and so does the second and third floor" | Rooms sized floor by floor (D-UX-396); each floor is rooms, a passage or a marked open terrace | home-plan |
+| 12 | "The entrance to the flat or house is not shown" | Main door with its swing on the road side; an "Entrance" arrow from the road or the lobby, every plan | home-plan, show |
+| 13 | Room numbers jump across floors; "Bath" and "Bathroom" both | Numbered floor by floor, one name per kind | home-plan, show |
+| 14 | "Remove the why and the sources link" | Gone from the drawings, both modes (sets aside point 3's tap) | show |
+| 15 | "The dispersed islands of information with so much wasted space in between". **Again**: points 1 and 3 | One block: the plan on top, the rest in columns with hairlines | show |
+| 16 | A swapped bedroom takes its own bathroom: "Yes" | They move as one block | flow, home-plan |
+| 17 | A full-screen plan on a phone: "Yes" | "Full screen" on the plan; Escape returns | flow |
+
 ## Home
 
 **H-1 (26-11-2026): Rahul's sketch, notebook page 1, and two outside reviews he passed on** (an audit of the live home, and a plan to adapt antigravity.google with the films). Its launch points built in HOME2 (`docs/rows/HOME2.md`), 26-11-2026.

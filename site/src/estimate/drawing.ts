@@ -9,7 +9,7 @@
  * (Rahul's point 5) and moved by the user (point 6): a move changes the drawing, never a room's size or the price.
  */
 import { pointsOf, waterOf, type ArchitectEstimate, type Room } from '../../../engine/architect';
-import { landingOf, openingsAt, stairFrom, wallsOf, type Breach, type Home, type Layout, type Rect, type Side, type Wall } from '../../../engine/layout';
+import { landingOf, openingsAt, partsOf, stairFrom, wallsOf, type Breach, type Home, type Layout, type Rect, type Side, type Wall } from '../../../engine/layout';
 import { cityFactor, R } from '../../../engine/architect-rules';
 import { FT_PER_M, SQFT_PER_SQM } from '../../../engine/library';
 import { inr } from '../../../engine/util';
@@ -76,7 +76,8 @@ export const floorNames = (l: Layout): string[] => (l.floors < 2 ? [] : Array.fr
 /** One floor of the plan: where the frame's corner is drawn, so a point (x, y) of the layout is at (ox + x, oy + y). */
 export interface PlanDrawing extends Drawing { floor: number; ox: number; oy: number; shafts: number; below: boolean }
 
-interface Box { id: string; r: Room | null; kind: string; x: number; y: number; w: number; h: number; on: boolean }
+/** A room's rectangle on the page; an open terrace's parts each a box, only its largest (`tag`) named. */
+interface Box { id: string; r: Room | null; kind: string; x: number; y: number; w: number; h: number; on: boolean; tag: boolean }
 type Cut = { horiz: boolean; at: number; lo: number; hi: number };
 /** A point `u` along a wall and `v` across it, into the room for v > 0. */
 const at = (s: Wall, u: number, v: number): [number, number] => (s.horiz ? [u, s.at + s.inside * v] : [s.at + s.inside * v, u]);
@@ -121,9 +122,9 @@ const short = (name: string) => {
 export const sidesText = (l: number, b: number, ft: boolean) => (ft ? `${Math.round(l * FT_PER_M)} × ${Math.round(b * FT_PER_M)} ft` : `${l.toFixed(1)} × ${b.toFixed(1)} m`);
 
 /** A room's name and sides, as large as its room allows: the full name, then a short one, the sides dropped last. */
-function labelOf(b: Box, px: number, ft: boolean, name: string): Mark[] {
+function labelOf(b: Box, px: number, ft: boolean, name: string, brief = false): Mark[] {
   const pad = 4 / px, aw = b.w - 2 * pad, ah = b.h - 2 * pad, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-  const names = [...new Set([name.replace(/\s*\(.*\)$/, ''), short(name)])], size = b.r ? sidesText(b.r.l, b.r.b, ft) : '';
+  const names = brief ? [short(name)] : [...new Set([name.replace(/\s*\(.*\)$/, ''), short(name)])], size = b.r ? sidesText(b.r.l, b.r.b, ft) : '';
   const fits = (t: string, s: number, bold = false) => t.length * CH * (bold ? 1.06 : 1) * s <= aw;
   for (const k of [1, 0.88]) for (const nm of names) {
     const f = (11.5 / px) * k, z = (10 / px) * k, tall = f + 0.3 * z + z;
@@ -174,32 +175,54 @@ const PAD = 12;
  */
 export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean, target: number, floor: number, breaches: Breach[], tallest = Infinity): PlanDrawing {
   const F = l.frame, foot = 30;
-  const px = Math.min((target - 2 * PAD) / F.w, (tallest - 2 * PAD - foot) / F.h, MAX_PX), pad = PAD / px, ox = pad - F.x, oy = pad - F.y;
+  // The way in, at the foot of the page (D-UX-396): a house's road or a flat's building lobby, and an arrow to the door.
+  const ps = openingsAt(l, home).filter((x) => x.floor === floor), marks: Mark[] = [];
+  const main = floor === 0 && !l.added ? ps.find((p) => p.o.type === 'main' && p.ok) : undefined;
+  const S = main?.o.other ? l.spots.find((x) => x.id === main.o.other) : undefined;
+  const lane = main && (S || (main.wall.horiz && main.wall.inside < 0)) ? 30 : 0;
+  const px = Math.min((target - 2 * PAD) / F.w, (tallest - 2 * PAD - foot - lane) / F.h, MAX_PX), pad = PAD / px, ox = pad - F.x, oy = pad - F.y;
   const rooms = new Map(home.rooms.map((r) => [r.id, r])), bad = new Set(breaches.flatMap((b) => b.rooms));
   const boxes: Box[] = [
-    ...l.spots.filter((s) => s.floor === floor).flatMap((s): Box[] => { const r = rooms.get(s.id); return r ? [{ id: s.id, r, kind: r.kind, x: s.x + ox, y: s.y + oy, w: s.w, h: s.h, on: on.has(s.id) }] : []; }),
-    ...(l.stair ? [{ id: 'stair', r: null, kind: 'stair', x: l.stair.x + ox, y: l.stair.y + oy, w: l.stair.w, h: l.stair.h, on: true }] : []),
+    ...l.spots.filter((s) => s.floor === floor).flatMap((s): Box[] => {
+      const r = rooms.get(s.id), ps = partsOf(s), big = ps.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a));
+      return r ? ps.map((q) => ({ id: s.id, r, kind: r.kind, x: q.x + ox, y: q.y + oy, w: q.w, h: q.h, on: on.has(s.id), tag: q === big })) : [];
+    }),
+    ...(l.stair ? [{ id: 'stair', r: null, kind: 'stair', x: l.stair.x + ox, y: l.stair.y + oy, w: l.stair.w, h: l.stair.h, on: true, tag: true }] : []),
   ];
-  const ps = openingsAt(l, home).filter((x) => x.floor === floor), marks: Mark[] = [];
-  // A flat's building lobby beyond its front wall, hatched and named at the end away from the front door.
-  if (l.lobby !== null && l.lobby > F.y + 1e-3) {
-    const y0 = oy + F.y, h = l.lobby - F.y, f = Math.min(10 / px, 0.6 * h), door = ps.find((p) => p.o.type === 'main'), mid = F.x + F.w / 2;
-    const left = !door || door.a + door.o.w / 2 > mid, x = left ? ox + F.x + 8 / px : ox + F.x + F.w - 8 / px;
-    marks.push({ t: 'rect', x: ox + F.x, y: y0, w: F.w, h, c: 'pave' }, { t: 'text', x, y: y0 + h / 2 + 0.36 * f, s: f, text: 'Lobby', c: 'muted', a: left ? 'start' : 'end' });
+  if (lane && main) {
+    // The door's middle, or a new house's sit-out's middle where most open to the road; the lobby or the road below it.
+    let u = S ? S.x + S.w / 2 : main.a + main.o.w / 2;
+    if (S) {
+      const G = l.spots.filter((x) => x.floor === 0 && x.id !== S.id).flatMap(partsOf).concat(l.stair ? [l.stair] : []).filter((r) => r.y >= S.y + S.h - 1e-3);
+      const iv = G.reduce((v, r) => minus(v, [r.x, r.x + r.w]), [[S.x, S.x + S.w]] as [number, number][]);
+      const best = iv.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a), [S.x, S.x] as [number, number]);
+      if (best[1] > best[0]) u = (best[0] + best[1]) / 2;
+    }
+    const top = S ? S.y + S.h : main.wall.at, f = 10 / px, y1 = F.y + F.h, band = 20 / px, mid = F.x + F.w / 2, left = u > mid;
+    const word = l.lobby !== null ? 'Lobby' : 'Road', by = l.lobby !== null ? l.lobby : y1 + 6 / px, bh = l.lobby !== null ? y1 + 6 / px + band - l.lobby : band;
+    marks.push({ t: 'rect', x: ox + F.x, y: oy + by, w: F.w, h: bh, c: 'pave' },
+      { t: 'text', x: left ? ox + F.x + 8 / px : ox + F.x + F.w - 8 / px, y: oy + y1 + 6 / px + band / 2 + 0.36 * f, s: f, text: word, c: 'muted', a: left ? 'start' : 'end' });
+    // The arrow: from the middle of the band up to the door's wall, its head at the wall.
+    const x = ox + u, ya = oy + top + 2 / px, yb = oy + y1 + 6 / px + band / 2, k = 1 / px;
+    marks.push({ t: 'path', d: `M${n3(x - k)} ${n3(yb)}L${n3(x - k)} ${n3(ya + 9 * k)}L${n3(x - 5 * k)} ${n3(ya + 9 * k)}L${n3(x)} ${n3(ya)}L${n3(x + 5 * k)} ${n3(ya + 9 * k)}L${n3(x + k)} ${n3(ya + 9 * k)}L${n3(x + k)} ${n3(yb)}Z`, c: 'entry' },
+      { t: 'text', x: left ? x - 8 * k : x + 8 * k, y: (ya + yb) / 2 + 0.36 * f, s: f, text: 'Entrance', c: 'text', a: left ? 'end' : 'start', b: true });
   }
   // A house's upper floor stands over the one below (the stack rule): the floor below's outer edge, dashed under the rooms.
-  const under = floor > 0 ? l.spots.filter((s) => s.floor === floor - 1) : [], below = under.length > 0;
+  const under = floor > 0 ? l.spots.filter((s) => s.floor === floor - 1).flatMap(partsOf) : [], below = under.length > 0;
   if (below) marks.push({ t: 'path', d: outline([...under, ...(l.stair ? [l.stair] : [])], ox, oy), c: 'below' });
   marks.push(...boxes.map((b): Mark => ({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, c: bad.has(b.id) ? 'room-bad' : b.on ? `room-${b.kind}` : 'old', id: b.id })));
-  const cuts: Cut[] = [], doors: string[] = [], wrong: string[] = [], wins: Mark[] = [];
+  const cuts: Cut[] = [], doors: string[] = [], front: string[] = [], wrong: string[] = [], wins: Mark[] = [];
+  // An open terrace is one floor: no line between its parts.
+  for (const a of boxes) for (const b of boxes) if (a !== b && a.id === b.id && a.x <= b.x) { const e = edge(a, b); if (e) cuts.push(e); }
   let shafts = 0;
   for (const p of ps) {
     const s: Wall = p.wall.horiz ? { ...p.wall, at: p.wall.at + oy, from: p.wall.from + ox, to: p.wall.to + ox } : { ...p.wall, at: p.wall.at + ox, from: p.wall.from + oy, to: p.wall.to + oy };
     const a = p.a + (s.horiz ? ox : oy), w = p.o.w;
     cuts.push({ horiz: s.horiz, at: s.at, lo: a, hi: a + w });
     if (p.o.door) {
-      (p.ok ? doors : wrong).push(p.o.type === 'balcony' ? leaf(s, a, a + w / 2) + leaf(s, a + w, a + w / 2) : leaf(s, a, a + w));
-      if (p.o.type === 'main') {
+      // The front door's leaf and swing drawn firm: the way in reads first (D-UX-396).
+      (!p.ok ? wrong : p.o.type === 'main' ? front : doors).push(p.o.type === 'balcony' ? leaf(s, a, a + w / 2) + leaf(s, a + w, a + w / 2) : leaf(s, a, a + w));
+      if (p.o.type === 'main' && !lane) {
         const u = a + w / 2, k = 1 / px;
         marks.push({ t: 'path', d: `M${pt(at(s, u, -4 * k))}L${pt(at(s, u - 5 * k, -12 * k))}L${pt(at(s, u + 5 * k, -12 * k))}Z`, c: 'entry' });
       }
@@ -234,19 +257,22 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
     .map(([p, q]) => `M${pt(at(s, p, 0))}L${pt(at(s, q, 0))}`))).join('');
   for (const b of boxes) {
     if (b.kind === 'stair' && l.stair) { marks.push(...stairOf(b, l.stair.land)); continue; }
-    if (b.on && b.r) marks.push(...dotsOf(b, pointsOf(b.r), px));
+    if (b.on && b.r && b.tag) marks.push(...dotsOf(b, pointsOf(b.r), px));
   }
-  marks.push({ t: 'path', d: doors.join(''), c: 'faint' }, { t: 'path', d: walls, c: 'wall' }, ...wins);
+  marks.push({ t: 'path', d: doors.join(''), c: 'faint' }, { t: 'path', d: front.join(''), c: 'line' }, { t: 'path', d: walls, c: 'wall' }, ...wins);
   if (wrong.length) marks.push({ t: 'path', d: wrong.join(''), c: 'bad' });
-  for (const b of boxes) marks.push(...labelOf(b, px, ft, b.r ? b.r.name : 'Stair').map((m) => (b.on || m.t !== 'text' ? m : { ...m, c: 'muted' as const, b: false })));
+  // One name for each kind of room: where one bedroom's full name does not fit, every bedroom takes the short one.
+  const tagged = boxes.filter((b) => b.tag), full = (b: Box) => (b.r ? b.r.name : 'Stair').replace(/\s*\(.*\)$/, '');
+  const brief = new Set(tagged.filter((b) => (labelOf(b, px, ft, full(b))[0] as { text?: string } | undefined)?.text !== full(b)).map((b) => b.kind));
+  for (const b of tagged) marks.push(...labelOf(b, px, ft, b.r ? b.r.name : 'Stair', brief.has(b.kind)).map((m) => (b.on || m.t !== 'text' ? m : { ...m, c: 'muted' as const, b: false })));
   // A scale under the plan: 10 ft (or 2 m; 5 m on a large plan) in two halves.
-  const Lm = ft ? 10 / FT_PER_M : F.w > 16 ? 5 : 2, sy = pad + F.h + 14 / px, sx = pad, tk = 4 / px, f = 9.5 / px;
+  const Lm = ft ? 10 / FT_PER_M : F.w > 16 ? 5 : 2, sy = pad + F.h + (lane + 14) / px, sx = pad, tk = 4 / px, f = 9.5 / px;
   marks.push({ t: 'path', d: `M${n3(sx)} ${n3(sy)}L${n3(sx + Lm)} ${n3(sy)}` + [0, 0.5, 1].map((k) => `M${n3(sx + k * Lm)} ${n3(sy - tk)}L${n3(sx + k * Lm)} ${n3(sy + tk)}`).join(''), c: 'line' },
     ...[0, 0.5, 1].map((k): Mark => ({ t: 'text', x: sx + k * Lm, y: sy + tk + f, s: f, text: k === 0 ? '0' : k === 1 ? (ft ? '10 ft' : `${Lm} m`) : (ft ? '5' : String(Lm / 2)), c: 'muted', a: k === 0 ? 'start' : 'middle' })));
-  const named = boxes.filter((b) => b.r).map((b) => `${(b.r as Room).name.replace(/\s*\(.*\)$/, '')} ${sidesText((b.r as Room).l, (b.r as Room).b, ft)}`);
+  const named = boxes.filter((b) => b.r && b.tag).map((b) => `${(b.r as Room).name.replace(/\s*\(.*\)$/, '')} ${sidesText((b.r as Room).l, (b.r as Room).b, ft)}`);
   const where = floorNames(l)[floor];
-  return { w: F.w + 2 * pad, h: F.h + 2 * pad + (foot - PAD) / px, px, marks, floor, ox, oy, shafts, below,
-    label: `A plan of the rooms${where ? ` on the ${where.toLowerCase()}` : ''}, each drawn to one scale: ${named.join('; ')}${stair ? '; and the stair' : ''}${l.lobby !== null ? '; the building’s lobby along the top' : ''}${below ? '; the edge of the floor below dashed' : ''}${shafts ? `; ${shafts === 1 ? 'a bathroom vents' : `${shafts} bathrooms vent`} to the building’s shaft` : ''}.` };
+  return { w: F.w + 2 * pad, h: F.h + 2 * pad + (foot + lane - PAD) / px, px, marks, floor, ox, oy, shafts, below,
+    label: `A plan of the rooms${where ? ` on the ${where.toLowerCase()}` : ''}, each drawn to one scale: ${named.join('; ')}${stair ? '; and the stair' : ''}${lane ? `; the way in marked Entrance, from the ${l.lobby !== null ? 'building’s lobby' : 'road'} at the foot` : ''}${below ? '; the edge of the floor below dashed' : ''}${shafts ? `; ${shafts === 1 ? 'a bathroom vents' : `${shafts} bathrooms vent`} to the building’s shaft` : ''}.` };
 }
 
 /** The plan's counts, the ones the estimate prices (a part's own rooms only), and what it is laid out from. */

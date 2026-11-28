@@ -8,6 +8,7 @@ The owner's general skills, which hold in any project (D-TECH-27). Uploaded to t
 | `brief-first` | `skills/brief-first/` | when the owner asks to build or change anything |
 | `money-maths-checks` | `skills/money-maths-checks/` | for any money figure |
 | `lender-documents` | `skills/lender-documents/` | for documents a borrower hands a lender |
+| `home-plan` | `skills/home-plan/` | for floor plans: rooms sized, laid out and drawn as a home |
 | `lessons` | `.claude/skills/lessons/`, shared with this repo | at the end of each session, on a correction |
 
 ## Upload

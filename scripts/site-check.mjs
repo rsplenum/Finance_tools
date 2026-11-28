@@ -533,11 +533,17 @@ async function drawnCheck(page, v, t, rooms, step, total) {
   if (walls.length) v(`NEW4 review 3, ${step}: a paragraph runs past four lines before a tap: ${walls.join('; ')}`);
   const wide = await page.getByTestId(t).locator('svg[role="img"], svg[data-plan]').evaluateAll((ss) => ss.filter((x) => x.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length);
   if (wide) v(`NEW4 review 3, ${step}: ${wide} drawing(s) run past the screen`);
-  if (await page.getByTestId(`${t}-plan-why-panel`).isVisible()) v(`NEW4 review 3, ${step}: the rooms' reasons show before a tap`);
-  await page.getByTestId(`${t}-plan-why`).click();
-  await expectText(page, v, page.getByTestId(`${t}-plan-why-panel`).locator('p').first(), rooms, `NEW4 review 3, ${step}: the rooms and their reason on a tap`);
-  await expectText(page, v, page.getByTestId(`${t}-plan-why-panel`).locator('p').nth(1), /^In full: Living and dining/, `NEW4 review 3, ${step}: the rooms in full on a tap`);
-  await page.getByTestId(`${t}-plan-why`).click();
+  // Rahul, 27-11-2026: "Remove the why and the sources link": the rooms read in the plan's own line, no tap for reasons.
+  await expectText(page, v, page.getByTestId(`${t}-plan-facts`), rooms, `NEW4 review 3, ${step}: the rooms under the plan's title`);
+  const whys = await page.getByTestId(t).locator('[data-testid$="-why"]').count();
+  if (whys) v(`NEW4 review 14, ${step}: ${whys} "Why, and the sources" tap(s) still on the drawings`);
+  // Rahul: "a full-screen plan on a phone": the plan over the whole screen, Escape back to where it was.
+  await page.getByTestId(`${t}-plan-full`).click().catch(() => v(`NEW4 review 17, ${step}: no Full screen for the plan`));
+  const fill = await page.getByTestId(`${t}-plan`).boundingBox();
+  const vp = page.viewportSize();
+  if (!fill || fill.width < vp.width - 1 || fill.height < vp.height - 1) v(`NEW4 review 17, ${step}: the plan in full screen is ${fill?.width}×${fill?.height}, not the whole screen`);
+  await page.keyboard.press('Escape');
+  if ((await page.evaluate(() => document.activeElement?.dataset.testid)) !== `${t}-plan-full`) v(`NEW4 review 17, ${step}: closing full screen does not return to its button`);
 }
 
 const tap = async (page, id) => {
@@ -1425,10 +1431,10 @@ if (touched('/estimate/')) {
   // Rahul's review of NEW4 (27-11-2026): the five levels compared in Simple too; never a code, a file name or "architect"
   // on screen. Point 3, "the current form of text magma is just going to drive people away": what we assumed is drawn,
   // the rooms as a plan to scale with the estimate's doors, windows and points, the height as a cut, a picture or a few
-  // words for the rest, each panel's reasons and sources behind one tap.
+  // words for the rest, all in one block (review of 27-11-2026: no "Why, and the sources" tap, no islands).
   if (!(await page.locator('#est-compare').count())) v('NEW4 review: Simple does not compare the five levels, section by section');
   await page.locator('#est-assumed > summary').click();
-  await drawnCheck(page, v, 'est-drawn', /^Rooms: 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\. /, 'Simple, 390 px', 'reading-total');
+  await drawnCheck(page, v, 'est-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
   if (code) v(`NEW4 review: a code, a file name or "architect" on the screen: "${code[0]}"`);
@@ -1491,7 +1497,7 @@ for (const scheme of touched('/estimate/') ? ['light', 'dark'] : []) {
   if (scheme === 'dark') { await ctx.close(); continue; }
   await expectText(page, v, page.getByTestId('pl-assumed').locator(':scope > summary'), 'What the estimate assumes, drawn', 'the assumptions behind one line');
   await tap(page, 'pl-assumed');
-  await drawnCheck(page, v, 'pl-drawn', /^Rooms: 2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\. /, 'Professional, 390 px', 'pl-total');
+  await drawnCheck(page, v, 'pl-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Professional, 390 px', 'pl-total');
   await expectText(page, v, 'pl-rates', /^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of \d+ lines verified at their pages$/, 'the rates as reported, in one line by the total');
 
   // The downloads, at the package as answered.
