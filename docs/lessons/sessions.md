@@ -20,6 +20,7 @@ Tokens are for building, and for checking that the new thing works. Reading rule
 - One session per row; the branch pushed first is the claim. A hook guards it, so there is nothing to remember. (D-TECH-62, D-TECH-70)
 - Before a `git reset` or `checkout -B`, look at `git log origin/<branch>` and `git status`.
 - Work goes in the repo where its subject lives: films are the studio's.
+- **Two limits, not one: size the lanes running at once to the 5-hour window, not only the weekly reset.** On 27 and 28-11-2026 the orchestrator ran up to eleven lanes at once to use the weekly limit before its 14:30 IST reset; the 5-hour window ran out mid-way, lanes stopped half-done, and their reviews and merges waited. Rahul: "We started way too many parallel sessions. We didn't account for the 5-hour limit. We only thought about the weekly limit expiring at 14:30." What we took: about three lanes running at once, those nearest a merge first; a paused lane wakes only when one merges; a new lane starts only when it outranks one that is running, and then one is paused. Applies whenever a session starts or runs others.
 
 ## Records
 
