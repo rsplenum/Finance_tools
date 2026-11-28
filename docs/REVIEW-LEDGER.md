@@ -241,6 +241,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-7 (28-11-2026, 15:55 IST), Rahul on the demo "Eligibility, new flow", phone, dark; two screenshots (R1: the rate's card, the folded answers). His message was cut off mid-way; more may follow.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Raising the rate of interest should lower the max elegible loan amount" | Planned, ELIG3: the rate's card shows the largest loan at that rate, the engine's eligibility worked again at it (and checked), falling as the rate rises, with its EMI beside; no "no longer fits" line, since the loan is resized. Also fixes the card naming one EMI's ₹1,26,93,000 while the answer is tiers' ₹1,40,52,000 | maths, show |
+| 2 | "Why so many change buttons, we went through it in repayment schedule with the balance, repeat, interest repetitionn on every line. This should not have happened." **Again** in kind: D-10 point 3 (a word repeated on every line) | Planned, ELIG3: the answers in one block, each line its label and answer, the whole line tapped to change it (no "Change" word on each); the strip of ticked steps above it goes once all are answered (it says the same list twice); the answer bar no longer covers "That is everything". The sweep: every folded list in every tool | flow, show |
+| 3 | "Pension loan addition" | Planned: a ninth loan, its own levels in `engine/data/eligibility.json` once Rahul gives them (For Rahul, ELIG2) | maths |
+| 4 | "Tier can be as many as 4" | The engine already tries up to four (`tiers.most` 4; F4's four applicants show four). R1 has only two changes of income, so the demo drew two. ELIG3: the tiers' card says "up to four, one at each change of income", and the demo gets a four-tier case | show |
+| 5 | Read the ITR, the computation and the credit report (for running EMIs), fill the details, confirm each with the user, then the engine: "the user is saved from the trouble ... and can instantly get how much loan these income can carry and for how long", the computation giving the dates of birth and income kinds | Planned, its own row after ELIG3 (ELIG4): the CMA's reader (U1, D-UX-44, D-UX-48: `engine/read.ts`, `site/src/cma/Read.tsx`, `worker/src/read.ts`) taken to these three papers: the AI only points to page and line, the engine copies the digits and checks the sums, nothing counts until the user ticks it. The PAN and account numbers masked on the phone before any line leaves it (rule 19): For Rahul | maths, flow |
+
 **EL-6 (28-11-2026), Rahul in chat:** "move the eligibility check from Python to TypeScript. Do this as part of the ELIG2 rework, since its saved cases have to be redone anyway"
 
 | # | Point | Answered | Skill |
