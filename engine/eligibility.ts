@@ -1001,19 +1001,24 @@ export function eligibility(input: EligInput): Eligibility {
   return done(out);
 }
 
-/** The largest one-EMI loan at another rate (EL-1, the rate to drag): the same loan, months and time to possession; its
- * EMI, its interest over the term and the change, and whether every instalment still fits its month's room. */
-export interface AtRate { ratePct: number; first: number; interest: number; change: number; fits: boolean; schedule: Schedule }
-export function atRate(input: EligInput, e: Eligibility, ratePct: number): AtRate | undefined {
-  const w = e.ways.emi;
-  if (!w || !ok(ratePct) || ratePct < 0) return undefined;
-  const i = prepare(input).input, M = e.hold;
-  const interest = buildsOn(i) ? i.build?.interest : undefined;
-  const p: Plan = { amount: w.largest, ratePct, tenureMonths: w.months, holidayMonths: M, every: 1, kind: 'emi', ...(M > 0 ? { holidayInterest: interest } : {}) };
-  const s = repaymentSchedule(p);
-  if (!isSchedule(s)) return undefined;
-  const L = layout(i, countLines(i), Math.max(w.months, M + 1), M);
-  return { ratePct, first: s.first, interest: s.interest, change: s.interest - w.interest, fits: s.rows.every((row) => row.paid <= L.roomAt(row.k) + 1e-9), schedule: s };
+/** The largest loan at another rate (EL-1, the rate to drag; Rahul, EL-7 point 1: "Raising the rate of interest should
+ * lower the max elegible loan amount"): the whole case solved again at the moved rate, so the loan moves first, down when
+ * the rate rises and up when it falls, and its EMI and interest follow. The way is the one shown (the main way unless
+ * another is asked); the asset's limit may hold the loan still while the income has room to spare. */
+export interface AtRate {
+  ratePct: number; way: WayId;
+  largest: number; change: number;
+  first: number; last: number; interest: number; interestChange: number;
+  limit?: 'income' | 'property';
+  schedule: Schedule; at: Eligibility;
+}
+export function atRate(input: EligInput, e: Eligibility, ratePct: number, way: WayId | undefined = e.main): AtRate | undefined {
+  const w = way ? e.ways[way] : undefined;
+  if (!way || !w || !ok(ratePct) || ratePct < 0) return undefined;
+  const at = eligibility({ ...input, ratePct }), v = at.ways[way];
+  if (!v) return undefined;
+  return { ratePct, way, largest: v.largest, change: v.largest - w.largest, first: v.first, last: v.last, interest: v.interest,
+    interestChange: v.interest - w.interest, ...(at.limit ? { limit: at.limit } : {}), schedule: v.schedule, at };
 }
 
 /** The steps of the map (Rahul, EL-2): each answer decides what is left. */

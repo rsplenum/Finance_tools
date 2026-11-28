@@ -129,6 +129,14 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     expect(way('principal')).toMatchObject({ largest: 7764000, worth: 7764239.16, months: 274 });
   });
 
+  it('F5, four applicants and a running loan that ends: five stretches of room, held to four tiers (Rahul, EL-7 point 4)', () => {
+    const F5: TwinInput = { ...F4, running: undefined, today: '2026-11-28', joint: true, anyRunning: true, loans: [{ emi: 20000, ends: '2031-11', who: 1, pays: 'all', inBooks: false }] };
+    const { t, way } = figures(F5);
+    expect(t.ways.tiered?.tiers?.length).toBe(4);
+    expect(way('tiered')).toMatchObject({ largest: 8198000 });
+    expect(way('emi')).toMatchObject({ largest: 6626000 });
+  });
+
   it('S1, a salary, rent and future rent: counted while they live in their home, not while away', () => {
     const { t, way, room } = figures(S1);
     expect([qToNumber(t.rooms[0].income), room(0), t.rooms[0].to, room(1)]).toEqual([109000, 57400, 300, 9400]);

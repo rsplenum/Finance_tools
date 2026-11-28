@@ -343,23 +343,20 @@ function checkNoCost(i: EligInput, c: NonNullable<Eligibility['noCost']>, notes:
   near(pv, c.price - fee, 'what is paid, at its rate a year, today', 1);
 }
 
-/** The rate dragged, again (EL-1): the EMI by the closed form on the loan (grown by the interest added till possession),
- * the interest as all that is paid less the loan, and the fit against the room worked by the year. */
+/** The rate dragged, again (EL-1, EL-7 point 1): the case at the moved rate worked again by the second route, the loan
+ * and its change read from it, and the direction held: a higher rate never raises the loan, a lower one never lowers it. */
 export function checkAtRate(i: EligInput, e: Eligibility, a: AtRate): EligCheck {
-  const notes: string[] = [], w = e.ways.emi;
-  if (!w) return { ok: false, notes: ['no one-EMI loan to move'] };
-  const M = e.hold, r = a.ratePct / 1200, n = w.months - M;
-  const base = M > 0 && i.build?.interest === 'added' ? w.largest * Math.pow(1 + r, M) : w.largest;
-  const emi = r === 0 ? base / n : (base * r) / (1 - Math.pow(1 + r, -n));
-  // The schedule rounds the EMI up to the rupee: its first instalment and the EMI said are that, within the rupee.
-  const rows = a.schedule.rows, inst = rows.find((row) => row.instalment)?.paid;
-  if (!ok(inst) || Math.abs(inst - emi) > 1) notes.push(`the EMI at ${a.ratePct}%: ${inst} against ${emi.toFixed(2)}`);
-  if (!ok(a.first) || Math.abs(a.first - emi) > 1 || a.first !== inst) notes.push(`the first EMI at ${a.ratePct}%`);
-  const paid = rows.reduce((s, row) => s + row.paid, 0);
-  if (Math.abs(paid - w.largest - a.interest) > 1) notes.push(`the interest at ${a.ratePct}%: ${a.interest} against ${(paid - w.largest).toFixed(2)}`);
-  if (Math.abs(a.change - (a.interest - w.interest)) > 0.01) notes.push('the change in interest');
-  const fits = rows.every((row) => row.paid <= roomByYear(i, row.k).room + 1e-6);
-  if (fits !== a.fits) notes.push(`whether the EMI at ${a.ratePct}% fits`);
+  const notes: string[] = [], w = e.ways[a.way], v = a.at.ways[a.way];
+  if (!w || !v) return { ok: false, notes: ['no loan to move'] };
+  const again = checkEligibility({ ...i, ratePct: a.ratePct }, a.at);
+  notes.push(...again.notes.map((n) => `at ${a.ratePct}%: ${n}`));
+  if (a.largest !== v.largest || a.first !== v.first || a.interest !== v.interest) notes.push(`the loan at ${a.ratePct}%`);
+  if (a.change !== a.largest - w.largest) notes.push('the change in the loan');
+  if (Math.abs(a.interestChange - (a.interest - w.interest)) > 0.01) notes.push('the change in interest');
+  const was = i.ratePct as number;
+  if ((a.ratePct > was && a.change > 0) || (a.ratePct < was && a.change < 0)) notes.push(`the loan moved the wrong way at ${a.ratePct}%`);
+  const paid = a.schedule.rows.reduce((s, row) => s + row.paid, 0);
+  if (Math.abs(paid - a.largest - a.interest) > 1) notes.push(`the interest at ${a.ratePct}%: ${a.interest} against ${(paid - a.largest).toFixed(2)}`);
   return { ok: notes.length === 0, notes };
 }
 

@@ -85,7 +85,9 @@
     "what": "Repaying in tiers by the applicants' exit ages: each tier's EMI is what the income it counts leaves after the take-home and the running EMIs",
     "most": 4,
     "mainFromPct": 10,
-    "why": "Tiers raise the loan most when the applicants' ages differ widely. At most four. They are the main answer when they add 10% or more to the loan; when they add less, the page still says how much more they give."
+    "why": "Tiers raise the loan most when the applicants' ages differ widely. At most four. They are the main answer when they add 10% or more to the loan; when they add less, the page still says how much more they give.",
+    "sure": "illustrative",
+    "source": "Rahul, 28-11-2026 (review EL-7, point 4): \"Tier can be as many as 4\""
   },
   "incomes": [
     { "id": "salary", "label": "Salary", "period": "month", "counts": "full", "exit": "retire", "hint": "Gross salary a month, before tax, as the salary slip shows", "why": "A salary counts in full when the salary slip, bank entries and Form 26AS show it" },

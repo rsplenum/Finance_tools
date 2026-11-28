@@ -215,8 +215,64 @@ Listed as found, each with its fix; filled while walking the page.
   - Last year's interest is added back only for a running loan whose interest is in the business's profit and loss (asked as a yes or no): a proprietor's own home loan never reduced the profit, so adding its interest back would count income that is not there.
   - "Last year" is the year of the profit figures: the last financial year ended before today (2025-26 on 28-11-2026), shown on the page and changeable, until you say it should be asked.
 
+### The pension loan, the ninth (EL-7 point 3)
+
+Waits on Rahul's levels (For Rahul, above; rule 13). Also asked there: the ways to repay (one EMI only, or tiers and the rest), and whether a co-borrower may join. Nothing is built on a guess.
+
+### Said on every row: the sweep (EL-7 point 2, 28-11-2026)
+
+The lesson covered words on every row (D-10 point 3), never a button, and no check counts either. Models done right: `Fold.tsx` AnswersRail (one "Change an answer"), `report/CheckPage.tsx:68` (the value is the button), `dscr/Schedule.tsx` (one header row). Still to say once, each in the PR that touches its tool:
+
+| Where | Said on every row | Fix |
+|---|---|---|
+| `site/src/CheckStep.tsx:30` | "Change" a group, every tool's check (D-UX-211 chose it) | the value is the button, as `CheckPage.tsx` |
+| `site/src/fields.tsx` Ledger without `tapValue` (CMA, projections) | "Change" a row | pass `tapValue` |
+| `site/src/report/Read.tsx:78` | "Change"/"Add"/"Write" a fact | the value is the button |
+| `site/src/estimate/PlanEstimate.tsx:387`, `:648` | "Change" a line, "Take out" a room | the line is the button |
+| `site/src/dscr/Worked.tsx:629` | "Change" and the own-assumption sentence in each opened row | the sentence once under the head |
+| `site/src/eligibility/Eligibility.tsx:90`, `:264` | "Tier k", "a month", "from"; "Applicant N:" | column heads; a sub-head an applicant (replaced by the new page) |
+| `site/src/dscr/Calculator.tsx:681` | "average …, lowest …" a stress | column heads |
+| `site/src/Board.tsx:70` | "Now" / "Needed" a lever | one key above |
+| `site/src/projections/Projections.tsx:243` | "Limit then" a fix | a column head |
+| `site/src/cma/Cma.tsx:146`, `:101`, `:210` | "Balances at", the year's kind in every label and column | once, where its run starts |
+| `site/src/report/Report.tsx:599` | "(% of sales)", "a month" a head | once in a sub-legend |
+| `site/src/dscr/document.ts:226`, `:123` | "Benchmark 1.20" a tile; "New term loan N:" a fact | in the title; a sub-head a loan |
+| `site/src/schedule/document.ts:59` | "Holiday" a month | blank, named once |
+
+A check to add with the new page: the site check counts, on every tool page, a link or button label that repeats in one list (more than two of the same "Change", "Edit" or "Source"), and fails it.
+
+### ELIG4, reading the ITR, the computation and the CIBIL report (EL-7 point 5; size L; not started)
+
+Rahul (EL-7 point 5) asks that the borrower may give their papers and have the figures read, as the CMA reads an audited statement (D-UX-44, D-UX-48). The AI only points: for each figure, a page, a line and the number as printed. The engine reads the number from that line, cross-checks it, and the borrower confirms each figure before it counts. No new machinery: the CMA's reading is reused.
+
+**What is read, and into which question**
+
+| Paper | Figure | The question it answers | The engine's cross-check |
+|---|---|---|---|
+| Computation of income | Date of birth | `dob` | a real date, the age within the loan's limits |
+| Computation of income | Each income's kind (salary, business, profession, rent, interest, pension) and its amount | `profile`, `gross` / `profit` / `amount` by line | the heads add to the gross total income the computation states |
+| Computation of income | The year (AY / FY) | `profitYear` | the AY is the FY plus one; it is within the last two years |
+| Computation of income | Depreciation, tax paid | `depreciation`, `tax` | the tax is no more than the taxable income |
+| ITR acknowledgement | Gross total income, the year | a second route for the computation's total | the two totals agree |
+| CIBIL report | Each running loan: its EMI, the amount outstanding, the date it was opened and its end date (or tenure) | `loanEmi`, `loanBalance`, `loanOpened`, `loanEnds` | outstanding ≤ the amount sanctioned; the EMI fits the balance, rate and months left (a `checkLoan` like the CMA's ties) |
+
+**What the CIBIL report does not show**, said on the page beside the loans read: who pays the EMI when the loan is joint, whether the business pays it (and so whether its interest is in the books, `loanInBooks`), the rate of interest (often absent), a loan closed after the report's date, and loans from lenders that do not report. Each stays a question.
+
+**Privacy (rule 19, Rahul's words):** "these papers carry the PAN. It is never stored, logged or shown back. Files leave the phone only when the user picks reading." The PDF is read on the phone by pdf.js (`site/src/cma/pdf-lines.ts`). Before any line leaves the phone, a mask removes every PAN-shaped string (`[A-Z]{5}[0-9]{4}[A-Z]`), every Aadhaar-shaped string and the CIBIL report's control number. Only the masked lines go to the reader. The worker (`worker/src/read.ts`) neither stores nor logs the request. A test sends a fixture through the mask and the worker stub, and fails if any PAN-shaped string reaches the prompt, the response or a log line.
+
+**Build (reuse)**
+1. `engine/read.ts`: a generic `placeFacts(lines, answer, kinds)` beside `place`: the pointer (page, line, n) gives the number; the engine reads it with `numbersOf` / `valueOf`. Dates get a `datesOf` of their own.
+2. `engine/data/read.json`: the heads of each paper (computation, ITR-V, CIBIL), each with its labels as printed.
+3. `worker/src/read.ts`: a `kind` of paper in the request; the same model and prompt shape, with the heads from the data.
+4. The page: one "Read my papers" beside the applicant's step and the running loans' step, closed. Each figure read is shown with its page and line, ticked by the borrower one by one; until ticked, it is not counted (and the result stays provisional).
+5. Fixtures: three fictional papers made for the test (`tests/fixtures/read/`): a computation, an ITR-V and a CIBIL report, each typed up as text lines with a fake PAN `ABCDE1234F`. Never a real ITR or CIBIL report (rule 15).
+6. Tests: the pointer gives the figure; a wrong pointer is refused; the cross-checks fail on a planted error; the PAN mask.
+
+**For Rahul (before ELIG4 starts):** which CIBIL report layouts to support first (the consumer report a borrower downloads, or the one a bank pulls), and whether a scanned paper (no text) may be read at all: today the CMA says "This looks scanned: type the figures".
+
 ## Status
 
+- 28-11-2026, ELIG3 begun on Rahul's review EL-7 (`docs/REVIEW-LEDGER.md`): the rate's effect solves the largest loan again at the moved rate, so the loan moves first (`atRate`, worked again in `checkAtRate`, which also holds the direction): R1's tiers ₹1,40,52,000 at 8.5% fall to ₹1,32,75,000 at 9.30%, one EMI ₹1,26,93,000 to ₹1,21,10,000 (by hand ₹1,21,10,170). The four-tier cap carries Rahul's words as its source; F5 (five stretches) is held to four, engine and twin alike. The lesson on a button every row is in `docs/lessons/rahul.md` and show-dont-tell. Next: the page (below), its strip and summary saying each answer once, one edit cue for the list.
 - 28-11-2026, the twin (Rahul: "move the eligibility check from Python to TypeScript"): `tests/eligibility-twin.ts` and its test replace `scripts/eligibility-model.py` and its saved answers, both deleted; every trial case above matches the engine to the paisa, and the 120-case sweep runs in CI. Two disagreements are for Rahul, above; a third is latent (`engine/eligibility.ts` lowers by 1% after 100 tries, not by ₹1,000; never reached), for ELIG3. The names of the Python check changed in the same commit: the header of `tests/eligibility.test.ts`, the comment in `scripts/site-check.mjs`, `docs/rows/ELIG1.md`, the ledger; no skill named it.
   - **Not to merge yet:** as below, #299 stays draft until the page asks the new facts (ELIG3). The site check's case R1 on `/eligibility/` stays red until then, so these commits are WIP.
   - **ELIG3 adds:** the tie at the limit (For Rahul, 2) once Rahul says; the 1% step in the engine's lowering to the round-to.

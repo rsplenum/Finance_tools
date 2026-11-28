@@ -370,16 +370,31 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(n.ratePct).toBeCloseTo(3.759, 3);
   });
 
-  it('the rate’s effect: the largest loan’s EMI at another rate, checked a second way', async () => {
+  it('the rate’s effect: the largest loan solved again at the moved rate, the loan first (Rahul, EL-7 point 1)', async () => {
     const { atRate } = await import('../engine/eligibility');
     const { checkAtRate } = await import('../engine/eligibility-check');
     const e = checkedEligibility(R1);
-    const up = atRate(R1, e, 9.5)!, down = atRate(R1, e, 7.5)!;
-    expect([up.first, up.fits, up.change > 0]).toEqual([132544, false, true]);
-    expect([down.first, down.fits, down.change < 0]).toEqual([117666, true, true]);
-    expect(checkAtRate(R1, e, up).ok).toBe(true);
-    expect(checkAtRate(R1, e, { ...up, first: up.first + 1 }).ok).toBe(false);
-    expect(checkAtRate(R1, e, { ...down, fits: false }).ok).toBe(false);
+    // One EMI, worked by hand: the least room ₹1,25,000 a month for 180 months; at 9.30% its value today is
+    // 1,25,000 × (1 − 1.00775^−180) ÷ 0.00775 = ₹1,21,10,170, rounded down to ₹1,21,10,000; at 7.50%, ₹1,34,84,000.
+    const up = atRate(R1, e, 9.3, 'emi')!, down = atRate(R1, e, 7.5, 'emi')!;
+    expect([up.largest, up.change, up.first]).toEqual([12110000, -583000, 124999]);
+    expect([down.largest, down.change]).toEqual([13484000, 791000]);
+    // The way the page leads with (tiers): the loan falls with a higher rate, rises with a lower one.
+    const tUp = atRate(R1, e, 9.3)!, tDown = atRate(R1, e, 7.5)!;
+    expect([tUp.way, tUp.largest, tUp.change, tDown.largest]).toEqual(['tiered', 13275000, -777000, 15130000]);
+    for (const a of [up, down, tUp, tDown]) expect(checkAtRate(R1, e, a).notes).toEqual([]);
+    expect(checkAtRate(R1, e, { ...up, largest: up.largest + 1000 }).ok).toBe(false);
+    expect(checkAtRate(R1, e, { ...up, change: -up.change }).ok).toBe(false);
+  });
+
+  it('the tiers: at most four, from the data (Rahul, EL-7 point 4: "Tier can be as many as 4")', () => {
+    // F4 plus a running EMI of ₹20,000 on the first applicant, ending Nov 2031: five stretches of room, held to four tiers.
+    const F5: EligInput = { ...F4, running: undefined, today: TODAY, joint: true, anyRunning: true, loans: [{ emi: 20000, ends: '2031-11', who: 1, pays: 'all', inBooks: false }] };
+    const e = checkedEligibility(F5);
+    expect(e.check.notes).toEqual([]);
+    expect(e.stretches).toHaveLength(5);
+    expect(TIERS.most).toBe(4);
+    expect(e.ways.tiered!.tiers.map((x) => [x.from, x.to])).toEqual([[1, 60], [61, 132], [133, 216], [217, 300]]);
   });
 
   it('the questions: each answer opens only what it decides', async () => {
