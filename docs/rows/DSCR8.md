@@ -1,0 +1,95 @@
+# DSCR8: a DSCR paper a lender and a CA can rely on
+
+Rahul, 28-11-2026: "we need to make substantial changes," on an outside forensic audit of the Tripadi Enterprises paper (`docs/reviews/2026-11-28-dscr-forensic.md`). Every point is in `docs/REVIEW-LEDGER.md`, review **D-12** (44 points: 18 right, 24 partly right, 2 wrong), and this row takes in TAX2, D-11 points 1 to 3. The law is `docs/LAWS-DRAFT.md`. Skills: `take-a-review`, `money-maths-checks`, `loan-cash-model`, `show-dont-tell`, `lender-documents`, `smooth-flow`; `gear-up` for the engine.
+
+## The result we are building
+
+A credit officer reads page 1 and knows, without turning a page: the loan drawn and the loan to repay after the holiday; the lowest year's DSCR, **how far it is from 1.25 in rupees**, and what would break it (PBDIT down by so much, the rate up by so much, the tax rate at so much); the average with and without the part years. A CA reads the assumptions page and finds every choice that moves a figure, named and sourced: the tax regime and its section of the 2025 Act; tax on book profit with the typed depreciation; interest added in the holiday at each month's end (9.38% a year in effect), deducted for tax only as the instalments repay it; working-capital interest taken from profit and left out of the service, with the all-borrowings DSCR beside it; the levels 1.25 and 1.50 as common practice that each lender sets for itself; what the DSCR leaves out (working capital growth, capex, fees) and where it is covered. Nothing on the paper reads "Complete" because the boxes were filled; nothing called a non-cash charge is interest. It still asks Rahul's seven inputs; the rest is stated or sits under More options (CLAUDE.md 17).
+
+Tripadi on the new paper: the lowest year 2028-29 stays at the benchmark only by the release chosen (Q1), and the paper says so with its ₹1,358 (or, released earliest first, a lowest year of 1.35 with real room).
+
+## The changes
+
+### A. Engine maths (`engine/dscr.ts`, `engine/loan.ts`, `engine/report.ts`, `engine/data/`)
+
+| # | Change | Ledger | Law |
+|---|---|---|---|
+| A1 | Added interest is not deducted in the year it is added; it is deducted as the instalments repay it, by the release Rahul picks (Q1). In `plan()` the year carries `interestPaid`, `addedReleased` and `added` apart; `nonCash` holds only true non-cash charges; tax is on PBDIT less depreciation, interest paid, other interest and the added interest released. Over the loan, interest deducted equals interest charged (a test). | D-11 1, D-12 13 | T2, T3 |
+| A2 | The release choice in `engine/data/dscr.json`, dated and sourced, the one Rahul picks the stated assumption; the other two under More options only if Rahul asks. | D-12 13 | T3 |
+| A3 | A rate stress with no input: the new loan's rate +1 and +2 points, worked through the schedule again (EMI, interest, tax), in `dscr.json` beside `lender.stress`. | D-12 30, 41 | loan-cash-model 9 |
+| A4 | Break points of the lowest year: the PBDIT fall, the rate rise and the tax rate at which the lowest year meets 1.25, and the headroom in rupees, solved by the engine (bisection, each checked by putting the answer back). | D-12 3, 4, 14 | money-maths-checks |
+| A5 | The average also without the first part year, worked both ways in `engine/dscr-check.ts`; whether the benchmark must be met by it is Q4. | D-12 5, 27 | D-POL-25 |
+| A6 | The all-borrowings DSCR worked whenever working-capital interest is typed (the method exists in `dscr.json`). | D-12 9 | — |
+| A7 | The loan's purpose (Q3): when the loan buys an asset not yet in use, interest up to first use goes to the asset's cost and is deducted only through its depreciation; the report's spread over five years as preliminary (`engine/report.ts` 405, 434, 449) goes the same way. Built only after Q3. | D-12 13, 17, 34 | T4, P4 |
+| A8 | Draws in stages and the other holiday arrangements (paid quarterly, accrued and paid at the holiday's end) in `engine/loan.ts`, built only on Rahul's yes (Q5, Q6). | D-12 29, 42 | — |
+| A9 | The money-maths-checks skill gets the book-versus-tax trap line D-11 point 4 named: for every deduction, did cash move this year, and does the law allow it this year. | D-11 4 | T2 |
+
+A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECISIONS.md` when Rahul answers Q1. Every figure in `tests/idc.test.ts`, `tests/dscr*.test.ts` and the report's tests that holds today's tax will move: change each only against the hand-worked figures below, never to the engine's new output.
+
+### B. The paper (`site/src/dscr/document.ts`, `site/src/dscr/words.ts`, the PDF, Word and Excel copies)
+
+| # | Change | Ledger |
+|---|---|---|
+| B1 | Page 1: "₹4,22,30,000 drawn; ₹4,61,91,465 to repay, after ₹39,61,465 of interest added in the holiday"; the lowest year with its headroom in rupees; the break points; the average with 1.74 beside 1.87 (and the first-part-year figure if Q4 says so). | 3, 4, 5, 35; D-11 3 |
+| B2 | Profit and cash: "Interest added to the loan, not paid" its own line in both; "Other non-cash charges" only for what is truly non-cash. | 7; D-11 2 |
+| B3 | Labels: "Growth in PBDIT a year" (`document.ts:290`, `words.ts:185`); "Term loans already running: none" with the working capital named beside it; "no audited years typed" when none. Grep every tool for "sales growth" laid on a profit. | 21, 24, 28, 36 |
+| B4 | The stated assumptions printed whole, each with its reason and source: the tax regime and section 200 of the 2025 Act (115BAA in brackets); tax on book profit with the typed depreciation, held flat; losses as asked; monthly addition, 9.38% in effect; the release of added interest; working-capital interest growing with PBDIT; the term-loan method and what follows from it; the levels' source and "each lender sets its own"; the average by totals and why; what the DSCR leaves out (working capital growth, capex, fees, a cash-flow forecast) and where it is covered; the framework that of the borrower's books. | 2, 6, 8, 10, 11, 12, 15, 16, 18, 20, 22, 23, 25, 26, 27, 31, 44 |
+| B5 | The holiday in the schedule: each holiday month's interest added and the balance it builds; one reconciliation of the added interest (accrued, added to the loan, deducted for tax when repaid). | 17, 38 |
+| B6 | "Every input given" for "Complete" (`document.ts:488`), with what a lender will still ask for; the signatory block "for the borrower to sign"; "Not a CA's certificate" kept. | 33, 37, 39 |
+| B7 | The rate stress and the all-borrowings DSCR in a short table beside the lender's stresses. | 9, 30, 41 |
+
+### C. The page and More options (`site/src/dscr/`)
+
+| # | Change | Ledger |
+|---|---|---|
+| C1 | Simple and Professional show B1's headroom, break points and averages the same way as the paper (one source, `show-dont-tell`). | 3, 4, 5 |
+| C2 | Under More options, closed: the tax regime for a company (concessional or regular, Q2), the loan's purpose (Q3), draws in stages and the holiday arrangement (Q5, Q6). None adds to the seven; the site check's count must not move (CLAUDE.md 17). | 10, 29, 34, 42 |
+| C3 | The cash check (`engine/lender.ts` `cashCheck`) named from the paper and the answer, so a borrower who types sales sees working capital and capex against the cash. | 6, 25 |
+
+## Carry across (`loan-cash-model` table: add these rows)
+
+| Rule | DSCR | Project report | CMA |
+|---|---|---|---|
+| Added interest deducted only as repaid (T2, T3) | A1 | Reaches it through `planStatement`; its own D-POL-16 lines in `engine/report.ts` must follow | n/a: the books' interest is typed |
+| Interest before first use to the asset's cost (T4, P4) | A7, after Q3 | The same, with the report's preliminary spread (405, 434, 449) | n/a |
+| Rate stress and break points (rule 9) | A3, A4 | Has rate +1 (`report.json`); add break points | Open: no stresses |
+| The average without the part years (D-POL-25) | A5 | Follows POL25R | n/a |
+| Stated assumptions printed whole | B4 | The same check on its paper | The same on its paper |
+| One tax function (X3) | Already `taxOn` | Already | **Open**: `engine/cma-ahead.ts:135`, its own row |
+
+## Tests, worked by hand (never from the engine)
+
+1. **Tripadi Enterprises** (Rahul's model case: ₹4,22,30,000 at 9%, 12-month holiday with interest added monthly, 108 EMIs from December 2027, PBDIT ₹1 crore growing 10%, depreciation ₹10 lakh, working-capital interest ₹10 lakh growing 10%, tax 25.168%). Today's engine and paper: EMI ₹6,25,566.79; added ₹12,81,224 and ₹26,80,241 (₹39,61,465; simple interest would give ₹38,00,700); 2027-28 3.4689; 2028-29 1.2502 (₹93,84,860 / ₹75,06,802; 1.25 needs ₹93,83,502, headroom ₹1,358); 2036-37 3.5491; average 1.8744, without the last part year 1.7405, without both 1.6685, aligned to the 108 months 1.7012, mean of ratios 2.0366; largest loan ₹4,22,36,827.
+   - T2 with no release: tax up ₹3,22,458 in 2026-27 and ₹6,74,563 in 2027-28; 2027-28 3.1994.
+   - T2 + T3, total tax ₹3,28,31,477 in every release, average 1.8792 in every release (the tax moves into 2026-27, which has no instalment): (a) earliest first: 2027-28 tax ₹16,10,181, DSCR 3.3129; 2028-29 tax ₹7,92,302, DSCR 1.3451, the lowest; (b) pro rata: 3.2091 and 1.2605; (c) last: 3.1994 and 1.2502.
+   - Stresses on today's engine: rate +1, EMI ₹6,56,799, 2028-29 1.2064; rate +2, ₹6,89,124 and 1.1651; tax 26% 1.2436, 27.82% 1.2291, 31.2% 1.2021; depreciation ₹20 lakh 1.2837, ₹40 lakh 1.3508; PBDIT of 2028-29 may fall ₹1,814 (0.015%) before 1.25.
+   - Rework each of these with A1 in place, by a script that knows only the loan's terms and the law, before the engine is changed; the break points move with the release.
+2. **A small case where the three releases part** (made up here, worked from first principles on 28-11-2026): ₹10,00,000 drawn on 1 January at 12% (1% a month); a 3-month holiday, interest added at each month's end: ₹10,000, ₹10,100, ₹10,201 (₹30,301), principal ₹10,30,301; 24 EMIs of ₹48,499.85 from April; PBDIT ₹9,00,000 a year, no depreciation or other interest, tax 25% flat. Year 2: interest paid ₹97,567, principal ₹4,84,431; year 3: ₹36,129 and ₹5,45,870; service ₹5,81,998 a year.
+   - Today's engine (added interest deducted when added): year 1 tax ₹2,17,425; year 2 DSCR 1.2017; year 3 1.1753.
+   - (a) earliest first, all ₹30,301 in year 2: year 1 tax ₹2,25,000; year 2 1.2147; year 3 1.1753.
+   - (b) pro rata to principal repaid (₹14,247 and ₹16,054): year 2 1.2078; year 3 1.1822.
+   - (c) last, all in year 3: year 2 1.2017; year 3 1.1883.
+   - Each release deducts ₹30,301 over the loan, once.
+3. **A public worked example** of a DSCR with interest added in the holiday, with its source (a bank's or the institute's published worked case), fetched by the `fetcher` agent and worked again by hand; never a figure from WebFetch, nothing from Rahul's office (CLAUDE.md 15).
+
+## Size and split
+
+Over L as one. Three rows, in order, each M, high, its own branch:
+
+- **DSCR8a, the engine** (A1 to A6, A9; the tests above; the project report's D-POL-16 lines). Needs Q1 first; Q4 can follow.
+- **DSCR8b, the paper** (B1 to B7, C1), on 8a's figures.
+- **DSCR8c, More options** (C2, C3, A7, A8), only after Rahul answers Q2, Q3, Q5 and Q6.
+
+## Questions only Rahul can answer
+
+1. **How do instalments release the added interest for tax?** Recommend (a), earliest first: banks appropriate a repayment to unpaid interest first, so the law reads it as paid first; it is also the earliest lawful deduction. Tripadi's lowest year becomes 1.35.
+2. **A company's tax regime when none is typed.** Recommend keeping the concessional 25.168% as the stated assumption, named with section 200, and the regular rate under More options.
+3. **Ask the loan's purpose (an asset not yet in use, or not)?** Recommend yes, under More options, stated as "an asset already in use" when not answered; it decides T4.
+4. **Must the benchmark also be met without the first part year?** Recommend no: show the figure beside the average, keep D-POL-25 as it stands (leaving out both part years lengthens loans).
+5. **Draws in stages?** Recommend yes, under More options, for 8c; one draw stays the stated assumption.
+6. **Other holiday arrangements (paid quarterly; accrued and paid at the end)?** Recommend the lump at the end only, under More options; quarterly service changes little.
+7. **Is Indian Bank, the lender typed on the Tripadi paper, your employer bank?** If yes, the case and the review lose that name before anything is published (CLAUDE.md 20).
+
+## Done when
+
+Rahul opens the Tripadi paper and says a lender and a CA could rely on it; every D-12 point marked done in the ledger, its class carried to the project report.

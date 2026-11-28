@@ -11,6 +11,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
+| DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, on an outside forensic audit; ledger D-12, takes in TAX2): added holiday interest deducted only as repaid (LAWS-DRAFT T2, T3), headroom and break points, a rate stress, the stated assumptions printed whole; plan, tests and Rahul's seven questions in `docs/rows/DSCR8.md` | Over L: DSCR8a (engine), 8b (paper), 8c (More options), M each, high | "Read `docs/rows/DSCR8.md` and ledger D-12, then build DSCR8a." |
 | FLOW1 | **Early choices decide what comes later** (Rahul, 28-11-2026, ledger D-10): done in every tool (PR #304); what is left: `docs/rows/FLOW1.md`, "Left for later" | M | "Read `docs/rows/FLOW1.md`, 'Left for later', then build one." |
 | TAX1 | Losses carried forward (D-POL-28), TAX1b done: what is left and Rahul's questions in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
 | CMA2 | **The CMA, said plainly, two ways in** (Rahul's review C-1, 27-11-2026): plan, traps and his frames in `docs/rows/CMA2.md` | L, high | "Read `docs/rows/CMA2.md`, then use brief-first and take-a-review to build CMA2." |
