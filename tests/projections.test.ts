@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { project, projNeeds, AHEAD_IDS, type ProjInput, type Projection, type AheadId } from '../engine/projections';
 import { projDiagnose, projFixes, projCollateralNeeded } from '../engine/projections-fix';
 import type { HeadId } from '../engine/cma';
+import { setOffLosses } from '../engine/tax';
+import { lossesCheck } from '../engine/dscr-check';
 import { CASE_P, CASE_Q, P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
 
 /*
@@ -355,6 +357,54 @@ describe('projections: a loss carried forward and set off before tax (TAX1)', ()
     expect(p.flags.map((f) => f.text)).toContain('2027-28: ₹86,250 of loss carried forward is set off against the profit before it is taxed');
     balances(p);
   });
+  it('carries last year’s loss in from the books: tax 0 and 43,368, where 60,840 and 88,608 took none (review of PR #295)', () => {
+    // By hand (hand5.py, apart from the engine): a firm, last year's materials 1,48,00,000 give a loss of 3,40,000, all
+    // inside its 6,00,000 of depreciation, so unabsorbed depreciation, set off against any income. This year (3 Cr) makes
+    // 1,95,000: all set off, tax 0, 1,45,000 carried. Next year 2,84,000 − 1,45,000 = 1,39,000 × 31.2% = 43,368. Then
+    // 3,41,275 × 31.2% = 1,06,478 and 5,21,521 × 31.2% = 1,62,715. Taxing each year on its own gave 60,840 and 88,608.
+    const p = ok({ ...CASE_P, past: { last: { ...P_LAST, materials: 14800000 } }, estSales: 30000000, borrower: 'firm' });
+    expectFigs(p, {
+      est: { wcInterest: 350000, tax: 0, bankWc: 3500000, cash: -2861500 },
+      p1: { wcInterest: 505000, tax: 43368, bankWc: 6600000, cash: -1033868 },
+      p2: { wcInterest: 693000, tax: 106478, bankWc: 7260000, cash: -1795096 },
+      p3: { wcInterest: 762300, tax: 162715, bankWc: 7986000, cash: -2507386 },
+    });
+    expect(ahead(p).map((y) => y.pbt)).toEqual([195000, 284000, 341275, 521521]);
+    const [e, p1] = p.losses ?? [];
+    expect([e.broughtDepreciation, e.setOffDepreciation, e.taxable, e.carried]).toEqual([340000, 195000, 0, 145000]);
+    expect([p1.brought, p1.setOff, p1.taxable, p1.carried]).toEqual([145000, 145000, 139000, 0]);
+    expect(p.flags.map((f) => f.text)).toContain('2026-27: ₹1,95,000 of loss carried forward is set off against the profit before it is taxed');
+    expect(p.gap).toEqual({ est: 2861500, p1: 1033868, p2: 1795096, p3: 2507386 });
+    balances(p);
+  });
+
+  it('sets a business loss off against the business’s profit only, never its other income', () => {
+    // By hand (hand5.py): a firm, last year's other income 4,00,000, depreciation 1,00,000 and materials 1,54,50,000 give a
+    // loss of 1,40,000: 1,00,000 unabsorbed depreciation (up to the year's depreciation), 40,000 a business loss. This year
+    // makes 1,57,857 with 6,00,000 of other income in it, so the business itself lost: the 40,000 finds no business profit;
+    // the 1,00,000 is set off against any income, taxable 57,857 × 31.2% = 18,051 (against all income it would be 17,857
+    // and 5,571). Next year 1,28,133 with 6,60,000 of other income: none set off, 39,977; then 22,957 and 45,778. The 40,000
+    // is still to set off after the last year.
+    const p = ok({ ...CASE_P, past: { last: { ...P_LAST, otherIncome: 400000, materials: 15450000, depreciation: 100000 } }, estSales: 30000000, borrower: 'firm' });
+    expect(ahead(p).map((y) => y.pbt)).toEqual([157857, 128133, 73579, 146723]);
+    expect(ahead(p).map((y) => y.f.tax)).toEqual([18051, 39977, 22957, 45778]);
+    const [e, p1] = p.losses ?? [];
+    expect([e.broughtBusiness, e.broughtDepreciation, e.setOffBusiness, e.setOffDepreciation, e.taxable, e.carriedBusiness]).toEqual([40000, 100000, 0, 100000, 57857, 40000]);
+    expect([p1.setOff, p1.taxable]).toEqual([0, 128133]);
+    expect(p.flags.map((f) => f.text)).toContain('2029-30: ₹40,000 of loss is still to set off against later profit');
+    balances(p);
+  });
+
+  it('keeps other income from a business loss in the set-off and in its second computation', () => {
+    // By hand: a loss of 10,00,000 with 2,00,000 of depreciation is 2,00,000 unabsorbed depreciation and 8,00,000 of
+    // business loss. Next year's 9,00,000 holds 6,00,000 of other income: the business loss takes the 3,00,000 of business
+    // profit, the depreciation 2,00,000 of what is left; 4,00,000 is taxed and 5,00,000 of business loss carried.
+    const years = [{ fy: '2025-26', pbt: -1000000, depreciation: 200000 }, { fy: '2026-27', pbt: 900000, depreciation: 200000, other: 600000 }];
+    const y = setOffLosses(years)[1], again = lossesCheck(years)[1];
+    expect([y.setOffBusiness, y.setOffDepreciation, y.taxable, y.carriedBusiness, y.carriedDepreciation]).toEqual([300000, 200000, 400000, 500000, 0]);
+    expect([again.taxable, again.carried]).toEqual([400000, 500000]);
+  });
+
   it('shows no losses when no year makes one', () => {
     expect(ok(CASE_P).losses).toBeUndefined();
     expect(ok(CASE_P).flags.some((f) => f.id.startsWith('loss'))).toBe(false);
@@ -381,6 +431,37 @@ describe('projections: the smaller points of PROJ1b', () => {
     for (const id of ['last', ...AHEAD_IDS]) expect(yearOf(t, id).books.tangibleWorth, id).toBe(yearOf(p, id).books.tangibleWorth - 300000);
     // The figures themselves do not move.
     for (const id of AHEAD_IDS) expect(yearOf(t, id).f).toEqual(yearOf(p, id).f);
+  });
+
+  it('borrows this year up to the limit you have now when it is given (case P at 3 Cr, 50 L now)', () => {
+    // By hand (hand5.py): without the limit, this year keeps last year's 35,00,000 and leaves 15,61,432 to find. With 50 L
+    // now, this year borrows 50,00,000: interest 10% on the average (35 L + 50 L) ÷ 2 = 4,25,000, profit 28,20,000, tax by
+    // the slabs 4,43,040, and 76,912 left to find; next year at its own limit, 50,90,650.
+    const x: ProjInput = { ...CASE_P, estSales: 30000000 };
+    expect(ok(x).gap.est).toBe(1561432);
+    const p = ok({ ...x, existingLimit: 5000000 });
+    expectFigs(p, {
+      est: { bankWc: 5000000, wcInterest: 425000, tax: 443040, cash: -76912 },
+      p1: { bankWc: 5090650, wcInterest: 504533, tax: 578594, cash: 70000 },
+      p2: { bankWc: 5032826, wcInterest: 506174, tax: 747272, cash: 37000 },
+      p3: { bankWc: 4992826, wcInterest: 501283, tax: 928586, cash: 700 },
+    });
+    expect([p.bankAt.est, p.gap.est]).toEqual([5000000, 76912]);
+    balances(p);
+  });
+
+  it('asks for the rate when the books show a balance with nil interest, never taking 0% (CLAUDE.md 14)', () => {
+    const tl = { ...CASE_P, past: { last: { ...P_LAST, tlInterest: 0 } } };
+    expect(projNeeds(tl)).toEqual(['The term loans’ rate under More options: the books show nil interest on what was owed, so no rate can be read from them']);
+    expect(ok({ ...tl, tlRatePct: 10 }).rates.tl).toBe(10);
+    const wc = { ...CASE_P, past: { last: { ...P_LAST, wcInterest: 0 } } };
+    expect(projNeeds(wc)).toEqual(['The cash-credit rate under More options: the books show nil interest on the bank borrowing, so no rate can be read from them']);
+    expect(ok({ ...wc, wcRatePct: 10 }).rates.wc).toBe(10);
+  });
+
+  it('asks again for intangibles above the net block and other non-current assets that hold them', () => {
+    expect(projNeeds({ ...CASE_P, intangibles: { last: 9000000 } })).toEqual([`The intangible assets in ${yearOf(ok(CASE_P), 'last').fy} (audited), as a figure no more than the net block and other non-current assets that hold them, ₹35,00,000`]);
+    expect(projNeeds({ ...CASE_P, intangibles: { last: 3500000 } })).toEqual([]);
   });
 
   it('counts the years from the running year given', () => {

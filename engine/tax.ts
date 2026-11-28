@@ -104,8 +104,11 @@ export const LOSS_LINES = LOSSES.lines;
 /** Which Act a tax year falls under: the Income-tax Act, 2025 from its first tax year, the 1961 Act before. */
 export const actOf = (fy: string) => LOSSES.acts.find((a) => fy >= (a.from ?? '') && fy <= (a.to ?? '9999')) ?? LOSSES.acts[0];
 
-/** A year's figures the set-off reads: profit before tax, and the depreciation charged in it. */
-export interface LossInput { fy: string; pbt: number; depreciation: number }
+/** A year's figures the set-off reads: profit before tax, the depreciation charged in it, and the part of the profit that
+ * is not the business's (`other`: interest, rent and the like, the CMA's other income; none when not given). A business
+ * loss brought forward is set off only against the business's profit, the profit before tax less that other income;
+ * unabsorbed depreciation against any of it. */
+export interface LossInput { fy: string; pbt: number; depreciation: number; other?: number }
 /** Losses carried into the first year, entered by the user (More options): each business loss by the year it arose, and
  * the depreciation still unabsorbed. None is taken unless entered (engine/data/defaults.json `lossesBefore`). `notCounted`:
  * the user's choice to set no loss off at all, each year taxed on its own profit (errs low, as for a return filed late). */
@@ -152,10 +155,12 @@ export function setOffLosses(years: LossInput[], before: LossesBefore = {}): Set
     let lapsed = pool.filter((b) => b.from + limit < n).reduce((t, b) => t + b.amount, 0);
     pool = pool.filter((b) => b.from + limit >= n);
     const broughtBusiness = pool.reduce((t, b) => t + b.amount, 0) + lapsed, broughtDepreciation = dep;
-    let left = Math.max(0, y.pbt), setOffBusiness = 0;
+    // The business loss brought forward takes only the business's profit (s. 72(1), s. 112(1)): the profit before tax less
+    // the other income in it; this year's own business loss was already set off against that income within the year.
+    let left = Math.max(0, y.pbt), forBusiness = Math.max(0, y.pbt - Math.max(0, y.other ?? 0)), setOffBusiness = 0;
     for (const b of pool) {
-      const take = Math.min(b.amount, left);
-      b.amount -= take; left -= take; setOffBusiness += take;
+      const take = Math.min(b.amount, forBusiness);
+      b.amount -= take; forBusiness -= take; left -= take; setOffBusiness += take;
     }
     pool = pool.filter((b) => b.amount > 0);
     const setOffDepreciation = Math.min(dep, left);

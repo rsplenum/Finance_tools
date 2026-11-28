@@ -217,7 +217,7 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
  * the depreciation unabsorbed (from minus what was brought in), the income taxed in a year is the rise in C's running
  * maximum (from nil), and what is carried is that maximum less C.
  */
-export function lossesCheck(years: { fy: string; pbt: number; depreciation: number }[], before: LossesBefore = {}): { taxable: number; carried: number; lapsed: number }[] {
+export function lossesCheck(years: { fy: string; pbt: number; depreciation: number; other?: number }[], before: LossesBefore = {}): { taxable: number; carried: number; lapsed: number }[] {
   if (before.notCounted) return years.map((y) => ({ taxable: y.pbt > 0 ? y.pbt : 0, carried: 0, lapsed: 0 }));
   const L = TAX.losses.businessYears, at = (fy: string) => parseInt(fy, 10), first = years.length ? at(years[0].fy) : 0;
   const arose: { year: number; amount: number }[] = (before.business ?? [])
@@ -227,7 +227,7 @@ export function lossesCheck(years: { fy: string; pbt: number; depreciation: numb
   return years.map((y) => {
     const n = at(y.fy), from = gone;
     gone = Math.max(gone, upTo(n - L - 1));
-    const business = Math.min(upTo(n - 1) - gone, Math.max(0, y.pbt));
+    const business = Math.min(upTo(n - 1) - gone, Math.max(0, y.pbt - (y.other && y.other > 0 ? y.other : 0)));
     gone += business;
     const lossAll = Math.max(0, -y.pbt), lossBusiness = Math.max(0, lossAll - Math.max(0, y.depreciation));
     if (lossBusiness > 0) arose.push({ year: n, amount: lossBusiness });

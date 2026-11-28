@@ -102,6 +102,12 @@ describe('CMA, case K worked outside the engine', () => {
     expect(+(g.years[3].tolTnw as number).toFixed(4)).toBe(2.1557);
     expect(cmaNeeds({ ...CASE_K, intangibles: { proj: NaN } })).toEqual(['2027-28 (projection): the intangible assets, as a figure of 0 or more']);
   });
+  it('asks again for intangibles above the net block and other non-current assets that hold them (review of PR #295)', () => {
+    // By hand: 2027-28 holds a net block of 110 L and 6 L of other non-current assets, 116 L in all; 117 L of intangibles
+    // cannot sit in them, 116 L can.
+    expect(cmaNeeds({ ...CASE_K, intangibles: { proj: 11700000 } })).toEqual(['2027-28 (projection): the intangible assets, as a figure no more than the net block and other non-current assets that hold them, ₹1,16,00,000']);
+    expect(cmaNeeds({ ...CASE_K, intangibles: { proj: 11600000 } })).toEqual([]);
+  });
 });
 
 describe('CMA, what it asks and refuses', () => {

@@ -52,21 +52,21 @@
       "id": "loans",
       "what": "Term loans",
       "brief": "Repaid as your books say",
-      "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year (last year's interest over what was owed at its end, or over the average of the two years when two are given). With the monthly instalment under More options, the loans follow their own schedule month by month",
+      "shown": "Each year repays what last year's books show due within 12 months, never more than is owed, until nothing is; interest at the books' rate on the average owed over the year: last year's interest over what was owed at its end, or over the average of the two years when two are given. With one year's books the rate is read on the year's end though charged on the average, so where the loans fell over the year, as they do when repaid, the rate and the interest err high; give your rate under More options to set it. Books showing a loan with nil interest give no rate, so it is asked for. With the monthly instalment under More options, the loans follow their own schedule month by month",
       "reason": "From your own books' figures; a new loan is yours to add."
     },
     {
       "id": "bank",
       "what": "Cash credit used",
       "brief": "At the limit worked out",
-      "shown": "This year keeps last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing",
+      "shown": "This year borrows the limit you have now when you give it, else last year's bank borrowing; each year after borrows the limit the turnover method gives for it, never more. Interest at last year's rate on the average borrowed over the year, so borrowing raised in a year pays interest in it; the rate is read as for the term loans, so with one year's books it is on the year's end, and nil interest on a balance asks for it; the limit and its own interest are worked together until they agree to the rupee. Cash takes what is left over; where the business needs more than the limit, the shortfall shows as funds to find, never as more borrowing",
       "reason": "A renewal is read on the limit it will get; a need beyond it is yours to fill."
     },
     {
       "id": "tax",
       "what": "Tax",
       "brief": "As who runs the business pays",
-      "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it at the rates for the year, none in a year of loss. A year's loss is set off against the next years' profit before it is taxed, as the tax law allows: a business loss for eight years, depreciation not absorbed with no limit. A loss in last year's books is not carried in, as the books' loss is not the return's",
+      "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it at the rates for the year, none in a year of loss. A year's loss, in the books typed or in a year ahead, is set off against the next years' profit before it is taxed, as the tax law allows: the part up to that year's depreciation against any income, with no time limit; the rest, a business loss, only against the business's profit, never its other income, for eight years. A loss from before the books typed is not known, so none is taken",
       "reason": "Last year's tax may hold a past loss or a one-off; the rate follows who pays it."
     },
     {

@@ -106,6 +106,10 @@ export function cmaNeeds(x: CmaInput): string[] {
     needs.push(...yearNeeds(yearName(fy[id], y.kind as YearKind), x.figures[id] ?? {}, !!x.quasiEquity));
     const g = x.intangibles?.[id];
     if (g !== undefined && !(isNum(g) && g >= 0)) needs.push(`${yearName(fy[id], y.kind as YearKind)}: the intangible assets, as a figure of 0 or more`);
+    // Intangibles are held inside the net block and other non-current assets: more than them cannot be right (PROJ1b review).
+    const f = x.figures[id];
+    if (isNum(g) && g >= 0 && isNum(f?.netBlock) && isNum(f?.nonCurrent) && g > f.netBlock + f.nonCurrent + 1e-9)
+      needs.push(`${yearName(fy[id], y.kind as YearKind)}: the intangible assets, as a figure no more than the net block and other non-current assets that hold them, ₹${inr(f.netBlock + f.nonCurrent, Number.isInteger(f.netBlock + f.nonCurrent) ? 0 : 2)}`);
   }
   return needs;
 }

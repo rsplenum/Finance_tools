@@ -8,7 +8,7 @@ State before CHECK2 (15-11-2026), moved from the handoff: **Rahul's review of NE
 | Date | Row | Budget | Actual |
 |---|---|---|---|
 | 28-11-2026 | TAX1 | L (about 200 steps) | about 300 steps, 7 compactions; over: each moved figure worked twice, three tools |
-| 28-11-2026 | PROJ1b | M, money (about 100 steps) | about 140 steps with TAX1's merge, 2 compactions; over by a little: the loss carry came in once TAX1 merged |
+| 28-11-2026 | PROJ1b | M, money (about 100 steps) | about 190 steps with TAX1's merge and the review's five points, 3 compactions; over by most of a size: the review came after the first push |
 | 28-11-2026 | PROJ1 | L, Extra (about 200 steps) | about 380 steps with RATIOS's fixes, 10 compactions; over: page, papers and CMA round trip |
 
 ## Budget lines moved out on 28-11-2026 (PROJ1, at the cap)

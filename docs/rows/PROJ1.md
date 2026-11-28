@@ -47,12 +47,18 @@ The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now foll
 - **Interest on the average** for any borrowing raised in a year, stated under How (`projections.json` `interest`).
 - **Smaller**: the year now running under More options (today's by default, a row under How); intangibles off the tangible net worth here and on the CMA; the drawings fix cuts only the year ahead; two unaudited years must join up (last year's opening reserves); audited books get no growth flag (they are the base, not a forecast); item 4 above corrected.
 - **Losses carried forward** (TAX1, merged as #293): each year's tax is on its profit less the loss brought forward (`setOffLosses`, `engine/tax.ts`), worked again by `lossesCheck` (`engine/dscr-check.ts`) and withheld if the two differ; a flag names each year's set-off and any loss still to set off. Case P-down (a firm, ₹75 L this year): this year's loss of ₹86,250 cuts next year's tax from ₹2,01,561 to ₹1,74,778, worked by hand in Python apart from the engine.
+- **The orchestrator's review of PR #295** (five points, each with a hand-worked test from `hand5.py`, a Python ledger apart from the engine):
+  1. **Last year's loss is carried in** from the books, and a business loss is set off only against the business's profit, never its other income (s. 72(1), s. 112(1)); the part up to the year's depreciation, unabsorbed depreciation, against any income. The review's firm (last year's materials ₹1.48 Cr, a loss of ₹3,40,000; this year ₹3 Cr) pays tax of 0 and ₹43,368, against ₹60,840 and ₹88,608 before. A second firm with ₹6 L of other income keeps its ₹40,000 of business loss to the end (tax ₹18,051, not ₹5,571). The same lines as TAX1b's in `tax.ts` and `dscr-check.ts`, so either lane merges cleanly after the other.
+  2. **This year borrows up to the limit you have now** when it is given: case P at ₹3 Cr with ₹50 L now leaves ₹76,912 to find, not ₹15,61,432.
+  3. **Nil interest on a balance asks for the rate** (rule 14), the term loans' and the cash credit's alike, never 0%.
+  4. **Intangibles above the net block and other non-current assets** are asked again, here and on the CMA.
+  5. **The rate's basis** is stated under How: with one year's books it is read on the year's end, so where the loans fell over the year it errs high.
 - **Tests** (rule 15): case P reworked by hand with the proprietor's slab tax and a term-loan schedule (`tests/projections.test.ts`, every figure against a Python working kept in the test's comment): limit ₹32,29,086 for 2027-28; case Q as a firm: ₹6,79,510 of capital meets both misses and fills the funds to find. One test each for tax 0, a term loan with no due, cash credit above the limit and 40% growth; every year balances; the CMA's intangibles in `tests/cma.test.ts`.
 
 ### For Rahul
 
-1. **A fourth question** on the default path, who runs the business (it sets the tax): the field ceiling goes from 3 to 4. It opens once the books' kind is chosen, so the page still opens with 28 questions, its baseline, approved by the orchestrator.
-2. **Losses brought forward**: done with TAX1 (D-POL-28). A year's loss is set off against the next years' profit before tax, a business loss for eight years, depreciation not absorbed with no limit. A loss in last year's books is not carried in, as the CMA does: the books' loss is not the return's. Say if the page should ask for the return's loss carried forward.
+1. **Answered** (Rahul, 28-11-2026, on PR #295: "Yes, the fourth question is fine"): who runs the business is a fourth question on the default path (it sets the tax), the field ceiling 3 to 4 (D-UX-397). It opens once the books' kind is chosen, so the page still opens with 28 questions, its baseline.
+2. **Losses brought forward**: done with TAX1 (D-POL-28). A year's loss, in the books typed or in a year ahead, is set off against the next years' profit before tax: a business loss only against the business's profit, for eight years; depreciation not absorbed against any income, with no limit. A loss from before the books typed is not known, so none is taken: say if the page should ask for the return's loss carried forward. **The CMA still carries none in from its audited years** (`engine/cma-ahead.ts`, `cma.json`): TAX1b's area, so left as it is; the two should agree.
 3. **Intangibles** come off the net worth only, not off the security for the security cover.
 4. **More creditor days** go up to 180 at most (`projections.json` `levers.creditorDaysMost`): our own choice, from no source.
 5. **A loan in its holiday** shows nothing due in the books, so the page asks for its instalment rather than guess.
@@ -60,4 +66,5 @@ The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now foll
 7. **The day levers** start from this year's days unrounded (61.7 days, not 62), so the first step is a true change.
 8. **The year now running** offers today's and one either side.
 9. **The bars**: the bank borrowing projected equals the limit, so its bar shows only when a fix lowers it.
+10. **The budget**: M, about 100 steps; the review's five points took it to about 190. Over by most of a size: the review came after the first push, and its order was to fix and merge.
 
