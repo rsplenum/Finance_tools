@@ -318,14 +318,15 @@ const say = async (html) => {
   settle();
   const hadLine = await p.evaluate(() => document.getElementById('film-say').textContent !== '');
   if (hadLine) {
-    await p.evaluate(() => document.getElementById('film-say').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: 230, easing: 'ease-in', fill: 'forwards' }));
+    // The line's own span fades, never the band's box: a cancelled fade on the box could stay painted at nothing in
+    // Chrome's layers while the page said 1, and the band showed empty for 16 s (FILM1f, 18 to 34 s of the retake).
+    await p.evaluate(() => document.querySelector('#film-say > span')?.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: 230, easing: 'ease-in', fill: 'forwards' }));
     await hold(240);
   }
   await p.evaluate((h) => {
     const s = document.getElementById('film-say');
-    s.getAnimations().forEach((a) => a.cancel());
-    s.innerHTML = `<span>${h}</span>`;
-    s.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+    s.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: h }));
+    s.firstChild.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
   }, html);
   said = { html, at: frames, need: readFor(html), landAt: frames, landNeed: 0 };
   words.push({ at: +(frames / FPS).toFixed(1), text: plain(html) });
@@ -552,7 +553,16 @@ await glow('work');
 // the verdict. It is set under the held picture, so the page never shows where the question's camera pointed.
 const carry = p.getByText('can carry', { exact: false }).first();
 const card = carry.locator('xpath=ancestor::*[.//*[contains(., "you asked for")]][1]');
-await choose(see, async () => { await carry.waitFor(); await fly(card, 0.72, 0, { fy: 0, dy: 40 }); });
+// The page's top shows above the verdict as it opens (the film merged in #276, 34.5 s): the camera rests with the top at
+// the frame's top, standing back from 0.72 as far as 0.6 until the frame's foot also falls in a gap.
+await choose(see, async () => {
+  await carry.waitFor();
+  const { cx } = await spot(card);
+  let s0 = 0.72;
+  for (let s = 0.72; s >= 0.6 - 1e-9; s -= 0.02) { const b = await snap(card, { cx, cy: HP / 2 / s, s }); if (!b.miss && Math.abs(b.cy - HP / 2 / s) < 1) { s0 = s; break; } }
+  const { cy } = await spot(card, { fy: 0 });
+  await fly(card, s0, 0, { fy: 0, dy: HP / 2 / s0 - cy });
+});
 const missed = Array.from({ length: asked }, (_, k) => k + 1).filter((n) => !seen.some(([at, of]) => at === n && of === asked));
 if (missed.length) throw new Error(`The film skips question${missed.length > 1 ? 's' : ''} ${missed.join(', ')} of ${asked}: the counter must run 1 to ${asked} on film.`);
 await hold(200);
@@ -697,6 +707,20 @@ writeFileSync(`${OUT}/paper-still.png`, paperStill);
 execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', `${OUT}/poster.png`, '-q:v', '3', `${OUT}/poster.jpg`]);
 await browser.close(); server.close();
 if (errors.length) throw new Error(`the page threw while filming: ${errors[0]}`);
+// Every line is on film, not only set: the band of the film as encoded shows white words through each line's reading
+// time (FILM1f: a run set every line, yet the band showed empty from 18 to 34 s). Five frames a second, at half size.
+{
+  const bh = Math.round((BAND - 12) * 1080 / W / 2), raw = execFileSync('ffmpeg', ['-v', 'error', '-i', `${OUT}/film1-clip.mp4`, '-vf', `fps=5,scale=540:-2,crop=540:${bh}:0:ih-${bh},format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 28 });
+  const size = 540 * bh, n = Math.floor(raw.length / size);
+  const lit = (t) => { const f = Math.min(n - 1, Math.floor(t * 5)); let c = 0; for (let i = f * size; i < (f + 1) * size; i++) if (raw[i] > 200) c++; return c; };
+  const blank = [];
+  words.forEach((w, i) => {
+    if (!w.at || w.sub || !words[i + 1]) return;
+    const end = Math.min(w.at + readFor(w.text) / 1000, words[i + 1].at);
+    for (let t = w.at + 0.6; t < end - 0.3; t += 0.2) if (lit(t) < 300) { blank.push(`"${w.text}" at ${t.toFixed(1)} s`); break; }
+  });
+  if (blank.length) throw new Error(`The band shows no words for ${blank.join('; ')}: a line set is not on film.`);
+}
 if (process.argv.includes('--site')) {
   // The home's copies: mostly still frames of text, so a long gap between key frames and a quality that keeps the
   // smallest words sharp at phone size. The AV1 copy is the smaller; the H.264 one plays where AV1 does not.
