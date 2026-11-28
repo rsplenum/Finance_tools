@@ -276,7 +276,13 @@ const snap = (el, b) => el.evaluate((e, [b, W, HP]) => {
 }, [b, W, HP]);
 /** Moves the camera to the element in ms, at scale s; dip pulls it back mid-way, so a long move shows where it goes. */
 const fly = async (el, s, ms, o = {}) => {
-  const b0 = o.snap === false ? { ...(await spot(el, o)), s } : await snap(el, { ...(await spot(el, o)), s });
+  let b0 = o.snap === false ? { ...(await spot(el, o)), s } : await snap(el, { ...(await spot(el, o)), s });
+  // A part as tall as the frame with its neighbour close below (the plans under "Ways that work"): no rest at s has both
+  // edges in gaps, so the camera stands back a touch, at most a tenth, until one does, rather than cut the neighbour.
+  for (let s2 = s - 0.02; b0.miss && o.snap !== false && s2 >= s * 0.9 - 1e-9; s2 -= 0.02) {
+    const tried = await snap(el, { ...(await spot(el, o)), s: s2 });
+    if (!tried.miss) b0 = tried;
+  }
   const { miss, ...b } = b0;
   if (miss) console.log(`snap: no rest with both edges in gaps near ${miss} at ${(frames / FPS).toFixed(2)} s`);
   // A question screen's curtain (top) opens with any later move on it, so what the camera goes to is there to see and press.
@@ -650,8 +656,9 @@ const to = { x: W / 2 - sheet.left - k * zx, y: HP / 2 - sheet.top - k * zy };
   const ppx = sheetH / pageSize[1], win = HP / (k * ppx), top0 = (zone.y0 + zone.y1) / 2 - win / 2;
   const rows = wordsAt.map((w) => [w.y0, w.y1]);
   const free = (v) => !rows.some(([a, z]) => v > a - 2 && v < z + 2);
-  const ok = (t) => t <= zone.y0 && t + win >= zone.y1 && free(t) && free(t + win);
-  const best = [top0, ...rows.flatMap(([a, z]) => [a - 3, z + 3, a - 3 - win, z + 3 - win])].filter(ok).sort((m, n) => Math.abs(m - top0) - Math.abs(n - top0))[0];
+  // Never above the paper's top: the form behind it would show over the close-up, its last box cut in half.
+  const ok = (t) => t >= 0 && t + win <= pageSize[1] && t <= zone.y0 && t + win >= zone.y1 && free(t) && free(t + win);
+  const best = [top0, 0, ...rows.flatMap(([a, z]) => [a - 3, z + 3, a - 3 - win, z + 3 - win])].filter(ok).sort((m, n) => Math.abs(m - top0) - Math.abs(n - top0))[0];
   if (best === undefined) throw new Error('Point 14: no close-up of the paper\'s benchmarks has its edges between lines.');
   to.y = -sheet.top - k * ppx * best;
 }

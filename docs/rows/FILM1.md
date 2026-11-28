@@ -233,6 +233,18 @@ The check ignores text for screen readers only and anything inside a closed fold
 - video-studio could not be reached from this session (adding the repository was refused), so FILM1e's archive note there is not written. FILM1f and FILM6 are made with this repo's scripts.
 - Still open from the handoff: the Simple button says "10 questions", case S asks 11 (the film says eleven, which is what it shows).
 
+### FILM1f, second pass (28-11-2026): today's page filmed again
+
+The film merged on 27-11 (PR #276) was of the page before NEW4, TWIN2, RATIOS and TAX1. Filmed again from today's page with the same script, look, words and pace (79.9 s; it was 80.7 s). Found frame by frame, with timecodes in the old film and the fix:
+
+1. **Make it work, 46.2 to 48.7 s: the next plan cut by the band.** Today's page has "Bring your own money" right under "Repay over longer"; the card above is almost as tall as the frame, so no rest at full size had both edges in gaps, and the camera rested with the new card sliced by the band for 2.4 s (74 frames). Fix, as a class: when no clean rest exists at the scale asked, the camera stands back a touch, at most a tenth, until one does (`fly`, `scripts/film1-clip.mjs`).
+2. **The paper's close-up, 70.5 to 74.7 s: the form behind showed over its top.** The close-up's window reached above the paper's top edge, so the page's "Prepared by" and half of its box showed in a strip over the paper. Fix: the close-up never reaches above the paper's top or below its foot.
+3. **The close, 74.7 s: "Loan eligibility" listed as Soon.** It is Ready on today's site (`site/src/site.ts`); read afresh by the same run.
+
+Checked and fine: all 11 questions seen, in order; every figure on screen and on the paper agrees with the map (case S unchanged by TAX1: no loss year); no frame at rest cuts a line or a box (the per-frame check, zero after the fixes); the band's words at 23 px read at about 20 px in the home's card on a 390 px phone.
+
+**For Rahul (FILM1f):** video-studio could not be reached again: adding it was refused by this session's safety guard and a plain clone has no access, so nothing is pushed there and FILM1e's archive note in it is still unwritten. The film is made, as before, with this repo's `scripts/film1-clip.mjs`.
+
 ## FILM1e (demos made, 26-11-2026): F-2 built, six demos for Rahul's pick
 
 **Archived by Rahul, 26-11-2026** (D-UX-394): "All demos are a big big downgrade from the video that is currently on the website." FILM1c is the base; what follows is kept as a record, not a plan.
