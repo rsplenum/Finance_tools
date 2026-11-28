@@ -93,7 +93,7 @@ Then the answer: the largest loan and the limit that binds, the room month by mo
 
 Three handwritten pages on the live page, each point in the ledger in his words. They change the contract so:
 
-**Each applicant's card, in this order:** the age, the kind of income (salaried, business, professional), then the exit age that kind sets (a salary's retirement age).
+**Each applicant's card, in this order:** the date of birth (EL-4; the age worked from it), the kind of income (salaried, business, professional), then the exit age that kind sets (a salary's retirement age).
 
 **Income is counted after tax** (Rahul: "monthly income after taxes, existing EMI & take home pay"). Today the engine counts a salary gross and business profit before tax and takes no tax off; this changes the room for every loan:
 
@@ -103,7 +103,7 @@ Three handwritten pages on the live page, each point in the ledger in his words.
 | Business, profession | a year: net profit before tax, depreciation, tax paid; the year before optional, with Rahul's line beside it: "Is net profit rising? A bank averages the two years: enter last year's too, or go on with the latest year alone. If it fell in the latest year, only the latest year counts." | profit plus depreciation less tax: the two years' average when the profit rose, the latest year when it fell (the lower of the two) |
 | Running loans, a business or professional applicant | each loan whose interest is in the profit and loss: the loan amount, the balance today, the date it opened and the date it ends, beside its EMI and who pays it (Rahul, EL-4: "we nees to ask for loan amount, current balance, loan open date and end date and whether the entire emi is serviced by the applicant or there are joint applicants") | last year's interest on it, worked by the engine from those terms, added back to the profit; the EMI then taken off in full, or only the applicant's part when they pay part of it, and the interest added back at the same part (D-POL-31; the DSCR's rule, D-POL-18, O3) |
 
-**Future rent is a question, not an income** (a home loan that buys or builds): "Will you let the home you are buying?" Yes asks whether an applicant owns the home they live in, then the property's market value; 60% of a yearly rent of 4% of it counts, from possession, and only then (Rahul, EL-3: "assume 4% annual rent before taxes and we take 60% of that as usable future rent income", D-POL-30; set in the data 28-11-2026).
+**Future rent is a question, not an income** (a home loan that buys or builds): "Will you let the home you are buying?" Yes asks whether an applicant owns the home they live in, then the property's market value; 60% of a yearly rent of 4% of it counts, from possession, and only then (Rahul, EL-3: "assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income", corrected in EL-5: "I meant 4% not 3.5%"; D-POL-30, set in the data 28-11-2026).
 
 **Running loans and the new loan apart:** each running EMI with its end date on one line ("when they end"), the months left worked by the engine from today; the new loan's rate and tenure under their own heading, "The new loan", after the running loans, so neither is taken for the other.
 
@@ -133,6 +133,26 @@ Three handwritten pages on the live page, each point in the ledger in his words.
 - `scripts/eligibility-model.py`, the third route by hand, never importing the engine; its fixtures cover every loan, every profile, each way, the cap binding and not, LRD asked and at 85%, the no-cost EMI on a card and not.
 - Levels in `engine/data/eligibility.json`, dated 28-11-2026: the loans' longest tenures and the ways each allows (planning levels, unverified); the GST rate with its notification and date; the LRD share in `defaults.json`.
 
+## The build, in order (Rahul's word, 28-11-2026: "execute it")
+
+Everything above, built in this order; each step pushed when it runs, so nothing waits on the chat.
+
+1. **The engine's question list**, `questions(input)` in `engine/eligibility.ts`: the nine steps of the map, each question applicable, answered or open, read from the data; a test walks every branch and holds that no ruled-out question appears.
+2. **The engine's new rules**, each worked again in `engine/eligibility-check.ts`:
+   - dates: the date of birth to the age and the exit month, the possession date and a running loan's end date to months, from today's date passed in;
+   - income after tax: a salary's gross less deductions, plus variable pay, plus the bonus when it came in all three years; profit plus depreciation less tax, the two years' average when it rose, the latest when it fell;
+   - running loans: who pays (alone, shared here, a part shared outside); last year's interest from the terms, by two routes, added back at the applicant's part;
+   - future rent as a question, 60% of 4% of the market value, from possession;
+   - the answer's figures: the room month by month, the schedule and total interest, the rate's effect.
+3. **The Python model**, the third route by hand, rewritten to these rules, with `--sweep` writing the fixtures over every loan, profile and way.
+4. **Tests**: R1, S1, B1 and F4 again; your A and B case (₹1,00,000 to 60, ₹50,000 to 75); every loan, the cap, RBI's bands, the lease at 85% and asked, the no-cost EMI, the add-back, the part share; all green.
+5. **The words** (`site/src/eligibility/words.ts`), which also mends the preview's build.
+6. **The page**: today's page shot at 390 and 1440 px, light and dark, its text faults listed below; then the flow from `questions(input)`, one step at a time, each answered step folded with Change, the steps left shrinking; the answer drawn: the largest loan against the value less the margin and the loan wanted, the room month by month with the EMI's line, the schedule and the total interest, the rate to drag.
+7. **The paper** (PDF, Excel, Word) with what we asked and the same pictures; R1 in the samples; the site check's counts for each branch; the FILM5 note; `npm run twins` and `npm run map:take`.
+8. **Ship**: merge main, `npm run ship`, the preview link on #299 with what to try, CI green, the orchestrator's review, merge.
+
+At the budget plus a quarter, what is left goes to an ELIG3 row with this list.
+
 ## Text faults found (390 and 1440 px, light and dark)
 
 Listed as found, each with its fix; filled while walking the page.
@@ -153,6 +173,7 @@ Listed as found, each with its fix; filled while walking the page.
 
 ## Status
 
+- 28-11-2026, 08:30 UTC: Rahul's word to build ("execute it"), the orchestrator's pause set aside on it; the build follows "The build, in order" above.
 - 28-11-2026: plan settled; draft PR open; building the engine.
 - 28-11-2026, 05:30 UTC, paused by the orchestrator (work in progress, pushed as is; the checks are not yet green).
   - **Done, on the branch:** the engine for all eight loans (`engine/eligibility.ts`) and its second route (`engine/eligibility-check.ts`), the data (`engine/data/eligibility.json`: loans with their ways, purposes, profiles, common incomes, RBI's 2017 LTV bands, the lease, the no-cost EMI with GST at 18% on a card's interest only), and `lrdShare` 85% in `engine/data/defaults.json` with Rahul's words as its reason (D-POL-29, in `docs/DECISIONS.md`). Trial cases all agree with the second route: R1 (resale, value ₹2 crore, margin 25%) cap ₹1.5 crore, one EMI ₹1,26,93,000, tiers ₹1,40,52,000, limit income; R1 at ₹1.2 crore and 20% margin, RBI's ₹90 lakh binds, limit property; LRD at 85% (rent ₹3 lakh, taxes ₹1.2 lakh, 108 months, 9.5%) one EMI ₹1,78,50,000; NCE on a card (₹60,000, 6 months, 15%, fee ₹199) GST ₹457.19, cost ₹656.19. These are model-worked, not yet in Python.
