@@ -14,20 +14,23 @@
  * fact that is missing drops the sentence that needs it and is listed in `missing` (rule 14): the report never invents it.
  */
 import STANDARD from './data/report/rules/standard.json';
+import LEVELS from './data/report/rules/levels.json';
 import COVER from './data/report/library/cover-summary.json';
 import BORROWER from './data/report/library/borrower.json';
 import MONEY from './data/report/library/money.json';
 import CLOSE from './data/report/library/close.json';
+import PROFESSIONAL from './data/report/library/professional.json';
 import DATA from './data/report.json';
 import TAX from './data/tax.json';
-import { testedAverage, type Blocked, type Needs } from './dscr';
+import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
 import { projectReport, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
 import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
-import { monthAfter } from './loan';
+import { monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { GROUPS, ratioFigure, ratioRows, verdictWord } from './ratio-set';
 import { inr } from './util';
+import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
 import type { PackPhrase, TradePack } from './report-trades';
 export type { TradePack } from './report-trades';
@@ -71,7 +74,7 @@ export interface ReportStory {
 /** A trade's cases of things going worse (engine/data/report/rules/manufacturing.json, service.json). */
 /** `says`: the case in the report's words, its sizes as slots filled from its own numbers ({volume}, {variable}, {rate},
  *  {late}), so the words cannot say other figures than the case works (WRITE1's words check). */
-export interface TradeCase extends WorseCase { id: string; label: string; says?: string }
+export interface TradeCase extends WorseCase { id: string; label: string; says?: string; /** The levels that work it; every level when none. */ levels?: LevelId[]; /** A case of things going better: it needs no cause and no response from the borrower. */ better?: boolean }
 export interface TradeRules { kind: 'make' | 'do'; cases: TradeCase[] }
 /** A statement as the site lays it out from the same report (site/src/report/model.ts, viewOf). */
 export interface StatementTable { title: string; first: string; columns: string[]; rows: { label: string; values: string[]; kind?: string }[] }
@@ -80,7 +83,15 @@ export interface ComposeInput {
   input: ReportInput; story: ReportStory;
   statements: Partial<Record<StatementId, StatementTable>>;
   trade: { rules: TradeRules; pack?: TradePack };
+  /** The level of report (engine/data/report/rules/levels.json, TIERS): Advanced, the standard form, unless another is chosen. */
+  level?: LevelId;
 }
+/** The levels of report, from the short to the fullest: one engine, each level choosing its chapters and parts. */
+export type LevelId = 'basic' | 'advanced' | 'professional';
+export interface LevelDef { id: LevelId; label: string; says: string; drop?: string[]; without?: string[]; add?: { id: string; after: string; title: string }[] }
+export const LEVEL_DEFS = (LEVELS as unknown as { levels: LevelDef[] }).levels;
+const LEVEL_BY = new Map(LEVEL_DEFS.map((l) => [l.id, l]));
+export const DEFAULT_LEVEL = (LEVELS as unknown as { default: LevelId }).default;
 
 /* ---------- What comes out ---------- */
 
@@ -122,7 +133,7 @@ interface RuleDef { id: string; when?: string[]; says: string }
 interface ChapterDef { no: string; id: string; title: string; when?: string[] }
 const FORM = STANDARD as unknown as { chapters: ChapterDef[]; rules: RuleDef[]; factoryWords: string };
 
-export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE] as unknown as Library[]).flatMap((l) => l.pieces);
+export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE, PROFESSIONAL] as unknown as Library[]).flatMap((l) => l.pieces);
 const PIECES = new Map<string, Piece>();
 for (const p of LIBRARY) {
   if (PIECES.has(p.id)) throw new Error(`report-compose: the piece ${p.id} is in the library twice.`);
@@ -135,6 +146,9 @@ export const FACTORY_WORDS = new RegExp(FORM.factoryWords, 'i');
 const REFS = /\b(Chapters? \d+(?: (?:and|to) \d+)?|Annex [AB]|A\.\d)\b/g;
 const SLOT = /\{([\w.]+)\}/g;
 const INLINE = /\[(!?[\w.]+)\?([^[\]|]*)(?:\|([^[\]]*))?\]/g;
+/** The standard form's chapter ids by their number, to read a reference in the words ("Chapter 9") at any level. */
+const STD_ID = new Map(FORM.chapters.map((d) => [d.no, d.id]));
+const CHAPTER_REF = /\bChapter(s?) (\d+)(?: (and|to) (\d+))?\b/g;
 
 /** Every condition the words may name: a closed list, so a misspelt one fails the build, not the page. */
 const CONDITIONS = [
@@ -142,7 +156,7 @@ const CONDITIONS = [
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
-  'packRisks',
+  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -181,8 +195,22 @@ class Composer {
   conds: Record<Condition, boolean>;
   slots: Record<string, Slot | undefined> = {};
 
-  constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements']) {
+  /** The chapters this level prints, in order, each with its number at this level: numbered from 1 in order, the
+   *  annexes keeping their letters (TIERS). */
+  form: ChapterDef[] = [];
+  nums = new Map<string, string>();
+
+  constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements'],
+    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked) {
     this.conds = this.conditions();
+    const drop = new Set(this.tier.drop ?? []), defs: ChapterDef[] = [];
+    for (const d of FORM.chapters) {
+      if (!drop.has(d.id)) defs.push(d);
+      for (const a of this.tier.add ?? []) if (a.after === d.id) defs.push({ no: '', id: a.id, title: a.title });
+    }
+    this.form = defs.filter((d) => this.all(d.when));
+    let n = 0;
+    for (const d of this.form) this.nums.set(d.id, /^[A-Z]$/.test(d.no) ? d.no : String(++n));
     this.fillSlots();
   }
 
@@ -237,6 +265,14 @@ class Composer {
       'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
       slowestSaid: !!story.slowest && steps.some(([s]) => s.toLowerCase() === story.slowest?.step.toLowerCase()),
       years3: ys.length >= 3 && ys[2].utilisationPct !== undefined,
+      // TIERS, the Professional report's first year month by month.
+      monthsShort: !!this.months && 'months' in this.months && this.months.short.length > 0,
+      monthsTotalShort: !!this.months && 'months' in this.months && this.months.lowest.total < -0.005,
+      // Every month prints the same figure left after the loans (an even year and an EMI): no month is the least.
+      monthsEven: !!this.months && 'months' in this.months && new Set(this.months.months.map((m) => lk(m.left))).size === 1,
+      guarantee: ys.some((y) => y.guaranteeFee > 0.5),
+      holiday: (x.loan.moratoriumMonths ?? 0) > 0,
+      better: this.cases.some((k) => !!k.c.better),
     };
   }
 
@@ -244,6 +280,16 @@ class Composer {
   is(c: string): boolean {
     if (c.startsWith('!')) return !this.is(c.slice(1));
     if (c.startsWith('assumed.')) return this.story.assumed.includes(c.slice(8));
+    // TIERS: `has.<chapter>` when this level prints that chapter; `level.<id>` when the report is of that level.
+    if (c.startsWith('has.')) {
+      const id = c.slice(4);
+      if (!FORM.chapters.some((d) => d.id === id) && !LEVEL_DEFS.some((l) => l.add?.some((a) => a.id === id))) throw new Error(`report-compose: no chapter "${id}" (in "${c}").`);
+      return this.nums.has(id);
+    }
+    if (c.startsWith('level.')) {
+      if (!LEVEL_BY.has(c.slice(6) as LevelId)) throw new Error(`report-compose: no level "${c.slice(6)}".`);
+      return this.tier.id === c.slice(6);
+    }
     if (!(c in this.conds)) throw new Error(`report-compose: no condition "${c}".`);
     return this.conds[c as Condition];
   }
@@ -255,7 +301,7 @@ class Composer {
     const pack = this.trade.pack as TradePack, ph: PackPhrase = pack.parts[k];
     const raw = typeof ph === 'string' ? ph : ph.find((v) => this.all(v.when))?.text;
     if (raw === undefined) return undefined;
-    const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
+    const t = this.resolve(raw);
     if (digitIn(t)) throw new Error(`report-compose: the trade pack ${pack.id}'s ${k} has a figure in its words: "${t}".`);
     return { t: 'text', s: t };
   }
@@ -293,6 +339,16 @@ class Composer {
       // How many cases chapter 9 works, the plan with them: a count, so a slot (WRITE1's words check).
       'cases.n': fig(this.count(this.cases.length)),
     });
+    // TIERS: the first year month by month, when this level prints it.
+    const fy = this.months;
+    if (fy && 'months' in fy) {
+      Object.assign(s, {
+        'months.low': fig(lakh(fy.lowest.total)), 'months.low.month': fig(monthOf(fy.lowest.month)),
+        'months.least': fig(lakh(fy.least.left)), 'months.least.month': fig(monthOf(fy.least.month)),
+        'months.short.n': fy.short.length ? this.word(`months.${fy.short.length === 1 ? 'one' : 'many'}`, fy.short.length) : undefined,
+        'months.short': fy.short.length ? fig(this.join(fy.short.map(monthOf))) : undefined,
+      });
+    } else if (fy) s['months.why'] = { t: 'text', s: fy.blocked };
     for (const k of this.cases) {
       const low = k.r.lowest, sh = k.r.cashShort;
       s[`${k.c.id}.low`] = low ? fig(x2(low.dscr)) : undefined; s[`${k.c.id}.low.fy`] = low ? fig(low.fy) : undefined;
@@ -363,7 +419,7 @@ class Composer {
     if (!p) throw new Error(`report-compose: no piece "${id}".`);
     const rule = RULES.get(p.rule);
     if (!rule) throw new Error(`report-compose: the piece ${id} names no rule of the report (${p.rule}).`);
-    if (!this.all(p.when) || !this.all(rule.when)) return undefined;
+    if (!this.all(p.when) || !this.all(rule.when) || this.tier.without?.includes(id)) return undefined;
     this.used.add(`${p.id}@${p.v}`);
     return p;
   }
@@ -380,7 +436,7 @@ class Composer {
     return raw === undefined ? undefined : this.spans(raw, `${id}.${part}`, extra);
   }
   spans(raw: string, where: string, extra: Extra = {}): Span[] | undefined {
-    const t = raw.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b));
+    const t = this.chapters(this.resolve(raw), where);
     if (digitIn(t)) throw new Error(`report-compose: ${where} has a figure in its words: "${t}". A figure is always a slot, in digits or in words.`);
     const out: Span[] = [];
     let at = 0, missing = false;
@@ -397,6 +453,22 @@ class Composer {
     }
     if (at < t.length) out.push({ t: 'text', s: t.slice(at) });
     return missing ? undefined : merge(out);
+  }
+  /** Every [x?a|b] resolved, the innermost first, until none is left (a choice may hold another). */
+  resolve(raw: string) {
+    let t = raw, was: string;
+    do { was = t; t = t.replace(INLINE, (_, c: string, a: string, b = '') => (this.is(c) ? a : b)); } while (t !== was);
+    return t;
+  }
+  /** The words name chapters by the standard form's numbers; each is printed as this level numbers it, and a chapter this
+   *  level leaves out is never named (TIERS): the words must say it only under [has.<chapter>?...]. */
+  chapters(t: string, where: string) {
+    const at = (no: string) => {
+      const id = STD_ID.get(no), here = id && this.nums.get(id);
+      if (!here) throw new Error(`report-compose: ${where} names Chapter ${no}, which the ${this.tier.id} report leaves out: "${t}".`);
+      return here;
+    };
+    return t.replace(CHAPTER_REF, (_, s: string, a: string, w?: string, b?: string) => `Chapter${s} ${at(a)}${w ? ` ${w} ${at(b as string)}` : ''}`);
   }
   need(n: string) {
     if (!this.needs.includes(n)) this.needs.push(n);
@@ -434,14 +506,14 @@ class Composer {
     const chapters = this.chapterDefs();
     out.push({
       ...this.mark(c), kind: 'list', title: this.say('contents', 'title'),
-      items: [{ spans: this.say('contents', 'summary') ?? [] }, ...chapters.map((d) => ({ spans: [...(d.no.match(/^[A-Z]$/) ? (this.say('contents', 'annex') ?? []).concat({ t: 'text', s: ' ' }) : []), { t: 'text', s: `${d.no} ` } as Span, ...this.title(d)], see: d.no }))],
+      items: [{ spans: this.say('contents', 'summary') ?? [] }, ...chapters.map((d) => ({ spans: [...(/^[A-Z]$/.test(this.no(d.id)) ? (this.say('contents', 'annex') ?? []).concat({ t: 'text', s: ' ' }) : []), { t: 'text', s: `${this.no(d.id)} ` } as Span, ...this.title(d)], see: this.no(d.id) }))],
     });
     return out;
   }
 
-  chapterDefs() { return FORM.chapters.filter((d) => this.all(d.when)); }
-  title(d: ChapterDef): Span[] { return this.spans(d.title, `chapter ${d.no}`) ?? []; }
-  no(id: string) { return FORM.chapters.find((d) => d.id === id)?.no ?? id; }
+  chapterDefs() { return this.form; }
+  title(d: ChapterDef): Span[] { return this.spans(d.title, `chapter ${d.id}`) ?? []; }
+  no(id: string) { return this.nums.get(id) ?? id; }
 
   summary(): Block[] {
     const { r, ys } = this, out: Block[] = [];
@@ -482,7 +554,8 @@ class Composer {
   /** What is in the business's favour, or to watch: each finding whose condition holds, in order, at most `most`. */
   findings(id: string, parts: string[]): Block {
     const p = this.piece(id) as Piece, d = p.data as { see: Record<string, string>; most: number };
-    const items = parts.flatMap((k) => { const spans = this.say(id, k); return spans ? [{ spans, see: this.no(d.see[k]) }] : []; }).slice(0, d.most);
+    // A finding whose chapter this level leaves out is left out with it (TIERS).
+    const items = parts.flatMap((k) => { const spans = this.nums.has(d.see[k]) ? this.say(id, k) : undefined; return spans ? [{ spans, see: this.no(d.see[k]) }] : []; }).slice(0, d.most);
     return { ...this.mark(p), kind: 'list', title: this.say(id, 'title'), items };
   }
 
@@ -491,13 +564,14 @@ class Composer {
       people: () => this.people(), what: () => this.what(), buyers: () => this.buyers(), unit: () => this.unit(), timeline: () => this.timeline(),
       cost: () => this.costs(), sales: () => this.sales(), repay: () => this.repay(), cases: () => this.casesChapter(), risks: () => this.risks(),
       assume: () => this.assumptions(), close: () => this.close(), annexA: () => this.annexA(), annexB: () => this.annexB(),
+      monthly: () => this.monthly(),
     };
     const f = build[d.id];
     if (!f) throw new Error(`report-compose: no chapter "${d.id}".`);
     this.here = [];
     const title = this.title(d), blocks = f().filter((b): b is Block => !!b && !hollow(b)), missing = this.here;
     this.here = undefined;
-    return { no: d.no, id: d.id, title, blocks, ...(missing.length ? { missing } : {}) };
+    return { no: this.no(d.id), id: d.id, title, blocks, ...(missing.length ? { missing } : {}) };
   }
 
   people(): (Block | undefined)[] {
@@ -565,7 +639,68 @@ class Composer {
       ...this.mark(p), kind: 'picture', name: 'timeline', title: s('title'), note: s('note'), head: [s('head.when'), s('head.what')],
       rows: [{ cells: [[this.slots.drawn as Span], s('drawn')] }, ...this.story.timetable.map(([a, b]): Row => ({ cells: [typedCell(a), typedCell(b)] })), { kind: 'mark', cells: [[this.slots.start as Span], s('sale')] }],
     };
-    return [pic, this.para('timeline.reading')];
+    return [pic, this.para('timeline.reading'), this.milestones()];
+  }
+  /** TIERS, the Professional report: the dates that matter, each from the engine's own schedule. */
+  milestones(): Block | undefined {
+    const id = 'table.milestones', p = this.piece(id); if (!p) return undefined;
+    const { x, r, ys } = this, s = (k: string, e?: Extra) => this.say(id, k, e) ?? [];
+    const lastOf = (t: LoanTerms) => { const a = amortization(t); return 'months' in a ? [...a.months].reverse().find((m) => m.principal > 0.005)?.month : undefined; };
+    const uses = ys.map((y) => y.utilisationPct).filter((u): u is number => u !== undefined), most = uses.length ? Math.max(...uses) : undefined;
+    const full = most === undefined ? undefined : ys.find((y) => y.utilisationPct === most);
+    const last = lastOf(r.loanTerms as LoanTerms);
+    const running = x.salesBy === 'expansion' ? ((x.running ?? []) as RunningTerms[]).map((t) => lastOf(runningLoanTerms(t))) : [];
+    const rows: Row[] = [
+      { cells: [[this.slots.drawn as Span], s('drawn')] },
+      { kind: 'mark', cells: [[this.slots.start as Span], s('start')] },
+      { cells: [[this.slots.first as Span], s('first')] },
+      ...(full && most !== undefined ? [{ cells: [fig(full.fy), s('full', { 'use.full': { t: 'fig', s: pct(most) } })] }] : []),
+      ...(last ? [{ cells: [fig(monthOf(last)), s('last')] }] : []),
+      ...running.flatMap((m) => (m ? [{ cells: [fig(monthOf(m)), s('running')] }] : [])),
+    ];
+    return { ...this.mark(p), kind: 'table', name: 'milestones', title: s('title'), head: [s('head.when'), s('head.what')], rows };
+  }
+  /** TIERS, the Professional report: each loan and limit, its amount, rate and how it is repaid, as typed and as worked. */
+  facilities(): Block | undefined {
+    const id = 'table.facilities', p = this.piece(id); if (!p) return undefined;
+    const { x, r } = this, f = r.finance, s = (k: string, e?: Extra) => this.say(id, k, e) ?? [];
+    const lastOf = (t: LoanTerms) => { const a = amortization(t); return 'months' in a ? [...a.months].reverse().find((m) => m.principal > 0.005)?.month : undefined; };
+    const holiday = (x.loan.moratoriumMonths ?? 0) > 0 ? this.word(`months.${x.loan.moratoriumMonths === 1 ? 'one' : 'many'}`, x.loan.moratoriumMonths as number) : undefined;
+    const rows: Row[] = [
+      { cells: [s('loan'), fig(lk(f.termLoan + f.interestAdded)), fig(pct(x.loan.ratePct as number)), s('loan.how', { mor: holiday })] },
+      ...(f.interestAdded > 0.005 ? [{ cells: [s('added'), fig(lk(f.interestAdded)), [], []] }] : []),
+      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }] : []),
+      ...(x.salesBy === 'expansion' ? ((x.running ?? []) as RunningTerms[]) : []).map((t): Row => {
+        const end = lastOf(runningLoanTerms(t));
+        return { cells: [s('running'), fig(lk((t.balance ?? t.amount) as number)), fig(pct(t.ratePct)), end ? s('running.how', { 'running.end': { t: 'fig', s: monthOf(end) } }) : []] };
+      }),
+      ...(r.guarantee && this.conds.guarantee ? [{ cells: [s('guarantee', { 'guarantee.label': { t: 'text', s: r.guarantee.label } }), fig(lk(r.guarantee.guaranteed)), fig(pct(r.guarantee.ratePct)), s('guarantee.how')] }] : []),
+    ];
+    return { ...this.mark(p), kind: 'table', name: 'facilities', title: s('title'), head: [s('head.what'), s('head.amount'), s('head.rate'), s('head.how')], rows };
+  }
+  /** TIERS, the Professional report: the first year from the first sale, month by month (engine/report-month.ts, worked
+   *  twice; withheld, with the reason, when the two ways differ). */
+  monthly(): (Block | undefined)[] {
+    const fy = this.months;
+    if (!fy || 'blocked' in fy) return [this.para('lede.monthly'), this.para('withheld.monthly')];
+    const id = 'picture.months-cover', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+    const tid = 'table.months', tp = this.piece(tid) as Piece, t = (k: string) => this.say(tid, k) ?? [];
+    const short = (ym: string) => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1].slice(0, 3)} ${y}`; };
+    type Line = Pick<MonthFigures, 'sales' | 'costs' | 'pbdit' | 'finance' | 'repaid' | 'left'>;
+    const row = (label: Cell, m: Line, total?: number, kind?: Row['kind']): Row => ({ kind, cells: [label, ...[m.sales, m.costs, m.pbdit, m.finance, m.repaid, m.left].map((v) => fig(lk(v))), total === undefined ? [] : fig(lk(total))] });
+    return [
+      this.para('lede.monthly'),
+      {
+        ...this.mark(p), kind: 'picture', name: 'months-cover', title: s('title'), note: s('note'), head: [s('head'), ...fy.months.map((m) => fig(short(m.month)))],
+        rows: [{ cells: [s('cash'), ...fy.months.map((m) => fig(lk(m.cash)))] }, { cells: [s('due'), ...fy.months.map((m) => fig(lk(m.due)))] }],
+      },
+      {
+        ...this.mark(tp), kind: 'table', name: 'months', title: t('title'), note: t('note'),
+        head: ['head.month', 'head.sales', 'head.costs', 'head.pbdit', 'head.finance', 'head.repaid', 'head.left', 'head.total'].map(t),
+        rows: [...fy.months.map((m) => row(fig(short(m.month)), m, m.total)), row(t('year'), fy.sum, undefined, 'total')],
+      },
+      this.para('reading.monthly'),
+    ];
   }
   costs(): (Block | undefined)[] {
     const { r } = this, id = 'picture.money-in-out', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
@@ -591,6 +726,7 @@ class Composer {
       },
       this.para('cost.loan'),
       this.para('cost.wc'),
+      this.facilities(),
     ];
   }
   sales(): (Block | undefined)[] {
@@ -657,8 +793,9 @@ class Composer {
   /** Chapter 8's table of every ratio a lender reads (RATIOS): a row a ratio under its group, each with what it means, its
    *  figure each year (a dash and the reason where its bottom is nil), the usual level where lenders set one and the
    *  verdict, all from engine/ratio-set.ts as the page shows them. */
-  ratiosTable(): Block {
-    const { r } = this, id = 'table.ratios', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
+  ratiosTable(): Block | undefined {
+    const { r } = this, id = 'table.ratios', p = this.piece(id); if (!p) return undefined;
+    const s = (k: string) => this.say(id, k) ?? [];
     const rows = ratioRows(r.years.map((y) => y.books), 'report', 'fresh'), fys = r.years.map((y) => y.fy), out: Row[] = [];
     for (const g of GROUPS) {
       const of = rows.filter((w) => w.group === g.id);
@@ -686,12 +823,14 @@ class Composer {
     const label = (k: CaseRun): Cell => [{ t: 'text', s: k.c.label }];
     const what = (k: CaseRun): Cell => {
       if (k.c.id === 'base') return [...label(k), { t: 'br' }, ...t('base.why')];
+      // A better case is the plan with more room: it has no cause to name (TIERS, the Professional report).
+      if (k.c.better) return [...label(k), { t: 'br' }, ...this.caseSays(k.c)];
       const cause = this.story.cases[k.c.id];
       if (!cause?.trim()) this.need(`${tid}: the cause of the case "${k.c.label}"`);
       return [...label(k), { t: 'br' }, ...(cause?.trim() ? [typed(cause.trim()), { t: 'text', s: ': ' } as Span] : []), ...this.caseSays(k.c)];
     };
     const cash = (k: CaseRun): Cell => (k.r.cashShort ? [...fig(lk(k.r.cashShort.need)), { t: 'text', s: ` ${this.flat(t('short'))} ` }, ...fig(k.r.cashShort.first)] : fig(lk(k.minCash)));
-    const does = (k: CaseRun): Cell => (k.c.id === 'base' ? t('base.do') : this.story.respond[k.c.id as 'down' | 'severe'] !== undefined ? typedCell(noDot(this.story.respond[k.c.id as 'down' | 'severe'])) : []);
+    const does = (k: CaseRun): Cell => (k.c.id === 'base' ? t('base.do') : k.c.better ? [] : this.story.respond[k.c.id as 'down' | 'severe'] !== undefined ? typedCell(noDot(this.story.respond[k.c.id as 'down' | 'severe'])) : []);
     return [
       this.para('lede.cases'),
       {
@@ -755,7 +894,7 @@ class Composer {
       has('drawings') ? row('drawings', s('drawings.value')) : undefined,
       has('tax') ? row('tax', s('tax.value')) : undefined,
       row('assets', s('assets.value')),
-      ...this.cases.filter((k) => k.c.id !== 'base').map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) }))),
+      ...this.cases.filter((k) => k.c.id !== 'base' && this.nums.has('cases')).map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) }))),
     ].filter((v): v is Row => !!v);
     return [this.para('lede.assume'), { ...this.mark(p), kind: 'table', head: [s('head.what') ?? [], s('head.value') ?? [], s('head.backs') ?? []], rows }];
   }
@@ -804,7 +943,8 @@ class Composer {
   /** A.5: each ratio as a sum on paper, every line a statement's own line in rupees. The lines must add up to the
    *  ratio's own two sides (engine/report.ts, ratioParts), and the ratio printed is the engine's, or nothing prints. */
   ratiosWorked(): Block[] {
-    const id = 'statement.ratios-worked', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [], ys = this.ys;
+    const id = 'statement.ratios-worked', p = this.piece(id); if (!p) return [];
+    const s = (k: string) => this.say(id, k) ?? [], ys = this.ys;
     // A line written "-name" is taken away ("Less preliminary expenses not yet written off", the tangible net worth).
     type Line = keyof ReportYear | `-${keyof ReportYear & string}`;
     const d = p.data as { no: string; work: { id: RatioPart; from: string; level?: RatioId; pct?: boolean; top: Line[]; bottom: Line[] }[] };
@@ -870,13 +1010,16 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
   if ('needs' in r || 'blocked' in r) return r;
   if (!r.lowest || r.average === undefined || !r.years.length) return { needs: ['A year the loan is repaid in: the report reads the cover year by year'] };
   if (!c.input.loan.disbursed) return { needs: ['The month the loan is first drawn'] };
+  const tier = LEVEL_BY.get(c.level ?? DEFAULT_LEVEL);
+  if (!tier) throw new Error(`report-compose: no level "${c.level}".`);
   const cases: CaseRun[] = [];
-  for (const k of c.trade.rules.cases) {
+  for (const k of c.trade.rules.cases.filter((k) => !k.levels || k.levels.includes(tier.id))) {
     const kr = k.id === 'base' ? r : projectReport(worse(c.input, k));
     if ('needs' in kr || 'blocked' in kr) return 'blocked' in kr ? kr : { needs: kr.needs.map((n) => `${k.label}: ${n}`) };
     cases.push({ c: k, r: kr, minCash: Math.min(...kr.years.map((y) => y.cash)) });
   }
-  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements);
+  const months = tier.add?.some((a) => a.id === 'monthly') ? firstYearMonthly(c.input, r) : undefined;
+  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements, tier, months);
 }
 
 /** The report, put together: the figures from the engine, the story as the borrower gave it, the words from the library. */

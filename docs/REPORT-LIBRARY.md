@@ -2,7 +2,7 @@
 
 Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.
 
-The project report's form, the trades' cases of things going worse, and every piece of its wording: 68 pieces in 4 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
+The project report's form, the trades' cases of things going worse, and every piece of its wording: 75 pieces in 5 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
 
 ## The form
 
@@ -20,7 +20,7 @@ The standard project report: its chapters in story order, and when each part app
 | 6 | What it costs and how it is paid for | always |
 | 7 | Sales and profit | always |
 | 8 | Can the business repay the loan? | always |
-| 9 | If things go worse | always |
+| 9 | If things go [better?better or worse\|worse] | always |
 | 10 | What could go wrong, and what is done about it | always |
 | 11 | What the figures assume | always |
 | 12 | What is still to be done, and the declaration | always |
@@ -49,6 +49,9 @@ The standard project report: its chapters in story order, and when each part app
 | `ch.sales` | always | Every report; products when sales are by product. |
 | `ch.repay` | always | A term loan: the cover by year against the usual levels, and the reading (comfortable, tight or short). |
 | `ch.repay.ratios` | always | A term loan: every ratio a lender reads, year by year, each with a line on what it means, against the usual level where lenders set one (RATIOS). |
+| `ch.monthly` | always | The Professional report (levels.json): the first year from the first sale, month by month, each month's cash against what falls due, worked twice (engine/report-month.ts) and withheld with its reason when the two ways differ. |
+| `ch.timeline.milestones` | `level.professional` | The Professional report: the dates that matter, from the loan's first draw to its last instalment, each from the engine's schedule. |
+| `ch.cost.facilities` | `level.professional` | The Professional report: each loan and limit, with its amount, rate and how it is repaid. |
 | `ch.cases` | always | A term loan: the cases from the trade's rule file, each worked again in full. |
 | `ch.risks` | always | Every report: each risk with what it hits, an early sign and a response (who acts and the case that tests it stay in the data). |
 | `ch.assume` | always | Every report: each assumption with its value and what backs it, in words. |
@@ -83,6 +86,7 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | Case | What changes | In the report's words |
 |---|---|---|
 | As planned | nothing: the plan |  |
+| Better | sales +10%; materials -2 points of sales | sales {volume} above the plan, and materials {variable} less of sales |
 | Worse | sales -10%; materials +2 points of sales | sales {volume} lower and materials {variable} more of sales |
 | Much worse | sales -20%; materials +4 points of sales; sales start 3 months late | sales {volume} lower, materials {variable} more of sales, sales starting {late} late |
 
@@ -93,6 +97,7 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 | Case | What changes | In the report's words |
 |---|---|---|
 | As planned | nothing: the plan |  |
+| Better | sales +10%; materials -2 points of sales | work {volume} above the plan, and running costs {variable} less of sales |
 | Worse | sales -10%; materials +2 points of sales | work {volume} lower and running costs {variable} more of sales |
 | Much worse | sales -20%; sales start 3 months late; rate +1 points | work {volume} lower, the rates {rate} higher, the first work {late} late |
 
@@ -477,7 +482,7 @@ Rule `ch.assume`.
 |---|---|
 | `text` | Every figure in this report follows from these. Each says its value and what backs it: a paper, the owners’ own estimate, or an assumption with its reason. |
 
-#### `table.assumptions` version 2
+#### `table.assumptions` version 3
 
 Rule `ch.assume`.
 
@@ -487,7 +492,7 @@ Rule `ch.assume`.
 | `head.value` | Value |
 | `head.backs` | What backs it |
 | `start` | When sales start |
-| `start.backs` | [one?The proprietor’s\|The partners’] plan (Chapter 5)[payFromSale?; the first instalment falls in the same month\|] |
+| `start.backs` | [one?The proprietor’s\|The partners’] plan[has.timeline? (Chapter 5)\|][payFromSale?; the first instalment falls in the same month\|] |
 | `capacity` | How much the unit can do at full running |
 | `capacity.value` | {units} {unit} a month of {product} |
 | `capacity.backs` | when `quote.machinery`: The line as quoted, on the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] own figure |
@@ -522,17 +527,17 @@ Rule `ch.assume`.
 | `assets` | Building and machines |
 | `assets.value` | {building} and {machinery} |
 | `assets.backs` | when `quotes`: On the {quote.building}; and on the {quote.machinery}<br>when `quote.machinery`: The machines on the {quote.machinery}; the building [one?the proprietor’s\|the partners’] own figure<br>when `quote.building`: The building on the {quote.building}; the machines [one?the proprietor’s\|the partners’] own figure<br>else: [one?The proprietor’s\|The partners’] own figures |
-| `cases` | How much worse the cases in Chapter 9 go |
+| `cases` | How far the cases in Chapter 9 move from the plan |
 | `cases.value` | {case.label}: {case.says} |
 | `cases.backs` | Assumed: sizes chosen for this kind of business, to be set from a dated source |
 
-#### `close` version 2
+#### `close` version 3
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year, and Chapter 9 shows how much room is left if things go worse.<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse.<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
+| `text` | when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
 
 #### `table.open` version 2
 
@@ -895,13 +900,13 @@ Rule `ch.repay`.
 | `over` | Over the loan |
 | `part` | Over the loan without {dscr.part.fy}, the last part year |
 
-#### `reading.dscr` version 3
+#### `reading.dscr` version 4
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.] Chapter 9 shows what happens if the first year goes worse.<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
+| `text` | when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.][has.cases? Chapter 9 shows what happens if the first year goes worse.\|]<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
 
 #### `table.cash-for-loan` version 2
 
@@ -1101,3 +1106,98 @@ Rule `annex.a`.
 | `worth.irr` | Return a year on the project (internal rate of return) |
 
 Data: `{"wc":"A.6","worth":"A.7","schedule":"A.8"}`
+
+### The report's words: what the Professional report adds (the first year month by month, the dates that matter, each loan and limit)
+
+`professional.json`, dated 28-11-2026. Words only. A part prints only at the Professional level (engine/data/report/rules/levels.json). Source: TIERS (docs/rows/TIERS.md): Rahul, 27-11-2026, “we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced”. The months are engine/report-month.ts's, worked twice. Every figure fills a slot from the engine.
+
+#### `lede.monthly` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | Chapter 8 reads whole years. A lender also asks how the first year goes, month by month, from the first sale in {start}: whether each month’s own cash meets what falls due to the bank, and if not, how much must be in hand to carry it. Each month’s sales and costs are its year’s spread evenly over the months it sells; each loan’s interest and instalments fall in the months its schedule says. Before tax, which is paid by the year. |
+
+#### `picture.months-cover` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `title` | when `monthsShort`: Some months’ cash falls short of what is due<br>else: Each month’s cash meets what falls due |
+| `note` | ₹ lakh. Cash for the loans: profit before interest, depreciation and tax, less the interest on the working-capital limit[guarantee? and the guarantee fee\|]. Due: each term loan’s interest and instalment in the month. |
+| `head` | ₹ lakh |
+| `cash` | Cash for the loans |
+| `due` | Due to the bank |
+
+#### `table.months` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `title` | The first year, month by month |
+| `note` | ₹ lakh. Costs: materials and the like, and the fixed costs. Interest and fees: the working-capital limit’s[guarantee?, the guarantee’s\|] and each term loan’s. Left: what the month leaves after the loans; since the first sale, the months added up. |
+| `head.month` | Month |
+| `head.sales` | Sales |
+| `head.costs` | Costs |
+| `head.pbdit` | Before interest |
+| `head.finance` | Interest and fees |
+| `head.repaid` | Loan repaid |
+| `head.left` | Left |
+| `head.total` | Since the first sale |
+| `year` | The year |
+
+#### `reading.monthly` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | when `monthsTotalShort`: Since the first sale, what is left after the loans is lowest in {months.low.month}, at {months.low}: below nothing, so [one?{who}\|the partners] must have that much in hand, or draw it from the limit, by then.<br>when `monthsShort`: In {months.short.n} the month’s own cash falls short of what is due ({months.short}), but what the months before left carries it: since the first sale, what is left never falls below nothing.<br>when `monthsEven`: Every month’s cash meets what falls due, and each month leaves the same after the loans, {months.least}.<br>else: Every month’s cash meets what falls due; the least any month leaves after the loans is {months.least}, in {months.least.month}. |
+
+#### `withheld.monthly` version 1
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | The months are not printed: {months.why} |
+
+#### `table.milestones` version 1
+
+Rule `ch.timeline.milestones`.
+
+| Part | Words |
+|---|---|
+| `title` | The dates that matter |
+| `head.when` | When |
+| `head.what` | What happens |
+| `drawn` | The loan is first drawn |
+| `start` | The first sale |
+| `first` | The first instalment |
+| `full` | The unit at its planned full use, {use.full} |
+| `last` | The term loan repaid in full |
+| `running` | A loan already running repaid in full |
+
+#### `table.facilities` version 1
+
+Rule `ch.cost.facilities`.
+
+| Part | Words |
+|---|---|
+| `title` | Each loan and limit |
+| `head.what` | Loan or limit |
+| `head.amount` | ₹ lakh |
+| `head.rate` | Rate a year |
+| `head.how` | How it is repaid |
+| `loan` | The new term loan |
+| `loan.how` | {n} [monthly?monthly\|quarterly] instalments from {first}[holiday?, after a holiday of {mor}\|] |
+| `added` | Of which, interest added to it in the holiday |
+| `wc` | The working-capital limit |
+| `wc.how` | Drawn as the unit needs it; renewed each year |
+| `running` | A loan already running |
+| `running.how` | As it runs today, until {running.end} |
+| `guarantee` | The guarantee on the loans ({guarantee.label}) |
+| `guarantee.how` | A fee each year on what it guarantees, a finance cost |
