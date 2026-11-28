@@ -80,8 +80,8 @@ Rahul: "The eligibility module needs a serious and massive redesign of the workf
 | 1. The loan | Eight cards in two groups | Every other loan's questions. Mortgage loan or loan against property: "For your own needs or a business?"; a business ends here with the way to the DSCR. Lease rental discounting skips steps 3 to 6 (no profile, take-home, running EMIs or exit age) and asks the lease. No-cost EMI skips everything but the price, months, rate, card and fee; not on a card rules out the GST line. Personal loan: no step 2, 6 or 7 |
 | 2. The purpose (home loan) | The seven purposes | Under construction: the possession date, interest paid or added. Ready or resale: no possession, no moratorium. Plot and building: the plot's cost, the building's, months to finish. Building on your plot: no plot price. Extending or repairing: the work's cost; no letting question, no LTV band. Moving a loan: no possession, no moratorium |
 | 3. Who repays | One applicant, or more | One: no co-applicant's card |
-| 4. Each applicant | The age, then the kind of income | Salaried: the retirement age, the salary a month (gross, deductions), "variable pay?", "a bonus?". Business: the profit, depreciation and tax; "did the profit rise?" yes opens the year before. Professional: the same as business, then "a salary or commission as well?" yes opens them. An age at or past the exit: said at once that this applicant's income cannot carry the loan, and nothing more is asked about it. "Any other income?" no rules out the common list |
-| 5. Running loans | "Any running EMIs?" | No: no EMIs, end dates or interest added back. Yes: each EMI with when it ends; a business or professional applicant, last year's interest on them |
+| 4. Each applicant | The date of birth (Rahul, EL-4), then the kind of income | Salaried: the retirement age, the salary a month (gross, deductions), "variable pay?", "a bonus?". Business: the profit, depreciation and tax; "did the profit rise?" yes opens the year before. Professional: the same as business, then "a salary or commission as well?" yes opens them. An applicant at or past the exit: said at once that this applicant's income cannot carry the loan, and nothing more is asked about it. "Any other income?" no rules out the common list |
+| 5. Running loans | "Any running EMIs?" | No: no EMIs, end dates or interest added back. Yes, each loan: its EMI, its end date, and who pays it: this applicant alone, shared with another applicant here (counted once, in full), or shared with someone outside (only this applicant's part comes off, asked as what they pay a month). A business or professional applicant's loan: "Is its interest in your profit and loss?" yes asks the loan amount, the balance today and the date it opened, and the engine works last year's interest to add back (Rahul, EL-4, D-POL-31) |
 | 6. Letting the home (a home loan that buys or builds) | "Will you let the home you are buying?" | No: nothing more. Yes: "Do you own the home you live in?"; no is said at once (the rent will not count), and nothing more is asked about it; yes asks the property's market value, and 60% of a yearly rent of 3.5% of it counts from possession (Rahul, EL-3, D-POL-30) |
 | 7. The property | The value, from the purpose's cost and never asked again; the margin | Vehicle or consumer loan: the price and margin. Personal loan: no step |
 | 8. The new loan | Its heading, apart from the running loans: the rate, the tenure (the longest the ages and the loan allow shown on the field), the loan wanted | — |
@@ -101,11 +101,11 @@ Three handwritten pages on the live page, each point in the ledger in his words.
 |---|---|---|
 | Salary | a month: gross and deductions (tax deducted, PF, professional tax); "Does your salary include variable pay?" yes opens how much a month; "Do you get an annual bonus?" yes asks whether it came in each of the last three years and how much | gross less deductions, plus the variable pay, plus the bonus a month only when it came in each of the three years |
 | Business, profession | a year: net profit before tax, depreciation, tax paid; the year before optional, with Rahul's line beside it: "Is net profit rising? A bank averages the two years: enter last year's too, or go on with the latest year alone. If it fell in the latest year, only the latest year counts." | profit plus depreciation less tax: the two years' average when the profit rose, the latest year when it fell (the lower of the two) |
-| Running loans, a business or professional applicant | the interest paid on them last year (Rahul: "add back interest paid in last year to avoid double counting") | added back to the profit, the running EMIs then taken off in full (the DSCR's rule, D-POL-18, O3) |
+| Running loans, a business or professional applicant | each loan whose interest is in the profit and loss: the loan amount, the balance today, the date it opened and the date it ends, beside its EMI and who pays it (Rahul, EL-4: "we nees to ask for loan amount, current balance, loan open date and end date and whether the entire emi is serviced by the applicant or there are joint applicants") | last year's interest on it, worked by the engine from those terms, added back to the profit; the EMI then taken off in full, or only the applicant's part when they pay part of it, and the interest added back at the same part (D-POL-31; the DSCR's rule, D-POL-18, O3) |
 
 **Future rent is a question, not an income** (a home loan that buys or builds): "Will you let the home you are buying?" Yes asks whether an applicant owns the home they live in, then the property's market value; 60% of a yearly rent of 3.5% of it counts, from possession, and only then (Rahul, EL-3: "assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income", D-POL-30; set in the data 28-11-2026).
 
-**Running loans and the new loan apart:** each running EMI with its months left on one line ("when they end"); the new loan's rate and tenure under their own heading, "The new loan", after the running loans, so neither is taken for the other.
+**Running loans and the new loan apart:** each running EMI with its end date on one line ("when they end"), the months left worked by the engine from today; the new loan's rate and tenure under their own heading, "The new loan", after the running loans, so neither is taken for the other.
 
 **Under construction:** the possession date asked as a month and year; the engine works the months from today's date, which the page passes in. Its block's formatting goes in the text faults below.
 
@@ -116,7 +116,12 @@ Three handwritten pages on the live page, each point in the ledger in his words.
 - The repayment schedule for the loan found, from the schedule tool's view (`site/src/schedule/`), and the total interest over the term.
 - The rate's effect: a rate to drag, the EMI, the total interest and its change live beside it, and whether the EMI still fits the room; every figure the engine's, worked twice.
 
-**The question ceiling, raised by Rahul's word of 28-11-2026:** a salaried applicant +3 (gross and deductions in place of one salary, the variable-pay yes or no, the bonus yes or no); a business or professional applicant +2 (depreciation and tax beside the profit); a home loan that buys or builds +1 (will you let it). Each yes opens its own fact, outside the count, as do the year before and last year's interest on running loans.
+**Dates, and running loans by their terms (Rahul, EL-4, D-POL-31):**
+- Each applicant's date of birth in place of the age. The engine works the age and the month of the exit from it and today's date (the page passes today in); the paper shows the age, not the date.
+- Last year's interest on a running loan is worked, never asked. The rate comes from the loan amount, the EMI and the months from opening to the end; then the interest in the year of the profit figures, from that schedule run back from the balance today. Second route (rule 15): the EMIs paid in that year less the fall in the balance over it. A balance that disagrees with the schedule (a part prepayment, a rate reset) is said, and the balance today rules the recent year.
+- Who pays it: alone, the EMI comes off in full; shared with another applicant on this loan, once in full for the two; shared with someone outside, only this applicant's part comes off and the same part of its interest is added back.
+
+**The question ceiling, raised by Rahul's word of 28-11-2026:** a salaried applicant +3 (gross and deductions in place of one salary, the variable-pay yes or no, the bonus yes or no); a business or professional applicant +2 (depreciation and tax beside the profit); a home loan that buys or builds +1 (will you let it). Each yes opens its own fact, outside the count, as do the year before and each running loan's terms. The date of birth takes the age's place (no change).
 
 **Size:** these grow the row past L. Built in this lane while the budget holds; at the budget plus a quarter, what is left goes to an ELIG3 row with its plan here.
 
@@ -124,6 +129,7 @@ Three handwritten pages on the live page, each point in the ledger in his words.
 
 - `engine/eligibility.ts`: the loan kinds, the purpose, the profile, the property cap and which limit binds, lease rental discounting, the no-cost EMI's cost with GST, the new ways (step-down, balloon, interest only to the end).
 - `engine/eligibility-check.ts` works every figure again by its own route; a figure the two disagree on is withheld.
+- Running loans (EL-4, D-POL-31): the rate solved from the amount, the EMI and the months from opening to the end; last year's interest from that schedule, and again as the EMIs paid in the year less the fall in the balance, the two compared; the age and the exit month from the date of birth and today.
 - `scripts/eligibility-model.py`, the third route by hand, never importing the engine; its fixtures cover every loan, every profile, each way, the cap binding and not, LRD asked and at 85%, the no-cost EMI on a card and not.
 - Levels in `engine/data/eligibility.json`, dated 28-11-2026: the loans' longest tenures and the ways each allows (planning levels, unverified); the GST rate with its notification and date; the LRD share in `defaults.json`.
 
@@ -142,6 +148,8 @@ Listed as found, each with its fix; filled while walking the page.
   - The bonus counts as the latest year's a month (÷ 12), only when it came in each of the last three years.
   - "Net profit" read as before tax, so: profit plus depreciation less tax.
   - The rate's effect shows the EMI at the same tenure (and whether it still fits), with one line beside it on the tenure a lender would stretch to at the same EMI.
+  - Last year's interest is added back only for a running loan whose interest is in the business's profit and loss (asked as a yes or no): a proprietor's own home loan never reduced the profit, so adding its interest back would count income that is not there.
+  - "Last year" is the year of the profit figures: the last financial year ended before today (2025-26 on 28-11-2026), shown on the page and changeable, until you say it should be asked.
 
 ## Status
 

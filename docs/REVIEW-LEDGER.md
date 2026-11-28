@@ -232,6 +232,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-4 (28-11-2026), Rahul in chat, on EL-1 points 2 and 10**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "We should ask for each applicant date of birth" | Planned: the date of birth in place of the age on each applicant's card; the engine works the age and the exit month from today's date | flow, maths |
+| 2 | "If running emi interest to be added back, we nees to ask for loan amount, current balance, loan open date and end date and whether the entire emi is serviced by the applicant or there are joint applicants in the running loans" | Planned (D-POL-31): each running loan's EMI, end date and who pays it; for a business or professional applicant's loan whose interest is in the profit and loss, its amount, balance today and open date as well. Replaces EL-1 point 10's "ask last year's interest". **Again**: O3, running loans by their terms | maths, flow |
+| 3 | "With that we can calculate last year interest that was subtracted to arrive at net prodit and we can add that back to income as we are deducitng emi any way" | Planned: the engine works the rate from the terms and last year's interest from the schedule, by two routes, and adds it back; the EMI comes off in full | maths |
+| 4 | "If running loan emi is paid partly by applicant then we use part deduction only" | Planned: shared with someone outside this loan, only the applicant's part of the EMI comes off and the same part of its interest is added back; shared with another applicant here, counted once in full | maths |
+
 **EL-3 (28-11-2026), Rahul in chat, on EL-1 point 9:** "Yes but after that"
 
 | # | Point | Answered | Skill |
