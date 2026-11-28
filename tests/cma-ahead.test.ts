@@ -240,6 +240,9 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
     const typed: CmaInput = { ...O, figures: { ...O.figures, ...o.figures } };
     expect('needs' in cma(typed) || 'blocked' in cma(typed)).toBe(false);
     expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(77500);
+
+    // The choice is a stated assumption, shown with the others (review of #298, rule 14).
+    expect(AHEAD.rules.find((r) => r.id === 'otherIncome')?.shown).toMatch(/never set off against it$/);
   });
   it('shows no losses when no year ahead makes one', () => {
     expect((projectAhead(CASE_M, 121 * L) as Ahead).losses).toBeUndefined();

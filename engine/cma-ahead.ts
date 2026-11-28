@@ -118,7 +118,8 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     f.tlInterest = r(b.termLoans * s.tlRate);
     f.wcInterest = s.wcRate > 0 ? r(b.bankWc * s.wcRate) : b.wcInterest;
     const pbt = pbtOf(f);
-    // The other income is not the business's: a business loss brought forward is never set off against it.
+    // The other income is not the business's: a business loss brought forward is never set off against it (the stated
+    // assumption `otherIncome` in cma.json `ahead`; it errs low when part of it is business receipts).
     years.push({ fy: fy[id], pbt, depreciation: f.depreciation, other: f.otherIncome });
     set = setOffLosses(years);
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
