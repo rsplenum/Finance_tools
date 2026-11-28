@@ -62,10 +62,54 @@ Measured on top of main after PROJ1 and RATIOS merged (28-11-2026). The Sample M
 
 ## For Rahul
 1. **The sections.** The 2025 Act's were read in the Bill as passed by the Lok Sabha (PRS's copy), not the gazetted Act; the 1961 Act's were not read at an official source this session. Please confirm both, or say where to read them.
-2. **Presumptive income** (44AD, 44ADA; s. 58 of the 2025 Act) allows no loss against it; the tools do not model it and say so.
+2. **Presumptive income** (44AD, 44ADA; s. 58 of the 2025 Act): the tools do not model it and say so. Whether a loss carried in is set off against it is argued both ways (TAX1b, below).
 3. **The concessional regimes** (115BAA/115BAC; s. 200 and 202) deny some losses; the losses these tools make come from ordinary costs and depreciation, which the regimes allow, and an entered loss is taken as allowed.
-4. **The CMA** treats other income as business income for the set-off.
+4. ~~**The CMA** treats other income as business income for the set-off.~~ Fixed in TAX1b: a business loss is set off only against the profit less other income.
 5. **The CMA's old proportional tax was kinder** to a plan with more sales (₹31,235 where the law gives ₹57,000 in case M-down).
 6. **A company's loss** assumes no change of more than 49% in its shareholding (s. 119(3), s. 79).
 7. **The `lossesBefore` row** shows on every DSCR plan that pays tax: it errs low, but it is one more line to read.
 8. **"Not counted"** is a user choice; by law the unabsorbed depreciation would still carry even when a return is late (s. 80 covers the business loss only).
+
+# TAX1b: the independent review's fixes
+
+The row: S, money, worked in its own lane on Rahul's standing word (28-11-2026) through the orchestrator. Branch `tax1b-fixes`. `setOffLosses`, `lossesCheck` and `taxOn` keep their shape: one optional field, `other`, added to a year.
+
+## What was built
+1. **A business loss is never set off against other income.** The CMA's years carry other income (interest, rent), and TAX1 set a business loss against the whole profit before tax. A year now takes `other`, and the business loss brought forward takes only from the profit less it (`forBusiness` in `engine/tax.ts` `setOffLosses`); the unabsorbed depreciation still takes from all of it. `lossesCheck` (`engine/dscr-check.ts`) works it again from running totals. The CMA's years ahead (`engine/cma-ahead.ts`) and its plan (`engine/cma-plan.ts`) pass the year's other income. The DSCR and the project report have no other-income field, so nothing changed there.
+2. **The `losses` assumption says two more things**, a line each (`engine/data/defaults.json`, and the CMA's `ahead` rule in `engine/data/cma.json`): a closely held company's loss lapses when 51% of its votes change hands (s. 119(3); the 1961 Act's s. 79); a business on presumptive income is not worked here. `engine/data/tax.json` `losses` says the same, with the law it rests on.
+3. **Presumptive income** stays under For Rahul, argued both ways (below).
+4. **A loss from each of several years.** More options on the DSCR asks one business loss and its year, then "Add a loss from another year", up to 8 rows, each with its year, and "Remove loss N" for the last (`site/src/dscr/Calculator.tsx` `LossesFields`, `model.ts` `lossRowsOf`). A row with an amount and no year is counted in "to fill" and flagged where it is.
+5. **The highest rate the plan may take** is now the old regime's, 42.744% (30% × 1.37 × 1.04, `TAX.highest`, sure "review"); 39% held only for the new regime.
+6. **The dead start-of-year lapse** in `setOffLosses` is gone; a loss still lapses at the end of its eighth year.
+7. **Projections** (`engine/projections.ts`) are PROJ1b's (#295) and untouched here; see Left for later.
+8. **The other income is a stated assumption** (the orchestrator's review of #298, fix 1, rule 14): the CMA takes none of its "Other income" as the business's, so no business loss is set off against it. It errs low (scrap sold or export incentives are business receipts) and now says so on the page and the paper with the others (`otherIncome` in `engine/data/cma.json` `ahead`; `tests/cma-ahead.test.ts`, `tests/cma-document.test.ts`).
+9. **The highest rate's source is named** (fix 2): Part III of the First Schedule to the Finance Act, 2026, Paragraph F, Table 1, Sl. No. 1, the band above Rs. 5 crore. It is not read yet: the owner's copy of the Bill was read only up to Rs. 5 crore, and the Income Tax Department's rate pages answered 403 here on 28-11-2026. It stays sure "review" (`engine/data/tax.json` `highest`).
+
+## Checked, by hand and a second way
+- **The review's case**: 5,00,000 of business loss from 2025-26; profit before tax 6,00,000 of which 2,00,000 is interest received. Set off 4,00,000, taxed 2,00,000, carried 1,00,000 (TAX1 set off all 5,00,000 and taxed 1,00,000). With 1,50,000 of unabsorbed depreciation beside it: the depreciation takes 1,50,000 of the 2,00,000 left, taxed 50,000. A year whose profit (50,000) is under its other income (1,00,000): no business loss set off, depreciation 50,000. `lossesCheck` agrees in all three (`tests/tax-losses.test.ts`).
+- **CMA case M-other** (`tests/cma-ahead.test.ts`, new): the estimate loses 2,80,000 (depreciation 1,80,000, business 1,00,000); the projection makes 4,90,000 with 2,60,000 of it other income, so its business profit is 2,30,000 less the interest. Worked: business 0 set off, depreciation 1,80,000, taxed 1,78,000, carried 1,00,000; tax 44,500 at the books' 25%. The plan's lever of 10% more sales: tax 77,500.
+- **Case A with two years' losses** (`tests/tax-losses.test.ts`): 4,00,000 from 2018-19 and 2,00,000 from 2024-25. 2026-27 sets off 1,59,000 of the older and lapses its 2,41,000 at the year's end; 2027-28 sets off the 2,00,000 and is taxed on 2,68,000: tax 67,000, 50,000 less than without it. Average 1.5115; lowest 2027-28, 6,33,000 against 5,02,000 = 1.2610 (1.1614 without the loss; the 50,000 of tax it saves is the difference).
+- **The page**, walked at 390 and 1440 px, light and dark: one, two and eight rows; a row with no year; add, remove and a reload keep each row. No overflow, no page error.
+
+## What moved (old → new)
+| Where | Figure | Before | After |
+|---|---|---|---|
+| CMA, the highest rate (`tests/cma-ahead.test.ts`) | the plan's tax at the cap | 88,920 (39%) | 97,457 (42.744%) |
+| CMA, case M-other | projection tax; the plan's +10% sales | 19,500; 56,250 | 44,500; 77,500 |
+| Every DSCR and report case | | | unchanged (no other income) |
+
+## Left for later
+- **Projections** (point 7): once PROJ1b (#295) merges, `/projections/` must pass each year's other income to `setOffLosses` and `lossesCheck` (`other: f.otherIncome`), as `engine/cma-ahead.ts` does. #295 was still open when this row closed.
+- The project report's expansion still asks no loss carried in (TAX1's left-for-later stands).
+
+## For Rahul (TAX1b)
+1. **Presumptive income against a loss carried in.** Section 44AD(1) (s. 58 of the 2025 Act) overrides only ss. 28 to 43C, and s. 72 sits outside them, so one reading sets a business loss carried in off against the presumptive income; the other reads the deemed income as final, with nothing set off. 44AD(2) deems ss. 30 to 38 given full effect, so no depreciation is left unabsorbed from or into such a year. The tools model neither and say so. Which reading should they take, if they ever model it?
+2. **The old regime's highest rate**, 42.744%, is from public summaries of the Finance Act's rates, not the Act itself (`engine/data/tax.json` `highest`, sure "review"). Please confirm it, or send Part III of the First Schedule of the Finance Act, 2026 (Paragraph F, Table 1, Sl. No. 1, above Rs. 5 crore): your Bill copy's pages 128 to 134 may already hold it.
+3. **A company's change of hands** (s. 119(3), s. 79) is said, not asked: the line tells a borrower to leave the loss out if 51% of the votes changed. Asking it would add a question under More options.
+
+# TAX1c: the review's two points left (not blocking)
+
+From the orchestrator's money review of #298 (28-11-2026). S, money; its own session and branch.
+
+1. **An outside worked example (rule 15).** The three cases TAX1b added (the review's case, M-other, case A with two years' losses) are model-worked. Add one public worked example with income from other sources beside a business loss carried in, such as an ICAI illustration of s. 72, with its source, and test `setOffLosses` and `lossesCheck` against its figures.
+2. **The DSCR and the project report set a business loss against the whole profit** (`engine/dscr.ts:410`, `setOffLosses` with no `other`; the report comes through `planStatement`). They take the whole profit before tax as the business's, so any interest or rent inside the profit typed (or an "extra income from the new asset" that is rent, as on a property let out) has a brought-forward business loss set off against it: kinder than the law, and not stated. The fix: pass the year's non-business income as `other` (rent is house property, never business), or at least state it as an assumption beside `losses` in `engine/data/defaults.json`. Work it by hand first: a case whose rent covers the loss.

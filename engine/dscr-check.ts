@@ -215,7 +215,8 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
  * the amounts that arose less the pointer; a loss lapses by moving the pointer past every amount older than the limit.
  * The unabsorbed depreciation in closed form: with C the running sum of the profit left after the business losses less
  * the depreciation unabsorbed (from minus what was brought in), the income taxed in a year is the rise in C's running
- * maximum (from nil), and what is carried is that maximum less C.
+ * maximum (from nil), and what is carried is that maximum less C. The business losses take only the profit less any other
+ * income in it; the depreciation takes what is left of all of it.
  */
 export function lossesCheck(years: { fy: string; pbt: number; depreciation: number; other?: number }[], before: LossesBefore = {}): { taxable: number; carried: number; lapsed: number }[] {
   if (before.notCounted) return years.map((y) => ({ taxable: y.pbt > 0 ? y.pbt : 0, carried: 0, lapsed: 0 }));
@@ -227,6 +228,7 @@ export function lossesCheck(years: { fy: string; pbt: number; depreciation: numb
   return years.map((y) => {
     const n = at(y.fy), from = gone;
     gone = Math.max(gone, upTo(n - L - 1));
+    // The business losses take only the business's part of the profit, the rest is other income (s. 72(1), s. 112(1)).
     const business = Math.min(upTo(n - 1) - gone, Math.max(0, y.pbt - (y.other && y.other > 0 ? y.other : 0)));
     gone += business;
     const lossAll = Math.max(0, -y.pbt), lossBusiness = Math.max(0, lossAll - Math.max(0, y.depreciation));
