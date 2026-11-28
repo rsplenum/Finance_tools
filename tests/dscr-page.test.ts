@@ -74,7 +74,8 @@ describe('fictional case A from the loan terms', () => {
       most: 976352, asked: 1200000, limit: without });
     // More instalments add interest, which pulls the average further below 1.50 within these four years.
     expect(p.fewest).toEqual({ text: 'Even 14 instalments, the most the projections cover (to 2029-30), miss the target: the average is below the target. Add later years to try a longer repayment.' });
-    expect(barText(p)).toBe('Average 1.45 · lowest 1.16 in 2027-28 · does not work yet: 2 ratios short · all questions answered');
+    // TAX1: the one assumption is that no loss is carried in from before 2026-27 (defaults.json `lossesBefore`), as some year is taxed.
+    expect(barText(p)).toBe('Average 1.45 · lowest 1.16 in 2027-28 · does not work yet: 2 ratios short · all questions answered, on 1 assumption');
   });
   it('meets the benchmark at the largest loan, with nothing more to offer', () => {
     // At k = 15,22,500 ÷ 18,71,250 of ₹12 lakh: 2027-28 (5,57,500 + 25,500 k) ÷ 5,02,000 k = 1.4157; the average
@@ -333,9 +334,9 @@ describe('this year\'s figures and sales growth; the rest assumed (the owner: "a
     expect(line(p, 'tax')).toEqual(['49,608', '75,816', '1,06,236', '1,37,264']);
     expect(line(p, 'dscr')).toEqual(['1.17', '0.84', '0.97', '2.21']);
     expect([p.average, p.lowest, p.lowestYear, p.verdict?.meets]).toEqual(['1.14', '0.84', '2027-28', false]);
-    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'tax', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters']);
+    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'tax', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters', 'lossesBefore']);
     expect(p.assumed.find((a) => a.id === 'interest')?.shown).toMatch(/growing with sales/);
-    expect(statusText(p)).toBe('All questions answered, on 10 assumptions');
+    expect(statusText(p)).toBe('All questions answered, on 11 assumptions');
   });
   it('working-capital interest held the same every year, when told: the figures worked before row C', () => {
     const p = preview({ ...A2, modes: { ...A2.modes, interestOther: 'same' } });
@@ -354,7 +355,7 @@ describe('this year\'s figures and sales growth; the rest assumed (the owner: "a
   });
   it('an assumption that is changed leaves the list', () => {
     const s = withTaxRate({ ...A2, target: { average: '1.25', minimum: '1.20' } }, '25.168');
-    expect(preview(s).assumed.map((a) => a.id)).toEqual(['method', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters']);
+    expect(preview(s).assumed.map((a) => a.id)).toEqual(['method', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters', 'lossesBefore']);
   });
   it('own yearly figures take none of the assumptions about the figures; coming back restores them', () => {
     const own = withSource(A2, 'own');

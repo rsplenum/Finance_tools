@@ -656,7 +656,8 @@ if (touched('/dscr/')) {
   // Assumptions still hold for the method, the target, and the new asset, loans already running
   // and other non-cash charges as answered by the assumptions (tax, profit and depreciation were typed).
   // Working-capital interest chosen as Same every year is a choice since DSCR row C (the assumption grows it with sales): one fewer.
-  await expectFigures(page, v, 'dscr-status', '6', 'case A with the examples');
+  // No loss carried in from before (TAX1, D-POL-28), on every plan that pays tax: one more.
+  await expectFigures(page, v, 'dscr-status', '7', 'case A with the examples');
   await expectFigures(page, v, 'tiles', '1.45 1.50 1.16 2027-28 1.25 …', 'case A with the examples');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'short') v('case A with the examples: the reading does not say it falls short');
   // Room to move sits with the ways that work, said once: the most it carries and the year that sets it, a tap away;
@@ -774,7 +775,7 @@ if (touched('/dscr/')) {
   await expectText(page, v, 'assumed-start', /^The first year counted ?The year the loan is paid out ?\S.*\. ?(Change: The first year counted)?$/, 'the start assumption listed, with its reason');
   await expectFigures(page, v, page.getByTestId('start-2026-27'), '2026-27 72,000', 'the first year\'s tile: interest only');
   await page.check('#fld-start-2027-28');
-  await expectFigures(page, v, 'dscr-status', '6', 'figures starting in 2027-28');
+  await expectFigures(page, v, 'dscr-status', '7', 'figures starting in 2027-28');
   if (await page.getByTestId('assumed-start').count()) v('the start assumption is still listed after choosing 2027-28');
   await expectFigures(page, v, 'dscr-before-start', '2026-27 72,000', 'figures starting in 2027-28');
   await expectValue(page, v, '#fld-pbdit-2027-28', '7,50,000', 'each figure stays under its year');
@@ -810,9 +811,9 @@ if (touched('/dscr/')) {
   await page.check('#fld-otherLoansInterest-none');
   await page.check('#fld-borrowerType-company');
   await page.getByTestId('use-examples').click();
-  // Eight assumptions hold: all but the tax rate (a company's tax is worked out); this year's depreciation typed once is
-  // "as this year, every year".
-  await expectFigures(page, v, 'dscr-status', '8', 'a few answers');
+  // Nine assumptions hold: all but the tax rate (a company's tax is worked out); this year's depreciation typed once is
+  // "as this year, every year"; and no loss carried in from before (TAX1).
+  await expectFigures(page, v, 'dscr-status', '9', 'a few answers');
   // Four fields for a five-year loan (profit and its rate, depreciation, working-capital interest; the tax from who the
   for (const [fy, want] of [['2027-28', '18,00,000'], ['2028-29', '19,80,000'], ['2031-32', '26,35,380']])
     await expectText(page, v, `pbdit-${fy}`, want, `profit worked out for ${fy}`);
@@ -837,7 +838,7 @@ if (touched('/dscr/')) {
   await leave(page, '#fld-depreciation-2026-27', '1.5 L');
   await page.check('#fld-interestOther-same');
   await leave(page, '#fld-interestOther-2026-27', '50,000');
-  await expectFigures(page, v, 'dscr-status', '9', 'the quick path');
+  await expectFigures(page, v, 'dscr-status', '10', 'the quick path');
   await expectFigures(page, v, 'dscr-average', '1.16', 'the quick path');
   await expectFigures(page, v, 'dscr-lowest', '0.84', 'the quick path');
   await expectFigures(page, v, page.getByTestId('assumed-tax').locator('summary, p').first(), '31.2%', 'the quick path');

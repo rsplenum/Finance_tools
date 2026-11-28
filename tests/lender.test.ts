@@ -22,14 +22,16 @@ describe('sales price 5% lower and costs 10% higher, each alone (fictional case 
   // Price, 2026-27: 5,00,000 − 5% of 25,00,000 = 3,75,000; before tax 3,75,000 − 1,50,000 − 1,41,000 − 50,000 = 34,000;
   //   tax 8,500; cash 3,75,000 − 50,000 − 8,500 = 3,16,500 / 3,41,000 = 0.9282. Average 17,40,250 / 15,06,000 = 1.1555.
   // Costs, 2026-27: costs 25,00,000 − 5,00,000 = 20,00,000, 10% more is 2,00,000 off: 3,00,000; before tax −41,000, no tax;
-  //   cash 3,00,000 − 50,000 = 2,50,000 / 3,41,000 = 0.7331. Average 14,97,500 / 15,06,000 = 0.9944.
+  //   cash 3,00,000 − 50,000 = 2,50,000 / 3,41,000 = 0.7331. The loss of 41,000 is carried forward (TAX1): 2027-28 is taxed
+  //   on 2,43,000 − 41,000 = 2,02,000, tax 50,500 (60,750 before), cash 4,24,500 / 5,02,000 = 0.8456. Average 15,07,750 /
+  //   15,06,000 = 1.0012 (0.9944 before TAX1).
   it('each line year by year, its average and lowest year, flagged below 1.00', () => {
     const [price, costs] = stressTests(CASE, LOAN, COMMON, EXTRA) as StressLine[];
     expect(yearly(price)).toEqual(['0.9282', '0.9373', '1.0650', '2.2476']);
     expect(price.average?.toFixed(4)).toBe('1.1555');
     expect(price.minimum).toMatchObject({ fy: '2026-27' });
-    expect(yearly(costs)).toEqual(['0.7331', '0.8252', '0.9328', '1.9605']);
-    expect(costs.average?.toFixed(4)).toBe('0.9944');
+    expect(yearly(costs)).toEqual(['0.7331', '0.8456', '0.9328', '1.9605']);
+    expect(costs.average?.toFixed(4)).toBe('1.0012');
     expect([price.belowFloor, costs.belowFloor]).toEqual([true, true]);
   });
   it('the base plan is untouched: case A still averages 1.4519', () => {
@@ -52,6 +54,32 @@ describe("promoters' loans repaid (fictional case L)", () => {
   });
   it('nothing when none is repaid: they are kept in the business (the assumption)', () => {
     expect(promotersRepaid(CASE, LOAN, COMMON, EXTRA.map((e) => ({ ...e, promoterLoans: 0 })))).toBeUndefined();
+  });
+});
+
+describe('a loss carried in from before, in the lender’s lines too (TAX1, D-POL-28)', () => {
+  // A business loss of 1,00,000 from 2024-25, entered under More options, rides on the first year, as the page puts it.
+  // Promoters' line (the base profits): 2026-27 before tax 1,59,000 takes all of it: taxed 59,000, tax 14,750 (39,750
+  //   before); 4,35,250 / 3,41,000 = 1.2764; the other years as before. Average 22,11,500 / 17,06,000 = 1.2963; the plan
+  //   itself 22,11,500 / 15,06,000 = 1.4685.
+  // Price 5% lower: 2026-27 before tax 34,000, all set off, no tax (8,500 before): 3,25,000 / 3,41,000 = 0.9531; 66,000 left
+  //   for 2027-28: before tax 3,18,000, taxed 2,52,000, tax 63,000 (79,500): 4,87,000 / 5,02,000 = 0.9701. Average
+  //   17,65,250 / 15,06,000 = 1.1721.
+  // Costs 10% higher: 2026-27 loses 41,000, all of it depreciation; 2027-28's 2,43,000 sets off the business loss of 1,00,000
+  //   first, then the depreciation of 41,000: taxed 1,02,000, tax 25,500 (50,500): 4,49,500 / 5,02,000 = 0.8954. Average
+  //   15,32,750 / 15,06,000 = 1.0178.
+  const LOSS: ProjectionYear[] = [{ ...CASE[0], lossesBefore: { business: [{ fy: '2024-25', amount: 100000 }] } }, ...CASE.slice(1)];
+  it('each line takes the loss, never "blocked": the same ledger as the plan', () => {
+    expect((planStatement(LOSS, LOAN, COMMON) as Plan).statement.average?.toFixed(4)).toBe('1.4685');
+    const [price, costs] = stressTests(LOSS, LOAN, COMMON, EXTRA) as StressLine[];
+    expect([yearly(price), price.average?.toFixed(4)]).toEqual([['0.9531', '0.9701', '1.0650', '2.2476'], '1.1721']);
+    expect([yearly(costs), costs.average?.toFixed(4)]).toEqual([['0.7331', '0.8954', '0.9328', '1.9605'], '1.0178']);
+    const p = promotersRepaid(LOSS, LOAN, COMMON, EXTRA) as { average: number; rows: { dscr?: number }[] };
+    expect([yearly(p), p.average.toFixed(4)]).toEqual([['1.2764', '0.9684', '1.0894', '2.8218'], '1.2963']);
+  });
+  it('asks the year a loss arose before working any line', () => {
+    const open: ProjectionYear[] = [{ ...CASE[0], lossesBefore: { business: [{ fy: '', amount: 100000 }] } }, ...CASE.slice(1)];
+    expect(stressTests(open, LOAN, COMMON, EXTRA)).toMatchObject({ needs: expect.arrayContaining(['The year the business loss of 100000 arose, before 2026-27']) });
   });
 });
 
@@ -116,8 +144,10 @@ describe('the last audited year beside the projections', () => {
 
 describe('on the page: the lines beside the DSCR, from the front door (fictional case A′)', () => {
   // Case A′ (tests/dscr-page.test.ts) with this year's sales 50,00,000, growing 10% with the profit. Price 5% lower:
-  // profit 2,50,000 · 2,75,000 · 3,02,500 · 3,32,750; tax at 31.2% nil, nil, 15,132, 38,610; cash 2,00,000 · 2,25,000 ·
-  // 2,37,368 · 2,44,140; average 9,06,508 / 15,06,000 = 0.60, lowest 2,25,000 / 5,02,000 = 0.45 in 2027-28 (by hand and a script).
+  // profit 2,50,000 · 2,75,000 · 3,02,500 · 3,32,750; before tax −91,000 · −27,000 · 48,500 · 1,23,750. Both losses are
+  // depreciation carried forward (TAX1): 2028-29 sets off 48,500 and pays nil, 2029-30 sets off the 69,500 left and pays
+  // 31.2% of 54,250, 16,926 (before TAX1, 15,132 and 38,610); cash 2,00,000 · 2,25,000 · 2,52,500 · 2,65,824; average
+  // 9,43,324 / 15,06,000 = 0.63 (0.60 before), lowest 2,25,000 / 5,02,000 = 0.45 in 2027-28 (by hand and a script).
   // Working-capital interest held at 50,000 every year (Same every year, chosen), as when these figures were worked.
   const A2: State = {
     ...ASSUMED,
@@ -135,7 +165,7 @@ describe('on the page: the lines beside the DSCR, from the front door (fictional
   });
   it('the stress lines once sales are in, flagged below 1.00; the verdict and the DSCR unchanged', () => {
     const p = preview({ ...A2, lender: { ...NO_LENDER, sales: ['50 L'] } });
-    expect(p.lender!.stress[0]).toMatchObject({ label: 'Sales price 5% lower', average: '0.60', lowest: '0.45', lowestYear: '2027-28', below: true });
+    expect(p.lender!.stress[0]).toMatchObject({ label: 'Sales price 5% lower', average: '0.63', lowest: '0.45', lowestYear: '2027-28', below: true });
     expect([p.average, p.verdict?.meets]).toEqual(['1.16', false]);
   });
   it('working capital from the balance sheet: said in a line, and the cash check as with the same % typed', () => {

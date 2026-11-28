@@ -326,6 +326,41 @@ describe('projections: case Q, a firm with two unaudited years, levels missed', 
   });
 });
 
+/*
+ * TAX1 (D-POL-28) in the projections, fictional case P-down (model-worked 28-11-2026, not Rahul's): case P's audited books,
+ * run as a firm (30% and 4% cess, 31.2%), this year's sales expected ₹75 L, then 50% a year. Worked again in Python apart
+ * from the engine: the same filling rules, the bank borrowing at its limit by bisection, and a ledger of its own by the law's
+ * order (a profit takes the business loss first, oldest first, then the depreciation not absorbed; a loss is depreciation
+ * not absorbed up to the year's depreciation, a business loss beyond it).
+ *   2026-27: sales 75 L, the heads at 37.5% of last year's; depreciation 34 L × 15% = 5.1 L, term-loan interest 2.2 L,
+ *   cash credit 35 L at 10%, 3.5 L. Profit before tax −₹86,250: no tax, and the loss, below the year's ₹5,10,000 of
+ *   depreciation, is all depreciation not absorbed, carried forward.
+ *   2027-28: profit before tax ₹6,46,437 (the bank at its limit, ₹11,13,752, interest ₹2,30,688 on the average). The
+ *   ₹86,250 is set off first: taxed ₹5,60,187, tax 31.2% = ₹1,74,778 (on the whole profit, before TAX1, ₹2,01,561).
+ *   2028-29 and 2029-30: nothing left to set off; tax 31.2% of ₹15,60,301 = ₹4,86,814 and of ₹26,35,140 = ₹8,22,164.
+ */
+describe('projections: a loss carried forward and set off before tax (TAX1)', () => {
+  const x: ProjInput = { ...CASE_P, estSales: 7500000, growthPct: 50, borrower: 'firm' };
+  it('sets this year’s loss off against next year’s profit before it is taxed', () => {
+    const p = ok(x);
+    expectFigs(p, {
+      est: { wcInterest: 350000, tax: 0, drawings: 0, reserves: 913750, bankWc: 3500000, cash: 3473750 },
+      p1: { wcInterest: 230688, tax: 174778, drawings: 330161, reserves: 1055248, bankWc: 1113752, cash: 287500 },
+      p2: { wcInterest: 167162, tax: 486814, drawings: 751441, reserves: 1377294, bankWc: 2229481, cash: 231250 },
+      p3: { wcInterest: 305562, tax: 822164, drawings: 1269083, reserves: 1921187, bankWc: 3881759, cash: 146875 },
+    });
+    const [e, p1] = p.losses ?? [];
+    expect([e.lossDepreciation, e.lossBusiness, e.carried]).toEqual([86250, 0, 86250]);
+    expect([p1.brought, p1.setOffDepreciation, p1.taxable, p1.carried]).toEqual([86250, 86250, 560187, 0]);
+    expect(p.flags.map((f) => f.text)).toContain('2027-28: ₹86,250 of loss carried forward is set off against the profit before it is taxed');
+    balances(p);
+  });
+  it('shows no losses when no year makes one', () => {
+    expect(ok(CASE_P).losses).toBeUndefined();
+    expect(ok(CASE_P).flags.some((f) => f.id.startsWith('loss'))).toBe(false);
+  });
+});
+
 describe('projections: the smaller points of PROJ1b', () => {
   it('cuts the drawings only for the half-year still ahead this year, and the whole year after', () => {
     // 2026-27 at half 70% and half 50%, 60% of 16,19,344 = 9,71,606; 2027-28 at 50% of 19,59,424 = 9,79,712.

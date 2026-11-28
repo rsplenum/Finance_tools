@@ -11,7 +11,7 @@ import {
   type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
 } from './loan';
 import { levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
-import { borrowerOf, taxOn } from './tax';
+import { anyLoss, borrowerOf, LOSSES, setOffLosses, taxOn, type LossesBefore, type SetOffYear } from './tax';
 
 type Data = typeof DATA;
 type Options = Data['options'];
@@ -44,6 +44,9 @@ export interface ProjectionYear {
   /** A tax rate, or instead who the borrower is (`taxBy`, an id in engine/data/tax.json), which sets the tax. */
   taxPct?: number;
   taxBy?: string;
+  /** Losses from before the first year, still to be set off (TAX1, D-POL-28): read from the first year that carries it.
+   * Never assumed: without it, no loss is brought into the first year (a stated assumption, defaults.json `losses`). */
+  lossesBefore?: LossesBefore;
 }
 export type LoanInput = { [K in keyof LoanTerms]?: LoanTerms[K] };
 export interface Target { average?: number; minimum?: number }
@@ -69,7 +72,9 @@ export interface BeforeStart { fy: string; interest: number }
 export interface DebtSplit { fy: string; interestNew: number; interestRunning: number; principalNew: number; principalRunning: number }
 /** `profitTotal`: each line of the profit added up over the years counted, beside the statement's `total`. `schedule` is
  * the new loan's own (the one the solvers move); `split` takes each year's term-loan debt service apart. */
-export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'> }
+/** `losses`: each year's loss brought forward, set off and carried on, by the tax law (TAX1, D-POL-28); only when a loss
+ * arises or is brought in, so a run with none is as before. The tax is on `taxable`, profit before tax less the loss set off. */
+export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[] }
 /** The repayment schedule month by month, its totals by financial year, the level instalment (EMI or principal), and the interest over the whole loan. */
 export interface Amortization { months: MonthRow[]; years: YearDebt[]; level: number; totalInterest: number }
 /** What stops a larger loan or a shorter repayment: the average, the lowest year, or a year with no cash to pay from. */
@@ -91,7 +96,7 @@ export const BENCHMARKS = DATA.benchmarks;
 export const OPTIONS = DATA.options;
 export const COMPONENTS = DATA.components;
 
-export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost'>, string> = {
+export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost' | 'lossesBefore'>, string> = {
   pbdit: 'Profit before interest, depreciation and tax',
   assetIncome: 'Extra income from the new asset',
   depreciation: 'Depreciation',
@@ -390,7 +395,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   if (off) return blocked(off);
   const newBy = sumByFy(news), runBy = sumByFy(runs);
   const profit: ProfitYear[] = [], split: DebtSplit[] = [];
-  const years: YearFigures[] = proj.map((y) => {
+  const parts = proj.map((y) => {
     const p = y as Required<ProjectionYear>, n = newBy.get(y.fy) ?? NONE, u = runBy.get(y.fy) ?? NONE;
     const interestNew = n.interest - (y.interestFromCost ?? 0), interestRunning = u.interest + p.otherLoansInterest;
     const interestTL = interestNew + interestRunning, principalTL = n.principal + u.principal + p.otherLoansPrincipal;
@@ -399,7 +404,13 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     const addedNew = n.added - (y.addedFromCost ?? 0), added = addedNew + u.added;
     // Existing EMIs are not split into interest and principal, so none of their interest is set against tax (errs low).
     const pbt = p.pbdit + p.assetIncome - p.depreciation - p.nonCash - interestTL - p.interestOther;
-    const by = borrowerOf(y.taxBy), tax = by ? taxOn(pbt, by) : pbt > 0 ? pbt * p.taxPct / 100 : 0, pat = pbt - tax;
+    return { y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, pbt };
+  });
+  // A loss is carried forward and set off as the tax law allows (TAX1, D-POL-28), and the tax is on what is left.
+  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.pbt, depreciation: x.p.depreciation })), before);
+  const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, pbt }, i) => {
+    const taxable = losses[i].taxable;
+    const by = borrowerOf(y.taxBy), tax = by ? taxOn(taxable, by) : taxable > 0 ? taxable * p.taxPct / 100 : 0, pat = pbt - tax;
     profit.push({ fy: y.fy, pbdit: p.pbdit, assetIncome: p.assetIncome, depreciation: p.depreciation, nonCash: p.nonCash, interestTL, interestNew, interestRunning, interestOther: p.interestOther, pbt, tax, pat });
     split.push({ fy: y.fy, interestNew: interestNew - addedNew, interestRunning: interestRunning - u.added, principalNew: n.principal, principalRunning: u.principal + p.otherLoansPrincipal });
     return {
@@ -408,17 +419,35 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     };
   });
   const part = lastPartYear([own, ...extra, ...runningTerms], proj);
-  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part), pc = planCheck(proj, loan, def);
+  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part), pc = planCheck(proj, loan, def, before);
   const profitTotal = statement.total ? profitTotalOf(profit, statement) : undefined;
   const splitTotal = statement.total ? splitTotalOf(split, statement) : undefined;
   const where = disagreement(statement, pc) || totalsOff(statement, def, DATA, PLAN_SERVICE)
     || profit.map((x, i) => (money(x.pbt, pc.rows[i]?.pbt ?? NaN) && money(x.tax, pc.rows[i]?.tax ?? NaN) ? '' : `the tax in ${x.fy}`)).find(Boolean)
+    || losses.map((x, i) => (money(x.taxable, pc.rows[i]?.taxable ?? NaN) && money(x.carried, pc.rows[i]?.carried ?? NaN) && money(x.lapsed, pc.rows[i]?.lapsed ?? NaN) ? '' : `the loss carried forward in ${x.fy}`)).find(Boolean)
     || split.map((x, i) => (money(x.interestRunning, pc.rows[i]?.interestRunning ?? NaN) && money(x.principalRunning, pc.rows[i]?.principalRunning ?? NaN) ? '' : `the loans already running in ${x.fy}`)).find(Boolean)
     || profitTotalOff(profitTotal, statement, pc) || splitTotalOff(splitTotal, statement);
   return where ? blocked(where) : {
     schedule: debt, years, profit, statement, split, beforeStart: beforeStartOf(early), ...(profitTotal ? { profitTotal } : {}), ...(splitTotal ? { splitTotal } : {}),
+    ...(anyLoss(losses) ? { losses } : {}),
   };
 }
+
+/** The losses brought into the first year: from the first year that carries them, or none (a stated assumption). */
+export const lossesBeforeOf = (proj: ProjectionYear[]): LossesBefore => proj.find((y) => y.lossesBefore)?.lossesBefore ?? {};
+
+/** What a loss brought in still needs: a year it arose in, before the first year, for each amount above nil. */
+export function lossesBeforeNeeds(proj: ProjectionYear[]): string[] {
+  const b = lossesBeforeOf(proj), first = proj[0]?.fy, needs: string[] = [];
+  for (const x of b.business ?? []) {
+    if (!isNum(x.amount) || x.amount < 0) needs.push('The business loss brought forward, as zero or more');
+    else if (x.amount > 0 && !(/^\d{4}-\d{2}$/.test(x.fy ?? '') && (!first || x.fy < first))) needs.push(`The year the business loss of ${x.amount} arose, before ${first ?? 'the first year'}`);
+  }
+  if (b.depreciation !== undefined && !(isNum(b.depreciation) && b.depreciation >= 0)) needs.push('The unabsorbed depreciation brought forward, as zero or more');
+  return needs;
+}
+/** The years a business loss may be carried forward (eight, as both Acts allow). */
+export const BUSINESS_LOSS_YEARS = LOSSES.businessYears;
 
 /**
  * The year the term loans' last instalments fall in, when it is a part year (D-POL-25): the latest year any loan pays an
@@ -484,7 +513,7 @@ function profitTotalOff(t: ProfitTotals | undefined, s: Statement, c: CheckResul
 
 /** DSCR from projections and loan terms: the engine works out the loan's interest, the profit after tax and the DSCR. */
 export function planStatement(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string): Plan | Needs | Blocked {
-  const needs = [...definitionNeeds(def), ...loanNeeds(loan), ...projectionNeeds(proj, def), ...startNeeds(start)];
+  const needs = [...definitionNeeds(def), ...loanNeeds(loan), ...projectionNeeds(proj, def), ...startNeeds(start), ...lossesBeforeNeeds(proj)];
   return needs.length ? { needs } : plan(proj, loan as LoanTerms, def, start);
 }
 
@@ -677,7 +706,7 @@ function solve<T>(f: () => T): T | Needs | Blocked {
 
 /** Largest loan, to the rupee, whose DSCR meets the target on the given terms. */
 export function maxLoanAmount(proj: ProjectionYear[], loan: LoanInput, def: Definition, target: Target, start?: string): AmountAnswer | NoAnswer | Needs | Blocked {
-  const needs = [...definitionNeeds(def), ...loanNeeds({ ...loan, amount: 1 }), ...projectionNeeds(proj, def), ...targetNeeds(target), ...startNeeds(start)];
+  const needs = [...definitionNeeds(def), ...loanNeeds({ ...loan, amount: 1 }), ...projectionNeeds(proj, def), ...targetNeeds(target), ...startNeeds(start), ...lossesBeforeNeeds(proj)];
   if (needs.length) return { needs };
   const at = (amount: number) => must(plan(proj, { ...(loan as LoanTerms), amount }, def, start));
   return solve((): AmountAnswer | NoAnswer => {
@@ -705,7 +734,7 @@ export function maxLoanAmount(proj: ProjectionYear[], loan: LoanInput, def: Defi
 
 /** Fewest instalments whose DSCR meets the target, within the years the projections cover. */
 export function shortestRepayment(proj: ProjectionYear[], loan: LoanInput, def: Definition, target: Target, start?: string): TenureAnswer | NoAnswer | Needs | Blocked {
-  const needs = [...definitionNeeds(def), ...loanNeeds({ ...loan, instalments: 1 }), ...projectionNeeds(proj, def), ...targetNeeds(target), ...startNeeds(start)];
+  const needs = [...definitionNeeds(def), ...loanNeeds({ ...loan, instalments: 1 }), ...projectionNeeds(proj, def), ...targetNeeds(target), ...startNeeds(start), ...lossesBeforeNeeds(proj)];
   if (needs.length) return { needs };
   const last = proj.map((p) => p.fy).sort().at(-1) as string;
   return solve((): TenureAnswer | NoAnswer => {

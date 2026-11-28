@@ -66,7 +66,7 @@
       "id": "tax",
       "what": "Tax",
       "brief": "As who runs the business pays",
-      "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it (the rates of tax.json), none in a year of loss; a loss is not yet carried to later years, so the tax after one errs high",
+      "shown": "Each year's profit before tax taxed as a proprietor, a firm or LLP, or a company pays it at the rates for the year, none in a year of loss. A year's loss is set off against the next years' profit before it is taxed, as the tax law allows: a business loss for eight years, depreciation not absorbed with no limit. A loss in last year's books is not carried in, as the books' loss is not the return's",
       "reason": "Last year's tax may hold a past loss or a one-off; the rate follows who pays it."
     },
     {

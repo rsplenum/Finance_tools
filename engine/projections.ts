@@ -13,7 +13,8 @@ import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
 import { analyse, aboveLineText, fyOf, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
-import { borrowerOf, taxOn, type Borrower } from './tax';
+import { anyLoss, borrowerOf, setOffLosses, taxOn, type Borrower, type LossInput, type SetOffYear } from './tax';
+import { lossesCheck } from './dscr-check';
 import { isSchedule, repaymentSchedule, type Plan } from './schedule';
 import type { Blocked, Needs } from './dscr';
 import { inr } from './util';
@@ -99,6 +100,8 @@ export interface Projection {
   loans: { by: 'books'; due: number } | { by: 'schedule'; emi: number; months: number };
   /** Drawings as a share of profit after tax (`pct`), or held in rupees when last year had no profit. */
   drawings: { pct: number } | { held: number };
+  /** TAX1 (D-POL-28): the years ahead's losses, brought, set off and carried (`setOffLosses`), only when a year makes one. */
+  losses?: SetOffYear[];
   flags: Flag[]; aboveLine: boolean; case: Case;
 }
 
@@ -182,7 +185,7 @@ function loanSchedule(startYear: number, owed: number, ratePct: number, emi: num
 }
 
 /** The years ahead, filled from last year's books by the rules in projections.json, in whole rupees. */
-function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'bankAt' | 'repaid' | 'rates' | 'loans' | 'drawings'> & { estG: number } | Blocked {
+function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'bankAt' | 'repaid' | 'rates' | 'loans' | 'drawings' | 'losses'> & { estG: number } | Blocked {
   const g = (x.growthPct as number) / 100, estG = isNum(x.estSales) ? x.estSales / L.sales - 1 : g;
   const B = borrowerOf(x.borrower) as Borrower, rt = ratesOf(x, L), tlRate = rt.tl / 100, wcRate = (rt.wc as number) / 100;
   const dep = share(L.depreciation, L.netBlock + L.depreciation), DAYS = CMA.daysInYear, h = DATA.estAhead.value;
@@ -192,6 +195,10 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
   const sched = emi !== undefined ? loanSchedule(x.startYear, L.termLoans, rt.tl, emi) : undefined;
   if (sched && 'blocked' in sched) return sched;
   const figures = {} as Record<AheadId, Figures>, gap = {} as Record<AheadId, number>, bankAt = {} as Record<AheadId, number>, repaid = {} as Record<AheadId, number>;
+  // TAX1 (D-POL-28): a year's loss is set off against the next years' profit before it is taxed, as the tax law allows.
+  // None is brought in from last year's books: the books' loss is not the return's (the `tax` assumption).
+  const years: LossInput[] = [];
+  let set: SetOffYear[] = [];
   let b = L, factor = 1;
   for (const [i, id] of AHEAD_IDS.entries()) {
     factor *= 1 + (i === 0 ? estG : g);
@@ -223,8 +230,8 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
     // profit, the net working capital and so the limit; repeated until the borrowing does not move (a rupee at most).
     const at = (bank: number) => {
       f.wcInterest = r((wcRate * (b.bankWc + bank)) / 2);
-      const pbt = pbtOf(f);
-      f.tax = r(taxOn(pbt, B));
+      const pbt = pbtOf(f), led = setOffLosses([...years, { fy: fy[id], pbt, depreciation: f.depreciation }]);
+      f.tax = r(taxOn(led[led.length - 1].taxable, B));
       const np = pbt - f.tax;
       const s = yours === undefined ? sBooks : i === 0 && sBooks !== undefined ? (1 - h) * sBooks + h * yours : yours;
       f.drawings = s !== undefined ? Math.max(0, r(np * s))
@@ -246,6 +253,12 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
       got = { ...got, bank: Math.min(low, got.bank) }; at(got.bank);
     }
     f.bankWc = got.bank; f.cash = liab(f) - asset(f);
+    // The losses a second way (dscr-check.ts, from running totals): the profit taxed and the loss carried must agree.
+    years.push({ fy: fy[id], pbt: pbtOf(f), depreciation: f.depreciation });
+    set = setOffLosses(years);
+    const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
+    if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01 || f.tax !== r(taxOn(again.taxable, B)))
+      return { blocked: 'The two computations disagree on the loss carried forward, so no figures are shown. Please report this.' };
     bankAt[id] = got.most; gap[id] = Math.max(0, -f.cash);
     // Second route: the cash from the year before through the funds flow, never from the balance sheet.
     const np = pbtOf(f) - f.tax;
@@ -260,10 +273,11 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
   return {
     figures, gap, bankAt, repaid, estG, loans, rates: { ...rt, wc: rt.wc as number },
     drawings: sBooks === undefined ? { held: L.drawings } : { pct: sBooks * 100 },
+    ...(anyLoss(set) ? { losses: set } : {}),
   };
 }
 
-interface FlagsIn { years: ProjYear[]; turnover: Turnover[]; gap: Record<AheadId, number>; repaid: Record<AheadId, number>; loans: Projection['loans'] }
+interface FlagsIn { years: ProjYear[]; turnover: Turnover[]; gap: Record<AheadId, number>; repaid: Record<AheadId, number>; loans: Projection['loans']; losses?: SetOffYear[] }
 function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   const flags: Flag[] = [], past = p.years.filter((y) => y.kind === 'audited' || y.kind === 'unaudited');
   const was = past.map((y) => y.growthPct).filter(isNum), ahead = p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
@@ -286,6 +300,11 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
     flags.push({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rs(t.nwc)}, is below the borrower’s 5% margin of ${rs(t.margin)}, short by ${rs(t.short)}; the limit is worked on the 5% margin` });
   for (const y of ahead) if (p.gap[y.id as AheadId] > 0)
     flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: funds to find, shown as cash below nil` });
+  // TAX1: where a loss lowers a later year's tax, and any still to set off after the last year.
+  for (const y of p.losses ?? []) if (y.setOff > 0)
+    flags.push({ id: `loss-${y.fy}`, text: `${y.fy}: ${rs(y.setOff)} of loss carried forward is set off against the profit before it is taxed` });
+  const end = p.losses?.at(-1);
+  if (end && end.carried > 0) flags.push({ id: 'loss-left', text: `${end.fy}: ${rs(end.carried)} of loss is still to set off against later profit` });
   if (need > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: aboveLineText(rs(need)) });
   for (const y of p.years) if (y.netWorth <= 0) flags.push({ id: `worth-${y.id}`, text: `${y.fy}: the net worth is nil or less, so the ratios on it are not worked out` });
   return flags;
@@ -313,7 +332,7 @@ export function project(x: ProjInput): Projection | Needs | Blocked {
     ...rest, years: a.years, turnover: a.turnover, flow: a.flow, limit: first.limit, limitFy: first.fy,
     ...(isNum(x.existingLimit) ? { existingLimit: x.existingLimit } : {}),
     estGrowthPct: estG * 100, growthPct: x.growthPct as number, borrower: (borrowerOf(x.borrower) as Borrower).id,
-    flags: flagsOf({ years: a.years, turnover: a.turnover, gap: filled.gap, repaid: filled.repaid, loans: filled.loans }, x, first.need),
+    flags: flagsOf({ years: a.years, turnover: a.turnover, gap: filled.gap, repaid: filled.repaid, loans: filled.loans, losses: filled.losses }, x, first.need),
     aboveLine: first.need > TURNOVER.maxLimit, case: x.fresh ? 'fresh' : 'renewal',
   };
 }

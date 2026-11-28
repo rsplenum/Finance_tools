@@ -6,6 +6,7 @@
  * checked by report-check.ts. Nothing is returned unless both agree and the balance sheet balances.
  */
 import DATA from './data/report.json';
+import DEFAULTS from './data/defaults.json';
 import { PRESETS, amortization, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
 import { fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
 import { monthsOf, series } from './project';
@@ -19,7 +20,10 @@ import RATIOS from './data/ratios.json';
 import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
-export const ASSUMPTIONS = DATA.assumptions;
+/** The report's stated assumptions (report.json), with the tax law's set-off of a loss after the tax (TAX1, D-POL-28): the
+ * DSCR's own words (defaults.json `losses`), one text for both tools. */
+const LOSSES_ASSUMED = DEFAULTS.assumptions.find((a) => a.id === 'losses')!;
+export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, LOSSES_ASSUMED] : [a]));
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const METHOD = DATA.method;

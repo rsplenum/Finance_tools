@@ -142,17 +142,19 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
   // 2026-27, three months (90 days of sales): sales 15,00,000, fixed 3,00,000, depreciation 1,80,000 (half of 3,60,000),
   // write-off (50,000 + 40,355.31) ÷ 5 = 18,071.06; term loan interest January to March 16,14,212.33 × 10/1200 × 3 =
   // 40,355.31; cash credit 33,000 × 3/12 = 8,250; a loss of 96,676.37, no tax; cash 1,01,394.69; DSCR (−96,676.37 +
-  // 1,80,000 + 18,071.06 + 40,355.31) ÷ 40,355.31 = 3.5125. 2027-28: sales 70,00,000, fixed 12,60,000, depreciation
-  // 3,34,500 (on what the half year left), interest 1,42,925.05, tax 97,189.21, profit after tax 2,14,314.68, cash
-  // 1,82,535.57, DSCR 1.2989.
+  // 1,80,000 + 18,071.06 + 40,355.31) ÷ 40,355.31 = 3.5125. The loss is less than the year's depreciation, so all of it is
+  // unabsorbed depreciation, carried forward (TAX1). 2027-28: sales 70,00,000, fixed 12,60,000, depreciation 3,34,500 (on
+  // what the half year left), interest 1,42,925.05, profit before tax 3,11,503.89; less the 96,676.37 carried, taxed
+  // 2,14,827.52 at 31.2%: tax 67,026.19 (97,189.21 before TAX1), profit after tax 2,14,314.68 + 30,163.02 = 2,44,477.70,
+  // cash 2,12,698.59; DSCR 1.2989 × 7,39,973.81 ÷ 7,09,810.79 = 1.3541. The later years are as before.
   it('the years, by the months of sales', () => {
     expect(p.years.map((y) => y.months)).toEqual([3, 12, 12, 12, 12]);
     expect(p.years.map((y) => y.utilisationPct)).toEqual([60, 70, 80, 80, 80]);
     const [a, b] = p.years;
     expect(two([a.sales, a.fixed, a.depreciation, a.preliminary, a.tlInterest, a.wcInterest, a.pbt, a.tax, a.cash]))
       .toEqual(['1500000.00', '300000.00', '180000.00', '18071.06', '40355.31', '8250.00', '-96676.37', '0.00', '101394.69']);
-    expect(two([b.sales, b.fixed, b.tlInterest, b.tax, b.pat, b.cash])).toEqual(['7000000.00', '1260000.00', '142925.05', '97189.21', '214314.68', '182535.57']);
-    expect(p.years.map((y) => y.dscr?.toFixed(4))).toEqual(['3.5125', '1.2989', '1.6706', '1.6634', '1.6538']);
+    expect(two([b.sales, b.fixed, b.tlInterest, b.tax, b.pat, b.cash])).toEqual(['7000000.00', '1260000.00', '142925.05', '67026.19', '244477.70', '212698.59']);
+    expect(p.years.map((y) => y.dscr?.toFixed(4))).toEqual(['3.5125', '1.3541', '1.6706', '1.6634', '1.6538']);
     for (const y of p.years) expect(Math.abs(y.assets - y.liabilities)).toBeLessThan(0.01);
   });
 });
@@ -211,13 +213,16 @@ describe('fictional case Q: sales start in the next year, above the ceiling, cas
     expect([a.months, ...two([a.sales, a.pat, a.cash, a.dscr])]).toEqual([11, '3300000.00', '24854.00', '75604.00', '1.13']);
     expect(q.cashShort).toBeUndefined();
   });
-  // With fixed costs of 15 lakh, cash goes lowest in 2030-31, at −12,21,023.74. It runs out first in 2027-28 (OR11a2,
+  // With fixed costs of 15 lakh, cash goes lowest in 2030-31, at −11,74,130.14. The losses of 2027-28 (5,13,875: depreciation
+  // 4,00,000 and a business loss of 1,13,875) and 2028-29 (2,21,062.50, all depreciation) are carried forward (TAX1), so the
+  // profits of 2029-30 (69,937.50) and 2030-31 (80,362.50) pay no tax: the business loss first, then the depreciation. Before
+  // TAX1 they paid 21,820.50 and 25,073.10, so the lowest cash is 12,21,023.74 − 46,893.60. It runs out first in 2027-28 (OR11a2,
   // D-UX-247), by hand: 11 months of fixed costs rise by 6,00,000 × 11/12 = 5,50,000; case Q's profit before tax of 36,125
   // (24,854 after tax at 31.2%, tax 11,271) turns to a loss of 5,13,875 with no tax, so cash is 75,604 − 5,50,000 + 11,271
   // = −4,63,125.
   it('names the promoters\' money more that keeps cash at nil or above, and the first year under nil', () => {
     const s = projectReport({ ...CASE_Q, fixedCosts: 1500000 }) as Report;
-    expect([s.cashShort?.fy, ...two([s.cashShort?.lowest, s.cashShort?.need])]).toEqual(['2030-31', '-1221023.74', '1221023.74']);
+    expect([s.cashShort?.fy, ...two([s.cashShort?.lowest, s.cashShort?.need])]).toEqual(['2030-31', '-1174130.14', '1174130.14']);
     expect([s.cashShort?.first, two([s.years[0].cash])[0]]).toEqual(['2027-28', '-463125.00']);
   });
   it('asks the scheme\'s facts, and a loan above the margin money', () => {

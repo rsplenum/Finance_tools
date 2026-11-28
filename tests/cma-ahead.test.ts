@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cma, type Cma, type CmaInput, type Figures } from '../engine/cma';
 import { AHEAD, firstLimit, projectAhead, type Ahead, type FirstLimit } from '../engine/cma-ahead';
+import { CMA_AS_TYPED, withCmaLevers } from '../engine/cma-plan';
+import { TOP_RATE } from '../engine/tax';
 
 const L = 100000;
 
@@ -156,5 +158,61 @@ describe('a big business with a nil limit (CMA3)', () => {
   it('keeps the small business silent: case M at ₹121 lakh, need ₹30.25 lakh', () => {
     const m = projectAhead(CASE_M, 121 * L) as Ahead, rm = cma({ ...CASE_M, figures: { ...CASE_M.figures, ...m.figures } }) as Cma;
     expect([rm.limit, rm.aboveLine, rm.flags.some((f) => f.id === 'ceiling')]).toEqual([0, false, false]);
+  });
+});
+
+/*
+ * TAX1 (D-POL-28), fictional case M-down (model-worked by hand, 27-11-2026, not Rahul's): case M's audited year with a large
+ * term loan, ₹100 L at 10% (interest 10), ₹80 L of it due within 12 months, and its cash ₹107 L to repay it; PBT 101 − 60
+ * − 10 − 8 − 6 − 2 − 2 − 10 = 3, tax 0.75 (25%), net profit 2.25, drawings 0.75 (a third). Liabilities 20 + 10 + 5 + 100 + 20 + 15 + 5 = 175 = assets 18 + 2 + 24 + 20 + 4 + 107. Sales fall to ₹49 L
+ * next year: 30% a year (0.7 × 0.7 = 0.49).
+ *   2026-27 (estimate), sales 70: contribution 70.7 − 42 − 7 − 5.6 − 4.2 = 11.9; depreciation 18 × 10% = 1.8; WC interest
+ *   20 × 10% = 2; TL interest 100 × 10% = 10. PBT 11.9 − 1.8 − 2 − 10 = −1.9: no tax. The loss is unabsorbed depreciation
+ *   up to the year's depreciation, 1.8, and a business loss of 0.1 beyond it (s. 112 and s. 33(11), Income-tax Act, 2025).
+ *   2027-28 (projection), sales 49: contribution 0.17 × 49 = 8.33; depreciation 16.2 × 10% = 1.62; WC interest 2; TL
+ *   interest (100 − 80) × 10% = 2. PBT 8.33 − 1.62 − 2 − 2 = 2.71. Set off the business loss 0.1 first, then the
+ *   depreciation 1.8: taxed 2.71 − 1.9 = 0.81, tax 25% = ₹20,250 (₹67,750 before TAX1, on the whole 2.71).
+ *   Net profit 2.71 − 0.2025 = 2.5075; drawings a third, ₹83,583 to the rupee.
+ */
+describe('a loss in the estimate carried into the projection (TAX1)', () => {
+  const D: CmaInput = { ...CASE_M, figures: { a3: inRupees({ ...M, tlInterest: 10, termLoans: 100, tlDue12: 80, cash: 107, tax: 0.75, drawings: 0.75 } as Figures) } };
+  const a = projectAhead(D, 49 * L) as Ahead, e = a.figures.est as Figures, p = a.figures.proj as Figures;
+  it('sets the estimate’s loss off before the projection is taxed', () => {
+    expect([e.sales, e.depreciation, e.tlInterest, e.tax, e.drawings]).toEqual([70 * L, 180000, 10 * L, 0, 0]);
+    expect([p.sales, p.depreciation, p.tlInterest, p.wcInterest, p.tax, p.drawings]).toEqual([49 * L, 162000, 2 * L, 2 * L, 20250, 83583]);
+    const [y1, y2] = a.losses ?? [];
+    expect([y1.lossDepreciation, y1.lossBusiness, y1.carried]).toEqual([180000, 10000, 190000]);
+    expect([y2.brought, y2.setOffBusiness, y2.setOffDepreciation, y2.taxable, y2.carried]).toEqual([190000, 10000, 180000, 81000, 0]);
+    expect('needs' in cma({ ...D, figures: { ...D.figures, ...a.figures } })).toBe(false);
+  });
+  /*
+   * The plan's sales 10% higher in the projection (engine/cma-plan.ts), by hand: sales 49 → 53.9, materials 29.4 → 32.34,
+   * other direct 4.9 → 5.39, so PBT 2.71 + 4.9 − 2.94 − 0.49 = 4.18. The same loss of 1.9 is set off: taxed 2.28, tax at the
+   * projection's own rate (20,250 ÷ 81,000 = 25%) ₹57,000. Scaling the tax with the whole PBT, as before TAX1, gave
+   * 20,250 × 4.18 ÷ 2.71 = ₹31,235: kinder by ₹25,765.
+   * Then the projection with ₹1 L more of SGA, so its PBT 1.71 is all set off and its tax nil, typed so (reserves and cash
+   * ₹79,750 lower): no rate of its own, so the books' 25%. Sales 10% higher: PBT 3.18, taxed 3.18 − 1.9 = 1.28, ₹32,000.
+   */
+  it('lets more sales take the same loss, never a larger share of it, in the plan', () => {
+    const typed: CmaInput = { ...D, figures: { ...D.figures, ...a.figures } };
+    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(57000);
+    const nil: CmaInput = { ...typed, figures: { ...typed.figures, proj: { ...p, sga: p.sga + L, tax: 0, reserves: p.reserves - 79750, cash: p.cash - 79750 } } };
+    expect('needs' in cma(nil) || 'blocked' in cma(nil)).toBe(false);
+    expect((withCmaLevers(nil, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(32000);
+  });
+  /*
+   * The projection's tax typed on the whole profit, ₹67,750 (as before TAX1; reserves and cash ₹47,500 lower), reads as a
+   * rate of 67,750 ÷ 81,000 = 83.6% on the profit left: sales 10% higher would take 67,750 × 2,28,000 ÷ 81,000 = ₹1,90,704.
+   * No rate in the law is that high, so the plan takes the highest, a proprietor's 30% with a 25% surcharge and 4% cess,
+   * 39%: 2,28,000 × 39% = ₹88,920 (the law at the books' 25% gives ₹57,000; the old scaling ₹1,04,500).
+   */
+  it('never takes more tax than the law’s highest rate on the profit left', () => {
+    const typed: CmaInput = { ...D, figures: { ...D.figures, ...a.figures, proj: { ...p, tax: 67750, reserves: p.reserves - 47500, cash: p.cash - 47500 } } };
+    expect('needs' in cma(typed) || 'blocked' in cma(typed)).toBe(false);
+    expect(TOP_RATE).toBeCloseTo(0.39, 12);
+    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(88920);
+  });
+  it('shows no losses when no year ahead makes one', () => {
+    expect((projectAhead(CASE_M, 121 * L) as Ahead).losses).toBeUndefined();
   });
 });

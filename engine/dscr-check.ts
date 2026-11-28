@@ -8,9 +8,9 @@ import TAX from './data/tax.json';
 import DSCR from './data/dscr.json';
 import { stepOf, type LoanTerms, type RunningTerms, type YearDebt } from './loan';
 import type { Definition, PastYear, ProjectionYear, YearFigures } from './dscr';
-import type { Borrower } from './tax';
+import type { Borrower, LossesBefore } from './tax';
 
-export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; tax?: number; interestRunning?: number; principalRunning?: number }
+export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; tax?: number; interestRunning?: number; principalRunning?: number; taxable?: number; carried?: number; lapsed?: number }
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
 export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number }; without?: { fy: string; average: number } }
 
@@ -166,7 +166,9 @@ export function runningCheck(loans: RunningTerms[]): LoanTerms[] {
  * added back (+ leases); existing EMIs are debt service in full, and a year paying them has instalments. Every new term
  * loan and every loan already running by its terms is a schedule of its own, all added up by year.
  */
-export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition): CheckResult {
+export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, given?: LossesBefore): CheckResult {
+  // Losses carried in ride on the years themselves (TAX1), so every caller (the lenders' stresses too) takes the same.
+  const before: LossesBefore = given ?? proj.find((y) => y.lossesBefore)?.lossesBefore ?? {};
   const yearOf = (ts: LoanTerms[]) => {
     const by = new Map<string, { interest: number; principal: number; added: number }>();
     for (const t of ts) for (const d of scheduleCheck(t)) {
@@ -177,7 +179,12 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
   };
   const loans = [{ ...loan, alongside: undefined }, ...(loan.alongside?.loans ?? [])], running = runningCheck(loan.alongside?.running ?? []);
   const fresh = yearOf(loans), old = yearOf(running);
-  return summarise(proj.map((y) => {
+  const pbtOf = (y: ProjectionYear) => {
+    const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
+    return p.pbdit + p.assetIncome - p.depreciation - p.nonCash - (d.interest - (y.interestFromCost ?? 0) + o.interest + p.otherLoansInterest) - p.interestOther;
+  };
+  const set = lossesCheck(proj.map((y) => ({ fy: y.fy, pbt: pbtOf(y), depreciation: (y as Required<ProjectionYear>).depreciation })), before);
+  return summarise(proj.map((y, i) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
     const fromCost = y.interestFromCost === undefined ? 0 : y.interestFromCost, addedFromCost = y.addedFromCost === undefined ? 0 : y.addedFromCost;
     const interestRunning = o.interest + p.otherLoansInterest, principalRunning = o.principal + p.otherLoansPrincipal;
@@ -187,7 +194,8 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const earned = p.pbdit + p.assetIncome;
     const profitBeforeTax = earned - p.depreciation - p.nonCash - tl - p.interestOther;
     const schedule = TAX.borrowers.find((b) => b.id === y.taxBy) as Borrower | undefined;
-    const tax = y.taxBy === undefined ? Math.max(0, profitBeforeTax) * p.taxPct / 100 : schedule ? taxCheck(profitBeforeTax, schedule) : NaN;
+    const { taxable, carried, lapsed } = set[i];
+    const tax = y.taxBy === undefined ? taxable * p.taxPct / 100 : schedule ? taxCheck(taxable, schedule) : NaN;
     const lease = def.leases === 'yes' ? y.leaseRentals ?? 0 : 0;
     const available = earned - tax
       - (def.interest === 'all-borrowings' ? 0 : p.interestOther)
@@ -196,9 +204,40 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const interest = def.interest === 'none' ? 0 : def.interest === 'term-loans' ? paidTl : paidTl + p.interestOther;
     return {
       ...row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def), pbt: profitBeforeTax, tax,
-      interestRunning: interestRunning - o.added, principalRunning,
+      interestRunning: interestRunning - o.added, principalRunning, taxable, carried, lapsed,
     };
   }), def, partYearCheck([...loans, ...running], proj));
+}
+
+/**
+ * The losses a second way (TAX1, D-POL-28), without a list of losses: the business losses as one line of amounts in the
+ * order they arose, and a pointer to how much of it is gone (set off or lapsed, both from the oldest), so what is left is
+ * the amounts that arose less the pointer; a loss lapses by moving the pointer past every amount older than the limit.
+ * The unabsorbed depreciation in closed form: with C the running sum of the profit left after the business losses less
+ * the depreciation unabsorbed (from minus what was brought in), the income taxed in a year is the rise in C's running
+ * maximum (from nil), and what is carried is that maximum less C.
+ */
+export function lossesCheck(years: { fy: string; pbt: number; depreciation: number }[], before: LossesBefore = {}): { taxable: number; carried: number; lapsed: number }[] {
+  if (before.notCounted) return years.map((y) => ({ taxable: y.pbt > 0 ? y.pbt : 0, carried: 0, lapsed: 0 }));
+  const L = TAX.losses.businessYears, at = (fy: string) => parseInt(fy, 10), first = years.length ? at(years[0].fy) : 0;
+  const arose: { year: number; amount: number }[] = (before.business ?? [])
+    .map((b) => ({ year: at(b.fy), amount: b.amount })).filter((b) => b.amount > 0 && b.year + L >= first).sort((a, b) => a.year - b.year);
+  const upTo = (year: number) => arose.reduce((t, b) => t + (b.year <= year ? b.amount : 0), 0);
+  let gone = 0, C = -Math.max(0, before.depreciation ?? 0), M = 0;
+  return years.map((y) => {
+    const n = at(y.fy), from = gone;
+    gone = Math.max(gone, upTo(n - L - 1));
+    const business = Math.min(upTo(n - 1) - gone, Math.max(0, y.pbt));
+    gone += business;
+    const lossAll = Math.max(0, -y.pbt), lossBusiness = Math.max(0, lossAll - Math.max(0, y.depreciation));
+    if (lossBusiness > 0) arose.push({ year: n, amount: lossBusiness });
+    gone = Math.max(gone, upTo(n - L));
+    C += Math.max(0, y.pbt) - business - (lossAll - lossBusiness);
+    const M0 = M;
+    M = Math.max(M, C);
+    // Whatever the pointer passed this year and was not set off lapsed.
+    return { taxable: M - M0, carried: upTo(n) - gone + (M - C), lapsed: gone - from - business };
+  });
 }
 
 /**

@@ -7,7 +7,8 @@
  * - capital the promoters bring by the estimate's year end, cutting the bank's working-capital borrowing (past nil, it is
  *   cash), up to the most they can bring in all (one optional figure; without it the plan assumes none);
  * - sales higher in the projection: materials and other direct costs in step, stock, debtors and creditors at the same
- *   days, tax at the projection's own rate, the bank's borrowing taking up the difference (past nil, cash);
+ *   days, tax at the projection's own rate on the profit left after any loss the estimate carries in (TAX1), the bank's
+ *   borrowing taking up the difference (past nil, cash);
  * - the lender's: every term loan's remaining repayment over more months, equal instalments assumed, what remains at most
  *   the longest term (180 months): less falls due within 12 months, and what is not repaid in the projection stays as
  *   loan, the bank's borrowing less by as much;
@@ -17,7 +18,9 @@
  * trades a level already met for another. Pure, no DOM.
  */
 import DATA from './data/ratios.json';
-import { cma, type Cma, type CmaInput, type CmaYear, type Figures } from './cma';
+import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures } from './cma';
+import { booksTaxShare, pbtOf } from './cma-ahead';
+import { setOffLosses, TOP_RATE } from './tax';
 import { checkHead, levelFor, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from './ratios';
 import type { Blocked, Needs } from './dscr';
 
@@ -137,7 +140,6 @@ function fund(f: Figures, gap: number) {
   f.bankWc -= cut;
   f.cash += -gap - cut;
 }
-const pbtOf = (f: Figures) => f.sales + f.otherIncome - f.materials - f.otherDirect - f.employees - f.sga - f.depreciation - f.wcInterest - f.tlInterest;
 /** The months the term loans have left at a year's end, equal instalments assumed: 12 × outstanding ÷ what falls due. */
 const monthsLeft = (f: Figures) => (f.tlDue12 > 0 ? (12 * f.termLoans) / f.tlDue12 : undefined);
 /** The months every term loan's repayment may still grow: what remains from the estimate's end, at most the longest. */
@@ -160,7 +162,16 @@ export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
     const cos = P.materials + P.otherDirect + P.depreciation, cos2 = materials + otherDirect + P.depreciation;
     const stock = cos > 0 ? up((P.stock * cos2) / cos) : P.stock, debtors = up(P.debtors * g), creditors = down(P.creditors * g);
     const pbt = pbtOf(P), pbt2 = pbt + (sales - P.sales) - (materials - P.materials) - (otherDirect - P.otherDirect);
-    const tax = pbt > 0 ? Math.max(0, up((P.tax * pbt2) / pbt)) : P.tax, more = pbt2 - tax - (pbt - P.tax);
+    // TAX1 (D-POL-28): the estimate's loss carried into the projection is set off before tax, so more profit takes the same
+    // loss, never a larger share of it. The projection's own rate is its tax over the profit left after the set-off; with no
+    // profit left, the latest audited year's (`booksTaxShare`), never none, so a plan is never kinder than the law.
+    const [lossE] = setOffLosses([{ fy: fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000).est, pbt: pbtOf(E), depreciation: E.depreciation }]);
+    const set = Math.min(lossE.carried, Math.max(0, pbt)), set2 = Math.min(lossE.carried, Math.max(0, pbt2)), base = pbt - set;
+    // A typed tax on the whole profit, the loss not set off, reads as a rate above any the law has: the rate is then the
+    // law's highest (TOP_RATE), so the plan stays never kinder than the law and the tax never runs past the profit.
+    const own = (P.tax * (pbt2 - set2)) / base;
+    const tax = base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * (pbt2 - set2)) : own))
+      : Math.max(P.tax, up(booksTaxShare(x) * Math.max(0, pbt2 - set2))), more = pbt2 - tax - (pbt - P.tax);
     Object.assign(p, { sales, materials, otherDirect, stock, debtors, creditors, tax, reserves: P.reserves + more });
     fund(p, stock - P.stock + (debtors - P.debtors) - (creditors - P.creditors) - more);
   }

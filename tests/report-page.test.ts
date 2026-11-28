@@ -50,10 +50,13 @@ describe('the project report page', () => {
     expect(p.needs[0]).toBe('Who the borrower is: it sets the tax');
     expect(p.needs).not.toContain('Days of stock, 0 to 365');
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
-    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'utilisation', 'price',
+    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'lossesBefore', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
-    expect(assumptionsOf(EMPTY).length).toBe(7);
-    expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax']);
+    // TAX1: the tax law's set-off of a loss (defaults.json `losses`, the DSCR's words) follows the tax; an expansion adds none carried in.
+    expect(assumptionsOf(EMPTY).length).toBe(8);
+    expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax', 'losses']);
+    expect(assumptionsOf({ ...EMPTY, salesBy: 'expansion' }).map((a) => a.id)).toContain('lossesBefore');
+    expect(assumptionsOf(EMPTY).map((a) => a.id)).not.toContain('lossesBefore');
   });
   it('case R as typed: the hand-worked first year in every table', () => {
     const p = preview(R);
@@ -254,12 +257,14 @@ describe('the lender\'s levels and make it viable, in words', () => {
   const weak = { ...R, sales: '70 L' };
   // By hand (tests/viable.test.ts): the promoters 8,75,342.47 less the year's loss of 72,083.33, 8,03,259.14, less the
   // 80,000 of preliminary expenses left, a tangible net worth of 7,23,259.14; owed 20,00,000 + 5,00,000 + 3,73,972.60.
+  // TAX1 (D-POL-28), by hand: 2026-27's loss of 72,083.33 is set off in 2027-28, taxed on 1,89,916.67 less it, 1,17,833.34,
+  // at a firm's 31.2%: 36,764.00, 22,490.00 less, so the average is 1.2721 (1.2649 without the set-off), its bar 42.4.
   it('each ratio against its level in its worst year, and what misses', () => {
     const p = preview(weak);
     expect([(2873972.60 / 723259.14).toFixed(2), (2000000 / 723259.14).toFixed(2)]).toEqual(['3.97', '2.77']);
     expect(p.checks?.map((c) => `${c.label} | ${c.level} | ${c.verdict} ${c.worst}`)).toEqual([
       'Current ratio | 1.10 or more | misses 0.94 in 2026-27', 'Total outside liabilities ÷ tangible net worth | 5.00 or less | meets 3.97 in 2026-27',
-      'Term loan ÷ tangible net worth (debt-equity) | 4.00 or less | meets 2.77 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.26 over the loan',
+      'Term loan ÷ tangible net worth (debt-equity) | 4.00 or less | meets 2.77 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.27 over the loan',
       'DSCR in the lowest year | 1.25 or more | misses 0.82 in 2026-27', 'Interest cover | 1.50 or more | misses 0.74 in 2026-27',
       'Fixed-asset cover | 1.20 or more | meets 1.39 in 2026-27', 'Security cover | 1.20 or more | meets 1.49 in 2026-27 on the project’s own assets',
     ]);
@@ -267,7 +272,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     // The bars (the level at the middle) and the rupees short, rounded up from tests/viable.test.ts's hand figures.
     expect(p.checks?.map((c) => [c.id, c.bar.toFixed(1), c.short])).toEqual([
       ['currentRatio', '42.5', 'Short by ₹1,44,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '39.7', undefined], ['debtEquity', '34.6', undefined],
-      ['dscrAverage', '42.2', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
+      ['dscrAverage', '42.4', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
       ['dscrLowest', '32.7', 'Short by ₹3,13,855 of cash to pay the loan in 2026-27.'], ['interestCover', '24.8', 'Short by ₹2,13,125 of profit before interest and tax in 2026-27.'],
       ['facr', '57.9', undefined], ['securityCover', '62.2', undefined],
     ]);

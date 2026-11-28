@@ -15,6 +15,7 @@ import { LENDER } from '../../../engine/lender';
 import { COMPONENTS, OPTIONS, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
 import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
+import { lossesMethod } from '../../../engine/tax';
 import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Limits, Part, Table, Test } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { printable } from '../doc/face';
@@ -92,7 +93,7 @@ function statementTable(st: StatementView, parts: Record<string, string> = {}): 
     freeze: 1,
     rows: st.lines.map((l) => (l.kind === 'head'
       ? { kind: 'head', cells: [{ text: l.label }] }
-      : { ...(l.kind ? { kind: l.kind } : {}), cells: [{ text: l.label }, ...l.values.map((v, i) => cell(v, l.n?.[i], kind(l))),
+      : { ...(l.kind && l.kind !== 'memo' ? { kind: l.kind } : {}), cells: [{ text: l.label }, ...l.values.map((v, i) => cell(v, l.n?.[i], kind(l))),
         ...(st.total ? [l.total ? cell(l.total.text, l.total.n, kind(l)) : { text: '' }] : [])] })),
   };
 }
@@ -250,6 +251,8 @@ function methodBlocks(s: State, p: Preview, def: Definition): Block[] {
       `Debt service (B) = ${sum(service)}.`,
       `Years counted: ${lower(choiceLabel(def, 'years'))}.`,
       `The average: ${lower(choiceLabel(def, 'average'))}. The lowest year is the lowest DSCR among the years counted.`,
+      // A loss carried forward (TAX1, D-POL-28): the tax is on what the set-off leaves, by the Acts the years fall under.
+      ...(p.statement?.lines.some((l) => l.id === 'lossCarried') ? [lossesMethod(p.statement.years)] : []),
     ] },
   ];
   if (preset) out.push({ kind: 'text', text: `Source: ${sourceForLender(preset.source)}. Dated ${dmy(preset.date)}. ${overdueNote(DSCR.reviewBy, todayIso())}`.trim(), small: true });

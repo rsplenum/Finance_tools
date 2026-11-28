@@ -36,8 +36,10 @@ describe('CMA document, case K', () => {
     const a = cmaDoc(s, preview(s), '2026-10-11', true) as Doc, i = heads(a).indexOf('The years ahead, carried from the latest audited year until changed');
     expect(i).toBeGreaterThan(-1);
     const list = a.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'list')[1] as { items: string[] };
-    expect(list.items.length).toBe(8);
+    expect(list.items.length).toBe(9);
     expect(list.items[6]).toMatch(/^Tax and drawings: Tax the same share/);
+    // TAX1 (D-POL-28): the loss of a year ahead set off against the next years' profit, with its law.
+    expect(list.items[7]).toMatch(/^A year's loss: Set off against the next year's profit/);
   });
   it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
     const bytes = xlsxOf(d, new Date(2026, 9, 11));
