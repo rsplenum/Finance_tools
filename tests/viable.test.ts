@@ -55,8 +55,8 @@ describe('case R at 70 lakh: the diagnosis', () => {
 // current assets against 8,17,231.74 (unrounded 8,17,231.735), 1,44,138.13 more.
 // With a 20 lakh limit and collateral of 3 lakh: no margin, the promoters 8,00,000; working-capital interest 2,20,000,
 // profit before tax 24,50,000 − 18,00,000 − 4,20,000 − 20,000 − 2,27,083.33 − 2,20,000 = −2,37,083.33, net worth
-// 5,62,916.67. TOL 20,00,000 + 20,00,000 + 3,73,972.60 = 43,73,972.60, so TOL/TNW 7.7702; at 5 it needs a net worth of
-// 8,74,794.52, 3,11,877.85 more. Security 27,80,000 + 3,73,972.60 + 5,75,342.47 + 2,70,000 (90% of 3 lakh) = 39,99,315.07
+// 5,62,916.67, tangible 4,82,916.67 (80,000 of the preliminary not yet written off). TOL 20,00,000 + 20,00,000 +
+// 3,73,972.60 = 43,73,972.60, so TOL/TNW 9.0574; at 5 it needs a tangible net worth of 8,74,794.52, 3,91,877.85 more. Security 27,80,000 + 3,73,972.60 + 5,75,342.47 + 2,70,000 (90% of 3 lakh) = 39,99,315.07
 // against 1.20 × 40,00,000 = 48,00,000: 8,00,684.93 more.
 describe('case R at 70 lakh: the shortfall in rupees in the worst year', () => {
   const short = (x: ReportInput) => Object.fromEntries(diagnose(projectReport(x) as Report, x).checks.filter((c) => c.meets === false).map((c) => [c.id, [c.short?.amount.toFixed(2), c.short?.of]]));
@@ -72,7 +72,7 @@ describe('case R at 70 lakh: the shortfall in rupees in the worst year', () => {
   });
   it('the net worth and the security, with a 20 lakh limit and collateral of 3 lakh', () => {
     const s = short({ ...weak, wcLimit: 2000000, collateral: 300000 });
-    expect([s.tolTnw, s.securityCover]).toEqual([['311877.85', 'netWorth'], ['800684.93', 'security']]);
+    expect([s.tolTnw, s.securityCover]).toEqual([['391877.85', 'netWorth'], ['800684.93', 'security']]);
   });
 });
 

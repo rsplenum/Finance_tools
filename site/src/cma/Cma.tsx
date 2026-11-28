@@ -213,7 +213,7 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
 }
 
 /** One of the forms, its years across; it scrolls sideways inside itself on a phone. */
-function FormTable({ t, wide }: { t: ViewTable; wide: boolean }) {
+export function FormTable({ t, wide }: { t: ViewTable; wide: boolean }) {
   // A sheet lying flat: only the answer's casts the shadow (UX8, D-UX-106).
   // Forms I and V open from 1024 px; on a phone all six closed, so the download is near the answer (UXR6, S20).
   return <details open={wide && (t.id === 'form1' || t.id === 'form5')} class="paper mt-4 rounded-card">
@@ -246,7 +246,7 @@ function FormGrid({ t }: { t: ViewTable }) {
  * its debt service (B) on a card, a turn of the wheel to the next year; it opens on the projection. The years side by side
  * on a wide screen, a tap away. Every figure is the engine's (engine/cma.ts), as the view model words it.
  */
-function DscrYears({ t }: { t: DscrView }) {
+export function DscrYears({ t }: { t: DscrView }) {
   const dscr = t.rows.find((r) => r.kind === 'ratio');
   const items: YearItem<ViewRow>[] = t.keys.map((y, k) => ({
     key: y.key, lines: t.rows, at: (l) => l.values[k] ?? '', n: (l) => l.n?.[k],
@@ -320,7 +320,7 @@ const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed
  * on the turnover years, a marigold tick where the margin the borrower should bring reaches, so a short margin shows as
  * ink that stops before the tick. Audited years are muted. Every figure is the engine's; only the lengths are drawn here.
  */
-function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
+export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
   if (!years.length) return null;
   const top = Math.max(1, ...years.map((y) => Math.max(y.gap, y.bank + Math.max(0, y.nwc), y.margin ?? 0)));
   const at = (n: number) => `${((Math.max(0, n) / top) * 100).toFixed(2)}%`;

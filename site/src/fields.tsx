@@ -563,6 +563,17 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, de
     } catch { /* storage full or blocked: the answers stay for this view only */ }
   }, [s]);
 }
+/** Another tool's kept answers, read once and only when they fit its blank (PROJ1: the projections bring the CMA's books on a tap). */
+export function keptDraft<T>(tool: string, blank: T): T | undefined {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(`draft:${tool}:v${DRAFT_VERSION}`) ?? 'null') as { shape: string; s: T } | null;
+    return d && d.shape === shapeOf(blank) ? d.s : undefined;
+  } catch { return undefined; }
+}
+/** Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. */
+export function keepDraft<T>(tool: string, s: T) {
+  try { sessionStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s })); } catch { /* no storage: the other tool opens blank */ }
+}
 /**
  * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next
  * answer. Every tool opens empty, never with an example (EMPTY1, Rahul, 26-11-2026). `also` runs on both, for what the

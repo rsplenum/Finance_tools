@@ -56,4 +56,6 @@ When a rule above changes in one engine, check it in the others **in the same PR
 | Actual, pro forma, projected; each figure's source (DSCR7, D-POL-23) | Done (`proFormaPast`, `reconcileRunning`; one year by year in both modes and the working) | **Open**: no audited year yet (see the past-years row) | **Open**: the audited years are actual only; no pro forma with the new loan |
 | Readings agree (10) | Done | Done after PR-2 | Done: every figure worked again by `engine/cma-check.ts`; the plan runs the whole CMA again at each trial |
 
+The projections for a cash-credit renewal (PROJ1, `engine/projections.ts`) build their years ahead by rule (`engine/data/projections.json`) and read each through the CMA's engine, so they inherit the CMA column: term loans repaid as the books show due, their interest at last year's rate on what is owed; working-capital interest at last year's rate on the bank borrowing held (rule 6 open there too).
+
 Update this table when a cell changes. Each figure still needs its independent second computation (CLAUDE.md 15).
