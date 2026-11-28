@@ -2,20 +2,23 @@
  * Make the projections meet every level (PROJ1 decision (a), D-POL-26): each ratio read against its level in its worst
  * year ahead, as the CMA reads it (engine/cma-plan.ts `cmaDiagnose`); where one misses, the changes that meet it, each
  * alone, for the borrower to pick: capital brought in this year, lower drawings, less of the bank borrowing used, fewer
- * debtor days, fewer stock days (the money freed repays the bank borrowing first). Each is the smallest change found
- * that meets every level missed and loses none met, the whole projection (engine/projections.ts, every figure worked
- * twice) run again at every trial. The security cover is met by collateral, never by these: its figure is said apart.
+ * debtor days, fewer stock days, and more creditor days when funds are short (the money freed first fills any funds still
+ * to find, then repays the bank borrowing). Funds to find beyond the bank borrowing (PROJ1b) count as a level missed.
+ * Each is the smallest change found that meets every level missed and loses none met, the whole projection
+ * (engine/projections.ts, every figure worked twice) run again at every trial. The security cover is met by collateral,
+ * never by these: its figure is said apart.
  * Nothing bends by itself (rule 12, D-UX-46): a change counts only once the borrower picks it. Pure, no DOM.
  */
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
-import type { Figures } from './cma';
 import { cmaDiagnose, type CmaDiagnosis } from './cma-plan';
 import { checkHead, type Levels, type RatioId } from './ratios';
 import { project, type ProjInput, type Projection, type ProjLevers } from './projections';
 
 export type LeverId = keyof ProjLevers;
-export const LEVER_ORDER: LeverId[] = ['capitalIn', 'drawingsPct', 'bankWc', 'debtorDays', 'stockDays'];
+export const LEVER_ORDER: LeverId[] = ['capitalIn', 'drawingsPct', 'bankWc', 'debtorDays', 'stockDays', 'creditorDays'];
+/** A level missed, or `funds`: money still to find in a year ahead beyond what the bank lends. */
+export type MissId = RatioId | 'funds';
 const EPS = 1e-9;
 const isProj = (p: unknown): p is Projection => !!p && typeof p === 'object' && 'years' in p;
 const ahead = (p: Projection) => p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
@@ -32,19 +35,22 @@ export interface ProjFix {
   projection: Projection;
 }
 export interface ProjFixes {
-  /** The levels missed as it stands, the security cover aside. */
-  missed: RatioId[];
+  /** The levels missed as it stands, the security cover aside, and funds still to find. */
+  missed: MissId[];
   /** The changes that meet them, each alone, in the order offered; `cannot` those that apply here but do not meet them
    * alone. A change with nothing to move in this case (no drawings, no bank borrowing) is in neither (FLOW1). */
   fixes: ProjFix[]; cannot: LeverId[];
 }
 
-/** The levels a projection misses, the security cover aside (collateral meets that one). */
-const missesOf = (p: Projection, x: ProjInput, lv?: Levels) => projDiagnose(p, x, lv).misses.filter((id) => id !== 'securityCover');
+/** The levels a projection misses, the security cover aside (collateral meets that one), and `funds` when any year
+ * ahead needs more than the bank lends. */
+const funds = (p: Projection) => Object.values(p.gap).some((g) => g > 0);
+const missesOf = (p: Projection, x: ProjInput, lv?: Levels): MissId[] =>
+  [...projDiagnose(p, x, lv).misses.filter((id) => id !== 'securityCover'), ...(funds(p) ? ['funds' as const] : [])];
 
 /** The lever as it stands in `x` and `p`, and how far it may go: one step a rupee, a tenth of a per cent, or a day. */
 function range(id: LeverId, x: ProjInput, p: Projection): { now: number; at: (k: number) => number; steps: number } | undefined {
-  const L = x.past.last as Figures, first = ahead(p)[0];
+  const first = ahead(p)[0];
   switch (id) {
     case 'capitalIn': {
       const now = x.capitalIn ?? 0, most = Math.ceil(DATA.levers.capitalMax * first.assets);
@@ -57,12 +63,20 @@ function range(id: LeverId, x: ProjInput, p: Projection): { now: number; at: (k:
       return { now, at: (k) => Math.max(0, tenths - k) / 10, steps: tenths };
     }
     case 'bankWc': {
-      const now = x.bankWc ?? L.bankWc;
-      return now > 0 ? { now, at: (k) => now - k, steps: Math.round(now) } : undefined;
+      // Down from the most borrowed in any year ahead, never below what would leave a year's cash under nil.
+      const years = ahead(p).map((y) => y.f), now = x.bankWc ?? Math.max(...years.map((f) => f.bankWc));
+      const lowest = Math.max(0, ...years.map((f) => f.bankWc - Math.max(0, f.cash))), steps = Math.floor(now - lowest);
+      return now > 0 && steps >= 1 ? { now, at: (k) => now - k, steps } : undefined;
     }
+    // Days in whole days from the days as they stand (this year's, unrounded): the first step is the first whole day
+    // below them (above, for creditors), so a step never stands for the days as they already are.
     case 'debtorDays': case 'stockDays': {
-      const y = first, now = x[id] ?? Math.floor((id === 'debtorDays' ? y.debtorDays : y.stockDays) ?? 0);
-      return now > 0 ? { now, at: (k) => now - k, steps: now } : undefined;
+      const now = x[id] ?? (id === 'debtorDays' ? first.debtorDays : first.stockDays) ?? 0, top = Math.ceil(now - EPS) - 1;
+      return now > EPS ? { now, at: (k) => top + 1 - k, steps: top + 1 } : undefined;
+    }
+    case 'creditorDays': {
+      const now = x.creditorDays ?? first.creditorDays ?? 0, low = Math.floor(now + EPS) + 1, most = DATA.levers.creditorDaysMost;
+      return low <= most ? { now, at: (k) => low - 1 + k, steps: most - low + 1 } : undefined;
     }
   }
 }
@@ -85,7 +99,8 @@ export function projFixes(x: ProjInput, lv?: Levels): ProjFixes | undefined {
   const missed = missesOf(p, x, lv);
   if (!missed.length) return undefined;
   const fixes: ProjFix[] = [], cannot: LeverId[] = [];
-  for (const id of LEVER_ORDER) {
+  // More creditor days only free money: tried when funds are short, as they meet no ratio by themselves.
+  for (const id of LEVER_ORDER.filter((id) => id !== 'creditorDays' || missed.includes('funds'))) {
     const g = range(id, x, p);
     // FLOW1: a lever with nothing to move in this case (no drawings, no bank borrowing, no days) is not offered at all;
     // "not enough alone" is only for a lever that applies and falls short.

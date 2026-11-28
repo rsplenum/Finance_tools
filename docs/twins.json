@@ -364,6 +364,7 @@
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
+        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: a need or a fix tapped opens its box" },
         { "file": "site/src/worked/Ask.tsx", "kind": "shared", "where": "one question a screen: DSCR, project report" },
         { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the loan question" },
         { "file": "site/src/report/FixIt.tsx", "kind": "copy", "where": "project report: the fixes" },

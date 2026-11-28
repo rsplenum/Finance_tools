@@ -161,8 +161,8 @@ describe('CMA: no term loan, so the DSCR and FACR are not counted', () => {
 
 const text = (b: Record<HeadId, number>) => Object.fromEntries(HEADS.map((h) => [h.id, String(b[h.id])])) as Record<HeadId, string>;
 const base = projEmpty(2026);
-const P: ProjState = { ...base, audited: 'yes', books: { ...base.books, last: text(P_LAST) }, estSales: '2.16 Cr', growth: '10' };
-const Q: ProjState = { ...base, audited: 'no', books: { before: text(Q_BEFORE), last: text(Q_LAST) }, growth: '10' };
+const P: ProjState = { ...base, audited: 'yes', borrower: 'proprietor', books: { ...base.books, last: text(P_LAST) }, estSales: '2.16 Cr', growth: '10' };
+const Q: ProjState = { ...base, audited: 'no', borrower: 'firm', books: { before: text(Q_BEFORE), last: text(Q_LAST) }, growth: '10' };
 
 describe('Projections: the choice map', () => {
   it('names its one rule: last year audited rules out the year before', () => {
@@ -191,9 +191,9 @@ describe('Projections rule: last year audited (the year before is not asked, cou
   });
 
   it('it is not counted: the limit is case P\'s own, as if it had never been typed', () => {
-    // Case P's limit for 2027-28, 34,12,993 (tests/projections-document.test.ts, worked in tests/projections.test.ts).
-    expect(projPreview(typed).view!.limit.n).toBe(3412993);
-    expect(projPreview(P).view!.limit.n).toBe(3412993);
+    // Case P's limit for 2027-28, 32,29,086 since main's PROJ1b (tests/projections-document.test.ts, worked in tests/projections.test.ts).
+    expect(projPreview(typed).view!.limit.n).toBe(3229086);
+    expect(projPreview(P).view!.limit.n).toBe(3229086);
   });
 
   it('it is not carried to the CMA the page fills', () => {
@@ -219,10 +219,11 @@ describe('Projections: the net profit line says what the engine computes', () =>
 describe('Projections: a change that cannot apply is not offered', () => {
   it('no drawings to lower: "Lower drawings" is neither a fix nor "not enough alone"', () => {
     // Case Q on thinner capital, 1,00,000 not 5,00,000 (cash 1,00,000 not 5,00,000, so both sides fall by 4,00,000 and the
-    // balance sheet still balances), with drawings already at 0% of profit: it still misses TOL/TNW.
+    // balance sheet still balances), with drawings already at 0% of profit: it still misses TOL/TNW (and, since main's
+    // PROJ1b, the current ratio too).
     const thin = { ...CASE_Q, drawingsPct: 0, past: { ...CASE_Q.past, last: { ...Q_LAST, capital: 100000, cash: 100000 } } };
     const fx = projFixes(thin)!;
-    expect(fx.missed).toEqual(['tolTnw']);
+    expect(fx.missed).toContain('tolTnw');
     expect(fx.fixes.map((f) => f.id)).not.toContain('drawingsPct');
     expect(fx.cannot).not.toContain('drawingsPct');
     // Case Q using no bank borrowing at all: "Less bank borrowing" is not weighed either.
