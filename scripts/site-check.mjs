@@ -63,13 +63,13 @@ const violations = [];
 
 // D-BIZ-03: the brand notice, word for word as rule 4 of docs/TRADEMARKS.md gives it, read below on the planning estimate
 // and in its six downloads; and, by rule 1, no logo or product image: site/public and the built site hold no image but the favicon
-// and the home film's still (FILM1), a frame of our own DSCR page that scripts/film1-clip.mjs takes; it shows no brand.
+// and the home films' stills (FILM1, FILM3), frames of our own DSCR and estimate pages that scripts/film1-clip.mjs and film3-clip.mjs take; they show no brand.
 // And the sample papers' pages on home (HOME2), the first, one inside and those fanned behind it (HERO2): our own PDFs
 // drawn at build time (site/src/home/pictures.ts), no brand.
 const TM = await readFile(fileURLToPath(new URL('../docs/TRADEMARKS.md', import.meta.url)), 'utf8');
 const NOTICE = TM.slice(TM.indexOf('4. This notice')).split('\n').find((l) => l.trim().startsWith('> '))?.trim().slice(2) ?? '(rule 4 not found)';
 const SHORT = NOTICE.split(/(?<=\.) /).slice(0, 2).join(' '); // its first two sentences: the bill names brands but shows none of our prices (D-BIZ-05)
-const OURS = ['favicon.svg', 'film/dscr.jpg'];
+const OURS = ['favicon.svg', 'film/dscr.jpg', 'film/estimate.jpg'];
 for (const [dir, label] of [[fileURLToPath(new URL('../site/public/', import.meta.url)), 'site/public'], [DIST, 'the built site']]) {
   const images = (await readdir(dir, { recursive: true })).filter((f) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i.test(f) && !OURS.includes(f.replaceAll('\\', '/')) && !/^samples[\\/][a-z-]+-(first|inside|p\d+)-\d+\.webp$/.test(f));
   if (images.length) violations.push(`${label} holds an image besides the favicon (docs/TRADEMARKS.md, rule 1: no logos or product photos): ${images.join(', ')}`);

@@ -14,7 +14,8 @@ import { CASE_A, TARGETS } from './fixtures/case-a';
 import { door } from '../site/src/dscr/home-case';
 import { preview, type TargetRow } from '../site/src/dscr/model';
 import { exampleCase, optionsFor, previewOf } from '../site/src/dscr/worked';
-import { CMA_FIX, ESTIMATE_CASE, REPORT_FIX, STORY_FIX, estimateTotal } from '../site/src/home/story';
+import { CMA_FIX, ESTIMATE_CASE, ESTIMATE_FIXED, REPORT_FIX, STORY_FIX, estimateTotal } from '../site/src/home/story';
+import { planPreview } from '../site/src/estimate/plan-model';
 import { solve, type Solved } from '../engine/solve';
 import type { ReportInput } from '../engine/report';
 import { answerOf, blank } from '../site/src/schedule/model';
@@ -71,6 +72,10 @@ const WORK: Record<string, () => number> = {
   'sample-metals.loan': sampleMetals,
   'home-report.sales': () => amount(REPORT_FIX.sales),
   'home-estimate.total': () => Math.round(estimateTotal(ESTIMATE_CASE).n),
+  // FILM3. By hand from the second computation (engine/architect-check.ts, in tests/home-story.test.ts): 12,47,185 over
+  // 1,000 sq ft is 1,247.185, so 1,247 a sq ft; 12,47,185 − 12,00,000 = 47,185 over the story's budget.
+  'home-estimate.sqft': () => Math.round(planPreview(ESTIMATE_CASE).view!.n.perSqft),
+  'home-estimate.fixed': () => Math.round(estimateTotal(ESTIMATE_FIXED).n),
   'home-cma.capital': () => CMA_FIX.n,
 };
 
