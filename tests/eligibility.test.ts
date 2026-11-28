@@ -390,9 +390,9 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
   it('every loan: a lease’s rent, a balloon, interest only, the no-cost EMI', () => {
     const lrd: EligInput = { loan: 'lrd', lease: { rent: 500000, taxes: 600000, monthsLeft: 120 }, asset: { value: 600000000, marginPct: 40 }, applicants: [], ratePct: 9.5 };
     const l85 = checkedEligibility(lrd), l70 = checkedEligibility({ ...lrd, lease: { ...lrd.lease, sharePct: 70 } });
-    expect([l85.check.notes, l85.counted, Math.round(l85.keep * 100) / 100, Math.round(l85.room * 100) / 100, l85.horizon?.months]).toEqual([[], 450000, 67500, 382500, 120]);
+    expect([l85.check.notes, l85.counted, Math.round(l85.keep! * 100) / 100, Math.round(l85.room! * 100) / 100, l85.horizon?.months]).toEqual([[], 450000, 67500, 382500, 120]);
     expect(largest(lrd)).toEqual({ emi: 29560000, principal: 23538000 });
-    expect([l70.keep, l70.room].map((x) => Math.round(x * 100) / 100)).toEqual([135000, 315000]);
+    expect([l70.keep!, l70.room!].map((x) => Math.round(x * 100) / 100)).toEqual([135000, 315000]);
     expect([l70.ways.emi!.largest, l70.ways.principal!.largest]).toEqual([24343000, 19384000]);
     const veh = checkedEligibility({ loan: 'vehicle', asset: { value: 50000000, marginPct: 10 }, applicants: [{ age: 30, retireAge: 58, incomes: [{ kind: 'salary', amount: 60000, ...SAL }] }], running: 0, ratePct: 9.5, balloonPct: 20, stepPct: 5, downPct: 5 });
     expect(veh.check.notes).toEqual([]);
@@ -425,7 +425,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     const ids = (i: Partial<EligInput>) => questions({ applicants: [], ...i } as EligInput).map((s) => `${s.id}${s.who ?? ''}: ${s.questions.map((q) => q.id + (q.answered ? '' : '?')).join(' ')}`);
     expect(ids({})).toEqual(['loan: loan?']);
     expect(ids({ loan: 'mortgage' })).toEqual(['loan: loan forWhom?']);
-    expect(ids({ loan: 'mortgage', forWhom: 'other' })).toEqual(['loan: loan forWhom']);
+    expect(ids({ loan: 'mortgage', forWhom: 'business' })).toEqual(['loan: loan forWhom']);
     expect(ids({ loan: 'nce', noCost: { price: 60000 } })).toEqual(['loan: loan', 'price: price months? rate? card? fee?']);
     expect(ids({ loan: 'home' })).toEqual(['loan: loan', 'purpose: purpose?']);
     expect(ids({ loan: 'home', purpose: 'under-construction' })).toEqual(['loan: loan', 'purpose: purpose ready? interest?', 'who: joint?']);

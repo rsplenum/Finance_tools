@@ -7,9 +7,11 @@
 import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
-import { ELIG_DATA, WAYS, loanRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
+import { ELIG_DATA, WAYS, WAY_RULES, loanRule, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { MISSING, NOTHING_LINE, PER, WAY_HOW, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
 
+/** The fact each way asks, from the data. */
+const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const money = (n: number): Cell => ({ text: rs(n), figure: { value: n, kind: 'amount', decimals: 0 } });
 
@@ -42,12 +44,12 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months.` },
       tierTable(tiers, e, many)] : []),
-    ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'Four ways to repay' }, { kind: 'table' as const, table: {
+    ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }],
-      rows: WAYS.map((id) => {
+      rows: WAYS.filter((id) => !i.loan || (loanRule(i.loan).ways as string[]).includes(id)).map((id) => {
         const w = e.ways[id], label = { text: `${WAY_NAME[id]}${e.main === id ? ' (the answer)' : ''}: ${WAY_HOW[id].charAt(0).toLowerCase()}${WAY_HOW[id].slice(1)}` };
         return { cells: w ? [label, money(w.largest), { text: String(w.instalments) }, money(w.first), money(w.last)]
-          : [label, { text: id === 'step' ? (i.stepPct === undefined ? 'No rise a year given' : 'No room at that rise') : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }] };
+          : [label, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }] };
       }),
     } }] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
