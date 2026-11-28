@@ -19,6 +19,10 @@ import { ReadStatement } from './Read';
 import { DrawingPower } from './DrawingPower';
 import { BLANK_DP, dpView, type DpText } from './dp';
 import { Levels } from './Levels';
+import { Meter } from './Meter';
+import { meterOf } from './meter';
+import { gapView } from './gap';
+import { GapHints } from './GapHints';
 import { W } from './words';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
@@ -98,7 +102,7 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
   return <div class={foldGrid(f, 'lg:grid lg:grid-cols-tool-grid lg:gap-x-10')}>
     <AnswersColumn f={f} pre="cma" groups={() => railOf(s)} rows={2} unfolded={top} start={o.inside ? undefined : <StartLine c={c}>
       <a href="#read" data-testid="cma-to-read" class={LINK_BUTTON} onClick={goTo('read')}>Read your audited statement</a></StartLine>}>{top}{figures}</AnswersColumn>
-    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} />
+    <Result s={s} p={p} update={update} use={use} used={used} undo={undo} keep={() => setUsed([])} fold={f.fold} pencil={o.pencil} />
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.view && <Forms p={p} wide={f.wide} />}
@@ -224,6 +228,9 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
         </div>; })}
     </div>
     {blocked && <p class="mt-2 text-sm text-bad">{blocked}</p>}
+    {/* Where each unbalanced year's gap may be (CMA4, D-UX-46): on a phone, the year shown; never a figure changed. */}
+    {form === 'III' && !blocked && cols.map((c) => { const g = gapView(s, c.id);
+      return g && <div key={c.id} class={c.id === year ? '' : '@max-[52rem]:hidden'}><GapHints v={g} at={c.id} year={c.fy} /></div>; })}
     {form === 'III' && next && <p class="mt-2 @min-[52rem]:hidden"><button type="button" data-testid="cma-next-year" class={LINK_BUTTON} onClick={() => onNext(next.id)}>Next year: {next.fy}</button></p>}
   </Section>;
 }
@@ -278,7 +285,7 @@ export function DscrYears({ t }: { t: DscrView }) {
  * needed, opening to the list; the limit, the limit now and the current ratio with "—" until known, never 0 (review
  * finding 2); then the plan used and the lender's levels.
  */
-function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean }) {
+function Result({ s, p, update, use, used, undo, keep, fold, pencil }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean; pencil?: (y: YearId, h: HeadId) => boolean }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
   const outline = [`Limit by the turnover method, ${last}`, 'Limit you have today', `Current ratio, ${last}`];
   const now = amountOf(s.existingLimit);
@@ -291,11 +298,10 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
       {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), count('wait'))} rule={answerRule(!p.needs.length)}
         text={lv.misses ?? `${verdictWords('benchmark', lv.checks.length, 0, count('wait'))}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}
-        go={p.needs.length ? { to: 'cma-figures', what: p.needs[0] } : undefined}>
-        {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
-        {p.needs.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
-          {p.needs.slice(0, 8).map((n) => <li key={n} title={n} class={CHIP}><span aria-hidden="true">{chipOf(n)}</span><span class="sr-only">{n}</span></li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
-      </Counter>
+        go={p.needs.length ? { to: 'cma-figures', what: p.needs[0] } : undefined} />
+      {/* What is missing drawn form by form, a bar a year, each opening its first box (CMA4; show-dont-tell "a count and
+          chips"): the chips it replaces named a year's gaps, the meter shows where in the year they are. */}
+      {p.needs.length > 0 && !p.blocked && <Meter m={meterOf(s, pencil)} />}
       {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
       {/* Worked out: the limit against the borrowing planned and today's, on one scale (O2b), then the current ratio. */}
       {v && !p.blocked ? <div class="mt-4">
@@ -326,9 +332,6 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
   </section></div>;
 }
 
-/** A need as a chip: the year without its kind, the count without "the first …", a bracket left off; the full words stay for screen readers and on hover. */
-const chipOf = (n: string) => n.replace(/ \((?:audited|estimate|projection)\)/, '').replace(/, the first .*$/, '').replace(/ \([^()]*\)$/, '');
-const CHIP = 'inline-flex min-h-9 items-center rounded-full border border-dashed border-edge px-3.5 text-sm text-ink';
 
 /**
  * How each year's working-capital gap is met, before the forms (O2b, show-dont-tell: a picture before a table): a bar a

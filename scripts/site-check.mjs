@@ -2741,6 +2741,19 @@ if (touched('/cma/')) {
     nonCurrent: 2, stock: 24, debtors: 20, cash: 17, otherCa: 4 };
   for (const [h, x] of Object.entries(M)) await leave(page, `#fld-cma-a3-${h}`, `${x} L`);
   await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA2: case M\'s year balances');
+  // CMA4: where a gap may be, never plugged (D-UX-46): other current liabilities 7 lakh for 5, the 2 lakh due within 12
+  // months counted twice (tests/cma-gap.test.ts, rounding after it).
+  await leave(page, '#fld-cma-a3-otherCl', '7 L');
+  await expectText(page, v, 'cma-gap-title', 'Where the ₹2,00,000 may be', 'CMA4: case M with the instalments due counted twice');
+  await expectText(page, v, 'cma-gap-line', /^The ₹2,00,000 of term loans due within 12 months may be in Other current liabilities and provisions too: it belongs only inside the term loans\. Go to it$/, 'CMA4: the likeliest slip first');
+  await expectText(page, v, page.getByTestId('cma-gap-line').nth(1), /^It may be rounding: the figures are to the nearest ₹1,00,000/, 'CMA4: rounding last');
+  await expectText(page, v, 'cma-gap-sides', /^What it has adds to ₹85,00,000, what it owes and owns to ₹87,00,000/, 'CMA4: both sides, in Simple\'s words');
+  await layout(page, v, 'CMA4: where the gap may be, 390 px');
+  await page.getByTestId('cma-gap-line').first().getByRole('link', { name: 'Go to it' }).click();
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-cma-a3-otherCl') v('CMA4: the hint\'s "Go to it" does not reach other current liabilities');
+  await leave(page, '#fld-cma-a3-otherCl', '5 L');
+  await expectText(page, v, 'cma-books-balance', /^✓/, 'CMA4: case M balances again');
+  if (await page.getByTestId('cma-gap-a3').count()) v('CMA4: the hints stay once the year balances');
   await page.getByTestId('ask-next').click();
   await expectText(page, v, page.locator('#ask-q'), 'Limit you have today, from all banks', 'NEW3: the limit today, asked once the books are in');
   await ceiling(page, v, 2, 'CMA2: the limit today');
@@ -2767,6 +2780,23 @@ if (touched('/cma/')) {
     return `${e.value}${e.dataset.pencil ? ' in pencil' : ''}`;
   });
   if (quick !== '70,00,000') v(`NEW3: a figure typed just after the sales ahead came back as ${quick}, want 70,00,000 in ink`);
+  // CMA4: Professional's balance sheet names the year with its hints, the year shown on a phone.
+  await leave(page, '#fld-cma-a3-otherCl', '7 L');
+  await expectText(page, v, 'cma-gap-title', /^20\d\d-\d\d: Where the ₹2,00,000 may be$/, 'CMA4: case M\'s gap in Professional');
+  await expectText(page, v, 'cma-gap-sides', /^The assets add to ₹85,00,000, the liabilities to ₹87,00,000/, 'CMA4: both sides, in Professional\'s words');
+  // CMA4: the meter on Forms I to VI, under the status while anything is open: case M's three years given, 3 × 14 boxes
+  // of the balance sheet in, 2025-26's (or the year's) bar marked as not balancing and opening its first box.
+  await expectText(page, v, 'cma-meter-count-III', '42 of 42', 'CMA4: the meter counts case M\'s balance sheets, the years left out not asked');
+  if (!/does not balance/.test(await page.getByTestId('cma-meter-III-a3').getAttribute('aria-label') ?? '')) v('CMA4: the meter does not mark the year that does not balance');
+  if (await page.getByTestId('cma-meter-III-a1').evaluate((e) => e.tagName) !== 'SPAN') v('CMA4: the meter offers a way into an audited year left out');
+  await layout(page, v, 'CMA4: the meter, 390 px');
+  await page.getByTestId('cma-meter-III-a3').click();
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-cma-a3-capital') v('CMA4: the meter\'s year does not open its balance sheet\'s first box');
+  await page.getByTestId('cma-gap-a3').getByRole('link', { name: 'Go to it' }).first().click();
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-cma-a3-otherCl') v('CMA4: Professional\'s "Go to it" does not reach other current liabilities');
+  await leave(page, '#fld-cma-a3-otherCl', '5 L');
+  if (await page.getByTestId('cma-gap-a3').count()) v('CMA4: Professional\'s hints stay once the year balances');
+  if (await page.getByTestId('cma-meter').count()) v('CMA4: the meter stays once Forms I to III are whole');
   await ctx.close();
 }
 
@@ -2884,6 +2914,36 @@ if (touched('/cma/')) {
   await page.setInputFiles('#read-file', { name: 'scan.pdf', mimeType: 'application/pdf', buffer: Buffer.from(scan) });
   await expectText(page, v, 'read-said', 'This looks scanned: type the figures, or upload the text PDF your CA sends.', 'a scanned statement');
   if (sent) v('a scanned statement was sent to the reader');
+  await ctx.close();
+}
+// CMA4: the same statement K as a CA's Excel workbook (tests/fixtures/statement-k-xlsx.ts): read on the phone into a line
+// a row, each figure shown with its sheet and row, the same eight checks tying, nothing filled before a tick.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
+  const answer = await readFile(fixture('statement-k.xlsx.answer.json'), 'utf8');
+  let sent;
+  await page.route('**/api/read', (r) => { sent = r.request().postDataJSON(); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"answer":${answer}}` }); });
+  await toPro(page);
+  if (!/\.xlsx/.test(await page.locator('#read-file').getAttribute('accept') ?? '')) v('CMA4: the reader does not take an Excel workbook');
+  await page.setInputFiles('#read-file', fixture('statement-k.xlsx'));
+  if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('CMA4: statement K\'s workbook was not read');
+  else {
+    const lines = sent?.lines ?? [];
+    if (Object.keys(sent ?? {}).join() !== 'lines' || !lines.some((l) => l.text === 'Share capital 1 30 30')) v('CMA4: the workbook\'s rows were not sent as lines');
+    const ties = await page.locator('[data-testid^="read-checks-"] li[data-state="ties"]').count();
+    if (ties !== 8) v(`CMA4: ${ties} of the workbook's 8 checks tie`);
+    const where = await page.locator('label:has([data-testid="read-a3-capital"])').innerText();
+    if (!where.includes('sheet “Balance sheet”, row 6: Share capital 1 30 30')) v(`CMA4: share capital is not shown with its sheet and row: ${where}`);
+    if (await page.locator('#fld-cma-a3-sales').evaluate((e) => e.value)) v('CMA4: a figure from the workbook was filled before any tick');
+    await page.getByTestId('read-all-a3').click();
+    await expectValue(page, v, 'field=Net sales (without GST), 2025-26', '3,90,00,000', 'CMA4: the workbook\'s year confirmed');
+    await layout(page, v, 'CMA4: a workbook read, 390 px');
+  }
+  sent = undefined;
+  await page.setInputFiles('#read-file', { name: 'old.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]) });
+  await expectText(page, v, 'read-said', /^This is an older Excel file \(\.xls\)/, 'CMA4: an older Excel file');
+  if (sent) v('CMA4: an older Excel file was sent to the reader');
   await ctx.close();
 }
 

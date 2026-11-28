@@ -60,8 +60,8 @@
     "sure": "illustrative"
   },
   "gap": {
-    "roundingShare": 0.0001,
-    "source": "CMA4: a balance sheet whose sides differ by less than this share of the larger side is read as most likely rounding in the statement (figures in lakh to two places differ by up to a few thousand rupees). Our own choice, from no published source; it only orders the hints and never makes the sheet balance (D-UX-46)",
+    "powers": [1, 2, 3, 5, 7],
+    "source": "CMA4: where a balance sheet that does not balance most likely went wrong, each slip tried on one typed figure and kept only if the two sides then match (engine/cma-gap.ts): a figure typed in the wrong unit is tried with these powers of ten, each way (a zero or two too many or too few, or in thousands, lakh or crore). Our own choice, from no published source, with the accountants' usual checks (the whole gap, half of it, a gap that divides by 9). Rounding is read only within half the figures' common unit a figure. The hints only say where to look; the sheet is never made to balance (D-UX-46)",
     "sure": "illustrative"
   },
   "assumptions": [

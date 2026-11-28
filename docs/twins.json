@@ -324,6 +324,8 @@
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
         { "file": "site/src/cma/DrawingPower.tsx", "kind": "shared", "where": "CMA Professional, More options: drawing power’s chips open their box (CMA4)" },
+        { "file": "site/src/cma/GapHints.tsx", "kind": "shared", "where": "CMA Form III and Simple’s balance sheet: a hint where the gap may be opens its box, never changes it (CMA4)" },
+        { "file": "site/src/cma/Meter.tsx", "kind": "shared", "where": "CMA Professional, under the status: a year’s bar on the meter opens its first box left (CMA4)" },
         { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
         { "file": "site/src/estimate/Estimate.tsx", "kind": "shared", "where": "estimate: under More options" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "InPlace" },

@@ -89,6 +89,8 @@ export interface Cma {
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** A head's figure as the engine takes it: a number, and 0 or more unless the head may be less (other income, reserves). */
+export const headOk = (h: (typeof HEADS)[number], v: unknown) => isNum(v) && (!!h.negative || v >= 0);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)));
 export const fyOf = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
@@ -124,7 +126,7 @@ export function yearNeeds(name: string, f: Partial<Record<HeadId, number>>, quas
   const needs: string[] = [];
   // A figure typed but not read is named first, before the blanks of its year (design review 5, UX4).
   const missing = HEADS.filter((h) => f[h.id] === undefined).map((h) => h.label);
-  const wrong = HEADS.filter((h) => f[h.id] !== undefined && !(isNum(f[h.id]) && (h.negative || (f[h.id] as number) >= 0))).map((h) => h.label);
+  const wrong = HEADS.filter((h) => f[h.id] !== undefined && !headOk(h, f[h.id])).map((h) => h.label);
   if (wrong.length) needs.push(`${name}: ${wrong.join(', ')} as a figure of 0 or more`);
   if (missing.length) needs.push(`${name}: ${missing.length === 1 ? missing[0] : `${missing.length} figures, the first ${missing[0]}`}`);
   if (wrong.length || missing.length) return needs;

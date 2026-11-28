@@ -1,5 +1,5 @@
 /**
- * Reading an audited statement (U1, D-UX-48). The PDF is read into text lines on the phone; only the lines go to the
+ * Reading an audited statement (U1, D-UX-48). The PDF, or an Excel workbook (CMA4), is read into text lines on the phone; only the lines go to the
  * Worker, whose AI points to where each head is printed; engine/read.ts copies the digits, applies the units and checks
  * the sums against the statement's printed totals. Each figure is shown with its page and line, and nothing enters the
  * forms until the borrower ticks it. "Confirm all" for a year appears only when every check of that year ties, so a
@@ -7,16 +7,18 @@
  */
 import { useMemo, useState } from 'preact/hooks';
 import { BUTTON, HINT, Section, SelectField } from '../fields';
-import { READ, place, type Answer, type Line, type ReadFigure } from '../../../engine/read';
+import { READ, place, type Answer, type At, type Line, type ReadFigure } from '../../../engine/read';
 import { HEADS, tidyAmount, type CmaState } from './model';
 import { linesOfFile } from './pdf-lines';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
-type Stage = { kind: 'idle' } | { kind: 'busy'; what: string } | { kind: 'said'; text: string } | { kind: 'read'; lines: Line[]; answer: Answer; name: string };
+type Stage = { kind: 'idle' } | { kind: 'busy'; what: string } | { kind: 'said'; text: string } | { kind: 'read'; lines: Line[]; sheets?: string[]; answer: Answer; name: string };
 const LABEL = Object.fromEntries(HEADS.map((h) => [h.id, h.label]));
 const API = `${(import.meta.env.PUBLIC_API_URL ?? '').replace(/\/+$/, '')}/api/read`;
 const textOf = (f: ReadFigure) => tidyAmount(String(f.value));
 const LIST = 'mt-2 space-y-1 text-sm text-ink-muted';
+/** Where a figure stands: a PDF's page and line, or a workbook's sheet and row. */
+const whereIn = (sheets?: string[]) => (a: At) => (sheets ? `sheet “${sheets[a.page - 1]}”, row ${a.line}` : `page ${a.page}, line ${a.line}`);
 
 async function ask(lines: Line[]): Promise<Answer | string> {
   try {
@@ -32,17 +34,19 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
   const [unit, setUnit] = useState<number>();
   const got = stage.kind === 'read' ? stage : undefined;
-  const r = useMemo(() => (got ? place(got.lines, got.answer, s.startYear, unit) : undefined), [got, s.startYear, unit]);
+  const where = whereIn(got?.sheets);
+  const r = useMemo(() => (got ? place(got.lines, got.answer, s.startYear, unit, whereIn(got.sheets)) : undefined), [got, s.startYear, unit]);
 
   const choose = async (file?: File) => {
     if (!file) return;
     setUnit(undefined);
-    setStage({ kind: 'busy', what: 'Opening the PDF on this device…' });
-    const lines = await linesOfFile(file);
-    if (typeof lines === 'string') return setStage({ kind: 'said', text: lines });
-    setStage({ kind: 'busy', what: `Finding the figures in ${lines.length} lines…` });
+    setStage({ kind: 'busy', what: 'Opening it on this device…' });
+    const book = await linesOfFile(file);
+    if (typeof book === 'string') return setStage({ kind: 'said', text: book });
+    const { lines, sheets } = book;
+    setStage({ kind: 'busy', what: `Finding the figures in ${lines.length} ${sheets ? 'rows' : 'lines'}…` });
     const answer = await ask(lines);
-    setStage(typeof answer === 'string' ? { kind: 'said', text: answer } : { kind: 'read', lines, answer, name: file.name });
+    setStage(typeof answer === 'string' ? { kind: 'said', text: answer } : { kind: 'read', lines, sheets, answer, name: file.name });
   };
   const ticked = (f: ReadFigure) => s.figures[f.year][f.head] === textOf(f);
   const tick = (fs: ReadFigure[], on: boolean) => update((x) => {
@@ -52,10 +56,10 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
   });
 
   return <Section id="read" title={title}>
-    <p class={HINT}>A text PDF from your CA. Only its text leaves this device; each figure is shown with its page and line, and counts only once you tick it.</p>
+    <p class={HINT}>A text PDF or an Excel workbook from your CA. Only its text leaves this device; each figure is shown with its page and line (or sheet and row), and counts only once you tick it.</p>
     <label class={`mt-3 cursor-pointer ${BUTTON}`}>
-      Read a statement (PDF)
-      <input id="read-file" data-testid="read-file" type="file" accept="application/pdf,.pdf" class="sr-only"
+      Read a statement (PDF or Excel)
+      <input id="read-file" data-testid="read-file" type="file" accept="application/pdf,.pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only"
         onChange={(e) => { const i = e.currentTarget as HTMLInputElement; void choose(i.files?.[0]); i.value = ''; }} />
     </label>
     {stage.kind === 'busy' && <p data-testid="read-busy" class={HINT} role="status">{stage.what}</p>}
@@ -83,7 +87,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
                 onChange={(e) => tick([f], (e.currentTarget as HTMLInputElement).checked)} />
               <span><span class="font-medium text-ink">{LABEL[f.head]}: ₹{textOf(f)}</span>
                 {failing.has(f.head) && <span class="ml-1 text-warn">(in a check that does not tie)</span>}
-                {f.at.map((a) => <span key={`${a.page}:${a.line}:${a.n}`} class="block text-ink-muted">page {a.page}, line {a.line}: {a.text}</span>)}</span>
+                {f.at.map((a) => <span key={`${a.page}:${a.line}:${a.n}`} class="block text-ink-muted">{where(a)}: {a.text}</span>)}</span>
             </label>
           </li>)}</ul>
         </div>;
