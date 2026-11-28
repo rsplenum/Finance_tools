@@ -507,8 +507,10 @@
     { "id": "home-report", "name": "Home's project report case", "where": "site/src/report/home-case.ts", "about": "The snack unit on home's report intro: the sales that make it work (`REPORT_FIX`).", "figures": [
         {"id": "home-report.sales", "name": "the sales that meet the benchmark", "as": "rupees", "value": 8211000}
       ] },
-    { "id": "home-estimate", "name": "Home's estimate case, the Pune flat", "where": "site/src/estimate/home-case.ts", "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard.", "figures": [
-        {"id": "home-estimate.total", "name": "the estimate as typed", "as": "rupees", "value": 1247185}
+    { "id": "home-estimate", "name": "Home's estimate case, the Pune flat", "where": "site/src/estimate/home-case.ts", "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard; the story's budget of 12 lakh, met with the two bedrooms at Basic (FILM3, scripts/film3-clip.mjs). Each total is worked a second way by engine/architect-check.ts; the rate a sq ft by hand from it.", "figures": [
+        {"id": "home-estimate.total", "name": "the estimate as typed", "as": "rupees", "value": 1247185},
+        {"id": "home-estimate.sqft", "name": "the estimate a sq ft of carpet area", "as": "rupees", "value": 1247},
+        {"id": "home-estimate.fixed", "name": "the estimate with the two bedrooms at Basic", "as": "rupees", "value": 1165322}
       ] },
     { "id": "home-cma", "name": "Home's CMA case, the electrical trader", "where": "site/src/cma/home-case.ts", "about": "The capital the promoters bring that makes it work (`CMA_FIX`).", "figures": [
         {"id": "home-cma.capital", "name": "the capital the promoters bring", "as": "rupees", "value": 555000}

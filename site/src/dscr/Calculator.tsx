@@ -10,7 +10,7 @@
  * to download: the document's own facts asked once, then a PDF, an Excel copy and a Word copy made in the browser (document.ts).
  * Figures: engine/dscr.ts only, via model.ts.
  */
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
 import { componentsOf, OPTIONS, PAST_LABELS, PRESETS, type Component, type Definition } from '../../../engine/dscr';
@@ -31,7 +31,7 @@ import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from '
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
   parseFy, preview, rowValues, rowsOf, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, type LossesText,
+  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
@@ -277,7 +277,7 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
  * arose (one of the eight it may still count in), and depreciation still unabsorbed. None is taken unless entered.
  */
 function LossesBefore({ s, update, first }: { s: State; update: Update; first: string }) {
-  const t = s.losses ?? {}, typed = !!(t.business?.trim() || t.depreciation?.trim() || t.count);
+  const t = s.losses ?? {}, typed = !!(t.business?.trim() || t.depreciation?.trim() || t.count || t.more?.length);
   return <details id="losses-before" data-testid="losses-before" open={typed} class="mt-4 rounded-card border border-line p-3">
     <summary class="cursor-pointer font-medium text-ink">{W.losses.title}</summary>
     <LossesFields s={s} update={update} first={first} />
@@ -285,19 +285,33 @@ function LossesBefore({ s, update, first }: { s: State; update: Update; first: s
 }
 
 /** The losses' own controls: whether a loss is set off at all, and what is carried in. More options and the two
- * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. */
+ * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. A business loss is typed a line a year
+ * (TAX1b): each year's lasts its own eight years, so the oldest lapses first. The first line keeps its ids. */
 function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update; first: string; pre?: string }) {
   const t = s.losses ?? {}, L = W.losses, set = (k: keyof LossesText) => (v: string) => update((x) => ({ ...x, losses: { ...x.losses, [k]: v || undefined } }));
-  const years = lossYearsBefore(first);
+  const years = lossYearsBefore(first), rows = lossRowsOf(t), more = t.more ?? [];
+  const setRow = (i: number, k: keyof LossYearText) => (v: string) => i === 0 ? set(k)(v)
+    : update((x) => ({ ...x, losses: { ...x.losses, more: (x.losses?.more ?? []).map((r, j) => (j === i - 1 ? { ...r, [k]: v || undefined } : r)) } }));
+  const tail = (i: number) => (i ? `-${i + 1}` : '');
   return <>
     <Choice name={`${pre}fld-losses-count`} legend={L.count} value={t.count === 'no' ? 'no' : 'yes'} columns onChange={(v) => set('count')(v === 'no' ? 'no' : '')}
       options={[{ value: 'yes', label: L.yes, hint: L.yesHint }, { value: 'no', label: L.no, hint: L.noHint }]} />
     {t.count !== 'no' && !ruledOut(s).has('lossesBefore') && <>
       <p class={`mt-4 ${HINT}`}>{L.why(first)}</p>
-      <div class="mt-3 grid gap-3 sm:grid-cols-3">
-        <Cell id={`${pre}fld-losses-business`} label={L.business} value={t.business ?? ''} onCommit={set('business')} kind="amount" />
-        <SelectField id={`${pre}fld-losses-fy`} label={<span class={`text-xs font-normal ${MUTED}`}>{L.fy}</span>} value={t.fy ?? ''} placeholder={L.pick}
-          options={years.map((fy) => ({ value: fy, label: fy }))} onChange={set('fy')} invalid={!!t.business?.trim() && !years.includes(t.fy ?? '')} />
+      <div class="mt-3 grid items-end gap-3 sm:grid-cols-2" data-testid={`${pre}losses-years`}>
+        {rows.map((r, i) => <Fragment key={i}>
+          <Cell id={`${pre}fld-losses-business${tail(i)}`} label={i ? L.businessMore : L.business} value={r.business ?? ''} onCommit={setRow(i, 'business')} kind="amount" />
+          <SelectField id={`${pre}fld-losses-fy${tail(i)}`} label={<span class={`text-xs font-normal ${MUTED}`}>{i ? L.fyMore : L.fy}</span>} value={r.fy ?? ''} placeholder={L.pick}
+            options={years.map((fy) => ({ value: fy, label: fy }))} onChange={setRow(i, 'fy')} invalid={!!r.business?.trim() && !years.includes(r.fy ?? '')} />
+        </Fragment>)}
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {rows.length < years.length && <button type="button" data-testid={`${pre}add-loss-year`} class={BUTTON}
+          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: [...(x.losses?.more ?? []), {}] } }))}>{L.add}</button>}
+        {more.length > 0 && <button type="button" data-testid={`${pre}remove-loss-year`} class={BUTTON}
+          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: more.slice(0, -1).length ? more.slice(0, -1) : undefined } }))}>{L.remove(rows.length)}</button>}
+      </div>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
         <Cell id={`${pre}fld-losses-depreciation`} label={L.depreciation} value={t.depreciation ?? ''} onCommit={set('depreciation')} kind="amount" />
       </div>
     </>}

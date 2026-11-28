@@ -17,10 +17,12 @@ import { anyLoss, setOffLosses, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
 /**
- * FLOW1: the rules the years ahead were carried on, as they apply to this case. The rule on a year's loss shows only when
- * the engine found one (`Ahead.losses`): a rule for losses that never happen is not said.
+ * FLOW1: the rules the years ahead were carried on, as they apply to this case. The rules on a loss (the year's loss set
+ * off, and the other income it is never set off against) show only when the engine found one (`Ahead.losses`): a rule for
+ * losses that never happen is not said.
  */
-export const aheadRules = (a?: { losses?: unknown }) => AHEAD.rules.filter((r) => r.id !== 'losses' || !!a?.losses);
+const ON_A_LOSS = new Set(['losses', 'otherIncome']);
+export const aheadRules = (a?: { losses?: unknown }) => AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {
@@ -123,7 +125,9 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     f.tlInterest = r(b.termLoans * s.tlRate);
     f.wcInterest = s.wcRate > 0 ? r(b.bankWc * s.wcRate) : b.wcInterest;
     const pbt = pbtOf(f);
-    years.push({ fy: fy[id], pbt, depreciation: f.depreciation });
+    // The other income is not the business's: a business loss brought forward is never set off against it (the stated
+    // assumption `otherIncome` in cma.json `ahead`; it errs low when part of it is business receipts).
+    years.push({ fy: fy[id], pbt, depreciation: f.depreciation, other: f.otherIncome });
     set = setOffLosses(years);
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01)

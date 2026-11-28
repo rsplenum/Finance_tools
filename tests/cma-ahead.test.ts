@@ -203,14 +203,46 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
   /*
    * The projection's tax typed on the whole profit, ₹67,750 (as before TAX1; reserves and cash ₹47,500 lower), reads as a
    * rate of 67,750 ÷ 81,000 = 83.6% on the profit left: sales 10% higher would take 67,750 × 2,28,000 ÷ 81,000 = ₹1,90,704.
-   * No rate in the law is that high, so the plan takes the highest, a proprietor's 30% with a 25% surcharge and 4% cess,
-   * 39%: 2,28,000 × 39% = ₹88,920 (the law at the books' 25% gives ₹57,000; the old scaling ₹1,04,500).
+   * No rate in the law is that high, so the plan takes the highest: under the old regime an individual above ₹5 crore pays
+   * 30% with a 37% surcharge and 4% cess, 30 × 1.37 × 1.04 = 42.744% (the new regime's top, 39%, held only for it; TAX1b):
+   * 2,28,000 × 0.3 = 68,400, × 1.37 = 93,708, × 1.04 = 97,456.32, up to the rupee ₹97,457 (the law at the books' 25% gives
+   * ₹57,000; the old scaling ₹1,04,500).
    */
   it('never takes more tax than the law’s highest rate on the profit left', () => {
     const typed: CmaInput = { ...D, figures: { ...D.figures, ...a.figures, proj: { ...p, tax: 67750, reserves: p.reserves - 47500, cash: p.cash - 47500 } } };
     expect('needs' in cma(typed) || 'blocked' in cma(typed)).toBe(false);
-    expect(TOP_RATE).toBeCloseTo(0.39, 12);
-    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(88920);
+    expect(TOP_RATE).toBeCloseTo(0.42744, 12);
+    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(97457);
+  });
+  /*
+   * TAX1b, case M-other (fictional, model-worked by hand 28-11-2026, not Rahul's): case M-down with other income of 10 and
+   * SGA of 12 in the audited year, its term loan at 13% (interest 13): PBT 110 − 60 − 10 − 8 − 12 − 2 − 2 − 13 = 3, tax 0.75.
+   * The year's shape: other income 10% of sales, SGA 12%, so 1 + 0.10 − 0.6 − 0.1 − 0.08 − 0.12 = 20% of sales before
+   * depreciation and interest.
+   *   2026-27 (estimate), sales 70: 14 − depreciation 1.8 − WC interest 2 − TL interest 100 × 13% = 13: PBT −2.8. The loss
+   *   is depreciation 1.8 unabsorbed and a business loss of 1.0.
+   *   2027-28 (projection), sales 49: 9.8 − 1.62 − 2 − 20 × 13% = 2.6: PBT 3.58, of which other income 4.9, so the business
+   *   itself loses 1.32 and the year's profit is all other income. The business loss of 1.0 takes nothing (s. 72(1),
+   *   s. 112(1)) and is carried on; the depreciation of 1.8 takes any income: taxed 3.58 − 1.8 = 1.78, tax 25% = ₹44,500.
+   *   Before TAX1b the business loss took the other income too: taxed 0.78, ₹19,500. Drawings a third of 3,58,000 − 44,500.
+   * The plan's sales 10% higher: PBT 3.58 + 4.9 − 2.94 − 0.49 = 5.05, the business's own 5.05 − 4.9 = 0.15: the business
+   * loss takes 15,000, the depreciation 1,80,000, taxed 3,10,000 at the projection's own 44,500 ÷ 1,78,000 = 25%, ₹77,500
+   * (₹56,250 before, the whole 2,80,000 set off: kinder by ₹21,250).
+   */
+  it('never sets a business loss against other income (case M-other)', () => {
+    const O: CmaInput = { ...CASE_M, figures: { a3: inRupees({ ...M, otherIncome: 10, sga: 12, tlInterest: 13, termLoans: 100, tlDue12: 80, cash: 107, tax: 0.75, drawings: 0.75 } as Figures) } };
+    const o = projectAhead(O, 49 * L) as Ahead, oe = o.figures.est as Figures, op = o.figures.proj as Figures;
+    expect([oe.otherIncome, oe.tlInterest, oe.wcInterest, oe.tax]).toEqual([7 * L, 13 * L, 2 * L, 0]);
+    expect([op.otherIncome, op.depreciation, op.tlInterest, op.wcInterest, op.tax, op.drawings]).toEqual([490000, 162000, 260000, 200000, 44500, 104500]);
+    const [y1, y2] = o.losses ?? [];
+    expect([y1.lossDepreciation, y1.lossBusiness]).toEqual([180000, 100000]);
+    expect([y2.setOffBusiness, y2.setOffDepreciation, y2.taxable, y2.carriedBusiness, y2.carried]).toEqual([0, 180000, 178000, 100000, 100000]);
+    const typed: CmaInput = { ...O, figures: { ...O.figures, ...o.figures } };
+    expect('needs' in cma(typed) || 'blocked' in cma(typed)).toBe(false);
+    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(77500);
+
+    // The choice is a stated assumption, shown with the others (review of #298, rule 14).
+    expect(AHEAD.rules.find((r) => r.id === 'otherIncome')?.shown).toMatch(/never set off against it$/);
   });
   it('shows no losses when no year ahead makes one', () => {
     expect((projectAhead(CASE_M, 121 * L) as Ahead).losses).toBeUndefined();

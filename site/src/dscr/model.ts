@@ -652,16 +652,21 @@ export function withPlanStart(s: State, start?: string): State {
 
 /** Losses carried in, as typed (TAX1): amounts in rupees, the year as 2024-25. */
 /** `count` 'no': the user chose to set no loss off (engine/data/defaults.json `losses`, changed in place). */
-export interface LossesText { business?: string; fy?: string; depreciation?: string; count?: 'no' }
+/** `more`: a business loss from each further year, on its own line (TAX1b): each lasts eight years from its own. */
+export interface LossesText { business?: string; fy?: string; more?: LossYearText[]; depreciation?: string; count?: 'no' }
+export interface LossYearText { business?: string; fy?: string }
+/** The business losses typed, a line a year: the first line, then each added (blank lines included, to keep their place). */
+export const lossRowsOf = (t?: LossesText): LossYearText[] => [{ business: t?.business, fy: t?.fy }, ...(t?.more ?? [])];
 
 /** The losses carried in, read from what is typed: undefined when nothing is; an amount not understood stays NaN, so the
  * engine asks for it again (lossesBeforeNeeds), never taken as nil. */
 export function lossesBeforeIn(s: State): LossesBefore | undefined {
   const t = s.losses, read = (x?: string) => (x?.trim() ? amountOf(x) ?? NaN : undefined);
   if (t?.count === 'no') return { notCounted: true };
-  const business = read(t?.business), depreciation = read(t?.depreciation);
-  if (business === undefined && depreciation === undefined) return undefined;
-  return { ...(business !== undefined ? { business: [{ fy: t?.fy ?? '', amount: business }] } : {}), ...(depreciation !== undefined ? { depreciation } : {}) };
+  const business = lossRowsOf(t).filter((r) => r.business?.trim()).map((r) => ({ fy: r.fy ?? '', amount: read(r.business) as number }));
+  const depreciation = read(t?.depreciation);
+  if (!business.length && depreciation === undefined) return undefined;
+  return { ...(business.length ? { business } : {}), ...(depreciation !== undefined ? { depreciation } : {}) };
 }
 /** The eight years before the first year, latest first: the years a business loss carried in may have arisen in and still
  * count (engine/data/tax.json `losses.businessYears`). */
