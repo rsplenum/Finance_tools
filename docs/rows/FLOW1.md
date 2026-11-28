@@ -138,6 +138,56 @@ Left for later, all tools: the site check walks the new business on the DSCR pag
 
 Each in its section above: the DSCR's last audited year, filled from the books with only its sales asked; the CMA's Professional mode, which still reads books typed under "No audited books yet", and a ratio not counted that still draws an empty grey bar; the site check walking the report's, the estimate's and the CMA's maps on the page, as it walks the DSCR's.
 
+## Next steps: the tools still to map (after this row merges)
+
+The orchestrator's word of 28-11-2026, 07:26 UTC: this row lands with what is built (the DSCR, the project report, the
+estimate, and the CMA's and the projections' maps, already built and walked by their tests), and the rest follows here,
+one row each, the same four steps as "The rule, for every lane" above. Each item below is a candidate to check on the
+page first: the map lists only what the page truly still offers.
+
+### Projections: one map, not two
+
+Main's PROJ1b (merged into this row) built its own early-choice pruning: `choicesOf` and `rulesFor` in
+`site/src/projections/model.ts` (the books' kind, who runs the business, a term loan owed, bank borrowing, worded in
+`projections.json` `cases`, walked by `tests/projections-prune.test.ts`). FLOW1's `site/src/projections/choices.ts` rules
+out the year before's books under "audited", and the levers and ratios with nothing to act on. Both run and both tests
+pass. Next: fold them into one file, `choices.ts`, read by the page, the model and the papers, and one test.
+
+### Project report: the level chosen
+
+Main's TIERS (merged into this row) rules out by the level chosen (Basic, Advanced, Professional): the chapters a level
+does not print are not asked to confirm, and the ratio table leaves the page's paper as it leaves the files (its list in
+`docs/rows/TIERS.md`). Next: add the level as an early choice in `site/src/report/choices.ts`, so one map holds it.
+
+### Loan eligibility (`site/src/eligibility/`, `engine/eligibility.ts`)
+
+Already right: the retirement age shows only with a salary, the municipal taxes only with rent, and whether you live in a
+home you own only with future rent. Still to check and map:
+
+| Early choice | Rules out (to check) |
+|---|---|
+| The loan: **a vehicle or personal loan** | "The property is under construction" under More options (offered today for every loan), with its months to possession and interest; future rent from the home bought |
+| The loan: **a loan against property** | "The property is under construction" (to check with Rahul: a plot loan or a top-up may be under construction) |
+| **No running EMIs** (0 or blank) | "Loans that end" under More options (offered today with none running) |
+| An income: **cash** | Its amount, which counts nothing: say so at the choice, never only after the answer |
+
+### The repayment schedule (`site/src/schedule/`, `engine/schedule.ts`)
+
+Already right: each way of repaying reads only its own field (the step, the balloon, the shares, the tiers, the runs;
+`inputOf` in `model.ts`), the holiday's interest is asked only with a holiday, "interest each month" only where
+instalments fall less often, and "sooner or smaller" only with a prepayment. Still to do:
+
+| Early choice | Rules out |
+|---|---|
+| **No holiday** (0, after one was typed) | The holiday's interest, paid or added: hidden on the page but still read by `inputOf` (`f.holidayInterest`); it moves no figure with no holiday, so check whether the papers print it, and take it away in a `fitted` as the other tools do |
+| Any choice | A test walking each way with the other ways' fields typed first, as `tests/flow-choices.test.ts` does |
+
+### The CMA and the DSCR: left from this row
+
+The items under "Left for later" above: the DSCR's last audited year filled from the books; the CMA's Professional mode
+reading books typed under "No audited books yet", and the empty grey bar of a ratio not counted; the site check walking
+the report's, the estimate's and the CMA's maps on the page.
+
 ## For Rahul
 
 Nothing to decide; two wordings to glance at when you next open the CMA:
