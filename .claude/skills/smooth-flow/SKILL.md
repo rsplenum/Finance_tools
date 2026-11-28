@@ -13,19 +13,20 @@ Rahul's second most repeated ask: *"work with the user always in mind and how he
 2. **Nothing shows before it is true.** A verdict, year by year or chart waits for its facts; before that, a count and chips of what is left. A partial figure is marked with what it leaves out.
 3. **One verdict, said once,** before any download; the download never reads as fine when a benchmark is missed.
 4. **Order by the user's path.** Nothing new is offered after the end; extras ("bank's other checks", "more options") sit beside the question they answer, closed, saying what they add, or after "You can stop here".
-5. **Simple and Professional differ in how they ask,** not in what they work out.
+5. **Each answer decides what is left.** A question shows only while every answer before it leaves it applicable; a branch an answer rules out never shows, not even closed, and the steps left shrink as it goes. The engine names the questions that apply, so the page, the paper and the site check read one list (Rahul, eligibility, 27 and 28-11-2026: "each option user chooses and gives us information, should decide what is not applicable to the user now").
+6. **Simple and Professional differ in how they ask,** not in what they work out.
 
 ## Editing
 
-6. **Change in place.** Every figure the user gave changes where it shows, in both modes, on the page and in the summary: one sheet (`site/src/worked/Sheet.tsx`) riding the keyboard, never an inline pop-over, never a jump to another step.
-7. **Never re-ask** a figure already typed; tapping it opens the card it came from.
-8. **Switching between one figure and its parts keeps both.**
-9. **Focus without a keyboard**: a box that takes focus by itself goes through `focusBox` so the help shows first.
+7. **Change in place.** Every figure the user gave changes where it shows, in both modes, on the page and in the summary: one sheet (`site/src/worked/Sheet.tsx`) riding the keyboard, never an inline pop-over, never a jump to another step.
+8. **Never re-ask** a figure already typed; tapping it opens the card it came from.
+9. **Switching between one figure and its parts keeps both.**
+10. **Focus without a keyboard**: a box that takes focus by itself goes through `focusBox` so the help shows first.
 
 ## Fixes
 
-10. **Every fix in one place** ("Make it work"), one button kind, applied where tapped, with its effect visible next to it; a slider's result rides with the slider on a phone.
-11. **Two features doing one job become one** (What if and "how far" became one list of cases with break points).
+11. **Every fix in one place** ("Make it work"), one button kind, applied where tapped, with its effect visible next to it; a slider's result rides with the slider on a phone.
+12. **Two features doing one job become one** (What if and "how far" became one list of cases with break points).
 
 ## Before handover
 

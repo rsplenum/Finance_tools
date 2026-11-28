@@ -16,6 +16,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O8 | "Loan disbursement year ignores historical selection" (D-9, point 5): defaults to FY26-27 | **Built 25-11-2026, DSCR7 (D-POL-23)**: a business with audited years is never asked the start year; the page names the years from the books, the year drawn and the year repayment starts after the holiday | Every inferred value (rule 14) |
 | O9 | "Existing loan servicing potentially counted twice" (D-9, point 6): inside past statements and as entered | **Built 25-11-2026, DSCR7**: no double count found; the engine test holds it, and `reconcileRunning` sets the books' term-loan service beside the running loans entered, saying when the books show loans that none entered covers | Every engine that sizes a loan (maths) |
 | O10 | "Simple mode suddenly opens professional mode" (D-9, point 7): scroll lost, "See the answer" lands oddly, no lasting step indicator | **Built 25-11-2026, DSCR7**: Simple stays Simple (a missing answer opens its question, not Professional); Back returns to the place left; the walk lands on the answer; Professional keeps "Step i of n" in its sticky bar. **Again**: D-4 point 12 and the report's change-in-place | Every move between steps and modes (flow) |
+| O11 | "Each option user chooses and gives us information, should decide what is not applicable to the user now" (EL-2, eligibility, 28-11-2026): a class, every tool's questions | Open: ELIG2 builds it in the eligibility (`docs/rows/ELIG2.md`, the flow); the rule is `smooth-flow` item 5; the DSCR, project report, estimate and CMA not yet swept for questions their earlier answers rule out | Every tool's flow (flow) |
 
 ## DSCR
 
@@ -231,7 +232,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
-**E-1 (28-11-2026), Rahul's handwritten notes on the live `/eligibility/` page, three pages** (taken into ELIG2, `docs/rows/ELIG2.md`; his notes of 27-11-2026 are the row's brief).
+**EL-2 (28-11-2026), Rahul in chat:** "The eligibility module needs a serious and massive redesign of the workflow, each option user chooses and gives us information, should decide what is not applicable to the user now"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | A serious and massive redesign of the workflow: each choice and each answer decides what no longer applies | **Again**: his brief of 27-11-2026 ("When user selects say home loan the options for personal and other loans should fold", "ask only relevant information") and EL-1 point 1, so a class, not a spot. Planned: the flow in ELIG2 (`docs/rows/ELIG2.md`, "The flow"): one step at a time, each answer ruling out what follows, the engine's list of the questions that apply the one source, a test walking every branch; the rule in `smooth-flow` item 5 for every tool (O11) | flow |
+
+**EL-1 (28-11-2026), Rahul's handwritten notes on the live `/eligibility/` page, three pages** (taken into ELIG2, `docs/rows/ELIG2.md`; his notes of 27-11-2026 are the row's brief).
 
 | # | Point | Answered | Skill |
 |---|---|---|---|

@@ -56,7 +56,40 @@ Lease rental discounting asks no profile: the lease's rent is the income. No-cos
 
 A salaried applicant adds the retirement age (one field). Each further income or applicant adds its lines. Each way's own fact sits under its card, outside the count.
 
-## Rahul's notes of 28-11-2026 (review E-1, `docs/REVIEW-LEDGER.md`)
+## The flow: each answer decides what is left (Rahul, 28-11-2026, review EL-2)
+
+Rahul: "The eligibility module needs a serious and massive redesign of the workflow, each option user chooses and gives us information, should decide what is not applicable to the user now." This replaces today's one long form, and the loan cards that fold become only its first step.
+
+**How it moves (smooth-flow item 5):**
+- One step at a time, each a card of one to three questions in the user's words.
+- An answered step folds to one line of its answers with "Change".
+- A question shows only while every answer before it leaves it applicable. A branch an answer rules out never shows, not even closed.
+- A strip of the steps left for this case shrinks as answers rule steps out.
+- Changing an answer keeps what was typed down a branch it closes, unused, and it returns if the branch does (smooth-flow item 9).
+- The answer waits for its facts; before that, the count of what is left (item 2).
+
+**The one source:**
+- `questions(input)` in `engine/eligibility.ts` lists the questions that apply, in order, each answered or open, from the rules in `engine/data/eligibility.json` (the loan's ways, the purpose's build and LTV, the profile's incomes).
+- The page, the paper's "what we asked" and the site check all read that list. The page never decides by itself what applies.
+- A test walks every branch and holds that no ruled-out question appears. The site check counts each branch's default path.
+
+**The map:**
+
+| Step | Asked | What each answer rules out |
+|---|---|---|
+| 1. The loan | Eight cards in two groups | Every other loan's questions. Mortgage loan or loan against property: "For your own needs or a business?"; a business ends here with the way to the DSCR. Lease rental discounting skips steps 3 to 6 (no profile, take-home, running EMIs or exit age) and asks the lease. No-cost EMI skips everything but the price, months, rate, card and fee; not on a card rules out the GST line. Personal loan: no step 2, 6 or 7 |
+| 2. The purpose (home loan) | The seven purposes | Under construction: the possession date, interest paid or added. Ready or resale: no possession, no moratorium. Plot and building: the plot's cost, the building's, months to finish. Building on your plot: no plot price. Extending or repairing: the work's cost; no letting question, no LTV band. Moving a loan: no possession, no moratorium |
+| 3. Who repays | One applicant, or more | One: no co-applicant's card |
+| 4. Each applicant | The age, then the kind of income | Salaried: the retirement age, the salary a month (gross, deductions), "variable pay?", "a bonus?". Business: the profit, depreciation and tax; "did the profit rise?" yes opens the year before. Professional: the same as business, then "a salary or commission as well?" yes opens them. An age at or past the exit: said at once that this applicant's income cannot carry the loan, and nothing more is asked about it. "Any other income?" no rules out the common list |
+| 5. Running loans | "Any running EMIs?" | No: no EMIs, end dates or interest added back. Yes: each EMI with when it ends; a business or professional applicant, last year's interest on them |
+| 6. Letting the home (a home loan that buys or builds) | "Will you let the home you are buying?" | No: nothing more. Yes: "Do you own the home you live in?"; no is said at once (the rent will not count), and nothing more is asked about it |
+| 7. The property | The value, from the purpose's cost and never asked again; the margin | Vehicle or consumer loan: the price and margin. Personal loan: no step |
+| 8. The new loan | Its heading, apart from the running loans: the rate, the tenure (the longest the ages and the loan allow shown on the field), the loan wanted | — |
+| 9. The ways to repay | Only those the loan allows that change this case | Tiers only when an income or a running loan ends inside the tenure. A balloon only on a vehicle loan; interest only to the end only on a mortgage loan or loan against property. A way that comes out the same as one EMI here is not shown. A way's own fact sits under its card, closed |
+
+Then the answer: the largest loan and the limit that binds, the room month by month, the schedule, total interest and the rate's effect (EL-1).
+
+## Rahul's notes of 28-11-2026 (review EL-1, `docs/REVIEW-LEDGER.md`)
 
 Three handwritten pages on the live page, each point in the ledger in his words. They change the contract so:
 
@@ -122,4 +155,4 @@ Listed as found, each with its fix; filled while walking the page.
     4. The page (`site/src/eligibility/Eligibility.tsx`): first screenshot today's page at 390 and 1440 px, light and dark, and list the text faults above; then the loan cards that fold with Change, the profile, the purpose, value and margin, the two limits drawn, each way with its one fact, the LRD and no-cost EMI panels, the business mortgage's pointer to /dscr/.
     5. The paper (`site/src/eligibility/document.ts`), R1 in `site/src/home/samples.ts`, the site check's counts per loan and profile (`scripts/site-check.mjs`), the FILM5 note, `npm run twins` and `npm run map:take`.
   - Then: post the preview (https://elig2-loans.finance-tools-9if.pages.dev/eligibility/) on #299 with a line on what to try.
-- 28-11-2026, Rahul's handwritten notes (E-1) read, confirmed to him and taken into the plan above. They join the steps so: in step 1 and the engine before it, income after tax (salary gross less deductions, variable pay, the bonus; profit plus depreciation less tax, the two-year rule; last year's interest on running loans added back), the possession date to months, the schedule, total interest and the rate's effect (each in `eligibility-check.ts` and the Python as well); in step 4, the card's order, future rent as a question, "The new loan" apart from the running loans, the under-construction block, and the answer, the month-by-month room, the schedule and the rate drawn.
+- 28-11-2026, Rahul's handwritten notes (EL-1) read, confirmed to him and taken into the plan above. They join the steps so (and EL-2's flow, above, is built first: `questions(input)` in the engine, then the page on it): in step 1 and the engine before it, income after tax (salary gross less deductions, variable pay, the bonus; profit plus depreciation less tax, the two-year rule; last year's interest on running loans added back), the possession date to months, the schedule, total interest and the rate's effect (each in `eligibility-check.ts` and the Python as well); in step 4, the card's order, future rent as a question, "The new loan" apart from the running loans, the under-construction block, and the answer, the month-by-month room, the schedule and the rate drawn.
