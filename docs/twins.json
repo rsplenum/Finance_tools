@@ -1,5 +1,5 @@
 {
-  "about": "When a fix lands on one place, read its part's row here and fix every place on it before calling the point done (`take-a-review`, step 4). A place is a screen, a mode or a paper where the part shows; its file is where the fix goes. The DSCR page is `dscr/Worked.tsx` (Simple, and the frame of Expert); Expert's steps, the statement table, the schedule and the downloads come from `dscr/Calculator.tsx`, whose `DscrCalculator`, `FrontDoor`, `AnswerPanel` and `Working` are mounted on no page (the old DSCR board: fix it only if it comes back). The maths keeps its own table: `loan-cash-model`, \"Carry it across\"; this map links to it and never copies it. Rahul's list of parts was examples, not the set (CLAUDE.md 16): add a part when a review raises something that repeats.",
+  "about": "When a fix lands on one place, read its part's row here and fix every place on it before calling the point done (`take-a-review`, step 4). A place is a screen, a mode or a paper where the part shows; its file is where the fix goes. The DSCR page is `dscr/Worked.tsx` (Simple, and the frame of Expert); Expert's steps, the statement table, the schedule and the downloads come from `dscr/Calculator.tsx`, which holds no page of its own since the old DSCR board was deleted (TWIN2). Before a session's first edit to a tool's page, the hook names the parts that tool is not on yet, each with its file: build a new block on its part, never a copy (Rahul, 28-11-2026). The maths keeps its own table: `loan-cash-model`, \"Carry it across\"; this map links to it and never copies it. Rahul's list of parts was examples, not the set (CLAUDE.md 16): add a part when a review raises something that repeats.",
   "parts": [
     { "id": "verdict", "name": "The verdict", "what": "One line that says met or missed, said once, before anything else.",
       "raised": ["PR-1 4", "PR-2 5", "PR-2 6", "PR-3 6", "D-4 3", "D-4 5"],
@@ -12,7 +12,7 @@
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "a second drawing of the line, for the worked pages", "at": "Reading" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "<Reading>" },
         { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model's line" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "old DSCR board (on no page)", "at": "AnswerPanel" },
+        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the lender's lines, met or missed", "at": "LenderLines" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
         { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model's line" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
@@ -74,7 +74,7 @@
         { "file": "site/src/worked/schedule.ts", "kind": "part", "where": "the part: the view and the papers' chart" },
         { "file": "site/src/dscr/Schedule.tsx", "kind": "part", "where": "the part on screen, DSCR and project report" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "passes it on to the DSCR page; old board (on no page)", "at": "Working" },
+        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "passes the schedule on to the DSCR page", "at": "Schedule" },
         { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model" },
         { "file": "site/src/dscr/document.ts", "kind": "shared", "where": "DSCR paper" },
         { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },

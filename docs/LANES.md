@@ -7,6 +7,8 @@ Rahul, 27-11-2026: "You are the orchestrator and they are your Minions... whatev
 - **Two at a time** (Rahul, 27-11-2026: "Don't run more than 2 sessions at once"). A new lane starts only when fewer than two are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
 - **Order by what builds on what.** A film starts after its page has merged; a review of a PR before the row that builds on it; the roll-up last.
 - **Everything before the start:** the row's effort (docs/HANDOFF.md: Extra is xhigh, else high), every tool it must call in `extra_allowed_tools` (the session guard checks the effort, and add_repo for a film), the kit below in the prompt.
+- **One branch, one lane.** A branch passes to a new lane only once the old lane is stopped, its check-ins (`send_later`) removed or rewritten, and the new lane is told the last commit to pull (28-11-2026: ELIG2 pushed notes and kept a check-in on `elig2-loans` after ELIG3 had started on it).
+- **Merging:** Rahul, 28-11-2026: "you can merge PRs automatically, I am keeping tabs at all previews." A PR whose full check is green on its latest commit, with no conflict and the orchestrator's read of its diff, is marked ready and merged with a merge commit; behind main with no file in common, it merges as it is.
 - **Check in every 30 to 40 minutes:** a lane idle with work left and no progress is stuck: read its last events, give it what it lacks, or restart it clean. Merge what is green and reviewed. Read `rate_limit_info`.
 
 ## The kit: the start of every lane's prompt
@@ -16,6 +18,7 @@ Fill the angle brackets; leave nothing out.
 > You are a lane under the orchestrator session. Rahul has given his word for this whole lane: work it through to merged PRs without stopping.
 >
 > - **Your rows**, in order: `<ROWS>`. Do only these. Plans: `<docs/rows/... and the HANDOFF rows>`. The quality bar: CLAUDE.md, the row's plan and the skills it names (brief-first, money-maths-checks for any figure, lender-documents for papers, show-dont-tell, smooth-flow), at 390 and 1440 px with extreme cases first.
+> - **The twins and the map first** (Rahul, 28-11-2026: "so that we don't redo the same work just at some other part again"): before planning, read the rows of `docs/TWINS.md` for every block your row builds and of `docs/MAP.md` for every figure, rule and sentence it changes. Build on the shared part, widening it (and its other places) when it cannot serve, never a new copy under other names; the hook lists, before your first edit to a tool, the parts that tool is not on yet. Each new place goes into `docs/twins.json` in the same commit (`npm run twins`, `npm run map:take`).
 > - **Branches:** you have Rahul's explicit permission to push to `<BRANCHES>` (PRs `<NUMBERS>`) and to make row branches named `<row>-<word>`. Never push to main. Leave other lanes' branches and PRs alone: `<LIST>`.
 > - **Merging:** Rahul's standing word is to merge green PRs. When your PR's full check is green on its latest commit, it has no conflict and your review is done, mark it ready and merge it with a merge commit. Behind main: merge origin/main in, run the checks, wait for CI again.
 > - **No conflicts:** docs/HANDOFF.md and docs/DECISIONS.md belong to the roll-up; write your notes, decisions and anything for Rahul in `docs/rows/<ROW>.md`.
