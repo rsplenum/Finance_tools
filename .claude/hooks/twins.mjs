@@ -59,6 +59,35 @@ function partLines(root, map, file, tool, input, told) {
   return lines;
 }
 
+// The tools: the folders a page under site/src/pages imports from, the home aside (it shows the tools, it is not one).
+function toolsOf(root) {
+  const dirs = new Set(), walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) walk(f);
+      else if (e.name.endsWith('.astro')) for (const m of fs.readFileSync(f, 'utf8').matchAll(/from '(?:\.\.\/)+([a-z-]+)\//g)) dirs.add(m[1]);
+    }
+  };
+  try { walk(path.join(root, 'site/src/pages')); } catch { /* no pages */ }
+  dirs.delete('home');
+  return dirs;
+}
+
+// Before a session's first edit to a tool's page: the shared parts that tool is not on yet, each with its file, so a
+// block it builds goes on the part, not into a new copy under other names that the signatures cannot see (Rahul,
+// 28-11-2026: "read before making changes so that we don't redo the same work just at some other part again").
+function toolLines(root, map, file, told) {
+  const m = /^site\/src\/([a-z-]+)\/.+\.tsx$/.exec(file);
+  if (!m || told.has(`tool:${m[1]}`) || !toolsOf(root).has(m[1])) return [];
+  told.add(`tool:${m[1]}`);
+  const inTool = (x) => x.file.startsWith(`site/src/${m[1]}/`);
+  const absent = (map.parts ?? []).filter((p) => !p.places?.some(inTool) && !(p.skip ?? []).some(inTool))
+    .map((p) => ({ p, home: p.places?.find((x) => x.kind === 'part' && !inTool(x)) })).filter((x) => x.home);
+  if (!absent.length) return [];
+  const say = absent.map(({ p, home }) => `${p.name} (${short(home.file)}${home.at ? ` ${home.at}` : ''})`);
+  return [`The ${m[1]} tool is on none of these parts yet: ${say.join('; ')}. Before building one of these blocks here, read its row in docs/TWINS.md and build on the part (widen it if it cannot serve), never a new copy; then add the place to ${MAP} and run npm run twins.`];
+}
+
 // The worked figures quoted in the text being changed, with every other file quoting them.
 function figureLines(root, map, file, old, told) {
   if (!old || figureKind(map, file) === 'history') return [];
@@ -193,7 +222,7 @@ export function respond(input, { root, stateFile }) {
   let lines;
   if (input.hook_event_name === 'PreToolUse') {
     const old = editedText(root, file, tool, ti, 'old');
-    lines = [...partLines(root, map, file, tool, ti, told), ...figureLines(root, map, file, old, told), ...ruleLines(root, file, tool, ti, told), ...wordLines(root, file, tool, old, told)];
+    lines = [...toolLines(root, map, file, told), ...partLines(root, map, file, tool, ti, told), ...figureLines(root, map, file, old, told), ...ruleLines(root, file, tool, ti, told), ...wordLines(root, file, tool, old, told)];
   } else lines = [...newCopyLines(root, map, file, told), ...skillLines(file, input.transcript_path, told)];
   if (told.size !== state.told.length) fs.writeFileSync(stateFile, JSON.stringify({ told: [...told] }));
   return lines.length ? lines.join('\n') : null;
@@ -259,6 +288,12 @@ function selfTest() {
   check('a paper wants lender-documents', run(edit('site/src/dscr/document.ts', '', 'x'), 'log-none.jsonl', 's12'), (o) => o.includes('lender-documents is not loaded'));
   check('a file outside the project says nothing', run(edit('../elsewhere.tsx', '', '<Verdict />'), 'log-none.jsonl', 's13'), (o) => o === '');
   check('docs say nothing after an edit', run(edit('docs/HANDOFF.md', '', 'x'), 'log-none.jsonl', 's14'), (o) => o === '');
+
+  put('site/src/pages/c.astro', "---\nimport { New } from '../c/New';\nimport { H } from '../home/H';\n---\n<New />");
+  out = before(edit('site/src/c/New.tsx', 'x', 'y'), 's15');
+  check('before the first edit to a tool, the parts it is not on, with their files', out, (o) => o.includes('The c tool is on none of these parts yet: The verdict (fields.tsx); Motion (look.ts)') && o.includes('docs/TWINS.md'));
+  check('the tool line comes once a session', before(edit('site/src/c/New.tsx', 'y', 'z'), 's15'), (o) => !o.includes('none of these parts'));
+  check('the home is no tool', before(edit('site/src/home/H.tsx', 'x', 'y'), 's16'), (o) => !o.includes('none of these parts'));
 
   fs.rmSync(dir, { recursive: true, force: true });
   forget();
