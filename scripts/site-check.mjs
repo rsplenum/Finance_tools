@@ -2560,9 +2560,12 @@ if (touched('/cma/')) {
 }
 
 // Projections (PROJ1), fictional cases P and Q of tests/proj-cases.ts, worked by hand in tests/projections.test.ts: P's
-// audited 2025-26 books, 2.16 crore expected this year and 10% after give the limit for 2027-28 of 34,12,993 and meet every
-// benchmark; Q, the same business on thin capital and 58 lakh of bank borrowing, misses the current ratio and TOL/TNW and
-// meets both with 6,53,375 of capital, its limit 48,40,000. Three questions on the default path (Rahul, 27-11-2026).
+// audited 2025-26 books, run by its proprietor, 2.16 crore expected this year and 10% after give the limit for 2027-28 of
+// 32,29,086 and meet every benchmark; Q, the same business as a firm on thin capital and 58 lakh of bank borrowing, its
+// books not audited (two years, typed both), misses
+// the current ratio and TOL/TNW, needs funds beyond the limit, and meets all with 6,79,510 of capital, its limit
+// 48,40,000. Four questions on the default path: Rahul's three (27-11-2026) and who runs the business, which sets the tax
+// (PROJ1b, approved by the orchestrator; the load baseline 28 kept).
 if (touched('/projections/')) {
   const { ctx, page, v } = await open('/projections/', { scheme: 'light' });
   const P = { sales: 20000000, otherIncome: 50000, materials: 13000000, otherDirect: 2000000, employees: 1400000, sga: 1000000,
@@ -2570,30 +2573,41 @@ if (touched('/projections/')) {
     promoterLoans: 500000, termLoans: 2400000, tlDue12: 400000, bankWc: 3500000, creditors: 2200000, otherCl: 400000, netBlock: 3400000,
     nonCurrent: 100000, stock: 3400000, debtors: 3600000, cash: 200000, otherCa: 800000 };
   const Q = { wcInterest: 580000, tax: 307500, drawings: 645750, capital: 500000, reserves: 300000, promoterLoans: 200000, bankWc: 5800000, cash: 500000 };
+  // Case Q's books are not audited: the year before as well, as tests/proj-cases.ts holds it (its rates read both years).
+  const QB = { sales: 18500000, otherIncome: 45000, materials: 12025000, otherDirect: 1850000, employees: 1300000, sga: 950000,
+    depreciation: 700000, wcInterest: 540000, tlInterest: 280000, tax: 225000, drawings: 472500, capital: 500000, reserves: 23250,
+    promoterLoans: 200000, termLoans: 2800000, tlDue12: 400000, bankWc: 5400000, creditors: 2000000, otherCl: 380000, netBlock: 4000000,
+    nonCurrent: 100000, stock: 3100000, debtors: 3300000, cash: 53250, otherCa: 750000 };
   if (await page.getByTestId('proj-verdict').count() || await page.getByTestId('proj-limit').count()) v('PROJ1: a limit or verdict shows before the books are in');
   await page.getByText('Audited', { exact: true }).click();
   for (const [h, x] of Object.entries(P)) await leave(page, `#fld-proj-last-${h}`, String(x));
   await expectFigures(page, v, 'proj-balance-last', '1,15,00,000', 'PROJ1: case P\'s books balance');
   await leave(page, '#fld-proj-est', '2.16 Cr');
   await leave(page, '#fld-proj-growth', '10');
-  await ceiling(page, v, 3, 'PROJ1: the projections');
-  await expectFigures(page, v, 'proj-limit', '34,12,993', 'PROJ1: case P\'s limit for 2027-28');
+  if (await page.getByTestId('proj-limit').count()) v('PROJ1b: a limit shows before who runs the business is chosen (it sets the tax)');
+  await page.getByText('Proprietor', { exact: true }).click();
+  await ceiling(page, v, 4, 'PROJ1: the projections');
+  await expectFigures(page, v, 'proj-limit', '32,29,086', 'PROJ1: case P\'s limit for 2027-28');
   if (!(await page.getByTestId('proj-verdict').count())) v('PROJ1: case P meets every benchmark, but no verdict says so');
   await layout(page, v, 'PROJ1: case P, 390 px');
+  await page.getByText('Not audited yet', { exact: true }).click();
+  for (const [h, x] of Object.entries(QB)) await leave(page, `#fld-proj-before-${h}`, String(x));
   for (const [h, x] of Object.entries(Q)) await leave(page, `#fld-proj-last-${h}`, String(x));
   await leave(page, '#fld-proj-est', '');
+  await page.getByText('Partnership firm or LLP', { exact: true }).click();
   await expectFigures(page, v, 'proj-limit', '48,40,000', 'PROJ1: case Q\'s limit for 2027-28');
   if (!(await page.getByTestId('proj-misses').count())) v('PROJ1: case Q misses two benchmarks, but the verdict does not say so');
-  await expectFigures(page, v, 'proj-fix-capitalIn', '6,53,375 …', 'PROJ1: case Q\'s capital, worked in closed form');
+  await expectFigures(page, v, 'proj-gap', '… 2027-28 … 6,53,683 …', 'PROJ1b: case Q\'s funds to find beyond the limit, never borrowed');
+  await expectFigures(page, v, 'proj-fix-capitalIn', '6,79,510 …', 'PROJ1: case Q\'s capital, worked in closed form');
   await page.getByTestId('proj-use-capitalIn').click();
   if (!(await page.getByTestId('proj-verdict').count())) v('PROJ1: the capital used, case Q still misses');
-  await expectFigures(page, v, 'proj-used', '6,53,375', 'PROJ1: the change in use');
+  await expectFigures(page, v, 'proj-used', '6,79,510', 'PROJ1: the change in use');
   await leave(page, '#fld-proj-name', 'Sample Metals');
   const save = saver(page, v);
   const pdf = await save('proj-download-pdf');
   if (pdf.name !== 'Projections - Sample Metals.pdf') v(`PROJ1: the PDF is named "${pdf.name}"`);
   const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
-  if (!pages[0].includes('48,40,000') || !pages[0].includes('Capital brought in this year: ₹6,53,375')) v('PROJ1: the PDF\'s first page does not carry the limit and the change used');
+  if (!pages[0].includes('48,40,000') || !pages[0].includes('Capital brought in this year: ₹6,79,510')) v('PROJ1: the PDF\'s first page does not carry the limit and the change used');
   await page.setViewportSize({ width: 1440, height: 900 });
   await layout(page, v, 'PROJ1: case Q with the capital, 1440 px');
   await ctx.close();

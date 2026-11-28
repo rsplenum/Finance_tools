@@ -39,6 +39,12 @@ export function fileName(s: ProjState, p: ProjPreview, ext: string): string {
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
 const READ = { meets: 'Meets', misses: 'Falls short', wait: 'Not read yet' } as const;
+// The limit's chart names only what stands beside it: a lower borrowing picked, the limit today (PROJ1b).
+const AGAINST: Record<string, string> = { proposed: 'the borrowing projected', today: 'the limit today' };
+const limitsTitle = (rows: { key: string }[]) => {
+  const others = rows.map((r) => AGAINST[r.key]).filter(Boolean);
+  return others.length ? `The limit, against ${others.join(' and ')}` : 'The limit by the turnover method';
+};
 
 export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | undefined {
   const v = p.view;
@@ -49,6 +55,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
   const facts: [string, string][][] = [
     [['Years', span], ['Prepared on', dmy(today)]],
     [['Growth this year', v.growth.est], ['Growth each year ahead', v.growth.ahead]],
+    [['Who runs the business', v.taxBy], ['Term loans repaid', v.repaid]],
   ];
   if (lender) facts.push([['Lender', lender]]);
   if (by) facts.push([['Prepared by', by]]);
@@ -61,7 +68,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
     { kind: 'title', text: name || 'Projections', sub: `Projected financial statements for a cash-credit limit, ${span}` },
     { kind: 'facts', lines: facts },
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
-    { kind: 'limits', limits: { title: 'The limit, against the borrowing projected and the limit today', unit: 'Rupees', setsName: 'The answer',
+    { kind: 'limits', limits: { title: limitsTitle(v.limits), unit: 'Rupees', setsName: 'The answer',
       rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), ...(l.main ? { sets: true } : {}) })) } },
     ...(v.aboveNeed ? [{ kind: 'text', text: `The need, ${v.aboveNeed}, is above the turnover method’s line: a lender works this limit another way.`, small: true } as Block] : []),
     { kind: 'heading', text: 'The benchmarks, in the worst year ahead' },

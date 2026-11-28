@@ -93,6 +93,15 @@ describe('CMA, case K worked outside the engine', () => {
     expect(q.years[4].nwc).toBe(2380000);
     expect(+(q.years[4].tolTnw as number).toFixed(4)).toBe(1.7532); // 189 L ÷ 107.8 L
   });
+  it('takes the intangibles listed off the net worth for TOL/TNW, and nothing else (PROJ1b)', () => {
+    // By hand: 2027-28's net worth 92.8 L less 12 L of intangibles is a tangible net worth of 80.8 L; TOL/TNW 204 ÷ 80.8 =
+    // 2.52475; the net worth, the working capital and the limit (104 L) stay as they were.
+    const g = ok({ ...CASE_K, intangibles: { proj: 1200000 } });
+    expect(+(g.years[4].tolTnw as number).toFixed(4)).toBe(2.5248);
+    expect([g.years[4].netWorth, g.years[4].nwc, g.limit]).toEqual([9280000, 2380000, 10400000]);
+    expect(+(g.years[3].tolTnw as number).toFixed(4)).toBe(2.1557);
+    expect(cmaNeeds({ ...CASE_K, intangibles: { proj: NaN } })).toEqual(['2027-28 (projection): the intangible assets, as a figure of 0 or more']);
+  });
 });
 
 describe('CMA, what it asks and refuses', () => {

@@ -35,6 +35,8 @@ export interface CmaInput {
   quasiEquity?: boolean;
   /** The collateral offered, at market value (D-UX-52): its realisable sale value counts in the security cover. */
   collateral?: number;
+  /** Intangible assets in a year's books, if any (PROJ1b): taken off the net worth for the tangible net worth. */
+  intangibles?: Partial<Record<YearId, number>>;
 }
 
 /** A year read: the CMA's own (its ids and kinds), or PROJ1's projections' (engine/projections.ts), which add an unaudited year. */
@@ -102,6 +104,8 @@ export function cmaNeeds(x: CmaInput): string[] {
   for (const id of yearsGiven(x)) {
     const y = YEARS.find((t) => t.id === id) as (typeof YEARS)[number];
     needs.push(...yearNeeds(yearName(fy[id], y.kind as YearKind), x.figures[id] ?? {}, !!x.quasiEquity));
+    const g = x.intangibles?.[id];
+    if (g !== undefined && !(isNum(g) && g >= 0)) needs.push(`${yearName(fy[id], y.kind as YearKind)}: the intangible assets, as a figure of 0 or more`);
   }
   return needs;
 }
@@ -248,7 +252,8 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
   const needs = cmaNeeds(x);
   if (needs.length) return { needs };
   const quasi = !!x.quasiEquity, fy = fyLabels(x.startYear), rsv = ((x.collateral ?? 0) * LEVELS.collateral.rsvPct) / 100;
-  const rows = yearsGiven(x).map((id) => ({ id, fy: fy[id], kind: (YEARS.find((t) => t.id === id) as { kind: string }).kind as YearKind, f: x.figures[id] as Figures }));
+  const rows = yearsGiven(x).map((id) => ({ id, fy: fy[id], kind: (YEARS.find((t) => t.id === id) as { kind: string }).kind as YearKind, f: x.figures[id] as Figures,
+    ...(isNum(x.intangibles?.[id]) ? { intangibles: x.intangibles?.[id] } : {}) }));
   const a = analyse(rows, quasi, rsv);
   if ('blocked' in a) return a;
   const { years, flow, turnover } = a;

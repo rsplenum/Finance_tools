@@ -13,7 +13,7 @@ The row: `docs/HANDOFF.md`. Rahul, 27-11-2026: "Also add another module of finan
 
 - **Engine** (`engine/projections.ts`, `engine/projections-fix.ts`, rules in `engine/data/projections.json`): the past years as typed, this year from the expected sales or the rate, three years at the rate. Lines that move with sales grow with them; the rest follow the books by rule (no new assets, depreciation at last year's rate, term loans repaid as the books show due, bank borrowing held, cash takes the rest, tax and drawings at last year's share). Each year is then read by the CMA's engine (`engine/cma.ts`), so every figure is worked twice by `engine/cma-check.ts`. The limit is the turnover method's for the first year ahead.
 - **Make it work** (`projFixes`): capital brought in this year, a lower share of profit drawn, less bank borrowing, fewer debtor days, fewer stock days: each found at its least that meets every miss and loses none met, by bisection over the whole projection (the test works case Q's capital again in closed form). Those that cannot alone are named; collateral is read against the limit.
-- **Tests** (rule 15): `tests/projections.test.ts` with fictional cases P (audited, meets every benchmark, limit ₹34,12,993 for 2027-28) and Q (two years, misses the current ratio and TOL/TNW; ₹6,53,375 of capital meets both, worked by hand in closed form; limit ₹48,40,000), the balance sheet balancing every year, and a miss with its fix. `tests/projections-document.test.ts`: the papers carry no figure the page did not show, the same words in all three, the CMA round trip.
+- **Tests** (rule 15): `tests/projections.test.ts` with fictional cases P (audited, meets every benchmark, limit then ₹34,12,993 for 2027-28) and Q (two years, misses the current ratio and TOL/TNW; then ₹6,53,375 of capital met both, worked by hand in closed form; limit ₹48,40,000); PROJ1b below moved both, the balance sheet balancing every year, and a miss with its fix. `tests/projections-document.test.ts`: the papers carry no figure the page did not show, the same words in all three, the CMA round trip.
 - **Page** `/projections/` (`site/src/projections/`): the books grid, or read from a statement; the two questions; the limit with its bars, every benchmark with its reading, Make it work, the changes in use with Undo; then every ratio year by year (`RatioYears`), the funds chart, and "See every statement" (the CMA's forms, year by year). The rules listed under How. "Make the CMA from these" carries the books and the years ahead into `/cma/`; "Use the books from your CMA" brings a CMA's books back.
 - **Papers**: a summary page (the limit, every benchmark Meets or Falls short, the changes used, Form I, signed), then the profit and loss and balance sheet, the working capital and the ratios with the rules.
 - **Site check**: the field count (3), case P's limit and balance, case Q's miss, the fix used, the PDF's first page, the layout at 390 and 1440 px. The load measure counts 28 as the page opens (the books' 25 lines and the three questions), as the CMA's 28.
@@ -23,11 +23,11 @@ The row: `docs/HANDOFF.md`. Rahul, 27-11-2026: "Also add another module of finan
 1. **Where it lives**: linked from the site map only. Should it join the top bar and the home's tools (D-BIZ-32's six), and should the CMA page link to it?
 2. **"This year or last 2 years"** was read as: audited, the last audited year; not audited, the last two years' books. Right?
 3. **Levels**: a renewal's by default, a fresh or enhanced limit's under More options. Every level is yours and unverified (`ratios.json`).
-4. **Current ratio**: 1.10 here; Tandon's second method implies 1.33. Same question as RATIOS 2.
-5. **TOL/TNW** reads net worth (capital and reserves), not tangible net worth after intangibles, as the CMA does.
-6. **Bank borrowing** is held at last year's figure and cash takes the rest. Should surplus cash repay the cash credit instead? It changes the current ratio and the limit used.
+4. **Current ratio**: 1.00 for a renewal, the level read here by default, and 1.10 for a fresh or enhanced limit; Tandon's second method implies 1.33. Same question as RATIOS 2.
+5. **TOL/TNW** reads the tangible net worth: from PROJ1b, the intangible assets listed under More options come off the net worth, here and on the CMA.
+6. **Bank borrowing**: from PROJ1b, held at the limit the page works out each year ahead (this year's estimate at last year's); cash takes the rest, and a need beyond the limit shows as funds to find. Should surplus cash repay the cash credit instead? It changes the current ratio.
 7. **The answer** is the first projected year's limit (2027-28 when the books end in 2025-26). Or the estimate year's?
-8. **Tax by who pays it** sits under More options, so the three questions hold; by default tax is last year's share of profit.
+8. **Tax by who pays it**: from PROJ1b, asked on the default path (see PROJ1b below).
 9. **Make it work's order** (capital, drawings, bank borrowing, debtor days, stock days) is ours. Your order?
 10. **No first-screen example**: every tool opens empty (EMPTY1), so the page has no example picture.
 
@@ -36,3 +36,27 @@ The row: `docs/HANDOFF.md`. Rahul, 27-11-2026: "Also add another module of finan
 - The top bar and the home, on Rahul's word (1).
 - A new term loan or asset purchase in the years ahead: today a stated rule says none.
 - The CMA's TWIN2 work (one Make it work part) should take this page's list too (`docs/TWINS.md`).
+
+## PROJ1b: the money fixes, 28-11-2026
+
+The orchestrator's review of PR #292 (rules 12 and 14): the years ahead now follow the money as a lender would, all on main's code.
+
+- **Tax by who runs the business**: one question on the default path (a proprietor, a firm or LLP, a company), each year's tax through `taxOn` (`engine/tax.ts`, unchanged) on that year's profit before tax. Missing, the page asks it and shows no limit.
+- **Term loans by a schedule**: each repays its due within 12 months each year until cleared, never past what is owed; a loan with none due is asked ("How the term loans are repaid"). Under More options, the rate and the monthly instalment give the real schedule (`engine/loan.ts`). Interest on the average balance, at last year's rate on last year's average (or yours).
+- **Bank borrowing at the limit**: the years ahead borrow the turnover method's limit, found with its own interest; cash takes the rest, and cash below nil is funds to find, shown beside the checks with its fixes (D-UX-46), never a plug. More creditor days join Make it work when funds are short.
+- **Interest on the average** for any borrowing raised in a year, stated under How (`projections.json` `interest`).
+- **Smaller**: the year now running under More options (today's by default, a row under How); intangibles off the tangible net worth here and on the CMA; the drawings fix cuts only the year ahead; two unaudited years must join up (last year's opening reserves); audited books get no growth flag (they are the base, not a forecast); item 4 above corrected.
+- **Tests** (rule 15): case P reworked by hand with the proprietor's slab tax and a term-loan schedule (`tests/projections.test.ts`, every figure against a Python working kept in the test's comment): limit ₹32,29,086 for 2027-28; case Q as a firm: ₹6,79,510 of capital meets both misses and fills the funds to find. One test each for tax 0, a term loan with no due, cash credit above the limit and 40% growth; every year balances; the CMA's intangibles in `tests/cma.test.ts`.
+
+### For Rahul
+
+1. **A fourth question** on the default path, who runs the business (it sets the tax): the field ceiling goes from 3 to 4. It opens once the books' kind is chosen, so the page still opens with 28 questions, its baseline, approved by the orchestrator.
+2. **Losses brought forward** are not set off yet: each year is taxed alone until TAX1 merges, then it carries them.
+3. **Intangibles** come off the net worth only, not off the security for the security cover.
+4. **More creditor days** go up to 180 at most (`projections.json` `levers.creditorDaysMost`): our own choice, from no source.
+5. **A loan in its holiday** shows nothing due in the books, so the page asks for its instalment rather than guess.
+6. **Capital cannot fill a gap** once the net working capital is above 5% of sales: the limit then falls as capital comes in. In a 40% growth case the capital fix would be ₹94,32,052; the page offers the other fixes and says capital alone does not meet it.
+7. **The day levers** start from this year's days unrounded (61.7 days, not 62), so the first step is a true change.
+8. **The year now running** offers today's and one either side.
+9. **The bars**: the bank borrowing projected equals the limit, so its bar shows only when a fix lowers it.
+

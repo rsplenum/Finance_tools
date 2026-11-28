@@ -9,6 +9,7 @@ import { HEADS, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
 import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
+import { borrowerOf } from '../../../engine/tax';
 import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
 import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
 
@@ -20,8 +21,12 @@ export interface ProjState {
   audited: '' | 'yes' | 'no';
   books: Record<PastId, Books>;
   estSales: string; growth: string;
-  // More options
-  borrower: string; existingLimit: string; quasi: boolean; collateral: string; limitCase: '' | 'fresh';
+  /** Who runs the business (tax.json's ids), so who pays the tax: on the default path (PROJ1b). */
+  borrower: string;
+  // More options: the year now running is `startYear` (today's by default); the rates and the instalment in place of the
+  // books'; intangible assets in each past year's books.
+  tlRate: string; tlEmi: string; wcRate: string; intangibles: Record<PastId, string>;
+  existingLimit: string; quasi: boolean; collateral: string; limitCase: '' | 'fresh';
   /** The changes picked from "Make it work", as figures typed ('' while none). */
   levers: Record<LeverId, string>;
   doc: ProjFacts;
@@ -31,7 +36,7 @@ const blankBooks = () => Object.fromEntries(HEADS.map((h) => [h.id, ''])) as Boo
 export const blankLevers = () => Object.fromEntries(LEVER_ORDER.map((id) => [id, ''])) as Record<LeverId, string>;
 export const emptyState = (startYear: number): ProjState => ({
   startYear, audited: '', books: { before: blankBooks(), last: blankBooks() }, estSales: '', growth: '',
-  borrower: '', existingLimit: '', quasi: false, collateral: '', limitCase: '', levers: blankLevers(), doc: { name: '', lender: '', preparedBy: '' },
+  borrower: '', tlRate: '', tlEmi: '', wcRate: '', intangibles: { before: '', last: '' }, existingLimit: '', quasi: false, collateral: '', limitCase: '', levers: blankLevers(), doc: { name: '', lender: '', preparedBy: '' },
 });
 
 /** A figure typed but not understood is NaN, so the engine asks it again; a blank stays blank (as the CMA). */
@@ -49,10 +54,14 @@ export function inputOf(s: ProjState): ProjInput {
   const put = <K extends keyof ProjInput>(k: K, v: ProjInput[K] | undefined) => { if (v !== undefined) x[k] = v; };
   put('estSales', num(s.estSales)); put('growthPct', pct(s.growth));
   if (s.borrower) x.borrower = s.borrower;
+  put('tlRatePct', pct(s.tlRate)); put('tlEmi', num(s.tlEmi)); put('wcRatePct', pct(s.wcRate));
+  // Intangibles only for the years asked; a blank year has none (the box says "if any").
+  const intangibles = Object.fromEntries(pastAsked({ audited }).filter((id) => s.intangibles[id].trim()).map((id) => [id, num(s.intangibles[id]) as number]));
+  if (Object.keys(intangibles).length) x.intangibles = intangibles;
   put('existingLimit', num(s.existingLimit)); put('collateral', num(s.collateral));
   if (s.quasi) x.quasiEquity = true;
   if (s.limitCase === 'fresh') x.fresh = true;
-  for (const id of LEVER_ORDER) put(id, id === 'drawingsPct' || id === 'debtorDays' || id === 'stockDays' ? pct(s.levers[id]) : num(s.levers[id]));
+  for (const id of LEVER_ORDER) put(id, LEVER_WORDS[id].kind === 'rs' ? num(s.levers[id]) : pct(s.levers[id]));
   return x;
 }
 
@@ -67,6 +76,12 @@ export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> 
   limit: { n: number; text: string; fy: string };
   limits: LimitBar[];
   checks: CheckView[]; misses: number; verdict: string;
+  /** The years ahead that need more than the bank lends, with the funds to find (cash below nil); the first one's year. */
+  gap: { fy: string; n: number; text: string }[]; cashRunsOut?: string;
+  /** The rates the interest was put at, and how the term loans are repaid, in a few words, for the boxes that change them. */
+  rates: { tl: string; wc: string }; loans: string;
+  /** For the paper's facts: who runs the business (it sets the tax), and how the term loans are repaid, in a few words. */
+  taxBy: string; repaid: string;
   fixes: FixView[]; cannot: string[]; collateral?: string;
   /** The changes in use, each with what it was. */
   used: { id: LeverId; text: string }[];
@@ -86,14 +101,19 @@ const against = (n: number, level: number, at: 'least' | 'most') => {
 };
 /** A share as typed, without trailing zeros: 70, 62.5. */
 const share = (n: number) => String(Number(n.toFixed(2)));
+/** Days as they stand, to a tenth: 80.4. */
+const days = (n: number) => String(Number(n.toFixed(1)));
 const LEVER_WORDS: Record<LeverId, { fix: (n: number, now: number) => string; used: (n: number) => string; kind: 'rs' | 'pct' | 'days' }> = {
   capitalIn: { fix: (n) => `Bring in ${rs(n)} of capital this year`, used: (n) => `Capital brought in this year: ${rs(n)}`, kind: 'rs' },
   drawingsPct: { fix: (n, now) => `Draw ${share(n)}% of each year’s profit, not ${share(now)}%`, used: (n) => `Drawings: ${share(n)}% of each year’s profit`, kind: 'pct' },
   bankWc: { fix: (n, now) => `Use ${rs(n)} of bank borrowing, not ${rs(now)}`, used: (n) => `Bank borrowing used: ${rs(n)}`, kind: 'rs' },
-  debtorDays: { fix: (n, now) => `Collect from debtors in ${n} days, not ${now}`, used: (n) => `Debtors: ${n} days of sales`, kind: 'days' },
-  stockDays: { fix: (n, now) => `Hold ${n} days of stock, not ${now}`, used: (n) => `Stock: ${n} days of the cost of sales`, kind: 'days' },
+  debtorDays: { fix: (n, now) => `Collect from debtors in ${n} days, not ${days(now)}`, used: (n) => `Debtors: ${days(n)} days of sales`, kind: 'days' },
+  stockDays: { fix: (n, now) => `Hold ${n} days of stock, not ${days(now)}`, used: (n) => `Stock: ${days(n)} days of the cost of sales`, kind: 'days' },
+  creditorDays: { fix: (n, now) => `Pay creditors in ${n} days, not ${days(now)}`, used: (n) => `Creditors: ${days(n)} days of materials`, kind: 'days' },
 };
-export const LEVER_NAMES: Record<LeverId, string> = { capitalIn: 'More capital', drawingsPct: 'Lower drawings', bankWc: 'Less bank borrowing', debtorDays: 'Fewer debtor days', stockDays: 'Fewer stock days' };
+export const LEVER_NAMES: Record<LeverId, string> = {
+  capitalIn: 'More capital', drawingsPct: 'Lower drawings', bankWc: 'Less bank borrowing', debtorDays: 'Fewer debtor days', stockDays: 'Fewer stock days', creditorDays: 'More creditor days',
+};
 const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
 
 /** A year's kind for the CMA's forms: a past year is drawn as the CMA draws an audited one; its name is put back after. */
@@ -126,8 +146,11 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   }));
   const misses = checks.filter((c) => c.verdict === 'misses').length, wait = checks.filter((c) => c.verdict === 'wait').length;
   const missed = checks.filter((c) => c.verdict === 'misses').map((c) => c.label);
-  const verdict = `${verdictWords('benchmark', checks.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.`;
-  const f: ProjFixes | undefined = d.misses.some((id) => id !== 'securityCover') ? projFixes(x) : undefined;
+  // Funds to find beyond what the bank lends (D-UX-46): never borrowed in, said with the benchmarks, and a reason to fix.
+  const gap = AHEAD_IDS.filter((id) => p.gap[id] > 0).map((id) => { const y = p.years.find((t) => t.id === id) as Projection['years'][number]; return { fy: y.fy, n: p.gap[id], text: rs(p.gap[id]) }; });
+  const verdict = `${verdictWords('benchmark', checks.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.${gap.length
+    ? ` The business needs more than the bank lends in ${gap.length === 1 ? 'one year' : `${gap.length} years`} ahead: funds to find.` : ''}`;
+  const f: ProjFixes | undefined = d.misses.some((id) => id !== 'securityCover') || gap.length ? projFixes(x) : undefined;
   const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;
   const fixes: FixView[] = (f?.fixes ?? []).map((k) => ({ id: k.id, text: LEVER_WORDS[k.id].fix(k.needed, k.now), then: `Limit then ${rs(k.projection.limit)}`, value: valueText(k.id, k.needed) }));
   const used = LEVER_ORDER.filter((id) => x[id] !== undefined).map((id) => ({ id, text: LEVER_WORDS[id].used(x[id] as number) }));
@@ -136,14 +159,21 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     ...(v.dscr ? { dscr: { ...v.dscr, columns: v.dscr.columns.map(rename) } } : {}),
     ...(p.aboveLine && t1 ? { aboveNeed: rs(t1.need) } : {}),
     limit: { n: p.limit, text: rs(p.limit), fy: fy.p1 },
+    // The bank borrowing projected is the limit (projections.json `bank`), so only a lower one picked is drawn beside it;
+    // the bars show only with something to set against the limit (the page draws none for the limit alone).
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${fy.p1}`, n: p.limit, text: rs(p.limit), main: true },
-      { key: 'proposed', label: `Bank borrowing in the projected balance sheet, ${fy.p1}`, n: p1.f.bankWc, text: rs(p1.f.bankWc) },
+      ...(p1.f.bankWc < p.limit - 1 ? [{ key: 'proposed', label: `Bank borrowing in the projected balance sheet, ${fy.p1}`, n: p1.f.bankWc, text: rs(p1.f.bankWc) }] : []),
       ...(x.existingLimit !== undefined ? [{ key: 'today', label: 'The limit you have today', n: x.existingLimit, text: rs(x.existingLimit) }] : []),
     ],
-    checks, misses, verdict, fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
+    checks, misses, verdict, gap, ...(gap.length ? { cashRunsOut: gap[0].fy } : {}), fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
     ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
     used,
+    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.tl)}%`, wc: `${p.rates.wcFrom === 'books' ? 'From your books' : 'Yours'}: ${share(p.rates.wc)}%` },
+    loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} a year, as your books show due, until nothing is owed.` : 'Your books show no term loan owed.')
+      : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} a month.`,
+    taxBy: borrowerOf(p.borrower)?.label ?? '',
+    repaid: p.loans.by === 'books' ? (p.loans.due > 0 ? `${rs(p.loans.due)} a year, as the books show due` : 'None owed') : `${rs(p.loans.emi)} a month for ${p.loans.months} months`,
     growth: { est: `${two(p.estGrowthPct)}%`, ahead: `${two(p.growthPct)}%` },
   };
 }
@@ -180,6 +210,8 @@ export function cmaFrom(s: ProjState, p?: Projection): CmaState {
   const ahead = (id: AheadId) => (p ? Object.fromEntries(HEADS.map((h) => [h.id, text(p.figures[id][h.id])])) as Books : c.figures.est);
   return {
     ...c, existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
+    // The intangibles typed for the books, and last year's held through the years ahead, as the projections hold them.
+    intangibles: { ...c.intangibles, a2: s.intangibles.before, a3: s.intangibles.last, ...(p && s.intangibles.last.trim() ? { est: s.intangibles.last, proj: s.intangibles.last } : {}) },
     doc: { ...c.doc, name: s.doc.name, preparedBy: s.doc.preparedBy, lender: s.doc.lender },
     figures: { ...c.figures, a2: { ...s.books.before }, a3: { ...s.books.last }, est: ahead('est'), proj: ahead('p1') },
   };

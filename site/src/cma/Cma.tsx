@@ -23,7 +23,7 @@ import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
 import { verdictWords, workWords } from '../verdict';
 import { RatioYears } from '../worked/RatioYears';
-import type { HeadId, YearId } from '../../../engine/cma';
+import { fyLabels, type HeadId, type YearId } from '../../../engine/cma';
 import { CASE_CHOICES, COLLATERAL_HINT, applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } from './levers';
 import {
   ASSUMED_SET, ASSUMPTIONS, HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, statusText, subtotals, tidyAmount,
@@ -32,6 +32,9 @@ import {
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 const MUTED = 'text-ink-muted';
+const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
+/** The year today's date falls in, April to March: the year now running unless the user picks another (PROJ1b). */
+const today = startYearOf(new Date());
 const KIND = { audited: 'audited', estimate: 'estimate', projection: 'projection' } as const;
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 
@@ -76,9 +79,21 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
   const figures = <div id="cma-figures" class="@container" {...reveal}>
     <Grid form="II" title="Profit and loss (Form II)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
     <Grid form="III" title="Balance sheet (Form III)" s={s} update={update} was={was} year={year} pick={setYear} pencil={o.pencil} />
-    <MoreOptions id={o.inside ? 'cma-more' : undefined} what="promoters’ loans, collateral">
+    <MoreOptions id={o.inside ? 'cma-more' : undefined} what={W.more}>
       <div class="pt-2">
-        <label class="flex items-start gap-2 text-ink">
+        <h3 class={GROUP}>{W.moreYear}</h3>
+        <Choice name="fld-cma-year" legend={W.year} value={String(s.startYear)} onChange={(y) => update((x) => ({ ...x, startYear: Number(y) }))}
+          options={[today - 1, today, today + 1].map((y) => ({ value: String(y), label: fyLabels(y).est, hint: y === today ? W.yearToday : W.yearOther(fyLabels(y).a3) }))} />
+        <h3 class={`${GROUP} mt-6`}>{W.moreBusiness}</h3>
+        <fieldset class="mt-2">
+          <legend class="text-ink">{W.intangibles}<span class={`block text-sm ${MUTED}`}>{W.intangiblesHint}</span></legend>
+          <div class="mt-2 grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-3">
+            {columnsOf(s.startYear).map((c) => <TextField key={c.id} id={`fld-cma-intangibles-${c.id}`} label={`${c.fy} (${KIND[c.kind]})`} unit="₹" inputMode="decimal"
+              value={s.intangibles[c.id]} tidy={tidyAmount} invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? 'Not understood. Type 5,00,000 or 5 L.' : undefined}
+              onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}
+          </div>
+        </fieldset>
+        <label class="mt-6 flex items-start gap-2 text-ink">
           <input id="fld-cma-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
           <span>Count unsecured loans from promoters as the owners’ funds<span class={`block text-sm ${MUTED}`}>{was('fld-cma-quasi') ?? 'Only when they stay in the business till the bank’s loan is repaid.'}</span></span>
         </label>
@@ -99,9 +114,12 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
     {f.fold ? null : <div class="lg:col-span-2 lg:row-start-2">{figures}</div>}
     <div class={f.fold ? 'lg:col-start-2 lg:row-start-2' : 'lg:col-span-2 lg:row-start-3'}>
     {p.view && <Forms p={p} wide={f.wide} />}
-    <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={ASSUMPTIONS.map((a) => ({ ...a, own: SHARED.ownSet(ASSUMED_SET),
-      ...(a.id === 'quasi' ? { to: 'fld-cma-quasi', go: (e: Event) => { e.preventDefault();
-        reach(o.inside ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById('fld-cma-quasi')); }); } } : {}) }))} /></How>
+    <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={ASSUMPTIONS.map((a) => {
+      // The rows changed under More options open it at their box.
+      const box = ({ quasi: 'fld-cma-quasi', years: 'fld-cma-year', tnw: 'fld-cma-intangibles-a3' } as Record<string, string>)[a.id];
+      return { ...a, own: SHARED.ownSet(ASSUMED_SET), ...(box ? { to: box, go: (e: Event) => { e.preventDefault();
+        reach(o.inside ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById(box)); }); } } : {}) };
+    })} /></How>
     <Download s={s} p={p} update={update} ahead={!!o.pencil && (['est', 'proj'] as YearId[]).some((y) => HEADS.some((h) => o.pencil?.(y, h.id)))} />
     </div>
     {/* The limit and its status on every screen of the forms (review finding 4), as the DSCR's answer bar, from load. */}
@@ -121,7 +139,8 @@ function railOf(s: CmaState): AnswerGroup[] {
     { title: 'The limit', rows: [['Limit you have today', typed(s.existingLimit)], ['The limit you ask for', CASE_CHOICES.find((c) => c.value === s.loanCase)?.label ?? '—']] },
     { title: 'Net sales', rows: cols.map((c) => [`${c.fy} (${KIND[c.kind]})`, typed(s.figures[c.id].sales)]) },
     { title: 'Balance sheet', rows: cols.map((c) => [c.fy, balance(c)]) },
-    { title: 'More options', rows: [['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)]] },
+    { title: 'More options', rows: [['The year now running', `${cols.find((c) => c.kind === 'estimate')?.fy ?? '—'}${s.startYear === today ? ', today’s' : ''}`],
+      ['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)]] },
   ];
 }
 
@@ -275,7 +294,7 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
       {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), count('wait'))} rule={answerRule(!p.needs.length)}
         text={lv.misses ?? `${verdictWords('benchmark', lv.checks.length, 0, count('wait'))}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}
-        go={p.needs.length ? { to: 'cma-figures', what: p.needs[0] } : undefined}>
+        go={p.needs.length ? needGo(p.needs[0], s) : undefined}>
         {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
         {p.needs.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {p.needs.slice(0, 8).map((n) => <li key={n} title={n} class={CHIP}><span aria-hidden="true">{chipOf(n)}</span><span class="sr-only">{n}</span></li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
@@ -402,4 +421,13 @@ function Download({ s, p, update, ahead }: { s: CmaState; p: CmaPreview; update:
       </div>
       : null}
   </Section>;
+}
+
+/** Where the first need is typed: an intangible asset under More options (PROJ1b), the rest in the figures. */
+function needGo(n: string, s: CmaState) {
+  const c = /intangible/.test(n) ? columnsOf(s.startYear).find((k) => n.startsWith(k.fy)) : undefined;
+  if (!c) return { to: 'cma-figures', what: n };
+  const id = `fld-cma-intangibles-${c.id}`;
+  return { to: id, what: n, onClick: (e: Event) => { e.preventDefault();
+    reach(document.getElementById('cma-more') ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById(id)); }); } };
 }

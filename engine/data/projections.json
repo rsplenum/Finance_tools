@@ -21,6 +21,13 @@
   },
   "rules": [
     {
+      "id": "year",
+      "what": "The year now running",
+      "brief": "From today's date",
+      "shown": "The year now running is the one today's date falls in, April to March: the estimate is for it, and the books typed are for the years before it. Change it under More options when the books end in another year",
+      "reason": "Your books end last March; a year that ends another time is yours to choose."
+    },
+    {
       "id": "growth",
       "what": "Growth",
       "brief": "Your rate, across the board",
