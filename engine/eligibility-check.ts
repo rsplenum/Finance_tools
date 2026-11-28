@@ -13,11 +13,145 @@
  * repays; the no-cost EMI's interest from the closed form (the EMIs less the loan), its GST at the rate, and the rate a
  * year it costs by discounting what is paid.
  */
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, RBI_LTV, LRD_SHARE, NO_COST, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
 const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+
+/** A month 'YYYY-MM' (or a date) split into its year and month; undefined when it does not read. */
+function ym(s?: string): [number, number, number] | undefined {
+  const p = (s ?? '').split('-').map(Number);
+  if (p.length < 2 || p.length > 3 || p.some((x) => !Number.isInteger(x)) || p[1] < 1 || p[1] > 12) return undefined;
+  return [p[0], p[1], p[2] ?? 1];
+}
+/** Months from one month to another by their years and months apart (the engine counts months from year 0). */
+const apart = (from?: string, to?: string) => { const a = ym(from), b = ym(to); return a && b ? (b[0] - a[0]) * 12 + (b[1] - a[1]) : undefined; };
+
+/** The monthly rate at which n EMIs of E repay P, by Newton's method on the annuity (the engine halves a range). */
+function rateAgain(P: number, E: number, n: number): number | undefined {
+  if (!(P > 0 && E > 0 && n >= 1) || E * n < P - 1e-6) return undefined;
+  if (Math.abs(E * n - P) <= 1e-6) return 0;
+  const f = (r: number) => E * (1 - Math.pow(1 + r, -n)) - P * r;
+  const d = (r: number) => E * n * Math.pow(1 + r, -n - 1) - P;
+  let r = (2 * (E * n - P)) / (P * (n + 1));
+  for (let k = 0; k < 100; k++) { const x = r - f(r) / d(r); if (!(x > 0)) { r /= 2; continue; } if (Math.abs(x - r) < 1e-15) { r = x; break; } r = x; }
+  return r;
+}
+
+/** Last year's interest on a running loan, again: the balance run back month by month from today's, B(k-1) = (B(k) + E)
+ * ÷ (1 + r), and the interest as the EMIs paid in the year less the fall in the balance over it. */
+export function interestAgain(l: NonNullable<EligInput['loans']>[number], today: string | undefined, fyEnd: number): number | undefined {
+  if (!ok(l.amount) || !ok(l.emi) || !ok(l.balance) || l.balance < 0 || l.balance > l.amount) return undefined;
+  const n = apart(l.opened, l.ends), gone = apart(l.opened, today), o = ym(l.opened);
+  if (n === undefined || gone === undefined || !o || gone < 0) return undefined;
+  const r = rateAgain(l.amount, l.emi, n);
+  if (r === undefined) return undefined;
+  const paid = Math.min(n, gone), B: number[] = [];
+  B[paid] = l.balance;
+  for (let k = paid; k >= 1; k--) B[k - 1] = (B[k] + l.emi) / (1 + r);
+  let count = 0, first = 0, last = 0;
+  for (let k = 1; k <= paid; k++) {
+    const m0 = o[1] - 1 + k, y = o[0] + Math.floor(m0 / 12), m = (m0 % 12) + 1;
+    const fy = m >= 4 ? y + 1 : y;
+    if (fy !== fyEnd) continue;
+    if (!count) first = k;
+    last = k; count++;
+  }
+  return count ? count * l.emi - (B[first - 1] - B[last]) : 0;
+}
+
+interface Again { hold: number; incomes: { from: number; to: number; year: number }[]; running: { emi: number; until?: number }[]; ages: (number | undefined)[]; interest: (number | undefined)[] }
+const memo = new WeakMap<EligInput, Again>();
+
+/** The inputs read again, once per case: each income a year with the months it counts, the running EMIs with their last
+ * month, the ages and the interest added back, each by its own arithmetic. */
+function again(i: EligInput): Again {
+  const hit = memo.get(i);
+  if (hit) return hit;
+  const builds = (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : true);
+  const ready = i.build?.ready !== undefined ? apart(i.today, i.build.ready) : undefined;
+  const hold = !builds ? 0 : i.build?.ready !== undefined ? Math.max(0, ready ?? 0) : i.build?.months ?? 0;
+  const t = ym(i.today), many = i.applicants.length > 1;
+  const pct = COUNTED.verifiablePct / 100;
+  const lastOf = (a: EligInput['applicants'][number], exitAge: number | undefined) => {
+    if (!ok(exitAge)) return Infinity;
+    if (a.dob) { const b = ym(a.dob); return b && t ? Math.max(0, (b[0] + exitAge - t[0]) * 12 + (b[1] - t[1])) : Infinity; }
+    return ok(a.age) ? (exitAge - a.age) * 12 : Infinity;
+  };
+  const ages = i.applicants.map((a) => {
+    const b = ym(a.dob);
+    if (!a.dob) return ok(a.age) ? a.age : undefined;
+    if (!b || !t) return undefined;
+    const y = t[0] - b[0] - (t[1] < b[1] || (t[1] === b[1] && t[2] < b[2]) ? 1 : 0);
+    return y < 0 ? undefined : y;
+  });
+  const incomes: Again['incomes'] = [], profitYear: number[] = i.applicants.map(() => 0);
+  i.applicants.forEach((a, w) => {
+    for (const l of a.incomes) {
+      if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease' || l.kind === 'addback') continue;
+      if (l.kind === 'future' && i.letting !== undefined) continue;
+      const r = incomeRule(l.kind);
+      const to = lastOf(a, r.exit === 'retire' ? a.retireAge : EXIT.self.age);
+      let year = 0, from = 1;
+      if (l.kind === 'salary') {
+        // A salary a year: the gross less the deductions, with the variable pay, twelve times; the bonus once.
+        if (ok(l.deductions) && l.deductions >= 0) {
+          const v = l.hasVariable && ok(l.variable) && l.variable >= 0 ? (l.variable * SALARY.variablePct) / 100 : 0;
+          const b = l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? l.bonus.amount : 0;
+          year = Math.max(0, (l.amount - l.deductions + v) * 12 + b) * pct;
+        }
+      } else if (PROFIT.kinds.includes(l.kind)) {
+        if (ok(l.tax) && l.tax >= 0) {
+          const latest = l.amount + (ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - l.tax;
+          const q = l.prior;
+          let use = latest;
+          if (l.hasPrior && q && ok(q.profit) && ok(q.tax) && q.tax >= 0) {
+            const before = q.profit + (ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : 0) - q.tax;
+            // Rahul's rule: risen, the two years' mean; fallen, the latest alone.
+            use = l.amount >= q.profit ? (latest + before) / 2 : latest;
+          }
+          year = Math.max(0, use) * pct;
+          profitYear[w] += year;
+        }
+      } else {
+        const a12 = r.period === 'month' ? l.amount * 12 : l.amount;
+        if (r.counts === 'full') year = a12 * pct;
+        else if (r.counts === 'rent' && ok(l.taxes)) year = Math.max(0, a12 - l.taxes);
+        else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = hold + 1; }
+      }
+      if (year > 0) incomes.push({ from, to, year });
+    }
+  });
+  // The home bought, let: 60% of a rent of 4% of its value a year, from possession, on the first applicant's card.
+  if (i.letting && i.home === 'own-live' && ok(i.letValue) && i.letValue > 0 && i.applicants[0])
+    incomes.push({ from: hold + 1, to: lastOf(i.applicants[0], EXIT.self.age), year: (((i.letValue * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100 });
+  let running: Again['running'] = [];
+  const interest: Again['interest'] = [];
+  if (i.anyRunning === false) running = [];
+  else if (i.anyRunning) {
+    const now = t ? (t[1] >= 4 ? t[0] : t[0] - 1) : undefined, fyEnd = ok(i.profitYear) ? i.profitYear : now;
+    (i.loans ?? []).forEach((l, k) => {
+      if (!ok(l.emi) || l.emi <= 0) return;
+      const part = l.pays === 'part' && ok(l.part) && l.part > 0 && l.part <= l.emi ? l.part / l.emi : 1;
+      const left = l.ends ? apart(i.today, l.ends) : undefined;
+      if (left === undefined || left > 0) running.push({ emi: l.emi * part, until: left });
+      const who = many ? l.who : 1, a = ok(who) ? i.applicants[who - 1] : undefined;
+      const books = a && (a.profile === 'business' || a.profile === 'professional' || a.incomes.some((x) => PROFIT.kinds.includes(x.kind)));
+      if (!a || !books || !l.inBooks || fyEnd === undefined) return;
+      const x = interestAgain(l, i.today, fyEnd);
+      interest[k] = x;
+      // Added back, at the applicants' part, only beside a profit that counts.
+      if (x !== undefined && x > 0 && profitYear[(who as number) - 1] > 0) incomes.push({ from: 1, to: lastOf(a, EXIT.self.age), year: x * part * pct });
+    });
+  } else {
+    const ends = (i.ends ?? []).filter((e) => ok(e.emi));
+    running = [{ emi: (i.running ?? 0) - ends.reduce((s, e) => s + (e.emi as number), 0) }, ...ends.map((e) => ({ emi: e.emi as number, until: ok(e.monthsLeft) ? e.monthsLeft : undefined }))];
+  }
+  const out = { hold, incomes, running, ages, interest };
+  memo.set(i, out);
+  return out;
+}
 
 /** The room in month t, worked from the inputs by the year: income a year, the floor on it, the running EMIs then. */
 export function roomByYear(i: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
@@ -29,27 +163,10 @@ export function roomByYear(i: EligInput, t: number, grow = 1): { income: number;
     const keep = (year / 12) * (100 - share) / 100;
     return { income: year / 12, keep, running: 0, room: year / 12 - keep };
   }
-  const builds = (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : true);
-  const hold = builds ? i.build?.months ?? 0 : 0;
-  let year = 0;
-  i.applicants.forEach((a) => {
-    for (const l of a.incomes) {
-      if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
-      const r = incomeRule(l.kind);
-      const exitAge = r.exit === 'retire' ? a.retireAge : EXIT.self.age;
-      const last = ok(a.age) && ok(exitAge) ? (exitAge - a.age) * 12 : Infinity;
-      const first = r.counts === 'future' ? hold + 1 : 1;
-      if (t < first || t > last) continue;
-      const a12 = r.period === 'month' ? l.amount * 12 : l.amount;
-      if (r.counts === 'full') year += (a12 * COUNTED.verifiablePct) / 100;
-      // Rent counts only once its municipal taxes are given (0 if none): a missing tax is never taken as nil (rule 14).
-      else if (r.counts === 'rent' && ok(l.taxes)) year += Math.max(0, a12 - l.taxes);
-      else if (r.counts === 'future' && i.home === 'own-live') year += (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100;
-    }
-  });
-  year *= grow;
+  const A = again(i);
+  const year = A.incomes.reduce((s, x) => s + (t >= x.from && t <= x.to ? x.year : 0), 0) * grow;
   const keep = year <= TAKE_HOME.upToYear ? (year * TAKE_HOME.pct) / 100 / 12 : TAKE_HOME.aboveMonth;
-  const running = (i.running ?? 0) - (i.ends ?? []).filter((e) => ok(e.emi) && ok(e.monthsLeft) && e.monthsLeft < t).reduce((s, e) => s + (e.emi as number), 0);
+  const running = A.running.reduce((s, x) => s + (x.until === undefined || t <= x.until ? x.emi : 0), 0);
   return { income: year / 12, keep, running, room: year / 12 - keep - running };
 }
 
@@ -57,6 +174,16 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
   const notes: string[] = [];
   const near = (a: number, b: number, what: string, tol = 1) => { if (Math.abs(a - b) > tol) notes.push(`${what}: ${a} against ${b}`); };
   const M = e.hold;
+  if (i.loan !== 'nce' && i.loan !== 'lrd' && !e.dscr) {
+    const A = again(i);
+    if (e.counted !== undefined && e.hold !== A.hold) notes.push(`the months to possession: ${e.hold} against ${A.hold}`);
+    (e.ages ?? []).forEach((x, w) => { if (x !== A.ages[w]) notes.push(`applicant ${w + 1}'s age: ${x} against ${A.ages[w]}`); });
+    (e.loans ?? []).forEach((v) => {
+      const x = A.interest[v.k];
+      if (v.interest) near(v.interest.interest, x ?? NaN, `running loan ${v.k + 1}: last year's interest`, 1);
+      else if (x !== undefined && !v.fault && !missingTerms(e)) notes.push(`running loan ${v.k + 1}: interest worked again but not by the engine`);
+    });
+  }
   if (e.counted !== undefined) {
     const at = roomByYear(i, M + 1);
     near(e.counted, at.income, 'income counted', 0.01);
@@ -176,6 +303,8 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
   return { ok: notes.length === 0, notes };
 }
 
+const missingTerms = (e: Eligibility) => e.missing.includes('terms') || e.missing.includes('loans');
+
 /** The asset's cost from the inputs: a plot and its building together, else the value typed. */
 function assetCostAgain(i: EligInput): number | undefined {
   if (!i.loan || !loanRule(i.loan).cost) return undefined;
@@ -212,6 +341,24 @@ function checkNoCost(i: EligInput, c: NonNullable<Eligibility['noCost']>, notes:
   const x = (c.ratePct as number) / 1200;
   const pv = rows.reduce((s, row) => s + (row.paid + row.gst) / Math.pow(1 + x, row.k), 0);
   near(pv, c.price - fee, 'what is paid, at its rate a year, today', 1);
+}
+
+/** The rate dragged, again (EL-1): the EMI by the closed form on the loan (grown by the interest added till possession),
+ * the interest as all that is paid less the loan, and the fit against the room worked by the year. */
+export function checkAtRate(i: EligInput, e: Eligibility, a: AtRate): EligCheck {
+  const notes: string[] = [], w = e.ways.emi;
+  if (!w) return { ok: false, notes: ['no one-EMI loan to move'] };
+  const M = e.hold, r = a.ratePct / 1200, n = w.months - M;
+  const base = M > 0 && i.build?.interest === 'added' ? w.largest * Math.pow(1 + r, M) : w.largest;
+  const emi = r === 0 ? base / n : (base * r) / (1 - Math.pow(1 + r, -n));
+  const rows = a.schedule.rows, inst = rows.find((row) => row.instalment)?.instalment;
+  if (!ok(inst) || Math.abs(inst - emi) > 1) notes.push(`the EMI at ${a.ratePct}%: ${inst} against ${emi.toFixed(2)}`);
+  const paid = rows.reduce((s, row) => s + row.paid, 0);
+  if (Math.abs(paid - w.largest - a.interest) > 1) notes.push(`the interest at ${a.ratePct}%: ${a.interest} against ${(paid - w.largest).toFixed(2)}`);
+  if (Math.abs(a.change - (a.interest - w.interest)) > 0.01) notes.push('the change in interest');
+  const fits = rows.every((row) => row.paid <= roomByYear(i, row.k).room + 1e-6);
+  if (fits !== a.fits) notes.push(`whether the EMI at ${a.ratePct}% fits`);
+  return { ok: notes.length === 0, notes };
 }
 
 /** The eligibility with its check: the ways and the wanted loan withheld when the two routes disagree. */

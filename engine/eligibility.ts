@@ -1000,3 +1000,178 @@ export function eligibility(input: EligInput): Eligibility {
   }
   return done(out);
 }
+
+/** The largest one-EMI loan at another rate (EL-1, the rate to drag): the same loan, months and time to possession; its
+ * EMI, its interest over the term and the change, and whether every instalment still fits its month's room. */
+export interface AtRate { ratePct: number; first: number; interest: number; change: number; fits: boolean; schedule: Schedule }
+export function atRate(input: EligInput, e: Eligibility, ratePct: number): AtRate | undefined {
+  const w = e.ways.emi;
+  if (!w || !ok(ratePct) || ratePct < 0) return undefined;
+  const i = prepare(input).input, M = e.hold;
+  const interest = buildsOn(i) ? i.build?.interest : undefined;
+  const p: Plan = { amount: w.largest, ratePct, tenureMonths: w.months, holidayMonths: M, every: 1, kind: 'emi', ...(M > 0 ? { holidayInterest: interest } : {}) };
+  const s = repaymentSchedule(p);
+  if (!isSchedule(s)) return undefined;
+  const L = layout(i, countLines(i), Math.max(w.months, M + 1), M);
+  return { ratePct, first: s.first, interest: s.interest, change: s.interest - w.interest, fits: s.rows.every((row) => row.paid <= L.roomAt(row.k) + 1e-9), schedule: s };
+}
+
+/** The steps of the map (Rahul, EL-2): each answer decides what is left. */
+export type StepId = 'loan' | 'purpose' | 'lease' | 'price' | 'who' | 'applicant' | 'running' | 'letting' | 'property' | 'newLoan' | 'ways';
+export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
+  | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'leaseShare' | 'price' | 'months' | 'card' | 'rate' | 'fee' | 'joint'
+  | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
+  | 'profit' | 'depreciation' | 'tax' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
+  | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
+  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump';
+export interface Question {
+  id: QuestionId; step: StepId;
+  /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
+  who?: number; line?: number; kind?: IncomeKind; loan?: number;
+  answered: boolean;
+  /** Left blank, the answer still stands (an assumption shown, or less counted). */
+  optional?: boolean;
+}
+export interface Step {
+  id: StepId; who?: number; questions: Question[];
+  /** Every question that is not optional is answered. */
+  answered: boolean;
+  /** An applicant at or past the exit: their income cannot carry the loan, and nothing more is asked about them. */
+  past?: boolean;
+}
+
+/** The questions that apply to this case, in the user's order, each answered or open (Rahul, EL-2): a question shows only
+ * while every answer before it leaves it applicable; an unanswered gate (the loan, for whom, the purpose, one applicant or
+ * more) ends the list until it is answered. The page, the paper's "what we asked" and the site check read this list. */
+export function questions(i: EligInput): Step[] {
+  const steps: Step[] = [];
+  const step = (id: StepId, who?: number): Step => { const s: Step = { id, ...(who ? { who } : {}), questions: [], answered: true }; steps.push(s); return s; };
+  const ask = (s: Step, id: QuestionId, answered: boolean, more: Partial<Question> = {}) => {
+    s.questions.push({ id, step: s.id, ...(s.who ? { who: s.who } : {}), answered, ...more });
+    if (!answered && !more.optional) s.answered = false;
+  };
+  const amt = (n?: number) => ok(n) && n >= 0, pos = (n?: number) => ok(n) && n > 0;
+  const finish = () => steps.filter((s) => s.questions.length);
+
+  const s1 = step('loan');
+  ask(s1, 'loan', Boolean(i.loan));
+  if (!i.loan) return finish();
+  const rule = loanRule(i.loan);
+  if (rule.forWhom) { ask(s1, 'forWhom', Boolean(i.forWhom)); if (i.forWhom !== 'own') return finish(); }
+
+  if (i.loan === 'nce') {
+    const s = step('price'), n = i.noCost ?? {};
+    ask(s, 'price', pos(n.price)); ask(s, 'months', monthsOk(n.months)); ask(s, 'rate', amt(i.ratePct)); ask(s, 'card', n.card !== undefined); ask(s, 'fee', amt(n.fee));
+    return finish();
+  }
+  if (i.loan === 'home') {
+    const s = step('purpose');
+    ask(s, 'purpose', Boolean(i.purpose));
+    if (!i.purpose) return finish();
+    if (purposeRule(i.purpose).build) {
+      ask(s, 'ready', monthOf(i.build?.ready) !== undefined || ok(i.build?.months));
+      ask(s, 'interest', Boolean(i.build?.interest));
+    }
+  }
+  if (i.loan === 'lrd') {
+    const s = step('lease'), l = i.lease ?? {};
+    ask(s, 'leaseRent', pos(l.rent)); ask(s, 'leaseTaxes', amt(l.taxes)); ask(s, 'leaseLeft', pos(l.monthsLeft)); ask(s, 'leaseShare', pos(l.sharePct), { optional: true });
+  } else {
+    const sw = step('who');
+    ask(sw, 'joint', i.joint !== undefined);
+    if (i.joint === undefined) return finish();
+    const n = i.joint ? Math.max(2, i.applicants.length) : 1;
+    for (let w = 1; w <= n; w++) applicantSteps(i, w, step, ask);
+    const sr = step('running');
+    ask(sr, 'anyRunning', i.anyRunning !== undefined);
+    if (i.anyRunning) {
+      const loans: RunningLoan[] = i.loans?.length ? i.loans : [{}];
+      let books = false;
+      loans.forEach((l, k) => {
+        const q = { loan: k };
+        ask(sr, 'loanEmi', pos(l.emi), q); ask(sr, 'loanEnds', monthOf(l.ends) !== undefined, q);
+        if (n > 1) ask(sr, 'loanWho', ok(l.who) && l.who >= 1 && l.who <= n, q);
+        ask(sr, 'loanPays', Boolean(l.pays), q);
+        if (l.pays === 'part') ask(sr, 'loanPart', pos(l.part) && (!ok(l.emi) || (l.part as number) <= l.emi), q);
+        const payer = i.applicants[(n > 1 ? (l.who ?? 0) : 1) - 1];
+        if (!payer || !booksOf(payer)) return;
+        ask(sr, 'loanInBooks', l.inBooks !== undefined, q);
+        if (!l.inBooks) return;
+        books = true;
+        ask(sr, 'loanAmount', pos(l.amount), q); ask(sr, 'loanBalance', amt(l.balance), q); ask(sr, 'loanOpened', monthOf(l.opened) !== undefined, q);
+      });
+      if (books) ask(sr, 'profitYear', ok(i.profitYear), { optional: true });
+    }
+    if (letsOn(i)) {
+      const s = step('letting');
+      ask(s, 'letting', i.letting !== undefined);
+      if (i.letting) {
+        ask(s, 'home', Boolean(i.home));
+        if (i.home === 'own-live') ask(s, 'letValue', pos(i.letValue));
+      }
+    }
+  }
+  if (rule.cost) {
+    const s = step('property'), a = i.asset ?? {};
+    ask(s, 'value', pos(a.value));
+    if (i.purpose && purposeRule(i.purpose).cost === 'plot-build') ask(s, 'plot', pos(a.plot));
+    ask(s, 'margin', amt(a.marginPct) && (a.marginPct as number) < 100);
+  }
+  const sn = step('newLoan');
+  ask(sn, 'rate', amt(i.ratePct));
+  ask(sn, 'years', pos(i.years), { optional: true });
+  ask(sn, 'wanted', pos(i.wanted), { optional: true });
+  const sx = step('ways'), f = factsOf(i);
+  for (const id of waysFor(i.loan)) { const q = wayRule(id).asks as keyof Facts | undefined; if (q) ask(sx, q as QuestionId, f[q] !== undefined, { optional: true }); }
+  return finish();
+}
+
+/** One applicant's card (the map's step 4): the date of birth, the kind of income, the exit that kind sets; then the income
+ * after tax; an applicant at or past the exit is said at once and asked nothing more. */
+function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number) => Step, ask: (s: Step, id: QuestionId, answered: boolean, more?: Partial<Question>) => void) {
+  const a: Applicant = i.applicants[w - 1] ?? { incomes: [] };
+  const s = step('applicant', w);
+  const amt = (n?: number) => ok(n) && n >= 0, pos = (n?: number) => ok(n) && n > 0;
+  ask(s, 'dob', knowsAge(a, i.today));
+  ask(s, 'profile', Boolean(a.profile));
+  if (!a.profile) return;
+  const main = profileRule(a.profile).main, salaried = incomeRule(main).exit === 'retire';
+  if (salaried) ask(s, 'retireAge', ok(a.retireAge) && a.retireAge > 0);
+  const exitAge = salaried ? a.retireAge : EXIT.self.age;
+  const left = !ok(exitAge) ? undefined : a.dob ? (knowsAge(a, i.today) ? monthsToExit(a.dob, exitAge, i.today) : undefined) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
+  if (left === 0) { s.past = true; return; }
+  const lineOf = (kind: IncomeKind) => { const k = a.incomes.findIndex((l) => l.kind === kind); return k >= 0 ? k : undefined; };
+  const salary = (k: number | undefined) => {
+    const l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: 'salary' as IncomeKind };
+    ask(s, 'gross', pos(l?.amount), q); ask(s, 'deductions', amt(l?.deductions), q);
+    ask(s, 'hasVariable', l?.hasVariable !== undefined, q);
+    if (l?.hasVariable) ask(s, 'variable', amt(l.variable), q);
+    ask(s, 'hasBonus', l?.hasBonus !== undefined, q);
+    if (l?.hasBonus) { ask(s, 'bonusAll3', l.bonus?.all3 !== undefined, q); if (l.bonus?.all3) ask(s, 'bonus', amt(l.bonus.amount), q); }
+  };
+  if (main === 'salary') salary(lineOf('salary'));
+  else {
+    const k = lineOf(main), l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: main };
+    ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'tax', amt(l?.tax), q);
+    ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });
+    if (l?.hasPrior) { ask(s, 'priorProfit', ok(l.prior?.profit), q); ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); ask(s, 'priorTax', amt(l.prior?.tax), q); }
+  }
+  const more = MORE[a.profile];
+  if (more) {
+    ask(s, 'hasMore', a.hasMore !== undefined, { optional: true });
+    if (a.hasMore) a.incomes.forEach((l, k) => {
+      if (!more.includes(l.kind)) return;
+      if (l.kind === 'salary') { if (!s.questions.some((x) => x.id === 'retireAge')) ask(s, 'retireAge', ok(a.retireAge) && a.retireAge > 0); salary(k); }
+      else ask(s, 'amount', pos(l.amount), { line: k, kind: l.kind });
+    });
+  }
+  ask(s, 'hasOther', a.hasOther !== undefined, { optional: true });
+  if (a.hasOther) {
+    const kinds = otherKinds(a.profile);
+    a.incomes.forEach((l, k) => {
+      if (!kinds.includes(l.kind)) return;
+      ask(s, 'amount', pos(l.amount), { line: k, kind: l.kind });
+      if (incomeRule(l.kind).counts === 'rent') ask(s, 'taxes', amt(l.taxes), { line: k, kind: l.kind });
+    });
+  }
+}
