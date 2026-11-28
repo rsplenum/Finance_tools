@@ -244,10 +244,10 @@ Dated 11-10-2026. Set by Claude at the owner's request (C1, D-UX-46): the borrow
 
 **What the page assumes until you change it**
 
-- **The years**: Financial years ending in March: the estimate is for the year now running, the projection for the next, and the three before the estimate are audited. Change the dates in the document if the figures are for other years.
+- **The years**: Financial years ending in March: the estimate is for the year now running, the one today's date falls in, the projection for the next, and the three before the estimate are audited. Change the year now running under More options when your books end in another year.
 - **Unsecured loans from promoters**: Counted as borrowing, not as the owners' funds. On the careful side: a lender counts them as the owners' funds only when they stay in the business till the bank's loan is repaid. Change it under More options.
 - **Days of stock, debtors and creditors**: Stock in days of the cost of sales, debtors in days of net sales, creditors in days of the materials consumed, in a year of 365 days. The materials consumed stand in for purchases, which the figures do not ask.
-- **Tangible net worth**: Read as the net worth: the figures hold no line for intangible assets or expenses not yet written off, which sit in investments and other non-current assets. A lender reads TOL/TNW and debt-equity on the net worth less what no buyer would pay for; if your books carry intangibles, take them off capital and reserves and off the non-current assets.
+- **Tangible net worth**: The net worth less the intangible assets you list under More options; with none listed, the net worth itself. Intangibles and expenses not yet written off sit in investments and other non-current assets, so the balance sheet keeps them. A lender reads TOL/TNW and debt-equity on the net worth less what no buyer would pay for: list your books' intangible assets, year by year, under More options.
 - **When the projection is flagged**: Sales growing faster than in any audited year, or stock, debtor or creditor days more than 15 days from their audited average. A flag for the lender to look at, never a limit; 15 days is our own choice, from no published source.
 
 ## The architect's rules
