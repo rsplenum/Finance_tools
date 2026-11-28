@@ -166,6 +166,7 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     }, [DT, c, W, HP]);
     if (!rolling) return;
     await cutCheck();
+    if (frames % 6 === 0) await wordCheck();
     last = await p.screenshot({ type: 'png' });
     if (!ff.stdin.write(last)) await new Promise((r) => ff.stdin.once('drain', r));
     frames++;
@@ -208,6 +209,21 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     const at = `${(frames / FPS).toFixed(2)} s`;
     if (process.env.FILM_CUTS === 'list') { cuts.push(`${at}: ${found.join('; ')}`); return; }
     throw new Error(`Point 14: at ${at} the frame shows part of ${found.join('; ')}.`);
+  };
+  /* Rule 21 on screen: no word of the page that shows in the frame says "architect" (the site may, in a hint or a
+   * signature line a film never shows). Checked every sixth frame; the run stops at the first. */
+  const wordCheck = async () => {
+    const hit = await p.evaluate(([W, HP]) => {
+      const shown = (e) => { for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.visibility === 'hidden' || +cs.opacity < 0.05 || cs.display === 'none') return false; } return true; };
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+        if (!/architect/i.test(t.textContent) || !shown(t.parentElement)) continue;
+        const rg = document.createRange(); rg.selectNodeContents(t);
+        if ([...rg.getClientRects()].some((r) => r.width > 0 && r.bottom > 0 && r.top < HP && r.right > 0 && r.left < W)) return t.textContent.trim().slice(0, 60);
+      }
+      return null;
+    }, [W, HP]);
+    if (hit) throw new Error(`Rule 21: at ${(frames / FPS).toFixed(2)} s the frame shows "${hit}".`);
   };
   const hold = async (ms) => { for (let i = Math.round(ms / DT); i > 0; i--) await step(); };
   /** Where the point fx across, fy down the element (moved dy CSS px) lies in its layer's own coordinates. */
@@ -431,9 +447,9 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
 
   /** The paper (F-1 point 3): the press on the page's own PDF button, the PDF it makes read with pdftotext (the run stops
    * unless its first page shows each of `must`, the whole of it each of `all`, and none says "Provisional" or
-   * "architect"), its first page risen over the page, then a close-up on the zone `zone` picks from the page's words.
+   * "architect": every page, or only the first with `shown: 'first'`), its first page risen over the page, then a close-up on the zone `zone` picks from the page's words.
    * `lines` are the two lines said: over the whole page, then over the close-up. */
-  const paper = async (button, { must = [], all = [], zone, lines }) => {
+  const paper = async (button, { must = [], all = [], zone, lines, shown = 'all' }) => {
     const download = p.waitForEvent('download', { timeout: 120000 });
     await press(button);
     // The page makes the PDF in its own time; the film waits on the frame it shows, off the record.
@@ -451,7 +467,8 @@ export async function openFilm({ out: OUT, clip, path, time, preroll }) {
     if (off.length) throw new Error(`The paper's first page does not show ${off.join(', ')}.`);
     if (gone.length) throw new Error(`The paper does not show ${gone.join(', ')}.`);
     if (/Provisional/.test(pageOne)) throw new Error('The paper filmed is provisional: give it every fact it asks for.');
-    if (/architect/i.test(allPages)) throw new Error('Rule 21: the paper says "architect".');
+    // Rule 21 holds over every page, or with `shown: 'first'` over the page the film shows, the only one it shows.
+    if (/architect/i.test(shown === 'first' ? pageOne : allPages)) throw new Error('Rule 21: the paper says "architect".');
     // Where the zone sits on the page, from the PDF's own words, so the camera goes to it.
     const bbox = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', PDF, '-']).toString();
     const pageSize = /<page width="([\d.]+)" height="([\d.]+)"/.exec(bbox).slice(1).map(Number);
