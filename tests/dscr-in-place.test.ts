@@ -8,6 +8,7 @@ import DEFAULTS from '../engine/data/defaults.json';
 import { IN_PLACE } from '../site/src/dscr/Calculator';
 
 describe('every assumption is changed where it is listed', () => {
-  for (const a of (DEFAULTS as { assumptions: { id: string }[] }).assumptions)
+  // An assumption another page lists (`page`) is held to that page's own control, not the DSCR's.
+  for (const a of (DEFAULTS as { assumptions: { id: string; page?: string }[] }).assumptions.filter((x) => !x.page))
     it(a.id, () => expect(IN_PLACE.has(a.id)).toBe(true));
 });

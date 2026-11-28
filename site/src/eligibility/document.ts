@@ -1,7 +1,7 @@
 /**
  * The eligibility's paper (ELIG1): what a borrower hands a lender or a DSA before applying, as PDF, Excel and Word
  * (doc/doc.ts). It words the engine's figures and works out none (rule 12): the answer, each tier's months, EMI and whose
- * income pays it, the four ways side by side, each income and what counts of it, the room month by month, and every
+ * income pays it, the loan's ways side by side, each income and what counts of it, the room month by month, and every
  * working line, the page's own (`working` in words.ts).
  */
 import type { Block, Cell, Doc, Part } from '../doc/doc';
@@ -44,7 +44,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months.` },
       tierTable(tiers, e, many)] : []),
-    ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay' }, { kind: 'table' as const, table: {
+    ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'The ways to repay' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }],
       rows: WAYS.filter((id) => !i.loan || (loanRule(i.loan).ways as string[]).includes(id)).map((id) => {
         const w = e.ways[id], label = { text: `${WAY_NAME[id]}${e.main === id ? ' (the answer)' : ''}: ${WAY_HOW[id].charAt(0).toLowerCase()}${WAY_HOW[id].slice(1)}` };

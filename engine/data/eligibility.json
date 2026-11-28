@@ -19,6 +19,7 @@
     "why": "Rent counts less only the municipal taxes paid on the property; no standard deduction is taken"
   },
   "futureRent": {
+    "sure": "illustrative",
     "what": "Rent the property being bought could earn, once it is let",
     "yieldPct": 4,
     "countedPct": 60,
@@ -28,6 +29,7 @@
     "fromPossession": "A property under construction earns no rent until possession"
   },
   "salary": {
+    "sure": "illustrative",
     "what": "A salary counted a month, after tax",
     "why": "The gross salary a month less its deductions (tax deducted at source, provident fund, professional tax), plus the variable pay a month on average, plus the annual bonus a month when it came in each of the last three years",
     "variablePct": 100,
@@ -38,12 +40,14 @@
     "source": "Rahul's notes, 28-11-2026 (EL-1 points 3 to 6): \"Salary Gross, deductions, Net income\", \"Salary should be asked Monthly\", \"Does Salary include variable monthly pay — If yes how much\", \"Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]\"; the variable pay's share and the bonus a month are ELIG2's reading, to confirm"
   },
   "profit": {
+    "sure": "illustrative",
     "what": "A business's or a profession's profit counted, after tax",
     "why": "Net profit before tax, plus depreciation (a cost no one is paid), less the year's tax; when the net profit rose, the two years' average; when it fell in the latest year, the latest year alone",
     "kinds": ["business", "profession"],
     "source": "Rahul's notes, 28-11-2026 (EL-1 points 7 and 8): \"Business income — Net profit, depreciation, Taxes\"; \"Is Net profit in continuous increasing trend; if yes then Bank will Average; you can enter the figures for last two years now or continue with one latest year figures\"; \"If net profit has declined in latest year then only latest year\""
   },
   "runningInterest": {
+    "sure": "illustrative",
     "what": "Last year's interest on a running loan whose interest the books charged, added back to the profit",
     "why": "The profit was struck after this interest, and the loan's EMI comes off the room in full, so the interest is added back and not taken twice; at the part of the EMI the applicants pay",
     "firstEmi": "The first EMI falls the month after the loan opened",
@@ -53,6 +57,7 @@
     "source": "Rahul, 28-11-2026 (EL-1 point 10, EL-4, D-POL-31): \"we can calculate last year interest that was subtracted to arrive at net prodit and we can add that back to income as we are deducitng emi any way. If running loan emi is paid partly by applicant then we use part deduction only\"; lender practice, not a regulation"
   },
   "dates": {
+    "sure": "illustrative",
     "what": "Months from dates, counted from this month",
     "exit": "An income counts through the month the applicant turns the exit age",
     "months": "A possession, a finish or a running loan's last EMI in a month counts the months from this month: next month is 1",
@@ -137,6 +142,7 @@
     "why": "A lender lends at most the value less its margin, so the loan is the lower of what the income carries and what the property allows"
   },
   "rbiLtv": {
+    "sure": "review",
     "what": "RBI's ceiling on a bank's individual housing loan, as a share of the property's value, by the loan's size",
     "bands": [ { "upTo": 3000000, "pct": 90 }, { "upTo": 7500000, "pct": 80 }, { "pct": 75 } ],
     "noCharges": "Stamp duty, registration and other documentation charges are not included in the property's cost",

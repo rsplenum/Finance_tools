@@ -142,7 +142,7 @@ export function EligibilityTool() {
           <p class="mt-3 text-pretty text-sm text-ink-muted">From {rs(e.counted)} a month counted, less {rs(e.keep!)} you keep{e.running ? ` and ${rs(e.running)} of running EMIs` : ''}. For the loan it carries, give: {gaps.map((m) => MISSING[m].charAt(0).toLowerCase() + MISSING[m].slice(1)).join('; ')}.</p>
         </>}
       {Object.keys(e.ways).length > 1 && <section class="mt-7" aria-labelledby="elig-ways-h">
-        <h3 id="elig-ways-h" class="font-medium text-ink">Four ways to repay</h3>
+        <h3 id="elig-ways-h" class="font-medium text-ink">The ways to repay</h3>
         <ul data-testid="elig-ways" class="mt-2 divide-y divide-line border-y border-line">
           {WAYS.map((id) => {
             const w = e.ways[id];

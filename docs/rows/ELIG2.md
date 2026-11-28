@@ -173,6 +173,14 @@ Listed as found, each with its fix; filled while walking the page.
 
 ## Status
 
+- 28-11-2026, at the budget plus a quarter (L, 250 steps): steps 1 to 5 done and pushed; the whole suite green (96 files, 1,923 tests) and the type check clean, on main merged in.
+  - **Done:** `questions(input)` and its branch walk; the new rules in `engine/eligibility.ts`, each worked again in `engine/eligibility-check.ts` (dates, salary parts, two years of profit, running loans by their terms with last year's interest added back at the applicants' part, future rent at 60% of 4% from possession, the asset's limit with RBI's bands, every way, the no-cost EMI, the rate's effect); `scripts/eligibility-model.py` rewritten as the third route, 120 cases in `tests/fixtures/eligibility-python.json`, all agreeing; tests for Rahul's A and B case, the add-back, a part paid, dates, the limit, the lease at 85% and asked, a balloon, interest only, the no-cost EMI, the rate's effect and every branch of the questions; the words for every new fact and way; the paper lists the loan's own ways; R1 in the samples with the new facts; six data blocks marked.
+  - **Fixed on the way:** the rate's check read the instalment's number as its amount; it reads the EMI paid now, and the first EMI too.
+  - **Not to merge yet:** today's page asks none of the new facts (the purpose, the deductions, depreciation and tax, the value and margin), so every answer on it would stay provisional. #299 stays draft until the page asks them.
+  - **ELIG3, next, on this branch and PR (L, high):**
+    1. The page (`site/src/eligibility/Eligibility.tsx`): shoot today's page at 390 and 1440 px, light and dark, and list the text faults above; then the flow from `questions(input)`, one step a card, each answered step folded to its answers with Change, the strip of steps left; the answer drawn: the largest loan against the asset's limit and the loan wanted, the room month by month with the EMI's line (Rahul's A and B case is the picture's test: ₹1,00,000 to 60, ₹50,000 to 75), the schedule and total interest, the rate to drag (`atRate`, withheld when `checkAtRate` fails); `lrdShare` and `profitYear` changed in place where listed, with a test like `tests/dscr-in-place.test.ts`.
+    2. The paper (`site/src/eligibility/document.ts`): what we asked, the same pictures; the site check's counts for each branch (`scripts/site-check.mjs`); the FILM5 note; `npm run twins` and `npm run map:take`.
+    3. Ship: merge main, `npm run ship`, the preview link on #299 with what to try, CI green, the orchestrator's review, merge.
 - 28-11-2026, 08:30 UTC: Rahul's word to build ("execute it"), the orchestrator's pause set aside on it; the build follows "The build, in order" above.
 - 28-11-2026: plan settled; draft PR open; building the engine.
 - 28-11-2026, 05:30 UTC, paused by the orchestrator (work in progress, pushed as is; the checks are not yet green).

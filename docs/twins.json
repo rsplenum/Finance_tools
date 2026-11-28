@@ -65,7 +65,7 @@
       "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
       "places": [
         { "file": "site/src/eligibility/Eligibility.tsx", "kind": "copy", "where": "the eligibility: its four ways to repay, a line each, and the tiers drawn as bars a tier (ELIG1); no month-by-month table on the page" },
-        { "file": "site/src/eligibility/document.ts", "kind": "copy", "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the four ways in one table" },
+        { "file": "site/src/eligibility/document.ts", "kind": "copy", "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
         { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
         { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
