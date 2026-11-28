@@ -1,10 +1,10 @@
 {
   "title": "Loan eligibility from income: the norms a lender reads",
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "sure": "illustrative",
-  "reviewBy": "2027-11-27",
-  "status": "ELIG1 (D-BIZ-32). The norms are Rahul's, given on 27-11-2026 as the common rules of Indian banking practice: in his words, \"general rules that every bank uses like the common rules in banking industry parlance\", not any one bank's. No bank is named and none of the material is from Rahul's employer bank (rules 19, 20; D-BIZ-02). The loans and their longest tenures, and the rounding, are Claude's planning levels for Rahul to confirm. Each lender sets its own and reads the documents behind each income: unverified against a published lender policy.",
-  "source": "Rahul (the owner), common banking practice in India, 27-11-2026; the loans' longest tenures and the rounding set by Claude for Rahul's review",
+  "reviewBy": "2027-11-28",
+  "status": "ELIG1 (D-BIZ-32). The norms are Rahul's, given on 27-11-2026 as the common rules of Indian banking practice: in his words, \"general rules that every bank uses like the common rules in banking industry parlance\", not any one bank's. No bank is named and none of the material is from Rahul's employer bank (rules 19, 20; D-BIZ-02). ELIG2 (Rahul, 27-11-2026): eight loans, the profile, the purpose, the margin, the ways to repay, lease rental discounting and the no-cost EMI. The loans and their longest tenures, the ways each allows, the purposes and the rounding are Claude's planning levels for Rahul to confirm; RBI's housing-loan ceiling and the GST on credit card interest are public, read on 28-11-2026. Each lender sets its own and reads the documents behind each income: unverified against a published lender policy.",
+  "source": "Rahul (the owner), common banking practice in India, 27-11-2026; the loans' longest tenures, ways and purposes and the rounding set by Claude for Rahul's review; RBI and the GST notifications as cited where used",
   "unverified": true,
   "counted": {
     "what": "How much of an income a lender counts",
@@ -65,13 +65,74 @@
     { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less only the municipal taxes paid on the property" },
     { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, when an applicant owns the home the applicants live in" },
     { "id": "other", "label": "Other income that can be proved", "period": "year", "counts": "full", "exit": "self", "hint": "A year's income, proved by bank entries, Form 26AS or an agreement", "why": "Any income counts in full when bank entries, Form 26AS or an agreement prove it" },
+    { "id": "lease", "label": "Lease rent", "period": "month", "counts": "lease", "exit": "none", "hint": "The rent the lease pays a month", "why": "The lease's rent less the municipal taxes; the lender lets the EMI take a share of it" },
     { "id": "cash", "label": "Cash income", "period": "year", "counts": "none", "exit": "self", "hint": "Income received in cash a year", "why": "Cash income never counts: no record proves it" }
   ],
   "loans": [
-    { "id": "home", "label": "Home loan", "maxYears": 30, "why": "Home loans run up to 30 years" },
-    { "id": "property", "label": "Loan against property", "maxYears": 15, "why": "Loans against property run up to 15 years" },
-    { "id": "vehicle", "label": "Car or vehicle loan", "maxYears": 7, "why": "Vehicle loans run up to 7 years" },
-    { "id": "personal", "label": "Personal loan", "maxYears": 5, "why": "Personal loans run up to 5 years" }
+    { "id": "home", "label": "Home loan", "group": "property", "say": "Buy, build or improve a home", "maxYears": 30, "cost": "purpose", "ways": ["emi", "tiered", "principal", "step", "down"], "why": "Home loans run up to 30 years" },
+    { "id": "mortgage", "label": "Mortgage loan", "group": "property", "say": "Against a home you own, for your own needs", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "principal", "step", "down", "bullet"], "why": "Mortgage loans run up to 15 years" },
+    { "id": "property", "label": "Loan against property", "group": "property", "say": "Against a home, shop or office you own", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "principal", "step", "down", "bullet"], "why": "Loans against property run up to 15 years" },
+    { "id": "lrd", "label": "Lease rental discounting", "group": "property", "say": "Against the rent a let property earns", "maxYears": 12, "cost": "value", "lease": true, "ways": ["emi", "principal", "step"], "why": "Lease rental discounting runs up to 12 years, and never past the lease" },
+    { "id": "vehicle", "label": "Vehicle loan", "group": "other", "say": "A car, a two-wheeler or a commercial vehicle", "maxYears": 7, "cost": "price", "ways": ["emi", "tiered", "principal", "step", "down", "balloon"], "why": "Vehicle loans run up to 7 years" },
+    { "id": "personal", "label": "Personal loan", "group": "other", "say": "For any need, with no security", "maxYears": 5, "ways": ["emi", "tiered", "step", "down"], "why": "Personal loans run up to 5 years" },
+    { "id": "consumer", "label": "Consumer loan", "group": "other", "say": "A phone, a TV or an appliance", "maxYears": 2, "cost": "price", "ways": ["emi"], "why": "Consumer loans run up to 2 years" },
+    { "id": "nce", "label": "No-cost EMI", "group": "other", "say": "What a no-cost EMI really costs", "maxYears": 2, "ways": [], "why": "No-cost EMIs run up to 2 years" }
+  ],
+  "purposes": [
+    { "id": "under-construction", "label": "An under-construction flat", "cost": "value", "costLabel": "The flat's price, as the agreement says", "build": "possession" },
+    { "id": "ready", "label": "A ready flat from a builder", "cost": "value", "costLabel": "The flat's price, as the agreement says" },
+    { "id": "resale", "label": "A resale flat or house", "cost": "value", "costLabel": "The price, as the agreement says" },
+    { "id": "plot-build", "label": "A plot, and building a house on it", "cost": "plot-build", "costLabel": "The building's cost, as the estimate says", "build": "finish" },
+    { "id": "build", "label": "Building a house on a plot you own", "cost": "value", "costLabel": "The building's cost, as the estimate says", "build": "finish" },
+    { "id": "plot", "label": "A plot to build on later", "cost": "value", "costLabel": "The plot's price, as the agreement says" },
+    { "id": "improve", "label": "Extending or repairing your home", "cost": "value", "costLabel": "The work's cost, as the estimate says", "ltv": false },
+    { "id": "takeover", "label": "Moving a home loan from another lender", "cost": "value", "costLabel": "The home's value today" }
+  ],
+  "forWhom": {
+    "what": "A mortgage loan or a loan against property: for the applicants' own needs, or for a business",
+    "why": "A loan for a business or an MSME is sized on the business's cash, by its DSCR, not on the applicants' income"
+  },
+  "profiles": [
+    { "id": "salaried", "label": "Salaried", "main": "salary", "own": ["salary", "commission", "director"] },
+    { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"] },
+    { "id": "professional", "label": "Professional", "main": "profession", "own": ["profession", "salary", "commission"] }
+  ],
+  "common": ["rent", "future", "pension", "farm", "interest", "other", "cash"],
+  "margin": {
+    "what": "The share of the property's value (or the vehicle's or the goods' price) the applicants pay themselves; the lender lends the rest",
+    "why": "A lender lends at most the value less its margin, so the loan is the lower of what the income carries and what the property allows"
+  },
+  "rbiLtv": {
+    "what": "RBI's ceiling on a bank's individual housing loan, as a share of the property's value, by the loan's size",
+    "bands": [ { "upTo": 3000000, "pct": 90 }, { "upTo": 7500000, "pct": 80 }, { "pct": 75 } ],
+    "noCharges": "Stamp duty, registration and other documentation charges are not included in the property's cost",
+    "why": "RBI lets a bank lend at most 90% of the value up to ₹30 lakh, 80% above ₹30 lakh up to ₹75 lakh, and 75% above ₹75 lakh",
+    "source": "RBI circular RBI/2016-17/317, DBR.BP.BC.No.72/08.12.015/2016-17, 7 June 2017, 'Individual Housing Loans: Rationalisation of Risk-Weights and Loan to Value (LTV) Ratios' (rbi.org.in, NotificationUser.aspx?Id=10995); the charges: Master Circular on Housing Finance, RBI/2013-14/67, 1 July 2013, section 12 (Id=8118)",
+    "checked": "2026-11-28: the bands read on rbi.org.in; no later circular found that changes them"
+  },
+  "lease": {
+    "what": "Lease rental discounting: a loan repaid from the rent a let property earns",
+    "net": "The lease's rent a month less the municipal taxes a month",
+    "why": "The rent repays the loan, so no take-home share, running EMI or exit age applies; the loan never runs past the lease's months left",
+    "share": "The share of the net rent the lender lets the EMI take is asked; when it is left blank, the stated assumption in defaults.json holds"
+  },
+  "noCost": {
+    "what": "A no-cost EMI: the price in equal EMIs, the seller's discount paying the interest",
+    "how": "The EMI is the price divided by the months; the loan is what those EMIs repay at the rate charged; the seller's discount is the price less the loan, and the interest over the months equals it",
+    "gstPct": 18,
+    "gstOn": "Interest on a credit card EMI. Interest on other loans is exempt.",
+    "gstWhy": "GST is charged on the interest of a credit card EMI each month, so a no-cost EMI on a credit card costs the GST on its interest, and any processing fee",
+    "gstSource": "Notification No. 12/2017-Central Tax (Rate), 28 June 2017, entry 27(a): loans and advances are exempt 'in so far as the consideration is represented by way of interest or discount (other than interest involved in credit card services)'; Notification No. 11/2017-Central Tax (Rate), entry 15(v), heading 9971, other financial and related services: CGST 9%, with SGST at the same 9% (gstcouncil.gov.in)",
+    "gstChecked": "2026-11-28: entry 27(a) and the 9% CGST read on gstcouncil.gov.in; the SGST half not read; the GST Council's 56th meeting (3 September 2025) press release lists no change to this line"
+  },
+  "ways": [
+    { "id": "emi", "label": "One EMI", "asks": null },
+    { "id": "tiered", "label": "Tiers by age", "asks": null },
+    { "id": "principal", "label": "Equal principal", "asks": null },
+    { "id": "step", "label": "Step-up", "asks": "stepPct" },
+    { "id": "down", "label": "Step-down", "asks": "downPct" },
+    { "id": "balloon", "label": "Balloon at the end", "asks": "balloonPct" },
+    { "id": "bullet", "label": "Interest only, repaid at the end", "asks": "lump" }
   ],
   "applicantsMost": 4,
   "round": { "to": 1000, "why": "The largest loan is rounded down to the thousand, so every instalment stays inside the room" }

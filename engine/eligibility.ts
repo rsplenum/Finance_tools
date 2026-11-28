@@ -19,22 +19,60 @@
  *
  * A missing fact is never taken as 0 (rule 14): each figure shows from the facts it needs, and the result names what it
  * leaves out (D-UX-358). Running EMIs left blank: the figures stand "before running EMIs", provisional.
+ *
+ * ELIG2 (Rahul, 27-11-2026): eight loans. A home loan by its purpose (a moratorium only where a home is being built); a
+ * mortgage loan or a loan against property for the applicants' own needs (a business's goes to the DSCR page); lease
+ * rental discounting, repaid from the lease's rent: the EMI takes a share of the rent less the municipal taxes (asked;
+ * blank takes Rahul's 85%, `defaults.json` `lrdShare`), with no take-home share, running EMI or exit age, and never past
+ * the lease's months left; vehicle, personal and consumer loans; and the no-cost EMI, whose real cost is the GST on a
+ * credit card's interest and any fee (`noCost`). Every loan against an asset is the lower of what the income carries and
+ * the asset's cost less the lender's margin, and a bank's home loan also within RBI's ceiling; the result says which one
+ * holds it (`limit`). Three more ways: step-down (the EMI falls a share a year), a balloon (a share of the loan paid on
+ * top of the last EMI, from the vehicle's sale) and interest only, repaid at the end from a sum the applicants will have.
  */
 import DATA from './data/eligibility.json';
+import DEFAULTS from './data/defaults.json';
 import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
 
 export type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
-  | 'exempt' | 'pension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash';
-export type LoanKind = 'home' | 'property' | 'vehicle' | 'personal';
-export type Counts = 'full' | 'rent' | 'future' | 'none';
-export type WayId = 'emi' | 'tiered' | 'principal' | 'step';
-export const WAYS: WayId[] = ['emi', 'tiered', 'principal', 'step'];
+  | 'exempt' | 'pension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease';
+export type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'personal' | 'consumer' | 'nce';
+export type Profile = 'salaried' | 'business' | 'professional';
+export type PurposeId = 'under-construction' | 'ready' | 'resale' | 'plot-build' | 'build' | 'plot' | 'improve' | 'takeover';
+export type Counts = 'full' | 'rent' | 'future' | 'none' | 'lease';
+export type WayId = 'emi' | 'tiered' | 'principal' | 'step' | 'down' | 'balloon' | 'bullet';
+export const WAYS: WayId[] = ['emi', 'tiered', 'principal', 'step', 'down', 'balloon', 'bullet'];
+/** The fact a way waits for, beyond the loan's own: the rise or the fall a year, the balloon's share, the sum at the end. */
+export type WayFact = 'stepPct' | 'downPct' | 'balloonPct' | 'lump';
 
-export interface IncomeRule { id: IncomeKind; label: string; period: 'month' | 'year' | 'value'; counts: Counts; exit: 'retire' | 'self'; hint: string; why: string }
-export interface LoanRule { id: LoanKind; label: string; maxYears: number; why: string }
+export interface IncomeRule { id: IncomeKind; label: string; period: 'month' | 'year' | 'value'; counts: Counts; exit: 'retire' | 'self' | 'none'; hint: string; why: string }
+export interface LoanRule {
+  id: LoanKind; label: string; group: 'property' | 'other'; say: string; maxYears: number; why: string;
+  /** What the margin is taken on: the purpose's cost (a home loan), the property's value, or the price. */
+  cost?: 'purpose' | 'value' | 'price';
+  /** Asks whether the loan is for the applicants' own needs or a business's. */
+  forWhom?: boolean;
+  /** Repaid from a lease's rent. */
+  lease?: boolean;
+  ways: WayId[];
+}
+export interface PurposeRule { id: PurposeId; label: string; cost: 'value' | 'plot-build'; costLabel: string; build?: 'possession' | 'finish'; ltv?: boolean }
+export interface ProfileRule { id: Profile; label: string; main: IncomeKind; own: IncomeKind[] }
+export interface WayRule { id: WayId; label: string; asks: WayFact | null }
 
 export const INCOMES = DATA.incomes as IncomeRule[];
 export const LOANS = DATA.loans as LoanRule[];
+export const PURPOSES = DATA.purposes as PurposeRule[];
+export const PROFILES = DATA.profiles as ProfileRule[];
+export const COMMON = DATA.common as IncomeKind[];
+export const WAY_RULES = DATA.ways as WayRule[];
+export const MARGIN = DATA.margin;
+export const FOR_WHOM = DATA.forWhom;
+export const RBI_LTV = DATA.rbiLtv as { what: string; bands: { upTo?: number; pct: number }[]; noCharges: string; why: string; source: string; checked: string };
+export const LEASE = DATA.lease;
+export const NO_COST = DATA.noCost;
+/** Rahul's 85% (28-11-2026): the share of the net rent the EMI may take when the lender's share is not given. */
+export const LRD_SHARE = DEFAULTS.assumptions.find((a) => a.id === 'lrdShare') as { id: string; what: string; value: number; shown: string; why: string; reason: string };
 export const TAKE_HOME = DATA.takeHome;
 export const FUTURE_RENT = DATA.futureRent;
 export const EXIT = DATA.exit;
@@ -48,6 +86,20 @@ export const ELIG_DATA = { date: DATA.date, reviewBy: DATA.reviewBy, source: DAT
 
 export const incomeRule = (k: IncomeKind) => INCOMES.find((i) => i.id === k)!;
 export const loanRule = (k: LoanKind) => LOANS.find((l) => l.id === k)!;
+export const purposeRule = (k: PurposeId) => PURPOSES.find((p) => p.id === k)!;
+export const profileRule = (k: Profile) => PROFILES.find((p) => p.id === k)!;
+export const wayRule = (k: WayId) => WAY_RULES.find((w) => w.id === k)!;
+
+/** A home loan's purposes that buy or build a home: only there can the home being bought earn a future rent. */
+const BUYS: PurposeId[] = ['under-construction', 'ready', 'resale', 'plot-build', 'build'];
+
+/** The incomes an applicant of this profile may add: the profile's own, then the common ones (future rent only on a home
+ * loan that buys or builds a home). */
+export function incomesFor(profile: Profile, loan?: LoanKind, purpose?: PurposeId): IncomeKind[] {
+  const own = profileRule(profile).own;
+  const common = COMMON.filter((k) => k !== 'future' || (loan === 'home' && (!purpose || BUYS.includes(purpose))));
+  return [...own, ...common.filter((k) => !own.includes(k))];
+}
 
 export interface IncomeLine {
   kind: IncomeKind;
@@ -57,6 +109,8 @@ export interface IncomeLine {
   taxes?: number;
 }
 export interface Applicant {
+  /** Salaried, business or professional: sets the incomes offered (ELIG2). */
+  profile?: Profile;
   /** Age today, whole years. */
   age?: number;
   /** The employer's retirement age, asked when the applicant has a salary. */
@@ -67,8 +121,24 @@ export interface Applicant {
 export interface RunningEnd { emi?: number; monthsLeft?: number }
 /** For future rent: does an applicant own a home, and do the applicants live in it? */
 export type Home = 'own-live' | 'own-away' | 'none';
+/** The asset the loan is against or buys: its value (a home's price, a building's or a work's cost, a vehicle's or goods'
+ * price), a plot's price when a plot is bought and built on, and the lender's margin on it in %. */
+export interface Asset { value?: number; plot?: number; marginPct?: number }
+/** Lease rental discounting: the lease's rent a month, the municipal taxes a year, the lease's months left, and the share of
+ * the net rent the lender lets the EMI take (blank: Rahul's 85%). */
+export interface Lease { rent?: number; taxes?: number; monthsLeft?: number; sharePct?: number }
+/** A no-cost EMI: the price, the months, whether on a credit card, and the processing fee (GST in it; 0 when none). The
+ * rate charged is `ratePct`. */
+export interface NoCostInput { price?: number; months?: number; card?: boolean; fee?: number }
 export interface EligInput {
   loan?: LoanKind;
+  /** A home loan's purpose. */
+  purpose?: PurposeId;
+  /** A mortgage loan or a loan against property: for the applicants' own needs, or for a business (the DSCR page). */
+  forWhom?: 'own' | 'business';
+  asset?: Asset;
+  lease?: Lease;
+  noCost?: NoCostInput;
   applicants: Applicant[];
   /** All EMIs running now, a month, all applicants together; undefined until typed (0 when none). */
   running?: number;
@@ -83,9 +153,16 @@ export interface EligInput {
   build?: { months?: number; interest?: 'paid' | 'added' };
   /** The step-up way: the EMI's rise a year in %, the income taken to rise as much. */
   stepPct?: number;
+  /** The step-down way: the EMI's fall a year in %, the income as it is. */
+  downPct?: number;
+  /** The balloon way: the share of the loan paid on top of the last EMI, in %. */
+  balloonPct?: number;
+  /** Interest only, repaid at the end: the sum the applicants will have at the loan's end to repay it. */
+  lump?: number;
 }
 
-export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends';
+export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
+  | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee';
 
 /** One income as a lender counts it, a month, and the months it counts (from the loan's start, month 1). */
 export interface CountedLine {
@@ -133,6 +210,25 @@ export interface Way {
   paidCap?: number;
   /** Lowered below the thousand under `worth` so that every instalment, rounded up to the rupee, fits its month's room. */
   lowered: boolean;
+  /** What the room alone carries, before the asset's limit (`worth` is the lower of it and the limit). */
+  roomWorth: number;
+  /** Held to the asset's limit: `carries` is the loan the income alone would carry. */
+  capped?: boolean;
+  carries?: number;
+  /** A balloon's amount on top of the last EMI; interest only: the sum repaid at the end. */
+  balloon?: number;
+  lump?: number;
+}
+
+/** What the asset allows: its cost less the lender's margin, and for a bank's home loan RBI's ceiling, the lower holding. */
+export interface Cap { cost: number; marginPct: number; byMargin: number; rbi?: { pct: number; amount: number }; amount: number; sets: 'margin' | 'rbi' }
+
+/** A no-cost EMI's real cost: the EMI, the loan its EMIs repay at the rate, the seller's discount (the interest), and on a
+ * credit card the GST on each month's interest; with the fee, the rate a year it really costs. */
+export interface NoCost {
+  price: number; months: number; emi: number;
+  loan?: number; discount?: number; interest?: number; card?: boolean; gstPct: number; gst?: number; fee?: number; cost?: number; ratePct?: number;
+  rows?: { k: number; opening: number; interest: number; principal: number; paid: number; gst: number }[];
 }
 
 export interface Eligibility {
@@ -142,14 +238,14 @@ export interface Eligibility {
   /** Months to possession (0 when ready). */
   hold: number;
   /** The longest the loan may run, months: by the loan, by the tenure asked, and by the last exit. */
-  horizon?: { months: number; byLoan: number; asked?: number; byExit?: number; sets: 'loan' | 'asked' | 'exit' };
+  horizon?: { months: number; byLoan: number; asked?: number; byExit?: number; sets: 'loan' | 'asked' | 'exit' | 'lease' };
   stretches: Stretch[];
   ways: Partial<Record<WayId, Way>>;
   /** The way the answer leads with: tiers when they add the share in the data (10%) or more, else one EMI. */
   main?: WayId;
   /** What tiers add to the one-EMI loan, when they add anything. */
   more?: number; morePct?: number;
-  wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number };
+  wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean };
   missing: Missing[];
   provisional: boolean;
   noRoom?: boolean;
@@ -158,6 +254,20 @@ export interface Eligibility {
   nothingCounts?: boolean;
   /** The first month an instalment falls, as one bar: kept, running EMIs, the main way's instalment, and what is left. */
   split?: { keep: number; running: number; emi: number; left: number };
+  /** A business's mortgage or loan against property: sized by the DSCR, on its page. */
+  dscr?: boolean;
+  cap?: Cap;
+  /** What holds the main way's loan: the income, or the asset (its margin, or RBI's ceiling). */
+  limit?: 'income' | 'property';
+  /** The loan the income alone carries, by the way that would lead without the asset's limit. */
+  carries?: number;
+  /** A way the loan allows that waits for its own fact. */
+  needs: Partial<Record<WayId, WayFact>>;
+  /** Stated assumptions taken (rule 14's exception): Rahul's 85% of the net rent. */
+  assumed: 'lrdShare'[];
+  /** Lease rental discounting: the net rent a month and the share the EMI may take. */
+  lease?: { net: number; sharePct: number; assumed: boolean };
+  noCost?: NoCost;
 }
 
 /** A month's figure from an amount in its period (future rent: 4% a year of the value). */
@@ -181,13 +291,47 @@ export const annuity = (n: number, r: number) => (n <= 0 ? 0 : r === 0 ? n : (1 
 
 const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** Months to possession or to the building's finish: a home loan whose purpose builds (the purpose not given: a build
+ * typed); undefined while those months are not typed. */
+export function holdOf(i: EligInput): number | undefined {
+  if (!i.build || (i.loan && i.loan !== 'home') || (i.purpose && !purposeRule(i.purpose).build)) return 0;
+  return i.build.months;
+}
+/** A moratorium applies: a home loan whose purpose builds, or a build typed while the purpose is not given. */
+const buildsOn = (i: EligInput) => (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : Boolean(i.build));
+
+/** The share of the net rent the EMI may take (lease rental discounting): as asked, else Rahul's 85%. */
+export function leaseShare(i: EligInput): { pct: number; assumed: boolean } {
+  const s = i.lease?.sharePct;
+  return ok(s) && s > 0 && s <= 100 ? { pct: s, assumed: false } : { pct: LRD_SHARE.value, assumed: true };
+}
+/** What the applicants keep out of the income counted a month: the take-home share, or for lease rental discounting the
+ * rent the EMI may not take. */
+export function keepFor(i: EligInput): (income: number) => number {
+  if (i.loan !== 'lrd') return keepOf;
+  const share = leaseShare(i).pct;
+  return (g: number) => g * (1 - share / 100);
+}
+
 /** Each income line counted, with the months it counts. */
 export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[] {
-  const hold = i.build ? i.build.months : 0;
+  if (i.loan === 'nce') return [];
+  if (i.loan === 'lrd') {
+    // The lease's rent less the municipal taxes, to the lease's end.
+    const l = i.lease ?? {};
+    if (!ok(l.rent) || l.rent <= 0) return [];
+    const r = incomeRule('lease');
+    const line: CountedLine = { who: 1, kind: 'lease', label: r.label, amount: l.rent, period: 'month', monthly: l.rent, counted: 0, why: r.why, from: 1 };
+    if (!ok(l.taxes) || l.taxes < 0) line.out = 'taxes';
+    else line.counted = Math.max(0, l.rent - l.taxes / 12);
+    if (ok(l.monthsLeft) && l.monthsLeft > 0) line.to = Math.floor(l.monthsLeft);
+    return [line];
+  }
+  const hold = holdOf(i);
   const out: CountedLine[] = [];
   i.applicants.forEach((a, w) => {
     for (const l of a.incomes) {
-      if (!ok(l.amount) || l.amount <= 0) continue;
+      if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
       const r = incomeRule(l.kind), m = monthly(l.amount, r.period);
       const line: CountedLine = { who: w + 1, kind: l.kind, label: r.label, amount: l.amount, period: r.period, monthly: m, counted: 0, why: r.why, from: 1 };
       if (r.counts === 'full') line.counted = (m * COUNTED.verifiablePct) / 100;
@@ -211,24 +355,76 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
   return out;
 }
 
+/** What the asset costs, the margin taken on: the purpose's cost (a plot and its building: both), the property's value,
+ * or the price; undefined while not typed or for a loan against no asset. */
+export function assetCost(i: EligInput): number | undefined {
+  const rule = i.loan ? loanRule(i.loan) : undefined;
+  if (!rule?.cost) return undefined;
+  const a = i.asset ?? {};
+  const value = ok(a.value) && a.value > 0 ? a.value : undefined;
+  if (rule.cost === 'purpose') {
+    if (!i.purpose) return undefined;
+    if (purposeRule(i.purpose).cost === 'plot-build') return value !== undefined && ok(a.plot) && a.plot > 0 ? a.plot + value : undefined;
+  }
+  return value;
+}
+
+/** RBI's ceiling on a bank's home loan against its cost (RBI/2016-17/317): the largest loan within its band's share. */
+export function rbiCeiling(cost: number): { pct: number; amount: number } {
+  let best = 0, pct = 0, lo = 0;
+  for (const b of RBI_LTV.bands) {
+    const hi = b.upTo ?? Infinity, x = Math.min((cost * b.pct) / 100, hi);
+    if (x > lo && x > best) { best = x; pct = b.pct; }
+    lo = hi;
+  }
+  return { pct, amount: Math.floor(best / ROUND_TO + 1e-9) * ROUND_TO };
+}
+
+/** The most the asset allows: its cost less the lender's margin, and for a home loan within RBI's ceiling. */
+export function capOf(i: EligInput): Cap | undefined {
+  const cost = assetCost(i), m = i.asset?.marginPct;
+  if (cost === undefined || !ok(m) || m < 0 || m >= 100) return undefined;
+  const byMargin = Math.floor((cost * (100 - m)) / 100 / ROUND_TO + 1e-9) * ROUND_TO;
+  const c: Cap = { cost, marginPct: m, byMargin, amount: byMargin, sets: 'margin' };
+  if (i.loan === 'home' && i.purpose && purposeRule(i.purpose).ltv !== false) {
+    c.rbi = rbiCeiling(cost);
+    if (c.rbi.amount < byMargin) { c.amount = c.rbi.amount; c.sets = 'rbi'; }
+  }
+  return c;
+}
+
+/** A way's own facts, each within its range or left out: the rise, the fall, the balloon's share, the sum at the end. */
+export type Facts = Partial<Record<WayFact, number>>;
+export function factsOf(i: EligInput): Facts {
+  const f: Facts = {};
+  if (ok(i.stepPct) && i.stepPct > 0 && i.stepPct <= 50) f.stepPct = i.stepPct;
+  if (ok(i.downPct) && i.downPct > 0 && i.downPct <= 50) f.downPct = i.downPct;
+  if (ok(i.balloonPct) && i.balloonPct > 0 && i.balloonPct < 100) f.balloonPct = i.balloonPct;
+  if (ok(i.lump) && i.lump > 0) f.lump = i.lump;
+  return f;
+}
+/** The ways a loan allows (before the loan is chosen: ELIG1's four). */
+export const waysFor = (loan?: LoanKind): WayId[] => (loan ? loanRule(loan).ways : ['emi', 'tiered', 'principal', 'step']);
+
 /** The plan: income lines, running EMIs by month, the stretches of equal room up to the horizon. */
 interface Layout { lines: CountedLine[]; hold: number; H: number; running: number; roomAt: (t: number, grow?: number) => number; at: (t: number) => Stretch }
 
 function layout(i: EligInput, lines: CountedLine[], H: number, hold: number): Layout {
-  const running = i.running ?? 0;
-  const ends = (i.ends ?? []).filter((e) => ok(e.emi) && e.emi > 0 && ok(e.monthsLeft) && e.monthsLeft >= 0);
+  const lrd = i.loan === 'lrd', keep = keepFor(i);
+  const running = lrd ? 0 : i.running ?? 0;
+  const ends = lrd ? [] : (i.ends ?? []).filter((e) => ok(e.emi) && e.emi > 0 && ok(e.monthsLeft) && e.monthsLeft >= 0);
   // A line whose applicant's age is not yet typed counts with no end: no way is worked until every end is known.
   const live = lines.filter((l) => l.counted > 0);
   const runAt = (t: number) => running - ends.filter((e) => (e.monthsLeft as number) < t).reduce((s, e) => s + (e.emi as number), 0);
   const at = (t: number): Stretch => {
     const on = live.filter((l) => l.from <= t && t <= (l.to ?? Infinity));
-    const income = on.reduce((s, l) => s + l.counted, 0), keep = keepOf(income), run = runAt(t);
-    return { from: t, to: t, income, keep, running: run, room: income - keep - run, who: [...new Set(on.map((l) => l.who))] };
+    const income = on.reduce((s, l) => s + l.counted, 0), k = keep(income), run = runAt(t);
+    return { from: t, to: t, income, keep: k, running: run, room: income - k - run, who: [...new Set(on.map((l) => l.who))] };
   };
   // `grow`: the income × grow (the step-up way's income a year on); the running EMIs stay as they are.
   const roomAt = (t: number, grow = 1) => {
     const s = at(t), g = s.income * grow;
-    return g - keepOf(g) - s.running;
+    return g - keep(g) - s.running;
   };
   return { lines, hold, H, running, roomAt, at };
 }
@@ -247,7 +443,7 @@ function stretchesOf(L: Layout): Stretch[] {
 /** The loan each way carries before rounding, with its tenure (months from the start) and, for tiers, the cuts. */
 interface Raw { L: number; T: number; free: number; low?: number; cuts?: { from: number; to: number; emi: number }[] }
 
-function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, step?: number): Partial<Record<WayId, Raw>> {
+function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f: Facts, allowed: WayId[]): Partial<Record<WayId, Raw>> {
   const M = L.hold, H = L.H, v = 1 / (1 + r);
   const hol = M > 0 && interest === 'added' ? Math.pow(v, M) : 1;
   // Interest paid till possession must fit each month's room then: L × r ≤ room.
@@ -256,6 +452,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, s
   const cap = (x: number) => Math.max(0, Math.min(x, paidCap));
   const room = Array.from({ length: H + 1 }, (_, t) => (t === 0 ? 0 : L.roomAt(t)));
   const out: Partial<Record<WayId, Raw>> = {};
+  const on = (id: WayId) => allowed.includes(id);
 
   // One EMI: the tenure whose least room × a(n) is the most; on a tie (a cap), the longer, for the smaller EMI.
   let best: Raw = { L: 0, T: 0, free: 0 };
@@ -272,7 +469,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, s
   const segs = stretchesOf(L).map((s) => ({ ...s, from: Math.max(s.from, M + 1) })).filter((s) => s.to > M);
   const pos: typeof segs = [];
   for (const s of segs) { if (s.room <= 0) break; pos.push(s); }
-  if (pos.length) {
+  if (on('tiered') && pos.length) {
     const span = (i: number, j: number) => annuity(pos[j].to - M, r) - annuity(pos[i].from - 1 - M, r);
     const lowOf = (i: number, j: number) => Math.min(...pos.slice(i, j + 1).map((s) => s.room));
     const K = TIERS.most, S = pos.length;
@@ -292,71 +489,111 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, s
   }
 
   // Equal principal: instalment j (month M + j) is B/n × (1 + r(n − j + 1)), the largest at each stretch's start.
-  best = { L: 0, T: 0, free: 0 };
-  for (let T = M + 1; T <= H; T++) {
-    const n = T - M;
-    let B = Infinity;
-    for (let t = M + 1; t <= T; t++) {
-      if (room[t] <= 0) { B = 0; break; }
-      if (t === M + 1 || room[t] !== room[t - 1]) B = Math.min(B, (room[t] * n) / (1 + r * (n - (t - M) + 1)));
-    }
-    if (B <= 0) break;
-    const x = cap(B * hol);
-    if (x > best.L - 1e-6) best = { L: x, T, free: B * hol };
-  }
-  if (best.L > 0) out.principal = best;
-
-  // Step-up: the EMI of repayment year y is EMI₀ × (1 + s)^y; the income rises as much, so EMI₀ ≤ room(y) ÷ (1 + s)^y.
-  if (step !== undefined) {
-    const s = step / 100;
+  if (on('principal')) {
     best = { L: 0, T: 0, free: 0 };
-    let e0 = Infinity, sum = 0;
     for (let T = M + 1; T <= H; T++) {
-      const j = T - M, y = Math.floor((j - 1) / 12), g = Math.pow(1 + s, y);
-      e0 = Math.min(e0, L.roomAt(T, g) / g);
+      const n = T - M;
+      let B = Infinity;
+      for (let t = M + 1; t <= T; t++) {
+        if (room[t] <= 0) { B = 0; break; }
+        if (t === M + 1 || room[t] !== room[t - 1]) B = Math.min(B, (room[t] * n) / (1 + r * (n - (t - M) + 1)));
+      }
+      if (B <= 0) break;
+      const x = cap(B * hol);
+      if (x > best.L - 1e-6) best = { L: x, T, free: B * hol };
+    }
+    if (best.L > 0) out.principal = best;
+  }
+
+  // Step-up and step-down: the EMI of repayment year y is EMI₀ × g, g = (1 + s)^y up or (1 − d)^y down. Up, the income
+  // rises as much (EMI₀ ≤ room(y at g) ÷ g); down, it stays as it is (EMI₀ ≤ room ÷ g).
+  const stepped = (id: 'step' | 'down', pct: number) => {
+    const up = id === 'step', s = pct / 100;
+    let b: Raw = { L: 0, T: 0, free: 0 }, e0 = Infinity, sum = 0;
+    for (let T = M + 1; T <= H; T++) {
+      const j = T - M, y = Math.floor((j - 1) / 12), g = Math.pow(up ? 1 + s : 1 - s, y);
+      e0 = Math.min(e0, (up ? L.roomAt(T, g) : room[T]) / g);
       if (e0 <= 0) break;
       sum += g * Math.pow(v, j);
       const x = cap(e0 * sum * hol);
-      if (x > best.L - 1e-6) best = { L: x, T, free: e0 * sum * hol };
+      if (x > b.L - 1e-6) b = { L: x, T, free: e0 * sum * hol };
     }
-    if (best.L > 0) out.step = best;
+    if (b.L > 0) out[id] = b;
+  };
+  if (on('step') && f.stepPct !== undefined) stepped('step', f.stepPct);
+  if (on('down') && f.downPct !== undefined) stepped('down', f.downPct);
+
+  // A balloon: level EMIs at the least room, and a share b of the loan on top of the last: L = EMI × a(n) × h ÷ (1 − b × vⁿ × h).
+  if (on('balloon') && f.balloonPct !== undefined) {
+    const b = f.balloonPct / 100;
+    best = { L: 0, T: 0, free: 0 };
+    for (let T = M + 1, low = Infinity; T <= H; T++) {
+      low = Math.min(low, room[T]);
+      if (low <= 0) break;
+      const n = T - M, free = (low * annuity(n, r) * hol) / (1 - b * Math.pow(v, n) * hol), x = cap(free);
+      if (x > best.L - 1e-6) best = { L: x, T, free, low };
+    }
+    if (best.L > 0) out.balloon = best;
+  }
+
+  // Interest only over the tenure, the loan repaid at the end from the sum the applicants will have: the month's interest
+  // within the least room, and the loan within that sum.
+  if (on('bullet') && f.lump !== undefined && H > M) {
+    let low = Infinity;
+    for (let t = M + 1; t <= H; t++) low = Math.min(low, room[t]);
+    if (low > 0) {
+      const free = Math.min(r > 0 ? low / r : Infinity, f.lump) * hol;
+      out.bullet = { L: cap(free), T: H, free, low };
+    }
   }
   return out;
 }
 
-/** The way's schedule (REPAY1's engine), the loan rounded down to the thousand and lowered until every instalment, and
- * any interest paid till possession, fits its month's room. */
-function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid' | 'added' | undefined, step?: number): Way | undefined {
+/** The way's schedule (REPAY1's engine), the loan rounded down to the thousand (held to `target`, the asset's limit,
+ * when given) and lowered until every instalment, and any interest paid till possession, fits its month's room. */
+function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid' | 'added' | undefined, f: Facts, target?: number): Way | undefined {
   const r = ratePct / 1200, hol = L.hold > 0 && interest === 'added' ? Math.pow(1 + r, -L.hold) : 1;
   const M = L.hold, T = raw.T;
+  // Held to the limit, a tier's EMI is scaled down as much as the loan.
+  const k = target !== undefined && target < raw.L ? target / raw.L : 1;
   const plan = (amount: number): Plan => {
     const p: Plan = { amount, ratePct, tenureMonths: T, holidayMonths: M, every: 1, kind: 'emi', ...(M > 0 ? { holidayInterest: interest } : {}) };
     if (id === 'principal') p.kind = 'equal-principal';
-    if (id === 'step') { p.kind = 'step'; p.stepPct = step; }
+    if (id === 'step') { p.kind = 'step'; p.stepPct = f.stepPct; }
+    if (id === 'down') { p.kind = 'step'; p.stepPct = -(f.downPct as number); }
+    if (id === 'balloon') { p.kind = 'balloon'; p.balloon = Math.round((amount * (f.balloonPct as number)) / 100); }
+    if (id === 'bullet') p.kind = 'bullet';
     if (id === 'tiered' && raw.cuts && raw.cuts.length > 1) {
       p.kind = 'tiered';
-      p.tiers = raw.cuts.map((c, k) => (k < raw.cuts!.length - 1 ? { count: c.to - c.from + 1, instalment: Math.floor(c.emi) } : { count: c.to - c.from + 1 }));
+      p.tiers = raw.cuts.map((c, j) => (j < raw.cuts!.length - 1 ? { count: c.to - c.from + 1, instalment: Math.floor(c.emi * k) } : { count: c.to - c.from + 1 }));
     }
     return p;
   };
   const roomFor = (t: number) => {
     if (id !== 'step' || t <= M) return L.roomAt(t);
-    const g = Math.pow(1 + (step as number) / 100, Math.floor((t - M - 1) / 12));
+    const g = Math.pow(1 + (f.stepPct as number) / 100, Math.floor((t - M - 1) / 12));
     return L.roomAt(t, g);
   };
-  const fits = (s: Schedule) => s.rows.every((row) => row.paid <= roomFor(row.k) + 1e-9);
-  const top = Math.floor(raw.L / ROUND_TO) * ROUND_TO;
+  // What a month asks of the income: a balloon's last payment less the balloon; interest only, the interest.
+  const fits = (s: Schedule, p: Plan) => {
+    const lastK = s.rows[s.rows.length - 1]?.k;
+    return s.rows.every((row) => {
+      const asks = id === 'bullet' ? row.paid - row.principal : id === 'balloon' && row.k === lastK ? row.paid - (p.balloon as number) : row.paid;
+      return asks <= roomFor(row.k) + 1e-9 && (id !== 'bullet' || row.principal <= (f.lump as number) + 1e-9);
+    });
+  };
+  const top = Math.floor(Math.min(raw.L, target ?? Infinity) / ROUND_TO + 1e-9) * ROUND_TO;
   let amount = top, tries = 0;
   while (amount > 0) {
-    const s = repaymentSchedule(plan(amount));
-    if (isSchedule(s) && fits(s)) return wayOf(id, amount, s, L, raw, r, hol, amount < top);
+    const p = plan(amount), s = repaymentSchedule(p);
+    if (isSchedule(s) && fits(s, p)) return wayOf(id, amount, s, p, L, raw, r, hol, amount < top, k < 1 ? (target as number) : undefined);
     amount -= tries++ < 100 ? ROUND_TO : Math.max(ROUND_TO, Math.floor(amount / 100 / ROUND_TO) * ROUND_TO);
   }
   return undefined;
 }
 
-function wayOf(id: WayId, largest: number, s: Schedule, L: Layout, raw: Raw, r: number, hol: number, lowered: boolean): Way {
-  const M = L.hold;
+function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw: Raw, r: number, hol: number, lowered: boolean, target?: number): Way {
+  const M = L.hold, k = target !== undefined ? target / raw.L : 1;
   const inst = s.rows.filter((r) => r.instalment);
   // The tiers: the cuts for the tiered way; else each stretch of income the instalments fall in.
   const bounds = id === 'tiered' && raw.cuts
@@ -368,38 +605,133 @@ function wayOf(id: WayId, largest: number, s: Schedule, L: Layout, raw: Raw, r: 
     let low = at;
     for (let t = from; t <= to; t++) { const x = L.at(t); if (x.room < low.room) low = x; }
     const tier: Tier = { ...low, from, to, months: to - from + 1, who: at.who, first: rows[0]?.paid ?? 0, last: rows[rows.length - 1]?.paid ?? 0 };
-    if (id === 'tiered') tier.value = low.room * (annuity(to - M, r) - annuity(from - 1 - M, r)) * hol;
+    if (id === 'tiered') tier.value = low.room * k * (annuity(to - M, r) - annuity(from - 1 - M, r)) * hol;
     return tier;
   });
-  const w: Way = { id, largest, months: raw.T, instalments: inst.length, tiers, first: s.first, last: s.last, schedule: s, interest: s.interest, worth: raw.L, lowered };
-  if (id === 'emi') w.room = raw.low;
-  if (hol < 1) w.atPossession = raw.free / hol;
-  if (raw.L < raw.free - 1e-6) w.paidCap = raw.L;
+  const w: Way = { id, largest, months: raw.T, instalments: inst.length, tiers, first: s.first, last: s.last, schedule: s, interest: s.interest,
+    worth: target ?? raw.L, lowered, roomWorth: raw.L };
+  if (id === 'emi' || id === 'balloon') w.room = raw.low;
+  if (hol < 1) w.atPossession = (target ?? raw.free) / hol;
+  if (target === undefined && raw.L < raw.free - 1e-6) w.paidCap = raw.L;
+  if (id === 'balloon') w.balloon = p.balloon;
+  if (id === 'bullet') w.lump = s.rows[s.rows.length - 1]?.principal;
   return w;
+}
+
+const round2 = (x: number) => Math.round(x * 100 + (x >= 0 ? 1e-7 : -1e-7)) / 100;
+const monthsOk = (n?: number): n is number => ok(n) && Number.isInteger(n) && n >= 1 && n <= loanRule('nce').maxYears * 12;
+
+/** A no-cost EMI: the EMI is the price over the months; the loan is what those EMIs repay at the rate; the seller's
+ * discount is the price less that loan, the interest; on a credit card each month's interest bears GST; with the fee, what
+ * it really costs and its rate a year. Each figure shows once its facts are typed. */
+export function noCostOf(i: EligInput): NoCost | undefined {
+  const n = i.noCost ?? {};
+  if (!ok(n.price) || n.price <= 0 || !monthsOk(n.months)) return undefined;
+  const months = n.months, price = n.price, emi = round2(price / months);
+  const o: NoCost = { price, months, emi, gstPct: NO_COST.gstPct };
+  if (!ok(i.ratePct) || i.ratePct < 0) return o;
+  const r = i.ratePct / 1200, loan = round2(emi * annuity(months, r));
+  o.loan = loan;
+  o.discount = round2(price - loan);
+  const rows: NonNullable<NoCost['rows']> = [];
+  let bal = loan;
+  for (let k = 1; k <= months; k++) {
+    const interest = round2(bal * r);
+    let principal = round2(emi - interest);
+    if (k === months || principal > bal) principal = bal;
+    rows.push({ k, opening: bal, interest, principal, paid: round2(principal + interest), gst: 0 });
+    bal = round2(bal - principal);
+  }
+  o.rows = rows;
+  o.interest = round2(rows.reduce((s, x) => s + x.interest, 0));
+  if (n.card === undefined) return o;
+  o.card = n.card;
+  for (const x of rows) x.gst = n.card ? round2((x.interest * NO_COST.gstPct) / 100) : 0;
+  o.gst = round2(rows.reduce((s, x) => s + x.gst, 0));
+  if (!ok(n.fee) || n.fee < 0) return o;
+  const fee = n.fee;
+  o.fee = fee;
+  o.cost = round2(o.gst + fee);
+  // The rate a year it really costs: the monthly rate at which what is paid, GST included, is worth the price less the
+  // fee today (by halving), × 12.
+  if (o.cost <= 0) o.ratePct = 0;
+  else {
+    const pv = (x: number) => rows.reduce((s, row) => s + (row.paid + row.gst) / Math.pow(1 + x, row.k), 0) - (price - fee);
+    let lo = 0, hi = 1;
+    for (let it = 0; it < 200; it++) { const mid = (lo + hi) / 2; if (pv(mid) > 0) lo = mid; else hi = mid; }
+    o.ratePct = ((lo + hi) / 2) * 1200;
+  }
+  return o;
 }
 
 export function eligibility(i: EligInput): Eligibility {
   const missing: Missing[] = [];
-  const hold = i.build ? i.build.months : 0;
+  const add = (m: Missing) => { if (!missing.includes(m)) missing.push(m); };
+  const order: Missing[] = ['loan', 'purpose', 'forWhom', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'income', 'age', 'retire', 'taxes', 'home', 'running',
+    'value', 'plot', 'margin', 'price', 'months', 'rate', 'card', 'fee', 'build', 'ends'];
+  const done = (o: Eligibility) => { o.missing.sort((a, b) => order.indexOf(a) - order.indexOf(b)); o.provisional = o.missing.length > 0; return o; };
+  const lrd = i.loan === 'lrd', rule = i.loan ? loanRule(i.loan) : undefined;
+  const base = (hold = 0): Eligibility => ({ lines: [], hold, stretches: [], ways: {}, missing, provisional: true, needs: {}, assumed: [] });
+
+  // A no-cost EMI asks no income: it says what the EMI really costs.
+  if (i.loan === 'nce') {
+    const n = i.noCost ?? {};
+    if (!ok(n.price) || n.price <= 0) add('price');
+    if (!monthsOk(n.months)) add('months');
+    if (!ok(i.ratePct) || i.ratePct < 0) add('rate');
+    if (n.card === undefined) add('card');
+    if (!ok(n.fee) || n.fee < 0) add('fee');
+    const o = base();
+    o.noCost = noCostOf(i);
+    return done(o);
+  }
+  if (!i.loan) add('loan');
+  if (i.loan === 'home' && !i.purpose) add('purpose');
+  if (rule?.forWhom && !i.forWhom) add('forWhom');
+  // A business's mortgage or loan against property is sized on the business's cash, by the DSCR.
+  if (rule?.forWhom && i.forWhom === 'business') { const o = base(); o.missing = []; o.dscr = true; return done(o); }
+
+  const builds = buildsOn(i);
+  const hold = builds ? i.build?.months : 0;
+  if (builds && (!i.build || !ok(i.build.months) || !i.build.interest)) add('build');
   const lines = countLines(i, missing);
-  if (!lines.length) missing.push('income');
-  if (!i.loan) missing.push('loan');
-  if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0) && !ok(a.age))) missing.push('age');
-  if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire') && !ok(a.retireAge))) missing.push('retire');
-  if (i.ratePct === undefined) missing.push('rate');
-  if (i.running === undefined) missing.push('running');
-  if (i.build && (!ok(i.build.months) || !i.build.interest)) missing.push('build');
-  const ends = i.ends ?? [];
-  if (ends.some((e) => !ok(e.emi) || !ok(e.monthsLeft)) || ends.reduce((s, e) => s + (e.emi ?? 0), 0) > (i.running ?? 0) + 1e-9) missing.push('ends');
-  const order: Missing[] = ['loan', 'income', 'age', 'retire', 'taxes', 'home', 'running', 'rate', 'build', 'ends'];
-  missing.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (lrd) {
+    const l = i.lease ?? {};
+    if (!ok(l.rent) || l.rent <= 0) add('leaseRent');
+    if (!ok(l.taxes) || l.taxes < 0) add('leaseTaxes');
+    if (!ok(l.monthsLeft) || l.monthsLeft <= 0) add('leaseLeft');
+  } else {
+    if (!lines.length) add('income');
+    if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0) && !ok(a.age))) add('age');
+    if (i.applicants.some((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire') && !ok(a.retireAge))) add('retire');
+    if (i.running === undefined) add('running');
+    const ends = i.ends ?? [];
+    if (ends.some((e) => !ok(e.emi) || !ok(e.monthsLeft)) || ends.reduce((s, e) => s + (e.emi ?? 0), 0) > (i.running ?? 0) + 1e-9) add('ends');
+  }
+  if (rule?.cost) {
+    const a = i.asset ?? {};
+    if (!ok(a.value) || a.value <= 0) add('value');
+    if (rule.cost === 'purpose' && i.purpose && purposeRule(i.purpose).cost === 'plot-build' && (!ok(a.plot) || a.plot <= 0)) add('plot');
+    if (!ok(a.marginPct) || a.marginPct < 0 || a.marginPct >= 100) add('margin');
+  }
+  if (i.ratePct === undefined) add('rate');
   const M = ok(hold) ? hold : 0;
-  const out: Eligibility = { lines, hold: M, stretches: [], ways: {}, missing, provisional: missing.length > 0 };
-  if (!lines.length) return out;
+  const out: Eligibility = { ...base(M), lines };
+  const cap = capOf(i);
+  if (cap) out.cap = cap;
+  if (lrd) {
+    const s = leaseShare(i);
+    if (s.assumed) out.assumed.push('lrdShare');
+    if (lines[0] && !lines[0].out) out.lease = { net: lines[0].counted, sharePct: s.pct, assumed: s.assumed };
+  }
+  const allowed = waysFor(i.loan), f = factsOf(i);
+  for (const id of allowed) { const a = wayRule(id).asks; if (a && f[a] === undefined) out.needs[id] = a; }
+  if (!lines.length) return done(out);
   if (lines.every((l) => l.out === 'cash' || l.out === 'notHome')) out.nothingCounts = true;
 
-  // The longest the loan may run: by the loan, the tenure asked, and the last month any income counts.
-  const byLoan = i.loan ? loanRule(i.loan).maxYears * 12 : undefined;
+  // The longest the loan may run: by the loan, the tenure asked, and the last month any income counts (for lease rental
+  // discounting, the lease's months left).
+  const byLoan = rule ? rule.maxYears * 12 : undefined;
   const asked = ok(i.years) && i.years > 0 ? i.years * 12 : undefined;
   const ends_ = lines.filter((l) => l.counted > 0).map((l) => l.to);
   const byExit = ends_.length && ends_.every((x) => x !== undefined) ? Math.max(...(ends_ as number[])) : undefined;
@@ -407,28 +739,34 @@ export function eligibility(i: EligInput): Eligibility {
   const H = Math.min(...[byLoan, asked, byExit].filter(ok), 12 * 100);
   const L = layout(i, lines, Math.max(H, M + 1), M);
   const s0 = L.at(M + 1);
-  Object.assign(out, { counted: s0.income, keep: s0.keep, running: i.running, room: s0.room });
+  Object.assign(out, { counted: s0.income, keep: s0.keep, running: lrd ? 0 : i.running, room: s0.room });
   if (s0.income > 0 && s0.room <= 0) out.noRoom = true;
   if (byLoan !== undefined && byExit !== undefined) {
-    const sets = asked !== undefined && asked <= Math.min(byLoan, byExit) ? 'asked' : byExit < byLoan ? 'exit' : 'loan';
+    const sets = asked !== undefined && asked <= Math.min(byLoan, byExit) ? 'asked' : byExit < byLoan ? (lrd ? 'lease' : 'exit') : 'loan';
     out.horizon = { months: H, byLoan, asked, byExit, sets };
     if (H <= M) out.noTenure = true;
   }
-  if (!out.horizon || out.noTenure || i.ratePct === undefined || (i.build && missing.includes('build'))) return out;
+  if (!out.horizon || out.noTenure || i.ratePct === undefined || missing.includes('build')) return done(out);
 
   out.stretches = stretchesOf(L).filter((x) => x.to > M);
-  const r = i.ratePct / 1200, interest = i.build?.interest;
-  const step = ok(i.stepPct) && i.stepPct > 0 && i.stepPct <= 50 ? i.stepPct : undefined;
-  const raw = rawWays(L, r, interest, step);
+  const r = i.ratePct / 1200, interest = builds ? i.build?.interest : undefined;
+  const raw = rawWays(L, r, interest, f, allowed);
   for (const id of WAYS) {
     const x = raw[id];
-    if (!x) continue;
+    if (!x || !allowed.includes(id)) continue;
     // One tier is the one EMI: tiers only when they cut the loan into two or more.
     if (id === 'tiered' && (!x.cuts || x.cuts.length < 2)) continue;
-    const w = fitWay(id, x, L, i.ratePct, interest, step);
-    if (w) out.ways[id] = w;
+    const w = fitWay(id, x, L, i.ratePct, interest, f);
+    if (!w) continue;
+    // Over the asset's limit: the way at the limit, saying what the income alone carries.
+    if (cap && w.largest > cap.amount) {
+      const c = fitWay(id, x, L, i.ratePct, interest, f, cap.amount);
+      if (c) { c.capped = true; c.carries = w.largest; out.ways[id] = c; continue; }
+    }
+    out.ways[id] = w;
   }
-  // Tiers that add nothing (the interest paid till possession caps every way alike) are not a way of their own.
+  // Tiers that add nothing (the interest paid till possession, or the asset's limit, holds every way alike) are not a way
+  // of their own.
   if (out.ways.tiered && out.ways.emi && out.ways.tiered.largest <= out.ways.emi.largest) delete out.ways.tiered;
   const e = out.ways.emi, t = out.ways.tiered;
   if (!e && !t) out.noRoom = true;
@@ -438,8 +776,11 @@ export function eligibility(i: EligInput): Eligibility {
   }
   out.main = t && (!e || (out.morePct ?? 0) >= TIERS.mainFromPct) ? 'tiered' : e ? 'emi' : undefined;
   if (out.main) {
-    const first = out.ways[out.main]!.schedule.rows.find((row) => row.k === M + 1)?.paid ?? 0;
+    const m = out.ways[out.main]!;
+    const first = m.schedule.rows.find((row) => row.k === M + 1)?.paid ?? 0;
     out.split = { keep: s0.keep, running: s0.running, emi: first, left: s0.room - first };
+    out.carries = m.carries ?? m.largest;
+    if (cap) out.limit = m.capped ? 'property' : 'income';
   }
 
   // The loan wanted: against the main way's loan; its EMI over the one-EMI tenure (or the longest), and when it does not
@@ -452,10 +793,12 @@ export function eligibility(i: EligInput): Eligibility {
       let low = L.at(M + 1);
       for (let k = M + 1; k <= T; k++) { const x = L.at(k); if (x.room < low.room) low = x; }
       const main = out.main ? out.ways[out.main]! : undefined;
-      const incomeNeeded = Math.ceil(incomeFor(s.first + low.running) - 1e-9);
-      out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi: s.first, months: T, need: s.first + low.running, incomeNeeded,
-        more: Math.max(0, Math.ceil(incomeNeeded - low.income - 1e-9)), income: low.income, running: low.running };
+      const need = s.first + low.running;
+      const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : incomeFor(need)) - 1e-9);
+      out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi: s.first, months: T, need, incomeNeeded,
+        more: Math.max(0, Math.ceil(incomeNeeded - low.income - 1e-9)), income: low.income, running: low.running,
+        ...(cap && i.wanted > cap.amount ? { overCap: true } : {}) };
     }
   }
-  return out;
+  return done(out);
 }

@@ -176,6 +176,7 @@
       "brief": "None",
       "reason": "A loss carried in from earlier years would lower the tax, so none is taken unless you enter it.",
       "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-28)"
-    }
+    },
+    { "id": "lrdShare", "what": "The share of the net rent the EMI may take (lease rental discounting)", "value": 85, "shown": "85% of the net rent", "why": "Lease rental discounting is repaid from the rent: when the lender's share is not given, the EMI may take up to 85% of the rent less the property's own outgoings (its municipal taxes)", "brief": "85%", "reason": "Rahul's word: \"Yes, 85% of net rent to EMI is right\".", "basis": "Lender practice, not a regulation: no circular is cited for it", "decided": "Rahul's word for ELIG2, 28-11-2026: \"Assume 85% buy also Ask the user if no answer is forthcoming go with our assumption\", confirmed: \"Yes, 85% of net rent to EMI is right\" (D-POL-29)" }
   ]
 }
