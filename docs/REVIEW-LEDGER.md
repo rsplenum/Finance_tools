@@ -19,6 +19,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## DSCR
 
+**D-11 (28-11-2026, 15:10 IST), the Tripadi Enterprises DSCR paper (model case: ₹4,22,30,000 at 9%, 12-month holiday with interest added to the loan, 108 EMIs).** "The interest on new term loan is deducted in FY 2026-27 and 2027-28, when interest is being capitalised … you only claim deduction that actually happened? That is common sense … checked twice means nothing now … how do we fix your issue of committing these oversights."
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Interest added to the loan in the holiday is deducted for tax in the year it is added (₹12,81,224 in 2026-27, ₹26,80,241 in 2027-28): tax low by ₹3,22,458 and ₹6,74,563, 2027-28's DSCR shown 3.47 for 3.20 | **Open, row TAX2**: our own choice in IDC1 (D-POL-16, "profit and tax see it"), never tested against the law. Fix: tax deducts only interest paid; added interest is deducted as the instalments repay it, earliest first, stated on the paper. Reaches the DSCR (`engine/dscr.ts` `plan`) and the project report (`engine/report.ts`, D-POL-16) | maths |
+| 2 | The added interest is added back as "other non-cash charges (amortisation, amounts written off)" while the profit shows that line as 0 | **Open, TAX2**: its own line, "Interest added to the loan, not paid", in profit and cash alike | show, maths |
+| 3 | Is interest added at month 12 and the EMI on the new principal? | Answered: added at each holiday month's end (D-POL-13, Rahul's words), EMI on ₹4,61,91,465. **Open, TAX2**: the paper must say "added monthly" | show |
+| 4 | "Checked twice means nothing now"; "if I have to tell you everything we will never complete this project" | **Open, AUDIT1**: the second computation checks arithmetic only, never a choice. A cold audit of every money line in every engine (did cash move this year; does the law allow it this year), by an agent shown the code and not our decisions; a book-versus-tax trap line added to `money-maths-checks` now | maths, review |
+
 **D-10 (28-11-2026, 10:18 to 10:40 IST), on today's main, dark mode, 390 px; four phone screenshots kept by the orchestrator. Row FLOW1 (`docs/rows/FLOW1.md`).** "Every initial choice the user makes should dictate what down the line choices he should be served with. Initial choices should eliminate irrelevant choices for the selected scenario … This is a general issue. Generalize this issue, and we have to look at every module again."
 
 | # | Point | Answered | Skill |
