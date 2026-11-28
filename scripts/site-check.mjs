@@ -2204,6 +2204,8 @@ if (touched('/project-report/')) {
   // drawn as its chapters; Professional's files carry the first year month by month and are named for their level.
   if (await page.locator('[data-testid="rep-level"] input[type="radio"]').count() !== 3) v('TIERS: the report offers no choice of three levels');
   if (!(await page.locator('#rep-level-advanced').isChecked())) v('TIERS: the report does not start at Advanced');
+  // PRICE2: each level's price shows on its choice only while the gate is on (`live`, or ?pay=on); off, no price shows.
+  if (!paid && await page.locator('[data-testid^="rep-level-price-"]').count()) v('PRICE2: a level shows a price while the gate is off');
   await page.locator('#rep-level-professional').check();
   const professional = await save('rep-download-pdf'), professionalText = (await pdfPages(professional.bytes).catch(() => [])).join('\n');
   if (professional.name !== 'Project report, Professional - Asha Packaging.pdf') v(`TIERS: the Professional PDF is named "${professional.name}"`);

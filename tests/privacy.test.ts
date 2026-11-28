@@ -65,9 +65,9 @@ describe('the privacy page against the code', () => {
   it('sends to our server only the counts, a statement’s lines and the draft’s inputs', () => {
     const calls = site.filter((f) => /\bfetch\(|sendBeacon/.test(read(f)));
     expect(calls.sort()).toEqual(['site/src/cma/Read.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
-    // PAY1: a payment sends the tool's name and Razorpay's own numbers, never an answer.
-    expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}/g)?.map((c) => c.replace(/^.*', /, ''))).toEqual(['{ tool, order: o.order, payment: o.payment, signature: o.signature }', '{ tool }']);
-    expect(text).toMatch(/our server tells Razorpay only which tool’s paper it is and its price/);
+    // PAY1: a payment sends the tool's name, the report's level (PRICE2) and Razorpay's own numbers, never an answer.
+    expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}/g)?.map((c) => c.replace(/^.*', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature }', '{ tool, level }']);
+    expect(text).toMatch(/our server tells Razorpay only which tool’s paper it is \(for the project report, its level\) and its price/);
     expect(read('site/src/cma/Read.tsx')).toMatch(/JSON\.stringify\(\{ lines \}\)/);
     const keys = read('engine/narrative.ts').match(/export interface NarrativeInput \{([^}]+)\}/)?.[1].match(/\w+(?=:)/g);
     expect(keys).toEqual(['name', 'activity', 'address', 'constitution', 'scheme', 'stage', 'products', 'covers', 'finance', 'notes']);

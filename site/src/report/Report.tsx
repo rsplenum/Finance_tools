@@ -32,6 +32,8 @@ import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
 import { allNeeds, docNeeds, docStatus, fileName, paperDoc, PARTS, readLine, readNeeds, reportDoc, reportLevels, type LevelView } from './document';
+import { priceLine, priceOf } from '../../../engine/price';
+import { gateOn } from '../pay';
 import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
 import { readBox } from './read';
 import { Read } from './Read';
@@ -1212,7 +1214,7 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
       {reads && <p data-testid="rep-doc-read" class={`mt-2 ${HINT}`}>{reads}. {first && <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">Read chapter {first.slice('rep-read-ch'.length)}</a>}</p>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}
       {levels && levels.length > 1 && <LevelChoice levels={levels} value={s.level ?? DEFAULT_LEVEL} onChange={onLevel} />}
-      <Downloads pre="rep" cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
+      <Downloads pre="rep" level={s.level ?? DEFAULT_LEVEL} cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
       <InAppNote id="rep-in-app" />
       <h4 class="mt-6 text-sm font-medium text-ink">Report sample</h4>
       {sample}
@@ -1225,12 +1227,15 @@ function Download({ s, p, ok, lapsed, onConfirm, onLevel, sample }: { s: ReportS
  * at that level, a mark a chapter and the ones it adds over the standard level in marigold, so the choice shows what it
  * changes before it is made; the files below follow it.
  */
+/** Each level's price (PRICE2, engine/data/price.json), shown on its choice while the gate is on: Rahul's go live, or a preview with `?pay=on`. */
+const levelPrice = (l: LevelId) => priceOf('report', l);
 function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: LevelId; onChange: (l: LevelId) => void }) {
   return <div data-testid="rep-level"><Choice name="rep-level" legend="How full a report" value={value} onChange={onChange} options={levels.map((l) => ({
     value: l.id, label: l.label,
     hint: <>
       <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
       <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
+      {gateOn() && levelPrice(l.id) && <span data-testid={`rep-level-price-${l.id}`} class="mt-1 block font-medium tabular-nums text-ink">{priceLine(levelPrice(l.id)!)}</span>}
     </>,
   }))} /></div>;
 }

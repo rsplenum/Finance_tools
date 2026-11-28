@@ -29,7 +29,7 @@ const CARDS: Record<FileKind | 'print', [string, string, string]> = {
 const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const NO_NAME = "Add the borrower's name to the paper first: one payment opens one borrower's paper.";
 
-export function Downloads({ pre, doc: made, name: named, quiet, cards }: { pre: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
+export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: { pre: string; level?: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */
   quiet?: boolean;
   /** Each file a card with its use, the PDF first and marked as the one for the lender. */
@@ -46,12 +46,12 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards }: { pre: 
   const [mounted, setMounted] = useState(false), [, seen] = useState(0), [paying, setPaying] = useState(false), [err, setErr] = useState('');
   useEffect(() => { setMounted(true); const f = () => seen((n) => n + 1); addEventListener('paid', f); return () => removeEventListener('paid', f); }, []);
   const files = useRef<HTMLDivElement>(null);
-  const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre), paper = paperKey(nameOf(file));
-  const shut = example ? false : mounted ? locked(pre, file) : LIVE && !!price;
+  const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre, level), paper = paperKey(nameOf(file));
+  const shut = example ? false : mounted ? locked(pre, file, level) : LIVE && !!price;
   const held = mounted && !example && tool && price && gateOn() ? paidPapers(tool) : [], mine = held.find((h) => h.paper === paper);
   const others = held.filter((h) => h.paper !== paper);
   // Paid, but the check did not come back: the gate's one button checks it again, with no second payment (pay.ts).
-  const due = mounted && !example && !!tool && owed(tool, paper);
+  const due = mounted && !example && !!tool && owed(tool, paper, level);
   useEffect(() => setErr(''), [paper]);
 
   const now = () => new Date();
@@ -59,7 +59,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards }: { pre: 
     if (paying) return;
     if (!paper) return setErr(NO_NAME);
     setPaying(true); setErr('');
-    buy(pre, file).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
+    buy(pre, file, level).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
       .catch((e: Error) => setErr(e.message || 'The payment could not start. Try again.')).finally(() => setPaying(false));
   };
   // The free preview: the same PDF, every page marked so it cannot stand as the paper, opened like Print.
