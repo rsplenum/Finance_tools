@@ -509,7 +509,8 @@
         { "file": "engine/dscr.ts", "kind": "shared", "where": "DSCR: the tax on each year ahead" },
         { "file": "engine/cma-ahead.ts", "kind": "shared", "where": "CMA: the years ahead" },
         { "file": "engine/cma-plan.ts", "kind": "shared", "where": "CMA: the plan run again at each trial" },
-        { "file": "engine/projections.ts", "kind": "shared", "where": "projections: the years ahead" }
+        { "file": "engine/projections.ts", "kind": "shared", "where": "projections: the years ahead" },
+        { "file": "engine/laws.ts", "kind": "shared", "where": "the law check (LAW1): each tool's tax against the one tax function" }
       ] },
     { "id": "fy-label", "name": "The financial year's label", "scan": "engine", "what": "\"2026-27\" from a year or a month: April starts the year.",
       "raised": ["Rahul, 28-11-2026"],

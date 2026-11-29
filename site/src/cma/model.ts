@@ -24,6 +24,8 @@ export interface CmaState {
   loanCase: '' | 'fresh' | 'renewal'; collateral: string; promotersMost: string;
   /** The benchmarks the user changed (BEN1), as typed; kept when the case changes, until reset. */
   benchmarks?: BenchmarkText;
+  /** Who runs the business (LAW1, X3, More options): an id in engine/data/tax.json, or '' for the books' share of tax. */
+  taxBy?: string;
 }
 
 /** The year now running starts in April: in January to March it is the one that began last April. */
@@ -56,7 +58,7 @@ export function inputOf(s: CmaState): CmaInput {
   // Intangibles only where typed; one typed but not understood is NaN, so the engine asks it again.
   const intangibles = Object.fromEntries(YEARS.filter((y) => s.intangibles[y.id]?.trim()).map((y) => [y.id, amountOf(s.intangibles[y.id]) ?? NaN]));
   return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}),
-    ...(Object.keys(intangibles).length ? { intangibles } : {}) };
+    ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: s.taxBy } : {}) };
 }
 
 /** A year's subtotals as it is typed (UX9, review finding 3), the engine's: a figure not understood keeps its subtotal waiting. */

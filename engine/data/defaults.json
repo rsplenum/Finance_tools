@@ -1,6 +1,6 @@
 {
   "title": "What the page assumes until you change it",
-  "date": "2026-10-02",
+  "date": "2026-11-29",
   "sure": "illustrative",
   "reviewBy": "2027-10-02",
   "status": "Set by Claude at the owner's request (30-09-2026: work everything out from this year's figures and sales growth, and assume the rest). Chosen to be reasonable and on the careful side for a lender; not checked against a published source. Every one is shown on the page and can be changed.",
@@ -181,6 +181,17 @@
       "brief": "None",
       "reason": "A loss carried in from earlier years would lower the tax, so none is taken unless you enter it.",
       "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-28)"
+    },
+    {
+      "id": "taxedAsBooked",
+      "page": "report, cma, projections (the DSCR page in LAW1b)",
+      "what": "The profit the tax sees",
+      "value": "as-booked",
+      "shown": "The profit as the books give it: taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date, and a firm’s partners’ interest and pay within the Act’s limits",
+      "why": "A due still unpaid at the return’s date is deducted only in the year it is paid (Income-tax Act, 2025, section 37(2); the 1961 Act’s section 43B), and a firm deducts a partner’s interest only up to 12% simple and working partners’ pay only up to 90% of the first ₹6,00,000 of book profit (at least ₹3,00,000) and 60% of the rest (section 35(e); the 1961 Act’s section 40(b)). Either one unmet raises the tax, and lowers the cash left, from what is shown here",
+      "brief": "As the books give it",
+      "reason": "Most businesses pay their dues on time and pay partners within the limits; either one unmet raises the tax.",
+      "decided": "Claude, for LAW1 (29-11-2026): T6 and T13 of docs/LAWS-DRAFT.md, said where no tool asks them yet; the 2025 Act's sections from the Bill as passed by the Lok Sabha (S1), the 1961 Act's to confirm"
     },
     { "id": "lrdShare", "page": "eligibility", "what": "The share of the net rent the EMI may take (lease rental discounting)", "value": 85, "shown": "85% of the net rent", "why": "Lease rental discounting is repaid from the rent: when the lender's share is not given, the EMI may take up to 85% of the rent less the property's own outgoings (its municipal taxes)", "brief": "85%", "reason": "Rahul's word: \"Yes, 85% of net rent to EMI is right\".", "basis": "Lender practice, not a regulation: no circular is cited for it", "decided": "Rahul's word for ELIG2, 28-11-2026: \"Assume 85% buy also Ask the user if no answer is forthcoming go with our assumption\", confirmed: \"Yes, 85% of net rent to EMI is right\" (D-POL-29)" },
     { "id": "profitYear", "page": "eligibility", "what": "The year of the profit figures, for the interest added back", "value": null, "shown": "the last financial year ended before today", "why": "A running loan's interest is added back for the year of the profit typed: the last financial year that has ended (2025-26 on 28-11-2026), unless another is chosen", "brief": "last year", "reason": "Rahul's word, 28-11-2026: \"add back interest paid in last year to avoid double counting\"; which year is ELIG2's reading, to confirm", "basis": "The year a business's latest books close; not a regulation", "decided": "ELIG2, 28-11-2026 (EL-4, D-POL-31)" }

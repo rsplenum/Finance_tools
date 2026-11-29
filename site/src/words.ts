@@ -25,6 +25,9 @@ export const SHARED = {
   wait: 'PDF, Excel and Word, once the figures are in.',
   lender: 'The bank and the branch, if known.',
   preparedBy: 'If not the borrower.',
+  /** Who runs the business, which sets the tax (LAW1: one question, one set of words, in every tool that asks it). */
+  borrower: 'Who runs the business?',
+  borrowerHint: 'It sets the tax on each year’s profit.',
 };
 
 /** The record's own codes ("(D-UX-47)", "(E2, D-DATA-09)") and its file names ("(docs/DSCR-RESEARCH.md)", "(benchmarks in

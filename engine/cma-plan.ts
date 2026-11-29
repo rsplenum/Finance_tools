@@ -20,7 +20,7 @@
 import DATA from './data/ratios.json';
 import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures } from './cma';
 import { booksTaxShare, pbtOf } from './cma-ahead';
-import { setOffLosses, TOP_RATE } from './tax';
+import { borrowerOf, setOffLosses, taxOn, TOP_RATE } from './tax';
 import { checkHead, levelFor, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from './ratios';
 import type { Blocked, Needs } from './dscr';
 
@@ -172,8 +172,10 @@ export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
     const set = setOn(pbt), set2 = setOn(pbt2), base = pbt - set;
     // A typed tax on the whole profit, the loss not set off, reads as a rate above any the law has: the rate is then the
     // law's highest (TOP_RATE), so the plan stays never kinder than the law and the tax never runs past the profit.
-    const own = (P.tax * (pbt2 - set2)) / base;
-    const tax = base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * (pbt2 - set2)) : own))
+    const own = (P.tax * (pbt2 - set2)) / base, by = borrowerOf(x.taxBy);
+    // X3 (LAW1): who runs the business known, the more profit is taxed by the one tax function, on top of the year's own tax.
+    const tax = by ? Math.max(0, up(P.tax + taxOn(Math.max(0, pbt2 - set2), by) - taxOn(Math.max(0, base), by)))
+      : base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * (pbt2 - set2)) : own))
       : Math.max(P.tax, up(booksTaxShare(x) * Math.max(0, pbt2 - set2))), more = pbt2 - tax - (pbt - P.tax);
     Object.assign(p, { sales, materials, otherDirect, stock, debtors, creditors, tax, reserves: P.reserves + more });
     fund(p, stock - P.stock + (debtors - P.debtors) - (creditors - P.creditors) - more);

@@ -94,5 +94,20 @@
     "kind": "primary",
     "date": "2026-11-27",
     "sure": "review"
+  },
+  "partners": {
+    "what": "A firm's or LLP's payments to its partners that the tax allows (T13, LAW1): interest on a partner's capital at most 12% simple a year, and a working partner's pay at most, all partners together, the higher of Rs. 3,00,000 and 90% on the first Rs. 6,00,000 of book profit (Rs. 3,00,000 on a loss), with 60% of the rest. Anything paid above is not deducted: it is added back to the profit taxed",
+    "interestPct": 12,
+    "pay": {
+      "first": 600000,
+      "floor": 300000,
+      "firstPct": 90,
+      "restPct": 60
+    },
+    "law": "Section 35(e) of the Income-tax Act, 2025 (section 40(b) of the 1961 Act, its text to confirm)",
+    "source": "S1 of docs/LAWS-DRAFT.md: the Income-tax (No. 2) Bill, 2025 as passed by the Lok Sabha, section 35(e), page 80: \"on interest to any partner as authorised by the partnership deed, exceeding 12% simple interest per annum\"; \"on the first ₹600000 of the book profit or in case of a loss, ₹300000 or at the rate of 90% of the book profit, whichever is higher; (B) on the balance of the book profit, at the rate of 60%\". A Bill, not the gazetted Act: the section's number may differ",
+    "kind": "primary",
+    "date": "2026-11-29",
+    "sure": "review"
   }
 }
