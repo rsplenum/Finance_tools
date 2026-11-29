@@ -157,7 +157,7 @@ export function viewOf(s: Schedule, plan: Plan, level: string): ScheduleView {
     ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}`,
     opening: words(r.opening, exact), interest: words(r.interest, exact), principal: words(r.principal, exact), paid: words(r.paid, exact), closing: words(r.closing, exact),
     n: { opening: r.opening, interest: r.interest, principal: r.principal, paid: r.paid, closing: r.closing },
-    ...(r.instalment ? { instalment: r.instalment } : {}),
+    ...(r.instalment ? { instalment: r.instalment } : {}), ...(r.k <= (plan.holidayMonths ?? 0) ? { holiday: true as const } : {}),
   });
   const paying = s.rows.filter((r) => r.instalment), loan = plan.amount as number;
   const mark = (kind: ScheduleMark['kind'], r?: Schedule['rows'][number]): ScheduleMark[] => (r ? [{ kind, ym: ym(r.k), month: r.month ? monthShort(r.month) : `Month ${r.k}` }] : []);

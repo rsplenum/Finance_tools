@@ -22,7 +22,9 @@ import { compareRepayments, periodOf, type Way } from '../../../engine/repayment
 import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { STEPPED, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
-import { runningOf } from '../dscr/model';
+import { breaksView, lenderLine, runningOf, type LenderLine, type ReachView } from '../dscr/model';
+import { lenderReadings } from '../../../engine/what-if';
+import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
 import { testedAverage } from '../../../engine/dscr';
@@ -711,6 +713,9 @@ export interface ReportPreview {
   worthTiles?: { tiles: WorthTile[]; why: string[] };
   /** Every ratio year by year (RATIOS, engine/ratio-set.ts), against the benchmarks the user set, as chapter 8 prints them. */
   ratios?: RatioRow[];
+  /** How far from the benchmark (DSCR8d, D-12 points 3 and 9): the lowest year's break points and the DSCR over all
+   *  borrowings, from `lenderReadings` (engine/what-if.ts), in the DSCR's own words (`breaksView`, `lenderLine`). */
+  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine };
 }
 
 
@@ -734,9 +739,18 @@ export function preview(s0: ReportState): ReportPreview {
     needs: open, view: viewOf(r, x), schedule: lifeOf(r), taxYears: taxYearsOf(r.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(r.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
+    ...readingsOf(r, lv),
     ...(collateralNote ? { collateralNote } : {}), ...(own ? { benchmarks: own } : {}), ...(hybridLine(r) ? { hybrid: hybridLine(r) } : {}),
     ...(c ? { runsOut: c.first, short: `${runsOut(c, rupees)} The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.` } : {}),
   };
+}
+
+/** The lender's readings in the DSCR's words: none worked out here; a reading the engine cannot give is left out. */
+function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
+  const x = lenderReadings(r, 'fresh', lv), b = x.breaks && 'fy' in x.breaks ? x.breaks : undefined;
+  const a = x.allBorrowings && 'rows' in x.allBorrowings ? lenderLine(LENDER.all.label, x.allBorrowings) : undefined;
+  const readings = { ...(b ? { breaks: breaksView(b, levelFor('dscrLowest', 'fresh', lv)) } : {}), ...(a ? { all: a } : {}) };
+  return Object.keys(readings).length ? { readings } : {};
 }
 
 /** The loan's life from the engine's schedule and the terms it was worked on: their way of repaying named as the page
@@ -744,7 +758,7 @@ export function preview(s0: ReportState): ReportPreview {
 function lifeOf(r: Report): ScheduleView {
   const t = r.loanTerms, style = t.style ?? 'emi';
   const way: RepaymentWay = style === 'emi' ? 'emi' : style === 'stepped' ? 'stepped' : t.frequency === 'quarterly' ? 'quarterly' : 'monthly';
-  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0);
+  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0, t.moratoriumMonths);
 }
 
 /** CGTMSE beside collateral, read back from the engine's figures: the part guaranteed and the part the property backs. */

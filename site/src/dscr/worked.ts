@@ -18,7 +18,7 @@ import {
 } from './model';
 import { optionsOf, setupOf, termOf, termWords, writeTerms, type Least } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
-import { N } from './words';
+import { N, W } from './words';
 
 /**
  * The facts, in the order Simple mode asks them: who borrows, the business, the loans it already repays, then the new loan.
@@ -280,7 +280,8 @@ export function markOf(c: Case): string | undefined {
 export type ReadingState = 'carries' | 'short' | 'cannot' | 'wait';
 /** The answer drawn (Rahul, 22-11-2026, point 2): who, the few words before the one figure, the figure, the words after;
  * and the engine's two amounts for the bar under it (the most it carries, the amount asked). */
-export interface Hero { who: string; lead: string; figure: string; tail?: string; most?: number; asked: number }
+/** `cash` (DSCR8 C3, D-12 points 6 and 25): the cash check named under the answer, its finding or that none is made. */
+export interface Hero { who: string; lead: string; figure: string; tail?: string; most?: number; asked: number; cash?: { text: string; checked: boolean; short?: boolean } }
 export interface Reading { state: ReadingState; text: string; banker?: string; hero?: Hero }
 
 /** The page's preview: the engine's, with what the front door leaves unanswered listed as needed. */
@@ -290,6 +291,11 @@ export function previewOf(s: State): Preview {
 
 /** The reading (§4 part 2): the cash first, the banker's term second; three states, never a bare ratio. */
 export function readingOf(c: Case, p: Preview): Reading {
+  const r = readingFrom(c, p), l = p.cashLine;
+  if (!r.hero || !l) return r;
+  return { ...r, hero: { ...r.hero, cash: { text: l.checked ? l.text : W.cashLine.pageOpen, checked: l.checked, ...(l.short ? { short: true } : {}) } } };
+}
+function readingFrom(c: Case, p: Preview): Reading {
   const { s } = c;
   if (p.blocked) return { state: 'wait', text: p.blocked };
   if (p.needs.length || !p.statement || !p.verdict) return { state: 'wait', text: N.reading.wait(list(p.needs.map((x) => x.replace(/\.$/, '').toLowerCase()))) };

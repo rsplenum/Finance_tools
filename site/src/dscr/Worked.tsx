@@ -9,7 +9,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
-import { focusBox, goTo, keypad, Tick } from '../fields';
+import { focusBox, goTo, keepYears, keypad, Tick } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { useWorkedKept, over } from '../worked/kept';
 import { YearChart, type YearRow } from '../worked/YearChart';
@@ -360,6 +360,7 @@ export function DscrWorked() {
     <Tiles p={p} c={c} />
     <Limits p={p} onAmount={(n) => change((x) => ({ ...x, loan: { ...x.loan, amount: inr(n) } }))} />
     {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div></div>}
+    {proLast && !waiting && !p.blocked && <Reach p={p} head="h3" />}
     {proLast && !waiting && !p.blocked && lenderShown('h3')}
   </>;
   // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
@@ -438,6 +439,7 @@ export function DscrWorked() {
           {p.past?.reconcile && <p data-testid="years-reconcile" class="mt-2 max-w-3xl text-sm text-ink">{p.past.reconcile}</p>}
           <div class="mt-8 max-w-3xl sm:mt-10"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div>
         </section>}
+        {whole && <Reach p={p} head="h2" />}
         {whole && lenderShown('h2')}
         <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} />
       </div>}
@@ -472,6 +474,34 @@ function readBack(c: Case, id: FactId, t: string): string | undefined {
 
 /** The figures a lender reads first, each against the level they look for: the engine's own words and figures; each a
  * "—" until every figure is understood (UX8, D-UX-106). */
+/**
+ * How far from the benchmark (DSCR8 C1; D-12 points 3, 4, 35): the paper's page 1 strip, on the page in both modes. The
+ * lowest year's headroom in rupees and how far PBDIT, the rate and the tax rate may move before it reaches the benchmark,
+ * one at a time, and after a holiday what is repaid against what was drawn. Every figure the engine's, already in words
+ * (`p.reach`, `breaksView`); the words the paper's (`W.reach`, `breakFigures` in document.ts).
+ */
+function Reach({ p, head }: { p: Preview; head: 'h2' | 'h3' }) {
+  const b = p.reach?.breaks, l = p.reach?.loan, R = W.reach;
+  if (p.blocked || (!b && !l)) return null;
+  const items: { id: string; label: string; value: string; note: string; bad?: boolean }[] = b ? [
+    { id: 'headroom', label: R.headroom(b.fy, b.short), value: b.headroom, note: R.headroomNote(b.bench, b.short), bad: b.short },
+    ...(b.pbdit ? [{ id: 'pbdit', label: R.pbdit(b.pbdit.way), value: b.pbdit.by, note: R.pbditNote(b.pbdit.pct, b.fy, b.pbdit.way), bad: b.pbdit.way === 'rise' }] : []),
+    ...(b.rate ? [{ id: 'rate', label: R.rate, value: 'points' in b.rate ? b.rate.points : R.beyond(b.rate.beyond), note: R.rateNote(b.bench) }] : []),
+    ...(b.tax ? [{ id: 'tax', label: R.tax(b.short), value: b.tax.pct, note: R.taxNote(b.tax.fy, b.bench), bad: b.short }] : []),
+  ] : [];
+  const H = head;
+  return <section data-testid="dscr-reach" aria-label={R.title} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
+    <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{b ? R.title : R.loanLabel}</H>
+    {items.length > 0 && <dl class={`${head === 'h2' ? 'mt-6 sm:grid-cols-4' : 'mt-3'} grid max-w-3xl grid-cols-2 gap-2`}>
+      {items.map((x) => <div key={x.id} data-testid={`reach-${x.id}`} class="rounded-card bg-surface px-3.5 py-3">
+        <dt class="text-sm text-ink-muted">{keepYears(x.label)}</dt>
+        <dd><span class={`block text-xl leading-tight font-semibold tabular-nums ${x.bad ? 'text-bad' : 'text-ink'}`}>{x.value}</span>
+          <span class="text-sm text-ink-muted">{keepYears(x.note)}</span></dd></div>)}
+    </dl>}
+    {l && <p data-testid="reach-loan" class={`mt-3 max-w-xl text-base text-ink`}>{b && <span class="font-medium">{R.loanLabel}: </span>}{keepYears(R.loan(l.drawn, l.repay, l.added))}</p>}
+  </section>;
+}
+
 function Tiles({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');

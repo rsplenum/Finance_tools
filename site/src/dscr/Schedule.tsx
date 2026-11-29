@@ -29,8 +29,9 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
   const startAt = Math.max(0, months.findIndex((m) => m.ym === sch.marks[0]?.ym));
   const [at, setAt] = useState(startAt);
   const i = Math.min(at, N - 1), m = months[i];
-  // Before the first instalment is the holiday; a month between instalments (paid by the quarter) pays its interest only.
-  const off = m && !m.instalment ? (i < startAt ? W.life.holiday : W.life.between) : '';
+  // The holiday's months as the loan asked them; any other month with no instalment (paid by the quarter, the months after
+  // the holiday before the first quarter falls due) pays its interest only.
+  const off = m && !m.instalment ? (m.holiday ? W.life.holiday : W.life.between) : '';
   const area = useRef<HTMLDivElement>(null), drag = useRef(false), fy = useRef(m?.fy);
 
   // The scales: the balance against its highest (a loan whose holiday interest is added grows before it falls), each
@@ -66,7 +67,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
   if (!m) return null;
   const reading = m.instalment
     ? `${m.month}, ${W.life.instalment(m.instalment, sch.count)}: ${W.life.paid} ${m.paid}, ${m.principal} ${W.life.loanPart} ${W.life.and} ${m.interest} ${W.life.interestPart}; ${W.life.owed.toLowerCase()} ${m.closing}`
-    : `${m.month}, ${off}: ${m.n.paid > 0 ? `${W.life.interestPaid} ${m.paid}` : `${W.life.interestAdded} ${m.interest}`}; ${W.life.owed.toLowerCase()} ${m.closing}`;
+    : `${m.month}, ${off}: ${m.n.paid > 0 ? `${W.life.interestPaid} ${m.paid}` : `${(sch.lump ? W.life.interestOwed : W.life.interestAdded)} ${m.interest}`}; ${W.life.owed.toLowerCase()} ${m.closing}`;
   const whole = sch.n.loan + sch.n.interest, share = (v: number) => `${(Math.max(0, v) / Math.max(1, whole)) * 100}%`;
   const pct = (k: number) => `${(k / N) * 100}%`;
   const step = Math.max(1, Math.ceil(sch.years.length / 6));
@@ -99,7 +100,7 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
             <span>{W.life.paid} <span data-life="paid" class="text-ink">{m.paid}</span></span>
             <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-ink" /><span data-life="principal" class="text-ink">{m.principal}</span> {W.life.loanPart}</span>
             <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="inline-block size-2.5 rounded-sm bg-marigold" /><span data-life="interest-m" class="text-ink">{m.interest}</span> {W.life.interestPart}</span>
-          </> : <span>{m.n.paid > 0 ? W.life.interestPaid : W.life.interestAdded} <span class="text-ink">{m.n.paid > 0 ? m.paid : m.interest}</span></span>}
+          </> : <span>{m.n.paid > 0 ? W.life.interestPaid : (sch.lump ? W.life.interestOwed : W.life.interestAdded)} <span class="text-ink">{m.n.paid > 0 ? m.paid : m.interest}</span></span>}
         </p>
       </div>
     </div>

@@ -1031,7 +1031,7 @@ function LenderHere({ s, update, id }: { s: State; update: Update; id: string })
 /** The statement to download: first what only the document needs, asked once; then the PDF, the Excel copy and the Word copy. */
 /** The statement's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'],
-  ['The address', 'fld-address'], ['The loan', 'fld-purpose'], ['The GSTIN', 'fld-gstin']]);
+  ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose'], ['The GSTIN', 'fld-gstin']]);
 /** `asked`: the questions not yet answered, listed as needed, so every file is Provisional (rule 14); `bare`, inside the page's own fold. */
 export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean }) {
   const p = asked.length ? { ...page, needs: [...page.needs, ...asked] } : page;
@@ -1058,6 +1058,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: S
         <details id="doc-more" class="mt-4">
           <summary class="flex min-h-11 cursor-pointer items-center rounded-card bg-surface px-4 py-3 font-medium text-link">{W.docMore}</summary>
           <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
+            {field('activity', 'What the business does', 'Like makes auto parts for car makers.')}
             {field('address', 'Address', 'The business’s address.')}
             {field('purpose', 'Purpose of the loan', 'Like a new CNC machine.')}
             {field('gstin', 'GSTIN, if registered', '15 letters and digits, as on the GST certificate.')}
