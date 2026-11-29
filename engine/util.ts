@@ -126,3 +126,18 @@ export function words(n: number): string {
   return parts.join(' ');
 }
 export const rupeesWords = (n: number) => `Rupees ${words(n)} Only`;
+
+/**
+ * The search for the least or the most (docs/TWINS.md, the shared part; Rahul, 28-11-2026): the least x in [lo, hi] at
+ * which `ok` holds, `ok` false below it and true from it on. Halved until the range is within `tol` of hi's size, at most
+ * 200 times. Undefined when `ok` fails at hi; lo when it holds already there. A new search comes here, never a copy.
+ */
+export function least(lo: number, hi: number, ok: (x: number) => boolean, tol = 1e-12): number | undefined {
+  if (!ok(hi)) return undefined;
+  if (ok(lo)) return lo;
+  for (let i = 0; i < 200 && hi - lo > tol * Math.max(1, Math.abs(hi)); i++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) hi = mid; else lo = mid;
+  }
+  return (lo + hi) / 2;
+}

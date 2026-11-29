@@ -181,6 +181,12 @@ export interface Report {
   /** The average without the last year counted, when it is a part year (D-POL-25, engine/data/dscr.json `lastPartYear`): a
    * benchmark for the average is met only when this meets it too (engine/ratios.ts `testedAverage`). Worked twice with the plan. */
   without?: Without;
+  /** DSCR8 A5: the average without the first year counted, when the loan's first instalments fall in it and fewer than a
+   * year's, and without that year and the last part year both; shown only, never tested (engine/data/dscr.json `firstPartYear`). */
+  withoutFirst?: Without; withoutBoth?: Without;
+  /** What the DSCR's plan was given, so the lenders' extra readings (engine/lender.ts: break points, all borrowings) run on
+   * the very same plan (DSCR8 A4, A6). */
+  planInput: { proj: ProjectionYear[]; loan: LoanInput; def: Definition; start?: string };
   /** The term loan's interest over the whole loan and its first and last instalments, interest and principal together,
    * from its repayment schedule (worked twice in amortization) (OR5). */
   loanInterest: number; firstInstalment: number; lastInstalment: number;
@@ -461,7 +467,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
   // An expansion's loans already running go beside the new loan (O3): the DSCR's plan schedules, splits and checks them.
   const running = expansion ? (x.running ?? []) as RunningTerms[] : [];
-  const plan = planStatement(proj, running.length ? { ...loan, alongside: { running } } : loan, DSCR_METHOD, first > when.years[0] ? first : undefined);
+  const planLoan: LoanInput = running.length ? { ...loan, alongside: { running } } : loan, planStart = first > when.years[0] ? first : undefined;
+  const plan = planStatement(proj, planLoan, DSCR_METHOD, planStart);
   if (!('statement' in plan)) return plan;
   // Worked a second way: the whole years before from the statement's own schedule, the months of the first year from the
   // loan in closed form (dscr-check.ts).
@@ -605,6 +612,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     idc,
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
     ...(plan.statement.minimum ? { lowest: plan.statement.minimum } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
+    ...(plan.statement.withoutFirst ? { withoutFirst: plan.statement.withoutFirst } : {}), ...(plan.statement.withoutBoth ? { withoutBoth: plan.statement.withoutBoth } : {}),
+    planInput: { proj, loan: planLoan, def: DSCR_METHOD, ...(planStart ? { start: planStart } : {}) },
     loanInterest: debt.totalInterest, firstInstalment: debt.months.find((m) => m.instalment === 1)?.paid ?? 0,
     lastInstalment: debt.months.find((m) => m.instalment === loan.instalments)?.paid ?? 0,
     debt, loanTerms: loan,

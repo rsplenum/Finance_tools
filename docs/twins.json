@@ -528,9 +528,11 @@
       ] },
     { "id": "search", "name": "The search for the least or the most", "scan": "engine", "what": "Halving a range until the least tenure, the largest loan, the rate or the break point is found.",
       "raised": ["Rahul, 28-11-2026"],
-      "merge": "No shared part yet: each tool halves its own range. One `least(lo, hi, ok)` in `util.ts` would serve them all; a new search goes there, not into a ninth copy.",
-      "signatures": ["\\(lo \\+ hi\\) / 2"],
+      "merge": "One home now: `least(lo, hi, ok)` in `util.ts` (DSCR8a2, the break points in engine/lender.ts). The nine older searches are copies, each to move onto it when next touched; a new search goes there, never into a copy.",
+      "signatures": ["\\(lo \\+ hi\\) / 2", "\\bleast\\("],
       "places": [
+        { "file": "engine/util.ts", "kind": "shared", "where": "the shared search: the least x at which a test holds", "at": "least" },
+        { "file": "engine/lender.ts", "kind": "shared", "where": "DSCR: the lowest year's break points (profit, rate, tax rate)", "at": "breakPoints" },
         { "file": "engine/loan.ts", "kind": "copy", "where": "the step a year a stepped loan needs", "at": "stepOf" },
         { "file": "engine/capacity.ts", "kind": "copy", "where": "project report: the most the cash carries", "at": "carry" },
         { "file": "engine/cma-plan.ts", "kind": "copy", "where": "CMA: the least a lever must move", "at": "least" },
@@ -538,7 +540,8 @@
         { "file": "engine/dscr.ts", "kind": "copy", "where": "DSCR: the largest loan", "at": "maxLoanAmount" },
         { "file": "engine/plan.ts", "kind": "copy", "where": "project report: the plan's least", "at": "makePlan" },
         { "file": "engine/projections-fix.ts", "kind": "copy", "where": "projections: the least fix", "at": "least" },
-        { "file": "engine/viable.ts", "kind": "copy", "where": "the project report's what-if: how far a figure can fall", "at": "farthest" }
+        { "file": "engine/viable.ts", "kind": "copy", "where": "the project report's what-if: how far a figure can fall", "at": "farthest" },
+        { "file": "engine/work.ts", "kind": "copy", "where": "project report: Make it work, the least whole step (found by DSCR8a2's signature)", "at": "least" }
       ], "skip": [
         { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
       ] },

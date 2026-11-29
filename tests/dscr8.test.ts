@@ -3,7 +3,7 @@
  * the year it is added, on its own line, and tax deducts it only as the instalments repay it, earliest first; over the
  * loan it is deducted once, in full (Income-tax Act 2025 s.37(1), s.37(4); 1961 s.43B Explanation 3D).
  *
- * Every expected figure is copied from scripts/dscr8-hand.py (python3 -I scripts/dscr8-hand.py), a separate script that
+ * Every expected figure is copied from scripts/dscr8-hand.ts (node scripts/dscr8-hand.ts), a separate script that
  * knows only each case's loan terms and the law and never reads the engine (rule 15). Fictional cases only (D-BIZ-02).
  *
  * Tripadi Enterprises (fictional, docs/rows/DSCR8.md): ₹4,22,30,000 at 9%, drawn December 2026, a 12-month holiday with

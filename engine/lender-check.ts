@@ -18,6 +18,29 @@ export function stressCheck(proj: ProjectionYear[], loan: LoanTerms, def: Defini
   }), loan, def);
 }
 
+/** DSCR8 A3, a second way: the new loans' rates raised here on their own, and the plan worked by planCheck. */
+export function rateCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, points: number): CheckResult {
+  const raise = (l: LoanTerms): LoanTerms => ({ ...l, ratePct: l.ratePct + points });
+  const al = loan.alongside;
+  return planCheck(proj, { ...raise(loan), ...(al ? { alongside: { ...al, loans: (al.loans ?? []).map(raise) } } : {}) }, def);
+}
+
+/** DSCR8 A6, a second way: each year's working-capital interest added to the term-loan plan's cash and service. */
+export function allBorrowingsCheck(p: Plan, def: Definition): CheckResult {
+  const other = new Map(p.years.map((y) => [y.fy, y.interestOther ?? 0]));
+  const rows = p.statement.rows.map((r) => {
+    const wc = other.get(r.fy) ?? 0, available = r.available + wc, service = r.service + wc;
+    const counted = def.years === 'repayment' ? r.counted : service > 0;
+    return { ...r, available, service, counted, dscr: service > 0 ? available / service : undefined };
+  });
+  const used = rows.filter((r) => r.counted);
+  if (!used.length) return { rows };
+  const sum = (k: 'available' | 'service') => used.reduce((t, r) => t + r[k], 0);
+  const average = def.average === 'totals' ? sum('available') / sum('service') : used.reduce((t, r) => t + (r.dscr as number), 0) / used.length;
+  const minimum = Math.min(...used.map((r) => r.dscr as number));
+  return { rows, average, minimum: { dscr: minimum, fy: (used.find((r) => r.dscr === minimum) as { fy: string }).fy } };
+}
+
 export function promotersCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, repaid: Map<string, number>): CheckResult {
   const base = planCheck(proj, loan, def);
   // Promoters' repayment is principal paid in full: it adds to the debt service and makes the year one with instalments.
