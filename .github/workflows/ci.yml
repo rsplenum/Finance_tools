@@ -7,8 +7,13 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
+# CHK3 (D-TECH-125): the full check in parts at once. The tests and the site check's parts run side by side, each part
+# building the site itself (13 s, less than waiting for a build job and its artifact); the last job, `check`, is the one
+# status branch protection and the merge rule read: green only when every part passed and the parts together opened
+# every built page exactly once.
 jobs:
-  check:
+  tests:
+    name: tests, types, maps, build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -23,5 +28,51 @@ jobs:
       - run: npm run twins -- --check
       - run: npm run build
       - run: npm run worker:build
+
+  site:
+    name: site check ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    strategy:
+      # Every part runs to its end, so one run names every page that fails.
+      fail-fast: false
+      matrix:
+        # The parts: `splitPages` in scripts/site-pages.mjs shares the pages out by their weight; the number of parts is
+        # this list's length (strategy.job-total), so a part added here is a part of the split.
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run check:site
+      - run: npm run check:site -- --shard=${{ matrix.part }}/${{ strategy.job-total }} --report=site-check-parts/${{ matrix.part }}.json
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: site-check-part-${{ matrix.part }}
+          path: site-check-parts/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  check:
+    needs: [tests, site]
+    # Runs whatever the parts did, so a part that failed, was cancelled or was skipped turns this red, never skipped.
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: every part passed
+        run: |
+          echo "tests: ${{ needs.tests.result }}; site check parts: ${{ needs.site.result }}"
+          test "${{ needs.tests.result }}" = success && test "${{ needs.site.result }}" = success
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: scripts, sparse-checkout-cone-mode: true }
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .node-version }
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: site-check-part-*
+          path: site-check-parts
+          merge-multiple: true
+      - name: the parts together opened every built page once
+        run: node scripts/site-pages.mjs --shards-cover site-check-parts
