@@ -512,12 +512,13 @@ export const STATES = {
     kept: async (page) => { await seed(page, 'scheduleExample', 'draft:schedule:v1'); await page.locator('#answer').getByText('78 instalments').first().waitFor({ timeout: 10000 }).catch(() => {}); },
   },
   // The policy pages (LEGAL1), the site map (MAP1) and the report's specimen (LIB1): read as they load.
-  ...Object.fromEntries(['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/site-map/', '/project-report/specimen/'].map((p) => [p, { page: async () => {} }])),
+  ...Object.fromEntries(['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/site-map/', '/project-report/specimen/', '/404'].map((p) => [p, { page: async () => {} }])),
 };
 
 /** After a state's last step the focus is still on a control, never dropped to the page (WCAG 2.4.3; DESIGN-LESSONS lesson 1, recurred on /cma/ and /project-report/ in UX1). */
 export async function lostFocus(page, state) {
-  if (state === 'empty' || state === 'page' || state === 'kept') return [];
+  // States that take no step: the page as it loads, a draft put back, the DSCR's front door.
+  if (state === 'empty' || state === 'page' || state === 'kept' || state === 'start') return [];
   // Two frames first: a control that removes itself moves the focus on the next frame.
   return await page.evaluate(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return document.activeElement === document.body || !document.activeElement; }) ? ['focus: dropped to the page after the last step (WCAG 2.4.3)'] : [];
 }

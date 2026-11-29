@@ -15,7 +15,7 @@ import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept } from '../fields';
 import { EXAMPLE, PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, markExample, useExample, useExampleOn } from '../LoadExample';
 import { SHARED } from '../words';
@@ -1152,7 +1152,7 @@ function Facts({ s, update }: { s: ReportState; update: Update }) {
   // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const ex = useExampleOn();
   const field = (id: keyof ReportFacts, label: string, hint?: string) => {
-    const box = <TextField id={`fld-rep-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    const box = <TextField id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
     return ex?.hints[`fld-rep-${id}`] ? <div>{box}<ExampleHint id={`fld-rep-${id}`} /></div> : box;
   };
   return <Group id="facts">

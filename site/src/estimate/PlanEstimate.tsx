@@ -13,7 +13,7 @@
 import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
+import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
 import { Drawn } from './Drawn';
 import { W } from './words';
 import { plain, SHARED, beyond } from '../words';
@@ -745,7 +745,7 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
     save(billDoc(s, p, isoDate(now)), kind, billFileName(s, kind), now);
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
-    <TextField id={`fld-pl-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    <TextField id={`fld-pl-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
   const body = <>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">

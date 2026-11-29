@@ -1375,10 +1375,13 @@ export function carryView(s: ReportState): CarryView | undefined {
     const rs = (n: number) => `₹${rupees(n)}`, months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
     const names = s.products.map((r, i) => r.name.trim() || `line ${i + 1}`);
     const low = levelFor('dscrLowest', 'fresh', lv), avg = levelFor('dscrAverage', 'fresh', lv);
-    const line = c.carries > 0 ? `The largest loan your business can repay is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
+    // When the project's cost stops it, the figure is not what the business can repay (RC1's critic: the next line said so).
+    const capped = c.limitedBy.check === 'cost' && c.carries > 0;
+    const line = capped ? `The most this project can borrow is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
+      : c.carries > 0 ? `The largest loan your business can repay is ${rs(c.carries)}. You asked ${rs(c.asked)}.`
       : `Your business cannot carry a term loan on these figures yet. You asked ${rs(c.asked)}.`;
     // Rahul's review of the check (16-11-2026, point 6): "Carries the … asked" read as jargon.
-    const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? `Can repay ${rs(c.carries)} of the ${rs(c.asked)} loan` : `Can repay the full ${rs(c.asked)} loan`;
+    const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? (capped ? `Can borrow ${rs(c.carries)} of the ${rs(c.asked)} asked` : `Can repay ${rs(c.carries)} of the ${rs(c.asked)} loan`) : `Can repay the full ${rs(c.asked)} loan`;
     const l = c.limitedBy, h = c.how, pays = `can pay up to ${rs(Math.floor(h.forInstalments))} of instalments and interest`;
     const why = (l.why ?? '').replace(/\.$/, '');
     const how = l.check === 'cash' ? `A larger loan runs the cash short in ${l.fy}.`

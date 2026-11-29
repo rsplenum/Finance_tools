@@ -18,7 +18,9 @@ export async function serveDist() {
       const body = await readFile(file);
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
     } catch {
-      res.writeHead(404, { 'content-type': TYPES['.html'] }).end('not found');
+      // As Cloudflare Pages does: a missing path gets the site's own 404 page, so a review of /404 reads the page (RC1).
+      const page = await readFile(join(DIST, '404.html')).catch(() => 'not found');
+      res.writeHead(404, { 'content-type': TYPES['.html'] }).end(page);
     }
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));

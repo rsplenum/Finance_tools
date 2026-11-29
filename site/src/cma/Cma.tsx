@@ -10,7 +10,7 @@
  */
 import { PartnersBoxes } from '../Partners';
 import { useMemo, useState } from 'preact/hooks';
-import { afterDraw, AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useKept, reach, useStart, StartLine, MoreOptions, LINK_BUTTON, goTo } from '../fields';
+import { autofill, afterDraw, AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useKept, reach, useStart, StartLine, MoreOptions, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
 import { printable } from '../doc/face';
@@ -428,7 +428,7 @@ function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; up
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof CmaFacts, label: string, hint?: string) =>
-    <TextField id={`fld-cma-${id}`} label={label} hint={hint} value={f[id] ?? ''} said={english(f[id] ?? '')} invalid={!!english(f[id] ?? '')} onCommit={(t) => set({ [id]: t })} />;
+    <TextField id={`fld-cma-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} said={english(f[id] ?? '')} invalid={!!english(f[id] ?? '')} onCommit={(t) => set({ [id]: t })} />;
   // Before the forms show figures the section is one line (UX8, review finding 9).
   if (!ready) return <Folded id="download" title="Download the CMA data"><span data-testid="cma-doc-wait">{p.blocked
     ? 'No document while the two computations disagree.' : SHARED.wait}</span></Folded>;

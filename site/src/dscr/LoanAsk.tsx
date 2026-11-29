@@ -68,7 +68,7 @@ function Figure({ id, label, value, unit, bad, read, onInput }: { id: string; la
     <label for={id} class="text-sm font-medium text-ink">{label}</label>
     <div class="relative">
       <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 flex items-center text-lg text-ink-muted ${unit === '₹' ? 'left-3' : 'right-3'}`}>{unit}</span>
-      <input id={id} data-testid={id} type="text" inputMode="decimal" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
+      <input id={id} data-testid={id} type="text" autoComplete="off" value={value} aria-invalid={!!bad} aria-describedby={`${id}-said`}
         onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)} class={`${BOX} ${edge(bad)} ${unit === '₹' ? 'pr-3 pl-9' : 'pr-9 pl-3'}`} />
     </div>
     <Said id={`${id}-said`} bad={bad} read={read} />
@@ -330,11 +330,11 @@ export function BooksAsk({ s, label, onDone }: { s: State; label: string; onDone
       {SIZING_KEYS.map((k) => <Figure key={k} id={`size-${i}-${k}`} label={S.lines[k]} unit="₹" value={a.years[i][k]} bad={bad(`${k}-${i}`)}
         read={signed(a.years[i][k])} onInput={(v) => line(i, k, v)} />)}
     </div>
-    {i === 0 && <dl data-testid="books-base" aria-live="polite" class="grid gap-1 rounded-control bg-ink/4 p-3 text-sm">
-      <dt class="font-medium text-ink">{S.base(fy)}</dt>
-      {([[S.pbdit, base?.pbdit], [S.lines.depreciation, base?.depreciation], [S.wc, base?.interestOther]] as const).map(([t, v]) =>
-        <div key={t} class="flex items-baseline justify-between gap-3"><dd class="text-ink-muted">{t}</dd><dd class="figure tabular-nums text-ink">{v ?? '—'}</dd></div>)}
-    </dl>}
+    {i === 0 && <div data-testid="books-base" aria-live="polite" class="grid gap-1 rounded-control bg-ink/4 p-3 text-sm">
+      <p class="font-medium text-ink">{S.base(fy)}</p>
+      <dl class="grid gap-1">{([[S.pbdit, base?.pbdit], [S.lines.depreciation, base?.depreciation], [S.wc, base?.interestOther]] as const).map(([t, v]) =>
+        <div key={t} class="flex items-baseline justify-between gap-3"><dt class="text-ink-muted">{t}</dt><dd class="figure tabular-nums text-ink">{v ?? '—'}</dd></div>)}</dl>
+    </div>}
   </section>;
   return <div data-testid="books" class="grid gap-4">
     <p class="text-sm text-ink-muted">{many ? S.lead : S.leadOne}</p>

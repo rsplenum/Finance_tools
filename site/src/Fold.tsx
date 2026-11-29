@@ -37,6 +37,10 @@ export type Fold = ReturnType<typeof useFold>;
 export function useFold(ready: boolean, answer: string, on = true) {
   const [folded, setFolded] = useState(false), [editing, setEditing] = useState(false), wide = useWide();
   const fold = folded && on && (ready || editing);
+  // See the answer lands once the fold is drawn, at commit, so nothing else takes the focus in between (RC1: a frame
+  // later, it was sometimes lost at 1280).
+  const landing = useRef(false);
+  useLayoutEffect(() => { if (landing.current && fold && document.getElementById(answer)) { landing.current = false; land(answer); } });
   useEffect(() => { if (folded && !fold) setFolded(false); }, [folded, fold]);
   // A link to an answer while they are folded opens them first (fields.tsx, goTo).
   useEffect(() => (fold && !editing ? opensAnswers(() => setEditing(true)) : undefined), [fold, editing]);
@@ -48,17 +52,17 @@ export function useFold(ready: boolean, answer: string, on = true) {
     /** Folds without moving the focus, as Make it work does from its own button. */
     keep: () => { if (ready) setFolded(true); },
     /** Folds and takes the focus to the answer. */
-    see: () => { setFolded(true); setEditing(false); afterDraw(() => land(answer)); },
+    see: () => { landing.current = true; setFolded(true); setEditing(false); },
   };
 }
 
-/** Lands on the answer once folded (OR11's O2): the focus on its heading, and the top of what folding left (on a phone
- * the Edit answers bar, from 1024 px the answer itself) at the page's top padding, so the sticky top bar never covers it. */
+/** Lands on the answer once folded (OR11's O2): the focus on its heading, and the heading at the page's top padding,
+ * which clears the top bar and the Edit answers bar pinned under it (RC1: scrolling to that bar left the answer below it). */
 function land(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   el.focus({ preventScroll: true });
-  ([...document.querySelectorAll<HTMLElement>('[data-fold-top]')].find((x) => x.getClientRects().length) ?? el).scrollIntoView({ block: 'start' });
+  el.scrollIntoView({ block: 'start' });
 }
 
 /** The page's grid: the tool's own (`unfolded`), or the rail beside the answer, wider while open to change. */
@@ -151,7 +155,7 @@ export function AnswersOpen({ pre, onDone, children }: { pre: string; onDone: ()
 /** On a phone, the one way to the answers: a button that stays at the top while the result scrolls, beside the answers
  * in one line where the tool has one (`summary`, the estimate's). */
 export function EditAnswers({ pre, summary, onOpen }: { pre: string; summary?: string; onOpen: () => void }) {
-  return <div data-fold-top class="sticky top-0 z-10 -mx-4 flex items-center justify-end gap-3 bg-canvas/90 px-4 py-2 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:hidden">
+  return <div data-fold-top data-under-bar class="sticky z-10 -mx-4 flex items-center justify-end gap-3 bg-canvas/90 px-4 py-2 backdrop-blur-sm sm:-mx-8 sm:px-8 lg:hidden">
     {summary && <p data-testid={`${pre}-summary`} class="min-w-0 flex-1 text-sm text-ink line-clamp-2">{summary}</p>}
     <button type="button" data-testid={`${pre}-edit`} class={`shrink-0 ${BUTTON}`} onClick={onOpen}>Edit answers</button>
   </div>;

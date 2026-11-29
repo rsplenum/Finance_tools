@@ -142,7 +142,7 @@ export function DscrWorked() {
     last.current = typing ? now : 0;
     setPast((h) => [...h.slice(-19), x]);
   };
-  const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; };
+  const undo = () => { const h = past[past.length - 1]; if (!h) return; changed.current = true; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; };
   const own = c.mine.length > 0;
 
   // A change from Professional mode: whatever fact it touched becomes the borrower's.
@@ -192,7 +192,7 @@ export function DscrWorked() {
     else if (view.i > 0) setView({ ...view, i: view.i - 1 });
     else { land.current = view.from === 'report' ? 'kept' : undefined; setView(view.from === 'report' ? { at: 'report' } : { at: 'intro' }); }
   };
-  const use = (o: OptionCard, least?: boolean) => { remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
+  const use = (o: OptionCard, least?: boolean) => { changed.current = true; remember(c); setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title }); setC(applyOption(c, least && o.least ? o.least : o)); };
   const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setC(blankCase(thisMonth())); setView({ at: 'intro' }); };
   const empty = (): Case => ({ s: frontDoor(thisMonth()), mine: [...FACTS] });
   const isEmpty = c.mine.length === FACTS.length && JSON.stringify(c.s) === JSON.stringify(empty().s);
@@ -237,6 +237,17 @@ export function DscrWorked() {
     if (answer) answer.scrollIntoView({ block: 'start' });
     else scrollTo({ top: 0 });
   }, [view]);
+
+  // Use this and Undo take themselves away: the focus and the view go to the answer they changed, at commit (RC1, WCAG
+  // 2.4.3; at 360 the new answer was above the screen).
+  const changed = useRef(false);
+  useLayoutEffect(() => {
+    if (!changed.current) return;
+    changed.current = false;
+    const a = document.querySelector<HTMLElement>('[data-testid="reading"]') ?? heading.current;
+    a?.focus({ preventScroll: true });
+    a?.scrollIntoView({ block: 'start' });
+  }, [used, c]);
 
   if (view.at === 'ask') {
     const walk = walkOf(c.s), id = walk[view.i];
@@ -331,7 +342,7 @@ export function DscrWorked() {
   const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
   const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
   // The answer drawn (point 2): who, a few words, the one figure large and its bar; the sentence stays for a screen reader.
-  const told = r.hero ? <div data-testid="reading" data-answer data-state={r.state} data-pencil={pencil ? '' : undefined}>
+  const told = r.hero ? <div data-testid="reading" data-answer tabIndex={-1} data-state={r.state} data-pencil={pencil ? '' : undefined}>
     <p data-testid="reading-text" role="status" class="sr-only">{r.text}</p>
     <Answer hero={r.hero} open={open} onTap={tap} bar={!(p.one && p.one.limits.length > 1)} />
   </div> : <Reading text={r.text} state={r.state} pencil={pencil} />;
@@ -402,7 +413,7 @@ export function DscrWorked() {
             <Assumed p={p} onChange={toPro} edit={{ s: c.s, update }} />
           </details>}
         </section>
-        <div id="pro-result" class="mt-12 scroll-mt-14 lg:sticky lg:top-4 lg:mt-0 lg:max-h-[calc(100svh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+        <div id="pro-result" data-under-bar class="mt-12 scroll-mt-14 [--under-gap:1rem] lg:sticky lg:mt-0 lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
           {answerShown}
           <div class="mt-6 flex flex-col">{nextStep(false)}</div>
         </div>
