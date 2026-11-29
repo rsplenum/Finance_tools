@@ -53,8 +53,9 @@ describe('the project report page', () => {
     expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'tax', 'lossesBefore', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
     // TAX1: the tax law's set-off of a loss (defaults.json `losses`, the DSCR's words) follows the tax; an expansion adds none carried in.
-    expect(assumptionsOf(EMPTY).length).toBe(8);
-    expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax', 'losses']);
+    // LAW1 (T6, T13): the profit the tax sees (defaults.json `taxedAsBooked`) follows them.
+    expect(assumptionsOf(EMPTY).length).toBe(9);
+    expect(assumptionsOf({ ...EMPTY, salesBy: 'typed' }).map((a) => a.id)).toEqual(['holidayInterest', 'days', 'wcUsed', 'drawings', 'tax', 'losses', 'taxedAsBooked']);
     expect(assumptionsOf({ ...EMPTY, salesBy: 'expansion' }).map((a) => a.id)).toContain('lossesBefore');
     expect(assumptionsOf(EMPTY).map((a) => a.id)).not.toContain('lossesBefore');
   });

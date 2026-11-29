@@ -5,6 +5,7 @@
  * works the tax out a second way, and the plan shows no figure unless both agree.
  */
 import TAX from './data/tax.json';
+import DEFAULTS from './data/defaults.json';
 import { rs } from './util';
 import type { Sure } from './sure';
 
@@ -101,6 +102,34 @@ const topOf = (slab: number, surcharge: number, cess: number) => slab * (1 + sur
 export const HIGHEST = TAX.highest;
 export const TOP_RATE = Math.max(topOf(HIGHEST.slab, HIGHEST.surcharge, HIGHEST.cess),
   ...BORROWERS.map((b) => topOf(b.slabs[b.slabs.length - 1][1], b.surcharge[b.surcharge.length - 1]?.[1] ?? 0, b.cess)));
+
+/**
+ * T13 (LAW1): the most a firm or LLP may deduct for its working partners' pay, all of them together, on its book profit
+ * (the profit before that pay; a loss gives the floor): the higher of the floor and the first slab's share on the first
+ * part, with the rest's share above it (engine/data/tax.json `partners`). Interest on a partner's capital is allowed up to
+ * `PARTNERS.interestPct` simple a year. Pure: no tool asks partners' lines yet, so each takes them as within the limits.
+ */
+export const PARTNERS = TAX.partners;
+/**
+ * T6, T13 (LAW1): the one stated assumption on the profit the tax sees (engine/data/defaults.json `taxedAsBooked`): dues
+ * paid by the return's date and partners paid within the limits. Every tool that taxes a profit says it beside its tax
+ * rule, in the same words (`withTaxedAsBooked`), until a tool asks those lines.
+ */
+export interface StatedAssumption { id: string; what: string; value: string; shown: string; why: string; brief: string; reason: string; decided: string }
+export const TAXED_AS_BOOKED = DEFAULTS.assumptions.find((a) => a.id === 'taxedAsBooked') as StatedAssumption;
+/** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end). */
+export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax'): (R | typeof TAXED_AS_BOOKED)[] {
+  const at = rules.findIndex((r) => r.id === taxId);
+  return at < 0 ? [...rules, TAXED_AS_BOOKED] : [...rules.slice(0, at + 1), TAXED_AS_BOOKED, ...rules.slice(at + 1)];
+}
+export function partnersPayAllowed(bookProfit: number): number {
+  const p = PARTNERS.pay, bp = Math.max(0, bookProfit);
+  return Math.max(p.floor, (Math.min(bp, p.first) * p.firstPct) / 100) + (Math.max(0, bp - p.first) * p.restPct) / 100;
+}
+/** What the tax adds back to a firm's profit for its partners: the pay above the limit and the interest above 12%. */
+export function partnersAddBack(bookProfit: number, pay: number, interest: number, capital: number): number {
+  return Math.max(0, pay - partnersPayAllowed(bookProfit)) + Math.max(0, interest - (Math.max(0, capital) * PARTNERS.interestPct) / 100);
+}
 
 /** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */
 export const LOSSES = TAX.losses;

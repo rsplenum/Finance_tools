@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import DSCR from '../engine/data/dscr.json';
 import { taxCheck } from '../engine/dscr-check';
-import { BORROWERS, borrowerOf, taxOn, taxSteps, taxSummary, type Borrower } from '../engine/tax';
+import { BORROWERS, borrowerOf, partnersAddBack, partnersPayAllowed, taxOn, taxSteps, taxSummary, TAXED_AS_BOOKED, withTaxedAsBooked, type Borrower } from '../engine/tax';
 
 const of = (id: string) => borrowerOf(id) as Borrower;
 /** Both computations, rounded to the paisa. */
@@ -120,5 +120,32 @@ describe('the tax step by step (the Excel copy lays it out so)', () => {
     // 10% surcharge: 15,18,000; the relief's cap 10,80,000 + 10,00,000 = 20,80,000 is higher, so 15,18,000; cess 4%.
     expect(s.surcharged).toBeCloseTo(1518000, 6);
     expect(s.tax).toBeCloseTo(1578720, 6);
+  });
+});
+
+// T13 (LAW1): a firm's partners' pay and interest the tax allows (engine/data/tax.json `partners`, from the 2025 Bill's
+// section 35(e), S1 of docs/LAWS-DRAFT.md). Worked by hand, by the section's words:
+//  book profit ₹10,00,000: 90% of the first ₹6,00,000 = ₹5,40,000 (above the ₹3,00,000 floor) + 60% of ₹4,00,000 =
+//    ₹2,40,000, so ₹7,80,000;
+//  book profit ₹4,00,000: 90% = ₹3,60,000, nothing above ₹6,00,000, so ₹3,60,000;
+//  book profit ₹2,00,000: 90% = ₹1,80,000, under the floor, so ₹3,00,000; a loss: the floor, ₹3,00,000.
+//  Pay ₹9,00,000 on ₹10,00,000 adds back ₹1,20,000; interest ₹1,50,000 on capital ₹10,00,000 against 12% = ₹1,20,000
+//    adds back ₹30,000: ₹1,50,000 in all.
+describe('the partners’ limits (T13, LAW1)', () => {
+  it('allows the pay the section sets, by hand', () => {
+    expect(partnersPayAllowed(1000000)).toBe(780000);
+    expect(partnersPayAllowed(400000)).toBe(360000);
+    expect(partnersPayAllowed(200000)).toBe(300000);
+    expect(partnersPayAllowed(-500000)).toBe(300000);
+  });
+  it('adds back only what is paid above the limits', () => {
+    expect(partnersAddBack(1000000, 900000, 150000, 1000000)).toBe(150000);
+    expect(partnersAddBack(1000000, 700000, 100000, 1000000)).toBe(0);
+  });
+  it('says the profit the tax sees right after a tool’s rule on tax, once', () => {
+    const r = withTaxedAsBooked([{ id: 'a' }, { id: 'tax' }, { id: 'b' }]).map((x) => x.id);
+    expect(r).toEqual(['a', 'tax', 'taxedAsBooked', 'b']);
+    expect(withTaxedAsBooked([{ id: 'a' }]).map((x) => x.id)).toEqual(['a', 'taxedAsBooked']);
+    expect(TAXED_AS_BOOKED.why).toMatch(/section 37\(2\)/);
   });
 });
