@@ -2,6 +2,15 @@
 
 Rahul, 27-11-2026: "You are the orchestrator and they are your Minions... whatever they need, if it's justified for high quality work, you give them." "Run three sessions at a time so that you can better oversee them... later sessions build on the work of earlier sessions, no conflicts and no chicken and egg." Later, 27-11-2026: "Don't run more than 2 sessions at once."
 
+## Standing orders: the orchestrator and its successors (D-TECH-125)
+
+Rahul, 29-11-2026, in Orchestrator 13's session: "yes to all here as well and don't do that again and again, understand my spirit and intent, we renew orchestrator to save time and tokens, the old orchestrator (every permission, authority, responsibility and my consent to merge green PRs automaticlly should be inherited by new orchestrator) and all sessions should be granted proper permissions, suthority and proper effort level corresponding to the work they are doing high or extra. the old orchestrator should be closed after all its work is merged. all sessions whose work is successfully merge should be closed, only two sessions at a time. record this so i dont have to remind you again and again"
+
+- **A new orchestrator inherits everything, with no fresh confirmation:** every permission, authority and responsibility of the one before, and Rahul's consent to merge green PRs by the merge rule below. The hand-over prompt quotes this section; the new orchestrator acts on it from its first turn and never asks Rahul to confirm it again. Orchestrators are renewed (before about 150k tokens) to save time and tokens, never to reset authority.
+- **Every session it starts** gets the effort its work needs (high; Extra, that is xhigh, for rows heavy in maths or design), every tool it must call in `extra_allowed_tools`, and this section quoted in its first message.
+- **Close what is done:** the old orchestrator is archived once all its work is merged; every lane is archived once its PR is merged and it has no open work.
+- **Two sessions at a time:** lanes, not counting the orchestrator.
+
 ## The rules
 
 - **Two at a time** (Rahul, 27-11-2026: "Don't run more than 2 sessions at once"). A new lane starts only when fewer than two are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
