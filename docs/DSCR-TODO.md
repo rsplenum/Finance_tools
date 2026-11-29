@@ -13,14 +13,14 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 - [x] 3. (R) "Surplus over requirement ₹1,358 … the most important number … the margin is practically zero" (1, 3.4) → done in #311: the engine's headroom in rupees (A4; the page and paper → DSCR8b, the More options view → DSCR8c)
 - [x] 4. (R) "A small change in … tax rate, EBITDA, depreciation, interest, working capital interest, additional expenses, … → done in #311: the engine's break points for PBDIT, the rate and the tax rate (A4; depreciation and other costs move PBDIT, read through its break; the page and paper → DSCR8b, More options → DSCR8c)
 - [x] 5. (R) "Do not present 1.87 without explaining the part-year effect": 1.74 without the last part year, 1.70 aligned … → done in #311: the engine's average without the first part year and without both (A5; shown only until Q4; the page and paper → DSCR8b, More options → DSCR8c)
-- [ ] 6. (P) "Cash accrual is not necessarily actual free cash flow … inventory, receivables, payables, capex, … → DSCR8b, DSCR8c
+- [ ] 6. (P) "Cash accrual is not necessarily actual free cash flow … inventory, receivables, payables, capex, … → DSCR8b, DSCR8c; C3 (the cash check named from the paper and the answer) handed on from DSCR8c, see `docs/rows/DSCR8.md`
 - [x] 7. (R) Added interest shown under "Other non-cash charges (amortisation, amounts written off)": ₹12,81,224 and … → done in #309: its own line, "interest added to the loan, not paid, not yet deducted for tax"
 - [x] 8. (P) "Working capital interest is treated asymmetrically … a term-loan-only DSCR … the report should explicitly … → done in DSCR8b: chapter 3 states working-capital interest is a cost here, and chapter 2 gives the DSCR over all borrowings
 - [x] 9. (P) "A separate global debt-service calculation is required"; "Global DSCR: coverage after all debt obligations" … → done in #311: the engine's DSCR over all borrowings, in the DSCR, the report and the CMA (A6; the page and paper → DSCR8b)
-- [ ] 10. (R) "Tax rate 25.168% … the company must qualify for the concessional regime … not established" (4, 4.1) → DSCR8b, DSCR8c
+- [x] 10. (R) "Tax rate 25.168% … the company must qualify for the concessional regime … not established" (4, 4.1) → DSCR8b, DSCR8c; done in DSCR8c: the regular rates (25% and 30%, `tax.json` `companyRegular`) under More options, the concessional one the stated assumption (D-POL-30); the minimum alternate tax is not worked, said in the source
 - [x] 11. (R) "The Income-tax Act, 2025 came into force on 1 April 2026 … identify the applicable tax-year provisions" (4.1) → done in DSCR8b: chapter 3 names the 2025 sections read (sections 32(b), 33(3)(a), the Bill as passed, marked so)
 - [x] 12. (P) "Tax = PBT × 25.168% … assumes book profit equals taxable profit": tax depreciation, disallowances, losses, … → done in DSCR8b: chapter 3 says the depreciation entered stands for the tax law’s and the CA confirms the tax
-- [x] 13. (R) "The model deducts capitalised moratorium interest … obtains a tax benefit … cannot be accepted without … → done in #309 (the purpose ground, T4, stays open → DSCR8c)
+- [x] 13. (R) "The model deducts capitalised moratorium interest … obtains a tax benefit … cannot be accepted without … → done in #309 (the purpose ground, T4, done in DSCR8c: a loan buying an asset first used after its holiday puts that interest into the asset, claimed only through depreciation, `beforeUse` in `engine/dscr.ts`, worked again in `engine/dscr-check.ts` `beforeUseCheck`)
 - [x] 14. (R) Tax sensitivity: 26% 1.2436, 27.82% 1.2291, 31.20% 1.2021 (4.4) → done in #311: the engine's tax-rate break point (A4; the paper's table → DSCR8b)
 - [ ] 15. (P) "Establish whether Tripadi Enterprises is actually a company … CIN, PAN, constitution, registered office" … → DSCR8b
 - [ ] 16. (P) "No accounting framework or accounting policies … Ind AS applicability … ₹250 crore and ₹500 crore" (5, 5.2, … → DSCR8b
@@ -32,16 +32,16 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 - [ ] 22. (P) "Prepare a revenue and operating-cost projection, with EBITDA emerging as the result"; "no detailed operating … → DSCR8b
 - [ ] 23. (P) "Working capital interest grows 10% annually … no information about inventory … drawing power … peak working … → DSCR8b
 - [ ] 24. (R) "'Loans already running: None' … the same page provides for interest on other borrowings (working capital) of … → DSCR8b
-- [ ] 25. (P) "No maintenance capital expenditure … all depreciation … treated as available cash" (6.5) → DSCR8b, DSCR8c
+- [ ] 25. (P) "No maintenance capital expenditure … all depreciation … treated as available cash" (6.5) → DSCR8b, DSCR8c; C3 handed on from DSCR8c with point 6, see `docs/rows/DSCR8.md`
 - [x] 26. (R) "Is 1.25 the legally prescribed minimum? No … the report does not identify the relevant the bank credit … → done in DSCR8b: chapter 3 says the benchmarks are commonly quoted, not from a published source, and each lender sets its own
 - [x] 27. (P) "Weighted average … 1.874. The arithmetic average of the ten annual ratios is approximately 2.04 … disclosing … → done in #311: the engine's averages without the part years beside the totals (A5; the mean of ratios on the paper → DSCR8b)
 - [ ] 28. (P) "There could also be other obligations: vehicle loans, equipment loans, unsecured loans, related-party … → DSCR8b
-- [ ] 29. (R) "The model assumes the entire ₹4.223 crore is drawn in December 2026. There is no drawdown schedule" (7.4) → DSCR8a, DSCR8c
+- [x] 29. (R) "The model assumes the entire ₹4.223 crore is drawn in December 2026. There is no drawdown schedule" (7.4) → DSCR8a, DSCR8c; done in DSCR8c: later draws inside the holiday under More options (`draws` in `engine/loan.ts`, `engine/schedule.ts`, closed forms in both checks); one draw the stated assumption (`oneDraw`)
 - [x] 30. (R) "9% for the entire 120-month period … A bank appraisal should include at least a rate sensitivity" (7.5, … → done in #311: the engine's rate stress, +1 and +2 points through the schedule (A3; the paper's table → DSCR8b)
 - [x] 31. (P) "Processing fees, documentation, legal and valuation, insurance, commitment charges" (7.6) → done in DSCR8b: the fees named among what a DSCR leaves out (chapter 3)
 - [x] 32. (W) "If Ind AS 109 applies … effective-interest-rate measurement" (7.6) → nothing to change
 - [x] 33. (P) "Status shown as Complete … misleading given missing supporting schedules" (8 page 1, and "should not be … → done in DSCR8b: "Every input given", with what a lender still asks for
-- [ ] 34. (R) "No business activity or loan purpose: material omission" (8 page 1, 4.3, 12.2) → DSCR8a, DSCR8c
+- [ ] 34. (R) "No business activity or loan purpose: material omission" (8 page 1, 4.3, 12.2) → DSCR8a, DSCR8c; the loan's purpose done in DSCR8c (`purpose`, the stated assumption `loanPurpose`); the business's activity as words on the paper stays open, for a later row on the paper's facts (it moves no figure)
 - [x] 35. (R) "Loan amount stated without explaining post-moratorium principal" (8 page 1) → done in DSCR8b: page 1 says the amount drawn, the interest added in the holiday and the sum to repay
 - [ ] 36. (P) "No historical financial statements … forecast cannot be validated" (8 pages 2 to 3, 10.14) → DSCR8b
 - [x] 37. (P) "Authorised signatory section blank: incomplete execution" (8 page 4, 10.18) → done in DSCR8b: the block says the figures are the borrower’s, for the borrower to sign
@@ -49,7 +49,7 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 - [x] 39. (R) "The report does correctly state that it is not a CA's certificate. That disclaimer should remain" (8) → done in DSCR8b: the line kept, and a test holds it
 - [ ] 40. (P) Five schedules: operating projections, statements, working capital and cash flow, debt schedules, DSCR (9) → DSCR8b
 - [x] 41. (P) "Base case, downside case, severe downside"; "Stress-case DSCR" (9) → done in #311: the engine's stress cases with the rate (A3; base, downside and severe on the paper → DSCR8b)
-- [ ] 42. (P) "What is the actual moratorium arrangement? Capitalised … serviced monthly … quarterly … accrued but payable … → DSCR8a, DSCR8c
+- [x] 42. (P) "What is the actual moratorium arrangement? Capitalised … serviced monthly … quarterly … accrued but payable … → DSCR8a, DSCR8c; done in DSCR8c: paid each month, added to the loan, or owed and paid in one sum at the holiday's end (`lump`); quarterly service left out on Rahul's Q6
 - [x] 43. (R) "I would not recommend changing the financial assumptions merely to make the DSCR pass 1.25 … reducing the … → nothing to change
 - [ ] 44. (P) "Not yet suitable for unconditional reliance" (11) → DSCR8b
 

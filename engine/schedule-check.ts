@@ -14,8 +14,12 @@ const ann = (q: number, m: number) => (q === 0 ? m : (1 - Math.pow(1 + q, -m)) /
 export function closedForm(p: Plan): { base: number; first?: number; interest: number } {
   const r = (p.ratePct as number) / 1200, H = p.holidayMonths as number, every = p.every as number, n = count(p), q = r * every;
   const amount = p.amount as number, added = p.holidayInterest === 'added';
-  const base = added ? amount * Math.pow(1 + r, H) : amount;
-  const holiday = added ? base - amount : amount * r * H;
+  // Each draw a_j from month k_j bears interest for H − k_j + 1 holiday months: compounded when added, simple when paid or
+  // owed to the holiday's end (`lump`). Drawn whole, that is amount × (1 + r)^H and amount × r × H.
+  const later = (p.draws ?? []).map((d) => ({ k: d.k, a: (amount * d.pct) / 100 }));
+  const all = [{ k: 1, a: amount - later.reduce((s, d) => s + d.a, 0) }, ...later];
+  const base = added ? all.reduce((s, d) => s + d.a * Math.pow(1 + r, H - d.k + 1), 0) : amount;
+  const holiday = added ? base - amount : r * all.reduce((s, d) => s + d.a * (H - d.k + 1), 0);
   const v = 1 / (1 + q);
   // Σ of the balance at the start of each period, for the principal kinds: a run of m equal principals d from B.
   const runSum = (B: number, m: number, d: number) => m * B - (d * m * (m - 1)) / 2;
@@ -69,7 +73,7 @@ export function checkSchedule(p: Plan, s: Schedule): string[] {
   if (!near(sum((r) => r.principal) + s.prepaid, amount + s.added, tol * (s.rows.length + 1))) out.push('principal repaid differs from the loan and the interest added');
   if (!near(s.rows[s.rows.length - 1].closing, 0, tol)) out.push('the loan does not end at nothing');
   for (const r of s.rows) if (!near(r.opening + (r.added ?? 0) - r.principal - (r.prepaid ?? 0), r.closing, tol)) { out.push(`month ${r.k} does not add up`); break; }
-  for (let i = 1; i < s.rows.length; i++) if (!near(s.rows[i].opening, s.rows[i - 1].closing, tol)) { out.push(`month ${s.rows[i].k} opens on another balance`); break; }
+  for (let i = 1; i < s.rows.length; i++) if (!near(s.rows[i].opening, s.rows[i - 1].closing + (s.rows[i].drawn ?? 0), tol)) { out.push(`month ${s.rows[i].k} opens on another balance`); break; }
   const years = s.years.reduce((a, y) => a + y.interest, 0);
   if (!near(years, s.interest, tol * (s.rows.length + 1))) out.push('the years do not add to the whole');
   // Closed forms, when nothing moves the loan midway and it runs to its end.

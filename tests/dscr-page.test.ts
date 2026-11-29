@@ -334,9 +334,9 @@ describe('this year\'s figures and sales growth; the rest assumed (the owner: "a
     expect(line(p, 'tax')).toEqual(['49,608', '75,816', '1,06,236', '1,37,264']);
     expect(line(p, 'dscr')).toEqual(['1.17', '0.84', '0.97', '2.21']);
     expect([p.average, p.lowest, p.lowestYear, p.verdict?.meets]).toEqual(['1.14', '0.84', '2027-28', false]);
-    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'tax', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters', 'lossesBefore']);
+    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'tax', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters', 'loanPurpose', 'oneDraw', 'lossesBefore']);
     expect(p.assumed.find((a) => a.id === 'interest')?.shown).toMatch(/growing with sales/);
-    expect(statusText(p)).toBe('All questions answered, on 11 assumptions');
+    expect(statusText(p)).toBe('All questions answered, on 13 assumptions');
   });
   it('working-capital interest held the same every year, when told: the figures worked before row C', () => {
     const p = preview({ ...A2, modes: { ...A2.modes, interestOther: 'same' } });
@@ -355,7 +355,7 @@ describe('this year\'s figures and sales growth; the rest assumed (the owner: "a
   });
   it('an assumption that is changed leaves the list', () => {
     const s = withTaxRate({ ...A2, target: { average: '1.25', minimum: '1.20' } }, '25.168');
-    expect(preview(s).assumed.map((a) => a.id)).toEqual(['method', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters', 'lossesBefore']);
+    expect(preview(s).assumed.map((a) => a.id)).toEqual(['method', 'margin', 'asset', 'depreciation', 'interest', 'otherLoans', 'nonCash', 'promoters', 'loanPurpose', 'oneDraw', 'lossesBefore']);
   });
   it('own yearly figures take none of the assumptions about the figures; coming back restores them', () => {
     const own = withSource(A2, 'own');
@@ -393,7 +393,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     expect(line(p, 'dscr')).toEqual(['1.32', '1.00', '1.22', '2.94']);
     expect([p.average, p.lowest, p.lowestYear]).toEqual(['1.41', '1.00', '2027-28']);
     // The assumed rate gives way to the proprietor's own assumption: the new regime, the business's profit the only income.
-    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'proprietorTax', 'margin', 'asset', 'depreciation', 'otherLoans', 'nonCash', 'promoters']);
+    expect(p.assumed.map((a) => a.id)).toEqual(['method', 'target', 'proprietorTax', 'margin', 'asset', 'depreciation', 'otherLoans', 'nonCash', 'promoters', 'loanPurpose', 'oneDraw']);
   });
   it('the borrower says which EMIs to give', () => {
     expect([emisAsk(A2), ...BORROWER_CHOICES.map((b) => emisAsk(withBorrower(A2, b.id)))]).toEqual([

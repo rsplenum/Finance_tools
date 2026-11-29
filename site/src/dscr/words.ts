@@ -10,6 +10,23 @@ export const W = {
     wc: 'Working-capital interest (cash credit, overdraft)', tl: 'Term loans already running',
   },
   // TAX1 (D-POL-28): a loss carried in from before the first year, under More options; none is taken unless entered.
+  /** DSCR8c (Q3, Q5): what the loan buys and how it is drawn, under the loan in More options. */
+  draws: {
+    title: 'What the loan buys, and how it is drawn',
+    purpose: 'What does the loan buy?',
+    inUse: 'Something already in use', inUseHint: 'Or working capital: the holiday’s interest is a cost of its years.',
+    newAsset: 'An asset first used after the holiday', newAssetHint: 'Its holiday’s interest goes into the asset’s cost, claimed for tax only through depreciation.',
+    draws: 'Drawn in stages?',
+    once: 'Taken as drawn whole in the month first drawn. Add a later draw if it comes in stages.',
+    rest: 'The first draw is what the later ones leave.',
+    month: (n: number) => `Month of draw ${n}`, monthHint: 'Inside the holiday, like 2026-08.', pct: 'Share of the loan, %',
+    add: 'Add a later draw', remove: 'Remove the last draw',
+  },
+  /** DSCR8c (Q2): a company's regime. */
+  regime: {
+    legend: 'The company’s tax regime',
+    concessional: 'Concessional, section 200', concessionalHint: 'About 25.17% in all, with no deductions; taken when not said.',
+  },
   losses: {
     title: 'Losses from earlier years, still to set off',
     why: (first: string) => `From your last tax return, if it carries a loss into ${first}: it lowers the tax, so none is taken unless entered here.`,
@@ -297,7 +314,7 @@ export const N = {
     groups: { loan: 'Your loan', profit: 'Your profit', borrowing: 'Other borrowing', tax: 'Tax', test: 'The bank’s test' },
     of: {
       loanStart: 'loan', start: 'loan', margin: 'profit', asset: 'profit', depreciation: 'profit', nonCash: 'profit',
-      otherLoans: 'borrowing', interest: 'borrowing', interestNone: 'borrowing', promoters: 'borrowing', tax: 'tax', proprietorTax: 'tax', companyTax: 'tax', method: 'test', target: 'test',
+      otherLoans: 'borrowing', interest: 'borrowing', interestNone: 'borrowing', promoters: 'borrowing', tax: 'tax', proprietorTax: 'tax', companyTax: 'tax', method: 'test', target: 'test', loanPurpose: 'loan', oneDraw: 'loan',
     } as Record<string, 'loan' | 'profit' | 'borrowing' | 'tax' | 'test'>,
     /** Each line of the term sheet, what it is and as taken, in the page's plain words (engine/data/defaults.json keeps
      * the CA's, for the statement). The target and the tax rate keep the data file's own figures: a name only. */
@@ -315,6 +332,8 @@ export const N = {
       promoters: ['Money the owners lent the business', 'Stays in until this loan is repaid'],
       proprietorTax: ['Tax for a proprietor', 'The new tax regime’s slab rates, the business the only income'],
       companyTax: ['Tax for a company', 'The concessional regime of section 200'],
+      loanPurpose: ['What the loan buys', 'Something already in use'],
+      oneDraw: ['How the loan is drawn', 'Whole, in the month first drawn'],
       method: ['How the bank works it out', 'The usual way for a term loan'],
     } as Record<string, [string, string?]>,
     change1: 'Change',

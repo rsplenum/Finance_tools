@@ -152,5 +152,12 @@
       }
     ],
     "law": "Income-tax Act, 2025, section 35(e) from 2026-27; Income-tax Act, 1961, section 40(b), to 2025-26"
+  },
+  "companyRegular": {
+    "what": "A company's regular rate, outside the concessional regime of section 200 of the Income-tax Act, 2025 (section 115BAA of the 1961 Act): chosen under More options while the business is a company (DSCR8c, C2, D-POL-30); the concessional rate stays the stated assumption (defaults.json `companyTax`). Never in the lists of who runs the business",
+    "rates": [
+      {"id": "company-25", "label": "Company at 25%", "who": "A company on the regular rate whose turnover or gross receipts two years before were Rs. 400 crore or less", "slabs": [[0,25]], "surcharge": [[10000000,7],[100000000,12]], "cess": 4, "law": "Part III of the First Schedule to the Finance Act, 2026 (the rates for the tax year 2026-27 under the Income-tax Act, 2025): Paragraph E for a domestic company's rate, Paragraph F for the surcharge (7% above Rs. 1 crore, 12% above Rs. 10 crore) and its marginal relief", "source": "The rates that have stood since the Finance Act, 2019 and that public summaries say the Finance Act, 2026 kept for a domestic company outside the concessional regime; not yet read in Part III of the First Schedule of the Finance Act, 2026. The 4% cess: section 2(16) of the Finance Bill, 2026. The minimum alternate tax on book profit, which such a company also meets, is not worked", "kind": "secondary", "date": "2026-11-29", "sure": "review"},
+      {"id": "company-30", "label": "Company at 30%", "who": "A company on the regular rate whose turnover or gross receipts two years before were above Rs. 400 crore", "slabs": [[0,30]], "surcharge": [[10000000,7],[100000000,12]], "cess": 4, "law": "Part III of the First Schedule to the Finance Act, 2026 (the rates for the tax year 2026-27 under the Income-tax Act, 2025): Paragraph E for a domestic company's rate, Paragraph F for the surcharge (7% above Rs. 1 crore, 12% above Rs. 10 crore) and its marginal relief", "source": "The rates that have stood since the Finance Act, 2019 and that public summaries say the Finance Act, 2026 kept for a domestic company outside the concessional regime; not yet read in Part III of the First Schedule of the Finance Act, 2026. The 4% cess: section 2(16) of the Finance Bill, 2026. The minimum alternate tax on book profit, which such a company also meets, is not worked", "kind": "secondary", "date": "2026-11-29", "sure": "review"}
+    ]
   }
 }

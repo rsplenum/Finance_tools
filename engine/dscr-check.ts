@@ -51,7 +51,15 @@ function closedForm(t: LoanTerms) {
   const r = t.ratePct / 1200, p = t.frequency === 'quarterly' ? 3 : 1, n = t.instalments, m = t.moratoriumMonths;
   // The holiday's interest added (D-POL-13): the balance when it ends is the loan grown at the rate for its months, and
   // the instalments are worked on that; paid, the loan itself.
-  const added = t.holidayInterest === 'added' && m > 0, A = added ? t.amount * Math.pow(1 + r, m) : t.amount;
+  // Drawn in stages (DSCR8c, A8): each draw a_j joins as month k_j starts (from 0) and bears interest from then; drawn whole,
+  // one draw at 0. Added, each grows at the rate to the holiday's end; paid or owed to its end (`lump`), the loan itself.
+  const later = (t.draws ?? []).map((d) => {
+    const [a, b] = [t.disbursed, d.month].map((x) => Number(x.slice(0, 4)) * 12 + Number(x.slice(5, 7)));
+    return { k: b - a, a: (t.amount * d.pct) / 100 };
+  });
+  const draws = [{ k: 0, a: t.amount - later.reduce((x, d) => x + d.a, 0) }, ...later];
+  const added = t.holidayInterest === 'added' && m > 0, lump = t.holidayInterest === 'lump' && m > 0;
+  const A = added ? draws.reduce((x, d) => x + d.a * Math.pow(1 + r, m - d.k), 0) : t.amount;
   const stepped = t.style === 'stepped' ? steppedForm({ ...t, amount: A }, r) : undefined;
   const emi = stepped ? stepped.first : t.style !== 'emi' ? 0 : r === 0 ? A / n : (A * r) / (1 - Math.pow(1 + r, -n));
   const paidBefore = (k: number) => Math.min(n, Math.max(0, Math.floor((k - m) / p)));
@@ -63,11 +71,28 @@ function closedForm(t: LoanTerms) {
     const g = Math.pow(1 + r, j);
     return A * g - (emi * (g - 1)) / r;
   };
-  /** The balance as month k starts: in an added holiday the loan grown for k months, else after the instalments paid. */
-  const at = (k: number) => (added && k < m ? t.amount * Math.pow(1 + r, k) : balance(paidBefore(k)));
-  /** The interest of month k added to the balance, not paid. */
-  const addedIn = (k: number) => (added && k < m ? r * at(k) : 0);
-  return { r, n, months: m + n * p, emi, A, paidBefore, balance, at, addedIn };
+  /** The balance bearing interest in month k, its draws in: in the holiday each draw so far, grown for its months when
+   * added; after it, the balance after the instalments paid. */
+  const bear = (k: number) => (k < m ? draws.filter((d) => d.k <= k).reduce((x, d) => x + d.a * (added ? Math.pow(1 + r, k - d.k) : 1), 0) : balance(paidBefore(k)));
+  /** Interest owed to the holiday's end as month k starts (`lump`): r × each draw × its months so far, never compounded. */
+  const owed = (k: number) => (lump && k < m ? r * draws.reduce((x, d) => x + d.a * Math.max(0, k - d.k), 0) : 0);
+  /** The balance as month k starts: what bears interest and what is owed. */
+  const at = (k: number) => bear(k) + owed(k);
+  /** The balance as month k ends: the next month's opening, less a draw that joins as it starts. */
+  const close = (k: number) => at(k + 1) - (k + 1 < m ? draws.filter((d) => d.k === k + 1).reduce((x, d) => x + d.a, 0) : 0);
+  /** The interest of month k added to the balance or owed, not paid. */
+  const addedIn = (k: number) => ((added || lump) && k < m ? r * bear(k) : 0);
+  /** The holiday's interest paid in one sum in its last month (`lump`). */
+  const lumpIn = (k: number) => (lump && k === m - 1 ? owed(k) + r * bear(k) : 0);
+  return { r, n, months: m + n * p, emi, A, paidBefore, balance, at, bear, close, addedIn, lumpIn };
+}
+
+/** The holiday's interest not paid as it fell, in closed form: added, the balance at its end less the loan; owed to its
+ * end (`lump`), r × each draw × its months in the holiday; and the balance the instalments are worked on. */
+export function holidayCheck(t: LoanTerms): { added: number; base: number } {
+  const c = closedForm(t), m = t.moratoriumMonths;
+  if (t.holidayInterest === 'added' && m > 0) return { added: c.A - t.amount, base: c.A };
+  return { added: t.holidayInterest === 'lump' && m > 0 ? c.lumpIn(m - 1) : 0, base: t.amount };
 }
 
 /** The level instalment in closed form: the EMI, a stepped loan's first instalment, or the balance after the holiday ÷
@@ -78,34 +103,36 @@ export interface MonthCheck { month: string; opening: number; interest: number; 
 
 /** Every month from the closed-form balances, the month named by Date arithmetic. */
 export function monthsCheck(t: LoanTerms): MonthCheck[] {
-  const { r, months, at, addedIn } = closedForm(t), [y, m] = t.disbursed.split('-').map(Number);
+  const { r, months, at, bear, close, addedIn, lumpIn } = closedForm(t), [y, m] = t.disbursed.split('-').map(Number);
   return Array.from({ length: months }, (_, k) => {
-    const opening = at(k), closing = at(k + 1), added = addedIn(k);
+    const opening = at(k), closing = close(k), added = addedIn(k), interest = r * bear(k);
     // Paid in the month: the fall in the balance plus the month's interest, less any of it added to the balance. A
-    // holiday month repays nothing, by the terms; worked as a difference, an added holiday's would leave rounding behind.
-    const principal = k < t.moratoriumMonths ? 0 : opening - closing + added;
-    return { month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7), opening, interest: r * opening, principal, paid: principal + r * opening - added, closing, added };
+    // holiday month repays nothing, by the terms, but the lump at its end; worked as a difference, an added holiday's
+    // would leave rounding behind.
+    const principal = k < t.moratoriumMonths ? lumpIn(k) : opening - closing + added;
+    return { month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7), opening, interest, principal, paid: principal + interest - added, closing, added };
   });
 }
 
 export function scheduleCheck(t: LoanTerms): YearDebt[] {
-  const { r, months, at, addedIn } = closedForm(t);
+  const { r, months, at, bear, close, addedIn, lumpIn } = closedForm(t);
   const out: YearDebt[] = [];
-  let opening = t.amount, added = 0;
+  let opening = t.amount, added = 0, lumpY = 0;
   for (let k = 0; k < months; k++) {
     const fy = fyLabel(t.disbursed, k);
     let row = out[out.length - 1];
     if (!row || row.fy !== fy) {
       // A year's principal is counted from the first month after the holiday: the holiday repays nothing, by the terms,
       // and an added holiday's balance, worked as a difference, would leave rounding behind as principal.
-      opening = at(Math.max(k, t.moratoriumMonths)); added = 0;
+      opening = at(Math.max(k, t.moratoriumMonths)); added = 0; lumpY = 0;
       out.push(row = { fy, interest: 0, principal: 0, closing: at(k) });
     }
-    row.interest += r * at(k);
+    row.interest += r * bear(k);
     added += addedIn(k);
-    row.closing = at(k + 1);
-    // Principal repaid in the year: the fall in the balance after the holiday.
-    if (k >= t.moratoriumMonths) row.principal = opening - row.closing;
+    row.closing = close(k);
+    // Principal repaid in the year: the fall in the balance after the holiday, and a lump paid at its end.
+    lumpY += lumpIn(k);
+    row.principal = (k >= t.moratoriumMonths ? opening - row.closing : 0) + lumpY;
     if (added > 0) row.added = added;
   }
   return out;
@@ -174,6 +201,34 @@ export function runningCheck(loans: RunningTerms[]): LoanTerms[] {
 }
 
 /**
+ * The interest before a new asset is first put to use, a second way (DSCR8c, A7, T4): from the closed-form balances of the
+ * holiday's months, the part paid in each year and the depreciation on all of it in closed form, C·d·h in the year of use
+ * (h a half when the month of use is November to March) and C·(1 − d·h)·d·(1 − d)^(j − 1) in the j-th year after.
+ */
+export function beforeUseCheck(loans: LoanTerms[], proj: ProjectionYear[]): { paid: (fy: string) => number; dep: (fy: string) => number; never: boolean[] } {
+  const first = proj[0]?.fy ?? '', paid = new Map<string, number>(), dep = new Map<string, number>(), d = DSCR.beforeUse.depreciationPct / 100;
+  const never = loans.map((t) => t.purpose === 'new-asset' && t.moratoriumMonths > 0);
+  loans.forEach((t, i) => {
+    if (!never[i]) return;
+    const c = closedForm(t), m = t.moratoriumMonths, by = new Map<string, { interest: number; added: number }>();
+    for (let k = 0; k < m; k++) {
+      const fy = fyLabel(t.disbursed, k), x = by.get(fy) ?? { interest: 0, added: 0 };
+      if (fy >= first) by.set(fy, { interest: x.interest + c.r * c.bear(k), added: x.added + c.addedIn(k) });
+    }
+    let C = 0;
+    by.forEach((x, fy) => {
+      const y = i === 0 ? proj.find((p) => p.fy === fy) : undefined, a = y?.addedFromCost ?? 0;
+      const own = Math.max(0, x.interest - x.added - ((y?.interestFromCost ?? 0) - a));
+      paid.set(fy, (paid.get(fy) ?? 0) + own);
+      C += own + Math.max(0, x.added - a);
+    });
+    const month = ((Number(t.disbursed.slice(5, 7)) - 1 + m) % 12) + 1, h = month >= 11 || month <= 3 ? 0.5 : 1, from = fyLabel(t.disbursed, m);
+    proj.filter((y) => y.fy >= from).forEach((y, j) => dep.set(y.fy, (dep.get(y.fy) ?? 0) + (j === 0 ? C * d * h : C * (1 - d * h) * d * Math.pow(1 - d, j - 1))));
+  });
+  return { paid: (fy) => paid.get(fy) ?? 0, dep: (fy) => dep.get(fy) ?? 0, never };
+}
+
+/**
  * From projections and loan terms (planning mode): cash available = PBDIT and the new asset's income − tax − interest not
  * added back (+ leases); existing EMIs are debt service in full, and a year paying them has instalments. Every new term
  * loan and every loan already running by its terms is a schedule of its own, all added up by year.
@@ -200,10 +255,11 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
   // added; less the part that went into the project's cost (N: added before the first year, and the own loan's
   // `addedFromCost`), repaid first and never deducted, so a year deducts the rise in min(max(P − N, 0), A − N).
   const first = proj[0]?.fy ?? '', fromCost = proj.reduce((t, y) => t + (y.addedFromCost ?? 0), 0);
-  const release = new Map<string, number>();
-  [...loans.map((t, i) => ({ t, own: i === 0, isNew: true })), ...running.map((t) => ({ t, own: false, isNew: false }))].forEach(({ t, own, isNew }) => {
+  const release = new Map<string, number>(), use = beforeUseCheck(loans, proj);
+  [...loans.map((t, i) => ({ t, own: i === 0, isNew: true, i })), ...running.map((t) => ({ t, own: false, isNew: false, i: -1 }))].forEach(({ t, own, isNew, i }) => {
     const rows = scheduleCheck(t), A = rows.reduce((x, d) => x + (d.added ?? 0), 0);
-    const N = isNew ? rows.reduce((x, d) => x + (d.fy < first ? d.added ?? 0 : 0), 0) + (own ? fromCost : 0) : 0;
+    // A new asset's loan: all its added interest goes to the asset's cost, never deducted as repaid.
+    const N = isNew && use.never[i] ? A : isNew ? rows.reduce((x, d) => x + (d.fy < first ? d.added ?? 0 : 0), 0) + (own ? fromCost : 0) : 0;
     let P = 0, was = 0;
     for (const d of rows) {
       P += d.principal;
@@ -215,7 +271,7 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
   const addedOf = (y: ProjectionYear) => fresh(y.fy).added - (y.addedFromCost ?? 0) + old(y.fy).added;
   const set = lossesCheck(proj.map((y) => {
     const booked = pbtOf(y) + addedOf(y) - (release.get(y.fy) ?? 0);
-    return { fy: y.fy, pbt: booked + partnersCheck(y.fy, booked, y.partners, y.taxBy), depreciation: (y as Required<ProjectionYear>).depreciation };
+    return { fy: y.fy, pbt: booked + partnersCheck(y.fy, booked, y.partners, y.taxBy) + use.paid(y.fy) - use.dep(y.fy), depreciation: (y as Required<ProjectionYear>).depreciation + use.dep(y.fy) };
   }), before);
   return summarise(proj.map((y, i) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
@@ -226,7 +282,7 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const paidTl = tl - (d.added - addedFromCost) - o.added;
     const earned = p.pbdit + p.assetIncome;
     const profitBeforeTax = earned - p.depreciation - p.nonCash - tl - p.interestOther;
-    const schedule = TAX.borrowers.find((b) => b.id === y.taxBy) as Borrower | undefined;
+    const schedule = [...TAX.borrowers, ...TAX.companyRegular.rates].find((b) => b.id === y.taxBy) as Borrower | undefined;
     const { taxable, carried, lapsed } = set[i];
     const tax = y.taxBy === undefined ? taxable * p.taxPct / 100 : schedule ? taxCheck(taxable, schedule) : NaN;
     const lease = def.leases === 'yes' ? y.leaseRentals ?? 0 : 0;
