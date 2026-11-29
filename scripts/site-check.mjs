@@ -2675,6 +2675,10 @@ for (const [path, draft, id, want, step] of [['/estimate/', 'estimateHome', 'pl-
 // and cash running out joins the verdict.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportHome' });
+  // RC-2: a red answer leads to its way forward from every step: the bar's link opens the check at Make it work, with the focus.
+  await page.getByTestId('rep-bar-to-work').click();
+  await page.waitForTimeout(400);
+  if (await page.evaluate(() => document.activeElement?.id) !== 'make-it-work') v('RC-2: the bar\'s "See the ways to make it work" does not land on Make it work');
   await page.getByTestId('rep-step-check').click();
   if (await page.getByTestId('rep-status').count()) v('CHECK1: every question answered, and the Check step still counts them');
   await expectText(page, v, 'rep-to-work', 'See the ways to make it work', 'CHECK1: the answer leads to the ways');
@@ -3049,9 +3053,11 @@ if (touched('/cma/')) {
   await leave(page, 'field=Collateral’s market value (0 if none)', '0');
   await expectFigures(page, v, 'cma-misses', '… misses … 5 … 8 …', 'case M fresh');
   await expectFigures(page, v, 'cma-short-currentRatio', '… short … 5,60,000 …', 'case M\'s current ratio');
-  await page.getByTestId('cma-viable').click();
+  // RC-2: the red verdict leads to its way forward, Make it viable, opened with its plan at the top.
+  await page.getByTestId('cma-to-viable').click();
   await expectFigures(page, v, 'cma-plan-steps', '… 2,52,48,000 … 2027-28 … 2,40,00,000 … 5.2% … 3,11,112 …', 'case M\'s plan');
   await expectFigures(page, v, 'cma-plan-verdict', 'misses', 'case M\'s plan without the promoters\' most');
+  if (await page.getByTestId('cma-plan-use').count()) v('RC-2: a plan that still misses offers "Use this plan"');
   await leave(page, 'field=The most the promoters can bring as capital, if known', '10 L');
   await expectFigures(page, v, 'cma-plan-steps', '… 5,45,455 … 2026-27 …', 'case M\'s plan with 10 L from the promoters');
   await expectFigures(page, v, 'cma-plan-verdict', 'meets', 'case M\'s plan with 10 L from the promoters');
@@ -3387,6 +3393,9 @@ if (touched('/eligibility/')) {
   const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
   if (asked > 20) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 20 (CLAUDE.md rule 17)`);
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
+  // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
+  await expectText(page, v, 'elig-gap', /^What could carry the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');
+  if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');
   const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const tiers = await text(page.getByTestId('elig-tiers'));
   if (!/Months 1 to 180.*1,25,000.*Months 181 to 300.*59,999 to ₹59,809/.test(tiers)) v(`case R1's tiers read "${tiers.slice(0, 200)}"`);

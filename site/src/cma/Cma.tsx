@@ -301,6 +301,18 @@ export function DscrYears({ t }: { t: DscrView }) {
  * needed, opening to the list; the limit, the limit now and the current ratio with "—" until known, never 0 (review
  * finding 2); then the plan used and the lender's levels.
  */
+/** To "Make it viable" from the verdict: opened if closed, its plan at the top of the screen with the focus. */
+const toViable = () => {
+  const b = document.getElementById('cma-viable');
+  if (!b) return;
+  if (b.getAttribute('aria-expanded') !== 'true') b.click();
+  afterDraw(() => {
+    const t = document.querySelector<HTMLElement>('[data-testid="cma-plan"], [data-testid="cma-viable-box"]') ?? b;
+    t.scrollIntoView({ block: 'start' });
+    t.focus({ preventScroll: true });
+  }, 2);
+};
+
 function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void; fold: boolean }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
   const outline = [`Limit by the turnover method, ${last}`, 'Limit you have today', `Current ratio, ${last}`];
@@ -313,6 +325,8 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
         text={lv.misses ?? `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
+      {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
+      {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={statusText(p)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}
         go={p.needs.length ? needGo(p.needs[0], s) : undefined}>
         {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}

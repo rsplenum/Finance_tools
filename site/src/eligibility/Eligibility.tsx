@@ -11,7 +11,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, LRD_SHARE, atRate, fyLabel, questions, waysFor, type CountedLine, type EligInput, type Eligibility, type Question, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
-import { AnswerBar, AssumedList, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
@@ -217,6 +217,15 @@ export function EligibilityTool() {
       spoken: `Months ${t.from} to ${t.to}, ${span(t.months)}, from ${whose(t.who, many)}: room ${rs(t.room)} a month, the EMI ${t.last === t.first ? rs(t.first) : `${rs(t.first)} falling to ${rs(t.last)}`}`,
     }));
     const ways = waysFor(input.loan).filter((id) => e.ways[id] || e.needs[id]);
+    const asks = (id: string) => F.all.some((q) => q.id === id);
+    const other = e.wanted && !e.wanted.fits ? ways.find((id) => id !== main.id && (e.ways[id]?.largest ?? 0) >= e.wanted!.amount) : undefined;
+    const gap = !e.wanted || e.wanted.fits ? [] : [
+      ...(other ? [{ id: 'way', label: `${WAY_NAME[other]}: ${rs(e.ways[other]!.largest)}`, go: () => { setWay(other); afterDraw(() => document.getElementById('elig-room-h')?.scrollIntoView({ block: 'start' })); } }] : []),
+      ...(e.horizon?.sets === 'asked' && asks('years') ? [{ id: 'years', label: 'A longer tenure', go: () => openQ('years') }] : []),
+      ...(many < 4 && asks('joint') ? [{ id: 'joint', label: 'Another applicant’s income', go: () => openQ('joint') }] : []),
+      ...(input.anyRunning && asks('anyRunning') ? [{ id: 'running', label: 'A running loan closed first', go: () => openQ('anyRunning') }] : []),
+      ...(asks('wanted') ? [{ id: 'wanted', label: 'A smaller loan in mind', go: () => openQ('wanted') }] : []),
+    ];
     const assumed: AssumedRow[] = e.assumed.map((id) => id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
@@ -232,6 +241,12 @@ export function EligibilityTool() {
         {e.wanted && (e.wanted.fits ? ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
         {e.more && e.ways.emi ? ` Tiers carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}.` : ''}</p>
+      {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
+          whose answers can close the gap, each opening its card. */}
+      {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
+        <p class="text-sm font-medium text-ink">What could carry the {rs(e.wanted!.amount)}</p>
+        <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
+      </div>}
 
       <section class="mt-9" aria-labelledby="elig-room-h">
         <h3 id="elig-room-h" class={H3}>The room for the EMI, {w!.tiers.length > 1 ? 'tier by tier' : 'month by month'}<span class="font-sans text-base font-normal text-ink-muted"> · {WAY_NAME[w!.id]}</span></h3>

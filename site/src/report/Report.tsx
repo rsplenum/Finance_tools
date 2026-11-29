@@ -654,6 +654,9 @@ export function ReportCalculator() {
       {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
       <div data-builder-bar class="builder-bar">
         <BarStatus s={s} p={p} />
+        {/* A red answer leads to its way forward from every step (RC-2): the ways to make it work open on the check. */}
+        {step !== 'check' && figures && mendable(p) && <a href="#make-it-work" data-testid="rep-bar-to-work" class="mt-1 inline-flex min-h-6 items-center text-sm font-medium text-link underline underline-offset-4"
+          onClick={(e) => { e.preventDefault(); flip('check'); afterDraw(() => toWork(e)); }}>{W.toWork}<span aria-hidden="true">&nbsp;→</span></a>}
         <div class="mt-1.5 flex items-center gap-2">
           {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back[0])}>Back</button>}
           {/* On the check the step itself reads the report: one way on, the confirm (Rahul's review of NEW2, point 9). */}
@@ -962,6 +965,7 @@ function Carries({ c, add, ready = true }: { c: CarryView; add: () => void; read
       <div class="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `calc(${c.asked}% - 2px)` }} />
     </div>
     <p data-testid="rep-carry-how" class="mt-1 text-sm text-ink-muted">{c.how}</p>
+    {c.passes && <p data-testid="rep-carry-passes" class="mt-1 text-sm font-medium text-ink">{c.passes}</p>}
     {ready && c.keepReady && <p data-testid="rep-carry-ready" class="mt-1 text-sm font-medium text-warn">{c.keepReady}</p>}
     {c.addInterest && <p data-testid="rep-carry-add-interest" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
       <span class="text-sm text-ink">{c.addInterest.text}</span><span class={`text-sm ${MUTED}`}>{c.addInterest.reach}</span>
