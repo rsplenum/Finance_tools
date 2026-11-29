@@ -1,6 +1,6 @@
 # DSCR8: a DSCR paper a lender and a CA can rely on
 
-Rahul, 28-11-2026: "we need to make substantial changes," on an outside forensic audit of the Tripadi Enterprises paper (`docs/reviews/2026-11-28-dscr-forensic.md`). Every point is in `docs/REVIEW-LEDGER.md`, review **D-12** (44 points: 18 right, 24 partly right, 2 wrong), and this row takes in TAX2, D-11 points 1 to 3. The law is `docs/LAWS-DRAFT.md`. Skills: `take-a-review`, `money-maths-checks`, `loan-cash-model`, `show-dont-tell`, `lender-documents`, `smooth-flow`; `gear-up` for the engine.
+Rahul, 28-11-2026: "we need to make substantial changes," on an outside forensic audit of the Tripadi Enterprises paper (`docs/reviews/2026-11-28-dscr-forensic.md`). Every point is in `docs/REVIEW-LEDGER.md`, review **D-12** (44 points: 19 right, 23 partly right, 2 wrong), and this row takes in TAX2, D-11 points 1 to 3. The law is `docs/LAWS-DRAFT.md`. Skills: `take-a-review`, `money-maths-checks`, `loan-cash-model`, `show-dont-tell`, `lender-documents`, `smooth-flow`; `gear-up` for the engine.
 
 ## The result we are building
 
