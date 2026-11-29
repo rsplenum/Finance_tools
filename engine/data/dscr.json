@@ -103,6 +103,14 @@
     "date": "2026-11-29",
     "sure": "illustrative"
   },
+  "beforeUse": {
+    "depreciationPct": 15,
+    "halfBelowDays": 180,
+    "text": "When the loan buys an asset not yet in use, its interest until the asset is first put to use, the holiday's end, is part of the asset's cost: tax never deducts it as interest, paid, added or owed, but through the asset's depreciation, at the written-down rate for plant and machinery, half in a first year of use shorter than 180 days. The books here still charge it as interest; under AS 16 they too would add it to the asset, which moves the profit shown but not the cash available, as the tax is the same.",
+    "source": "Income-tax Act 2025 s.32(b)(i) (interest for a period before the asset is first put to use is not allowed); Income-tax Act 1961 s.36(1)(iii) proviso and s.43(1) Explanation 8; docs/LAWS-DRAFT.md T4. The 15%: Income-tax Rules, 1962, Appendix I, plant and machinery (general rate), as report.json's depreciation; the half year: 1961 s.32(1), second proviso. The asset taken as first put to use when the holiday ends: a stated assumption (DSCR8c, A7)",
+    "date": "2026-11-29",
+    "sure": "review"
+  },
   "release": {
     "rule": "earliest",
     "text": "Interest added to a loan in its holiday is a cost in the books in the year it is added, but it is not paid, so tax does not deduct it then. Each instalment's principal repays first the added interest still unpaid, and that part is deducted in the year it is repaid, until all of it has been; over the loan it is deducted once, in full. Added interest that went into the project's cost before the first sale comes back as the preliminary expenses written off, never again here. In the cash available it is added back, as it was charged and never paid; it is no debt service.",

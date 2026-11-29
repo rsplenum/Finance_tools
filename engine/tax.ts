@@ -29,7 +29,11 @@ export interface Borrower {
 
 export const BORROWERS = TAX.borrowers as unknown as Borrower[];
 export const TAX_STATUS = TAX.status;
-export const borrowerOf = (id?: string) => BORROWERS.find((b) => b.id === id);
+/** A company's regular rates (DSCR8c, C2), outside the concessional regime: found by `borrowerOf`, so every engine taxes
+ * by them, and never offered among who runs the business. */
+export const COMPANY_REGULAR = TAX.companyRegular.rates as unknown as Borrower[];
+export const COMPANY_REGULAR_WHAT = TAX.companyRegular.what;
+export const borrowerOf = (id?: string) => BORROWERS.find((b) => b.id === id) ?? COMPANY_REGULAR.find((b) => b.id === id);
 
 /** The slab rates by the ready reckoner: the tax up to the start of the income's slab, then that slab's rate on the rest. */
 function slabTax(income: number, slabs: Band[]): number {

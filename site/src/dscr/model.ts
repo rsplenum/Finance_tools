@@ -16,7 +16,7 @@ import {
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
-import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanTerms, type RunningTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
@@ -52,9 +52,16 @@ export interface LoanText {
    */
   tenure?: string;
   repayment?: Repayment;
-  /** The holiday's interest (D-POL-13): absent, paid each month (the stated assumption); or added to the loan. */
+  /** The holiday's interest (D-POL-13): absent, paid each month (the stated assumption); added to the loan; or, under
+   * More options (DSCR8 Q6), owed and paid in one sum at the holiday's end. */
   holidayInterest?: HolidayInterest;
+  /** Under More options (DSCR8 Q3, A7): what the loan buys. Absent: an asset already in use (defaults.json `loanPurpose`). */
+  purpose?: LoanPurpose;
+  /** Under More options (DSCR8 Q5, A8): later draws inside the holiday, each its month and share in %; the first draw is
+   * the rest. Absent or empty: drawn whole in the month first drawn (defaults.json `oneDraw`). */
+  draws?: DrawText[];
 }
+export interface DrawText { month: string; pct: string }
 /** A loan already running, as typed: its EMI a month, and the month of its last EMI when it ends (empty: it runs on). */
 export interface RunningText { emi: string; last: string }
 /**
@@ -95,6 +102,9 @@ export interface State {
   target: { average: string; minimum: string };
   /** Who the borrower is (an id in engine/data/tax.json): it sets the tax, and which existing EMIs count (D-POL-06). */
   borrower?: string;
+  /** Under More options (DSCR8 Q2, C2), for a company: a regular rate's id (engine/data/tax.json `companyRegular`). Absent:
+   * the concessional regime of section 200, the stated assumption (defaults.json `companyTax`). */
+  companyRegime?: string;
   /** Loans already running, when given as EMIs a month. */
   running: RunningText[];
   /** Loans already running, when given by their terms (absent in a case kept before DSCR row A: none). */
@@ -402,6 +412,11 @@ export const modeOf = (s: State, r: RowDef): RowMode | undefined => {
 
 export interface RowValues { values: (number | undefined)[]; needs: string[]; blocked?: string }
 
+/** Whom the tax is worked out for: the borrower, and for a company the regular rate when one is picked (DSCR8 Q2, C2). */
+export const taxByOf = (s: Pick<State, 'borrower' | 'companyRegime'>) => {
+  const id = borrowerOf(s.borrower)?.id;
+  return id === 'company' && s.companyRegime && borrowerOf(s.companyRegime) ? s.companyRegime : id;
+};
 /** A firm's partners' pay and interest (T13, LAW1b), the same each year, when the tax is worked out for a firm: else none. */
 export const partnersOfState = (s: State, taxBy?: string) => (taxBy === 'firm' ? partnersIn(s.partners) : undefined);
 
@@ -539,6 +554,9 @@ function termsOf(l: LoanText): LoanInput {
     // An EMI is worked monthly only (docs/RULES.md), so one answer gives both the type and how often.
     ...(r ? { style: r === 'emi' || r === 'stepped' ? r : 'equal-principal', frequency: r === 'quarterly' ? 'quarterly' : 'monthly' } as const : {}),
     ...(l.holidayInterest ? { holidayInterest: l.holidayInterest } : {}),
+    ...(l.purpose ? { purpose: l.purpose } : {}),
+    // A draw not understood stays as NaN, so the engine asks for it again (loanNeeds), never taken as none.
+    ...(l.draws?.length ? { draws: l.draws.map((d) => ({ month: parseMonth(d.month) ?? '', pct: numberOf(d.pct) ?? NaN })) } : {}),
   };
 }
 
@@ -694,6 +712,7 @@ const WHERE: Record<string, string> = {
   method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', companyTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
   depreciation: 'row-depreciation', interest: 'row-interestOther', interestNone: 'row-interestOther', otherLoans: 'row-otherLoans', nonCash: 'row-nonCash',
   start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans', aheadEstimate: 'row-pbdit',
+  loanPurpose: 'fld-loan-purpose', oneDraw: 'fld-draws',
 };
 
 const assumedLine = (id: string): AssumedLine => {
@@ -720,7 +739,10 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     tax: plan && at('taxPct') && numberOf(s.cells.taxPct?.[0]) === assumedValue<number>('tax'),
     proprietorTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'proprietor',
     // Q2 (D-POL-30): a company with no regime given is taxed at the concessional rate of section 200, said as an assumption.
-    companyTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'company',
+    companyTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'company' && !s.companyRegime,
+    // Q3, Q5 (DSCR8c): what the loan buys and how it is drawn matter only through a holiday's interest.
+    loanPurpose: plan && (numberOf(s.loan.moratoriumMonths) ?? 0) > 0 && !s.loan.purpose,
+    oneDraw: plan && (numberOf(s.loan.moratoriumMonths) ?? 0) > 0 && !s.loan.draws?.length,
     margin: plan && at('pbdit'),
     asset: plan && at('assetIncome'),
     depreciation: plan && at('depreciation'),
@@ -1025,11 +1047,16 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       { label: 'Profit before tax', ...pc('pbt'), kind: 'total', id: 'pbt' },
       // Interest added to a loan is not deducted for tax until the instalments repay it (D-POL-29).
       // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
-      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0) ? [
+      // A loan buying an asset first used after its holiday (DSCR8c, A7): that interest goes to the asset, claimed only
+      // through its depreciation (s.36(1)(iii) proviso, 1961 Act), so the interest paid is added back and the depreciation taken.
+      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || y.beforeUse !== undefined) ? [
         ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
           { label: 'Add: interest added to the loan, not paid, not yet deducted for tax', ...pc('interestAdded') },
           { label: 'Less: added interest repaid in the year, deducted then', ...pc('released') }] : []),
         ...(profit.some((y) => (y.partnersAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, ...pc('partnersAdded') }] : []),
+        ...(profit.some((y) => y.beforeUse !== undefined) ? [
+          { label: 'Add: holiday interest paid, part of the new asset’s cost', ...pc('beforeUse') },
+          { label: 'Less: tax depreciation on that interest', ...pc('beforeUseDepreciation') }] : []),
         { label: 'Profit for tax', ...pc('taxProfit'), kind: 'total', id: 'taxProfit' } as Line,
       ] : []),
       ...lossLines(losses),
@@ -1219,7 +1246,7 @@ export function preview(state: State): Preview {
   if ('months' in am && y.leading.length)
     p.leadingInterest = am.years.filter((d) => y.leading.includes(d.fy)).map((d) => ({ fy: d.fy, amount: rs(d.interest) }));
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
-  const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? borrowerOf(s.borrower)?.id : undefined;
+  const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
   const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
   const proj = y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear);
@@ -1335,7 +1362,7 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
 function projFor(s: State, years: string[]): ProjectionYear[] | undefined {
   const rows = rowsOf(s), vals = rows.map((r) => rowValues(s, r, years));
   if (vals.some((v) => v.needs.length || v.blocked)) return undefined;
-  const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? borrowerOf(s.borrower)?.id : undefined;
+  const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   const partners = partnersOfState(s, taxBy);
   return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}) }) as ProjectionYear);
 }
@@ -1531,7 +1558,7 @@ export function dscrMarks(s: State): { what: string; mark: Marked; check: string
   const t = targetOf(s), a = EXAMPLE_TARGETS.average, n = EXAMPLE_TARGETS.minimum;
   const ex = [t.average !== undefined && a && t.average === a.value && a, t.minimum !== undefined && n && t.minimum === n.value && n].filter(Boolean) as Marked[];
   if (ex.length) out.push({ what: 'the benchmark', mark: leastSure(ex), check: 'ask your lender for its own benchmark' });
-  const b = s.source === 'plan' && s.modes.taxPct === 'borrower' ? borrowerOf(s.borrower) : undefined;
+  const b = s.source === 'plan' && s.modes.taxPct === 'borrower' ? borrowerOf(taxByOf(s)) : undefined;
   if (b) out.push({ what: 'the tax', mark: b, check: 'ask your CA to confirm the tax' });
   return out;
 }

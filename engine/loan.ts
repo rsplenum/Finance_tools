@@ -21,11 +21,21 @@ export interface LoanTerms {
   /** The interest in the holiday (D-POL-13, IDC1): paid as it falls due (absent: the stated assumption), or added to the
    * loan at each month's end, the instalments then worked on the larger balance. */
   holidayInterest?: HolidayInterest;
+  /** Draws in stages (DSCR8c, A8): each later draw's month ('YYYY-MM', after the first and inside the holiday) and its share
+   * of the loan in %; the first, in `disbursed`, is the rest. Absent: drawn whole then, the stated assumption. */
+  draws?: LoanDraw[];
+  /** What the loan buys (DSCR8c, A7, T4): an asset already in use (absent: the stated assumption), or one first put to use
+   * when the holiday ends, whose interest until then goes to its cost and is deducted only through its depreciation. */
+  purpose?: LoanPurpose;
   /** Other debts paid beside this loan (DSCR row A): more new term loans, each with its own schedule, and loans already
    * running, by their terms. The solvers move this loan only; the others stay as given. */
   alongside?: Alongside;
 }
-export type HolidayInterest = 'paid' | 'added';
+/** Paid as it falls; added to the loan at each month's end; or `lump`, charged on the amount drawn and paid in one sum at
+ * the holiday's end (DSCR8c, A8). */
+export type HolidayInterest = 'paid' | 'added' | 'lump';
+export interface LoanDraw { month: string; pct: number }
+export type LoanPurpose = 'in-use' | 'new-asset';
 
 /**
  * A loan already running, by its terms (DSCR row A, point 3), so its interest is known apart from its principal: the
@@ -172,11 +182,17 @@ export const termMonths = (t: Pick<LoanTerms, 'moratoriumMonths' | 'instalments'
 /** Whether the holiday's interest is added to the loan: only with a holiday and a rate. */
 const adds = (t: Pick<LoanTerms, 'holidayInterest' | 'moratoriumMonths'>) => t.holidayInterest === 'added' && t.moratoriumMonths > 0;
 
+/** Each later draw as the month of the loan it falls in (from 1, the month first drawn) and its share in %. */
+export const drawsOf = (t: Pick<LoanTerms, 'disbursed' | 'draws'>) => (t.draws ?? []).map((d) => ({ k: monthsFrom(t.disbursed, d.month) + 1, pct: d.pct }));
+
 /** The balance when the holiday ends: the loan, with each holiday month's interest added at its end when it is added
  * (run forward month by month; the check has the closed form amount × (1 + r)^months). */
-export function afterHoliday(t: Pick<LoanTerms, 'amount' | 'ratePct' | 'moratoriumMonths' | 'holidayInterest'>): number {
-  let b = t.amount;
-  if (adds(t)) for (let k = 0; k < t.moratoriumMonths; k++) b += b * (t.ratePct / 1200);
+export function afterHoliday(t: Pick<LoanTerms, 'amount' | 'ratePct' | 'moratoriumMonths' | 'holidayInterest' | 'disbursed' | 'draws'>): number {
+  if (!adds(t)) return t.amount;
+  // Drawn in stages, each draw joins as its month starts and bears interest from then.
+  const d = t.draws?.length ? drawsOf(t) : [], share = (k: number) => d.filter((x) => x.k === k).reduce((a, x) => a + (t.amount * x.pct) / 100, 0);
+  let b = t.amount - d.reduce((a, x) => a + (t.amount * x.pct) / 100, 0);
+  for (let k = 0; k < t.moratoriumMonths; k++) { b += share(k + 1); b += b * (t.ratePct / 1200); }
   return b;
 }
 
@@ -197,9 +213,10 @@ const instalmentAt = (t: LoanTerms, level: number, step: number, k: number) =>
 export function planOf(t: LoanTerms): Plan | undefined {
   const every = PERIOD_MONTHS[t.frequency] as 1 | 3;
   if (every !== 1 && t.style !== 'equal-principal') return undefined;
+  // `ownMonths` knows neither stages nor a lump: loanNeeds keeps them to terms the schedule engine takes.
   return {
     amount: t.amount, ratePct: t.ratePct, start: t.disbursed, holidayMonths: t.moratoriumMonths, tenureMonths: termMonths(t), every,
-    holidayInterest: t.holidayInterest ?? 'paid', exact: true, interestMonthly: true,
+    holidayInterest: t.holidayInterest ?? 'paid', exact: true, interestMonthly: true, ...(t.draws?.length ? { draws: drawsOf(t) } : {}),
     ...(t.style === 'stepped' ? { kind: 'step' as const, stepPct: stepOf(t) * 100 } : { kind: t.style }),
   };
 }

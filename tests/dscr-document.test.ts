@@ -205,8 +205,8 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(lines).toContain('Tax rate (%): 31.2% every year');
     // DSCR8 B4 (D-12) sets aside D-DOC-03 for these: each assumption printed whole in chapter 3, with its reason, after
     // the figures entered, which leave out the lines it holds at None. Working-capital interest is chosen here (Same every
-    // year), so not assumed; no loss carried in (TAX1) is.
-    expect(p.assumed).toHaveLength(10);
+    // year), so not assumed; no loss carried in (TAX1) is; with its holiday, what the loan buys and how it is drawn (DSCR8c) are.
+    expect(p.assumed).toHaveLength(12);
     const held = lines.indexOf(`Assumed until changed, as set on ${ASSUMED_SET}`), given = lines.indexOf('Taken as given');
     expect(held).toBeGreaterThan(lines.indexOf('3. Where the figures come from', lines.indexOf('3. Where the figures come from') + 1));
     for (const a of p.assumed) expect(lines.slice(held, given).some((l) => l.startsWith(`${a.what}: ${a.shown}.`))).toBe(true);

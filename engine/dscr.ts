@@ -8,9 +8,9 @@ import DATA from './data/dscr.json';
 import RATIOS from './data/ratios.json';
 import {
   PERIOD_MONTHS, afterHoliday, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
-  type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
+  type LoanDraw, type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
 } from './loan';
-import { levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
+import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
 import { anyLoss, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
 type Data = typeof DATA;
@@ -73,7 +73,10 @@ export interface Statement { rows: Row[]; average?: number; minimum?: { dscr: nu
  * profit the tax sees before losses are set off: profit before tax + interestAdded − released. */
 export interface ProfitYear { fy: string; pbdit: number; assetIncome: number; depreciation: number; nonCash: number; interestTL: number; interestNew: number; interestRunning: number; interestOther: number; pbt: number; interestAdded: number; released: number;
   /** A firm's partners' pay and interest above the year's Act's limits, added back for the tax (T13, LAW1b); 0 when none. */
-  partnersAdded?: number; taxProfit: number; tax: number; pat: number }
+  partnersAdded?: number;
+  /** The new loans' interest before the asset they buy is first put to use, paid in the year (DSCR8c, A7, T4): charged in the
+   * profit, added back for the tax; and the depreciation the tax allows on all of it, added to the asset's cost. */
+  beforeUse?: number; beforeUseDepreciation?: number; taxProfit: number; tax: number; pat: number }
 export type ProfitTotals = Omit<ProfitYear, 'fy'>;
 /** A year before the figures start (operations start later): no instalment falls in it, and its interest is paid from the project cost. */
 export interface BeforeStart { fy: string; interest: number }
@@ -128,9 +131,9 @@ export const PLAN_SERVICE: Component[] = ['existingEmis'];
 export const PLAN_AVAILABLE: Component[] = ['interestAdded'];
 /** How added interest is released for tax (engine/data/dscr.json `release`, D-POL-29). */
 export const RELEASE = DATA.release;
-export const HOLIDAY_INTEREST_LABEL = 'Interest in the holiday (paid each month, or added to the loan)';
+export const HOLIDAY_INTEREST_LABEL = 'Interest in the holiday (paid each month, added to the loan, or paid in one sum at its end)';
 /** The loan's facts that must be typed; the holiday's interest is optional (absent: paid, the stated assumption). */
-export const LOAN_LABELS: Record<Exclude<keyof LoanTerms, 'holidayInterest' | 'alongside'>, string> = {
+export const LOAN_LABELS: Record<Exclude<keyof LoanTerms, 'holidayInterest' | 'alongside' | 'draws' | 'purpose'>, string> = {
   amount: 'Loan amount',
   ratePct: 'Interest rate (% a year)',
   disbursed: 'Month the loan is drawn (like 2026-04)',
@@ -222,10 +225,24 @@ export function loanNeeds(l: LoanInput): string[] {
   if (l.style !== 'equal-principal' && l.style !== 'emi' && l.style !== 'stepped') needs.push(L.style);
   else if (l.style === 'emi' && l.frequency === 'quarterly') needs.push('Monthly instalments for an EMI (it is worked monthly only), or equal instalments of principal');
   else if (l.style === 'stepped' && l.frequency === 'quarterly') needs.push('Monthly instalments for a stepped repayment (it is worked monthly only), or equal instalments of principal');
-  if (l.holidayInterest !== undefined && l.holidayInterest !== 'paid' && l.holidayInterest !== 'added') needs.push(HOLIDAY_INTEREST_LABEL);
+  if (l.holidayInterest !== undefined && l.holidayInterest !== 'paid' && l.holidayInterest !== 'added' && l.holidayInterest !== 'lump') needs.push(HOLIDAY_INTEREST_LABEL);
+  if (l.purpose !== undefined && l.purpose !== 'in-use' && l.purpose !== 'new-asset') needs.push(PURPOSE_LABEL);
+  if (l.draws?.length) needs.push(...drawNeeds(l));
   (l.alongside?.loans ?? []).forEach((o, i) => needs.push(...loanNeeds({ ...o, alongside: undefined }).map((n) => `New term loan ${i + 2}: ${lowerFirst(n)}`)));
   (l.alongside?.running ?? []).forEach((r, i) => needs.push(...runningNeeds(r).map((n) => `Loan already running ${i + 1}: ${lowerFirst(n)}`)));
   return needs;
+}
+/** Draws in stages (DSCR8c, A8): each later draw's month after the first and inside the holiday, its share above zero,
+ * the shares under 100% (the first draw is the rest); worked by the schedule engine, so monthly interest and repayment. */
+export const DRAWS_LABEL = 'Each later draw: its month, after the first draw and inside the holiday, and its share, the shares under 100%';
+export const PURPOSE_LABEL = 'What the loan buys: an asset already in use, or one first put to use when the holiday ends';
+function drawNeeds(l: LoanInput): string[] {
+  const d = l.draws as LoanDraw[], m = l.moratoriumMonths, start = l.disbursed;
+  if (!isNum(m) || typeof start !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(start)) return [];
+  const bad = d.some((x) => typeof x?.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(x.month) || !isNum(x.pct) || x.pct <= 0
+    || monthsFrom(start, x.month) < 1 || monthsFrom(start, x.month) >= m);
+  if (bad || d.reduce((a, x) => a + x.pct, 0) >= 100) return [DRAWS_LABEL];
+  return [];
 }
 const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
@@ -405,6 +422,44 @@ const NONE: YearSum = { interest: 0, principal: 0, added: 0 };
  * schedule (`released`, engine/loan.ts), less `cost`, its added interest that went into the project's cost, which the
  * instalments repay first as it was added first and which is never deducted as interest.
  */
+/**
+ * The new loans' interest before the asset they buy is first put to use (DSCR8c, A7; docs/LAWS-DRAFT.md T4; dscr.json
+ * `beforeUse`), when a loan's purpose is a new asset, put to use when its holiday ends: the holiday's interest paid in each
+ * year (`paid`), which the tax adds back; all of it, paid, added or owed, goes to the asset's cost, and the tax deducts
+ * only its depreciation (`dep`), written down from the year of use. The own loan's interest already in the project's cost
+ * (`interestFromCost`, `addedFromCost`) is left there. Each loan's added interest is never deducted as repaid (`never`).
+ */
+function beforeUse(loans: LoanTerms[], proj: ProjectionYear[]): { paid: Map<string, number>; dep: Map<string, number>; never: boolean[] } {
+  const first = proj[0]?.fy ?? '', paid = new Map<string, number>(), dep = new Map<string, number>(), add = (m: Map<string, number>, fy: string, v: number) => m.set(fy, (m.get(fy) ?? 0) + v);
+  const never = loans.map((t) => t.purpose === 'new-asset' && t.moratoriumMonths > 0);
+  loans.forEach((t, i) => {
+    if (!never[i]) return;
+    const by = new Map<string, { interest: number; added: number }>();
+    for (const m of months(t).slice(0, t.moratoriumMonths)) {
+      if (m.fy < first) continue;
+      const x = by.get(m.fy) ?? { interest: 0, added: 0 };
+      by.set(m.fy, { interest: x.interest + m.interest, added: x.added + (m.added ?? 0) });
+    }
+    let cost = 0;
+    for (const [fy, x] of by) {
+      const y = i === 0 ? proj.find((p) => p.fy === fy) : undefined, added = y?.addedFromCost ?? 0, fromCost = (y?.interestFromCost ?? 0) - added;
+      const p = Math.max(0, x.interest - x.added - fromCost), a = Math.max(0, x.added - added);
+      if (p > 0) add(paid, fy, p);
+      cost += p + a;
+    }
+    const use = monthAfter(t.disbursed, t.moratoriumMonths), from = fyOf(use.year, use.month), rate = DATA.beforeUse.depreciationPct / 100;
+    // Days from the first of the month of use to 31 March: under 180 from November on.
+    const days = (Date.UTC(use.month <= 3 ? use.year : use.year + 1, 3, 1) - Date.UTC(use.year, use.month - 1, 1)) / 86400000;
+    let left = cost;
+    proj.filter((y) => y.fy >= from).forEach((y, j) => {
+      const d = left * rate * (j === 0 && days < DATA.beforeUse.halfBelowDays ? 0.5 : 1);
+      left -= d;
+      if (d > 0) add(dep, y.fy, d);
+    });
+  });
+  return { paid, dep, never };
+}
+
 function sumReleased(loans: { l: YearDebt[]; cost: number }[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const { l, cost } of loans) {
@@ -444,7 +499,8 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   // cost before the figures start (the years before `start`, and the own loan's `addedFromCost`) is spread with the
   // preliminary expenses and is never deducted again; added earliest, it is the first the instalments repay.
   const fromCost = proj.reduce((t, y) => t + (y.addedFromCost ?? 0), 0), first = proj[0]?.fy ?? '';
-  const releasedBy = sumReleased([...news.map((l, i) => ({ l, cost: l.filter((d) => d.fy < first).reduce((t, d) => t + (d.added ?? 0), 0) + (i ? 0 : fromCost) })), ...runs.map((l) => ({ l, cost: 0 }))]);
+  const use = beforeUse([own, ...extra], proj);
+  const releasedBy = sumReleased([...news.map((l, i) => ({ l, cost: use.never[i] ? Infinity : l.filter((d) => d.fy < first).reduce((t, d) => t + (d.added ?? 0), 0) + (i ? 0 : fromCost) })), ...runs.map((l) => ({ l, cost: 0 }))]);
   const profit: ProfitYear[] = [], split: DebtSplit[] = [];
   const parts = proj.map((y) => {
     const p = y as Required<ProjectionYear>, n = newBy.get(y.fy) ?? NONE, u = runBy.get(y.fy) ?? NONE;
@@ -456,16 +512,17 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     // Existing EMIs are not split into interest and principal, so none of their interest is set against tax (errs low).
     const pbt = p.pbdit + p.assetIncome - p.depreciation - p.nonCash - interestTL - p.interestOther, booked = pbt + added - released;
     // A firm's partners paid above the year's Act's limits (T13, LAW1b): the part above is added back for the tax only.
-    const taxProfit = booked + partnersAddBack(y.fy, booked, y.partners, y.taxBy);
-    return { y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded: taxProfit - booked };
+    const withPartners = booked + partnersAddBack(y.fy, booked, y.partners, y.taxBy), partnersAdded = withPartners - booked, beforeUsePaid = use.paid.get(y.fy) ?? 0, beforeUseDep = use.dep.get(y.fy) ?? 0;
+    const taxProfit = withPartners + beforeUsePaid - beforeUseDep;
+    return { y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep };
   });
   // A loss is carried forward and set off as the tax law allows (TAX1, D-POL-28), on the profit the tax sees, and the tax
   // is on what is left.
-  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.p.depreciation })), before);
-  const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded }, i) => {
+  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.p.depreciation + x.beforeUseDep })), before);
+  const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep }, i) => {
     const taxable = losses[i].taxable;
     const by = borrowerOf(y.taxBy), tax = by ? taxOn(taxable, by) : taxable > 0 ? taxable * p.taxPct / 100 : 0, pat = pbt - tax;
-    profit.push({ fy: y.fy, pbdit: p.pbdit, assetIncome: p.assetIncome, depreciation: p.depreciation, nonCash: p.nonCash, interestTL, interestNew, interestRunning, interestOther: p.interestOther, pbt, interestAdded: added, released, partnersAdded, taxProfit, tax, pat });
+    profit.push({ fy: y.fy, pbdit: p.pbdit, assetIncome: p.assetIncome, depreciation: p.depreciation, nonCash: p.nonCash, interestTL, interestNew, interestRunning, interestOther: p.interestOther, pbt, interestAdded: added, released, partnersAdded, ...(use.never.some(Boolean) ? { beforeUse: beforeUsePaid, beforeUseDepreciation: beforeUseDep } : {}), taxProfit, tax, pat });
     split.push({ fy: y.fy, interestNew: interestNew - addedNew, interestRunning: interestRunning - u.added, principalNew: n.principal, principalRunning: u.principal + p.otherLoansPrincipal });
     return {
       fy: y.fy, pat, depreciation: p.depreciation, nonCash: p.nonCash, interestAdded: added, interestTL: interestTL - added, principalTL, interestOther: p.interestOther, existingEmis: p.existingEmis,
@@ -553,9 +610,9 @@ function beforeStartOf(early: YearDebt[]): BeforeStart[] {
 
 /** Each line of the profit added up over the years the statement counts. */
 function profitTotalOf(profit: ProfitYear[], s: Statement): ProfitTotals {
-  const t: ProfitTotals = { pbdit: 0, assetIncome: 0, depreciation: 0, nonCash: 0, interestTL: 0, interestNew: 0, interestRunning: 0, interestOther: 0, pbt: 0, interestAdded: 0, released: 0, partnersAdded: 0, taxProfit: 0, tax: 0, pat: 0 };
+  const t: ProfitTotals = { pbdit: 0, assetIncome: 0, depreciation: 0, nonCash: 0, interestTL: 0, interestNew: 0, interestRunning: 0, interestOther: 0, pbt: 0, interestAdded: 0, released: 0, partnersAdded: 0, ...(profit.some((y) => y.beforeUse !== undefined) ? { beforeUse: 0, beforeUseDepreciation: 0 } : {}), taxProfit: 0, tax: 0, pat: 0 };
   profit.forEach((y, i) => {
-    if (s.rows[i]?.counted) for (const k of Object.keys(t) as (keyof ProfitTotals)[]) t[k] += y[k] ?? 0;
+    if (s.rows[i]?.counted) for (const k of Object.keys(t) as (keyof ProfitTotals)[]) t[k] = (t[k] ?? 0) + (y[k] ?? 0);
   });
   return t;
 }
@@ -584,7 +641,7 @@ function splitTotalOff(t: Omit<DebtSplit, 'fy'> | undefined, s: Statement): stri
 function profitTotalOff(t: ProfitTotals | undefined, s: Statement, c: CheckResult): string {
   if (!t) return '';
   const pbt = t.pbdit + t.assetIncome - t.depreciation - t.nonCash - t.interestTL - t.interestOther;
-  return money(t.pbt, c.total?.pbt ?? NaN) && money(t.tax, c.total?.tax ?? NaN) && money(pbt, t.pbt) && money(t.pbt + t.interestAdded - t.released + (t.partnersAdded ?? 0), t.taxProfit) && money(t.pbt - t.tax, t.pat)
+  return money(t.pbt, c.total?.pbt ?? NaN) && money(t.tax, c.total?.tax ?? NaN) && money(pbt, t.pbt) && money(t.pbt + t.interestAdded - t.released + (t.partnersAdded ?? 0) + (t.beforeUse ?? 0) - (t.beforeUseDepreciation ?? 0), t.taxProfit) && money(t.pbt - t.tax, t.pat)
     && money(t.pat, s.total?.figures.pat ?? NaN) ? '' : 'the totals';
 }
 
@@ -737,9 +794,9 @@ export function amortization(input: LoanInput): Amortization | Needs | Blocked {
   // effect a year, (1 + r)^12 − 1, against the same by logarithms.
   const added = rows.reduce((a, m) => a + (m.added ?? 0), 0);
   if (!(added > 0)) return { months: rows, years, level, totalInterest };
-  const r = t.ratePct / 1200, closed = t.amount * ((1 + r) ** t.moratoriumMonths - 1), repay = afterHoliday(t);
+  const r = t.ratePct / 1200, closed = holidayCheck(t), repay = afterHoliday(t);
   const effectivePct = 100 * ((1 + r) ** 12 - 1);
-  if (!money(added, closed) || !money(repay, t.amount + closed) || Math.abs(effectivePct - 100 * Math.expm1(12 * Math.log1p(r))) > 1e-9)
+  if (!money(added, closed.added) || !money(repay, closed.base) || Math.abs(effectivePct - 100 * Math.expm1(12 * Math.log1p(r))) > 1e-9)
     return blocked('the interest added in the holiday');
   return { months: rows, years, level, totalInterest, holiday: { added, repay, effectivePct } };
 }

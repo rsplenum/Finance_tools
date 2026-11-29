@@ -172,6 +172,26 @@
       "decided": "Claude, for PAPER1d (22-11-2026), the owner's point 13: a running loan asks only its amount, rate, month taken, tenure and holiday"
     },
     {
+      "id": "loanPurpose",
+      "what": "What the loan buys",
+      "value": "in-use",
+      "shown": "Something already in use: the holiday's interest is a cost of its years",
+      "why": "Not said, so the holiday's interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the holiday, the law adds that interest to the asset's cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the holiday's years: pick that under More options",
+      "brief": "Something already in use",
+      "reason": "Not said, so the holiday's interest counts as a cost in the years it falls in.",
+      "decided": "Rahul, 29-11-2026 (DSCR8 Q3): asked under More options, stated as an asset already in use when not answered"
+    },
+    {
+      "id": "oneDraw",
+      "what": "How the loan is drawn",
+      "value": "once",
+      "shown": "Whole, in the month first drawn",
+      "why": "Not said, so the whole loan is taken as drawn in its first month, with interest on all of it through the holiday. A loan drawn in stages bears less interest in the holiday: add its later draws under More options",
+      "brief": "Whole, at once",
+      "reason": "Not said, so the whole loan is taken as drawn in its first month.",
+      "decided": "Rahul, 29-11-2026 (DSCR8 Q5): draws in stages under More options, one draw the stated assumption"
+    },
+    {
       "id": "losses",
       "what": "A year's loss",
       "value": "carried",

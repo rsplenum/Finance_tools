@@ -100,7 +100,7 @@ function statementTable(st: StatementView, parts: Record<string, string> = {}): 
 
 const REPAID = { emi: 'EMI every month', monthly: 'Equal principal every month', stepped: 'Stepped every month, rising each year', quarterly: 'Equal principal every quarter' } as const;
 
-const holidayWords = (m: number, how?: 'paid' | 'added') => `${m} month${m === 1 ? '' : 's'}, interest ${how === 'added' ? 'added to the loan' : 'paid'}`;
+const holidayWords = (m: number, how?: 'paid' | 'added' | 'lump') => `${m} month${m === 1 ? '' : 's'}, interest ${how === 'added' ? 'added to the loan' : how === 'lump' ? 'paid in one sum at its end' : 'paid'}`;
 
 /** One new term loan's terms as entered, two to a line. */
 function termsFacts(l: LoanText): [string, string][][] {
@@ -109,6 +109,9 @@ function termsFacts(l: LoanText): [string, string][][] {
     [['Amount', amountOf(l.amount) === undefined ? 'Still needed' : `₹${tidyAmount(l.amount)}`], ['Interest rate', rate === undefined ? 'Still needed' : `${rate}% a year`]],
     [['First drawn', month ? monthText(month) : 'Still needed'], ['Moratorium', m === undefined ? 'Still needed' : m ? holidayWords(m, l.holidayInterest) : 'None']],
     [['Repaid', l.repayment ? REPAID[l.repayment] : 'Still needed'], ['Instalments', k === undefined ? 'Still needed' : `${k}${l.repayment ? ` ${l.repayment === 'quarterly' ? 'quarterly' : 'monthly'}` : ''}`]],
+    // DSCR8c (A7, A8): what the loan buys and its later draws, only when given; else the stated assumptions say them.
+    ...(l.purpose === 'new-asset' ? [[['What it buys', 'An asset first used after the holiday']] as [string, string][]] : []),
+    ...(l.draws?.length ? [[['Drawn in stages', l.draws.map((x) => `${x.pct}% in ${parseMonth(x.month) ? monthText(parseMonth(x.month) as string) : 'a month still needed'}`).join(', ') + '; the rest when first drawn']] as [string, string][]] : []),
     // The whole tenure, as a sanction letter gives it, the holiday inside it (DSCR row C, point 6).
     ...(t === undefined ? [] : [[['Whole tenure', `${t} months${m ? `, the ${m}-month holiday inside it` : ''}`]] as [string, string][]]),
   ];
