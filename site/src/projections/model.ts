@@ -5,11 +5,12 @@
  * (engine/projections.ts) read by the CMA's own forms (`viewOf` in cma/model.ts), its years named as this page names
  * them, the limit of the first projected year, and every ratio against its level. Every figure is the engine's (rule 12).
  */
+import { partnersIn, type PartnersText } from '../partners-in';
 import { HEADS, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
 import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
-import { borrowerOf, withTaxedAsBooked } from '../../../engine/tax';
+import { borrowerOf, partnersTotal, withTaxedAsBooked } from '../../../engine/tax';
 import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
 import { fitted } from './choices';
 import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
@@ -28,6 +29,8 @@ export interface ProjState {
   // books'; intangible assets in each past year's books.
   tlRate: string; tlEmi: string; wcRate: string; intangibles: Record<PastId, string>;
   existingLimit: string; quasi: boolean; collateral: string; limitCase: '' | 'fresh';
+  /** T13 (LAW1b), More options, for a firm: its partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
+  partners?: PartnersText;
   /** The changes picked from "Make it work", as figures typed ('' while none). */
   levers: Record<LeverId, string>;
   doc: ProjFacts;
@@ -55,6 +58,8 @@ export function inputOf(s: ProjState): ProjInput {
   const put = <K extends keyof ProjInput>(k: K, v: ProjInput[K] | undefined) => { if (v !== undefined) x[k] = v; };
   put('estSales', num(s.estSales)); put('growthPct', pct(s.growth));
   if (s.borrower) x.borrower = s.borrower;
+  // The partners count only for a firm: their boxes are not shown otherwise.
+  if (s.borrower === 'firm') put('partners', partnersIn(s.partners));
   // The term loans' rate and instalment count only while the books show a loan owed: their boxes are not shown otherwise.
   if (asksTermLoans(s)) { put('tlRatePct', pct(s.tlRate)); put('tlEmi', num(s.tlEmi)); }
   put('wcRatePct', pct(s.wcRate));
@@ -228,12 +233,12 @@ interface RuleCase { when: Partial<Choices>; brief?: string; shown?: string; dro
 export interface RuleShown { id: string; what: string; brief: string; shown: string; reason: string }
 /** The rules the years ahead were built on, each said for the choices made (projections.json `cases`, `rulesCases`):
  * the first case whose choices all match, a dropped rule left out; the page's How and the paper's list both read these. */
-export function rulesFor(s: ProjState): RuleShown[] {
+export function rulesFor(s: ProjState, r?: Projection): RuleShown[] {
   const c = choicesOf(s);
   return withTaxedAsBooked((RULES as unknown as (RuleShown & { cases?: RuleCase[] })[]).flatMap(({ cases, ...r }) => {
     const k = cases?.find((x) => Object.entries(x.when).every(([key, v]) => c[key as keyof Choices] === v));
     return k?.drop ? [] : [{ ...r, brief: k?.brief ?? r.brief, shown: k?.shown ?? r.shown }];
-  }));
+  }), 'tax', partnersTotal(r?.partners));
 }
 /** The term loans' boxes under More options (their rate, the monthly instalment) show only once the books show one owed. */
 export function asksTermLoans(s: ProjState) { return choicesOf(s).termLoans === 'some'; }
@@ -247,7 +252,7 @@ export function cmaFrom(s: ProjState, p?: Projection): CmaState {
   const ahead = (id: AheadId) => (p ? Object.fromEntries(HEADS.map((h) => [h.id, text(p.figures[id][h.id])])) as Books : c.figures.est);
   return {
     // LAW1, X3: the CMA taxes its years ahead as these do, by who runs the business.
-    ...c, ...(s.borrower ? { taxBy: s.borrower } : {}), existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
+    ...c, ...(s.borrower ? { taxBy: s.borrower } : {}), ...(s.partners ? { partners: { ...s.partners } } : {}), existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
     // The intangibles typed for the books, and last year's held through the years ahead, as the projections hold them.
     intangibles: { ...c.intangibles, a2: s.intangibles.before, a3: s.intangibles.last, ...(p && s.intangibles.last.trim() ? { est: s.intangibles.last, proj: s.intangibles.last } : {}) },
     doc: { ...c.doc, name: s.doc.name, preparedBy: s.doc.preparedBy, lender: s.doc.lender },

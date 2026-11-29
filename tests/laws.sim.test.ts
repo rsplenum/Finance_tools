@@ -10,9 +10,9 @@ import { ASSUMPTIONS as REPORT_ASSUMPTIONS, projectReport, type Report, type Rep
 import { aheadRules, projectAhead, pbtOf as cmaPbt, type Ahead } from '../engine/cma-ahead';
 import type { CmaInput, Figures } from '../engine/cma';
 import { project, type Projection } from '../engine/projections';
-import { BORROWERS, borrowerOf, setOffLosses } from '../engine/tax';
+import { BORROWERS, borrowerOf, setOffLosses, type Partners } from '../engine/tax';
 import {
-  addedInterestLaw, balanceLaw, cashLaw, dscrLaw, financeLaw, profitLaw, scheduleLaw, setOffLaw, taxFunctionLaw, taxLaw, type Breach,
+  addedInterestLaw, balanceLaw, cashLaw, dscrLaw, financeLaw, partnersLaw, profitLaw, scheduleLaw, setOffLaw, taxFunctionLaw, taxLaw, type Breach,
 } from '../engine/laws';
 import { P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
 
@@ -25,6 +25,8 @@ function random(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+/** The years each tool added some partners’ pay or interest back in, so the T13 law is seen to bite. */
+const COUNT = { n: 0, cma: 0, proj: 0 };
 const SEEDS = [11, 12, 13, 14];
 const tools = (rnd: () => number) => ({
   pick: <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)],
@@ -32,6 +34,13 @@ const tools = (rnd: () => number) => ({
 });
 const fyLabel = (y: number) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
 const month = (y: number, m: number) => `${y + Math.floor((m - 1) / 12)}-${String(((m - 1) % 12) + 1).padStart(2, '0')}`;
+/** T13: a firm's partners' pay and interest, in some cases, at a rate within or above the limit; any other borrower too, so
+ * the law sees nothing added back for them. */
+function partnersOf(rnd: () => number, size: number): Partners | undefined {
+  if (rnd() < 0.4) return undefined;
+  const { pick } = tools(rnd);
+  return { pay: Math.round(size * rnd() * 0.3), interest: Math.round(size * rnd() * 0.05), ratePct: pick([0, 9, 12, 15, 18]) || undefined };
+}
 const tag = (where: string, bs: Breach[]) => bs.map((b) => `${where}: ${b.rule}${b.fy ? ` ${b.fy}` : ''}: ${b.text}`);
 
 /** The profit taxed each year after the losses set off: the plan's ledger, or the profit itself when no loss arose. */
@@ -47,6 +56,7 @@ function planBreaches(where: string, plan: Plan, by: ProjectionYear, whole: bool
     ...addedInterestLaw([{ fy: 'before', added: opening, released: 0 }, ...plan.profit.map((p) => ({ fy: p.fy, added: p.interestAdded, released: p.released }))], whole),
     ...setOffLaw(plan.profit.map((p) => ({ fy: p.fy, pbt: p.taxProfit, depreciation: p.depreciation })), plan.losses ?? setOffLosses(plan.profit.map((p) => ({ fy: p.fy, pbt: p.taxProfit, depreciation: p.depreciation }))), by.lossesBefore),
     ...dscrLaw(plan.statement.rows, plan.statement.average),
+    ...partnersLaw(plan.profit.map((p) => (COUNT.n += (p.partnersAdded ?? 0) > 0 ? 1 : 0, { fy: p.fy, profit: p.pbt + p.interestAdded - p.released, partners: by.partners, firm: by.taxBy === 'firm', added: p.partnersAdded ?? 0 }))),
   ];
   if (amount !== undefined) out.push(...scheduleLaw(plan.schedule, amount, whole));
   return tag(where, out);
@@ -69,18 +79,18 @@ function dscrCase(rnd: () => number) {
       holidayMonths: rnd() < 0.5 ? int(1, Math.min(12, back + 5)) : 0, frequency: 'monthly', style: pick(['emi', 'equal-principal'] as const), holidayInterest: rnd() < 0.6 ? 'added' : 'paid' };
   }
   const taxBy = rnd() < 0.7 ? pick(BORROWERS.map((b) => b.id)) : undefined, flat = pick([0, 25.17, 31.2]);
-  const size = loan.amount;
+  const size = loan.amount, partners = partnersOf(rnd, size);
   const proj: ProjectionYear[] = Array.from({ length: years }, (_, i) => ({
     fy: fyLabel(first + i), pbdit: Math.round(size * (rnd() * 0.7 - 0.1)), assetIncome: 0, depreciation: Math.round(size * rnd() * 0.1),
     nonCash: 0, interestOther: Math.round(size * rnd() * 0.03), leaseRentals: 0, otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0,
-    ...(taxBy ? { taxBy } : { taxPct: flat }),
+    ...(taxBy ? { taxBy } : { taxPct: flat }), ...(partners ? { partners } : {}),
   }));
   if (rnd() < 0.3) proj[0].lossesBefore = { business: [{ fy: fyLabel(first - int(1, 9)), amount: int(1, 50) * 100000 }], depreciation: int(0, 20) * 100000 };
   const def: Definition = { interest: 'term-loans', leases: 'no', years: 'repayment', average: 'totals' };
   return { loan: running ? { ...loan, alongside: { running: [running] } } : loan, own: loan, running, proj, def };
 }
 
-describe('the laws over the DSCR (T1, T2, T3, T14, T15, T17, L1, L2, D2, D3)', () => {
+describe('the laws over the DSCR (T1, T2, T3, T13, T14, T15, T17, L1, L2, D2, D3)', () => {
   for (const seed of SEEDS) it(`seed ${seed}`, () => {
     const rnd = random(seed), bad: string[] = [];
     let ran = 0;
@@ -98,6 +108,7 @@ describe('the laws over the DSCR (T1, T2, T3, T14, T15, T17, L1, L2, D2, D3)', (
       if (!c.loan.alongside) bad.push(...tag(`case ${n} schedule`, scheduleLaw(own, c.own.amount)));
     }
     expect(ran).toBeGreaterThan(100);
+    expect(COUNT.n).toBeGreaterThan(0);
     expect(bad.slice(0, 10)).toEqual([]);
   });
 });
@@ -112,6 +123,7 @@ function reportCase(rnd: () => number): ReportInput {
       moratoriumMonths: hol, instalments: int(24, 84), frequency: 'monthly', style: pick(['emi', 'equal-principal'] as const), ...(hol && rnd() < 0.5 ? { holidayInterest: 'added' as const } : {}) },
     salesBy: 'typed', sales: int(30, 400) * 100000, salesGrowthPct: int(0, 15), monthsToStart: start, variablePct: int(45, 85), fixedCosts: int(3, 40) * 100000, fixedGrowthPct: int(0, 8),
     days: { stock: int(0, 60), debtors: int(0, 60), creditors: int(0, 45) }, wcLimit: int(0, 20) * 100000, wcRatePct: pick([10, 11.5]),
+    ...(() => { const p = partnersOf(rnd, machinery); return p ? { partners: p } : {}; })(),
   };
 }
 
@@ -156,18 +168,22 @@ function cmaYear(rnd: () => number): Figures {
   return f;
 }
 
-describe('the laws over the CMA\'s years ahead (T1, X3, T14, P1)', () => {
+describe('the laws over the CMA\'s years ahead (T1, X3, T13, T14, P1)', () => {
   for (const seed of SEEDS) it(`seed ${seed}`, () => {
     const rnd = random(seed * 13), { pick, int } = tools(rnd), bad: string[] = [];
     let ran = 0;
     for (let n = 0; n < 60; n++) {
       const taxBy = rnd() < 0.7 ? pick(BORROWERS.map((b) => b.id)) : undefined;
-      const x: CmaInput = { startYear: 2026, existingLimit: 0, figures: { a3: cmaYear(rnd) }, ...(taxBy ? { taxBy } : {}) };
+      const a3 = cmaYear(rnd), partners = partnersOf(rnd, a3.sales * 0.1);
+      const x: CmaInput = { startYear: 2026, existingLimit: 0, figures: { a3 }, ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}) };
       const a = projectAhead(x, Math.round((x.figures.a3 as Figures).sales * (0.6 + rnd() * 0.9)));
       if (!('figures' in a)) continue;
       ran++;
       const ah = a as Ahead, w = `cma ${n}`, ids = Object.keys(ah.figures) as (keyof Ahead['figures'])[];
-      const input = ids.map((id) => { const f = ah.figures[id] as Figures; return { fy: id, pbt: cmaPbt(f), depreciation: f.depreciation, other: f.otherIncome }; });
+      const fys: Record<string, string> = { est: '2026-27', proj: '2027-28' };
+      COUNT.cma += Object.values(ah.partners ?? {}).filter((v) => (v as number) > 0).length;
+      const input = ids.map((id) => { const f = ah.figures[id] as Figures; return { fy: id, pbt: cmaPbt(f) + (ah.partners?.[id] ?? 0), depreciation: f.depreciation, other: f.otherIncome }; });
+      bad.push(...tag(w, partnersLaw(ids.map((id) => ({ fy: fys[id] ?? id, profit: cmaPbt(ah.figures[id] as Figures), partners, firm: taxBy === 'firm', added: ah.partners?.[id] ?? 0 })))));
       const set = ah.losses ?? setOffLosses(input);
       const by = borrowerOf(taxBy);
       bad.push(...tag(w, taxLaw(ids.map((id, i) => ({ fy: id, tax: (ah.figures[id] as Figures).tax, taxable: set[i].taxable })), by)));
@@ -175,33 +191,37 @@ describe('the laws over the CMA\'s years ahead (T1, X3, T14, P1)', () => {
       bad.push(...tag(w, balanceLaw(ids.map((id) => { const f = ah.figures[id] as Figures; return { fy: id, assets: f.netBlock + f.nonCurrent + f.stock + f.debtors + f.cash + f.otherCa, liabilities: f.capital + f.reserves + f.promoterLoans + f.termLoans + f.bankWc + f.creditors + f.otherCl }; }))));
     }
     expect(ran).toBeGreaterThan(30);
+    expect(COUNT.cma).toBeGreaterThan(0);
     expect(bad.slice(0, 10)).toEqual([]);
   });
 });
 
-describe('the laws over the projections (T1, X3, T14, P1)', () => {
+describe('the laws over the projections (T1, X3, T13, T14, P1)', () => {
   for (const seed of SEEDS) it(`seed ${seed}`, () => {
     const rnd = random(seed * 17), { pick, int } = tools(rnd), bad: string[] = [];
     let ran = 0;
     for (let n = 0; n < 40; n++) {
-      const borrower = pick(BORROWERS.map((b) => b.id)), g = int(-20, 25);
+      const borrower = rnd() < 0.4 ? 'firm' : pick(BORROWERS.map((b) => b.id)), g = int(-20, 25);
       const scale = (f: Record<string, number>, k: number) => {
         const g = Object.fromEntries(Object.entries(f).map(([h, v]) => [h, Math.round(v * k)])) as Figures;
         // The rounding to the rupee is taken up in the cash, so the scaled books still balance.
         g.cash += g.capital + g.reserves + g.promoterLoans + g.termLoans + g.bankWc + g.creditors + g.otherCl - (g.netBlock + g.nonCurrent + g.stock + g.debtors + g.cash + g.otherCa);
         return g;
       };
-      const k = 0.2 + rnd() * 20, audited = rnd() < 0.5;
-      const p = project(audited ? { startYear: 2026, audited: true, past: { last: scale(P_LAST, k) }, growthPct: g, borrower }
-        : { startYear: 2026, audited: false, past: { before: scale(Q_BEFORE, k), last: scale(Q_LAST, k) }, growthPct: g, borrower });
+      const k = 0.2 + rnd() * 20, audited = rnd() < 0.5, partners = partnersOf(rnd, P_LAST.sales * k * 0.05), more = partners ? { partners } : {};
+      const p = project(audited ? { startYear: 2026, audited: true, past: { last: scale(P_LAST, k) }, growthPct: g, borrower, ...more }
+        : { startYear: 2026, audited: false, past: { before: scale(Q_BEFORE, k), last: scale(Q_LAST, k) }, growthPct: g, borrower, ...more });
       if (!('years' in p)) continue;
       ran++;
       const pr = p as Projection, w = `projection ${n}`, ahead = pr.years.filter((y) => y.kind !== 'audited' && y.kind !== 'unaudited');
-      const taxable = (fy: string, pbt: number) => pr.losses?.find((s) => s.fy === fy)?.taxable ?? Math.max(0, pbt);
+      const taxable = (fy: string, pbt: number) => pr.losses?.find((s) => s.fy === fy)?.taxable ?? Math.max(0, pbt + (pr.partners?.[fy] ?? 0));
+      COUNT.proj += Object.values(pr.partners ?? {}).filter((v) => v > 0).length;
+      bad.push(...tag(w, partnersLaw(ahead.map((y) => ({ fy: y.fy, profit: y.pbt, partners, firm: borrower === 'firm', added: pr.partners?.[y.fy] ?? 0 })))));
       bad.push(...tag(w, taxLaw(ahead.map((y) => ({ fy: y.fy, tax: y.f.tax, taxable: taxable(y.fy, y.pbt) })), borrowerOf(borrower))));
       bad.push(...tag(w, balanceLaw(pr.years.map((y) => ({ fy: y.fy, assets: y.assets, liabilities: y.liabilities })))));
     }
     expect(ran).toBeGreaterThan(20);
+    expect(COUNT.proj).toBeGreaterThan(0);
     expect(bad.slice(0, 10)).toEqual([]);
   });
 });

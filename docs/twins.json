@@ -501,17 +501,33 @@
       ], "skip": [
         { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
       ] },
-    { "id": "tax-engine", "name": "Tax and losses set off", "scan": "engine", "what": "Income tax by who runs the business, and a year's loss set off against the next years' profit.",
-      "raised": ["Rahul, 28-11-2026"],
-      "merge": "One home: `tax.ts` `taxOn`, `borrowerOf`, `setOffLosses`.",
-      "signatures": ["\\btaxOn\\(", "\\bsetOffLosses\\("],
+    { "id": "tax-engine", "name": "Tax and losses set off", "scan": "engine", "what": "Income tax by who runs the business, a firm's partners' pay and interest beyond the Act's limits added back, and a year's loss set off against the next years' profit.",
+      "raised": ["Rahul, 28-11-2026", "Rahul, 29-11-2026 (partners)"],
+      "merge": "One home: `tax.ts` `taxOn`, `borrowerOf`, `partnersAddBack`, `setOffLosses`.",
+      "signatures": ["\\btaxOn\\(", "\\bsetOffLosses\\(", "\\bpartnersAddBack\\("],
       "places": [
-        { "file": "engine/tax.ts", "kind": "part", "where": "the slabs and the set-off", "at": "taxOn, setOffLosses" },
+        { "file": "engine/tax.ts", "kind": "part", "where": "the slabs, the partners' limits by year and the set-off", "at": "taxOn, partnersAddBack, setOffLosses" },
         { "file": "engine/dscr.ts", "kind": "shared", "where": "DSCR: the tax on each year ahead" },
         { "file": "engine/cma-ahead.ts", "kind": "shared", "where": "CMA: the years ahead" },
         { "file": "engine/cma-plan.ts", "kind": "shared", "where": "CMA: the plan run again at each trial" },
         { "file": "engine/projections.ts", "kind": "shared", "where": "projections: the years ahead" },
         { "file": "engine/laws.ts", "kind": "shared", "where": "the law check (LAW1): each tool's tax against the one tax function" }
+      ] },
+    { "id": "partners-boxes", "name": "A firm's partners' boxes", "what": "Under More options, for a firm: its partners' pay, interest and the rate the deed pays, read by one parser into the engine's Partners; the add-back line where the profit is worked, and the stated assumption in the partners' words (T13, LAW1b).",
+      "raised": ["Rahul, 29-11-2026 (partners: ask them)"],
+      "merge": "One part: `PartnersBoxes` (site/src/Partners.tsx) over `partnersIn` (site/src/partners-in.ts), the words in `SHARED` (site/src/words.ts), the assumption through `taxedAsBooked` (engine/tax.ts).",
+      "signatures": ["<PartnersBoxes\\b", "function PartnersBoxes\\b", "\\bpartnersIn\\(", "function partnersIn\\b"],
+      "places": [
+        { "file": "site/src/Partners.tsx", "kind": "part", "where": "the three boxes as drawn", "at": "PartnersBoxes" },
+        { "file": "site/src/partners-in.ts", "kind": "part", "where": "the boxes read into Partners, NaN when not understood", "at": "partnersIn" },
+        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, More options, while the tax is worked out for a firm" },
+        { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: each year's partners, the add-back line and the assumption" },
+        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, Expert, a firm" },
+        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the input, the P&L line and the assumption" },
+        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections, More options, a firm" },
+        { "file": "site/src/projections/model.ts", "kind": "shared", "where": "projections: the input, carried to the CMA" },
+        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA, More options, a firm" },
+        { "file": "site/src/cma/model.ts", "kind": "shared", "where": "CMA: the input" }
       ] },
     { "id": "fy-label", "name": "The financial year's label", "scan": "engine", "what": "\"2026-27\" from a year or a month: April starts the year.",
       "raised": ["Rahul, 28-11-2026"],

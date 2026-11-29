@@ -12,8 +12,8 @@
 import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import type { Blocked, Needs } from './dscr';
-import { lossesCheck } from './dscr-check';
-import { anyLoss, borrowerOf, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
+import { lossesCheck, partnersCheck } from './dscr-check';
+import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
 /**
@@ -22,9 +22,9 @@ export const AHEAD = DATA.ahead;
  * losses that never happen is not said.
  */
 const ON_A_LOSS = new Set(['losses', 'otherIncome']);
-export const aheadRules = (a?: { losses?: unknown; taxBy?: string }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
+export const aheadRules = (a?: { losses?: unknown; taxBy?: string; partners?: Partial<Record<string, number>> }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
   // Tax by who runs the business when it is given (X3, LAW1), the books' share otherwise.
-  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)));
+  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)), 'tax', partnersTotal(a?.partners));
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {
@@ -60,6 +60,9 @@ export interface Ahead {
   losses?: SetOffYear[];
   /** X3: who runs the business, when given, whose tax the years ahead carry (`taxOn`); absent, the books' share. */
   taxBy?: string;
+  /** T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits, added back before each year's tax, by year;
+   * only when a year adds some back. */
+  partners?: Partial<Record<YearId, number>>;
 }
 
 const costOf = (f: Figures) => f.materials + f.otherDirect + f.depreciation;
@@ -112,10 +115,13 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
   const np0 = pbtOf(L) - L.tax, drawShare = np0 > 0 ? L.drawings / np0 : undefined;
   const r = Math.round;
 
-  const out: Partial<Record<YearId, Figures>> = {}, raised: Partial<Record<YearId, number>> = {};
+  const out: Partial<Record<YearId, Figures>> = {}, raised: Partial<Record<YearId, number>> = {}, partners: Partial<Record<YearId, number>> = {};
   // TAX1 (D-POL-28): a loss in a year ahead is carried to the next and set off before it is taxed, as the tax law allows.
   // None is brought in from the audited years: the books' loss is not the return's (`ahead` rule `tax`).
   const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000), years: LossInput[] = [];
+  // T13 (LAW1b): a partners’ figure typed but not understood is asked again before the years are filled.
+  const partnersAsked = partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, by?.id);
+  if (partnersAsked.length) return { needs: partnersAsked };
   let set: SetOffYear[] = [];
   let b = L, sal = L.sales;
   // Audited years after `from` that are missing are not filled: the years ahead follow the latest one given.
@@ -133,7 +139,13 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     const pbt = pbtOf(f);
     // The other income is not the business's: a business loss brought forward is never set off against it (the stated
     // assumption `otherIncome` in cma.json `ahead`; it errs low when part of it is business receipts).
-    years.push({ fy: fy[id], pbt, depreciation: f.depreciation, other: f.otherIncome });
+    // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits for the year are added back before the tax,
+    // worked again by `partnersCheck`; nil for any other borrower, or when they are not given.
+    const added = partnersAddBack(fy[id], pbt, x.partners, by?.id);
+    if (Math.abs(added - partnersCheck(fy[id], pbt, x.partners, by?.id)) > 0.01)
+      return { blocked: 'The two computations disagree on the partners’ pay and interest the tax adds back, so the years ahead are not filled. Please report this.' };
+    partners[id] = added;
+    years.push({ fy: fy[id], pbt: pbt + added, depreciation: f.depreciation, other: f.otherIncome });
     set = setOffLosses(years);
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01)
@@ -158,5 +170,6 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
       return { blocked: `The two computations disagree on the ${id === 'est' ? 'estimate' : 'projection'}’s cash, so the years ahead are not filled. Please report this.` };
     out[id] = f; b = f;
   }
-  return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}), ...(by ? { taxBy: by.id } : {}) };
+  return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}), ...(by ? { taxBy: by.id } : {}),
+    ...(Object.values(partners).some((v) => (v as number) > 0) ? { partners } : {}) };
 }

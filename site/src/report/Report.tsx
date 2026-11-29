@@ -4,6 +4,7 @@
  * costs; working capital. Then the report as the engine works it out, provisional while anything is missing, table by
  * table; what it assumes until changed; and the three downloads. Figures: engine/report.ts only, via model.ts.
  */
+import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
@@ -83,6 +84,7 @@ const BOXES: [string, string][] = [
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
   ['The plant: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
+  ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
   ['Mudra: the term loan and', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-cgtmse'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
 // What a line is sold by (OR6), its picks in the engine's order.
@@ -193,7 +195,7 @@ const savedStep = (): StepId | undefined => {
 };
 const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
+const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
 /** What each step still needs: the engine's needs by their boxes, and the first page's facts on the first step. */
 function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
@@ -444,6 +446,8 @@ export function ReportCalculator() {
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
     <ExampleHint id="fld-borrower" class="mt-1" />
+    {/* T13 (LAW1b): a firm’s partners, asked in expert mode only (the report’s More options), so the default path keeps its count. */}
+    {!simple && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
         </>)}
         {stepOf('cost', <Group id="cost">
       <p class={`mt-2 ${HINT}`}>{W.cost}</p>

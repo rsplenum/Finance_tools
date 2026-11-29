@@ -7,6 +7,7 @@
  * benchmark misses, each change that meets it alone, for the borrower to pick (D-POL-26). The statements a CA lays out sit
  * behind one visible link; the papers download as PDF, Word and Excel. Every figure is the engine's (rule 12).
  */
+import { PartnersBoxes } from '../Partners';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
   AnswerBar, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, MoreOptions, Section, STATE, StartLine, TextField, Tick,
@@ -114,6 +115,8 @@ export function ProjectionsPage() {
           <div class="grid max-w-xl gap-4 sm:grid-cols-2">{pastColumns(s).map((c) =>
             <TextField key={c.id} id={`fld-proj-intangibles-${c.id}`} label={P.intangibles(c.name)} hint={P.intangiblesHint} unit="₹" inputMode="decimal" value={s.intangibles[c.id]} tidy={tidyAmount}
               invalid={bad(s.intangibles[c.id])} onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}</div>
+          {/* T13 (LAW1b): a firm’s partners, only once the business is said to be a firm. */}
+          {s.borrower === 'firm' && <PartnersBoxes id="fld-proj-partners" class="max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
           <div class="max-w-sm"><TextField id="fld-proj-existing" label={P.existing} unit="₹" inputMode="decimal" value={s.existingLimit} tidy={tidyAmount}
             invalid={bad(s.existingLimit)} onCommit={(existingLimit) => update((x) => ({ ...x, existingLimit }))} /></div>
           <label class="flex items-start gap-2 text-ink">
@@ -141,7 +144,7 @@ export function ProjectionsPage() {
           {v.dscr && <DscrYears t={v.dscr} />}
         </details>
       </>}
-      <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={rulesFor(s).map((r) => ({ id: r.id, what: r.what, why: r.shown, reason: r.reason,
+      <How><p>{SHARED.twice}</p><Ledger inside id="assumed" testid="proj-assumed" rows={rulesFor(s, p.p).map((r) => ({ id: r.id, what: r.what, why: r.shown, reason: r.reason,
         ...(r.id === 'year' ? { shown: `${fy.est}, ${s.startYear === today ? 'from today’s date' : 'as you chose'}`, to: 'fld-proj-year', go: toMore('fld-proj-year') } : { shown: r.brief }) }))} /></How>
       <Download s={s} p={p} update={update} />
       {v && <section data-testid="proj-to-cma" class="mt-10 rounded-card border border-line p-5">
@@ -190,6 +193,7 @@ function needGo(n: string, s: ProjState): { to: string; onClick?: (e: Event) => 
   if (/growth rate/.test(n) && !s.growth.trim()) return { to: 'fld-proj-growth' };
   if (n.startsWith('How the term loans')) return { to: 'fld-proj-last-tlDue12' };
   const more = n.startsWith('The term loans’ rate') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
+    : n.startsWith('The partners’') ? 'fld-proj-partners-pay' : n.startsWith('The interest to partners') ? 'fld-proj-partners-interest' : n.startsWith('The rate of interest to partners') ? 'fld-proj-partners-rate'
     : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The year') ? 'fld-proj-year' : undefined;
   return more ? { to: more, onClick: toMore(more) } : { to: 'read' };
 }

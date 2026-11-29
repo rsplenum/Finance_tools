@@ -873,9 +873,9 @@ if (touched('/dscr/')) {
   await page.check('#fld-otherLoansInterest-none');
   await page.check('#fld-borrowerType-company');
   await page.getByTestId('use-examples').click();
-  // Ten assumptions hold: the tax rate gives way to a company's regime, the concessional one of section 200 until it is given (Q2,
+  // Eleven assumptions hold: the profit the tax sees is the books' (taxedAsBooked, LAW1b); the tax rate gives way to a company's regime, the concessional one of section 200 until it is given (Q2,
   // D-POL-30); this year's depreciation typed once is "as this year, every year"; and no loss carried in from before (TAX1).
-  await expectFigures(page, v, 'dscr-status', '10', 'a few answers');
+  await expectFigures(page, v, 'dscr-status', '11', 'a few answers');
   // Four fields for a five-year loan (profit and its rate, depreciation, working-capital interest; the tax from who the
   for (const [fy, want] of [['2027-28', '18,00,000'], ['2028-29', '19,80,000'], ['2031-32', '26,35,380']])
     await expectText(page, v, `pbdit-${fy}`, want, `profit worked out for ${fy}`);

@@ -8,7 +8,7 @@ import TAX from './data/tax.json';
 import DSCR from './data/dscr.json';
 import { stepOf, type LoanTerms, type RunningTerms, type YearDebt } from './loan';
 import type { Definition, PastYear, ProjectionYear, YearFigures } from './dscr';
-import type { Borrower, LossesBefore } from './tax';
+import type { Borrower, LossesBefore, Partners } from './tax';
 
 export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; released?: number; tax?: number; interestRunning?: number; principalRunning?: number; taxable?: number; carried?: number; lapsed?: number }
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
@@ -213,7 +213,10 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     }
   });
   const addedOf = (y: ProjectionYear) => fresh(y.fy).added - (y.addedFromCost ?? 0) + old(y.fy).added;
-  const set = lossesCheck(proj.map((y) => ({ fy: y.fy, pbt: pbtOf(y) + addedOf(y) - (release.get(y.fy) ?? 0), depreciation: (y as Required<ProjectionYear>).depreciation })), before);
+  const set = lossesCheck(proj.map((y) => {
+    const booked = pbtOf(y) + addedOf(y) - (release.get(y.fy) ?? 0);
+    return { fy: y.fy, pbt: booked + partnersCheck(y.fy, booked, y.partners, y.taxBy), depreciation: (y as Required<ProjectionYear>).depreciation };
+  }), before);
   return summarise(proj.map((y, i) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
     const fromCost = y.interestFromCost === undefined ? 0 : y.interestFromCost, addedFromCost = y.addedFromCost === undefined ? 0 : y.addedFromCost;
@@ -317,6 +320,26 @@ function firstPartCheck(loans: LoanTerms[], running: LoanTerms[], proj: Projecti
  * The tax a second way: the slab rates as the sum of each slab's share of the income; the rebate, then the marginal
  * relief on the surcharge, taken off as amounts; the surcharge rate as that of the last threshold passed.
  */
+/**
+ * A firm's partners added back for the tax (T13, LAW1b), a second way from engine/data/tax.json: the capital the interest
+ * is paid on (the interest over its rate), the interest that capital allows at the Act's rate, the rest above; and the pay
+ * allowed as the higher of the floor and the lesser of the first share on the whole book profit and the first part's share
+ * plus the rest's share above it (the same line, as the shares fall), never by the engine's own route.
+ */
+export function partnersCheck(fy: string, profit: number, p: Partners | undefined, by?: string): number {
+  // A figure not understood is left out here as there; the needs ask it again.
+  const ok = (x?: number) => (x !== undefined && x === x && x > -Infinity && x < Infinity && x > 0 ? x : 0);
+  if (by !== 'firm' || !p || !(ok(p.pay) > 0 || ok(p.interest) > 0)) return 0;
+  const rule = TAX.partners.acts.find((a) => a.from <= fy && fy <= (a.to ?? '9999'));
+  if (!rule) return 0;
+  const interest = ok(p.interest), pay = ok(p.pay), rate = ok(p.ratePct);
+  const capital = rate > 0 ? (interest * 100) / rate : 0;
+  const above = rate > rule.interestPct ? interest - (capital * rule.interestPct) / 100 : 0;
+  const bp = profit + pay + above, q = rule.pay;
+  const allowed = Math.max(q.floor, Math.min((bp * q.firstPct) / 100, (q.first * q.firstPct) / 100 + ((bp - q.first) * q.restPct) / 100));
+  return above + (pay > allowed ? pay - allowed : 0);
+}
+
 export function taxCheck(income: number, b: Borrower): number {
   if (income <= 0) return 0;
   const slab = (x: number) => b.slabs.reduce((t, [from, pct], k) => {

@@ -6,7 +6,7 @@
  */
 import TAX from './data/tax.json';
 import DEFAULTS from './data/defaults.json';
-import { rs } from './util';
+import { inr, rs } from './util';
 import type { Sure } from './sure';
 
 /** The income from which a rate applies, and the rate (%). */
@@ -103,34 +103,95 @@ export const HIGHEST = TAX.highest;
 export const TOP_RATE = Math.max(topOf(HIGHEST.slab, HIGHEST.surcharge, HIGHEST.cess),
   ...BORROWERS.map((b) => topOf(b.slabs[b.slabs.length - 1][1], b.surcharge[b.surcharge.length - 1]?.[1] ?? 0, b.cess)));
 
+/** Which Income-tax Act taxes a year (engine/data/tax.json `acts`): the 1961 Act to 2025-26, the 2025 Act from 2026-27,
+ * the first tax year under it; the 1961 Act still governs the years before (Rahul, 29-11-2026). One answer for every tool. */
+export const ACTS = TAX.acts;
+export const actFor = (fy: string) => ACTS.list.find((a) => fy >= (a.from ?? '') && fy <= (a.to ?? '9999')) ?? ACTS.list[0];
+/** The Acts a run of years is taxed under, in one line: "Taxed under the Income-tax Act, 1961 for 2025-26 and the
+ * Income-tax Act, 2025 from 2026-27", or under one Act alone. Empty with no years. */
+export function actsLine(fys: string[]): string {
+  const sorted = [...fys].sort(), acts = ACTS.list.filter((a) => sorted.some((fy) => actFor(fy) === a));
+  if (!acts.length) return '';
+  if (acts.length === 1) return `Taxed under the ${acts[0].act}`;
+  const span = (a: (typeof acts)[number]) => { const ys = sorted.filter((fy) => actFor(fy) === a); return a.to ? (ys.length > 1 ? `for ${ys[0]} to ${ys[ys.length - 1]}` : `for ${ys[0]}`) : `from ${ys[0]}`; };
+  return `Taxed under ${acts.map((a) => `the ${a.act} ${span(a)}`).join(' and ')}`;
+}
+
 /**
- * T13 (LAW1): the most a firm or LLP may deduct for its working partners' pay, all of them together, on its book profit
- * (the profit before that pay; a loss gives the floor): the higher of the floor and the first slab's share on the first
- * part, with the rest's share above it (engine/data/tax.json `partners`). Interest on a partner's capital is allowed up to
- * `PARTNERS.interestPct` simple a year. Pure: no tool asks partners' lines yet, so each takes them as within the limits.
+ * T13 (LAW1b): a firm's or LLP's partners' interest and pay, as the tax allows them (engine/data/tax.json `partners`, by
+ * the year's Act: the 1961 Act's section 40(b) to 2025-26, the 2025 Act's section 35(e) from 2026-27). `pay`: the working
+ * partners' pay for the year, all together; `interest`: the interest on their capital; `ratePct`: the rate it is paid at,
+ * simple a year. Each is already a cost in the profit given: only what the Act does not allow is added back for the tax.
+ * Not given, each is taken as within its limit (the stated assumption `taxedAsBooked`).
  */
+export interface Partners { pay?: number; interest?: number; ratePct?: number }
 export const PARTNERS = TAX.partners;
+/** The partners' limits for a year, by its Act; none for a year before the earliest the data covers. */
+export const partnersRuleFor = (fy: string) => PARTNERS.acts.find((a) => fy >= a.from && fy <= (a.to ?? '9999'));
+type PartnersRule = NonNullable<ReturnType<typeof partnersRuleFor>>;
+const ruleOrLatest = (fy?: string): PartnersRule => (fy && partnersRuleFor(fy)) || PARTNERS.acts[PARTNERS.acts.length - 1];
+/** The most a firm may deduct for its working partners' pay, all together, on its book profit (a loss gives the floor):
+ * the higher of the floor and the first slab's share on the first part, with the rest's share above it. */
+export function partnersPayAllowed(bookProfit: number, fy?: string): number {
+  const p = ruleOrLatest(fy).pay, bp = Math.max(0, bookProfit);
+  return Math.max(p.floor, (Math.min(bp, p.first) * p.firstPct) / 100) + (Math.max(0, bp - p.first) * p.restPct) / 100;
+}
+/** Whether any partners' figure is given. */
+export const partnersGiven = (p?: Partners) => !!p && [p.pay, p.interest].some((x) => typeof x === 'number' && x > 0);
+const num = (x?: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, x) : 0);
+/** One year's partners, as the tax reads them: the interest above the Act's rate (none unless the rate given is above it),
+ * the book profit (the profit given with the pay added back and that interest disallowed), the pay the Act allows on it,
+ * the pay above, and the whole added back to the profit the tax sees. */
+export interface PartnersYear { fy: string; act: string; section: string; interestAbove: number; bookProfit: number; payAllowed: number; payAbove: number; addBack: number }
+export function partnersYear(fy: string, profit: number, p: Partners): PartnersYear | undefined {
+  const rule = partnersRuleFor(fy);
+  if (!rule) return undefined;
+  // A figure not understood (NaN) adds nothing here: `partnersNeeds` asks it again, so the result stays provisional.
+  const pay = num(p.pay), interest = num(p.interest), rate = num(p.ratePct);
+  const interestAbove = rate > rule.interestPct ? interest * (1 - rule.interestPct / rate) : 0;
+  const bookProfit = profit + pay + interestAbove, payAllowed = partnersPayAllowed(bookProfit, fy), payAbove = Math.max(0, pay - payAllowed);
+  return { fy, act: rule.act, section: rule.section, interestAbove, bookProfit, payAllowed, payAbove, addBack: payAbove + interestAbove };
+}
+/** What the tax adds back to a year's profit (the profit the tax sees, after the partners' pay and interest) for a firm's
+ * partners: nil for any other borrower, or when nothing is given. The one route every tool takes (DSCR, project report,
+ * CMA, projections), before the losses are set off. A year the data does not cover adds nothing; `partnersNeeds` says it. */
+export function partnersAddBack(fy: string, profit: number, p: Partners | undefined, by?: string): number {
+  if (by !== 'firm' || !partnersGiven(p)) return 0;
+  return partnersYear(fy, profit, p!)?.addBack ?? 0;
+}
+/** What a firm’s partners still need, as needs: a figure typed but not understood (NaN), asked again, never taken as
+ * nil; and the years no Act’s limits in the data cover (before 2024-25). */
+const PARTNERS_ASKED = { pay: 'The partners’ pay a year', interest: 'The interest to partners a year', ratePct: 'The rate of interest to partners' } as const;
+export function partnersNeeds(fys: string[], p: Partners | undefined, by?: string): string[] {
+  if (by !== 'firm' || !p) return [];
+  const bad = (Object.keys(PARTNERS_ASKED) as (keyof typeof PARTNERS_ASKED)[]).filter((k) => p[k] !== undefined && !Number.isFinite(p[k]));
+  return [...bad.map((k) => `${PARTNERS_ASKED[k]}, as a figure`),
+    ...(partnersGiven(p) ? fys.filter((fy) => !partnersRuleFor(fy)).map((fy) => `The partners’ limits for ${fy}: this tool has the Acts’ limits from 2024-25`) : [])];
+}
 /**
  * T6, T13 (LAW1): the one stated assumption on the profit the tax sees (engine/data/defaults.json `taxedAsBooked`): dues
  * paid by the return's date and partners paid within the limits. Every tool that taxes a profit says it beside its tax
  * rule, in the same words (`withTaxedAsBooked`), until a tool asks those lines.
  */
 export interface StatedAssumption { id: string; what: string; value: string; shown: string; why: string; brief: string; reason: string; decided: string }
-export const TAXED_AS_BOOKED = DEFAULTS.assumptions.find((a) => a.id === 'taxedAsBooked') as StatedAssumption;
+type TaxedAsBooked = StatedAssumption & { partnersGiven: { shown: string; brief: string; reason: string } };
+const TAXED = DEFAULTS.assumptions.find((a) => a.id === 'taxedAsBooked') as TaxedAsBooked;
+export const TAXED_AS_BOOKED: StatedAssumption = (({ partnersGiven: _, ...a }) => a)(TAXED);
+/** The assumption as it stands (T13, LAW1b): once a firm's partners are given, `added` is the engine's add-back over all the
+ * years (0 when within the limits), said in its place, so no tool says "within the limits" over a table that adds back. */
+export function taxedAsBooked(added?: number): StatedAssumption {
+  if (added === undefined) return TAXED_AS_BOOKED;
+  const g = TAXED.partnersGiven;
+  return { ...TAXED_AS_BOOKED, shown: g.shown.replace('{added}', inr(added, 0)), brief: g.brief, reason: g.reason };
+}
+/** The add-back over all the years, by year as an engine gives it; undefined while no partners are given. */
+export const partnersTotal = (by?: Partial<Record<string, number>> | number[]) =>
+  by === undefined ? undefined : Object.values(by).reduce((t: number, v) => t + (v ?? 0), 0);
 /** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end). */
-export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax'): (R | typeof TAXED_AS_BOOKED)[] {
-  const at = rules.findIndex((r) => r.id === taxId);
-  return at < 0 ? [...rules, TAXED_AS_BOOKED] : [...rules.slice(0, at + 1), TAXED_AS_BOOKED, ...rules.slice(at + 1)];
+export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number): (R | StatedAssumption)[] {
+  const at = rules.findIndex((r) => r.id === taxId), t = taxedAsBooked(added);
+  return at < 0 ? [...rules, t] : [...rules.slice(0, at + 1), t, ...rules.slice(at + 1)];
 }
-export function partnersPayAllowed(bookProfit: number): number {
-  const p = PARTNERS.pay, bp = Math.max(0, bookProfit);
-  return Math.max(p.floor, (Math.min(bp, p.first) * p.firstPct) / 100) + (Math.max(0, bp - p.first) * p.restPct) / 100;
-}
-/** What the tax adds back to a firm's profit for its partners: the pay above the limit and the interest above 12%. */
-export function partnersAddBack(bookProfit: number, pay: number, interest: number, capital: number): number {
-  return Math.max(0, pay - partnersPayAllowed(bookProfit)) + Math.max(0, interest - (Math.max(0, capital) * PARTNERS.interestPct) / 100);
-}
-
 /** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */
 export const LOSSES = TAX.losses;
 /** The loss lines' names, the same on every page and paper. */
