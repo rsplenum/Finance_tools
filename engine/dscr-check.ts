@@ -12,7 +12,7 @@ import type { Borrower, LossesBefore } from './tax';
 
 export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; released?: number; tax?: number; interestRunning?: number; principalRunning?: number; taxable?: number; carried?: number; lapsed?: number }
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
-export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number }; without?: { fy: string; average: number } }
+export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number }; without?: { fy: string; average: number }; withoutFirst?: { fy: string; average: number }; withoutBoth?: { fy: string; average: number } }
 
 function fyLabel(ym: string, k: number): string {
   const [y, m] = ym.split('-').map(Number);
@@ -111,7 +111,7 @@ export function scheduleCheck(t: LoanTerms): YearDebt[] {
   return out;
 }
 
-function summarise(rows: CheckRow[], def: Definition, part?: string): CheckResult {
+function summarise(rows: CheckRow[], def: Definition, part?: string, first?: string): CheckResult {
   const used = rows.filter((x) => x.counted);
   if (!used.length) return { rows };
   const total = { available: 0, service: 0, pbt: 0, tax: 0 };
@@ -119,14 +119,20 @@ function summarise(rows: CheckRow[], def: Definition, part?: string): CheckResul
   const average = def.average === 'totals' ? total.available / total.service : used.reduce((s, x) => s + (x.dscr as number), 0) / used.length;
   let minimum = { dscr: used[0].dscr as number, fy: used[0].fy };
   for (const x of used) if ((x.dscr as number) < minimum.dscr) minimum = { dscr: x.dscr as number, fy: x.fy };
-  // The average without a last part year (D-POL-25), a second way: the whole average's sums less that year's.
-  const end = used[used.length - 1];
-  if (part && DSCR.lastPartYear.rule === 'both' && end.fy === part && used.length > 1) {
-    const without = def.average === 'totals' ? (total.available - end.available) / (total.service - end.service)
-      : (used.reduce((s, x) => s + (x.dscr as number), 0) - (end.dscr as number)) / (used.length - 1);
-    return { rows, average, minimum, total, without: { fy: part, average: without } };
-  }
-  return { rows, average, minimum, total };
+  // The averages without a part year (D-POL-25; DSCR8 A5 for the first), a second way: the whole average's sums less
+  // the years left out.
+  const end = used[used.length - 1], start = used[0], ratios = used.reduce((s, x) => s + (x.dscr as number), 0);
+  const less = (out: CheckRow[]) => (def.average === 'totals'
+    ? (total.available - out.reduce((s, x) => s + x.available, 0)) / (total.service - out.reduce((s, x) => s + x.service, 0))
+    : (ratios - out.reduce((s, x) => s + (x.dscr as number), 0)) / (used.length - out.length));
+  const last = part && DSCR.lastPartYear.rule === 'both' && end.fy === part && used.length > 1;
+  const head = first && start.fy === first && used.length > 1;
+  return {
+    rows, average, minimum, total,
+    ...(last ? { without: { fy: part, average: less([end]) } } : {}),
+    ...(head ? { withoutFirst: { fy: first, average: less([start]) } } : {}),
+    ...(last && head && used.length > 2 ? { withoutBoth: { fy: `${first} and ${part}`, average: less([start, end]) } } : {}),
+  };
 }
 
 const row = (fy: string, available: number, service: number, principal: number, def: Definition): CheckRow => ({
@@ -228,7 +234,7 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
       ...row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def), pbt: profitBeforeTax, released: release.get(y.fy) ?? 0, tax,
       interestRunning: interestRunning - o.added, principalRunning, taxable, carried, lapsed,
     };
-  }), def, partYearCheck([...loans, ...running], proj));
+  }), def, partYearCheck([...loans, ...running], proj), firstPartCheck(loans, running, proj));
 }
 
 /**
@@ -279,6 +285,25 @@ function partYearCheck(loans: LoanTerms[], proj: ProjectionYear[]): string | und
   const fy = ends.reduce((a, x) => (x.fy > a ? x.fy : a), ''), y = proj.find((x) => x.fy === fy);
   if (!y || (y.existingEmis ?? 0) !== 0 || (y.otherLoansPrincipal ?? 0) !== 0) return undefined;
   return ends.filter((x) => x.fy === fy).every((x) => x.n < x.full) ? fy : undefined;
+}
+
+/**
+ * The first part year a second way (DSCR8 A5), in closed form: each new loan's first instalment's month and year, and how
+ * many of its instalments fall from that month to March (at most all of them); a part year when every new loan paying in
+ * the earliest such year pays fewer than a year's there, no loan already running repays principal then, and no existing
+ * EMIs or other loans' principal fall in it.
+ */
+function firstPartCheck(loans: LoanTerms[], running: LoanTerms[], proj: ProjectionYear[]): string | undefined {
+  const starts = loans.map((t) => {
+    const p = t.frequency === 'quarterly' ? 3 : 1, k = t.moratoriumMonths + p - 1;
+    const [y, m] = t.disbursed.split('-').map(Number), month = new Date(Date.UTC(y, m - 1 + k, 1)).getUTCMonth() + 1;
+    const toMarch = ((15 - month) % 12) + 1;
+    return { fy: fyLabel(t.disbursed, k), n: Math.min(t.instalments, Math.floor((toMarch - 1) / p) + 1), full: 12 / p };
+  });
+  const fy = starts.reduce((a, x) => (!a || x.fy < a ? x.fy : a), ''), y = proj.find((x) => x.fy === fy);
+  if (!y || (y.existingEmis ?? 0) !== 0 || (y.otherLoansPrincipal ?? 0) !== 0) return undefined;
+  if (running.some((t) => scheduleCheck(t).some((d) => d.fy === fy && d.principal > 0))) return undefined;
+  return starts.filter((x) => x.fy === fy).every((x) => x.n < x.full) ? fy : undefined;
 }
 
 /**

@@ -16,13 +16,13 @@ describe('what if', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('reads the cases from the dated data file', () => {
-    expect(WHAT_IF.date).toBe('2026-11-15');
-    expect(WHAT_IF.cases.map((c) => c.id)).toEqual(['sales', 'costs', 'rate', 'all']);
+    expect(WHAT_IF.date).toBe('2026-11-29');
+    expect(WHAT_IF.cases.map((c) => c.id)).toEqual(['sales', 'costs', 'rate', 'rate2', 'all']);
   });
 
   it('each case equals the example retyped by hand with its figures', () => {
     const s = reportExample(), rows = whatIf(inputOf(s)) ?? [];
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
     // The example: two products at ₹220 a kg, variable costs 68% of sales, fixed ₹1,00,000 a month, the term loan at 10%
     // and the limit's rate left blank, which simple mode takes as the term loan's (stated on the page).
     expect(s.products.map((p) => p.price)).toEqual(['220', '220']);
@@ -37,8 +37,9 @@ describe('what if', () => {
     const sales: ReportState = { ...h, products: s.products.map((p) => ({ ...p, price: '198' })) }; // 220 less 10%
     const costs: ReportState = { ...h, variablePct: '74.8', fixedMonth: '1,10,000' }; // 68 and 1,00,000 up 10%
     const rate: ReportState = { ...h, loan: { ...s.loan, ratePct: '11' } };
+    const rate2: ReportState = { ...h, loan: { ...s.loan, ratePct: '12' } };
     const all: ReportState = { ...sales, variablePct: '74.8', fixedMonth: '1,10,000', loan: { ...s.loan, ratePct: '11' } };
-    for (const [id, t] of [['sales', sales], ['costs', costs], ['rate', rate], ['all', all]] as const) {
+    for (const [id, t] of [['sales', sales], ['costs', costs], ['rate', rate], ['rate2', rate2], ['all', all]] as const) {
       const r = lowestOf(t), row = rows.find((x) => x.id === id);
       expect(row?.lowest, id).toBeCloseTo(r.lowest?.dscr as number, 9);
       expect(row?.average, id).toBeCloseTo(r.average as number, 9);

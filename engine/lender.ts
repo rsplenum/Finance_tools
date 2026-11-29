@@ -6,9 +6,11 @@
  * lender-check.ts works every change a second way; nothing is returned unless both agree. Nothing here changes the verdict.
  */
 import DATA from './data/dscr.json';
-import { planStatement, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row } from './dscr';
-import { auditedCheck, cashCheckTotal, promotersCheck, stressCheck, wcBooksCheck } from './lender-check';
+import { amortization, planStatement, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row } from './dscr';
+import { planCheck } from './dscr-check';
+import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
 import type { LoanTerms } from './loan';
+import { least } from './util';
 
 export const LENDER = DATA.lender;
 export type StressId = (typeof DATA.lender.stress)[number]['id'];
@@ -71,6 +73,134 @@ export function stressTests(proj: ProjectionYear[], loan: LoanInput, def: Defini
     out.push({ id: c.id as StressId, label: c.label, pct: c.pct, ...s, belowFloor: !!s.minimum && s.minimum.dscr < LENDER.floor.value });
   }
   return out;
+}
+
+/** DSCR8 A3: a rate line, the new loans' rate `points` higher; `emi`, the new loan's instalment then, when it repays by EMI. */
+export interface RateLine extends Summary { points: number; label: string; belowFloor: boolean; emi?: number }
+
+/** The loan with its new loans' rates (`alongside.loans` too) raised by `points`; loans already running keep theirs. */
+export function rateRaised(loan: LoanInput, points: number): LoanInput {
+  const more = loan.alongside?.loans;
+  return {
+    ...loan, ratePct: (loan.ratePct as number) + points,
+    ...(loan.alongside ? { alongside: { ...loan.alongside, ...(more ? { loans: more.map((l) => ({ ...l, ratePct: l.ratePct + points })) } : {}) } } : {}),
+  };
+}
+
+/**
+ * DSCR8 A3 (D-12 points 30, 41): the plan again at the new loans' rate +1 and +2 points (engine/data/dscr.json
+ * `lender.rate`), the whole schedule, its instalment, the interest, the tax and the DSCR worked again. No input of its
+ * own; never changes the verdict. Each line is worked a second way by `rateCheck`.
+ */
+export function rateStress(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string): RateLine[] | Needs | Blocked {
+  const out: RateLine[] = [];
+  for (const n of LENDER.rate.points) {
+    const up = rateRaised(loan, n), r = planStatement(proj, up, def, start);
+    if ('needs' in r || 'blocked' in r) return r;
+    const label = (n === 1 ? LENDER.rate.label : LENDER.rate.labelMany).replace('{n}', String(n));
+    const check = rateCheck(used(proj, start), loan as LoanTerms, def, n), s = summary(r);
+    if (!same(s.average, check.average) || !same(s.minimum?.dscr, check.minimum?.dscr)) return blocked(`the ${label.toLowerCase()} line`);
+    let emi: number | undefined;
+    if (loan.style === 'emi') {
+      const a = amortization(up);
+      if ('needs' in a || 'blocked' in a) return a;
+      emi = a.level;
+    }
+    out.push({ points: n, label, ...s, belowFloor: !!s.minimum && s.minimum.dscr < LENDER.floor.value, ...(emi === undefined ? {} : { emi }) });
+  }
+  return out;
+}
+
+/**
+ * DSCR8 A4 (D-12 points 3, 4, 14): how far the lowest year stands from `bench`, the user's benchmark for it (never a
+ * constant here). `headroom`: cash available less bench × debt service in that year, in rupees (below nil, the cash
+ * short). `pbdit`: the fall in that year's profit before interest, depreciation and tax that uses the headroom up, its tax
+ * worked again (`rise` when the year is short: the rise it needs). `rate`: the rise in the new loans' rate, in points, at
+ * which the lowest of all years meets bench; undefined when already below, `beyond` when it still meets at
+ * `lender.breaks.rateUpTo`. `tax`: the one flat rate in every year at which the lowest year meets bench, and the year it
+ * binds in; only when every year used has a typed rate; undefined when it falls short at nil or meets at 100%. Each is
+ * found by halving a range on the engine's plan, then put back through dscr-check.ts's planCheck, which must give bench.
+ */
+export interface BreakPoints {
+  fy: string; dscr: number; bench: number; available: number; service: number; headroom: number;
+  pbdit?: { by: number; pct?: number; way: 'fall' | 'rise' };
+  rate?: { points: number } | { beyond: number };
+  tax?: { pct: number; fy: string };
+}
+
+/** Where `f` changes sign between lo and hi (f is monotone there): the least x past which it has hi's sign. */
+const halve = (f: (x: number) => number, lo: number, hi: number): number => {
+  const up = f(hi) > 0;
+  return least(lo, hi, (x) => f(x) > 0 === up) as number;
+};
+const near = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) <= 1e-6;
+
+export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Definition, bench: number, start?: string): BreakPoints | Needs | Blocked | undefined {
+  const base = planStatement(proj, loan, def, start);
+  if ('needs' in base || 'blocked' in base) return base;
+  const low = base.statement.minimum;
+  if (!low) return undefined;
+  const row = base.statement.rows.find((r) => r.fy === low.fy) as Row, headroom = row.available - bench * row.service;
+  const out: BreakPoints = { fy: low.fy, dscr: low.dscr, bench, available: row.available, service: row.service, headroom };
+  const lowest = (p: Plan | Needs | Blocked) => ('statement' in p ? p.statement.minimum?.dscr : undefined);
+  const yearOf = (p: Plan | Needs | Blocked) => ('statement' in p ? p.statement.rows.find((r) => r.fy === low.fy)?.dscr : undefined);
+  const years = used(proj, start), terms = loan as LoanTerms;
+
+  // The profit in the lowest year alone: a fall when it meets, a rise when it is short. The cash moves by the change less
+  // its tax, and no flat rate reaches half, so the answer lies between the headroom and twice it.
+  const at = (x: number) => proj.map((p) => (p.fy === low.fy ? { ...p, pbdit: (p.pbdit as number) - x } : p));
+  const h = Math.abs(headroom), sign = headroom >= 0 ? 1 : -1;
+  if (h === 0) out.pbdit = { by: 0, way: 'fall' };
+  else {
+    const f = (x: number) => (yearOf(planStatement(at(sign * x), loan, def, start)) ?? NaN) - bench;
+    if (f(h) * f(2 * h) <= 0) {
+      const by = halve(f, h, 2 * h), back = planCheck(used(at(sign * by), start), terms, def).rows.find((r) => r.fy === low.fy)?.dscr;
+      if (!near(back, bench)) return blocked('the fall in profit the lowest year can take');
+      const was = proj.find((p) => p.fy === low.fy)?.pbdit as number;
+      out.pbdit = { by, way: sign > 0 ? 'fall' : 'rise', ...(was > 0 ? { pct: (100 * by) / was } : {}) };
+    }
+  }
+
+  // The rate rise at which the lowest of all years meets bench.
+  const up = LENDER.breaks.rateUpTo;
+  if (low.dscr >= bench) {
+    const g = (d: number) => (lowest(planStatement(proj, rateRaised(loan, d), def, start)) ?? NaN) - bench;
+    if (g(up) >= 0) out.rate = { beyond: up };
+    else {
+      const points = halve(g, 0, up), back = planCheck(years, rateRaised(loan, points) as LoanTerms, def).minimum?.dscr;
+      if (!near(back, bench)) return blocked('the rate rise the plan can take');
+      out.rate = { points };
+    }
+  }
+
+  // The flat tax rate in every year, only when each year used types its own rate.
+  if (years.every((p) => typeof p.taxPct === 'number' && p.taxBy === undefined)) {
+    const taxed = (t: number) => proj.map((p) => (years.includes(p) ? { ...p, taxPct: t } : p));
+    const k = (t: number) => (lowest(planStatement(taxed(t), loan, def, start)) ?? NaN) - bench;
+    if (k(0) >= 0 && k(100) < 0) {
+      const pct = halve(k, 0, 100), c = planCheck(used(taxed(pct), start), terms, def);
+      if (!near(c.minimum?.dscr, bench)) return blocked('the tax rate the plan can take');
+      out.tax = { pct, fy: (c.minimum as { fy: string }).fy };
+    }
+  }
+  return out;
+}
+
+/**
+ * DSCR8 A6 (D-12 point 9): the DSCR over all borrowings, the working-capital interest added back to the cash and counted
+ * in the debt service (`interest: 'all-borrowings'` in engine/data/dscr.json), shown beside the term-loan DSCR. Only when
+ * some year used has working-capital interest and the definition counts the term loans' interest alone; worked a second way from the
+ * plan's own rows by `allBorrowingsCheck`. Never changes the verdict.
+ */
+export function allBorrowings(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string): Summary | Needs | Blocked | undefined {
+  const years = used(proj, start);
+  if (def.interest !== 'term-loans' || !years.some((p) => (p.interestOther ?? 0) > 0)) return undefined;
+  const base = planStatement(proj, loan, def, start);
+  if ('needs' in base || 'blocked' in base) return base;
+  const r = planStatement(proj, loan, { ...def, interest: 'all-borrowings' }, start);
+  if ('needs' in r || 'blocked' in r) return r;
+  const check = allBorrowingsCheck(base, def), s = summary(r);
+  return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) ? s : blocked('the DSCR over all borrowings');
 }
 
 /**

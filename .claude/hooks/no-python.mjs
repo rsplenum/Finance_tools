@@ -21,7 +21,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 export const LEFT = [
   'docs/design-reviews/2026-10-27-loop1/build.py',
   'docs/design-reviews/2026-10-29-or11b/build.py',
-  'scripts/dscr8-hand.py',
   'scripts/eligibility-model.py',
 ];
 /** The one Python kept, on Rahul's word (29-11-2026: "Python's font tool (fontTools): Let's keep that but rest

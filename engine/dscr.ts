@@ -58,7 +58,10 @@ export interface Totals { available: number; service: number; figures: { [C in C
  * are the years still counted, added up. A benchmark for the average is met only when this meets it too. */
 export interface Without { fy: string; average: number; available: number; service: number }
 /** `total` when any year counts; with the average by totals, the average is total A ÷ total B. */
-export interface Statement { rows: Row[]; average?: number; minimum?: { dscr: number; fy: string }; notes: string[]; total?: Totals; without?: Without }
+/** `withoutFirst`: the average with the first year counted left out, when the loans' first instalments fall in it and
+ * fewer than a year's (`firstPartYear`, DSCR8 A5); `withoutBoth`, without that year and the last part year too. Both are
+ * shown beside the average only: the benchmark is not tested on them (engine/data/dscr.json `firstPartYear`, Q4). */
+export interface Statement { rows: Row[]; average?: number; minimum?: { dscr: number; fy: string }; notes: string[]; total?: Totals; without?: Without; withoutFirst?: Without; withoutBoth?: Without }
 /** How profit after tax is reached in a projected year (planning mode). */
 /** `interestTL` is the interest charged on every term loan in the year: `interestNew` on the new term loans, `interestRunning`
  * on the loans already running whose interest is known (by their terms, or a CA's yearly figure). */
@@ -288,6 +291,8 @@ function disagreement(s: Statement, c: CheckResult): string {
   }
   if (!ratio(s.average, c.average)) return 'the average';
   if (s.without?.fy !== c.without?.fy || !ratio(s.without?.average, c.without?.average)) return 'the average without the last part year';
+  if (s.withoutFirst?.fy !== c.withoutFirst?.fy || !ratio(s.withoutFirst?.average, c.withoutFirst?.average)) return 'the average without the first part year';
+  if (s.withoutBoth?.fy !== c.withoutBoth?.fy || !ratio(s.withoutBoth?.average, c.withoutBoth?.average)) return 'the average without both part years';
   if (!s.total !== !c.total || (s.total && c.total && (!money(s.total.available, c.total.available) || !money(s.total.service, c.total.service)))) return 'the totals';
   // Either computation may pick a different year when two years tie; the lowest value must agree either way.
   if (!ratio(s.minimum?.dscr, c.minimum?.dscr) || (s.minimum && !ratio(c.rows.find((r) => r.fy === s.minimum?.fy)?.dscr, c.minimum?.dscr))) return 'the lowest year';
@@ -302,7 +307,7 @@ const meanOf = (def: Definition, rs: Row[]) =>
 /** `extra`: debt service paid in full beside the method's own, like existing EMIs; a year paying it has instalments.
  * `part`: the year the loans' last instalments fall in, when fewer than a year's (`lastPartYear`); when it is the last year
  * counted, the average without it is kept beside the average (D-POL-25, engine/data/dscr.json `lastPartYear`). */
-function computeStatement(years: YearFigures[], def: Definition, data: Data, extra: Component[] = [], part?: string, more: Component[] = []): Statement {
+function computeStatement(years: YearFigures[], def: Definition, data: Data, extra: Component[] = [], part?: string, more: Component[] = [], first?: string): Statement {
   const { service } = componentsOf(def, data), available = [...componentsOf(def, data).available, ...more];
   const add = (y: YearFigures, cs: Component[]) => cs.reduce((s, c) => s + (y[c] as number), 0);
   const rows: Row[] = years.map((y) => {
@@ -327,7 +332,13 @@ function computeStatement(years: YearFigures[], def: Definition, data: Data, ext
   const low = used.reduce((m, r) => ((r.dscr as number) < (m.dscr as number) ? r : m));
   const rest = used.slice(0, -1), without: Without | undefined = part && data.lastPartYear.rule === 'both' && used.at(-1)?.fy === part && rest.length
     ? { fy: part, average: meanOf(def, rest), available: rest.reduce((t, r) => t + r.available, 0), service: rest.reduce((t, r) => t + r.service, 0) } : undefined;
-  return { rows, average, minimum: { dscr: low.dscr as number, fy: low.fy }, notes, total, ...(without ? { without } : {}) };
+  const leave = (rs: Row[], fy: string): Without => ({ fy, average: meanOf(def, rs), available: rs.reduce((t, r) => t + r.available, 0), service: rs.reduce((t, r) => t + r.service, 0) });
+  const withoutFirst = first && used[0].fy === first && used.length > 1 ? leave(used.slice(1), first) : undefined;
+  const withoutBoth = withoutFirst && without && used.length > 2 ? leave(used.slice(1, -1), `${first} and ${part}`) : undefined;
+  return {
+    rows, average, minimum: { dscr: low.dscr as number, fy: low.fy }, notes, total, ...(without ? { without } : {}),
+    ...(withoutFirst ? { withoutFirst } : {}), ...(withoutBoth ? { withoutBoth } : {}),
+  };
 }
 
 /** Where the Total column does not add up: A and B against the sums of their lines' totals, or '' when it does. */
@@ -450,8 +461,8 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
       ...(isNum(y.leaseRentals) ? { leaseRentals: y.leaseRentals } : {}),
     };
   });
-  const part = lastPartYear([own, ...extra, ...runningTerms], proj);
-  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part, PLAN_AVAILABLE), pc = planCheck(proj, loan, def, before);
+  const part = lastPartYear([own, ...extra, ...runningTerms], proj), firstPart = firstPartYear([own, ...extra], runs, proj);
+  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part, PLAN_AVAILABLE, firstPart), pc = planCheck(proj, loan, def, before);
   const profitTotal = statement.total ? profitTotalOf(profit, statement) : undefined;
   const splitTotal = statement.total ? splitTotalOf(split, statement) : undefined;
   const where = disagreement(statement, pc) || totalsOff(statement, def, DATA, PLAN_SERVICE, PLAN_AVAILABLE)
@@ -496,6 +507,25 @@ function lastPartYear(loans: LoanTerms[], proj: ProjectionYear[]): string | unde
   });
   const fy = paid.map((x) => x.fy).sort().at(-1), y = proj.find((x) => x.fy === fy);
   if (!fy || !y || (y.existingEmis ?? 0) > 0 || (y.otherLoansPrincipal ?? 0) > 0) return undefined;
+  return paid.every((x) => x.fy !== fy || x.n < x.full) ? fy : undefined;
+}
+
+/**
+ * The year the new term loans' first instalments fall in, when it is a part year (DSCR8 A5): the earliest year any new
+ * loan pays an instalment in, where every new loan paying one there pays its first and fewer than a year's, no loan
+ * already running repays principal then, and no yearly figure of other debt (existing EMIs, other loans' principal)
+ * falls; undefined otherwise. Counted month by month from each loan's terms, as `lastPartYear`.
+ */
+function firstPartYear(loans: LoanTerms[], runs: YearDebt[][], proj: ProjectionYear[]): string | undefined {
+  const paid = loans.map((t) => {
+    const p = PERIOD_MONTHS[t.frequency], at = (j: number) => { const m = monthAfter(t.disbursed, t.moratoriumMonths + j * p - 1); return fyOf(m.year, m.month); };
+    const fy = at(1);
+    let n = 0;
+    for (let j = 1; j <= t.instalments && at(j) === fy; j++) n++;
+    return { fy, n, full: 12 / p };
+  });
+  const fy = paid.map((x) => x.fy).sort()[0], y = proj.find((x) => x.fy === fy);
+  if (!fy || !y || (y.existingEmis ?? 0) > 0 || (y.otherLoansPrincipal ?? 0) > 0 || runs.some((r) => r.some((d) => d.fy === fy && d.principal > 0))) return undefined;
   return paid.every((x) => x.fy !== fy || x.n < x.full) ? fy : undefined;
 }
 
