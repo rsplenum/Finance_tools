@@ -90,6 +90,13 @@
     "date": "2026-11-26",
     "sure": "illustrative"
   },
+  "firstPartYear": {
+    "tested": false,
+    "text": "The year the loan's first instalments fall in, when fewer than a year's and no other debt is paid then, sets a whole year's cash against part of a year's instalments, as a last part year does. The average without it, and without both part years, is shown beside the average; the benchmark is not tested on them.",
+    "source": "DSCR8 A5, on the forensic audit's point 5 (D-12, 28-11-2026): \"do not present 1.87 without explaining the part-year effect\". Whether a benchmark must also be met without it is the owner's Q4 (docs/rows/DSCR8.md), open: until answered it is shown only, D-POL-25 as it stands",
+    "date": "2026-11-29",
+    "sure": "illustrative"
+  },
   "release": {
     "rule": "earliest",
     "text": "Interest added to a loan in its holiday is a cost in the books in the year it is added, but it is not paid, so tax does not deduct it then. Each instalment's principal repays first the added interest still unpaid, and that part is deducted in the year it is repaid, until all of it has been; over the loan it is deducted once, in full. Added interest that went into the project's cost before the first sale comes back as the preliminary expenses written off, never again here. In the cash available it is added back, as it was charged and never paid; it is no debt service.",
@@ -178,6 +185,24 @@
     },
     "cash": "Cash available less the growth in working capital (its % of the rise in sales) and replacement capex, against the debt service",
     "cashWhy": "As sales grow, more money is tied up in stock and in bills customers have not yet paid, and worn machines need replacing. The bank checks that the cash left after both still pays the instalments",
-    "audited": "The last audited year, the year before the first year of figures, beside the projections; a projected margin above it is flagged, never blocked"
+    "audited": "The last audited year, the year before the first year of figures, beside the projections; a projected margin above it is flagged, never blocked",
+    "rate": {
+      "points": [1, 2],
+      "label": "Rate {n} point higher",
+      "labelMany": "Rate {n} points higher",
+      "how": "The new term loans' rate raised by the points for the whole loan, the holiday too; the schedule, its instalment, the interest, the tax and the DSCR worked again. Loans already running keep their rate",
+      "why": "A floating rate can rise over a long loan: one and two points over its life are the downside and severe downside a lender commonly reads beside the base case",
+      "source": "DSCR8 A3, on the forensic audit's points 30 and 41 (D-12, 28-11-2026): \"a bank appraisal should include at least a rate sensitivity\"; the points are our own test, not a lender's norm",
+      "date": "2026-11-29",
+      "sure": "illustrative"
+    },
+    "breaks": {
+      "rateUpTo": 20,
+      "rateWhy": "The rate rise is sought up to 20 points over the rate typed; a plan still meeting its benchmark then is said to have room past it",
+      "how": "In the lowest year: the headroom, cash available less the benchmark times the debt service; the fall in that year's profit before interest, depreciation and tax that uses it up, its tax worked again; the rise in the new loans' rate, and the flat tax rate in every year, at which the lowest year meets the benchmark. Each found by halving a range, then worked again a second way",
+      "source": "DSCR8 A4, on the forensic audit's points 3, 4 and 14 (D-12, 28-11-2026): \"surplus over requirement ... the most important number\"",
+      "date": "2026-11-29",
+      "sure": "illustrative"
+    }
   }
 }

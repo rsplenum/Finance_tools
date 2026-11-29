@@ -52,8 +52,10 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 |---|---|---|---|
 | Added interest deducted only as repaid (T2, T3) | A1 | Reaches it through `planStatement`; its own D-POL-16 lines in `engine/report.ts` must follow | n/a: the books' interest is typed |
 | Interest before first use to the asset's cost (T4, P4) | A7, after Q3 | The same, with the report's preliminary spread (405, 434, 449) | n/a |
-| Rate stress and break points (rule 9) | A3, A4 | Has rate +1 (`report.json`); add break points | Open: no stresses |
-| The average without the part years (D-POL-25) | A5 | Follows POL25R | n/a |
+| Rate stress and break points (rule 9) | Done, A3, A4 (8a2) | Done: rate +1 and +2 (`report.json`), its rooms, and `lenderReadings` for the headroom, PBDIT fall and rate rise; the tax-rate break n/a, as the report taxes by slabs (`taxBy`) | Open: no stresses; the rate n/a while interest is typed (no schedule); the shortfall in rupees exists (`cma-plan.ts`) |
+| The average without the part years (D-POL-25) | Done, A5 (8a2), shown only until Q4 | Done through `planStatement`, shown only until Q4 | n/a: the service is typed, no schedule to find a first part year |
+| All borrowings (D-12 point 9) | Done, A6 (8a2) | Done, `lenderReadings` on the working-capital interest | Done, `dscrAll` (`engine/cma.ts`, `cma-check.ts`); the projections inherit it |
+| Eligibility (FOIR) | n/a: no DSCR | n/a | n/a |
 | Stated assumptions printed whole | B4 | The same check on its paper | The same on its paper |
 | One tax function (X3) | Already `taxOn` | Already | **Open**: `engine/cma-ahead.ts:135`, its own row |
 
@@ -115,6 +117,7 @@ Over L as one. Three rows, in order, each M, high, its own branch:
       - It is shown only: the benchmark is not tested on it until Rahul answers Q4.
     - **A6:** `allBorrowings` in `engine/lender.ts`.
       - It is `planStatement` with `interest: 'all-borrowings'` when any year types working-capital interest; `planStatement` already checks itself.
+  - **8a2's state, 29-11-2026 (PR #PRNUM): A3 to A6 done**, in `engine/lender.ts` (`rateStress`, `breakPoints`, `allBorrowings`), `engine/dscr.ts` (`firstPartYear`, `withoutFirst`, `withoutBoth`), each worked again (`lender-check.ts`, `dscr-check.ts`), the search shared as `least` in `engine/util.ts`. Every hand figure above matches (`tests/dscr8a2.test.ts`). Carried: the report through `planStatement` and `lenderReadings` (`engine/what-if.ts`, with a rate +2 case in `report.json`); the CMA's `dscrAll`; the rest n/a with its reason in the table above. Nothing shows on the page or paper yet: that is DSCR8b.
 - **DSCR8b, the paper** (B1 to B7, C1), on 8a's figures.
 - **DSCR8c, More options** (C2, C3, A7, A8), only after Rahul answers Q2, Q3, Q5 and Q6.
 
@@ -127,6 +130,12 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 5. **Draws in stages?** Recommend yes, under More options, for 8c; one draw stays the stated assumption.
 6. **Other holiday arrangements (paid quarterly; accrued and paid at the end)?** Recommend the lump at the end only, under More options; quarterly service changes little.
 7. **Is Indian Bank, the lender typed on the Tripadi paper, your employer bank?** If yes, the case and the review lose that name before anything is published (CLAUDE.md 20).
+
+## For Rahul (8a2)
+
+- **Q4 is still yours:** the engine now works the average without the first part year (Tripadi 1.824079) and without both (1.680325), shown only; the benchmark still reads the average without the last part year (1.745629). Recommended no change, as in Q4.
+- The break points take the benchmark you set for the lowest year (1.25 in the tests only); none is a lender's norm in the engine.
+- The CMA has no stresses yet (its interest is typed); that cell stays open, its own row when you want it.
 
 ## Done when
 

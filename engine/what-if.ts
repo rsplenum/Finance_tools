@@ -6,8 +6,10 @@
  * run is projectReport, which checks itself; the tests work one case a second way, from a state typed by hand.
  */
 import DATA from './data/report.json';
-import { diagnose, type Levels, type RatioId } from './ratios';
-import { costsOf, projectReport, type ReportInput } from './report';
+import { diagnose, levelFor, type Case as Kind, type Levels, type RatioId } from './ratios';
+import { allBorrowings, breakPoints, type BreakPoints, type Summary } from './lender';
+import type { Blocked, Needs } from './dscr';
+import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import { scaled } from './viable';
 
 export const WHAT_IF = DATA.whatIf;
@@ -18,6 +20,8 @@ export interface WhatIfRow {
   lowest?: number; lowestFy?: string; average?: number;
   /** The average without the last year counted, when it is a part year (D-POL-25): the average meets only when both do. */
   without?: { fy: string; average: number };
+  /** The average without the first part year, shown only (DSCR8 A5). */
+  withoutFirst?: { fy: string; average: number };
   /** The benchmarks missed under the case; `cashShort`, the first year cash runs out, if it does. */
   misses: RatioId[]; cashShort?: string;
   /** A case that moves one thing: how far it moves it (% for sales and costs, points for the rate). */
@@ -50,6 +54,7 @@ export function whatIfTable(x: ReportInput, lv?: Levels): { typed: WhatIfRow; ro
     return {
       id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,
       ...(r.without ? { without: { fy: r.without.fy, average: r.without.average } } : {}),
+      ...(r.withoutFirst ? { withoutFirst: { fy: r.withoutFirst.fy, average: r.withoutFirst.average } } : {}),
       ...(r.cashShort ? { cashShort: r.cashShort.first } : {}),
     };
   };
@@ -87,4 +92,23 @@ export function worse(x: ReportInput, c: WorseCase): ReportInput {
     y = { ...y, monthsToStart: (y.monthsToStart ?? 0) + c.lateMonths, loan: { ...y.loan, moratoriumMonths: (y.loan.moratoriumMonths ?? 0) + c.lateMonths } };
   }
   return y;
+}
+
+/**
+ * DSCR8 A4, A6 on the project report: the lowest year's break points against the report's own benchmark for it (the
+ * headroom in rupees, the fall in its profit, the rate rise; the tax rate is n/a, the report taxing by who the borrower
+ * is), and the DSCR over all borrowings, the working-capital interest added back and counted in the service. Both run on
+ * the very plan the report's DSCR is (`planInput`), through engine/lender.ts; the guarantee fee stays a cost before
+ * interest there, so only the working-capital interest is counted as borrowing. Never changes the verdict.
+ */
+export interface LenderReadings { breaks?: BreakPoints | Needs | Blocked; allBorrowings?: Summary | Needs | Blocked }
+export function lenderReadings(r: Report, c: Kind = 'fresh', lv?: Levels): LenderReadings {
+  const { proj, loan, def, start } = r.planInput;
+  const by = new Map(r.years.map((y) => [y.fy, y]));
+  const wcOnly = proj.map((p) => {
+    const y = by.get(p.fy);
+    return y ? { ...p, pbdit: (p.pbdit as number) - y.guaranteeFee, interestOther: y.wcInterest } : p;
+  });
+  const breaks = breakPoints(proj, loan, def, levelFor('dscrLowest', c, lv), start), all = allBorrowings(wcOnly, loan, def, start);
+  return { ...(breaks ? { breaks } : {}), ...(all ? { allBorrowings: all } : {}) };
 }
