@@ -183,7 +183,7 @@ describe('Every plan, on every case', () => {
       for (const p of s.plans) expect(p.runs).toBeLessThanOrEqual(SOLVE.runsMost);
       expect(new Set(s.plans.map((p) => p.moves.map((m) => m.id).join())).size).toBe(s.plans.length);
     }
-  });
+  }, 30000); // every case solved again: ~3.6 s alone, past the 5 s default when CI runs every file at once (as capacity)
 
   it('asks for what the report asks for', () => {
     expect(solve({ ...S, loan: { ...S.loan, amount: undefined } } as ReportInput)).toHaveProperty('needs');

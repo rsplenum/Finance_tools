@@ -11,7 +11,7 @@ import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
-import { METHOD, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
+import { ASSUMED_SET, METHOD, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { WORTH } from '../../../engine/worth';
 import { overdueNote, todayIso } from '../../../engine/review';
@@ -24,6 +24,8 @@ import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { printable } from '../doc/face';
 import { monthText } from '../dscr/model';
+import { breakFigures, forLender } from '../dscr/document';
+import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, guaranteeOf, limitOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
@@ -148,7 +150,7 @@ function monthsOf(sch: ScheduleView, no: string): Block[] {
       rows: sch.years.flatMap((y) => [
         { kind: 'head' as const, cells: [{ text: y.fy }] },
         ...y.months.map((m) => ({ cells: [
-          { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },
+          { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: m.holiday ? 'Holiday' : '' },
           money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
         ] })),
       ]),
@@ -219,6 +221,34 @@ function basis(s0: ReportState): [string, string][] {
   pairs.push(['Fixed costs in a full first year', `${amount(e.fixed)}${growth === undefined ? '' : `, growing ${growth}% a year`}`]);
   pairs.push(['Stock, debtors and creditors', `${plainOf(s.days.stock)}, ${plainOf(s.days.debtors)} and ${plainOf(s.days.creditors)} days`]);
   return pairs;
+}
+
+/**
+ * How far from the benchmark (DSCR8d, D-12 points 3 and 9), beside the DSCR: the lowest year's headroom, how far PBDIT
+ * may fall and the rate rise, as the DSCR's paper draws them (`breakFigures`); then the DSCR over all borrowings. Every
+ * figure is the engine's (`lenderReadings`), already in words. `no` numbers the heading in section 6.
+ */
+function readingBlocks(p: ReportPreview, no?: () => string): Block[] {
+  const r = p.readings, a = r?.all;
+  if (!r) return [];
+  return [
+    { kind: 'heading', text: `${no ? `${no()} ` : ''}How far from the benchmark` },
+    ...(r.breaks ? [breakFigures(r.breaks)] : []),
+    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.` } as Block] : []),
+  ];
+}
+
+/**
+ * Every stated assumption printed whole with its reason (DSCR8d; the "Stated assumptions printed whole" row, as the DSCR's
+ * and the CMA's papers): what the page assumes until the borrower changes it. A reason that only tells the site's user
+ * what to type is left out, as the report factory's chapter does.
+ */
+function assumedBlocks(s: ReportState, p: ReportPreview): Block[] {
+  const items = assumptionsOf(s, p.taxYears).map((a) => {
+    const why = forLender(a.why).split(/;\s*type /i)[0];
+    return `${a.what}: ${a.shown}.${/^type /i.test(why) ? '' : ` ${why}.`}`;
+  });
+  return items.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` }, { kind: 'list', items }] : [];
 }
 
 /** The method as a lender reads it: the page's own guard ("or no figures are shown") is the site's, not the report's. */
@@ -363,11 +393,12 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(3, PARTS.cost, [...(whoPays(v) ? [whoPays(v) as Block] : []), ...tableOf(get('cost'), '3.1'), ...tableOf(get('finance'), '3.2'), ...(has('collateral') ? tableOf(get('collateral'), '3.3') : [])]),
       sec(4, PARTS.basis, [{ kind: 'pairs', pairs: basis(s) }], true),
       (() => { let k = 0; const no = () => `5.${++k}`; return sec(5, PARTS.statements, [...(has('sales') ? tableOf(get('sales'), no()) : []), ...tableOf(get('pl'), no()), ...tableOf(get('bs'), no()), ...tableOf(get('cf'), no())]); })(),
-      (() => { let k = 0; const no = () => `6.${++k}`; return sec(6, PARTS.ratios, [...tableOf(get('dscr'), no()), ...tableOf(get('bep'), no()), ...(noRatios ? [] : tableOf(get('ratios'), no())), ...tableOf(get('wc'), no()), ...(has('worth') ? tableOf(get('worth'), no()) : [])], false, noRatios ? 'DSCR, break-even and working capital' : TITLES[5]); })(),
+      (() => { let k = 0; const no = () => `6.${++k}`; return sec(6, PARTS.ratios, [...tableOf(get('dscr'), no()), ...readingBlocks(p, no), ...tableOf(get('bep'), no()), ...(noRatios ? [] : tableOf(get('ratios'), no())), ...tableOf(get('wc'), no()), ...(has('worth') ? tableOf(get('worth'), no()) : [])], false, noRatios ? 'DSCR, break-even and working capital' : TITLES[5]); })(),
       sec(7, PARTS.repayment, [...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []), ...tableOf(get('schedule'), '')], true),
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
         { kind: 'heading', text: 'How the figures are worked out' }, { kind: 'list', items: [...method(), ...(has('worth') ? [...WORTH.method, `${WORTH.status}.`] : [])] },
+        ...assumedBlocks(s, p),
         { kind: 'heading', text: 'The rules used, and how sure each is' }, { kind: 'list', items: sureRules(s) },
         ...(s.scheme === 'pmegp' ? [{ kind: 'heading', text: 'PMEGP: the rules used' } as Block, { kind: 'list', items: [...PMEGP.rules, PMEGP.ours,
           `Source: ${PMEGP.source}. The guideline of 2023: ${sureLower(PMEGP as Marked)}. ${overdueNote(REPORT_REVIEW_BY, todayIso())}`.trim()] } as Block,
@@ -505,7 +536,7 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
     needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
-    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...(testsOf(p) ? [testsOf(p) as Block] : [])],
+    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...(testsOf(p) ? [testsOf(p) as Block] : []), ...readingBlocks(p)],
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);

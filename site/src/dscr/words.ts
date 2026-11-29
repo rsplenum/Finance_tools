@@ -128,12 +128,22 @@ export const W = {
   // The year by year's own words (the sum, the wheel, the card) are the shared part's: worked/YearByYear.tsx, Y (TWIN3).
   nil: (xs: string[]) => `Nil in every year, so left out: ${xs.join(', ')}. The downloaded statement lists every line.`,
   nilLines: 'Lines nil in every year are left out on screen; the downloaded statement keeps them.',
+  /**
+   * The holiday's interest not paid as it falls, in the working (review of #327, point 2): added to the loan, or owed and
+   * paid in one sum when the holiday ends ('lump'), or both when the loans differ. The engine's figure is the same book
+   * cost either way; only where the money goes differs.
+   */
+  owed: {
+    added: { add: 'Add: interest added to the loan, not paid, not yet deducted for tax', less: 'Less: added interest repaid in the year, deducted then', part: 'Interest added to the loan, not paid' },
+    lump: { add: 'Add: holiday interest owed, paid in one sum at its end, not yet deducted for tax', less: 'Less: holiday interest paid in the year, deducted then', part: 'Holiday interest owed, not yet paid' },
+    both: { add: 'Add: holiday interest added to the loan or owed, not paid, not yet deducted for tax', less: 'Less: that interest paid in the year, deducted then', part: 'Holiday interest added to the loan or owed, not paid' },
+  } as Record<'added' | 'lump' | 'both', { add: string; less: string; part: string }>,
   schedule: 'Repayment schedule',
   openMonths: 'Tap a year for its months.',
   life: {
     borrow: 'You borrow', interestAll: 'Interest over the loan', count: (n: number) => `${n} instalments`,
     owed: 'Still owed', each: 'Each month: loan repaid and interest', paid: 'Paid', loanPart: 'loan', interestPart: 'interest', and: 'and',
-    instalment: (k: number, n: number) => `instalment ${k} of ${n}`, holiday: 'holiday', between: 'interest only this month', interestPaid: 'Interest paid', interestAdded: 'Interest added to the loan',
+    instalment: (k: number, n: number) => `instalment ${k} of ${n}`, holiday: 'holiday', between: 'interest only this month', interestPaid: 'Interest paid', interestAdded: 'Interest added to the loan', interestOwed: 'Interest owed, paid in one sum at the holiday’s end',
     label: 'The loan month by month', drag: 'Drag along the loan to read any month.', move: 'Move along the loan to read any month, or use the arrow keys.',
     marks: { first: 'First instalment', cross: 'Repays more than interest', half: 'Half repaid', last: 'Last instalment' } as Record<'first' | 'cross' | 'half' | 'last', string>,
     years: 'Year by year',
@@ -146,10 +156,26 @@ export const W = {
   borrowerLike: 'Like Asha Traders.',
   lender: 'Lender',
   preparedBy: 'Prepared by',
-  docMore: 'Address, purpose and GSTIN',
+  docMore: 'The business, address, purpose and GSTIN',
   /** DSCR8 B6 (D-12 points 33, 37): the paper's status when nothing is missing, and the line over the signature. */
+  /** DSCR8 C3 (D-12 points 6 and 25): cash available is the profit's cash, not free cash; the cash check named from page 1
+   * of the paper and under the answer. `open` while the check is not made, `page` the page's way to make it. */
+  cashLine: {
+    title: 'Cash after stock, debtors and machines',
+    open: 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made.',
+    /** Under the answer while no check is made: the same point in a phone's line, and the way to make it. */
+    pageOpen: 'This cash comes before stock and debtors grow and worn machines are replaced.',
+    page: 'Make the cash check',
+    see: 'See the cash check',
+    paper: 'Chapter 2 sets it out year by year.',
+  },
   paper: {
     stillAsked: 'A lender will still ask for the papers behind these figures.',
+    /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
+    grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
+    running: 'Term loans already running',
+    noRunning: (wc: boolean) => `None entered: no vehicle, equipment, unsecured or related-party loan repaid in instalments. Working capital (cash credit, overdraft) is not a term loan: ${wc ? 'its interest is a cost on its own line' : 'none is entered'}.`,
+    audited: ['Audited years', 'None entered: every year is projected, so a lender will ask for the books behind this year’s figures.'] as const,
     sign: 'The figures above are the borrower’s, for the borrower to sign; the working is from them.',
   },
   /** DSCR8 B1, C1: how far from the benchmark, the same words on page 1 of the paper and on the page in both modes. */
@@ -204,7 +230,7 @@ export const N = {
     label: 'The case, each figure tappable', business: 'The business', running: 'Already repaying', loan: 'The new loan',
     profitLine: 'a year before interest, depreciation and tax', grows: 'Sales growth', wc: 'Working-capital interest', dep: 'Depreciation',
     none: 'None', rate: 'Interest', drawn: 'Drawn', holiday: 'Holiday', repaid: 'Repaid', last: 'Last', sizing: 'Sizing',
-    paid: 'interest paid', added: 'interest added', tap: 'Tap a figure to change it.',
+    paid: 'interest paid', added: 'interest added', lump: 'interest in one sum', tap: 'Tap a figure to change it.',
   },
   /** Answers kept from a last visit, on the start (point 1). */
   resume: {

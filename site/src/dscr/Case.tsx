@@ -9,7 +9,7 @@
 import type { ComponentChildren } from 'preact';
 import { monthShort, yearsOf } from './model';
 import { factsOf, type Case, type FactId, type Hero } from './worked';
-import { N } from './words';
+import { N, W } from './words';
 import { ExampleHint, useExampleOn } from '../LoadExample';
 
 /** The rupee sign set small and high beside a large figure, as a figure is set in print. */
@@ -44,7 +44,38 @@ export function Answer({ hero, open, onTap, bar = true }: { hero: Hero; open?: F
         ? <button key={i} type="button" data-said="amount" aria-expanded={open === 'amount'} class={`${btn('amount')} font-semibold text-ink`} onClick={() => onTap('amount')}>{t}</button>
         : t))}</span>
     </p>
+    {hero.cash && <CashLine cash={hero.cash} />}
   </div>;
+}
+
+/**
+ * The cash check named under the answer (DSCR8 C3, D-12 points 6 and 25): the DSCR's cash is the profit's, before stock and
+ * debtors grow and worn machines are replaced. Its finding when the check is made, else that point; the button goes to the
+ * check under "If things go worse", and opens its questions there when none is typed. Words and finding are the model's.
+ */
+function CashLine({ cash }: { cash: NonNullable<Hero['cash']> }) {
+  const go = () => {
+    const at = document.querySelector('[data-testid="lender-cash"]') ?? document.querySelector('[data-testid="dscr-lender"]');
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Clear of what stays on top: the site's header and, while an example is loaded, its band under it (the page's
+    // scroll padding allows for the header alone).
+    const band = document.querySelector<HTMLElement>('[data-example-band]');
+    const over = (document.querySelector<HTMLElement>('[data-header]')?.getBoundingClientRect().height ?? 0) + (band ? band.offsetHeight + 16 : 12);
+    if (at) scrollTo({ top: at.getBoundingClientRect().top + scrollY - over, behavior: still ? 'auto' : 'smooth' });
+    const open = !cash.checked && document.querySelector<HTMLButtonElement>('[data-testid="lender-change"][aria-expanded="false"]');
+    if (open) {
+      open.click();
+      // The questions open on sales, which the check needs first, its box in focus (LenderHere); the cash check's own row
+      // opens under it once drawn.
+      const row = () => document.querySelector('[data-testid="lender-here"] [data-testid$="check-cash"]');
+      const draw = (n: number) => requestAnimationFrame(() => { const d = row(); if (d) d.setAttribute('open', ''); else if (n) draw(n - 1); });
+      draw(4);
+    }
+  };
+  return <p data-testid="hero-cash" data-checked={cash.checked ? '' : undefined} class="mt-3 flex max-w-xl flex-wrap items-baseline gap-x-3 border-t border-line pt-2 text-base text-ink-muted">
+    <span class={cash.short ? 'text-bad' : ''}>{cash.text}</span>
+    <button type="button" onClick={go} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{cash.checked ? W.cashLine.see : W.cashLine.page}</button>
+  </p>;
 }
 
 /** A value as the case card shows it: the borrower's own in ink; one not yet given or an assumption's marked as such. */
@@ -132,7 +163,7 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
           <span class="text-right">{N.card.last} {monthShort(y!.lastInstalment!)}</span>
         </div>
       </div>}
-      {hinted('repayment', tap('repayment', <span class="text-base text-ink">{val('repayment')}{hol > 0 && c.s.loan.repayment !== 'stepped' ? <span class="text-ink-muted"> · {c.s.loan.holidayInterest === 'added' ? N.card.added : N.card.paid}</span> : null}</span>, 'mt-2 -mx-2 block px-2 py-1.5'))}
+      {hinted('repayment', tap('repayment', <span class="text-base text-ink">{val('repayment')}{hol > 0 && c.s.loan.repayment !== 'stepped' ? <span class="text-ink-muted"> · {c.s.loan.holidayInterest === 'added' ? N.card.added : c.s.loan.holidayInterest === 'lump' ? N.card.lump : N.card.paid}</span> : null}</span>, 'mt-2 -mx-2 block px-2 py-1.5'))}
       {f.sizing && tap('sizing', <span class="text-base">{val('sizing')}</span>, 'mt-1 -mx-2 block px-2 py-1.5')}
     </div>
     <p class="text-sm text-ink-muted">{N.card.tap}</p>

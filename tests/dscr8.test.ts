@@ -21,7 +21,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fyRange, planStatement, type Definition, type LoanInput, type Plan, type ProjectionYear } from '../engine/dscr';
-import { months, schedule, type LoanTerms } from '../engine/loan';
+import { addedInterest, months, schedule, type LoanTerms } from '../engine/loan';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { CASE_R } from './report.test';
 
@@ -115,6 +115,30 @@ describe('the release month by month (engine/loan.ts), earliest first', () => {
   });
   it('interest paid leaves nothing to release', () => {
     expect(months({ ...t, holidayInterest: 'paid' }).some((m) => m.released)).toBe(false);
+  });
+});
+
+describe("the holiday's ledger by year (addedInterest, shown on the paper): what was added, repaid and still owed", () => {
+  const t = TRIPADI_LOAN as LoanTerms, years = schedule(t), rows = addedInterest(years);
+  // Hand figures, scripts/dscr8-hand.ts (exact decimals, no engine): added 12,81,224 and 26,80,241; released 11,29,147
+  // and 28,32,318; owed 12,81,224, then 28,32,318, then nil.
+  it('runs from the first holiday year to the year the last of it is repaid', () => {
+    expect(rows.map((r) => r.fy)).toEqual(['2026-27', '2027-28', '2028-29']);
+    expect(rows.map((r) => Math.round(r.added))).toEqual([1281224, 2680241, 0]);
+    expect(rows.map((r) => Math.round(r.released))).toEqual([0, 1129147, 2832318]);
+    expect(rows.map((r) => Math.round(r.owed))).toEqual([1281224, 2832318, 0]);
+  });
+  it('owed a second way: the balance at year end less the drawn principal still unpaid', () => {
+    let principal = 0, released = 0;
+    for (const y of years) {
+      principal += y.principal; released += y.released ?? 0;
+      const r = rows.find((x) => x.fy === y.fy);
+      if (r) expect(r.owed).toBeCloseTo(Math.max(0, y.closing - (t.amount - (principal - released))), 4);
+    }
+  });
+  it("is empty when the holiday's interest is paid, or there is no holiday", () => {
+    expect(addedInterest(schedule({ ...t, holidayInterest: 'paid' }))).toEqual([]);
+    expect(addedInterest(schedule({ ...t, moratoriumMonths: 0 }))).toEqual([]);
   });
 });
 

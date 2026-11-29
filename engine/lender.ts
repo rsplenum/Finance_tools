@@ -165,8 +165,13 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
   const up = LENDER.breaks.rateUpTo;
   if (low.dscr >= bench) {
     const g = (d: number) => (lowest(planStatement(proj, rateRaised(loan, d), def, start)) ?? NaN) - bench;
-    if (g(up) >= 0) out.rate = { beyond: up };
-    else {
+    if (g(up) >= 0) {
+      // Worked a second way (rule 15, review of #327): the closed-form plan at the rate raised by the whole range still
+      // meets bench in its lowest year, or the reading is withheld.
+      const back = planCheck(years, rateRaised(loan, up) as LoanTerms, def).minimum?.dscr;
+      if (back === undefined || (back < bench && !near(back, bench))) return blocked('the rate rise the plan can take');
+      out.rate = { beyond: up };
+    } else {
       const points = halve(g, 0, up), back = planCheck(years, rateRaised(loan, points) as LoanTerms, def).minimum?.dscr;
       if (!near(back, bench)) return blocked('the rate rise the plan can take');
       out.rate = { points };

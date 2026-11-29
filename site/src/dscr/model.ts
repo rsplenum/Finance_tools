@@ -15,8 +15,8 @@ import {
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
-import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
+import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
@@ -231,7 +231,7 @@ export const NO_LENDER: LenderText = { sales: [], promoters: [], wcPct: '', cape
  * The document's own facts. The borrower's name and the lender are needed; who prepared it, the address, the loan's purpose
  * and a GSTIN are given only if wanted (D-DOC-10), the last three under one closed line.
  */
-export interface DocFacts { borrower: string; lender: string; preparedBy: string; address?: string; purpose?: string; gstin?: string }
+export interface DocFacts { borrower: string; lender: string; preparedBy: string; activity?: string; address?: string; purpose?: string; gstin?: string }
 
 /** Nothing answered: what the tests start from. */
 export const START: State = {
@@ -776,7 +776,14 @@ export interface Line {
  * The statement as chartered accountants lay it out: the years across, the working down. `total` when the average is
  * total A ÷ total B: a Total column of the years counted (`sub` says so when a year is not counted).
  */
-export interface StatementView { years: string[]; counted: boolean[]; lines: Line[]; total?: { sub?: string } }
+export interface StatementView { years: string[]; counted: boolean[]; lines: Line[]; total?: { sub?: string }; /** How the holiday's unpaid interest is told (W.owed). */ owed?: Owed }
+/** How the holiday's interest not paid as it falls is told: added to the loan, owed and paid in one sum, or both. */
+export type Owed = 'added' | 'lump' | 'both';
+/** From every loan's holiday (review of #327, point 2): a one-sum holiday is never said to be added to the loan. */
+export function owedOf(s: State): Owed {
+  const kinds = new Set([s.loan.holidayInterest, ...(s.newLoans ?? []).map((l) => l.holidayInterest), ...runningTermsOf(s).map((t) => t.holidayInterest)]);
+  return kinds.has('lump') ? (kinds.has('added') ? 'both' : 'lump') : 'added';
+}
 export interface Preview {
   /** The start questions are answered, so the figures can be asked. */
   started: boolean;
@@ -786,6 +793,10 @@ export interface Preview {
   blocked?: string;
   statement?: StatementView;
   schedule?: ScheduleView;
+  /** The holiday's interest added to the loan, followed to its repayment (DSCR8 B5, D-12 points 17 and 38): the holiday's
+   * months, then a row a year: added, repaid (deducted for tax then, D-POL-29) and still owed at the year's end, each in
+   * words with the engine's figure in `n` (`addedInterest`, engine/loan.ts). Only when the holiday's interest is added. */
+  added?: { months: string; rows: { fy: string; added: string; released: string; owed: string; n: { added: number; released: number; owed: number } }[] };
   average?: string;
   lowest?: string;
   lowestYear?: string;
@@ -814,6 +825,10 @@ export interface Preview {
   marks?: { fy: string; dscr: string; n: number; meets: boolean; counted: boolean }[];
   /** DSCR as lenders test it, beside the borrower's: it never changes the verdict (D-UX-47). */
   lender?: LenderView;
+  /** DSCR8 C3 (D-12 points 6, 25): the cash check in one line for page 1 of the paper and under the answer: its finding
+   * when made (`short` when a year falls short), else that cash available is before working capital and capex, and what
+   * the check needs (`W.cashLine`). Only with a statement. */
+  cashLine?: { text: string; checked: boolean; short?: boolean };
   /** DSCR8 B1, C1: how far the answer stands from the benchmark, the same on page 1 of the paper and in both modes. */
   reach?: ReachView;
   /** DSCR row B: the past years from the books, a statement of their own before the projected one; never in the verdict. */
@@ -1013,7 +1028,8 @@ export function lossLines(losses?: SetOffYear[]): Line[] {
 /** Each year's term-loan debt service taken apart (DSCR row A): new term loans and loans already running. */
 interface SplitView { years: DebtSplit[]; total?: Omit<DebtSplit, 'fy'>; several: boolean }
 
-function statementView(st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[]): StatementView {
+function statementView(st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added'): StatementView {
+  const ow = W.owed[owed];
   const sums = def.average === 'totals' && st.total && st.average !== undefined ? st.total : undefined;
   const sum = (n?: number) => (sums && n !== undefined ? { total: { text: inr(n), n } } : {});
   const amounts = (n: (number | undefined)[], total?: number) => ({ values: n.map((x) => inr(x)), n, ...sum(total) });
@@ -1051,8 +1067,8 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       // through its depreciation (s.36(1)(iii) proviso, 1961 Act), so the interest paid is added back and the depreciation taken.
       ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || y.beforeUse !== undefined) ? [
         ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
-          { label: 'Add: interest added to the loan, not paid, not yet deducted for tax', ...pc('interestAdded') },
-          { label: 'Less: added interest repaid in the year, deducted then', ...pc('released') }] : []),
+          { label: ow.add, ...pc('interestAdded') },
+          { label: ow.less, ...pc('released') }] : []),
         ...(profit.some((y) => (y.partnersAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, ...pc('partnersAdded') }] : []),
         ...(profit.some((y) => y.beforeUse !== undefined) ? [
           { label: 'Add: holiday interest paid, part of the new asset’s cost', ...pc('beforeUse') },
@@ -1066,7 +1082,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
   }
   const figure = (c: Component) => amounts(parts.map((y) => y[c]), sums?.figures[c]);
   lines.push({ label: 'Cash available for debt service', values: [], kind: 'head' });
-  available.forEach((c, i) => lines.push(...(i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: i ? `Add: ${lower(COMPONENTS[c])}` : COMPONENTS[c], ...figure(c), ...(c === 'interestAdded' ? { id: 'added' as const } : {}) }])));
+  available.forEach((c, i) => lines.push(...(i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: (x => (i ? `Add: ${lower(x)}` : x))(c === 'interestAdded' ? ow.part : COMPONENTS[c]), ...figure(c), ...(c === 'interestAdded' ? { id: 'added' as const } : {}) }])));
   lines.push(
     { label: 'Cash available (A)', ...amounts(st.rows.map((r) => r.available), sums?.available), kind: 'total', id: 'available' },
     { label: 'Debt service', values: [], kind: 'head' },
@@ -1175,8 +1191,8 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   };
 }
 
-function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[]) {
-  p.statement = statementView(st, t, def, parts, profit, profitTotal, split, losses);
+function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added') {
+  p.statement = { ...statementView(st, t, def, parts, profit, profitTotal, split, losses, owed), ...(owed !== 'added' ? { owed } : {}) };
   if (t.minimum !== undefined) p.marks = st.rows.filter((r) => r.dscr !== undefined)
     .map((r) => ({ fy: r.fy, dscr: ratioText(r.dscr as number, t.minimum), n: r.dscr as number, meets: (r.dscr as number) >= (t.minimum as number), counted: r.counted }));
   const skipped = st.rows.filter((r) => !r.counted).map((r) => r.fy);
@@ -1232,7 +1248,14 @@ export function preview(state: State): Preview {
   const am = amortization(loan);
   if ('months' in am) {
     const step = loan.style === 'stepped' ? stepOf(loan as LoanTerms) : 0;
-    p.schedule = scheduleView(am, s.loan.repayment, step);
+    p.schedule = scheduleView(am, s.loan.repayment, step, (loan as LoanTerms).moratoriumMonths, (loan as LoanTerms).holidayInterest === 'lump');
+    // Only interest truly added to the loan: a holiday paid in one sum at its end (`lump`) marks each month's interest as
+    // owed, but the loan stays as drawn and the whole sum is paid before any instalment, as chapter 1 says (review of #327).
+    const owed = (loan as LoanTerms).holidayInterest === 'added' ? addedInterest(am.years) : [], holiday = am.months.filter((m) => (m.added ?? 0) > 0);
+    if (owed.length && holiday.length) p.added = {
+      months: `${monthShort(holiday[0].month)} to ${monthShort(holiday[holiday.length - 1].month)}`,
+      rows: owed.map((y) => ({ fy: y.fy, added: inr(y.added), released: inr(y.released), owed: inr(y.owed), n: { added: y.added, released: y.released, owed: y.owed } })),
+    };
     const first = am.months.find((m) => m.instalment), perYear = loan.frequency === 'quarterly' ? 4 : 12;
     p.loanLine = {
       instalment: loan.style === 'emi' ? `EMI ${rs(am.level, 2)} a month` : loan.style === 'stepped' ? `${rs(am.level, 2)} a month in the first year, rising ${stepWords(step)} a year` : `First instalment ${rs(first?.paid ?? 0)}, then less as the balance falls`,
@@ -1259,7 +1282,7 @@ export function preview(state: State): Preview {
     p.needs.push(...oneRepaymentNeed(tenureNeeds(s, merged([...('needs' in r ? r.needs.filter((n) => y.years.length || n !== 'At least one year of figures') : []), ...pageNeeds]))));
   else if ('blocked' in r) p.blocked ??= r.blocked;
   else if (!y.startNeeded) {
-    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses);
+    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses, owedOf(s));
     if (!tNeeds.length) p.verdict = verdictOf(r.statement, target);
     // TAX1 (D-POL-28): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
     // matters only while some year is taxed.
@@ -1276,6 +1299,8 @@ export function preview(state: State): Preview {
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
     p.lender = lenderView(s, proj, loan, def, y, r, target);
+    const cash = p.lender.cash;
+    p.cashLine = cash && 'rows' in cash ? { text: cash.text, checked: true, short: cash.rows.some((x) => x.short) } : { text: W.cashLine.open, checked: false };
     const reach = reachOf(r.statement, 'months' in am ? am : undefined, proj, loan, def, target, y.start);
     if (typeof reach === 'string') p.blocked ??= reach;
     else p.reach = reach;
@@ -1328,7 +1353,8 @@ export function preview(state: State): Preview {
 /** How far from the benchmark (ReachView): in words from the engine's figures, or what disagreed. */
 function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYear[], loan: LoanInput, def: Definition, target: Target, start?: string): ReachView | string {
   const out: ReachView = { averages: [] };
-  const h = am?.holiday;
+  // The sum to repay only when the holiday's interest is added to the loan; paid in one sum, the loan stays as drawn.
+  const h = (loan as LoanTerms).holidayInterest === 'added' ? am?.holiday : undefined;
   if (h && loan.amount !== undefined) out.loan = {
     drawn: rs(loan.amount), added: rs(h.added), repay: rs(h.repay), effective: `${h.effectivePct.toFixed(2)}%`,
     n: { drawn: loan.amount, added: h.added, repay: h.repay, effective: h.effectivePct },
@@ -1344,8 +1370,15 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
   const b = breakPoints(proj, loan, def, bench, start);
   if (b && 'blocked' in b) return b.blocked;
   if (!b || 'needs' in b) return out;
+  out.breaks = breaksView(b, bench);
+  return out;
+}
+
+/** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the
+ *  project report's papers alike (DSCR8d). */
+export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
   const pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
-  out.breaks = {
+  return {
     fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
     ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
     ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
@@ -1353,7 +1386,6 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),
       ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}) },
   };
-  return out;
 }
 
 // ---- Make it viable (MV5, D-UX-57) ----
@@ -1401,7 +1433,8 @@ export function salesByYear(s: State, years: string[]): (number | undefined)[] {
   return Array.isArray(out) ? out : years.map(() => undefined);
 }
 
-function lenderLine(label: string, x: Summary, target?: Target): LenderLine | undefined {
+/** A lender's reading in words (average, lowest year), the engine's figures in `n`; shared with the project report's paper. */
+export function lenderLine(label: string, x: Summary, target?: Target): LenderLine | undefined {
   if (x.average === undefined || !x.minimum) return undefined;
   const floor = LENDER.floor.value;
   return {
@@ -1466,7 +1499,8 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
         cover: r.cover !== undefined ? ratioText(r.cover, LENDER.floor.value) : 'not counted', short: r.left < 0,
         n: { available: r.available, wc: r.wcGrowth, capex: r.capex, service: r.service, left: r.left, ...(r.cover !== undefined ? { cover: r.cover } : {}) },
       })),
-      text: c.short.length ? `Cash falls short of the instalments in ${andList(c.short)}, after working capital and replacement capex.`
+      // Every year short is said once, never as a run of years (show-dont-tell: a year is named only when it is the exception).
+      text: c.short.length ? `Cash falls short of the instalments ${c.short.length === c.rows.length && c.rows.length > 2 ? 'every year' : `in ${andList(c.short)}`}, after working capital and replacement capex.`
         : `Cash covers the instalments every year, after working capital and replacement capex${c.lowest ? `: lowest cover ${ratioText(c.lowest.cover, LENDER.floor.value)} in ${c.lowest.fy}` : ''}.`,
     };
   }

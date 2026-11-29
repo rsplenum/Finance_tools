@@ -1170,6 +1170,9 @@ if (touched('/dscr/')) {
   // Asked now, not assumed: the month drawn, the loans running, working-capital interest (points 10, 11, 14).
   for (const id of ['loanStart', 'otherLoans', 'interestNone']) if (await page.getByTestId(`assumed-${id}`).count()) v(`asked, yet still listed as filled in: ${id}`);
   await layout(page, v, 'the questions answered, 375 px');
+  // DSCR8d C1: how far the loan reaches (the engine's break points, as on the paper's page 1), beside the lender's lines.
+  if (!(await page.getByTestId('dscr-reach').isVisible())) v('C1: every question answered, yet no "how far it reaches" block');
+  else if (!(await page.getByTestId('reach-headroom').count())) v('C1: the reach block has no headroom of the lowest year');
   // D1 (D-UX-47): the lenders' lines in the working, their inputs only in Professional mode; the questions still 8.
   if (!(await page.getByTestId('lender-ask').isVisible())) v('D1: no line asking for sales beside the DSCR');
   const avg = await page.getByTestId('dscr-average').textContent();
