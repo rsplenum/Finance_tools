@@ -34,15 +34,19 @@ export const TOOLS: Tool[] = [
   { name: 'CMA data', short: 'CMA data', status: 'Ready', href: '/cma/',
     what: 'The forms a bank uses to set a working-capital limit, such as cash credit, from a business’s figures.',
     gives: 'Forms I to VI, the ratios and the turnover-method limit, from five years’ figures.' },
+  { name: 'Projections', short: 'Projections', status: 'Ready', href: '/projections/',
+    what: 'A business’s next three years in figures, from last year’s books and one growth rate, for a cash-credit renewal.',
+    gives: 'This year’s estimate and three projected years, every ratio against its benchmark, and the turnover-method limit, as PDF, Excel or Word.' },
   { name: 'Loan eligibility', short: 'Loan eligibility', status: 'Ready', href: '/eligibility/',
     what: 'The largest loan your income carries, from every kind of income.',
     gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, tiers as each retires among them, as PDF, Excel or Word.' },
-  { name: 'Repayment schedule', status: 'Soon', row: 'REPAY1',
-    what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.' },
+  { name: 'Repayment schedule', short: 'Repayment schedule', status: 'Ready', href: '/repayment-schedule/',
+    what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
+    gives: 'Month by month, with a holiday, prepayments and rate changes, as PDF, Excel or Word.' },
   { name: 'Home-loan project cost', status: 'Later', what: 'Free calculator for a home project’s total cost.' },
 ];
 
-/** The six tools Rahul set for launch (D-BIZ-32): the four that work and the two coming, as the home and the footer list them. */
+/** The tools Rahul set for launch (D-BIZ-32), with the projections (D-UX-399), as the footer lists them. */
 export const LAUNCH = TOOLS.filter((t) => t.status !== 'Later');
 
 /** The tools that work today, in build order: the top bar and the footer of the new look link each (D-UX-66). */

@@ -2570,16 +2570,16 @@ if (touched('/project-report/')) {
 }
 
 // Home (HOME2, H-1): the six tools once each (D-BIZ-32), in their groups; each that works with two links, its page opened
-// empty (no case, H-1 point 15) and its sample paper; one still coming with none (ELIG1 made the eligibility the fifth). The stage's four sample papers each link
+// empty (no case, H-1 point 15) and its sample paper (ELIG1 made the eligibility the fifth; the schedule went live with its sample, D-UX-399). The stage's four sample papers each link
 // a PDF that the site serves, and no button on home opens a tool with a case.
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const blocks = await page.locator('#tools [data-tool]').evaluateAll((els) => els.map((e) => [e.dataset.tool, [...e.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))]));
   const ids = blocks.map(([id]) => id);
   if (ids.join() !== 'dscr,report,cma,estimate,eligibility,schedule') v(`home shows the tool rows ${ids.join(', ')}; want the six, each once, in their groups`);
-  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', eligibility: '/eligibility/' };
+  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
   for (const [id, hrefs] of blocks) {
-    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate', eligibility: 'loan-eligibility' }[id]}.pdf`] : [];
+    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate', eligibility: 'loan-eligibility', schedule: 'repayment-schedule' }[id]}.pdf`] : [];
     if (hrefs.join() !== want.join()) v(`home's ${id} row links ${hrefs.join(', ') || 'nothing'}; want ${want.join(', ') || 'nothing'}`);
   }
   const papers = await page.locator('[data-sample]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
@@ -2600,10 +2600,10 @@ if (touched('/')) {
   // in (`data-sweep`), and none of it paints whole before it sweeps either.
   const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
   if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
-  // HOME4: the hero's six tools, each its own mark with its name, the five that work linked to their pages (ELIG1 adds the
-  // eligibility), the one coming no link.
+  // HOME4: the hero's six tools, each its own mark with its name, each linked to its page (ELIG1 adds the eligibility;
+  // the schedule went live, D-UX-399).
   const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
-  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,/eligibility/,soon') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the five that work, then the one coming`);
+  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,/eligibility/,/repayment-schedule/') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the six, each to its page`);
   for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {

@@ -20,9 +20,11 @@ import { allNeeds as cmaNeeds, cmaDoc } from '../cma/document';
 import { eligibilityDoc } from '../eligibility/document';
 import { checkedEligibility } from '../../../engine/eligibility-check';
 import type { EligInput } from '../../../engine/eligibility';
+import { answerOf, example as scheduleExample } from '../schedule/model';
+import { scheduleDoc } from '../schedule/document';
 import { CMA_FIXED, ESTIMATE_FIXED, REPORT_FIXED } from './story';
 
-export type SampleId = 'dscr' | 'report' | 'estimate' | 'cma' | 'eligibility';
+export type SampleId = 'dscr' | 'report' | 'estimate' | 'cma' | 'eligibility' | 'schedule';
 /** `inside`: the page a tool's row shows, by a heading on it, and what it shows. */
 export interface Inside { heading: string; what: string }
 export interface Sample { id: SampleId; file: string; href: string; doc: Doc; label: string; inside?: Inside }
@@ -59,6 +61,10 @@ export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', purpose: 'read
   { age: 50, incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, tax: 0 }] }, { age: 60, incomes: [{ kind: 'profession', amount: 900000, depreciation: 0, tax: 0 }] }],
   running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
 
+/** The schedule's own worked example, the one its page puts back (schedule/model.ts): ₹25 lakh at 10.5% over 84 months,
+ *  the first 6 a holiday with the interest paid, then 78 EMIs (tests/home-samples.test.ts works the EMI by hand). */
+export const SAMPLE_SCHEDULE_CASE = scheduleExample();
+
 /** The samples, made once per build on the day of the build. */
 export function samples(today = todayIso()): Record<SampleId, Sample> {
   const d = SAMPLE_DSCR_CASE, dp = dscrPreview(d);
@@ -67,6 +73,7 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
   const e = SAMPLE_ESTIMATE_CASE, ep = planPreview(e);
   const c = SAMPLE_CMA_CASE, cp = cmaPreview(c);
   const g = SAMPLE_ELIGIBILITY_CASE, gp = checkedEligibility(g);
+  const sa = answerOf(SAMPLE_SCHEDULE_CASE), sd = 'needs' in sa ? undefined : sa;
   return {
     dscr: sample('dscr', 'dscr-statement', 'DSCR statement', statementDoc(d, dp, today), dscrNeeds(d, dp)),
     report: sample('report', 'project-report', 'Project report', reportDoc(r, rp, today), reportNeeds(r, rp),
@@ -77,5 +84,7 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
       { heading: 'How the working-capital gap is met', what: 'How the working-capital gap is met, year by year, then Form IV, the current assets and liabilities' }),
     eligibility: sample('eligibility', 'loan-eligibility', 'Loan eligibility', eligibilityDoc(g, gp, today), [...gp.missing, ...gp.check.notes],
       { heading: 'The income, and how much of each a lender counts', what: 'Each income and how much of it a lender counts, then how the largest loan is worked out' }),
+    schedule: sample('schedule', 'repayment-schedule', 'Repayment schedule', scheduleDoc(sd, today), 'needs' in sa ? sa.needs : [],
+      { heading: 'Every month', what: 'Each month’s instalment, its interest and principal, and what is still owed' }),
   };
 }
