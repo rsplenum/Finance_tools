@@ -78,7 +78,7 @@ Ind AS matters in two ways:
   - DSCR as EBITDA (or operating cash flow) ÷ total debt service.
 
   Secondary: analystprep.com, corporatefinanceinstitute.com.
-- **What differs from the Indian bank method:** "profit after tax + depreciation + interest" ignores working-capital
+- **What differs from Indian banks' method:** "profit after tax + depreciation + interest" ignores working-capital
   changes and capital spending. The project-finance method is stricter. A CFADS-based DSCR, LLCR and sculpted
   repayment are candidates for the project report phase, not for this tool now.
 

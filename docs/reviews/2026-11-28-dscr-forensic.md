@@ -1,6 +1,6 @@
 # Independent forensic audit: DSCR statement, Tripadi Enterprises
 
-An outside analysis Rahul sent on 28-11-2026 (from his .docx), of the DSCR paper our tool made for a fictional case: ₹4,22,30,000 at 9%, a 12-month holiday with interest added to the loan, 108 EMIs, a company taxed at 25.168%. Kept whole, cleaned to markdown: the formulas that came through as TeX are written out, and the citation chips of the original ("DSCR statement - Tripadi Enterprises.pdf", "Income Tax Department+1", "Ministry of Corporate Affairs+1", "High Court of Tripura+1") are kept as *(cites: …)*. The lender it names, Indian Bank, is the lender typed on the paper itself (page 1). No PAN, GSTIN, customer data or bank-internal material is in it. Every point is in `docs/REVIEW-LEDGER.md`, review D-12, with our check of it; the build is `docs/rows/DSCR8.md`.
+An outside analysis Rahul sent on 28-11-2026 (from his .docx), of the DSCR paper our tool made for a fictional case: ₹4,22,30,000 at 9%, a 12-month holiday with interest added to the loan, 108 EMIs, a company taxed at 25.168%. Kept whole, cleaned to markdown: the formulas that came through as TeX are written out, and the citation chips of the original ("DSCR statement - Tripadi Enterprises.pdf", "Income Tax Department+1", "Ministry of Corporate Affairs+1", "High Court of Tripura+1") are kept as *(cites: …)*. The lender it named, typed on the paper itself (page 1), is written [the lender] here: no bank is named in this repo (Rahul, 29-11-2026). No PAN, GSTIN, customer data or bank-internal material is in it. Every point is in `docs/REVIEW-LEDGER.md`, review D-12, with our check of it; the build is `docs/rows/DSCR8.md`.
 
 ---
 
@@ -85,7 +85,7 @@ Therefore, the statement's 9% annual rate is actually being implemented as appro
 
 This is not necessarily incorrect. It depends on the sanction terms.
 
-**Required clarification:** Does Indian Bank actually intend monthly compounding of unpaid moratorium interest? The model should not assume this without confirmation.
+**Required clarification:** Does [the lender] actually intend monthly compounding of unpaid moratorium interest? The model should not assume this without confirmation.
 
 ### 2.2 EMI calculation
 
@@ -585,7 +585,7 @@ The statement uses:
 - Minimum annual DSCR: 1.25.
 - Average DSCR: 1.50.
 
-These may be the applicable appraisal benchmarks, but the report does not identify the relevant Indian Bank credit policy or sanction requirement. The statement should identify the source of these benchmarks.
+These may be the applicable appraisal benchmarks, but the report does not identify the relevant [lender] credit policy or sanction requirement. The statement should identify the source of these benchmarks.
 
 ### 7.2 The average DSCR formula needs a policy reference
 
