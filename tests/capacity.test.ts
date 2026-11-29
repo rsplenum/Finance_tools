@@ -164,7 +164,7 @@ describe('the closers and the verdict', () => {
     // report's own shortfall at the loan asked.
     expect(at(weak, 1).cashShort).toBeDefined();
     expect(c.keepReady).toBe(at(weak, weak.loan.amount as number).cashShort?.need);
-  });
+  }, 30000); // a full search for each closer: ~3 s alone, past the 5 s default when CI runs every file at once (as dscr.sim)
 
   it('the bank\'s other checks come at the loan asked, without the two DSCRs', () => {
     const ids = got(S).also.map((k) => k.id);

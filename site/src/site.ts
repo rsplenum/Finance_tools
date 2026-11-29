@@ -58,9 +58,9 @@ export const pageTitle = (name?: string) =>
   name ? `${name} · ${SITE_NAME}` : `${SITE_NAME} · DSCR statements, CMA data, project reports and estimates`;
 
 /**
- * The policy pages (LEGAL1, D-BIZ-07), linked from every footer and held there by the site check. AI drafts, marked as
- * drafts until the owner's lawyer has read them: then LEGAL_DRAFT goes false, and the site check fails on any draft mark
- * or gap left. A fact only the owner can give shows as a gap (policy.ts), never a guess.
+ * The policy pages (LEGAL1, D-BIZ-07), linked from every footer and held there by the site check. Final since 29-11-2026
+ * (Rahul, D-BIZ-37): LEGAL_DRAFT is false, and the site check fails on any draft mark or gap left. A fact only the owner
+ * can give shows as a gap (policy.ts), never a guess; set LEGAL_DRAFT true again only to mark a page's words as not final.
  */
 export const POLICIES = [
   { href: '/privacy/', name: 'Privacy' },
@@ -70,7 +70,7 @@ export const POLICIES = [
   { href: '/contact/', name: 'Contact' },
   { href: '/about/', name: 'About' }, // who runs the site and why (ADS1, REV1's tradeoff 5): no draft mark, not a policy
 ] as const;
-export const LEGAL_DRAFT = true;
+export const LEGAL_DRAFT = false;
 /** Whether anything on the site has a price (PAY1): Rahul's "go live", `live` in engine/data/price.json. Until then the
  * tools are free, and the footers leave out Refunds (H-1 point 8): its page stays built for the terms to link, and the
  * site check holds the footers to the same line. */
@@ -78,7 +78,7 @@ export const PAID = PRICE.live;
 /** The policies each footer links: Refunds only once there is a price. */
 export const FOOTER_POLICIES = POLICIES.filter((p) => PAID || p.href !== '/refunds/');
 /** The day the policies' words last changed; each page shows it. */
-export const POLICY_DATE = '27-11-2026';
+export const POLICY_DATE = '29-11-2026';
 /**
  * The owner's details (18-10-2026, D-BIZ-07), each shown in as few places as the policies need, as the owner asked: the
  * email, the grievance officer and the firm's town on the Contact page only, the courts' town in the terms only. The repo
