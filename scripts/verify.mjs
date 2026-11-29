@@ -32,6 +32,8 @@ const INSTANT = [
   ['rules doc', 'npm run rules-doc'],
   ['twins map', 'npm run twins'],
   ['doc sizes', 'node scripts/doc-sizes.mjs'],
+  ['doc ids', 'node scripts/doc-ids.mjs'],
+  ['doc ids self-test', 'node scripts/doc-ids.mjs --self-test'],
   ['review dates', 'node scripts/review-dates.mjs'],
   ['cost guard', 'node .claude/hooks/cost-guard.mjs --self-test'],
   ['session guard', 'node .claude/hooks/session-guard.mjs --self-test'],

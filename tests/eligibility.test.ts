@@ -30,7 +30,7 @@
  * S1, rent and future rent: aged 35, retiring at 60, salary ₹80,000 a month, rent ₹20,000 a month with municipal taxes
  *   ₹12,000 a year, letting the ₹50 lakh home they own and live in once they move to the new one, running EMIs ₹8,000.
  *   Counted 80,000 + (20,000 − 1,000) + 60% × 4% × 50,00,000 ÷ 12 = 80,000 + 19,000 + 10,000 = ₹1,09,000 (4%: Rahul,
- *   28-11-2026, D-POL-30); kept 40%, ₹43,600; room ₹57,400 for 300 months, then 29,000 − 11,600 − 8,000 = ₹9,400 to
+ *   28-11-2026, D-POL-33); kept 40%, ₹43,600; room ₹57,400 for 300 months, then 29,000 − 11,600 − 8,000 = ₹9,400 to
  *   month 360. One EMI 57,400 × a(300) = 71,28,423.92 → ₹71,28,000; tiers 71,83,555.61 → ₹71,83,000: ₹55,000 more, under
  *   10%, so one EMI leads and the page offers the ₹55,000. Equal principal: 57,400 ÷ (1/300 + 0.085/12) = ₹55,10,400 → ₹55,10,000. Living away from their own home, the future rent counts nothing: ₹99,000
  *   counted, ₹51,400 of room, ₹63,83,000.
