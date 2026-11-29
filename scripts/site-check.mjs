@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { launch } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
 import { DIST, serveDist } from './serve-dist.mjs';
-import { clipSweep, CLIP_WIDTHS, designChecks, FIXED_AT, openAt } from './design-checks.mjs';
+import { clipSweep, CLIP_WIDTHS, designChecks, eligR1, FIXED_AT, openAt, PROJ_P, projectionsP, walkEligibility } from './design-checks.mjs';
 import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
@@ -2799,10 +2799,7 @@ if (touched('/cma/')) {
 // (PROJ1b, approved by the orchestrator; the load baseline 28 kept).
 if (touched('/projections/')) {
   const { ctx, page, v } = await open('/projections/', { scheme: 'light' });
-  const P = { sales: 20000000, otherIncome: 50000, materials: 13000000, otherDirect: 2000000, employees: 1400000, sga: 1000000,
-    depreciation: 600000, wcInterest: 350000, tlInterest: 240000, tax: 365000, drawings: 766500, capital: 1500000, reserves: 1000000,
-    promoterLoans: 500000, termLoans: 2400000, tlDue12: 400000, bankWc: 3500000, creditors: 2200000, otherCl: 400000, netBlock: 3400000,
-    nonCurrent: 100000, stock: 3400000, debtors: 3600000, cash: 200000, otherCa: 800000 };
+  const P = PROJ_P;
   const Q = { wcInterest: 580000, tax: 307500, drawings: 645750, capital: 500000, reserves: 300000, promoterLoans: 200000, bankWc: 5800000, cash: 500000 };
   // Case Q's books are not audited: the year before as well, as tests/proj-cases.ts holds it (its rates read both years).
   const QB = { sales: 18500000, otherIncome: 45000, materials: 12025000, otherDirect: 1850000, employees: 1300000, sga: 950000,
@@ -2810,13 +2807,11 @@ if (touched('/projections/')) {
     promoterLoans: 200000, termLoans: 2800000, tlDue12: 400000, bankWc: 5400000, creditors: 2000000, otherCl: 380000, netBlock: 4000000,
     nonCurrent: 100000, stock: 3100000, debtors: 3300000, cash: 53250, otherCa: 750000 };
   if (await page.getByTestId('proj-verdict').count() || await page.getByTestId('proj-limit').count()) v('PROJ1: a limit or verdict shows before the books are in');
-  await page.getByText('Audited', { exact: true }).click();
-  for (const [h, x] of Object.entries(P)) await leave(page, `#fld-proj-last-${h}`, String(x));
-  await expectFigures(page, v, 'proj-balance-last', '1,15,00,000', 'PROJ1: case P\'s books balance');
-  await leave(page, '#fld-proj-est', '2.16 Cr');
-  await leave(page, '#fld-proj-growth', '10');
-  if (await page.getByTestId('proj-limit').count()) v('PROJ1b: a limit shows before who runs the business is chosen (it sets the tax)');
-  await page.getByText('Proprietor', { exact: true }).click();
+  // Case P's path is shared with the design review (projectionsP); the checks between its steps read the page it leaves.
+  await projectionsP(page, leave, {
+    books: () => expectFigures(page, v, 'proj-balance-last', '1,15,00,000', 'PROJ1: case P\'s books balance'),
+    growth: async () => { if (await page.getByTestId('proj-limit').count()) v('PROJ1b: a limit shows before who runs the business is chosen (it sets the tax)'); },
+  });
   await ceiling(page, v, 4, 'PROJ1: the projections');
   await expectFigures(page, v, 'proj-limit', '32,29,086', 'PROJ1: case P\'s limit for 2027-28');
   if (!(await page.getByTestId('proj-verdict').count())) v('PROJ1: case P meets every benchmark, but no verdict says so');
@@ -3386,21 +3381,8 @@ if (touched('/repayment-schedule/')) {
 if (touched('/eligibility/')) {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
   if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
-  // R1 card by card, born on the 1st of the check's fixed month, 50 and 60 years back; null skips an optional question.
-  const now = new Date(FIXED_AT), born = (n) => `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - n}`;
-  const R1 = { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), 'profile|1': 'business', 'profile|2': 'professional',
-    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', tax: '0', hasPrior: 'false', hasMore: 'none', hasOther: 'none', anyRunning: 'false',
-    letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null };
-  const flow = page.getByTestId('elig-flow');
-  for (let k = 0; k < 40 && await flow.getByTestId('ask').count(); k++) {
-    const card = flow.getByTestId('ask').last(), step = await card.getAttribute('data-step'), [id, who] = step.split('-');
-    const a = R1[`${id}|${who}`] ?? R1[id];
-    if (a === undefined) { v(`the eligibility asks "${step}" of case R1, a question the walk does not know`); break; }
-    if (a === null) await card.getByTestId('ask-none').click();
-    else if (await card.getByTestId(`ask-choice-${a}`).count()) await card.getByTestId(`ask-choice-${a}`).click();
-    else { await card.getByTestId('ask-field').fill(a); await card.getByTestId('ask-next').click(); }
-    await page.waitForFunction((s) => document.querySelector('[data-testid="elig-flow"] [data-testid="ask"]')?.getAttribute('data-step') !== s, step, { timeout: 3000 }).catch(() => {});
-  }
+  // R1 card by card (eligR1 and walkEligibility, shared with the design review).
+  await walkEligibility(page, eligR1(), { unknown: (step) => v(`the eligibility asks "${step}" of case R1, a question the walk does not know`) });
   if (await page.getByTestId('elig-left').count()) v('the eligibility still shows the steps left once all are answered (EL-7 point 2)');
   const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
   if (asked > 20) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 20 (CLAUDE.md rule 17)`);

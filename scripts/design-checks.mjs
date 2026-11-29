@@ -336,6 +336,44 @@ const seed = async (page, name, key) => {
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
 };
 const caseK = (page) => seed(page, 'cmaK', 'draft:cma:v1');
+/** The projections' case P (PROJ1): audited books that balance at 1,15,00,000; the site check works its limit, 32,29,086. */
+export const PROJ_P = { sales: 20000000, otherIncome: 50000, materials: 13000000, otherDirect: 2000000, employees: 1400000, sga: 1000000,
+  depreciation: 600000, wcInterest: 350000, tlInterest: 240000, tax: 365000, drawings: 766500, capital: 1500000, reserves: 1000000,
+  promoterLoans: 500000, termLoans: 2400000, tlDue12: 400000, bankWc: 3500000, creditors: 2200000, otherCl: 400000, netBlock: 3400000,
+  nonCurrent: 100000, stock: 3400000, debtors: 3600000, cash: 200000, otherCa: 800000 };
+/** Case P through the projections' default path: audited, its books, this year's estimate and growth, a proprietor;
+ * `books` and `growth` run after those steps (the site check's checks between them). */
+export async function projectionsP(page, put, { books = async () => {}, growth = async () => {} } = {}) {
+  await page.getByText('Audited', { exact: true }).click();
+  for (const [h, x] of Object.entries(PROJ_P)) await put(page, `#fld-proj-last-${h}`, String(x));
+  await books();
+  await put(page, '#fld-proj-est', '2.16 Cr');
+  await put(page, '#fld-proj-growth', '10');
+  await growth();
+  await page.getByText('Proprietor', { exact: true }).click();
+}
+/** The eligibility's case R1 (ELIG1, tests/eligibility.test.ts): two applicants born 50 and 60 years before the fixed
+ * day; null skips an optional question. */
+export const eligR1 = (at = FIXED_AT) => {
+  const now = new Date(at), born = (n) => `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - n}`;
+  return { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), 'profile|1': 'business', 'profile|2': 'professional',
+    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', tax: '0', hasPrior: 'false', hasMore: 'none', hasOther: 'none', anyRunning: 'false',
+    letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null };
+};
+/** Answers the eligibility's cards one at a time from `answers`; `stop` ends the walk after that many cards. Calls
+ * `unknown(step)` and stops on a card the answers do not hold. */
+export async function walkEligibility(page, answers, { stop = 40, unknown = () => {} } = {}) {
+  const flow = page.getByTestId('elig-flow');
+  for (let k = 0; k < stop && await flow.getByTestId('ask').count(); k++) {
+    const card = flow.getByTestId('ask').last(), step = await card.getAttribute('data-step'), [id, who] = step.split('-');
+    const a = answers[`${id}|${who}`] ?? answers[id];
+    if (a === undefined) { unknown(step); break; }
+    if (a === null) await card.getByTestId('ask-none').click();
+    else if (await card.getByTestId(`ask-choice-${a}`).count()) await card.getByTestId(`ask-choice-${a}`).click();
+    else { await card.getByTestId('ask-field').fill(a); await card.getByTestId('ask-next').click(); }
+    await page.waitForFunction((s) => document.querySelector('[data-testid="elig-flow"] [data-testid="ask"]')?.getAttribute('data-step') !== s, step, { timeout: 3000 }).catch(() => {});
+  }
+}
 export const STATES = {
   // The DSCR (NEW1b): it opens on what DSCR is and Start; the questions one a screen; then the report.
   '/dscr/': {
@@ -458,13 +496,28 @@ export const STATES = {
     },
   },
   '/': { page: async () => {} },
+  // The three newer tools (RC1): empty, part answered, and the result of a worked case.
+  '/eligibility/': {
+    empty: async () => {},
+    ask: async (page) => { await walkEligibility(page, eligR1(), { stop: 6 }); },
+    result: async (page) => { await walkEligibility(page, eligR1()); await page.getByTestId('elig-largest').waitFor({ timeout: 10000 }).catch(() => {}); },
+  },
+  '/projections/': {
+    empty: async () => {},
+    result: async (page) => { await projectionsP(page, leave); await page.getByTestId('proj-limit').waitFor({ timeout: 10000 }).catch(() => {}); },
+  },
+  '/repayment-schedule/': {
+    empty: async () => {},
+    // A draft put back as it loads: no tap, so the focus test reads it as a page load (lostFocus).
+    kept: async (page) => { await seed(page, 'scheduleExample', 'draft:schedule:v1'); await page.locator('#answer').getByText('78 instalments').first().waitFor({ timeout: 10000 }).catch(() => {}); },
+  },
   // The policy pages (LEGAL1), the site map (MAP1) and the report's specimen (LIB1): read as they load.
-  ...Object.fromEntries(['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/site-map/', '/project-report/specimen/'].map((p) => [p, { page: async () => {} }])),
+  ...Object.fromEntries(['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/site-map/', '/project-report/specimen/', '/404'].map((p) => [p, { page: async () => {} }])),
 };
 
 /** After a state's last step the focus is still on a control, never dropped to the page (WCAG 2.4.3; DESIGN-LESSONS lesson 1, recurred on /cma/ and /project-report/ in UX1). */
 export async function lostFocus(page, state) {
-  if (state === 'empty' || state === 'page') return [];
+  if (state === 'empty' || state === 'page' || state === 'kept') return [];
   // Two frames first: a control that removes itself moves the focus on the next frame.
   return await page.evaluate(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return document.activeElement === document.body || !document.activeElement; }) ? ['focus: dropped to the page after the last step (WCAG 2.4.3)'] : [];
 }
