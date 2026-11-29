@@ -5,7 +5,7 @@ import { adsTxt } from '../site/ads.mjs';
 import ADS from '../site/src/ads.json';
 
 // ADS1 (D-BIZ-35, by REV1's tradeoffs, D-BIZ-16): Google's ad code only where an ad may go, ads.txt only with a real ID,
-// and noindex on every address until LEGAL2 (Rahul, 29-11-2026, D-BIZ-36).
+// and the site indexed on its own domain alone (LEGAL2 done, Rahul 29-11-2026, D-BIZ-38).
 const PUB = 'pub-1234567890123456';
 const SCRIPT = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-${PUB}" crossorigin="anonymous"></script>`;
 const META = `<meta name="google-adsense-account" content="ca-${PUB}">`;
@@ -50,13 +50,15 @@ describe('the ads check', () => {
   });
 });
 
-describe('indexing (A7, D-BIZ-36)', () => {
-  // Rahul, 29-11-2026: arthaganit.com stays noindex until LEGAL2, which lifts it; ADS1 does not.
+describe('indexing (A7)', () => {
+  // Cloudflare Pages matches a rule's host when the rule is an absolute URL: the site's own domain carries no noindex,
+  // the pages.dev address and its branch previews keep it.
   const rules = readFileSync('site/public/_headers', 'utf8').split(/\n(?=\S)/).filter((b) => !b.startsWith('#'))
     .map((b) => ({ match: b.split('\n')[0].trim(), headers: b.split('\n').slice(1).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')) }));
   const noindex = rules.filter((r) => r.headers.some((h) => /^X-Robots-Tag:\s*noindex/i.test(h))).map((r) => r.match);
-  it('keeps noindex on every page of every address, arthaganit.com included', () => {
-    expect(noindex).toEqual(['/*']);
+  it('keeps noindex on the pages.dev address and every preview, and off the site’s own domain', () => {
+    expect(noindex).toEqual(['https://:project.pages.dev/*', 'https://:version.:project.pages.dev/*']);
+    expect(rules.find((r) => r.match === '/*')?.headers).toEqual(['X-Content-Type-Options: nosniff', 'Referrer-Policy: strict-origin-when-cross-origin']);
   });
   it('lets every crawler in, the AdSense crawler too', () => {
     expect(readFileSync('site/sitemap.mjs', 'utf8')).toContain('`User-agent: *\\nAllow: /\\n\\nSitemap: ${site}/sitemap.xml\\n`');
