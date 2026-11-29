@@ -38,6 +38,8 @@ export interface Run { count: number; principal?: number }
 export interface Prepay { at: number; amount: number; then: 'sooner' | 'smaller' }
 /** A new yearly rate from instalment `at`: it applies to that instalment's period and after. */
 export interface RateChange { at: number; ratePct: number }
+/** A later draw of a loan drawn in stages: month `k` of the loan (from 1, the month first drawn) and its share in %. */
+export interface Draw { k: number; pct: number }
 
 export interface Plan {
   amount?: number;
@@ -45,7 +47,12 @@ export interface Plan {
   /** The whole tenure in months, the holiday inside it. */
   tenureMonths?: number;
   holidayMonths?: number;
-  holidayInterest?: 'paid' | 'added';
+  /** The holiday's interest: paid as it falls, added to the loan at each month's end, or `lump`, charged on the amount
+   * drawn each month, never added to it, and paid in one sum at the holiday's end (DSCR8c, A8, D-12 point 42). */
+  holidayInterest?: 'paid' | 'added' | 'lump';
+  /** Draws in stages (DSCR8c, A8, D-12 point 29): each later draw, by the month of the loan it falls in (from 2, at most the
+   * holiday's last) and its share of the loan in %; the first draw, in month 1, is the rest. Absent: drawn whole in month 1. */
+  draws?: Draw[];
   every?: Every;
   kind?: Kind;
   /** The month the loan is drawn, 'YYYY-MM': with it, months are named and totalled by financial year; without, by
@@ -71,7 +78,7 @@ export interface Plan {
 export type Need =
   | 'amount' | 'rate' | 'tenure' | 'holiday' | 'holidayInterest' | 'every' | 'kind' | 'fit'
   | 'step' | 'tiers' | 'tierCount' | 'tierAmount' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
-  | 'prepay' | 'rates';
+  | 'prepay' | 'rates' | 'draws';
 
 export interface Row {
   /** Month of the loan, from 1 (the month drawn). */
@@ -88,6 +95,8 @@ export interface Row {
   instalment?: number;
   /** Interest added to the loan in place of being paid (a holiday month, when added). */
   added?: number;
+  /** A later draw of a loan drawn in stages, joining the balance as this month starts (in `opening`). */
+  drawn?: number;
   prepaid?: number;
 }
 export interface Year { year: string; interest: number; principal: number; paid: number; closing: number; instalments: number; added?: number; prepaid?: number }
@@ -124,6 +133,9 @@ export function needsOf(p: Plan): Need[] {
   if ((p.holidayMonths ?? 0) > 0 && !p.holidayInterest) out.push('holidayInterest');
   if (!p.every || !EVERY.includes(p.every)) out.push('every');
   if (!p.kind || !KINDS.includes(p.kind)) out.push('kind');
+  if (out.length) return out;
+  const d = p.draws ?? [], H0 = p.holidayMonths as number;
+  if (d.length && (d.some((x) => !whole(x.k) || x.k < 2 || x.k > H0 || !ok(x.pct) || x.pct <= 0) || d.reduce((a, x) => a + x.pct, 0) >= 100)) out.push('draws');
   if (out.length) return out;
   const n = count(p);
   if (!(n >= 1) || !Number.isInteger(n)) return ['fit'];
@@ -242,15 +254,28 @@ export function repaymentSchedule(p: Plan): Result {
   const H = p.holidayMonths as number, every = p.every as Every, n = count(p);
   const level = isLevel(p.kind as Kind), monthly = !level && Boolean(p.interestMonthly) && every > 1;
   const rows: Row[] = [], grows: number[] = [];
-  let balance = p.amount as number;
+  // Drawn in stages (A8): the first draw is the loan less the later ones; each later one joins the balance as its month starts.
+  const draws = p.draws ?? [], drawnIn = (k: number) => draws.filter((x) => x.k === k).reduce((a, x) => a + ((p.amount as number) * x.pct) / 100, 0);
+  let balance = (p.amount as number) - draws.reduce((a, x) => a + ((p.amount as number) * x.pct) / 100, 0);
 
-  // The holiday: interest paid as it falls, or added to the loan at each month's end.
+  // The holiday: interest paid as it falls, added to the loan at each month's end, or charged on the amount drawn and owed
+  // until the holiday's last month pays it all (`lump`): owed, never added to the balance that bears interest.
+  let owed = 0;
   for (let k = 1; k <= H; k++) {
-    const r = p.ratePct as number, i = roundI((balance * r) / 1200), opening = balance;
+    const dk = drawnIn(k), drew = dk ? { drawn: dk } : {};
+    balance += dk;
+    const r = p.ratePct as number, i = roundI((balance * r) / 1200), opening = balance + owed;
     if (p.holidayInterest === 'added') {
       balance += i;
-      rows.push({ k, month: monthName(p, k), year: yearName(p, k), opening, interest: i, principal: 0, paid: 0, closing: balance, ratePct: r, added: i });
-    } else rows.push({ k, month: monthName(p, k), year: yearName(p, k), opening, interest: i, principal: 0, paid: i, closing: balance, ratePct: r });
+      rows.push({ k, month: monthName(p, k), year: yearName(p, k), opening, interest: i, principal: 0, paid: 0, closing: balance, ratePct: r, added: i, ...drew });
+    } else if (p.holidayInterest === 'lump') {
+      // Owed through the holiday; its last month pays the whole sum, as principal repaying the interest added (so tax
+      // deducts it then, D-POL-29), and the balance is the amount drawn again.
+      owed += i;
+      const pays = k === H ? owed : 0;
+      rows.push({ k, month: monthName(p, k), year: yearName(p, k), opening, interest: i, principal: pays, paid: pays, closing: balance + owed - pays, ratePct: r, added: i, ...drew });
+      if (k === H) owed = 0;
+    } else rows.push({ k, month: monthName(p, k), year: yearName(p, k), opening, interest: i, principal: 0, paid: i, closing: balance, ratePct: r, ...drew });
   }
   const base = balance;
 

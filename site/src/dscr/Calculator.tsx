@@ -19,7 +19,7 @@ import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
 import { STEPPED } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
 import { leastSure, sureText, type Marked } from '../../../engine/sure';
-import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
+import { BORROWERS, COMPANY_REGULAR, TAX_STATUS, borrowerOf } from '../../../engine/tax';
 import { rs } from '../../../engine/util';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import TAX_FILE from '../../../engine/data/tax.json';
@@ -33,7 +33,7 @@ import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
   parseFy, preview, rowValues, rowsOf, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
   changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
-  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
+  type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
 import { Mark } from './Pictures';
@@ -142,9 +142,52 @@ function loanFields(s: State, update: Update, was: Was) {
         : 'Like 60 for five years. The holiday counts inside it.')}
       onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, '60')} />,
     holidayInterest: (numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest in the holiday" value={l.holidayInterest}
-      options={HOLIDAY_PILLS} onChange={(holidayInterest) => set({ holidayInterest })} />
+      options={NEW_HOLIDAY_PILLS} onChange={(holidayInterest) => set({ holidayInterest })} />
       {!l.holidayInterest && <p class={`mt-1 text-xs ${MUTED}`}>Not chosen: taken as paid each month, the usual way.</p>}</div>,
   };
+}
+
+/**
+ * DSCR8c (Q3, Q5; A7, A8): what the loan buys and how it is drawn, closed under the loan, only while it has a holiday (the
+ * two move only the holiday's interest). Absent, the stated assumptions: an asset already in use, drawn whole at once.
+ */
+function LoanDrawn({ s, update, bare }: { s: State; update: Update; bare?: boolean }) {
+  const l = s.loan, hol = numberOf(l.moratoriumMonths) ?? 0, D = W.draws;
+  if (hol <= 0) return null;
+  const set = (patch: Partial<LoanText>) => update((x) => ({ ...x, loan: changeLoan(x.loan, patch) }));
+  const draws = l.draws ?? [], setDraw = (i: number, k: keyof DrawText) => (v: string) => set({ draws: draws.map((d, j) => (j === i ? { ...d, [k]: v } : d)) });
+  const inner = <>
+    <Choice name="fld-loan-purpose" legend={D.purpose} value={l.purpose ?? 'in-use'} columns onChange={(v) => set({ purpose: v === 'in-use' ? undefined : v })}
+      options={[{ value: 'in-use', label: D.inUse, hint: D.inUseHint }, { value: 'new-asset', label: D.newAsset, hint: D.newAssetHint }]} />
+    <fieldset id="fld-draws" data-testid="draws" class="mt-4">
+      <legend class="text-sm font-medium text-ink">{D.draws}</legend>
+      <p class={`mt-1 ${HINT}`}>{draws.length ? D.rest : D.once}</p>
+      {draws.map((d, i) => <div key={i} class="mt-3 grid items-end gap-3 sm:grid-cols-2">
+        <TextField id={`fld-draw-month-${i + 1}`} type="month" label={D.month(i + 2)} hint={D.monthHint} value={d.month}
+          onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, '2026-08')} />
+        <TextField id={`fld-draw-pct-${i + 1}`} label={D.pct} unit="%" inputMode="decimal" value={d.pct}
+          onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, numberOf, '40')} />
+      </div>)}
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" data-testid="add-draw" class={BUTTON} onClick={() => set({ draws: [...draws, { month: '', pct: '' }] })}>{D.add}</button>
+        {draws.length > 0 && <button type="button" data-testid="remove-draw" class={BUTTON} onClick={() => set({ draws: draws.length > 1 ? draws.slice(0, -1) : undefined })}>{D.remove}</button>}
+      </div>
+    </fieldset>
+  </>;
+  if (bare) return inner;
+  return <details id="loan-drawn" data-testid="loan-drawn" open={!!l.purpose || draws.length > 0} class="mt-4 rounded-card border border-line p-3">
+    <summary class="cursor-pointer font-medium text-ink">{D.title}</summary>
+    <div class="mt-3">{inner}</div>
+  </details>;
+}
+
+/** DSCR8c (Q2, C2): a company's regime, the concessional rate of section 200 unless a regular rate is picked. */
+function CompanyRegime({ s, update }: { s: State; update: Update }) {
+  if (borrowerOf(s.borrower)?.id !== 'company') return null;
+  const R = W.regime;
+  return <div class="mt-3"><Choice name="fld-company-regime" legend={R.legend} value={s.companyRegime ?? 'concessional'} columns
+    onChange={(v) => update((x) => ({ ...x, companyRegime: v === 'concessional' ? undefined : v }))}
+    options={[{ value: 'concessional', label: R.concessional, hint: R.concessionalHint }, ...COMPANY_REGULAR.map((b) => ({ value: b.id, label: b.label, hint: b.who }))]} /></div>;
 }
 
 function Loan({ s, update, y, p, was }: { s: State; update: Update; y: Years; p: Preview; was: Was }) {
@@ -156,6 +199,7 @@ function Loan({ s, update, y, p, was }: { s: State; update: Update; y: Years; p:
     {f.repaid}
     <div class="mt-6 grid gap-4 sm:grid-cols-2">{f.holiday}{f.tenure}</div>
     {f.holidayInterest}
+    <LoanDrawn s={s} update={update} />
     {(read || p.schedule) && <div data-testid="loan-read" class="mt-4 space-y-1 rounded-md bg-surface px-3 py-2 text-sm text-ink">
       {p.schedule && <p data-testid="loan-level">{p.schedule.level}</p>}
       {read && <p data-testid="loan-dates">{read}</p>}
@@ -437,6 +481,8 @@ function Cell({ id, label, value, onCommit, kind }: { id: string; label: string;
 }
 
 const HOLIDAY_PILLS: [NonNullable<RunningTermsText['holidayInterest']>, string][] = [['paid', 'Paid each month'], ['added', 'Added to the loan']];
+/** A new loan's holiday may also owe its interest and pay it in one sum at the holiday's end (DSCR8 Q6, A8), here only. */
+const NEW_HOLIDAY_PILLS: [NonNullable<LoanText['holidayInterest']>, string][] = [...HOLIDAY_PILLS, ['lump', 'Paid in one sum at its end']];
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 
 /**
@@ -501,7 +547,7 @@ function NewLoansFields({ s, update }: { s: State; update: Update }) {
           <Pills id={id('repayment')} legend={`${n}How it is repaid`} value={l.repayment} onChange={(repayment) => set(i, { repayment })}
             options={[['emi', 'EMI every month'], ['monthly', 'Equal principal every month'], ['stepped', 'Stepped every month'], ['quarterly', 'Equal principal every quarter']]} />
           {(numberOf(l.moratoriumMonths) ?? 0) > 0 && <Pills id={id('holiday-interest')} legend={`${n}Interest in the holiday`} value={l.holidayInterest}
-            options={HOLIDAY_PILLS} onChange={(holidayInterest) => set(i, { holidayInterest })} />}
+            options={NEW_HOLIDAY_PILLS} onChange={(holidayInterest) => set(i, { holidayInterest })} />}
         </div>
       </div>;
     })}
@@ -549,6 +595,7 @@ function RowFields({ s, r, mode, years, update, titled }: { s: State; r: RowDef;
     {mode === 'borrower' && <p data-testid="tax-by" class="mt-2 text-sm text-ink">{by
       ? `Worked out each year for a ${by.label.toLowerCase()}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
       : 'Say who the borrower is, at the top of this section.'}</p>}
+    {mode === 'borrower' && <CompanyRegime s={s} update={update} />}
     {mode === 'emi' && <RunningFields s={s} update={update} />}
     {mode === 'from' && <div class="mt-2 grid gap-3 sm:grid-cols-2">
       <div>
@@ -836,6 +883,8 @@ const IN_ROWS: Record<string, string[]> = {
   interest: ['interestOther'], interestNone: ['interestOther'], otherLoans: ['otherLoans'], nonCash: ['nonCash', 'leaseRentals'],
   // DSCR7, point 2: a running loan's repayment is changed on its own card, in place, never in another screen.
   runningEmi: ['otherLoans'], aheadEstimate: ['pbdit'],
+  // DSCR8c: what the loan buys and how it is drawn, in their own box under the loan.
+  loanPurpose: [], oneDraw: [],
   // LAW1b: the profit the tax sees, changed where it is listed: a firm's partners in their boxes, else the tax's own row.
   taxedAsBooked: ['taxPct'],
 };
@@ -860,6 +909,7 @@ export function InPlace({ id, s, update }: { id: string; s: State; update: Updat
   if (id === 'losses' || id === 'lossesBefore') return <LossesFields s={s} update={update} first={y.years[0] ?? ''} pre="in-" />;
   if (id === 'taxedAsBooked' && taxedAsFirm(s, rowsOf(s)))
     return <PartnersBoxes id="in-fld-dscr-partners" class="" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />;
+  if (id === 'loanPurpose' || id === 'oneDraw') return <div><LoanDrawn s={s} update={update} bare /></div>;
   if (id === 'loanStart') {
     const f = loanFields(s, update, () => undefined);
     return <div>{f.drawn}{f.repaid}<div class="mt-4">{f.holiday}</div>{f.holidayInterest}</div>;

@@ -52,7 +52,9 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 | Rule | DSCR | Project report | CMA |
 |---|---|---|---|
 | Added interest deducted only as repaid (T2, T3) | A1 | Reaches it through `planStatement`; its own D-POL-16 lines in `engine/report.ts` must follow | n/a: the books' interest is typed |
-| Interest before first use to the asset's cost (T4, P4) | A7, after Q3 | The same, with the report's preliminary spread (405, 434, 449) | n/a |
+| Interest before first use to the asset's cost (T4, P4) | Done, DSCR8c (`beforeUse` in `engine/dscr.ts`; `beforeUseCheck` in `engine/dscr-check.ts`): the holiday's interest paid is added back for tax, the added or lump part never released, 15% written-down depreciation on it (half in a first year under 180 days) | **Open**: the report never sets `purpose`, so `planStatement` takes its loan as in use; its own interest before the first sale stays in the preliminary spread (`engine/report.ts` 405, 434, 449), to move into the depreciable heads in its own row | n/a: the books' interest is typed |
+| Draws in stages and the lump at the holiday's end (A8, Q5, Q6) | Done, DSCR8c (`draws`, `lump` in `engine/loan.ts` and `engine/schedule.ts`; closed forms in `engine/schedule-check.ts` and `engine/dscr-check.ts`) | **Open**: the report asks one drawing; its loan reaches the engine through `planStatement`, so only its page needs the questions | n/a: no schedule. Eligibility's construction interest is its own `paid` or `added` (`engine/eligibility*`): the lump **open** there, a later row |
+| A company's regular rates (Q2, C2) | Done, DSCR8c (`companyRegular` in `tax.json`, `taxByOf` in `site/src/dscr/model.ts`) | **Open**: its picker lists `BORROWERS` only; the engine taxes a regular rate when given (`borrowerOf`) | **Open**, with the projections: the same picker; the engine is ready |
 | Rate stress and break points (rule 9) | Done, A3, A4 (8a2) | Done: rate +1 and +2 (`report.json`), its rooms, and `lenderReadings` for the headroom, PBDIT fall and rate rise; the tax-rate break n/a, as the report taxes by slabs (`taxBy`) | Open: no stresses; the rate n/a while interest is typed (no schedule); the shortfall in rupees exists (`cma-plan.ts`) |
 | The average without the part years (D-POL-25) | Done, A5 (8a2); since Q4 (D-POL-30) only the last part year's is tested and shown, the first's kept in the working | Done through `planStatement`, never shown | n/a: the service is typed, no schedule to find a first part year |
 | The average over the new loan's tenure (A10, D-POL-30) | Done, DSCR8b (`tenure` in `plan`, worked again in `planCheck`) | Done through `planStatement` | n/a: each year's service is typed, no new loan's schedule to bound the years |
@@ -142,7 +144,9 @@ Over L as one. Three rows, in order, each M, high, its own branch:
     - **C1, the page:** Simple and Professional show `p.reach` (headroom, break points, averages) as the paper does; `reachOf` in `site/src/dscr/model.ts` is ready for them.
     - **The project report's paper:** not carried in this PR. Its engine side is ready (`lenderReadings` in `engine/what-if.ts`, unused in `site/`); the paper needs a table in section 6 and a hand-worked report case for its figures, and the launch priority put the DSCR paper first. Its paper also does not print its assumptions yet (the CMA's does, `site/src/cma/document.ts`): the "Stated assumptions printed whole" row's report cell is open.
     - Points still open on the paper: 6, 16, 18, 22, 23, 25, 40, 44 (each needs B3, the cash check C3 or the operating projections); 10 and 15 wait on Q2.
-- **DSCR8c, More options** (C2, C3, A7, A8), only after Rahul answers Q2, Q3, Q5 and Q6.
+- **DSCR8c, More options** (C2, A7, A8): done on branch `dscr8c-options`. Under the loan's More options, closed and only with a holiday: what the loan buys and later draws; a third holiday choice, paid in one sum at its end; under the tax row, a company's regular rate. Two new stated assumptions (`loanPurpose`, `oneDraw`, defaults.json), each changed in place. The default path asks nothing new. Hand-worked tests in `tests/dscr8c.test.ts`.
+    - **C3 handed on** (points 6, 25): the cash check exists and shows under the lender's tests (`cashCheck`, `engine/lender.ts`), but is not yet named from the paper's page 1 or the answer. Its own row: one line on page 1 and under the answer saying cash after working capital and capex, linking to it.
+    - **Point 34's business activity** stays open: words on the paper, no figure.
 
 ## Questions only Rahul can answer
 
@@ -167,6 +171,12 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - **Q2 on the paper:** a company with no regime typed is taxed at the concessional 25.168% as a stated assumption, named with section 200 in chapter 3; the regular rate goes under More options in DSCR8c.
 - **The average now covers only the new loan's tenure (A10).** Under the common method a holiday year is left out. Under the RBI and Schedule III methods, which count every year of debt service ("averaged over the period of the loan"), a holiday year with its interest paid stays in: I read their own rule that way. Say if they should leave it out too.
 - **No worked case moved with A10**: none of them has a year after the new loan's last instalment, or a holiday year carrying other debt.
+
+## For Rahul (8c)
+
+- **Two rates to confirm at their source, both marked review:** a company's regular rates, 25% (turnover up to ₹400 crore two years before) and 30%, with 7% and 12% surcharges (Part III of the First Schedule, Paragraphs E and F); and the 15% written-down depreciation on the holiday's interest, half in a first year of use under 180 days (Appendix I, s.32). The minimum alternate tax on the regular rates is not worked; the source says so.
+- **A new asset with a holiday raises the tax in the holiday's years:** the interest paid then is not deducted, only its depreciation later. A lender would read the DSCR lower in those years; that is the law's reading (s.36(1)(iii) proviso), so it is on only when picked.
+- **The site check needs three counts raised, and this lane may not touch it:** `scripts/site-check.mjs` expects the DSCR status to read 7 (case A with the examples), 7 (figures starting in 2027-28) and 10 (the quick path). Each of those loans has a holiday, so the two new stated assumptions (`loanPurpose`, `oneDraw`) now make them 9, 9 and 12, as Q3 and Q5 asked. Nothing else in the check failed. An edit to the file was refused (the lane's rule), so the PR stays a draft until someone allowed to edit the check raises those three numbers, or you say whether the two belong in the count. Done by the orchestrator, 29-11-2026: they count stated assumptions in force, not questions asked, so the question ceiling is untouched; raised to 9, 9 and 12.
 
 ## Done when
 

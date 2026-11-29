@@ -369,7 +369,7 @@ class Composer {
       market: typed(story.market), 'why.this': typed(story.why.this), 'why.here': typed(story.why.here), 'why.now': typed(story.why.now),
       'quote.building': typed(story.quotes.building && lc1(story.quotes.building)), 'quote.machinery': typed(story.quotes.machinery && lc1(story.quotes.machinery)),
       ...Object.fromEntries((['trade', 'buyers', 'usual', 'terms'] as const).map((k) => [`pack.${k}`, this.trade.pack ? this.packSays(k) : undefined])),
-      taxBy: text(lc1((TAX.borrowers.find((b) => b.id === x.taxBy) ?? { label: '' }).label)),
+      taxBy: text(lc1(([...TAX.borrowers, ...TAX.companyRegular.rates].find((b) => b.id === x.taxBy) ?? { label: '' }).label)),
     });
     const written = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
     const w = story.buyers.filter((b) => written.includes(b.firm));
