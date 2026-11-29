@@ -9,8 +9,9 @@
 import type { ComponentChildren } from 'preact';
 import { monthShort, yearsOf } from './model';
 import { factsOf, type Case, type FactId, type Hero } from './worked';
-import { N } from './words';
+import { N, W } from './words';
 import { ExampleHint, useExampleOn } from '../LoadExample';
+import { afterDraw, focusBox } from '../fields';
 
 /** The rupee sign set small and high beside a large figure, as a figure is set in print. */
 export function Rupee({ text }: { text: string }) {
@@ -44,7 +45,27 @@ export function Answer({ hero, open, onTap, bar = true }: { hero: Hero; open?: F
         ? <button key={i} type="button" data-said="amount" aria-expanded={open === 'amount'} class={`${btn('amount')} font-semibold text-ink`} onClick={() => onTap('amount')}>{t}</button>
         : t))}</span>
     </p>
+    {hero.cash && <CashLine cash={hero.cash} />}
   </div>;
+}
+
+/**
+ * The cash check named under the answer (DSCR8 C3, D-12 points 6 and 25): the DSCR's cash is the profit's, before stock and
+ * debtors grow and worn machines are replaced. Its finding when the check is made, else that point; the button goes to the
+ * check under "If things go worse", and opens its questions there when none is typed. Words and finding are the model's.
+ */
+function CashLine({ cash }: { cash: NonNullable<Hero['cash']> }) {
+  const go = () => {
+    const at = document.querySelector('[data-testid="lender-cash"]') ?? document.querySelector('[data-testid="dscr-lender"]');
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    at?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    const open = !cash.checked && document.querySelector<HTMLButtonElement>('[data-testid="lender-change"][aria-expanded="false"]');
+    if (open) { open.click(); afterDraw(() => focusBox(document.querySelector('[data-testid="lender-here"] input'), { preventScroll: true }), 2); }
+  };
+  return <p data-testid="hero-cash" data-checked={cash.checked ? '' : undefined} class="mt-3 flex max-w-xl flex-wrap items-baseline gap-x-3 border-t border-line pt-2 text-base text-ink-muted">
+    <span class={cash.short ? 'text-bad' : ''}>{cash.text}</span>
+    <button type="button" onClick={go} class="inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4">{cash.checked ? W.cashLine.see : W.cashLine.page}</button>
+  </p>;
 }
 
 /** A value as the case card shows it: the borrower's own in ink; one not yet given or an assumption's marked as such. */

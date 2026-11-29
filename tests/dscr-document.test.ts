@@ -18,7 +18,8 @@ import { xlsxOf } from '../site/src/doc/xlsx';
 import { crc32, zip } from '../site/src/doc/zip';
 import { docNeeds, docStatus, fileName, gstinOf, sourceForLender, statementDoc } from '../site/src/dscr/document';
 import { ASSUMED, ASSUMED_SET, BORROWER_CHOICES, START, preview, tidyAmount, withBorrower, type Preview, type State } from '../site/src/dscr/model';
-import { barsOf, exampleState, pastBarsOf } from '../site/src/dscr/worked';
+import { barsOf, exampleState, pastBarsOf, readingOf } from '../site/src/dscr/worked';
+import { W } from '../site/src/dscr/words';
 import { SITE_NAME } from '../site/src/site';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
 
@@ -574,6 +575,10 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(lines[at]).toContain(`${line.text} Chapter 2 sets it out year by year.`);
     expect(text).not.toContain('no cash check of those is made');
   });
+  it('the answer on the page carries the same line, short in red, with a way to see the check (DSCR8 C3, D-12 points 6, 25)', () => {
+    const s: State = { ...CASE_AL, target: { average: '1.25', minimum: '1.1' } }, q = preview(s);
+    expect(readingOf({ s, mine: [] }, q).hero?.cash).toEqual({ text: p.cashLine!.text, checked: true, short: true });
+  });
   it('the Excel copy: the Sensitivity sheet after the statement, its figures as numbers and not one formula', async () => {
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
     expect(book.map((x) => x.sheet)).toEqual(['At a glance', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
@@ -763,6 +768,9 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
     const at = lines.findIndex((l) => l.startsWith(p.cashLine!.text));
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(lines.indexOf('The questions this statement answers'));
+  });
+  it('under the answer on the page: no check made, the reason in a phone’s line and the way to make it (DSCR8 C3)', () => {
+    expect(readingOf({ s: TRIPADI, mine: [] }, p).hero?.cash).toEqual({ text: W.cashLine.pageOpen, checked: false });
   });
   it('chapter 4 shows the holiday: its months marked, and the added interest by year, figures from the hand script (DSCR8 B5)', () => {
     const at = lines.indexOf('Interest added in the holiday');

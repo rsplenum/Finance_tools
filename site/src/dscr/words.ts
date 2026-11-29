@@ -153,7 +153,10 @@ export const W = {
   cashLine: {
     title: 'Cash after stock, debtors and machines',
     open: 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made.',
-    page: 'Make the cash check under More options, Checks.',
+    /** Under the answer while no check is made: the same point in a phone's line, and the way to make it. */
+    pageOpen: 'This cash comes before stock and debtors grow and worn machines are replaced.',
+    page: 'Make the cash check',
+    see: 'See the cash check',
     paper: 'Chapter 2 sets it out year by year.',
   },
   paper: {
