@@ -33,7 +33,7 @@ const OWN = [
 const NONE = [
   /^docs\/(?!(TRADEMARKS\.md|twins\.json)$)/, /^tests\/(?!fixtures\/)/, /^\.claude\//, /^portable\//, /^\.github\//, /^[^/]+\.md$/,
   /^worker\/(?!src\/event-shape\.ts$)/,
-  /^scripts\/(verify|ship|test-pick|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
+  /^scripts\/(verify|ship|test-pick|doc-ids|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
 ];
 /** Whether the build or the site check reads a file: verify keeps their pass across a change only to files they never read. */
 export const readBySite = (f) => !NONE.some((r) => r.test(f));
