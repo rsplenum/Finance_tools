@@ -7,7 +7,7 @@
 import DATA from './data/dscr.json';
 import RATIOS from './data/ratios.json';
 import {
-  PERIOD_MONTHS, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
+  PERIOD_MONTHS, afterHoliday, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
   type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
 } from './loan';
 import { levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
@@ -60,7 +60,7 @@ export interface Without { fy: string; average: number; available: number; servi
 /** `total` when any year counts; with the average by totals, the average is total A ÷ total B. */
 /** `withoutFirst`: the average with the first year counted left out, when the loans' first instalments fall in it and
  * fewer than a year's (`firstPartYear`, DSCR8 A5); `withoutBoth`, without that year and the last part year too. Both are
- * shown beside the average only: the benchmark is not tested on them (engine/data/dscr.json `firstPartYear`, Q4). */
+ * kept in the working only, never tested: the first part year counts (engine/data/dscr.json `firstPartYear`, Q4, D-POL-30). */
 export interface Statement { rows: Row[]; average?: number; minimum?: { dscr: number; fy: string }; notes: string[]; total?: Totals; without?: Without; withoutFirst?: Without; withoutBoth?: Without }
 /** How profit after tax is reached in a projected year (planning mode). */
 /** `interestTL` is the interest charged on every term loan in the year: `interestNew` on the new term loans, `interestRunning`
@@ -82,7 +82,9 @@ export interface DebtSplit { fy: string; interestNew: number; interestRunning: n
  * arises or is brought in, so a run with none is as before. The tax is on `taxable`, profit before tax less the loss set off. */
 export interface Plan { schedule: YearDebt[]; years: YearFigures[]; profit: ProfitYear[]; statement: Statement; beforeStart: BeforeStart[]; split: DebtSplit[]; profitTotal?: ProfitTotals; splitTotal?: Omit<DebtSplit, 'fy'>; losses?: SetOffYear[] }
 /** The repayment schedule month by month, its totals by financial year, the level instalment (EMI or principal), and the interest over the whole loan. */
-export interface Amortization { months: MonthRow[]; years: YearDebt[]; level: number; totalInterest: number }
+/** `holiday` (DSCR8 B1), when the holiday's interest is added to the loan: the interest added, the principal repaid after
+ * it, and the rate in effect over a year with each month's interest added to the balance (compounded monthly). */
+export interface Amortization { months: MonthRow[]; years: YearDebt[]; level: number; totalInterest: number; holiday?: { added: number; repay: number; effectivePct: number } }
 /** What stops a larger loan or a shorter repayment: the average, the lowest year, or a year with no cash to pay from. */
 /** `part`: the average meets only with the last part year in it, which it must not lean on (D-POL-25). */
 export type Limit = { kind: 'average'; part?: string } | { kind: 'minimum'; fy: string } | { kind: 'cash'; fy: string };
@@ -307,13 +309,14 @@ const meanOf = (def: Definition, rs: Row[]) =>
 /** `extra`: debt service paid in full beside the method's own, like existing EMIs; a year paying it has instalments.
  * `part`: the year the loans' last instalments fall in, when fewer than a year's (`lastPartYear`); when it is the last year
  * counted, the average without it is kept beside the average (D-POL-25, engine/data/dscr.json `lastPartYear`). */
-function computeStatement(years: YearFigures[], def: Definition, data: Data, extra: Component[] = [], part?: string, more: Component[] = [], first?: string): Statement {
+function computeStatement(years: YearFigures[], def: Definition, data: Data, extra: Component[] = [], part?: string, more: Component[] = [], first?: string, tenure?: Set<string>): Statement {
   const { service } = componentsOf(def, data), available = [...componentsOf(def, data).available, ...more];
   const add = (y: YearFigures, cs: Component[]) => cs.reduce((s, c) => s + (y[c] as number), 0);
   const rows: Row[] = years.map((y) => {
     const a = add(y, available), s = add(y, [...service, ...extra]);
     const instalments = add(y, ['principalTL', ...extra]);
-    return { fy: y.fy, available: a, service: s, counted: def.years === 'repayment' ? instalments > 0 : s > 0, dscr: s > 0 ? a / s : undefined };
+    const own = !tenure || tenure.has(y.fy);
+    return { fy: y.fy, available: a, service: s, counted: own && (def.years === 'repayment' ? instalments > 0 : s > 0), dscr: s > 0 ? a / s : undefined };
   });
   const used = rows.filter((r) => r.counted), notes: string[] = [];
   for (const r of used) if (r.available <= 0) notes.push(`Cash available is nil or negative in ${r.fy}.`);
@@ -461,8 +464,11 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
       ...(isNum(y.leaseRentals) ? { leaseRentals: y.leaseRentals } : {}),
     };
   });
-  const part = lastPartYear([own, ...extra, ...runningTerms], proj), firstPart = firstPartYear([own, ...extra], runs, proj);
-  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part, PLAN_AVAILABLE, firstPart), pc = planCheck(proj, loan, def, before);
+  const part = lastPartYear([own, ...extra], runningTerms, proj), firstPart = firstPartYear([own, ...extra], runs, proj);
+  // The years of the new loans' tenure (A10, D-POL-30): by the method's years, those the new loans pay an instalment in,
+  // or any of their service; a year only a loan already running pays in, or the holiday's, is not counted.
+  const tenure = new Set(split.filter((x) => x.principalNew > 0 || (def.years !== 'repayment' && x.interestNew > 0)).map((x) => x.fy));
+  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part, PLAN_AVAILABLE, firstPart, tenure), pc = planCheck(proj, loan, def, before);
   const profitTotal = statement.total ? profitTotalOf(profit, statement) : undefined;
   const splitTotal = statement.total ? splitTotalOf(split, statement) : undefined;
   const where = disagreement(statement, pc) || totalsOff(statement, def, DATA, PLAN_SERVICE, PLAN_AVAILABLE)
@@ -493,19 +499,20 @@ export function lossesBeforeNeeds(proj: ProjectionYear[]): string[] {
 export const BUSINESS_LOSS_YEARS = LOSSES.businessYears;
 
 /**
- * The year the term loans' last instalments fall in, when it is a part year (D-POL-25): the latest year any loan pays an
- * instalment in, where every loan paying one there pays its last and fewer than a year's, and no yearly figure of other
- * debt (existing EMIs, other loans' principal) falls; undefined otherwise. Counted month by month from each loan's terms.
+ * The year the new term loans' last instalments fall in, when it is a part year (D-POL-25): the latest year a new loan
+ * pays an instalment in, the last year of the tenure counted (A10), where every loan paying its last there, new or
+ * running, pays fewer than a year's, and no yearly figure of other debt (existing EMIs, other loans' principal) falls;
+ * undefined otherwise. Counted month by month from each loan's terms.
  */
-function lastPartYear(loans: LoanTerms[], proj: ProjectionYear[]): string | undefined {
-  const paid = loans.map((t) => {
+function lastPartYear(fresh: LoanTerms[], running: LoanTerms[], proj: ProjectionYear[]): string | undefined {
+  const loans = [...fresh, ...running], paid = loans.map((t) => {
     const p = PERIOD_MONTHS[t.frequency], at = (j: number) => { const m = monthAfter(t.disbursed, t.moratoriumMonths + j * p - 1); return fyOf(m.year, m.month); };
     const fy = at(t.instalments);
     let n = 0;
     for (let j = t.instalments; j >= 1 && at(j) === fy; j--) n++;
     return { fy, n, full: 12 / p };
   });
-  const fy = paid.map((x) => x.fy).sort().at(-1), y = proj.find((x) => x.fy === fy);
+  const fy = paid.slice(0, fresh.length).map((x) => x.fy).sort().at(-1), y = proj.find((x) => x.fy === fy);
   if (!fy || !y || (y.existingEmis ?? 0) > 0 || (y.otherLoansPrincipal ?? 0) > 0) return undefined;
   return paid.every((x) => x.fy !== fy || x.n < x.full) ? fy : undefined;
 }
@@ -717,7 +724,16 @@ export function amortization(input: LoanInput): Amortization | Needs | Blocked {
   if (!money(level, levelCheck(t))) return blocked('the instalment');
   // The interest over the whole loan: the months added up, against the closed form's months added up.
   const totalInterest = rows.reduce((a, m) => a + m.interest, 0);
-  return money(totalInterest, check.reduce((a, m) => a + m.interest, 0)) ? { months: rows, years, level, totalInterest } : blocked('the total interest');
+  if (!money(totalInterest, check.reduce((a, m) => a + m.interest, 0))) return blocked('the total interest');
+  // The holiday's added interest: the months added up, against the closed form amount × ((1 + r)^months − 1); the rate in
+  // effect a year, (1 + r)^12 − 1, against the same by logarithms.
+  const added = rows.reduce((a, m) => a + (m.added ?? 0), 0);
+  if (!(added > 0)) return { months: rows, years, level, totalInterest };
+  const r = t.ratePct / 1200, closed = t.amount * ((1 + r) ** t.moratoriumMonths - 1), repay = afterHoliday(t);
+  const effectivePct = 100 * ((1 + r) ** 12 - 1);
+  if (!money(added, closed) || !money(repay, t.amount + closed) || Math.abs(effectivePct - 100 * Math.expm1(12 * Math.log1p(r))) > 1e-9)
+    return blocked('the interest added in the holiday');
+  return { months: rows, years, level, totalInterest, holiday: { added, repay, effectivePct } };
 }
 
 /** The financial years a loan runs over, and the months ('YYYY-MM') of its first and last instalments. */

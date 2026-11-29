@@ -182,7 +182,7 @@ export interface Report {
    * benchmark for the average is met only when this meets it too (engine/ratios.ts `testedAverage`). Worked twice with the plan. */
   without?: Without;
   /** DSCR8 A5: the average without the first year counted, when the loan's first instalments fall in it and fewer than a
-   * year's, and without that year and the last part year both; shown only, never tested (engine/data/dscr.json `firstPartYear`). */
+   * year's, and without that year and the last part year both; kept in the working only, never tested (Q4, D-POL-30) (engine/data/dscr.json `firstPartYear`). */
   withoutFirst?: Without; withoutBoth?: Without;
   /** What the DSCR's plan was given, so the lenders' extra readings (engine/lender.ts: break points, all borrowings) run on
    * the very same plan (DSCR8 A4, A6). */

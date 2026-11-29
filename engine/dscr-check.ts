@@ -121,10 +121,12 @@ function summarise(rows: CheckRow[], def: Definition, part?: string, first?: str
   for (const x of used) if ((x.dscr as number) < minimum.dscr) minimum = { dscr: x.dscr as number, fy: x.fy };
   // The averages without a part year (D-POL-25; DSCR8 A5 for the first), a second way: the whole average's sums less
   // the years left out.
-  const end = used[used.length - 1], start = used[0], ratios = used.reduce((s, x) => s + (x.dscr as number), 0);
+  const end = used[used.length - 1], start = used[0];
   const less = (out: CheckRow[]) => (def.average === 'totals'
     ? (total.available - out.reduce((s, x) => s + x.available, 0)) / (total.service - out.reduce((s, x) => s + x.service, 0))
-    : (ratios - out.reduce((s, x) => s + (x.dscr as number), 0)) / (used.length - out.length));
+    // The mean of the ratios kept is summed afresh: taking a part year's ratio from the sum loses the rest to rounding when
+    // that ratio is huge (a year of a rupee's service).
+    : used.filter((x) => !out.includes(x)).reduce((s, x) => s + (x.dscr as number), 0) / (used.length - out.length));
   const last = part && DSCR.lastPartYear.rule === 'both' && end.fy === part && used.length > 1;
   const head = first && start.fy === first && used.length > 1;
   return {
@@ -230,11 +232,15 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
       - (def.interest === 'none' ? paidTl : 0)
       + lease;
     const interest = def.interest === 'none' ? 0 : def.interest === 'term-loans' ? paidTl : paidTl + p.interestOther;
+    // The new loans' tenure (A10, D-POL-30), a second way: from their closed-form schedules, the years they repay in, or
+    // under the years with any debt service, the years they repay in or are paid interest in.
+    const r = row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def);
+    const theirs = d.principal > 0 || (def.years !== 'repayment' && d.interest - d.added - fromCost > 0);
     return {
-      ...row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def), pbt: profitBeforeTax, released: release.get(y.fy) ?? 0, tax,
+      ...r, counted: r.counted && theirs, pbt: profitBeforeTax, released: release.get(y.fy) ?? 0, tax,
       interestRunning: interestRunning - o.added, principalRunning, taxable, carried, lapsed,
     };
-  }), def, partYearCheck([...loans, ...running], proj), firstPartCheck(loans, running, proj));
+  }), def, partYearCheck(loans, running, proj), firstPartCheck(loans, running, proj));
 }
 
 /**
@@ -276,13 +282,14 @@ export function lossesCheck(years: { fy: string; pbt: number; depreciation: numb
  * plus one, at most all of them); a part year when every loan paying there pays fewer than a year's and no existing EMIs
  * or other loans' principal fall in it.
  */
-function partYearCheck(loans: LoanTerms[], proj: ProjectionYear[]): string | undefined {
-  const ends = loans.map((t) => {
+function partYearCheck(fresh: LoanTerms[], running: LoanTerms[], proj: ProjectionYear[]): string | undefined {
+  const ends = [...fresh, ...running].map((t) => {
     const p = t.frequency === 'quarterly' ? 3 : 1, k = t.moratoriumMonths + t.instalments * p - 1;
     const [y, m] = t.disbursed.split('-').map(Number), month = new Date(Date.UTC(y, m - 1 + k, 1)).getUTCMonth() + 1;
     return { fy: fyLabel(t.disbursed, k), n: Math.min(t.instalments, Math.floor(((month + 8) % 12) / p) + 1), full: 12 / p };
   });
-  const fy = ends.reduce((a, x) => (x.fy > a ? x.fy : a), ''), y = proj.find((x) => x.fy === fy);
+  // The last year of the new loans' tenure (A10): the latest of the new loans' last instalments.
+  const fy = ends.slice(0, fresh.length).reduce((a, x) => (x.fy > a ? x.fy : a), ''), y = proj.find((x) => x.fy === fy);
   if (!y || (y.existingEmis ?? 0) !== 0 || (y.otherLoansPrincipal ?? 0) !== 0) return undefined;
   return ends.filter((x) => x.fy === fy).every((x) => x.n < x.full) ? fy : undefined;
 }

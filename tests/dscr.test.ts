@@ -257,13 +257,13 @@ describe('fictional case P: a proprietor with existing EMIs and a new asset', ()
     const firm = planStatement(P.map((y) => ({ ...y, taxBy: 'firm' })), LOAN, COMMON) as Plan;
     expect(Math.round(firm.profit[0].tax)).toBe(386568);
   });
-  it('existing EMIs are debt service under every method, and make a year count', () => {
+  it('existing EMIs are debt service under every method, and a year of the holiday is not counted for them (A10)', () => {
     // Cash accruals against instalments only, 2026-27: profit after tax 11,98,440 + depreciation 2,00,000 = 13,98,440
     // against instalments 2,00,000 + EMIs 4,80,000 = 6,80,000: 2.0565.
     expect(rows(planned({ ...COMMON, interest: 'none' }, P))[0]).toEqual(['2026-27', 1398440, 680000, '2.0565']);
-    // A year with no instalment of the new loan still counts when existing EMIs are paid in it.
+    // A year of the new loan's holiday is not counted, though existing EMIs are paid in it (A10, D-POL-30).
     const late = planStatement(P, { ...LOAN, moratoriumMonths: 12, instalments: 8 }, COMMON) as Plan;
-    expect(late.statement.rows[0]).toMatchObject({ fy: '2026-27', counted: true });
+    expect(late.statement.rows[0]).toMatchObject({ fy: '2026-27', counted: false });
     const none = planStatement(P.map((y) => ({ ...y, existingEmis: 0 })), { ...LOAN, moratoriumMonths: 12, instalments: 8 }, COMMON) as Plan;
     expect(none.statement.rows[0]).toMatchObject({ fy: '2026-27', counted: false });
   });

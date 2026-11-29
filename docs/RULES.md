@@ -101,6 +101,7 @@ Dated 29-11-2026. Set by Claude at the owner's request (30-09-2026: work everyth
 | The lender's target | Average 1.50, lowest year 1.25 | The commonly quoted examples (benchmarks in dscr.json); each lender sets its own |
 | Tax rate | 31.2% | The rate for a firm or LLP, and the top rate for an individual with cess: on the careful side, since more tax gives a lower DSCR. Say who the borrower is to work out the tax for that borrower |
 | A proprietor's tax | The new regime's slab rates, on the business's profit as the only income | Other income would put the profit in higher slabs, and the old regime (with deductions) is not offered: type a rate if either applies |
+| A company's tax regime | The concessional regime of section 200 of the Income-tax Act, 2025 (section 115BAA of the 1961 Act) | No regime was given, so the concessional one is taken, the rate a company may choose under section 200. The regular rates are higher, so on them the DSCR would be lower: the borrower's CA confirms the regime |
 | Profit margin | As this year: profit before interest, depreciation and tax grows with sales | The only growth asked for is in sales |
 | Extra income from the new asset | None beyond the growth | Leaving it out errs low. Add it if the asset adds to profit, from the month it starts running |
 | Depreciation | As this year, every year | Depreciation on the asset the loan buys is left out; it lowers tax, so leaving it out errs low |
