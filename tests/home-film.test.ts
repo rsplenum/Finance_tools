@@ -2,7 +2,7 @@
  * The home's film card lists the film's words (site/src/home/film.json, written by scripts/film1-clip.mjs --site, the
  * run that stops unless every figure on screen agrees with the map). This holds the list itself: in the film's order, no
  * sum but case S's, never "architect" (rule 21), the ₹ always with its amount (Rahul, 23-11-2026), the question count
- * the plan walk asks, and the close naming the site, its six launch tools and its address (F-1 points 2 and 4). Every
+ * the plan walk asks, and the close naming the site, its launch tools with the projections (D-UX-399), never "soon", and its address (F-1 points 2 and 4). Every
  * figure comes from the map (docs/twins.json, held to the engine by tests/map.test.ts), so none is typed here; the second
  * computation of each is in docs/rows/FILM1.md.
  */
@@ -43,11 +43,12 @@ describe("the home film's words", () => {
     expect(text.join(' ')).toContain(`It answers ${NUMBERS[PLAN_WALK.length]} plain questions.`);
   });
 
-  it('closes on the site, its six launch tools and its address (F-1 point 2)', () => {
+  it('closes on the site, its seven tools and its address, none "soon" (F-1 point 2, D-UX-399)', () => {
     const last = film.lines.at(-1)!;
     expect(last.text).toBe(`${SITE_NAME}. Loan papers, worked out.`);
     const sub = 'sub' in last ? String(last.sub) : '';
-    expect(LAUNCH).toHaveLength(6);
+    expect(LAUNCH).toHaveLength(7);
+    expect(sub).not.toMatch(/soon/i);
     for (const t of LAUNCH) expect(sub).toContain(t.short ?? t.name);
     expect(sub).toMatch(/arthaganit\.com$/);
   });

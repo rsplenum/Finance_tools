@@ -11,6 +11,10 @@
  * The project report: case R with Make it viable's sales, 2026-27 the lowest at 1.250336 (tests/home-story.test.ts).
  * CMA data: case W, the limit by the turnover method for 2027-28, 25% of 310 lakh less 15.5 lakh, ₹62 lakh (the same).
  * The estimate: the flat with Basic bedrooms, its total the second computation's (engine/architect-check.ts).
+ * The repayment schedule: its page's example, ₹25,00,000 at 10.5% a year (0.00875 a month), 6 months' holiday with the
+ * interest paid (₹21,875 a month), then 78 EMIs by closed form: 25,00,000 × r × (1+r)^78 / ((1+r)^78 − 1) = 44,358.1022,
+ * which a lender rounds up to the rupee, 44,359; the last one takes what is left, and the interest over the loan is what
+ * is paid less the loan.
  * And the page each row shows is found by its heading, past the contents (site/src/home/pictures.ts).
  */
 import { describe, expect, it } from 'vitest';
@@ -83,6 +87,17 @@ describe('the sample papers', () => {
     expect(first).toContain('₹1,40,52,000');
     expect(first).toContain('₹1,25,000');
     expect(first).toContain('₹13,59,000 more');
+  });
+
+  it('the repayment schedule: the holiday\'s interest and the EMI, as worked by hand', async () => {
+    const L = 25_00_000, r = 0.105 / 12, g = (1 + r) ** 78, emi = (L * r * g) / (g - 1);
+    expect([(L * r).toFixed(2), emi.toFixed(4), Math.ceil(emi)]).toEqual(['21875.00', '44358.1022', 44359]);
+    const all = (await read('schedule')).join('\n');
+    expect(all).toContain('₹44,359 a month for 77 months, then ₹44,255');
+    expect(all).toMatch(/^1 Holiday 25,00,000 21,875 0 21,875 25,00,000$/m);
+    // The interest over the loan from what is paid: the holiday's 6 × 21,875, then 77 × 44,359 + 44,255 less the loan.
+    const interest = 6 * 21_875 + 77 * 44_359 + 44_255 - L;
+    expect(all).toContain(`Over the loan 78 ${interest.toLocaleString('en-IN')}`);
   });
 
   it('the estimate: its total the second computation\'s', async () => {
