@@ -242,7 +242,7 @@
         { "file": "site/src/worked/Sheet.tsx", "kind": "copy", "where": "the sheet: DSCR" },
         { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts: DSCR, project report" },
         { "file": "site/src/pages/index.astro", "kind": "copy", "where": "home" },
-        { "file": "site/src/home/Fan.astro", "kind": "copy", "where": "home: the stage's papers" },
+        { "file": "site/src/home/Loop.astro", "kind": "copy", "where": "home: the stage's papers, linked under the hero loop" },
         { "file": "site/src/pages/project-report/specimen.astro", "kind": "copy", "where": "project report: the specimen" },
         { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "the site map" },
         { "file": "site/src/Policy.astro", "kind": "copy", "where": "the policy pages" },
@@ -276,8 +276,8 @@
         { "file": "site/src/home/scene.ts", "kind": "copy", "where": "home: the scene" },
         { "file": "site/src/home/ToolMarks.astro", "kind": "shared", "where": "home: the six tools' row" },
         { "file": "site/src/pages/index.astro", "kind": "shared", "where": "home: each section rises in" },
-        { "file": "site/src/home/Fan.astro", "kind": "copy", "where": "home: the fan, its own turns, still under reduced motion" },
-        { "file": "site/src/home/fan.ts", "kind": "copy", "where": "home: the fan's turns, only with motion allowed, held by its Pause button" }
+        { "file": "site/src/home/Loop.astro", "kind": "copy", "where": "home: the hero loop, its poster under reduced motion" },
+        { "file": "site/src/home/loop.ts", "kind": "copy", "where": "home: the hero loop, only with motion allowed, held by its Pause button" }
       ] },
     { "id": "levels", "name": "Benchmark bars", "what": "Each ratio as a bar against its benchmark, readable from 1.47 to 23, and the benchmark changed where it sits.",
       "raised": ["D-2 3", "D-2 5", "D-4 2", "D-4 9", "PR-5 16"],

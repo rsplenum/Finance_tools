@@ -7,9 +7,9 @@
  * - The hero: the headline, the three things the tools help with, that they are free and for whom, what stays on the
  *   device, said truly (the step counts are named when they are on, H-1 7), and all six tools (D-BIZ-32), each its own
  *   mark, floating on a sine wave as theirs float (home/ToolMarks.astro, home/wave.ts).
- * - The stage: the four sample papers one at a time, each its real first page with its own next pages fanning open
- *   behind it in the glow's colours, each a link to its PDF (HERO2, home/Fan.astro). The hero film of all the tools
- *   (HERO1, D-UX-390) stays off home while HERO_FILM is 'replace'; 'open' puts it under the fan once its files are there.
+ * - The stage: the hero loop, a film from the studio, your figures in and a bank-ready answer out, for the home's
+ *   fictional DSCR sample, with the four sample papers linked under it (HERO3, home/Loop.astro). The hero film of all the
+ *   tools (HERO1, D-UX-390) follows under it, played on a tap, once its files are there (HOME5).
  * - The statement: one sentence, why the figures can be trusted (Rahul's words, 27-11-2026).
  * - The tools in three groups (H-1 14): each row its name, what it gives, for whom, a button that opens it empty (H-1
  *   15), its sample paper, and its picture: its own film where the film's files are, played only on tap (H-1 16); else a
@@ -22,7 +22,7 @@
  */
 import Base from '../Base.astro';
 import Film from '../home/Film.astro';
-import Fan from '../home/Fan.astro';
+import Loop from '../home/Loop.astro';
 import ToolMarks from '../home/ToolMarks.astro';
 import { markSvg } from '../home/marks';
 import { GROUPS } from '../home/story';
@@ -45,9 +45,9 @@ const S = samples();
 const SIDE = new Map(GROUPS.flatMap((g) => g.tools.filter((t) => t.go)).map((t, k) => [t.id, k % 2]));
 const W = WIDTHS[0], BIG = WIDTHS[WIDTHS.length - 1];
 const isSample = (id: string): id is SampleId => id in S;
-// HERO2, Rahul's to decide (docs/rows/HERO2.md, For Rahul): the fan replaces the hero film ('replace'), or opens it and
-// the film follows under it ('open'), shown once its files are there (home/films.ts).
-const HERO_FILM = 'replace' as 'replace' | 'open';
+// HOME5 and HERO3: the loop opens the stage and the film of all the tools follows under it ('open'), shown once its
+// files are there (home/films.ts); 'replace' keeps it off home.
+const HERO_FILM = 'open' as 'replace' | 'open';
 const hero = HERO_FILM === 'open' ? filmFor('hero') : undefined;
 const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(id) ? filmFor(id as FilmId) : undefined);
 ---
@@ -64,7 +64,7 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
     </div>
   </section>
 
-  <Fan />
+  <Loop />
   {hero && (
     <section data-ag="hero-film" data-hero-film aria-label="The tools, in a film" class={`${WRAP} pb-20 sm:pb-32`}>
       <Film film={hero} name="Four tools, one loan" wide />
@@ -145,4 +145,4 @@ const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(i
     </div>
   </section>
 </Base>
-<script>import { start } from '../home/home'; import { film } from '../home/film'; import { wave } from '../home/wave'; import { fan } from '../home/fan'; start(); film(); wave(); fan();</script>
+<script>import { start } from '../home/home'; import { film } from '../home/film'; import { wave } from '../home/wave'; import { loop } from '../home/loop'; start(); film(); wave(); loop();</script>
