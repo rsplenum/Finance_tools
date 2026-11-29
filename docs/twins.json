@@ -1,5 +1,5 @@
 {
-  "about": "When a fix lands on one place, read its part's row here and fix every place on it before calling the point done (`take-a-review`, step 4). A place is a screen, a mode or a paper where the part shows; its file is where the fix goes. The DSCR page is `dscr/Worked.tsx` (Simple, and the frame of Expert); Expert's steps, the statement table, the schedule and the downloads come from `dscr/Calculator.tsx`, which holds no page of its own since the old DSCR board was deleted (TWIN2). Before a session's first edit to a tool's page, the hook names the parts that tool is not on yet, each with its file: build a new block on its part, never a copy (Rahul, 28-11-2026). The maths keeps its own table: `loan-cash-model`, \"Carry it across\"; this map links to it and never copies it. Rahul's list of parts was examples, not the set (CLAUDE.md 16): add a part when a review raises something that repeats.",
+  "about": "When a fix lands on one place, read its part's row here and fix every place on it before calling the point done (`take-a-review`, step 4). A place is a screen, a mode or a paper where the part shows; its file is where the fix goes. The DSCR page is `dscr/Worked.tsx` (Simple, and the frame of Expert); Expert's steps, the statement table, the schedule and the downloads come from `dscr/Calculator.tsx`, which holds no page of its own since the old DSCR board was deleted (TWIN2). Before a session's first edit to a tool's page, the hook names the parts that tool is not on yet, each with its file: build a new block on its part, never a copy (Rahul, 28-11-2026). The engine's shared maths has rows here too (`\"scan\": \"engine\"`, looked for in engine/): the loan factor, the schedule, tax, the year's label, months, lakh, growth, and the search and paisa rounding that have no shared part yet; before a session's first edit to engine code, the hook names what the engine already has (Rahul, 28-11-2026: \"reusing the deterministic engine … not creating separate engine for every module\"). The rules each tool's loan maths must follow keep their own table: `loan-cash-model`, \"Carry it across\"; this map links to it and never copies it. Rahul's list of parts was examples, not the set (CLAUDE.md 16): add a part when a review raises something that repeats.",
   "parts": [
     { "id": "verdict", "name": "The verdict", "what": "One line that says met or missed, said once, before anything else.",
       "raised": ["PR-1 4", "PR-2 5", "PR-2 6", "PR-3 6", "D-4 3", "D-4 5"],
@@ -464,6 +464,118 @@
         { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the words" },
         { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words" },
         { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the rules for the years ahead, under How" }
+      ] },
+    { "id": "loan-factor", "name": "The loan factor and the instalment", "scan": "engine", "what": "How much a loan costs a month at a rate over so many months, and how much an instalment borrows: (1 + r) to the power of the months. One formula for every tool (Rahul, 28-11-2026: \"reusing the deterministic engine and deterministic parts already built, not creating separate engine for every module\").",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `loan.ts` `annuity`, `balanceAt`, `levelInstalment` for a loan on its terms, `schedule.ts` `repaymentSchedule` for any schedule month by month; `util.ts` `emi`, `principalFromEmi`, `outstandingAfter` are the closed forms. A tool that needs the factor imports one of these, and widens it if it cannot serve.",
+      "signatures": ["Math\\.pow\\(1 \\+ r, ", "\\(1 \\+ r\\) \\*\\* "],
+      "places": [
+        { "file": "engine/loan.ts", "kind": "part", "where": "every loan on its terms: the instalment, the balance after a month", "at": "annuity, balanceAt, levelInstalment" },
+        { "file": "engine/util.ts", "kind": "part", "where": "the closed forms: the instalment, the loan an instalment carries, the balance after k months", "at": "emi, principalFromEmi, outstandingAfter" },
+        { "file": "engine/eligibility.ts", "kind": "copy", "where": "eligibility: its own loan factor, the loan an instalment carries; fold into util.ts principalFromEmi", "at": "annuity" }
+      ], "skip": [
+        { "file": "engine/dscr-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
+        { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
+        { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
+        { "file": "engine/worth.ts", "why": "present value and IRR, compounded yearly over months / 12: a different sum" }
+      ] },
+    { "id": "schedule-engine", "name": "The repayment schedule, month by month", "scan": "engine", "what": "Every kind of repayment month by month: level, equal principal, stepped, tiered, balloon, bullet; the holiday paid or added, prepayments and rate changes.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `schedule.ts` `repaymentSchedule`. `loan.ts` keeps its own months for a quarterly instalment and steps, which the schedule does not take yet: widen the schedule to take them, then fold `ownMonths` into it.",
+      "signatures": ["\\brepaymentSchedule\\("],
+      "places": [
+        { "file": "engine/schedule.ts", "kind": "part", "where": "every schedule, month by month", "at": "repaymentSchedule" },
+        { "file": "engine/loan.ts", "kind": "shared", "where": "a loan on its terms, by month and by year (its own months for a quarterly instalment and steps)", "at": "months, schedule, ownMonths" },
+        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: the schedule of the loan it finds" },
+        { "file": "engine/projections.ts", "kind": "shared", "where": "projections: a term loan by its schedule, under More options" }
+      ], "skip": [
+        { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
+      ] },
+    { "id": "tax-engine", "name": "Tax and losses set off", "scan": "engine", "what": "Income tax by who runs the business, and a year's loss set off against the next years' profit.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `tax.ts` `taxOn`, `borrowerOf`, `setOffLosses`.",
+      "signatures": ["\\btaxOn\\(", "\\bsetOffLosses\\("],
+      "places": [
+        { "file": "engine/tax.ts", "kind": "part", "where": "the slabs and the set-off", "at": "taxOn, setOffLosses" },
+        { "file": "engine/dscr.ts", "kind": "shared", "where": "DSCR: the tax on each year ahead" },
+        { "file": "engine/cma-ahead.ts", "kind": "shared", "where": "CMA: the years ahead" },
+        { "file": "engine/cma-plan.ts", "kind": "shared", "where": "CMA: the plan run again at each trial" },
+        { "file": "engine/projections.ts", "kind": "shared", "where": "projections: the years ahead" }
+      ] },
+    { "id": "fy-label", "name": "The financial year's label", "scan": "engine", "what": "\"2026-27\" from a year or a month: April starts the year.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `loan.ts` `fyOf(year, month)`.",
+      "signatures": ["% 100\\)\\.padStart\\(2"],
+      "places": [
+        { "file": "engine/loan.ts", "kind": "part", "where": "the label of the year a month falls in", "at": "fyOf" },
+        { "file": "engine/cma.ts", "kind": "copy", "where": "CMA: its own fyOf(start), the same label under the same name", "at": "fyOf" },
+        { "file": "engine/lender.ts", "kind": "copy", "where": "the lender's sizing: the year before's label", "at": "prevFy" }
+      ], "skip": [
+        { "file": "engine/report-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
+      ] },
+    { "id": "months-between", "name": "Months between two months", "scan": "engine", "what": "How many months from one \"YYYY-MM\" to another, and the month k months on; ages in years and months from dates.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `loan.ts` `monthsFrom`, `monthAfter`; ages: `util.ts` `ageYM`.",
+      "signatures": ["slice\\(0, 4\\)\\)\\)? \\* 12", "\\by \\* 12 \\+ \\(m - 1\\)", "getUTCFullYear\\(\\)\\)? \\* 12"],
+      "places": [
+        { "file": "engine/loan.ts", "kind": "part", "where": "months between two months, the month k on", "at": "monthsFrom, monthAfter" },
+        { "file": "engine/util.ts", "kind": "part", "where": "completed years and months between two dates", "at": "ageYM" },
+        { "file": "engine/project.ts", "kind": "copy", "where": "the project: the months of a year, counted inline" },
+        { "file": "engine/worth.ts", "kind": "copy", "where": "worth over years: the months from the draw to a year's end", "at": "ym, monthsTo" }
+      ], "skip": [
+        { "file": "engine/dscr-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
+        { "file": "engine/report-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
+      ] },
+    { "id": "search", "name": "The search for the least or the most", "scan": "engine", "what": "Halving a range until the least tenure, the largest loan, the rate or the break point is found.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "No shared part yet: each tool halves its own range. One `least(lo, hi, ok)` in `util.ts` would serve them all; a new search goes there, not into a ninth copy.",
+      "signatures": ["\\(lo \\+ hi\\) / 2"],
+      "places": [
+        { "file": "engine/loan.ts", "kind": "copy", "where": "the step a year a stepped loan needs", "at": "stepOf" },
+        { "file": "engine/capacity.ts", "kind": "copy", "where": "project report: the most the cash carries", "at": "carry" },
+        { "file": "engine/cma-plan.ts", "kind": "copy", "where": "CMA: the least a lever must move", "at": "least" },
+        { "file": "engine/dscr-plan.ts", "kind": "copy", "where": "DSCR: the least profit that meets the lender", "at": "leastProfit" },
+        { "file": "engine/dscr.ts", "kind": "copy", "where": "DSCR: the largest loan", "at": "maxLoanAmount" },
+        { "file": "engine/plan.ts", "kind": "copy", "where": "project report: the plan's least", "at": "makePlan" },
+        { "file": "engine/projections-fix.ts", "kind": "copy", "where": "projections: the least fix", "at": "least" },
+        { "file": "engine/viable.ts", "kind": "copy", "where": "the project report's what-if: how far a figure can fall", "at": "farthest" }
+      ], "skip": [
+        { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
+      ] },
+    { "id": "lakh", "name": "Lakh and crore", "scan": "engine", "what": "The units of an Indian amount, and amounts shown in lakh.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `util.ts` `LAKH`, `CRORE`, `lakhs`, `rs`, `lakhCrore`.",
+      "signatures": ["\\b1e5\\b", "\\b100000\\b", "\\b1e7\\b", "\\b10000000\\b"],
+      "places": [
+        { "file": "engine/util.ts", "kind": "part", "where": "the units and their formats", "at": "LAKH, CRORE, lakhs, rs, lakhCrore" },
+        { "file": "engine/parse.ts", "kind": "copy", "where": "amounts typed in words: lakh and crore" },
+        { "file": "engine/past-size.ts", "kind": "copy", "where": "past years read in lakh", "at": "UNIT" },
+        { "file": "engine/report-compose.ts", "kind": "copy", "where": "the project report's paper: its own lakh and rupee formats", "at": "lk, lakh, rupees" }
+      ], "skip": [
+        { "file": "engine/work.ts", "why": "₹1 crore as the floor of a search's top, not a unit" }
+      ] },
+    { "id": "paise", "name": "Rounding to the paisa", "scan": "engine", "what": "An amount rounded to two places.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "No shared part yet: each file keeps its own `r2`. One in `util.ts` would serve them all.",
+      "signatures": ["\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b"],
+      "places": [
+        { "file": "engine/architect.ts", "kind": "copy", "where": "the estimate: amounts to the paisa", "at": "r2" },
+        { "file": "engine/library.ts", "kind": "copy", "where": "the estimate's rates: amounts to the paisa", "at": "r2" },
+        { "file": "engine/quote.ts", "kind": "copy", "where": "the estimate's quote: amounts to the paisa", "at": "r2" },
+        { "file": "engine/read.ts", "kind": "copy", "where": "figures read from a statement" },
+        { "file": "engine/parse.ts", "kind": "copy", "where": "amounts typed in words, to the paisa" }
+      ], "skip": [
+        { "file": "engine/architect-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
+      ] },
+    { "id": "growth", "name": "A figure growing year by year", "scan": "engine", "what": "Sales, costs or a price growing at a rate from one year to the next.",
+      "raised": ["Rahul, 28-11-2026"],
+      "merge": "One home: `project.ts` `series`.",
+      "signatures": ["\\*= \\(?1 \\+ ", "\\bseries\\("],
+      "places": [
+        { "file": "engine/project.ts", "kind": "part", "where": "a figure growing, falling or flat, year by year", "at": "series" },
+        { "file": "engine/report.ts", "kind": "shared", "where": "project report: sales and costs year by year (its price's growth from the year the line is full stays its own, on purpose)", "at": "series" },
+        { "file": "engine/cma-ahead.ts", "kind": "copy", "where": "CMA: the years ahead, sales grown inline" },
+        { "file": "engine/projections.ts", "kind": "copy", "where": "projections: the years ahead, grown inline" }
       ] }
   ],
   "figures": {

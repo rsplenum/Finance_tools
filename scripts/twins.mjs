@@ -43,13 +43,15 @@ export function filesOf(root, dir = SCANNED) {
 export const strip = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[^:\\'"`])\/\/.*$/gm, '$1');
 
 const sigsOf = (part) => part.signatures.map((s) => new RegExp(s));
+/** The folder a part is looked for in: site/src for the screens and papers, engine/ for a part of the maths (`"scan": "engine"`). */
+const dirOf = (part) => part.scan ?? SCANNED;
 
 /** For each part, the files that match one of its signatures, each with the first signature it matched. */
-export function scan(map, root, files = filesOf(root)) {
+export function scan(map, root, files = [...new Set(map.parts.map(dirOf))].flatMap((d) => filesOf(root, d))) {
   const code = new Map(files.map((f) => [f, strip(fs.readFileSync(path.join(root, f), 'utf8'))]));
   return new Map(map.parts.map((part) => {
-    const sigs = sigsOf(part), hits = new Map();
-    for (const [f, text] of code) { const s = sigs.find((r) => r.test(text)); if (s) hits.set(f, s.source); }
+    const sigs = sigsOf(part), hits = new Map(), dir = `${dirOf(part)}/`;
+    for (const [f, text] of code) { if (!f.startsWith(dir)) continue; const s = sigs.find((r) => r.test(text)); if (s) hits.set(f, s.source); }
     return [part.id, hits];
   }));
 }
@@ -73,7 +75,7 @@ export function violations(map, root) {
       if (seen.has(p.file)) bad.push(`${p.file}: listed twice on ${part.name}'s row`);
       seen.add(p.file);
       if (!fs.existsSync(path.join(root, p.file))) bad.push(`${p.file}: on ${part.name}'s row but the file is gone: take it off the row`);
-      else if (p.file.startsWith(`${SCANNED}/`) && !found.has(p.file)) bad.push(`${p.file}: on ${part.name}'s row but no longer matches its signatures: take it off, or mend the signature`);
+      else if (p.file.startsWith(`${dirOf(part)}/`) && !found.has(p.file)) bad.push(`${p.file}: on ${part.name}'s row but no longer matches its signatures: take it off, or mend the signature`);
     }
     for (const [f, sig] of found) if (!seen.has(f)) bad.push(`${f}: matches ${part.name} (/${sig}/) but is not on its row in ${MAP}: add it as a place (shared or copy, with where) or a skip with its reason`);
   }
