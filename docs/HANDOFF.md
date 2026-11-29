@@ -1,5 +1,5 @@
 # Handoff — start here in a new session
-State at 29-11-2026: **DSCR8a, 8a2, 8b merged; open points in `docs/DSCR-TODO.md`. LAW1b merged (#315); CHK2 merged (#317, D-TECH-123): quick checks run only what a change reaches. Running: DSCR8c (More options); then RC1 before Monday. TypeScript only (D-TECH-120); times in IST.** MERGE1: git merges the notes (D-TECH-122). The site goes up on Monday 30-11-2026. Before: `docs/HANDOFF-ARCHIVE.md`.
+State at 29-11-2026, 18:00 IST: **DSCR8a, 8a2, 8b and 8c merged (#319); open points in `docs/DSCR-TODO.md`, C3 (the cash check) handed on in `docs/rows/DSCR8.md`. TS1 merged (#320): no Python left (D-TECH-120). LAW1b merged (#315); CHK2 merged (#317, D-TECH-123): quick checks run only what a change reaches. Running: RC1, the release check, alone until Monday. TypeScript only (D-TECH-120); times in IST.** MERGE1: git merges the notes (D-TECH-122). The site goes up on Monday 30-11-2026. Before: `docs/HANDOFF-ARCHIVE.md`.
 
 ## Where things are
 - Live site: https://arthaganit.com (www too; also https://finance-tools-9if.pages.dev, Pages project `finance-tools`, built from `main`); each branch previews at `https://<branch>.finance-tools-9if.pages.dev`, linked on its pull request. Worker `finance-tools-api`: https://api.arthaganit.com (also https://finance-tools-api.rsplenum.workers.dev) (`/health`, `POST /api/e` for the site's batches, origins in `READ_ORIGINS`); its `POST /read` (U1) and `POST /draft` (REP2) answers "not switched on" until the `ANTHROPIC_API_KEY` secret is set. Repo: rsplenum/Finance_tools.
@@ -11,8 +11,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
-| DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, ledger D-12): 8a, 8a2 and 8b done; plan in `docs/rows/DSCR8.md`, every point in `docs/DSCR-TODO.md` | 8c (More options), M, high | "Read `docs/rows/DSCR8.md` and `docs/DSCR-TODO.md`, then build the next part." |
-| TS1 | **No Python left** (Rahul, 29-11-2026, D-TECH-120): three Python scripts to TypeScript, outputs equal (fontTools kept); plan in `docs/rows/TS1.md`. After ELIG3 merges | M, high | "Read docs/rows/TS1.md, then build TS1." |
+| DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, ledger D-12): 8a, 8a2, 8b and 8c done; plan in `docs/rows/DSCR8.md`, every point in `docs/DSCR-TODO.md` | 8d (C3, the cash check, and what 8c handed on), M, high | "Read `docs/rows/DSCR8.md` and `docs/DSCR-TODO.md`, then build the next part." |
 | FLOW1 | **Early choices decide what comes later** (Rahul, 28-11-2026, ledger D-10): done in every tool (PR #304); what is left: `docs/rows/FLOW1.md`, "Left for later" | M | "Read `docs/rows/FLOW1.md`, 'Left for later', then build one." |
 | TAX1 | Losses carried forward (D-POL-28), TAX1b done: what is left and Rahul's questions in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
 | CMA2 | **The CMA, said plainly, two ways in** (Rahul's review C-1, 27-11-2026): plan, traps and his frames in `docs/rows/CMA2.md` | L, high | "Read `docs/rows/CMA2.md`, then use brief-first and take-a-review to build CMA2." |
@@ -30,7 +29,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 | FILM5, FILM6 | **The eligibility's and the schedule's films** (D-UX-390): FILM1d's way on each page; each joins the hero when its tool is on the site (D-UX-393) | M each, high | after ELIG1, REPAY1: "Read FILM2's row, then build FILM5." |
 | HERO2b | **The four papers, made as a film**: plan in `docs/rows/HERO2.md`, "HERO2b, the plan" | M to L, high | "Read `docs/rows/HERO2.md` from 'The outside review', then build HERO2b." |
 | O3 | **The project report's running loans by their terms** (`docs/REVIEW-LEDGER.md` O3; D-1 points 1 and 3, D-POL-18): the plan, traps and tests in `docs/rows/O3.md` | M, high | "Read `docs/REVIEW-LEDGER.md` O3, the `loan-cash-model` skill and `docs/rows/O3.md`, then build O3." |
-| RC1 | The release check on `main`, once every Monday PR is merged (D-BIZ-20); its row whole in `docs/HANDOFF-ARCHIVE.md` ("Rows waiting, kept whole") and `docs/ROADMAP.md` | M, high | there |
+| RC1 | The release check on `main`, once every Monday PR is merged (D-BIZ-20); its row whole in `docs/HANDOFF-ARCHIVE.md` ("Rows waiting, kept whole") and `docs/ROADMAP.md` | M, high | running (lane from 29-11-2026, 17:57 IST); notes in `docs/rows/RC1.md` |
 | ACCT1 | **Optional accounts and an encrypted online workspace** (D-BIZ-34): plan in `docs/rows/ACCT1.md` | L, Extra | "Read its plan, then use brief-first." |
 | TIERS | **Project report templates: Basic, Advanced, Professional** (Rahul, 27 and 28-11-2026): built, priced per level by PRICE2, left in `docs/rows/TIERS.md` | L, Extra | "Rahul's word on moving up a level (pay the difference or the full price), then its Left; use brief-first." |
 | CMA4 | **The CMA, deeper** (import, Tandon, drawing power, bank formats): plan in `docs/rows/CMA4.md` | L, Extra | "Read its plan, then use brief-first." |
