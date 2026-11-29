@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KINDS, WIDTHS } from '../worker/src/event-shape';
-import { CAP_DAYS, KEEP_DAYS, privacySections } from '../site/src/privacy';
+import { ANSWER_DAYS, CAP_DAYS, KEEP_DAYS, privacySections } from '../site/src/privacy';
 
 // Each fact the privacy page states, held against the code that makes it true (PRIV1, D-BIZ-07).
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -81,5 +81,31 @@ describe('the privacy page against the code', () => {
     ]);
     expect(worker.filter((f) => /console\./.test(read(f))).sort()).toEqual(['worker/src/ai.ts']);
     expect(read('worker/wrangler.jsonc')).toMatch(/"invocation_logs": false/);
+  });
+});
+
+describe('the privacy page on ads and answers (ADS1, D-BIZ-35)', () => {
+  const words = (ads: boolean) => privacySections(true, ads).flatMap((s) => s.p.flat()).join(' ');
+  it('names Google, third-party vendors, their advertising cookies, both opt-outs and consent in Europe (AdSense 1348695)', () => {
+    for (const ads of [false, true]) {
+      const t = words(ads);
+      expect(t).toMatch(/Third-party vendors, Google among them, use cookies to show ads based on your earlier visits to this site or to other sites/);
+      expect(t).toMatch(/Google’s advertising cookies let it and its partners show you ads based on your visits here and elsewhere/);
+      expect(t).toContain('[Ads Settings](https://adssettings.google.com/)');
+      expect(t).toContain('[aboutads.info](https://www.aboutads.info/choices/)');
+      expect(t).toMatch(/European Economic Area, the United Kingdom or Switzerland, Google’s own consent message/);
+      expect(t).toMatch(/We set no cookies of our own/);
+    }
+    expect(words(false)).toMatch(/^.*No page carries ads yet/);
+    expect(words(true)).not.toMatch(/No page carries ads yet/);
+    expect(read('site/src/pages/privacy.astro')).toMatch(/privacySections\(COUNTING, ADS_ON\)/);
+  });
+  it('narrows the footer’s promise to the tools', () => {
+    expect(read('site/src/Base.astro')).toMatch(/to make the tools better\. The tools set no cookies\.'/);
+  });
+  it('says the officer answers within 30 days, and leaves no blank', () => {
+    expect(ANSWER_DAYS).toBe(30);
+    expect(words(true)).toMatch(/They will answer within 30 days\./);
+    expect(words(true)).not.toMatch(/\{gap:/);
   });
 });

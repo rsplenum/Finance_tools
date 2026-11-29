@@ -1,6 +1,7 @@
 ---
 import Policy from '../Policy.astro';
 import { COUNTING } from '../site';
+import { ADS_ON } from '../ads';
 import { PRIVACY_DATE, privacySections } from '../privacy';
 ---
-<Policy title="Privacy" description="What happens to what you type on Arthaganit, what we count and who else sees it." lead="What happens to what you type, what we count and who else sees it." sections={privacySections(COUNTING)} date={PRIVACY_DATE} />
+<Policy title="Privacy" description="What happens to what you type on Arthaganit, what we count, who else sees it and the ads on our guide pages." lead="What happens to what you type, what we count and who else sees it." sections={privacySections(COUNTING, ADS_ON)} date={PRIVACY_DATE} />

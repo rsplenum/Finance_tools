@@ -10,9 +10,11 @@ import ThemeToggle from './ThemeToggle.astro';
 import { THEME_BOOT } from './theme';
 import Policies from './Policies.astro';
 import { COUNTING, LAUNCH, READY, SITE_NAME, pageTitle } from './site';
+import { ADS_SRC, CLIENT } from './ads';
 
-interface Props { name?: string; description: string; look?: 'new' }
-const { name, description, look } = Astro.props;
+/** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
+interface Props { name?: string; description: string; look?: 'new'; guide?: boolean }
+const { name, description, look, guide = false } = Astro.props;
 const fresh = look === 'new';
 const here = Astro.url.pathname;
 // The wordmark: the name's last word large, the words before it, if any, a small line above (13-11-2026; Arthaganit is one word, D-BIZ-31).
@@ -23,7 +25,7 @@ const counting = COUNTING;
 // The new look's motion waits for this mark, so a page without scripts, or under reduced motion, shows everything still.
 const MOTION_BOOT = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.add('js')";
 const PRIVACY = 'The figures you type stay in your browser: they are not sent to us, and we cannot see them.';
-const COUNTED = 'We count which steps are used (the page, which fields change by name, downloads, errors), never what you type, to make the tools better. No cookies.';
+const COUNTED = 'We count which steps are used (the page, which fields change by name, downloads, errors), never what you type, to make the tools better. The tools set no cookies.';
 ---
 <!doctype html>
 <html lang="en-IN">
@@ -40,12 +42,15 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <meta property="og:title" content={pageTitle(name)} />
     <meta property="og:description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {/* AdSense (ADS1): the ownership tag on every page once Rahul's ID is set (it loads nothing); Google's script on guide pages alone. */}
+    {CLIENT && <meta name="google-adsense-account" content={CLIENT} />}
+    {guide && ADS_SRC && <script async src={ADS_SRC} crossorigin="anonymous"></script>}
     <script is:inline set:html={THEME_BOOT}></script>
     {fresh && <script is:inline set:html={MOTION_BOOT}></script>}
     {fresh && <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />}
     {fresh && <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />}
   </head>
-  <body class="min-h-dvh bg-canvas text-ink antialiased" data-look={look}>
+  <body class="min-h-dvh bg-canvas text-ink antialiased" data-look={look} data-guide={guide || undefined}>
     <a href="#main" class={`sr-only px-3 py-2 focus:not-sr-only ${fresh ? 'focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 rounded-full bg-ink text-canvas' : 'focus:absolute focus:top-2 focus:left-2 rounded-control bg-accent text-on-accent'}`}>Skip to content</a>
     {fresh ? (<>
       <header data-header class="sticky top-0 z-40 bg-canvas">

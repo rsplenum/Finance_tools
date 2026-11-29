@@ -1,9 +1,16 @@
 # Cloudflare Pages response headers.
-# noindex until the lawyer's word (LEGAL2) on arthaganit.com; pages.dev copies must never be indexed.
 /*
-  X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+# Search engines index the site on its own domain alone (ADS1, A7): arthaganit.com and www.arthaganit.com carry no
+# noindex, while the pages.dev address and every branch preview keep it, so no copy of the site is ever indexed.
+# The rules match the host (Cloudflare Pages: an absolute URL with placeholders); tests/ads.test.ts holds them.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
 
 # Build files carry a content hash in their names, so they never change.
 /_astro/*
