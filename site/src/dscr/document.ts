@@ -309,7 +309,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     : rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not understood)` : `${numberOf(rateText)}%`) : 'a rate still needed';
   switch (mode) {
     case 'same': return `${first} every year`;
-    case 'grow': return r.key === 'pbdit' ? `${first} in ${years[0]}; sales growth ${rate} a year` : `${first} in ${years[0]}, then growing ${rate} a year`;
+    case 'grow': return r.key === 'pbdit' ? W.paper.grows(first, years[0], rate) : `${first} in ${years[0]}, then growing ${rate} a year`;
     case 'fall': return `${first} in ${years[0]}, then falling ${rate} a year (written-down value)`;
     case 'sales': {
       // Grows with sales (DSCR row C, point 5): at the profit line's sales growth.
@@ -345,6 +345,7 @@ function emisGiven(s: State): string {
 /** The figures as entered, each once. The page's assumptions are not listed (the owner, D-DOC-03), so a line they leave at None is left out. */
 function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
   const held = new Set(p.assumed.map((a) => a.id)), pairs: [string, string][] = [], done = new Set<string>();
+  const wcRow = rowsOf(s).find((x) => x.key === 'interestOther'), wcMode = wcRow && modeOf(s, wcRow), wc = !!wcMode && wcMode !== 'none';
   if (s.source === 'own') pairs.push(['Years', y.years.length > 1 ? `${y.years[0]} to ${y.years[y.years.length - 1]}` : y.years[0]]);
   const who = BORROWER_CHOICES.find((b) => b.id === s.borrower);
   if (s.source === 'plan' && who) pairs.push(['The borrower', who.label]);
@@ -352,23 +353,29 @@ function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
   for (const r of rowsOf(s)) {
     const mode = modeOf(s, r), assumed = held.has(ASSUMPTION_OF[r.modeKey] ?? '');
     // In a block of rows answered together, only the rows its answer uses; by each loan's terms, the block once.
-    if (mode === 'terms' && !done.has(r.modeKey)) { pairs.push([GROUP_TITLES[r.modeKey] ?? r.label, howGiven(s, r, mode, y.years)]); done.add(r.modeKey); continue; }
+    const group = r.modeKey === 'otherLoans' ? W.paper.running : GROUP_TITLES[r.modeKey] ?? r.label;
+    if (mode === 'terms' && !done.has(r.modeKey)) { pairs.push([group, howGiven(s, r, mode, y.years)]); done.add(r.modeKey); continue; }
     if (mode && mode !== 'none' && r.only && !r.only.includes(mode)) continue;
     if (assumed && mode === 'none') continue;
     if (mode === 'none') {
-      if (!done.has(r.modeKey)) pairs.push([GROUP_TITLES[r.modeKey] ?? r.label, 'None']);
+      if (!done.has(r.modeKey)) pairs.push([group, r.modeKey === 'otherLoans' ? W.paper.noRunning(wc) : 'None']);
       done.add(r.modeKey);
       continue;
     }
-    pairs.push([mode === 'emi' ? GROUP_TITLES[r.modeKey] ?? r.label : r.label, howGiven(s, r, mode, y.years)]);
+    pairs.push([mode === 'emi' ? group : r.label, howGiven(s, r, mode, y.years)]);
   }
+  // DSCR8 B3 (D-12 point 36): no audited year entered is said, never left for the lender to find.
+  const books = (s.past?.count ?? 0) > 0 && Object.values(s.past?.cells ?? {}).some((c) => c?.some((t) => t?.trim()));
+  const audited = Object.values(s.lender?.audited ?? {}).some((t) => t?.trim());
+  if (s.source === 'plan' && !s.newBusiness && !books && !audited) pairs.push([...W.paper.audited]);
   return pairs;
 }
 
 /** The repayment schedule (ScheduleView), the last chapter: by year, then month by month. The loan and its instalment are in chapter 1. */
-function schedulePart(sch: ScheduleView, k: number): Part {
+function schedulePart(sch: ScheduleView, k: number, holiday: boolean, added?: Preview['added']): Part {
   const money = (text: string, value: number) => cell(text, value, 'amount');
   const table = (t: Table): Block => ({ kind: 'table', table: t }), title = `${k}. How the loan is repaid`;
+  const first = holiday ? sch.marks.find((m) => m.kind === 'first')?.ym : undefined;
   return {
     name: 'Repayment schedule', section: title,
     blocks: [
@@ -380,6 +387,15 @@ function schedulePart(sch: ScheduleView, k: number): Part {
         columns: [{ label: 'Year' }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Balance at year end' }],
         rows: sch.years.map((y) => ({ cells: [{ text: y.fy }, money(y.interest, y.n.interest), money(y.principal, y.n.principal), money(y.closing, y.n.closing)] })),
       }),
+      // DSCR8 B5 (D-12 points 17, 38): the holiday's added interest as its own part of the loan, followed to its repayment.
+      ...(added ? [
+        { kind: 'heading', text: 'Interest added in the holiday' } as Block,
+        { kind: 'text', text: `${added.months}: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.`, small: true } as Block,
+        table({
+          columns: [{ label: 'Year' }, { label: 'Added to the loan' }, { label: 'Repaid in the year' }, { label: 'Still owed at year end' }],
+          rows: added.rows.map((y) => ({ cells: [{ text: y.fy }, money(y.added, y.n.added), money(y.released, y.n.released), money(y.owed, y.n.owed)] })),
+        }),
+      ] : []),
       { kind: 'heading', text: 'Month by month' },
       table({
         size: 'small',
@@ -387,7 +403,7 @@ function schedulePart(sch: ScheduleView, k: number): Part {
         rows: sch.years.flatMap((y) => [
           { kind: 'head' as const, cells: [{ text: y.fy }] },
           ...y.months.map((m) => ({ cells: [
-            { text: m.month }, cell(m.instalment ? String(m.instalment) : '', m.instalment, 'count'),
+            { text: m.month }, m.instalment ? cell(String(m.instalment), m.instalment, 'count') : { text: first && m.ym < first ? 'Holiday' : '' },
             money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
           ] })),
         ]),
@@ -565,7 +581,10 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
   if (repay) glance.push({ kind: 'chart', chart: repay.chart }, ...(tests ? [] : [{ kind: 'text', text: repay.said } as Block]));
   glance.push(...reachBlocks(p));
   glance.push(...debtBlocks(p));
-  if (repay || tests) glance.push({ kind: 'text', text: tests ? 'Each test is against the benchmarks set on the page. The lender decides on the loan.' : 'This summary gives no opinion on the loan: the lender decides.', small: true });
+  // DSCR8 C3 (D-12 points 6, 25): cash available is not free cash; the cash check named on page 1, in the closing line.
+  const cash = p.cashLine ? `${p.cashLine.text}${p.cashLine.checked && lender ? ` ${W.cashLine.paper}` : ''} ` : '';
+  if (repay || tests) glance.push({ kind: 'text', text: `${cash}${tests ? 'Each test is against the benchmarks set on the page. The lender decides on the loan.' : 'This summary gives no opinion on the loan: the lender decides.'}`, small: true });
+  else if (cash) glance.push({ kind: 'text', text: cash.trim(), small: true });
   else {
     if (key.length) glance.push({ kind: 'figures', items: key });
     if (chart) glance.push({ kind: 'chart', chart });
@@ -611,7 +630,7 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
       ...(lender ? [sensitivityPart(lender, years)] : []),
       basisPart(s, p, def, y, lender ? 3 : 2),
-      ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3)] : []),
+      ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, (numberOf(s.loan.moratoriumMonths) ?? 0) > 0, p.added)] : []),
     ],
   };
 }

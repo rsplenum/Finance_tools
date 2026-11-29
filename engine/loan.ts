@@ -288,3 +288,25 @@ export function schedule(t: LoanTerms): YearDebt[] {
   }
   return [...years.values()];
 }
+
+/** A year of interest added in the holiday (DSCR8 B5, D-12 points 17 and 38): added to the loan in the year, repaid by
+ * the year's instalments (deducted for tax then, D-POL-29), and still owed at the year's end. */
+export interface AddedYear { fy: string; added: number; released: number; owed: number }
+
+/**
+ * The holiday's added interest followed to its repayment, year by year: what each year adds, what its instalments repay
+ * (earliest first, as `releasing` works it) and what is still owed at its end, until none is. Empty when no interest is
+ * added. The test works `owed` again a second way, as the balance less the drawn principal still unpaid.
+ */
+export function addedInterest(years: YearDebt[]): AddedYear[] {
+  if (!years.some((y) => (y.added ?? 0) > 0)) return [];
+  const out: AddedYear[] = [];
+  let owed = 0;
+  for (const y of years) {
+    const added = y.added ?? 0, released = y.released ?? 0;
+    if (!added && !released && owed < 0.005) break;
+    owed += added - released;
+    out.push({ fy: y.fy, added, released, owed: Math.max(0, owed) });
+  }
+  return out;
+}

@@ -96,10 +96,10 @@
     },
     {
       "id": "otherLoans",
-      "what": "Loans already running",
+      "what": "Term loans already running",
       "value": 0,
       "shown": "None",
-      "why": "Change it if EMIs are paid on other loans: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only",
+      "why": "Change it if EMIs are paid on other loans, vehicle, equipment, unsecured or related-party loans too: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only. Cash credit and overdraft are not term loans: their interest is a cost on its own line",
       "reason": "None were given; add any loan whose EMI is already paid."
     },
     {

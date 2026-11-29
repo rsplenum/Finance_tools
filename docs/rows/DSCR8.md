@@ -178,6 +178,20 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - **A new asset with a holiday raises the tax in the holiday's years:** the interest paid then is not deducted, only its depreciation later. A lender would read the DSCR lower in those years; that is the law's reading (s.36(1)(iii) proviso), so it is on only when picked.
 - **The site check needs three counts raised, and this lane may not touch it:** `scripts/site-check.mjs` expects the DSCR status to read 7 (case A with the examples), 7 (figures starting in 2027-28) and 10 (the quick path). Each of those loans has a holiday, so the two new stated assumptions (`loanPurpose`, `oneDraw`) now make them 9, 9 and 12, as Q3 and Q5 asked. Nothing else in the check failed. An edit to the file was refused (the lane's rule), so the PR stays a draft until someone allowed to edit the check raises those three numbers, or you say whether the two belong in the count. Done by the orchestrator, 29-11-2026: they count stated assumptions in force, not questions asked, so the question ceiling is untouched; raised to 9, 9 and 12.
 
+## 8d's state (branch `dscr8-cashcheck`)
+
+- **C3, on the paper:** page 1 names the cash check in its closing line: made, its finding and "Chapter 2 sets it out year by year"; not made, that cash available is before the stock and debtors growth ties up and worn machines replaced (`p.cashLine`, `W.cashLine`). The page's line under the answer (`W.cashLine.page`) is ready in the model and waits on the page components (not this lane's files).
+- **B5:** chapter 4 tables the interest added in the holiday by year (added, repaid, still owed: `addedInterest` in `engine/loan.ts`, owed worked a second way from the balance in `tests/dscr8.test.ts`), and marks each holiday month "Holiday". Tripadi's rows match `scripts/dscr8-hand.ts`.
+- **B3:** "Term loans already running", with cash credit and overdraft set apart, on the paper and in the assumption (`defaults.json`); the profit's growth said as the sales growth with the margin held; "Audited years: None entered" when no books and no audited year (never for a new business: FLOW1).
+- **Set aside, one line:** the plan's "Growth in PBDIT a year" for the page's label: the page keeps "Growth in sales a year (%)", Rahul's word (D-UX-08); the paper says what it does to the profit instead.
+- **Carried:** the project report already asks running loans by their terms (term loans only); the CMA's "Growth in sales" is the sales' own growth. Nothing else said sales growth of a profit.
+- **Open, page files:** C1 (`p.reach` on the page), C3's page line, point 34 (the business's activity on the paper's facts, asked with the borrower's name). Asked of the orchestrator, 29-11-2026.
+
+## For Rahul (8d)
+
+- Page 1 of the paper now says, in one line, whether working capital and machine replacement were checked against the cash. To make the check, enter sales under More options, Checks.
+- The schedule shows the holiday: which months, the interest added each year, and when the instalments have repaid it.
+
 ## Done when
 
 Rahul, 29-11-2026: "the fixes in the engine goes to all modules like CMA, Project report etc. … I will be closely monitoring that no point from the forensic analysis is left unattended."

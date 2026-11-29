@@ -16,7 +16,7 @@ import {
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
-import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
@@ -786,6 +786,10 @@ export interface Preview {
   blocked?: string;
   statement?: StatementView;
   schedule?: ScheduleView;
+  /** The holiday's interest added to the loan, followed to its repayment (DSCR8 B5, D-12 points 17 and 38): the holiday's
+   * months, then a row a year: added, repaid (deducted for tax then, D-POL-29) and still owed at the year's end, each in
+   * words with the engine's figure in `n` (`addedInterest`, engine/loan.ts). Only when the holiday's interest is added. */
+  added?: { months: string; rows: { fy: string; added: string; released: string; owed: string; n: { added: number; released: number; owed: number } }[] };
   average?: string;
   lowest?: string;
   lowestYear?: string;
@@ -814,6 +818,10 @@ export interface Preview {
   marks?: { fy: string; dscr: string; n: number; meets: boolean; counted: boolean }[];
   /** DSCR as lenders test it, beside the borrower's: it never changes the verdict (D-UX-47). */
   lender?: LenderView;
+  /** DSCR8 C3 (D-12 points 6, 25): the cash check in one line for page 1 of the paper and under the answer: its finding
+   * when made (`short` when a year falls short), else that cash available is before working capital and capex, and what
+   * the check needs (`W.cashLine`). Only with a statement. */
+  cashLine?: { text: string; checked: boolean; short?: boolean };
   /** DSCR8 B1, C1: how far the answer stands from the benchmark, the same on page 1 of the paper and in both modes. */
   reach?: ReachView;
   /** DSCR row B: the past years from the books, a statement of their own before the projected one; never in the verdict. */
@@ -1233,6 +1241,11 @@ export function preview(state: State): Preview {
   if ('months' in am) {
     const step = loan.style === 'stepped' ? stepOf(loan as LoanTerms) : 0;
     p.schedule = scheduleView(am, s.loan.repayment, step);
+    const owed = addedInterest(am.years), holiday = am.months.filter((m) => (m.added ?? 0) > 0);
+    if (owed.length && holiday.length) p.added = {
+      months: `${monthShort(holiday[0].month)} to ${monthShort(holiday[holiday.length - 1].month)}`,
+      rows: owed.map((y) => ({ fy: y.fy, added: inr(y.added), released: inr(y.released), owed: inr(y.owed), n: { added: y.added, released: y.released, owed: y.owed } })),
+    };
     const first = am.months.find((m) => m.instalment), perYear = loan.frequency === 'quarterly' ? 4 : 12;
     p.loanLine = {
       instalment: loan.style === 'emi' ? `EMI ${rs(am.level, 2)} a month` : loan.style === 'stepped' ? `${rs(am.level, 2)} a month in the first year, rising ${stepWords(step)} a year` : `First instalment ${rs(first?.paid ?? 0)}, then less as the balance falls`,
@@ -1276,6 +1289,8 @@ export function preview(state: State): Preview {
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
     p.lender = lenderView(s, proj, loan, def, y, r, target);
+    const cash = p.lender.cash;
+    p.cashLine = cash && 'rows' in cash ? { text: cash.text, checked: true, short: cash.rows.some((x) => x.short) } : { text: W.cashLine.open, checked: false };
     const reach = reachOf(r.statement, 'months' in am ? am : undefined, proj, loan, def, target, y.start);
     if (typeof reach === 'string') p.blocked ??= reach;
     else p.reach = reach;

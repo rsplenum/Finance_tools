@@ -148,8 +148,21 @@ export const W = {
   preparedBy: 'Prepared by',
   docMore: 'Address, purpose and GSTIN',
   /** DSCR8 B6 (D-12 points 33, 37): the paper's status when nothing is missing, and the line over the signature. */
+  /** DSCR8 C3 (D-12 points 6 and 25): cash available is the profit's cash, not free cash; the cash check named from page 1
+   * of the paper and under the answer. `open` while the check is not made, `page` the page's way to make it. */
+  cashLine: {
+    title: 'Cash after stock, debtors and machines',
+    open: 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made.',
+    page: 'Make the cash check under More options, Checks.',
+    paper: 'Chapter 2 sets it out year by year.',
+  },
   paper: {
     stillAsked: 'A lender will still ask for the papers behind these figures.',
+    /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
+    grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
+    running: 'Term loans already running',
+    noRunning: (wc: boolean) => `None entered: no vehicle, equipment, unsecured or related-party loan repaid in instalments. Working capital (cash credit, overdraft) is not a term loan: ${wc ? 'its interest is a cost on its own line' : 'none is entered'}.`,
+    audited: ['Audited years', 'None entered: every year is projected, so a lender will ask for the books behind this year’s figures.'] as const,
     sign: 'The figures above are the borrower’s, for the borrower to sign; the working is from them.',
   },
   /** DSCR8 B1, C1: how far from the benchmark, the same words on page 1 of the paper and on the page in both modes. */
