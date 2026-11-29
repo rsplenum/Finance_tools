@@ -151,9 +151,8 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
 function railOf(s: CmaState): AnswerGroup[] {
   const cols = columnsOf(s.startYear), typed = (t: string) => (t.trim() ? `₹${t.trim()}` : '—');
   const balance = (c: (typeof cols)[number]) => { const t = subtotals(s, c.id);
-    if (t.blocked || t.assets === undefined || t.liabilities === undefined) return '—';
-    const d = t.assets - t.liabilities;
-    return Math.abs(d) < 0.005 ? `Balances at ${rs(t.assets)}` : `Differs by ${rs(Math.abs(d))}`; };
+    if (t.blocked || t.assets === undefined || t.differs === undefined) return '—';
+    return t.differs ? `Differs by ${rs(Math.abs(t.differs))}` : `Balances at ${rs(t.assets)}`; };
   return [
     { title: 'The limit', rows: [['Limit you have today', typed(s.existingLimit)], ['The limit you ask for', CASE_CHOICES.find((c) => c.value === s.loanCase)?.label ?? '—']] },
     { title: 'Net sales', rows: cols.map((c, i) => [firstOfKind(cols, i) ? `${c.fy} (${KIND[c.kind]})` : c.fy, typed(s.figures[c.id].sales)]) },
@@ -233,12 +232,12 @@ function Grid({ form, title, s, update, was, year, pick, pencil }: { form: 'II' 
         {heads.map((h) => <p key={h.id} class="flex flex-col justify-center border-b border-line py-1.5 pr-3 text-ink">{h.label}{hint(h)}</p>)}
         {SUBTOTALS[form].map((l, i) => <p key={l} class={`flex items-center py-1.5 pr-3 font-semibold text-ink ${i ? '' : 'border-t border-t-ink/25'} border-b border-line`}>{l}</p>)}
       </div>
-      {cols.map((c, k) => { const t = sums[k], d = t.assets !== undefined ? t.assets - (t.liabilities as number) : undefined;
+      {cols.map((c, k) => { const t = sums[k], d = t.differs;
         const fig = (n: number | undefined, what: string) => n === undefined || t.blocked ? <Dash what={`${what}, ${c.fy}`} />
           : <span class={c.kind === 'projection' ? MUTED : 'text-ink'}>{rs(n)}</span>;
         const cells = form === 'II' ? [fig(t.grossProfit, 'Gross profit'), fig(t.netProfit, 'Net profit')]
           : [fig(t.liabilities, 'Total liabilities'), fig(t.assets, 'Total assets'), d === undefined || t.blocked ? <Dash what={`Whether the balance sheet balances, ${c.fy}`} />
-            : Math.abs(d) < 0.005 ? <span data-testid={`cma-balance-${c.id}`} class={`${STATE} justify-end text-ink`}><Tick />Balances</span>
+            : !d ? <span data-testid={`cma-balance-${c.id}`} class={`${STATE} justify-end text-ink`}><Tick />Balances</span>
             : <span data-testid={`cma-balance-${c.id}`} class={`${STATE} justify-end text-warn`}>Differs by {rs(Math.abs(d))}</span>];
         return <div key={c.id} role="group" aria-label={`${c.fy}, ${KIND[c.kind]}`} data-testid={`cma-input-${form}-${c.id}`}
           class={`rounded-card bg-surface p-3 ${c.id === year ? '' : '@max-[52rem]:hidden'} @min-[52rem]:grid @min-[52rem]:grid-rows-subgrid ${SPAN[form]} @min-[52rem]:rounded-none @min-[52rem]:bg-transparent @min-[52rem]:p-0`}>
@@ -330,14 +329,14 @@ function Result({ s, p, update, use, used, undo, keep, fold }: { s: CmaState; p:
   // The verdict is the card's first line (UXR6, UXR1's S17), so at 1280 px it is above the fold; the levels under it.
   const lv = v && !p.blocked ? levelsOf(s) : undefined, checks = lv?.checks;
   const count = (k: string) => checks?.filter((c) => c.verdict === k).length ?? 0, waits = waitsOn(lv);
-  // RC-4: the gap the red verdict is about, in rupees: the bank borrowing planned above the limit by the turnover method.
-  const lim = v?.limits.find((l) => l.key === 'limit'), plan = v?.limits.find((l) => l.key === 'proposed');
-  const gap = lim && plan && plan.n > lim.n ? plan.n - lim.n : 0;
+  // RC-4: the gap the red verdict is about, in rupees: the bank borrowing planned above the limit by the turnover method,
+  // the engine’s own figure (`Cma.over`, rule 12), never worked out on the page.
+  const lim = v?.limits.find((l) => l.key === 'limit'), plan = v?.limits.find((l) => l.key === 'proposed'), gap = lim && plan ? v?.over : undefined;
   return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" class={fold ? 'mt-4' : 'answer-panel mt-10 lg:mt-4'}>
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {lv?.checks && <Verdict id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
-        text={lv.misses ? `${gap ? `The bank borrowing planned, ${plan!.text}, is ${rs(gap)} more than the limit by the turnover method, ${lim!.text}. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
+        text={lv.misses ? `${gap ? `The bank borrowing planned, ${plan!.text}, is ${gap} more than the limit by the turnover method, ${lim!.text}. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
       {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
       <Counter id="cma-status" result={p.blocked ? 'blocked' : p.needs.length || waits.length ? 'provisional' : 'ready'} text={statusText(p, waits.length)} rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''}

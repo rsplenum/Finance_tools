@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HEADS, type HeadId, type YearId } from '../engine/cma';
+import { parseAmount as amountOf } from '../engine/parse';
+import { inr } from '../engine/util';
 import { AHEAD, aheadRules, projectAhead } from '../engine/cma-ahead';
 import DATA from '../engine/data/cma.json';
 import { projFixes } from '../engine/projections-fix';
@@ -262,5 +264,28 @@ describe('Projections: no term loan, so the DSCR and FACR are not counted', () =
     const cells = d.parts.flatMap((p) => p.blocks).flatMap((b) => (b.kind === 'table' ? b.table.rows : [])).flatMap((r) => r.cells.map((c) => c.text));
     expect(cells.filter((t) => t === 'Not counted').length).toBeGreaterThanOrEqual(3);
     expect(cells).not.toContain('Not read yet');
+  });
+});
+
+describe('CMA: the red verdict’s gap is the engine’s figure (rule 12, RC2b)', () => {
+  // The example's projected year: borrow exactly the limit by the turnover method, the cash moving with it so the net
+  // working capital, and so the limit, stay as they were; then 16 L more.
+  const limitOf = (s: CmaState) => preview(s).view?.limits.find((l) => l.key === 'limit')?.n as number;
+  const borrowing = (s: CmaState, n: number): CmaState => {
+    const p = s.figures.proj, was = amountOf(p.bankWc) as number, cash = amountOf(p.cash) as number;
+    return { ...s, figures: { ...s.figures, proj: { ...p, bankWc: inr(n, 2), cash: inr(cash + n - was, 2) } } };
+  };
+  const lim = limitOf(K);
+
+  it('a plan equal to the limit shows no gap', () => {
+    const at = borrowing(K, lim), v = preview(at).view;
+    expect(limitOf(at)).toBeCloseTo(lim, 2);
+    expect(v?.over).toBeUndefined();
+  });
+
+  it('a plan 16 L above it shows the engine’s 16 L', () => {
+    const at = borrowing(K, lim + 1600000), v = preview(at).view;
+    expect(limitOf(at)).toBeCloseTo(lim, 2);
+    expect(v?.over).toBe('₹16,00,000');
   });
 });

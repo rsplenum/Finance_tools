@@ -132,7 +132,7 @@ export function CmaPage() {
     const q = questionOf(id, s, pencil, way, fy);
     // A year whose two sides differ waits on its screen: a lender takes no statement that does not balance (compared, never forced).
     const tb = id === 'books' ? subtotals(s, LATEST) : undefined;
-    const off = !!tb && tb.assets !== undefined && tb.liabilities !== undefined && Math.abs(tb.assets - tb.liabilities) >= 0.005;
+    const off = !!tb?.differs;
     const body = id === 'way' ? (_: string) => <WayCards way={way} onPick={(w) => { setWay(w); const nw = walkOf(w);
         if (view.single) { const gap = nw.findIndex((x) => x !== 'way' && (x === 'books' ? !typed(s) : x === 'sales' ? !salesText(fitted(s, w, pencil)).trim() : x === 'today' && !s.existingLimit.trim())); setView(gap < 0 ? { at: 'report' } : { at: 'ask', i: gap, single: true }); }
         else setView({ at: 'ask', i: 1 }); }} />
@@ -286,15 +286,15 @@ function BooksCard({ s, update, fy }: { s: CmaState; update: (f: (x: CmaState) =
     <span>{label}</span><span class="tabular-nums">{n === undefined ? '—' : rs(n)}</span></div>;
   const ii = HEADS.filter((h) => h.form === 'II'), iii = HEADS.filter((h) => h.form === 'III');
   const owe = iii.slice(0, iii.findIndex((h) => h.id === 'netBlock')), own = iii.slice(owe.length);
-  const d = t.assets !== undefined && t.liabilities !== undefined ? t.assets - t.liabilities : undefined;
+  const d = t.differs;
   return <div ref={wrap} data-testid="cma-books" class="space-y-8">
     <section aria-labelledby="cma-books-pl"><h2 id="cma-books-pl" class="font-heading text-lg font-semibold text-ink">{F.pl}, {fy}</h2>
       <div class="mt-2">{rows(ii)}</div>{sub(F.grossProfit, t.grossProfit)}{sub(F.netProfit, t.netProfit, 'cma-books-np')}</section>
     <section aria-labelledby="cma-books-bs"><h2 id="cma-books-bs" class="font-heading text-lg font-semibold text-ink">{F.bs}, {fy}</h2>
       <h3 class="mt-3 text-base font-semibold text-ink-muted">{F.liabilities}</h3><div>{rows(owe)}</div>{sub(F.liabilities, t.liabilities)}
       <h3 class="mt-5 text-base font-semibold text-ink-muted">{F.assets}</h3><div>{rows(own)}</div>{sub(F.assets, t.assets)}
-      <p data-testid="cma-books-balance" role="status" tabIndex={-1} class={`mt-3 text-base font-medium outline-none ${d === undefined ? 'text-ink-muted' : Math.abs(d) < 0.005 ? 'text-ink' : 'text-bad'}`}>
-        {d === undefined ? F.sidesWait(HEADS.filter((h) => !s.figures[LATEST][h.id]?.trim()).length) : Math.abs(d) < 0.005 ? F.balances(rs(t.assets as number)) : F.differs(rs(Math.abs(d)), d > 0)}</p>
+      <p data-testid="cma-books-balance" role="status" tabIndex={-1} class={`mt-3 text-base font-medium outline-none ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
+        {d === undefined ? F.sidesWait(HEADS.filter((h) => !s.figures[LATEST][h.id]?.trim()).length) : !d ? F.balances(rs(t.assets as number)) : F.differs(rs(Math.abs(d)), d > 0)}</p>
       {t.blocked && <p class="mt-1 text-sm text-bad">{t.blocked}</p>}
     </section>
   </div>;

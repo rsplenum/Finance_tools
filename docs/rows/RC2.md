@@ -46,6 +46,8 @@ Checks run: `npx tsc`; `npx vitest run` (108 files, 2168 tests, all pass; one ti
 
 **The report PDF's tap on a slow phone** (Q1; the orchestrator, 29-11-2026: 1614 and 1536 ms on CI against the 1500 cap): a CPU profile of the tap found the PDF writer turning its text into bytes through `Uint8Array.from` with a function per byte, and `wrap` measuring each line again, glyph by glyph, for every word. A plain loop and widths kept per character and added word by word (`site/src/doc/pdf.ts`, `face.ts`) take the PDF from 75 to 21 ms on a laptop, the same bytes; the tap from about 900 to 520 ms at CPU ×4. Every tool's PDF and Word copy gains, since all go through them. No second try in `saver()`: the tap now sits well under the cap.
 
+The orchestrator’s review of #328 (rule 12): the CMA page worked out the red verdict’s gap and the balance sheet’s difference itself. The engine now gives both (`overLimit` and `Cma.over`; `Subtotals.differs`, assets less liabilities, nil within half a paisa), read by the CMA’s grid, rail and books screen and by Projections’ balance line; a plan equal to the limit, give or take a crumb, shows no gap (tests/cma.test.ts, tests/flow-cma.test.ts).
+
 ## For Rahul (RC2b)
 
 - **"Benchmark" is now the one word** on every tool's pages and papers, the report library's money chapter and the cover's "Can it repay?" column included (`engine/data/report/library/money.json`, `cover-summary.json`): "benchmark" where a label said "usual level", "norm" or "Lenders usually look for". The prose that explains it ("above the 1.25 lenders usually look for") stays. The DSCR's own words wait for DSCR8.
