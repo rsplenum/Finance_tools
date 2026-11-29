@@ -10,7 +10,9 @@ import { inr, rs } from '../../../engine/util';
 
 type Money<K extends string> = Record<K, string> & { n: Record<K, number> };
 /** A month and a year of the schedule: rounded rupees in words, and the engine's exact figures in `n`. */
-export type MonthView = Money<'opening' | 'interest' | 'principal' | 'paid' | 'closing'> & { ym: string; month: string; instalment?: number };
+/** `holiday`: one of the loan's holiday months, by the holiday asked, never by "no instalment yet": a quarterly loan's
+ * first instalment can fall up to two months after its holiday ends (review of #327). */
+export type MonthView = Money<'opening' | 'interest' | 'principal' | 'paid' | 'closing'> & { ym: string; month: string; instalment?: number; holiday?: true };
 export type ScheduleYear = Money<'interest' | 'principal' | 'closing'> & { fy: string; months: MonthView[] };
 /** A month the loan's life turns on (Rahul's eighth review, point 3): its first instalment, the first month the
  * instalment repays more of the loan than it pays in interest, the month the balance is first half the loan or less,
@@ -24,6 +26,8 @@ export interface ScheduleView {
   /** Instalments in all. */
   count: number;
   marks: ScheduleMark[];
+  /** The holiday's interest is owed and paid in one sum at its end, never added to the loan (review of #327, point 2). */
+  lump?: true;
 }
 /** How the loan is repaid, as both tools name it. */
 export type RepaymentWay = 'emi' | 'monthly' | 'stepped' | 'quarterly';
@@ -42,9 +46,10 @@ function money<K extends string>(from: Record<K, number>, keys: readonly K[]): M
 }
 type MonthRow = Amortization['months'][number];
 
-/** The repayment schedule in words and rupees: every month, grouped by financial year with the year's totals. */
-export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0): ScheduleView {
-  const loan = a.months[0]?.opening ?? 0, paying = a.months.filter((m) => m.instalment);
+/** The repayment schedule in words and rupees: every month, grouped by financial year with the year's totals; the first
+ * `holiday` months (the loan's holiday, the engine's rows starting with its first month) marked as the holiday. */
+export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0, holiday = 0, lump = false): ScheduleView {
+  const loan = a.months[0]?.opening ?? 0, inHoliday = new Set(a.months.slice(0, Math.max(0, holiday)).map((m) => m.month)), paying = a.months.filter((m) => m.instalment);
   const mark = (kind: ScheduleMark['kind'], m: MonthRow | undefined): ScheduleMark[] => (m ? [{ kind, ym: m.month, month: monthShort(m.month) }] : []);
   const first = paying[0], cross = paying.find((m) => m.principal > m.interest), half = paying.find((m) => m.closing <= loan / 2);
   const marks = [...mark('first', first), ...(cross && cross !== first ? mark('cross', cross) : []), ...mark('half', half), ...mark('last', paying[paying.length - 1])]
@@ -52,7 +57,7 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
   return {
     loan: inr(loan), interest: inr(a.totalInterest), n: { loan, interest: a.totalInterest },
     count: paying.reduce((k, m) => Math.max(k, m.instalment ?? 0), 0),
-    marks,
+    marks, ...(lump ? { lump: true as const } : {}),
     level: repayment === 'emi'
       ? `EMI ${rs(a.level, 2)} a month, interest included; banks round it up to the next rupee.`
       : repayment === 'stepped' ? `${rs(a.level, 2)} a month in the first year, interest included, rising ${stepWords(step)} a year.`
@@ -61,7 +66,7 @@ export function scheduleView(a: Amortization, repayment?: RepaymentWay, step = 0
       fy: y.fy, ...money(y, ['interest', 'principal', 'closing'] as const),
       months: a.months.filter((m) => m.fy === y.fy).map((m) => ({
         ym: m.month, month: monthShort(m.month), ...money(m, ['opening', 'interest', 'principal', 'paid', 'closing'] as const),
-        ...(m.instalment ? { instalment: m.instalment } : {}),
+        ...(m.instalment ? { instalment: m.instalment } : {}), ...(inHoliday.has(m.month) ? { holiday: true as const } : {}),
       })),
     })),
   };

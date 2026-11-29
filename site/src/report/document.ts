@@ -150,7 +150,7 @@ function monthsOf(sch: ScheduleView, no: string): Block[] {
       rows: sch.years.flatMap((y) => [
         { kind: 'head' as const, cells: [{ text: y.fy }] },
         ...y.months.map((m) => ({ cells: [
-          { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },
+          { text: m.month }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: m.holiday ? 'Holiday' : '' },
           money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
         ] })),
       ]),

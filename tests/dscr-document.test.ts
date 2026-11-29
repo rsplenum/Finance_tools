@@ -822,3 +822,54 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
     expect(JSON.stringify(sheetOf(book, 'At a glance'))).toContain('Headroom in 2028-29');
   });
 });
+
+// Review of #327: chapter 4 marks only the holiday asked, never every month before the first instalment; a holiday paid
+// in one sum is never told as interest added to the loan. Figures by hand from Tripadi's terms (above), at 9% a year,
+// 0.75% a month: the loan after a holiday whose interest is added, 4,61,91,465 (the hand script's), so a month's
+// interest on it 4,61,91,465 × 0.75% = 3,46,436; on the loan as drawn, 4,22,30,000 × 0.75% = 3,16,725, twelve of them
+// 38,00,700.
+describe('Tripadi repaid by the quarter: the holiday is the 12 months asked, not the months before the first instalment', () => {
+  const quarterly = (holidayInterest: 'added' | 'paid') => build({ ...TRIPADI, loan: { ...TRIPADI.loan, repayment: 'quarterly', instalments: '36', holidayInterest } });
+  it('interest added: Dec 2026 to Nov 2027 marked; Dec 2027 and Jan 2028 pay their interest, unmarked, on the paper and the page', () => {
+    const { p, lines } = quarterly('added'), months = p.schedule!.years.flatMap((y) => y.months);
+    const holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    expect(holiday).toHaveLength(12);
+    expect([holiday[0].split(' | ')[0], holiday[11].split(' | ')[0]]).toEqual(['Dec 2026', 'Nov 2027']);
+    for (const m of ['Dec 2027', 'Jan 2028']) expect(lines).toContain(`${m} |  | 4,61,91,465 | 3,46,436 | 0 | 3,46,436 | 4,61,91,465`);
+    expect(lines.find((l) => l.startsWith('Feb 2028 | 1 | 4,61,91,465 | 3,46,436 | '))).toBeDefined();
+    // The page's slider reads the same marks (site/src/dscr/Schedule.tsx).
+    expect(months.filter((m) => m.holiday).map((m) => m.month)).toEqual(holiday.map((l) => l.split(' | ')[0]));
+    expect(lines).toContain("Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.");
+  });
+  it('interest paid as it falls: the same 12 months marked, the two after them paying their interest', () => {
+    const { lines } = quarterly('paid'), holiday = lines.filter((l) => / \| Holiday \| /.test(l));
+    expect(holiday).toHaveLength(12);
+    expect(holiday[11].startsWith('Nov 2027 | Holiday | ')).toBe(true);
+    for (const m of ['Dec 2027', 'Jan 2028']) expect(lines).toContain(`${m} |  | 4,22,30,000 | 3,16,725 | 0 | 3,16,725 | 4,22,30,000`);
+    expect(lines).not.toContain('Interest added in the holiday');
+  });
+});
+
+describe('Tripadi with the holiday\'s interest paid in one sum at its end: never told as added to the loan', () => {
+  const { p, lines } = build({ ...TRIPADI, loan: { ...TRIPADI.loan, holidayInterest: 'lump' } });
+  it('chapter 4 has no table of interest added; the loan stays as drawn and Nov 2027 pays the whole 38,00,700', () => {
+    expect(p.added).toBeUndefined();
+    expect(lines).not.toContain('Interest added in the holiday');
+    expect(lines.filter((l) => /added to the loan/.test(l))).toEqual([]);
+    // Its own words: owed in the holiday, a cost then (4 and 8 months × 3,16,725 = 12,66,900 and 25,33,800), deducted
+    // for tax when the one sum is paid in Nov 2027 (12 × 3,16,725 = 38,00,700).
+    expect(lines.find((l) => l.startsWith('Add: holiday interest owed, paid in one sum at its end, not yet deducted for tax | 12,66,900 | 25,33,800 |'))).toBeDefined();
+    expect(lines.find((l) => l.startsWith('Less: holiday interest paid in the year, deducted then | 0 | 38,00,700 |'))).toBeDefined();
+    expect(lines.find((l) => l.startsWith('Add: holiday interest owed, not yet paid | 12,66,900 | 25,33,800 |'))).toBeDefined();
+    expect(lines.some((l) => l.startsWith('Cash available (A) = ') && l.includes('holiday interest owed, not yet paid'))).toBe(true);
+    expect(p.schedule?.lump).toBe(true);
+    const nov = lines.find((l) => l.startsWith('Nov 2027 | Holiday | '))!;
+    expect(nov.endsWith('| 3,16,725 | 38,00,700 | 38,00,700 | 4,22,30,000')).toBe(true);
+    expect(lines.filter((l) => / \| Holiday \| /.test(l))).toHaveLength(12);
+  });
+  it('page 1 and the page give no sum to repay with interest added; chapter 1 says the one sum', () => {
+    expect(p.reach && typeof p.reach !== 'string' ? p.reach.loan : undefined).toBeUndefined();
+    expect(lines.filter((l) => l.startsWith('To repay'))).toEqual([]);
+    expect(lines.some((l) => l.includes('12 months, interest paid in one sum at its end'))).toBe(true);
+  });
+});

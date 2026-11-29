@@ -743,6 +743,11 @@
           "file": "site/src/site.ts",
           "kind": "copy",
           "where": "every page: the schedule's line, a holiday named"
+        },
+        {
+          "file": "site/src/worked/schedule.ts",
+          "kind": "shared",
+          "where": "the schedule view under the DSCR, the project report and the schedule tool: which months are the holiday (MonthView.holiday), so a quarterly loan's months before its first instalment read interest only"
         }
       ],
       "skip": [

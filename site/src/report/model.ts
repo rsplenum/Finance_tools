@@ -758,7 +758,7 @@ function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
 function lifeOf(r: Report): ScheduleView {
   const t = r.loanTerms, style = t.style ?? 'emi';
   const way: RepaymentWay = style === 'emi' ? 'emi' : style === 'stepped' ? 'stepped' : t.frequency === 'quarterly' ? 'quarterly' : 'monthly';
-  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0);
+  return scheduleView(r.debt, way, style === 'stepped' ? stepOf(t as LoanTerms) : 0, t.moratoriumMonths);
 }
 
 /** CGTMSE beside collateral, read back from the engine's figures: the part guaranteed and the part the property backs. */

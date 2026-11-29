@@ -163,7 +163,7 @@ export function CaseCard({ c, open, onTap }: { c: Case; open?: FactId; onTap: (i
           <span class="text-right">{N.card.last} {monthShort(y!.lastInstalment!)}</span>
         </div>
       </div>}
-      {hinted('repayment', tap('repayment', <span class="text-base text-ink">{val('repayment')}{hol > 0 && c.s.loan.repayment !== 'stepped' ? <span class="text-ink-muted"> · {c.s.loan.holidayInterest === 'added' ? N.card.added : N.card.paid}</span> : null}</span>, 'mt-2 -mx-2 block px-2 py-1.5'))}
+      {hinted('repayment', tap('repayment', <span class="text-base text-ink">{val('repayment')}{hol > 0 && c.s.loan.repayment !== 'stepped' ? <span class="text-ink-muted"> · {c.s.loan.holidayInterest === 'added' ? N.card.added : c.s.loan.holidayInterest === 'lump' ? N.card.lump : N.card.paid}</span> : null}</span>, 'mt-2 -mx-2 block px-2 py-1.5'))}
       {f.sizing && tap('sizing', <span class="text-base">{val('sizing')}</span>, 'mt-1 -mx-2 block px-2 py-1.5')}
     </div>
     <p class="text-sm text-ink-muted">{N.card.tap}</p>

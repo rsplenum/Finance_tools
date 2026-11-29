@@ -60,6 +60,17 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(Math.abs(b.n.pbdit! - (1062086 - 1.25 * 458936) / (1 - 0.312))).toBeLessThan(3);
     expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,88,415', { by: '₹7,09,906', way: 'fall', pct: '53.2%' }, { beyond: '20.00 points' }]);
     expect(b.tax).toBeUndefined(); // the report taxes by who runs it, never a flat rate (taxBy)
+    // "Beyond 20 points" worked a second way (rule 15, review of #327): at 10% + 20 = 30% the EMI by its closed form,
+    // L × q ÷ (1 − (1 + q)^−60) with q = 0.30 ÷ 12 = 0.025, is 58,236, so a year's 12 instalments are 6,98,834. A higher
+    // rate never lowers cash available (the interest is added back; only its tax saving changes, and that only adds),
+    // so each counted year's DSCR at 30% is at least its cash available today over 6,98,834: the lowest, 10,61,150 ÷
+    // 6,98,834 = 1.52, clears 1.25. The closed form is checked first on today's rate: 12 × EMI at 10% = 4,58,936.
+    const emi = (rate: number) => { const q = rate / 1200; return (1800000 * q) / (1 - (1 + q) ** -60); };
+    expect(Math.abs(12 * emi(10) - 458936)).toBeLessThan(1);
+    expect(r.years.map((y) => y.fy)).toEqual(['2027-28', '2028-29', '2029-30', '2030-31', '2031-32']);
+    expect(r.years.every((y) => Math.abs((y.service as number) - 12 * emi(10)) < 1)).toBe(true);
+    expect(Math.abs(12 * emi(30) - 698834)).toBeLessThan(1);
+    expect(Math.min(...r.years.map((y) => (y.available as number) / (12 * emi(30))))).toBeGreaterThan(1.25);
     // Over all borrowings: the limit's interest (₹3,77,556 at 10% = 37,756) added to both sides. The lowest year by hand,
     // (10,62,086 + 37,756) ÷ (4,58,936 + 37,756) = 10,99,842 ÷ 4,96,692 = 2.2143; the average a second way, from the
     // report's own years rather than the plan run again: their totals, the interest added to both.

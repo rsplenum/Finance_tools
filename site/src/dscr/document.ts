@@ -252,7 +252,8 @@ function debtBlocks(p: Preview): Block[] {
 }
 
 const choiceLabel = (def: Definition, k: OptionKey) => (OPTIONS[k].choices as Record<string, { label: string }>)[def[k] as string].label;
-const sum = (cs: Component[]) => cs.map((c) => lower(COMPONENTS[c])).join(' + ');
+// The holiday's unpaid interest in the words its statement uses (W.owed: added, or owed and paid in one sum).
+const sum = (cs: Component[], owed: keyof typeof W.owed = 'added') => cs.map((c) => lower(c === 'interestAdded' ? W.owed[owed].part : COMPONENTS[c])).join(' + ');
 
 /**
  * Where a method comes from, for the lender: the data file's source without this site's own notes on how far it was
@@ -274,7 +275,7 @@ function methodBlocks(s: State, p: Preview, def: Definition): Block[] {
     { kind: 'text', text: preset ? `${preset.label}.` : 'Chosen for this lender, one choice at a time.' },
     { kind: 'list', items: [
       DSCR.formula,
-      `Cash available (A) = ${sum(available)}.`,
+      `Cash available (A) = ${sum(available, p.statement?.owed)}.`,
       `Debt service (B) = ${sum(service)}.`,
       `Years counted: ${lower(choiceLabel(def, 'years'))}.`,
       `The average: ${lower(choiceLabel(def, 'average'))}. The lowest year is the lowest DSCR among the years counted.`,
@@ -376,10 +377,9 @@ function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
 }
 
 /** The repayment schedule (ScheduleView), the last chapter: by year, then month by month. The loan and its instalment are in chapter 1. */
-function schedulePart(sch: ScheduleView, k: number, holiday: boolean, added?: Preview['added']): Part {
+function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): Part {
   const money = (text: string, value: number) => cell(text, value, 'amount');
   const table = (t: Table): Block => ({ kind: 'table', table: t }), title = `${k}. How the loan is repaid`;
-  const first = holiday ? sch.marks.find((m) => m.kind === 'first')?.ym : undefined;
   return {
     name: 'Repayment schedule', section: title,
     blocks: [
@@ -407,7 +407,7 @@ function schedulePart(sch: ScheduleView, k: number, holiday: boolean, added?: Pr
         rows: sch.years.flatMap((y) => [
           { kind: 'head' as const, cells: [{ text: y.fy }] },
           ...y.months.map((m) => ({ cells: [
-            { text: m.month }, m.instalment ? cell(String(m.instalment), m.instalment, 'count') : { text: first && m.ym < first ? 'Holiday' : '' },
+            { text: m.month }, m.instalment ? cell(String(m.instalment), m.instalment, 'count') : { text: m.holiday ? 'Holiday' : '' },
             money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
           ] })),
         ]),
@@ -637,7 +637,7 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
       ...(lender ? [sensitivityPart(lender, years)] : []),
       basisPart(s, p, def, y, lender ? 3 : 2),
-      ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, (numberOf(s.loan.moratoriumMonths) ?? 0) > 0, p.added)] : []),
+      ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, p.added)] : []),
     ],
   };
 }
