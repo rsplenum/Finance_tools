@@ -217,6 +217,7 @@ export function shardsCover(reports) {
     if (r.of !== n) gaps.push(`part ${r.shard} is one of ${r.of} parts, the others of ${n}`);
     if (JSON.stringify(r.built ?? []) !== key) gaps.push(`part ${r.shard} built other pages: ${(r.built ?? []).join(' ')}`);
     if (r.finished !== true) gaps.push(`part ${r.shard} stopped before its end`);
+    if (r.motion !== true) gaps.push(`part ${r.shard} left out the motion checks (forbidden-checks.mjs) on its pages`);
     if (!Number.isInteger(r.shard) || r.shard < 1 || r.shard > n) gaps.push(`a part numbered ${r.shard} of ${n}`);
   }
   for (let i = 1; i <= n; i++) {
@@ -297,15 +298,15 @@ function selfTest() {
     [[...all].sort().join(' '), 3, 3]);
   check('one part, or more parts than pages: no part empty', [splitPages(all, 1), splitPages(['/a/', '/b/'], 4)], [[[...all].sort()], [['/a/'], ['/b/']]]);
   // CHK3: the parts' union is the whole check, or the gap is named.
-  const rep = (shard, of, pages, o = {}) => ({ shard, of, built: all, pages, violations: [], finished: true, ...o });
+  const rep = (shard, of, pages, o = {}) => ({ shard, of, built: all, pages, violations: [], finished: true, motion: true, ...o });
   const whole = splitPages(all, 4).map((p, i) => rep(i + 1, 4, p));
   check('CI\'s parts from splitPages cover every page once', shardsCover(whole), []);
   check('a part with no page still reports, and covers', shardsCover([...splitPages(all, 6).map((p, i) => rep(i + 1, 7, p)), rep(7, 7, [])]), []);
   check('a page built since the split falls between the parts: named', shardsCover(whole.map((r) => ({ ...r, built: [...all, '/new/'] }))), ['/new/ was opened by 0 parts, want 1']);
-  check('a part missing, twice, cut short, or of another split: named', [
+  check('a part missing, twice, cut short, without the motion checks, or of another split: named', [
     shardsCover(whole.slice(1)).length > 0, shardsCover([...whole, whole[0]]).some((g) => g.startsWith('part 1 of 4 reported 2')),
-    shardsCover(whole.map((r, i) => (i ? r : { ...r, finished: false }))), shardsCover([rep(1, 1, all), rep(1, 2, [])]).length > 0, shardsCover([])],
-  [true, true, ['part 1 stopped before its end'], true, ['no part of the site check reported']]);
+    shardsCover(whole.map((r, i) => (i ? r : { ...r, finished: false }))), shardsCover(whole.map((r, i) => (i ? r : { ...r, motion: false }))), shardsCover([rep(1, 1, all), rep(1, 2, [])]).length > 0, shardsCover([])],
+  [true, true, ['part 1 stopped before its end'], ['part 1 left out the motion checks (forbidden-checks.mjs) on its pages'], true, ['no part of the site check reported']]);
   check('a page opened twice, or not built: named', [shardsCover([rep(1, 2, all), rep(2, 2, ['/cma/'])]), shardsCover([rep(1, 1, [...all, '/x/'])])],
     [['/cma/ was opened by 2 parts, want 1'], ['/x/ was opened but is not a built page']]);
   rmSync(dir, { recursive: true, force: true });

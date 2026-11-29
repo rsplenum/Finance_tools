@@ -73,11 +73,14 @@ const pages = PART !== undefined ? built.filter((p) => PART.split(',').includes(
     reach: (files, all) => { const r = pagesReached(all, files); console.log(`site check --quick: ${r.why}`); return r.pages; } });
 const quick = pages.length < built.length;
 const touched = (path) => pages.includes(path);
+// The motion checks wait seconds on each page; a run that leaves home out (--quick) skips them. A part runs them on its pages
+// when its whole run would (CHK3): every CI part, and a part of --shards when the run it belongs to holds home.
+const MOTION = SHARD ? true : PART !== undefined && process.env.SITE_CHECK_MOTION ? process.env.SITE_CHECK_MOTION === '1' : touched('/');
 /** CHK3: a part's report for CI's last job; written only at the part's end, so a part cut short leaves none. */
 async function report(found) {
   if (!SHARD || !REPORT) return;
   await mkdir(dirname(REPORT), { recursive: true });
-  await writeFile(REPORT, JSON.stringify({ shard: SHARD[0], of: SHARD[1], built, pages, violations: found, finished: true, secs: Math.round((Date.now() - T0) / 1000) }) + '\n');
+  await writeFile(REPORT, JSON.stringify({ shard: SHARD[0], of: SHARD[1], built, pages, violations: found, finished: true, motion: MOTION, secs: Math.round((Date.now() - T0) / 1000) }) + '\n');
 }
 if (!pages.length) {
   await report([]);
@@ -98,7 +101,7 @@ if (shards > 1 && pages.length > 1) {
   const parts = splitPages(pages, shards);
   const results = await Promise.all(parts.map((part) => new Promise((done) => {
     const t0 = Date.now();
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, SITE_CHECK_PART: part.join(',') }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, SITE_CHECK_PART: part.join(','), SITE_CHECK_MOTION: MOTION ? '1' : '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
@@ -3491,7 +3494,7 @@ const design = await designChecks({ browser, BASE, pages, violations });
 // F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
 const clips = await clipSweep({ browser, BASE, pages, violations });
 const asks = await questionsCheck({ browser, BASE, pages, violations });
-const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: touched('/'), violations });
+const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: MOTION, violations });
 await browser.close();
 server.close();
 if (PART !== undefined) {
