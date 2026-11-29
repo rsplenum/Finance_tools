@@ -9,6 +9,7 @@
  * never by these: its figure is said apart.
  * Nothing bends by itself (rule 12, D-UX-46): a change counts only once the borrower picks it. Pure, no DOM.
  */
+import { leastWhole } from './util';
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import { cmaDiagnose, type CmaDiagnosis } from './cma-plan';
@@ -87,9 +88,7 @@ function range(id: LeverId, x: ProjInput, p: Projection): { now: number; at: (k:
  */
 function least(ok: (k: number) => boolean, steps: number): number | undefined {
   if (!(steps >= 1) || !ok(steps)) return undefined;
-  let lo = 0, hi = steps;
-  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) hi = mid; else lo = mid; }
-  return hi;
+  return leastWhole(0, steps, ok);
 }
 
 /** The changes that make the projection meet every level it misses, each alone; undefined when nothing misses. */

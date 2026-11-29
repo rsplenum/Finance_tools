@@ -11,13 +11,15 @@
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
-import { analyse, aboveLineText, fyOf, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
+import { analyse, aboveLineText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
 import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type Borrower, type LossInput, type Partners, type SetOffYear } from './tax';
 import { lossesCheck, partnersCheck } from './dscr-check';
 import { isSchedule, repaymentSchedule, type Plan } from './schedule';
 import type { Blocked, Needs } from './dscr';
 import { inr } from './util';
+import { fyOf } from './loan';
+import { series } from './project';
 
 export const PROJ_RULES = DATA.rules;
 export const PROJ_DATA = DATA;
@@ -126,7 +128,7 @@ const GROWN = ['sales', 'otherIncome', 'materials', 'otherDirect', 'employees', 
 
 /** Each year's financial year: the two past years, this year's, the three ahead. */
 export function projYears(startYear: number): Record<PastId | AheadId, string> {
-  return { before: fyOf(startYear - 2), last: fyOf(startYear - 1), est: fyOf(startYear), p1: fyOf(startYear + 1), p2: fyOf(startYear + 2), p3: fyOf(startYear + 3) };
+  return { before: fyOf(startYear - 2, 4), last: fyOf(startYear - 1, 4), est: fyOf(startYear, 4), p1: fyOf(startYear + 1, 4), p2: fyOf(startYear + 2, 4), p3: fyOf(startYear + 3, 4) };
 }
 export const pastAsked = (x: Pick<ProjInput, 'audited'>): PastId[] => (x.audited === false ? ['before', 'last'] : ['last']);
 const pastKind = (x: ProjInput): ProjKind => (x.audited ? 'audited' : 'unaudited');
@@ -226,16 +228,19 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
   const years: LossInput[] = [...books];
   let set: SetOffYear[] = [];
   const partners: Record<string, number> = {};
-  let b = L, factor = 1;
+  let b = L;
+  // Each year's factor on last year's books: this year's growth, then the rate a year, by the one shared series (project.ts).
+  const factors = series({ kind: 'grow', first: 1 + estG, pct: x.growthPct }, AHEAD_IDS.length, 'Your growth rate for the years ahead', fy.est);
+  if (!Array.isArray(factors)) return 'blocked' in factors ? factors : { blocked: 'The growth could not be worked, so no figures are shown. Please report this.' };
   for (const [i, id] of AHEAD_IDS.entries()) {
-    factor *= 1 + (i === 0 ? estG : g);
+    const factor = factors[i];
     const f = {} as Figures;
     for (const k of GROWN) f[k] = r(L[k] * factor);
     if (i === 0 && isNum(x.estSales)) f.sales = r(x.estSales);
     f.depreciation = r(b.netBlock * dep); f.netBlock = b.netBlock - f.depreciation;
     // Term loans: repaid as the books show due, or by their schedule; never more than owed.
     if (sched) {
-      const y = sched.years.get(fy[id]), next = sched.years.get(id === 'p3' ? fyOf(x.startYear + 4) : fy[AHEAD_IDS[i + 1]]);
+      const y = sched.years.get(fy[id]), next = sched.years.get(id === 'p3' ? fyOf(x.startYear + 4, 4) : fy[AHEAD_IDS[i + 1]]);
       f.termLoans = !y || y.closing < 0.5 ? 0 : Math.min(b.termLoans, r(y.closing));
       f.tlInterest = y ? r(y.interest) : 0;
       // The part due within 12 months is what next year repays: this closing less next year's, both to the rupee.
