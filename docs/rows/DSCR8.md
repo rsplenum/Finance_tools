@@ -18,10 +18,11 @@ Tripadi on the new paper: the lowest year 2028-29 stays at the benchmark only by
 | A2 | The release choice in `engine/data/dscr.json`, dated and sourced, the one Rahul picks the stated assumption; the other two under More options only if Rahul asks. | D-12 13 | T3 |
 | A3 | A rate stress with no input: the new loan's rate +1 and +2 points, worked through the schedule again (EMI, interest, tax), in `dscr.json` beside `lender.stress`. | D-12 30, 41 | loan-cash-model 9 |
 | A4 | Break points of the lowest year: the PBDIT fall, the rate rise and the tax rate at which the lowest year meets 1.25, and the headroom in rupees, solved by the engine (bisection, each checked by putting the answer back). | D-12 3, 4, 14 | money-maths-checks |
-| A5 | The average also without the first part year, worked both ways in `engine/dscr-check.ts`; whether the benchmark must be met by it is Q4. | D-12 5, 27 | D-POL-25 |
+| A5 | The average also without the first part year, worked both ways in `engine/dscr-check.ts`. Q4 answered (D-POL-30): the first part year counts, with no test without it; the figure stays in the working only, off the page and the paper. | D-12 5, 27 | D-POL-25 |
 | A6 | The all-borrowings DSCR worked whenever working-capital interest is typed (the method exists in `dscr.json`). | D-12 9 | — |
 | A7 | The loan's purpose (Q3): when the loan buys an asset not yet in use, interest up to first use goes to the asset's cost and is deducted only through its depreciation; the report's spread over five years as preliminary (`engine/report.ts` 405, 434, 449) goes the same way. Built only after Q3. | D-12 13, 17, 34 | T4, P4 |
 | A8 | Draws in stages and the other holiday arrangements (paid quarterly, accrued and paid at the holiday's end) in `engine/loan.ts`, built only on Rahul's yes (Q5, Q6). | D-12 29, 42 | — |
+| A10 | The average and the lowest year over the new loan's tenure only (Rahul, 29-11-2026: "The average dscr is CFADS divided by debt service but during only the tenure of the loan"; D-POL-30, `dscr.json` `tenure`). A year after the new loans' last instalment, which only a running loan or existing EMIs pay in, is not counted; under the common method nor a holiday year (interest paid, no principal). The RBI and Schedule III methods, which count every year of debt service ("averaged over the period of the loan"), keep the years the new loans repay in or are paid interest in. D-POL-25's last part year is the new loans' last year. Built before B1, worked again in `planCheck`. | Q4 | D-POL-30 |
 | A9 | The money-maths-checks skill gets the book-versus-tax trap line D-11 point 4 named: for every deduction, did cash move this year, and does the law allow it this year. | D-11 4 | T2 |
 
 A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECISIONS.md` when Rahul answers Q1. Every figure in `tests/idc.test.ts`, `tests/dscr*.test.ts` and the report's tests that holds today's tax will move: change each only against the hand-worked figures below, never to the engine's new output.
@@ -30,7 +31,7 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 
 | # | Change | Ledger |
 |---|---|---|
-| B1 | Page 1: "₹4,22,30,000 drawn; ₹4,61,91,465 to repay, after ₹39,61,465 of interest added in the holiday"; the lowest year with its headroom in rupees; the break points; the average with 1.74 beside 1.87 (and the first-part-year figure if Q4 says so). | 3, 4, 5, 35; D-11 3 |
+| B1 | Page 1: "₹4,22,30,000 drawn; ₹4,61,91,465 to repay, after ₹39,61,465 of interest added in the holiday"; the lowest year with its headroom in rupees; the break points; the average with 1.74 beside 1.87; the first part year counts (Q4, D-POL-30), its figure off the paper. | 3, 4, 5, 35; D-11 3 |
 | B2 | Profit and cash: "Interest added to the loan, not paid" its own line in both; "Other non-cash charges" only for what is truly non-cash. | 7; D-11 2 |
 | B3 | Labels: "Growth in PBDIT a year" (`document.ts:290`, `words.ts:185`); "Term loans already running: none" with the working capital named beside it; "no audited years typed" when none. Grep every tool for "sales growth" laid on a profit. | 21, 24, 28, 36 |
 | B4 | The stated assumptions printed whole, each with its reason and source: the tax regime and section 200 of the 2025 Act (115BAA in brackets); tax on book profit with the typed depreciation, held flat; losses as asked; monthly addition, 9.38% in effect; the release of added interest; working-capital interest growing with PBDIT; the term-loan method and what follows from it; the levels' source and "each lender sets its own"; the average by totals and why; what the DSCR leaves out (working capital growth, capex, fees, a cash-flow forecast) and where it is covered; the framework that of the borrower's books. | 2, 6, 8, 10, 11, 12, 15, 16, 18, 20, 22, 23, 25, 26, 27, 31, 44 |
@@ -53,7 +54,8 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 | Added interest deducted only as repaid (T2, T3) | A1 | Reaches it through `planStatement`; its own D-POL-16 lines in `engine/report.ts` must follow | n/a: the books' interest is typed |
 | Interest before first use to the asset's cost (T4, P4) | A7, after Q3 | The same, with the report's preliminary spread (405, 434, 449) | n/a |
 | Rate stress and break points (rule 9) | Done, A3, A4 (8a2) | Done: rate +1 and +2 (`report.json`), its rooms, and `lenderReadings` for the headroom, PBDIT fall and rate rise; the tax-rate break n/a, as the report taxes by slabs (`taxBy`) | Open: no stresses; the rate n/a while interest is typed (no schedule); the shortfall in rupees exists (`cma-plan.ts`) |
-| The average without the part years (D-POL-25) | Done, A5 (8a2), shown only until Q4 | Done through `planStatement`, shown only until Q4 | n/a: the service is typed, no schedule to find a first part year |
+| The average without the part years (D-POL-25) | Done, A5 (8a2); since Q4 (D-POL-30) only the last part year's is tested and shown, the first's kept in the working | Done through `planStatement`, never shown | n/a: the service is typed, no schedule to find a first part year |
+| The average over the new loan's tenure (A10, D-POL-30) | Done, DSCR8b (`tenure` in `plan`, worked again in `planCheck`) | Done through `planStatement` | n/a: each year's service is typed, no new loan's schedule to bound the years |
 | All borrowings (D-12 point 9) | Done, A6 (8a2) | Done, `lenderReadings` on the working-capital interest | Done, `dscrAll` (`engine/cma.ts`, `cma-check.ts`); the projections inherit it |
 | Eligibility (FOIR) | n/a: no DSCR | n/a | n/a |
 | Stated assumptions printed whole | B4 | The same check on its paper | The same on its paper |
@@ -116,7 +118,7 @@ Over L as one. Three rows, in order, each M, high, its own branch:
     - **A5:** `firstPartYear`, beside `lastPartYear` in `engine/dscr.ts`.
       - It is the first year in which any loan pays, when every loan paying there pays its first instalments and fewer than a year's, and no existing EMIs or other loans' principal fall in it.
       - The statement gains `withoutFirst` and `withoutBoth`, worked again in `summarise` in `dscr-check.ts` (totals less the year), with its own closed-form part-year check, and compared in `disagreement()`.
-      - It is shown only: the benchmark is not tested on it until Rahul answers Q4.
+      - It was shown only until Q4; since D-POL-30 the first part year counts and the figure stays in the working.
     - **A6:** `allBorrowings` in `engine/lender.ts`.
       - It is `planStatement` with `interest: 'all-borrowings'` when any year types working-capital interest; `planStatement` already checks itself.
   - **8a2's state, 29-11-2026 (PR #311): A3 to A6 done**, in `engine/lender.ts` (`rateStress`, `breakPoints`, `allBorrowings`), `engine/dscr.ts` (`firstPartYear`, `withoutFirst`, `withoutBoth`), each worked again (`lender-check.ts`, `dscr-check.ts`), the search shared as `least` in `engine/util.ts`. Every hand figure above matches (`tests/dscr8a2.test.ts`). Carried: the report through `planStatement` and `lenderReadings` (`engine/what-if.ts`, with a rate +2 case in `report.json`); the CMA's `dscrAll`; the rest n/a with its reason in the table above. Nothing shows on the page or paper yet: that is DSCR8b.
@@ -126,23 +128,45 @@ Over L as one. Three rows, in order, each M, high, its own branch:
       - Its room line is not repeated: the rate's break point is the same for both rows, so it shows once, under +1 (Rahul's check review, 16-11-2026, point 3: the same question twice on one screen).
       - No paper changed: the engine's new readings reach the page and the papers in DSCR8b.
 - **DSCR8b, the paper** (B1 to B7, C1), on 8a's figures.
+  - **8b's state, 29-11-2026 (branch `dscr8b-paper`): B1, B4, B6 and B7 done on the DSCR paper**; B2 was done in #309 (its own line in the profit and the cash).
+    - **B1:** page 1 says "To repay ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday" (`Amortization.holiday` in `engine/dscr.ts`, worked twice: the months summed against the closed form, the rate in effect by expm1 and log1p), the lowest year's headroom (₹7,14,196), what it takes to fall to the benchmark (PBDIT down ₹9,54,399, 7.9%; the rate up 2.37 points; tax at 35.0%, binding 2029-30), and the average without the last part year beside the tested one (1.75 for Tripadi). The first part year counts (Q4, D-POL-30): its averages (1.82, 1.68) left the paper and stay in the working.
+    - **A10 (D-POL-30), built before B1:** the average and the lowest year take only the new loans' tenure (`tenure` in `plan` and `computeStatement`, `engine/dscr.ts`; worked again from the closed-form schedules in `planCheck`; `dscr.json` `tenure`). No worked case moved: Tripadi, Asha Traders and the report's samples have no year after the new loan's last instalment, nor a holiday year with other debt. One test's expectation reversed, as A10 says: case P's holiday year, existing EMIs paid in it, is no longer counted (`tests/dscr.test.ts`). New hand cases in `tests/dscr-a10.test.ts`: case P as a firm with 8 quarterly instalments (1.5436, the EMIs-only 2029-30 left out; 1.9341 before), and with a 12-month holiday (1.3910 common; 1.5110 counting every year of debt service). The simulation found the check's "mean less the part year" losing digits when a year's DSCR is huge (a ₹1 loan): it now sums the years kept.
+    - **B4:** chapter 3 prints the stated assumptions whole ("Assumed until changed, as set on 02-10-2026"), each with its reason, never a file or a code, and "Taken as given" (`dscr.json` `basis`): the books, tax on book profit (2025 sections, marked a Bill), the rate typed, the holiday's monthly rests and the rate in effect, the release of added interest (D-POL-29), working-capital interest, the average by totals, the benchmarks' source, what a DSCR leaves out. This sets aside D-DOC-03 for the assumptions; the lender-documents skill says so.
+    - **B6:** "Every input given" for complete, what a lender still asks for, the signature block "for the borrower to sign", "Not a CA's certificate" kept.
+    - **B7:** the rate +1 and +2 points and the DSCR over all borrowings in a short table in chapter 2.
+    - Tests: `tests/dscr8b.test.ts` (the holiday, two hand cases) and the Tripadi case in `tests/dscr-document.test.ts` (page 1, chapter 3, PDF, Word, Excel; every figure traced to the engine). The default path's question count did not move.
+    - D-12 points ticked: 2, 7, 8, 11, 12, 20, 26, 31, 33, 35, 37, 39; D-11 2 and 3.
+  - **Left for the next session (DSCR8b2), named here as the budget ran out (four compactions):**
+    - **B3, the labels:** "Growth in PBDIT a year" for "sales growth" laid on a profit (`document.ts` `howGiven`, `words.ts` growth label, the tests that quote it, every tool grepped); "Term loans already running: none" with working capital named; "no audited years typed". Points 21, 24, 28, 36.
+    - **B5, the holiday in the schedule:** each holiday month's interest added and the balance it builds; one reconciliation (accrued, added, deducted when repaid). Points 17, 38.
+    - **C1, the page:** Simple and Professional show `p.reach` (headroom, break points, averages) as the paper does; `reachOf` in `site/src/dscr/model.ts` is ready for them.
+    - **The project report's paper:** not carried in this PR. Its engine side is ready (`lenderReadings` in `engine/what-if.ts`, unused in `site/`); the paper needs a table in section 6 and a hand-worked report case for its figures, and the launch priority put the DSCR paper first. Its paper also does not print its assumptions yet (the CMA's does, `site/src/cma/document.ts`): the "Stated assumptions printed whole" row's report cell is open.
+    - Points still open on the paper: 6, 16, 18, 22, 23, 25, 40, 44 (each needs B3, the cash check C3 or the operating projections); 10 and 15 wait on Q2.
 - **DSCR8c, More options** (C2, C3, A7, A8), only after Rahul answers Q2, Q3, Q5 and Q6.
 
 ## Questions only Rahul can answer
 
 1. **Answered 29-11-2026: (a), earliest first** (D-POL-29). How do instalments release the added interest for tax? Recommended (a), earliest first: banks appropriate a repayment to unpaid interest first, so the law reads it as paid first; it is also the earliest lawful deduction. Tripadi's lowest year becomes 1.35.
-2. **A company's tax regime when none is typed.** Recommend keeping the concessional 25.168% as the stated assumption, named with section 200, and the regular rate under More options.
-3. **Ask the loan's purpose (an asset not yet in use, or not)?** Recommend yes, under More options, stated as "an asset already in use" when not answered; it decides T4.
-4. **Must the benchmark also be met without the first part year?** Recommend no: show the figure beside the average, keep D-POL-25 as it stands (leaving out both part years lengthens loans).
-5. **Draws in stages?** Recommend yes, under More options, for 8c; one draw stays the stated assumption.
-6. **Other holiday arrangements (paid quarterly; accrued and paid at the end)?** Recommend the lump at the end only, under More options; quarterly service changes little.
-7. **Is Indian Bank, the lender typed on the Tripadi paper, your employer bank?** If yes, the case and the review lose that name before anything is published (CLAUDE.md 20).
+2. **Answered 29-11-2026, as recommended (D-POL-30): a company's tax regime when none is typed.** Keep the concessional 25.168% as the stated assumption, named with section 200, and the regular rate under More options.
+3. **Answered 29-11-2026, as recommended: ask the loan's purpose (an asset not yet in use, or not).** Yes, under More options, stated as "an asset already in use" when not answered; it decides T4.
+4. **Answered 29-11-2026 (D-POL-30): the average is over the loan's tenure, the first part year in it.** Rahul: "The average dscr is CFADS divided by debt service but during only the tenure of the loan. So interpret that." The average and the lowest year take only the new loan's tenure years (A10); a year after its last instalment is not counted, even when a running loan still pays in it; nor a holiday year (interest paid, no principal). The first part year counts, with no test without it; D-POL-25 stays: the benchmark is met with and without the last part year.
+5. **Answered 29-11-2026, as recommended: draws in stages.** Yes, under More options, for 8c; one draw stays the stated assumption.
+6. **Answered 29-11-2026, as recommended: other holiday arrangements.** Only the lump at the holiday's end, under More options; quarterly service changes little.
+7. **Settled 29-11-2026:** no bank is named anywhere, on a page, a paper, a film or a note (Rahul: "Don't use any bank name at all"). The Tripadi case names no lender; `tests/no-bank-name.test.ts` guards it.
 
 ## For Rahul (8a2)
 
-- **Q4 is still yours:** the engine now works the average without the first part year (Tripadi 1.824079) and without both (1.680325), shown only; the benchmark still reads the average without the last part year (1.745629). Recommended no change, as in Q4.
+- **Q4, answered 29-11-2026 (D-POL-30):** the engine works the average without the first part year (Tripadi 1.824079) and without both (1.680325); since the answer they stay in the working only, and the benchmark reads the average with and without the last part year (1.745629).
 - The break points take the benchmark you set for the lowest year (1.25 in the tests only); none is a lender's norm in the engine.
 - The CMA has no stresses yet (its interest is typed); that cell stays open, its own row when you want it.
+
+## For Rahul (8b)
+
+- **The paper now prints the assumptions and what it takes as given** in chapter 3, each with its reason or source. It used to keep them on the page only (D-DOC-03); the audit asked for them on paper.
+- **Every new loan's paper has chapter 2** (the lender's readings: headroom, break points, rate stress, all borrowings), so the PDF grows by a page or two (Tripadi: 10 pages).
+- **Q2 on the paper:** a company with no regime typed is taxed at the concessional 25.168% as a stated assumption, named with section 200 in chapter 3; the regular rate goes under More options in DSCR8c.
+- **The average now covers only the new loan's tenure (A10).** Under the common method a holiday year is left out. Under the RBI and Schedule III methods, which count every year of debt service ("averaged over the period of the loan"), a holiday year with its interest paid stays in: I read their own rule that way. Say if they should leave it out too.
+- **No worked case moved with A10**: none of them has a year after the new loan's last instalment, or a holiday year carrying other debt.
 
 ## Done when
 

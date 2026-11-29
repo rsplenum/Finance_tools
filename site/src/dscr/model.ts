@@ -14,7 +14,7 @@ import {
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, auditedYear, cashCheck, promotersRepaid, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
@@ -683,7 +683,7 @@ export const ASSUMED_SET = DEFAULTS.date.split('-').reverse().join('-');
 
 const WHERE: Record<string, string> = {
   losses: 'losses-before', lossesBefore: 'losses-before',
-  method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
+  method: 'method', target: 'target', tax: 'row-taxPct', proprietorTax: 'row-taxPct', companyTax: 'row-taxPct', margin: 'row-pbdit', asset: 'row-assetIncome',
   depreciation: 'row-depreciation', interest: 'row-interestOther', interestNone: 'row-interestOther', otherLoans: 'row-otherLoans', nonCash: 'row-nonCash',
   start: 'start-question', loanStart: 'fld-disbursed', promoters: 'check-promoters', pastSplit: 'past', runningEmi: 'row-otherLoans', aheadEstimate: 'row-pbdit',
 };
@@ -711,6 +711,8 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
     target: numberOf(s.target.average) === target.average && numberOf(s.target.minimum) === target.minimum,
     tax: plan && at('taxPct') && numberOf(s.cells.taxPct?.[0]) === assumedValue<number>('tax'),
     proprietorTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'proprietor',
+    // Q2 (D-POL-30): a company with no regime given is taxed at the concessional rate of section 200, said as an assumption.
+    companyTax: plan && s.modes.taxPct === 'borrower' && s.borrower === 'company',
     margin: plan && at('pbdit'),
     asset: plan && at('assetIncome'),
     depreciation: plan && at('depreciation'),
@@ -782,6 +784,8 @@ export interface Preview {
   marks?: { fy: string; dscr: string; n: number; meets: boolean; counted: boolean }[];
   /** DSCR as lenders test it, beside the borrower's: it never changes the verdict (D-UX-47). */
   lender?: LenderView;
+  /** DSCR8 B1, C1: how far the answer stands from the benchmark, the same on page 1 of the paper and in both modes. */
+  reach?: ReachView;
   /** DSCR row B: the past years from the books, a statement of their own before the projected one; never in the verdict. */
   past?: PastView;
   /** The largest loan on the last audited years (PAPER1d, point 8), while it is asked for: never in the verdict. */
@@ -840,6 +844,22 @@ export interface LenderLine {
   /** The engine's figures behind the words, for the Excel copy. */
   n: { average: number; lowest: number };
 }
+/**
+ * How far from the benchmark (DSCR8 B1, C1; D-12 points 3, 4, 5, 35): the loan drawn against the principal repaid when
+ * the holiday's interest is added to it; the lowest year's headroom in rupees against the benchmark for any one year,
+ * and how far the profit, the rate and the tax rate may move before it is reached; the average with and without the part
+ * years. Every figure the engine's (`amortization`, `breakPoints`, the statement's `without`s); `n` holds them exact.
+ */
+export interface ReachView {
+  loan?: { drawn: string; added: string; repay: string; effective: string; n: { drawn: number; added: number; repay: number; effective: number } };
+  breaks?: {
+    fy: string; dscr: string; bench: string; headroom: string; short: boolean;
+    pbdit?: { by: string; pct?: string; way: 'fall' | 'rise' }; rate?: { points: string } | { beyond: string }; tax?: { pct: string; fy: string };
+    n: { dscr: number; bench: number; headroom: number; pbdit?: number; pbditPct?: number; rate?: number; tax?: number };
+  };
+  /** The average with every year counted first, then without the last part year, the first, and both (when each exists). */
+  averages: { id: 'all' | 'last'; fy?: string; value: string; n: number }[];
+}
 /** A year of the cash check in words, with the engine's figures in `n` (the cover absent where there is no debt service). */
 export interface CashRowView {
   fy: string; available: string; wc: string; capex: string; service: string; left: string; cover: string; short: boolean;
@@ -863,6 +883,10 @@ export interface LenderView {
   blocked?: string;
   /** Working capital worked from the last balance sheet, read back in words (DSCR row C, point 7). */
   wcWorked?: string;
+  /** DSCR8 B7: the new loans' rate raised (`lender.rate.points`), and the DSCR over all borrowings when working-capital
+   * interest is typed; each beside the stresses, none changes the verdict. */
+  rate: LenderLine[];
+  all?: LenderLine;
 }
 
 const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
@@ -1208,6 +1232,9 @@ export function preview(state: State): Preview {
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
     p.lender = lenderView(s, proj, loan, def, y, r, target);
+    const reach = reachOf(r.statement, 'months' in am ? am : undefined, proj, loan, def, target, y.start);
+    if (typeof reach === 'string') p.blocked ??= reach;
+    else p.reach = reach;
   }
   // The past years read on their own too (DSCR7, point 1): from the latest audited year, before the loan's years are in.
   if (!y.startNeeded && (y.years.length || booksRun(s))) pastInto(p, s, def, target, y.years, 'statement' in r ? r.split[0] : undefined);
@@ -1252,6 +1279,37 @@ export function preview(state: State): Preview {
     else if ('blocked' in few) p.blocked = few.blocked;
   }
   return p;
+}
+
+/** How far from the benchmark (ReachView): in words from the engine's figures, or what disagreed. */
+function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYear[], loan: LoanInput, def: Definition, target: Target, start?: string): ReachView | string {
+  const out: ReachView = { averages: [] };
+  const h = am?.holiday;
+  if (h && loan.amount !== undefined) out.loan = {
+    drawn: rs(loan.amount), added: rs(h.added), repay: rs(h.repay), effective: `${h.effectivePct.toFixed(2)}%`,
+    n: { drawn: loan.amount, added: h.added, repay: h.repay, effective: h.effectivePct },
+  };
+  const avg = target.average ?? LENDER.floor.value;
+  if (st.average !== undefined) {
+    out.averages.push({ id: 'all', value: ratioText(st.average, avg), n: st.average });
+    // The first part year counts, with no test without it (Q4, D-POL-30): only the last part year's is beside the average.
+    if (st.without) out.averages.push({ id: 'last', fy: st.without.fy, value: ratioText(st.without.average, avg), n: st.without.average });
+  }
+  const bench = target.minimum;
+  if (bench === undefined || !Number.isFinite(bench)) return out;
+  const b = breakPoints(proj, loan, def, bench, start);
+  if (b && 'blocked' in b) return b.blocked;
+  if (!b || 'needs' in b) return out;
+  const pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
+  out.breaks = {
+    fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
+    ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
+    ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
+    ...(b.tax ? { tax: { pct: `${b.tax.pct.toFixed(1)}%`, fy: b.tax.fy } } : {}),
+    n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),
+      ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}) },
+  };
+  return out;
 }
 
 // ---- Make it viable (MV5, D-UX-57) ----
@@ -1315,7 +1373,13 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     // A year left blank among the repayments is none: the field says so.
     promoterLoans: amountOf(l.promoters[i]) ?? 0, ...(amountOf(l.capex) !== undefined ? { capex: amountOf(l.capex) } : {}),
   }));
-  const v: LenderView = { stress: [], needs: [], promoters: { assumed: LENDER.promoters.assumed } };
+  const v: LenderView = { stress: [], needs: [], promoters: { assumed: LENDER.promoters.assumed }, rate: [] };
+  const up = rateStress(proj, loan, def, y.start);
+  if ('blocked' in up) v.blocked = up.blocked;
+  else if (!('needs' in up)) v.rate = up.flatMap((x) => lenderLine(x.label, x) ?? []);
+  const all = allBorrowings(proj, loan, def, y.start);
+  if (all && 'blocked' in all) v.blocked ??= all.blocked;
+  else if (all && !('needs' in all)) v.all = lenderLine(LENDER.all.label, all);
   const st = stressTests(proj, loan, def, extra, y.start);
   if ('blocked' in st) v.blocked = st.blocked;
   else if ('needs' in st) {

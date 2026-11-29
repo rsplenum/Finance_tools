@@ -42,6 +42,15 @@
       "reason": "The new regime is the default; other income would raise the rate."
     },
     {
+      "id": "companyTax",
+      "what": "A company's tax regime",
+      "value": "concessional",
+      "shown": "The concessional regime of section 200 of the Income-tax Act, 2025 (section 115BAA of the 1961 Act)",
+      "why": "No regime was given, so the concessional one is taken, the rate a company may choose under section 200. The regular rates are higher, so on them the DSCR would be lower: the borrower's CA confirms the regime",
+      "brief": "The concessional regime, section 200",
+      "reason": "The concessional rate is taken until the company's regime is given; the regular rates are higher."
+    },
+    {
       "id": "margin",
       "what": "Profit margin",
       "value": "this-year",

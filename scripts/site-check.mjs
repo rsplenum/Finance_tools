@@ -831,9 +831,9 @@ if (touched('/dscr/')) {
   await page.check('#fld-otherLoansInterest-none');
   await page.check('#fld-borrowerType-company');
   await page.getByTestId('use-examples').click();
-  // Nine assumptions hold: all but the tax rate (a company's tax is worked out); this year's depreciation typed once is
-  // "as this year, every year"; and no loss carried in from before (TAX1).
-  await expectFigures(page, v, 'dscr-status', '9', 'a few answers');
+  // Ten assumptions hold: the tax rate gives way to a company's regime, the concessional one of section 200 until it is given (Q2,
+  // D-POL-30); this year's depreciation typed once is "as this year, every year"; and no loss carried in from before (TAX1).
+  await expectFigures(page, v, 'dscr-status', '10', 'a few answers');
   // Four fields for a five-year loan (profit and its rate, depreciation, working-capital interest; the tax from who the
   for (const [fy, want] of [['2027-28', '18,00,000'], ['2028-29', '19,80,000'], ['2031-32', '26,35,380']])
     await expectText(page, v, `pbdit-${fy}`, want, `profit worked out for ${fy}`);
@@ -905,38 +905,43 @@ if (touched('/dscr/')) {
   const first = pages[0].split('\n'), second = (pages[1] ?? '').split('\n');
   for (const want of ['Asha Traders', 'The benchmarks tested', 'Falls short Benchmark 1.25 Falls short Benchmark 1.50', '0.84 1.16',
     'Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', '4.23 / 5.02 0.84', 'below the benchmark',
-    'How much debt it can service Largest loan, ₹', 'Status Complete'])
+    'How much debt it can service Largest loan, ₹'])
     if (!first.includes(want)) v(`the PDF's first page has no line "${want}"`);
+  // A complete paper says every input is given and what a lender still asks for (DSCR8 B6).
+  if (!first.some((l) => l.startsWith('Status Every input given'))) v("the PDF's first page does not say every input is given");
   for (const want of ['1. Can the business repay the loan?', 'For Asha Traders', 'Profit before tax 1,59,000 2,48,000 3,51,000 4,56,500 12,14,500',
     'Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16'])
     if (!second.includes(want)) v(`the PDF's second page has no line "${want}"`);
   if (!first.some((l) => l.startsWith('Lender Example Bank, Pune branch Prepared on '))) v("the PDF's first page does not name the lender");
   if (pages.length < 3 || pages.join('\n').includes('Provisional')) v(`the PDF has ${pages.length} pages, or still says provisional`);
-  if (!pages.join('\n').includes('2. Where the figures come from') || !pages.join('\n').includes('3. How the loan is repaid')) v('the PDF does not hold its basis and its schedule');
+  if (!pages.join('\n').includes('3. Where the figures come from') || !pages.join('\n').includes('4. How the loan is repaid')) v('the PDF does not hold its basis and its schedule');
   // What stays on the page only (D-DOC-03, and the owner on 02-10-2026; the answer against each benchmark and the one
   // largest loan went onto page 1 with PAPER1f): the assumptions, the page's own verdict and wording of the largest loan,
   // the fewest instalments, the lender's target, how far the method was checked, and the rules for building the figures.
   // The status went onto page 1 with D-DOC-18.
-  const ONLY_ON_THE_PAGE = ['Assumed until changed', 'Misses', 'largest loan your business', 'The shortest repayment', 'target', 'checked', 'How the figures are built'];
-  for (const not of ONLY_ON_THE_PAGE) if (pages.join('\n').includes(not)) v(`the PDF says "${not}"`);
+  // DSCR8 B4 set D-DOC-03 aside for the assumptions: they print in chapter 3, the lender's target among them only as an
+  // assumption ("The lender's target: …"), so that line is taken out before looking for the word.
+  const ONLY_ON_THE_PAGE = ['Misses', 'largest loan your business', 'The shortest repayment', 'target', 'checked', 'How the figures are built'];
+  const bare = (t) => t.replace(/The lender.s target: [^\n]*/g, '');
+  for (const not of ONLY_ON_THE_PAGE) if (bare(pages.join('\n')).includes(not)) v(`the PDF says "${not}"`);
   const xlsx = await save('download-xlsx');
   if (xlsx.name !== 'DSCR statement - Asha Traders.xlsx') v(`the Excel copy is named "${xlsx.name}"`);
   const book = await workbook(xlsx.bytes).catch((e) => v(`the Excel copy is not read: ${e.message}`)) ?? [];
   // The PDF's parts as sheets, the engine's figures as numbers, and not one formula (D-DOC-21).
   const cash = book.flatMap((x) => x.data).find((r) => r[0] === 'Cash available (A)' && r.some((c) => typeof c === 'number'))?.filter((c) => typeof c === 'number') ?? [];
-  if (book.map((x) => x.sheet).join('|') !== 'At a glance|DSCR statement|Basis|Repayment schedule' || JSON.stringify(cash) !== JSON.stringify([400392, 422624, 445488, 473072, 1741576]))
+  if (book.map((x) => x.sheet).join('|') !== 'At a glance|DSCR statement|Sensitivity|Basis|Repayment schedule' || JSON.stringify(cash) !== JSON.stringify([400392, 422624, 445488, 473072, 1741576]))
     v(`the Excel copy holds sheets ${JSON.stringify(book.map((x) => x.sheet))} and cash available ${JSON.stringify(cash)}`);
   const withFormulas = await formulaParts(xlsx.bytes);
   if (withFormulas.length) v(`the Excel copy holds formulas in ${withFormulas.join(', ')}`);
   const cells = book.flatMap((x) => x.data.flat()).filter((c) => typeof c === 'string').join('\n');
-  for (const not of ONLY_ON_THE_PAGE) if (cells.includes(not)) v(`the Excel copy says "${not}"`);
+  for (const not of ONLY_ON_THE_PAGE) if (bare(cells).includes(not)) v(`the Excel copy says "${not}"`);
   word = await save('download-docx');
   if (word.name !== 'DSCR statement - Asha Traders.docx') v(`the Word copy is named "${word.name}"`);
   const { lines: said, messages } = await docxLines(word.bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length) v(`the Word copy is not read cleanly: ${JSON.stringify(messages).slice(0, 200)}`);
-  for (const want of ['Asha Traders', 'Cash available (A) | 4,00,392 | 4,22,624 | 4,45,488 | 4,73,072 | 17,41,576', 'DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16', '2. Where the figures come from', '3. How the loan is repaid'])
+  for (const want of ['Asha Traders', 'Cash available (A) | 4,00,392 | 4,22,624 | 4,45,488 | 4,73,072 | 17,41,576', 'DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16', '3. Where the figures come from', '4. How the loan is repaid'])
     if (!said.includes(want)) v(`the Word copy has no line "${want}"`);
-  for (const not of ONLY_ON_THE_PAGE) if (said.join('\n').includes(not)) v(`the Word copy says "${not}"`);
+  for (const not of ONLY_ON_THE_PAGE) if (bare(said.join('\n')).includes(not)) v(`the Word copy says "${not}"`);
   if (await docxPart(word.bytes, 'word/header1.xml') !== 'DSCR statement · Asha Traders') v("the Word copy's header does not name the borrower");
   await layout(page, v, 'the download, 390 px');
   await ctx.close();

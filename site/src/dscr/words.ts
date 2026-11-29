@@ -130,6 +130,32 @@ export const W = {
   lender: 'Lender',
   preparedBy: 'Prepared by',
   docMore: 'Address, purpose and GSTIN',
+  /** DSCR8 B6 (D-12 points 33, 37): the paper's status when nothing is missing, and the line over the signature. */
+  paper: {
+    stillAsked: 'A lender will still ask for the papers behind these figures.',
+    sign: 'The figures above are the borrower’s, for the borrower to sign; the working is from them.',
+  },
+  /** DSCR8 B1, C1: how far from the benchmark, the same words on page 1 of the paper and on the page in both modes. */
+  reach: {
+    loanLabel: 'To repay',
+    loan: (drawn: string, repay: string, added: string) => `${repay}: the ${drawn} drawn and ${added} of interest added in the holiday`,
+    title: 'How far from the benchmark, one figure moved at a time',
+    headroom: (fy: string, short: boolean) => (short ? `Short in ${fy}` : `Headroom in ${fy}`),
+    headroomNote: (bench: string, short: boolean) => `${short ? 'below' : 'above'} the cash ${bench} needs`,
+    pbdit: (way: 'fall' | 'rise') => (way === 'fall' ? 'PBDIT may fall by' : 'PBDIT must rise by'),
+    pbditNote: (pct: string | undefined, fy: string, way: 'fall' | 'rise') => `${pct ? `${pct}${way === 'fall' ? '' : ' more'}, ` : ''}in ${fy}`,
+    rate: 'The rate may rise',
+    rateNote: (bench: string) => `before a year falls to ${bench}`,
+    beyond: (points: string) => `over ${points}`,
+    // Short in the lowest year, the tax rate that meets the benchmark is below the one entered.
+    tax: (short: boolean) => (short ? 'Tax rate must fall to' : 'Tax rate may rise to'),
+    taxNote: (fy: string, bench: string) => `${fy} reaches ${bench} first`,
+    averages: 'The average, with and without the last part year',
+    avg: { all: 'Every year counted', last: 'Without the last part year' } as Record<'all' | 'last', string>,
+    avgNote: (id: 'all' | 'last', fy?: string) => ({
+      all: 'tested against the benchmark', last: `leaves out ${fy}; tested too`,
+    })[id],
+  },
 };
 
 /**
@@ -271,7 +297,7 @@ export const N = {
     groups: { loan: 'Your loan', profit: 'Your profit', borrowing: 'Other borrowing', tax: 'Tax', test: 'The bank’s test' },
     of: {
       loanStart: 'loan', start: 'loan', margin: 'profit', asset: 'profit', depreciation: 'profit', nonCash: 'profit',
-      otherLoans: 'borrowing', interest: 'borrowing', interestNone: 'borrowing', promoters: 'borrowing', tax: 'tax', proprietorTax: 'tax', method: 'test', target: 'test',
+      otherLoans: 'borrowing', interest: 'borrowing', interestNone: 'borrowing', promoters: 'borrowing', tax: 'tax', proprietorTax: 'tax', companyTax: 'tax', method: 'test', target: 'test',
     } as Record<string, 'loan' | 'profit' | 'borrowing' | 'tax' | 'test'>,
     /** Each line of the term sheet, what it is and as taken, in the page's plain words (engine/data/defaults.json keeps
      * the CA's, for the statement). The target and the tax rate keep the data file's own figures: a name only. */
@@ -288,6 +314,7 @@ export const N = {
       interestNone: ['Interest on a cash credit or overdraft', 'None: the profit you gave is before all interest'],
       promoters: ['Money the owners lent the business', 'Stays in until this loan is repaid'],
       proprietorTax: ['Tax for a proprietor', 'The new tax regime’s slab rates, the business the only income'],
+      companyTax: ['Tax for a company', 'The concessional regime of section 200'],
       method: ['How the bank works it out', 'The usual way for a term loan'],
     } as Record<string, [string, string?]>,
     change1: 'Change',
