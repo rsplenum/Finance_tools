@@ -21,7 +21,7 @@ Checks run: `tests/home-samples`, `home-story`, `home-film`, `home-films` (pass)
 
 ## For Rahul
 
-- **Projections is in the menu and the footer, not on home's six.** D-UX-399 names only those two. Home's hero row and groups keep the six; say if Projections joins "For your business" there.
+- **Projections is in the menu and the footer, not on home's six.** D-UX-399 names only those two. Home's hero row and groups keep the six. **Answered** (Rahul, 29-11-2026, D-UX-399): Projections stays in the menu and the footer, not in home's tool row.
 - **The project report and schedule films** (`site/public/film/report.*`, `schedule.*`) still end on "Soon", but no page shows them: they have no still yet, so home leaves them out. Whoever puts them on the site makes them again with the film rig, which reads the tools from `site.ts`, so they will list the seven.
 - **The marked specimen** is the team's, read on the dev server; nothing of it is on the site or a preview.
 
@@ -43,6 +43,8 @@ Each of RC1's "Significant and polish" points (`docs/REVIEW-LEDGER.md`, RC-1 to 
 | RC-10 everywhere | `global.css`, `worked/Ask.tsx`, `schedule/RepaySchedule.tsx`, `scripts/site-check.mjs` | 14 px notes read at line height 1.5; the question card under a page title is an h2 and the schedule's answer has its h2, so no heading skips a level; the site check now fails a year broken at its hyphen and a heading that skips a level, on every page and step it walks. |
 
 Checks run: `npx tsc`; `npx vitest run` (108 files, 2168 tests, all pass; one timing test failed once while the site check loaded the machine and passed on two reruns); `npm run twins` (0 violations); `npm run map:take`; the build; the site check on the estimate, eligibility, projections, CMA, project report, specimen and schedule; a sweep of 14 pages at 390 and 1280 px for lines past 85 characters, 14 px notes at a tight line height and skipped headings (none left); the schedule, eligibility, specimen, CMA and estimate walked at 360 and 1440 px dark, 390 and 1440 px light.
+
+**The report PDF's tap on a slow phone** (Q1; the orchestrator, 29-11-2026: 1614 and 1536 ms on CI against the 1500 cap): a CPU profile of the tap found the PDF writer turning its text into bytes through `Uint8Array.from` with a function per byte, and `wrap` measuring each line again, glyph by glyph, for every word. A plain loop and widths kept per character and added word by word (`site/src/doc/pdf.ts`, `face.ts`) take the PDF from 75 to 21 ms on a laptop, the same bytes; the tap from about 900 to 520 ms at CPU ×4. Every tool's PDF and Word copy gains, since all go through them. No second try in `saver()`: the tap now sits well under the cap.
 
 ## For Rahul (RC2b)
 
