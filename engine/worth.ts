@@ -10,6 +10,7 @@
  */
 import DATA from './data/report.json';
 import type { Report, ReportInput } from './report';
+import { monthsFrom } from './loan';
 
 export const WORTH = DATA.worth;
 
@@ -27,9 +28,9 @@ export interface Worth {
 }
 
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
-const ym = (s: string) => { const [y, m] = s.split('-').map(Number); return y * 12 + (m - 1); };
-/** Months from the start of the first draw's month to the end of a financial year ("2026-27" ends with March 2027). */
-const monthsTo = (drawn: string, fy: string) => Number(fy.slice(0, 4)) * 12 + 15 - ym(drawn);
+/** Months from the start of the first draw's month to the end of a financial year ("2026-27" ends with March 2027): to the
+ * April after it. */
+const monthsTo = (drawn: string, fy: string) => monthsFrom(drawn, `${Number(fy.slice(0, 4)) + 1}-04`);
 
 /** The present value at `r` (a fraction a year), each flow discounted to the first draw. */
 export const presentValue = (flows: WorthFlow[], r: number): number =>

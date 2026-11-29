@@ -9,7 +9,7 @@ import DATA from './data/dscr.json';
 import { amortization, planStatement, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row } from './dscr';
 import { planCheck } from './dscr-check';
 import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
-import type { LoanTerms } from './loan';
+import { fyOf, type LoanTerms } from './loan';
 import { least } from './util';
 
 export const LENDER = DATA.lender;
@@ -35,7 +35,7 @@ const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 *
 const same = (a?: number, b?: number) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
 const summary = (p: Plan): Summary => ({ average: p.statement.average, minimum: p.statement.minimum, rows: p.statement.rows });
-const prevFy = (fy: string) => { const y = Number(fy.slice(0, 4)) - 1; return `${y}-${String((y + 1) % 100).padStart(2, '0')}`; };
+const prevFy = (fy: string) => fyOf(Number(fy.slice(0, 4)) - 1, 4);
 
 /** The years the plan uses: from `start` when the figures start later than the loan. */
 const used = <T extends { fy: string }>(xs: T[], start?: string) => (start ? xs.filter((x) => x.fy >= start) : xs);

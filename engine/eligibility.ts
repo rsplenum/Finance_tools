@@ -34,7 +34,7 @@ import DATA from './data/eligibility.json';
 import DEFAULTS from './data/defaults.json';
 import { isSchedule, repaymentSchedule, type Plan, type Schedule } from './schedule';
 import { annuityFactor } from './loan';
-import { round2 } from './util';
+import { least, round2 } from './util';
 import { ageOn, lastFyEnd, lastYearInterest, monthOf, monthsTo, monthsToExit, shareOf, type LoanInterest, type RunningLoan, type TermsFault } from './eligibility-facts';
 export type { LoanInterest, RunningLoan, TermsFault } from './eligibility-facts';
 export { PROFIT_YEAR, RUNNING_INTEREST, DATES, ageOn, lastFyEnd, fyLabel, monthsTo } from './eligibility-facts';
@@ -842,9 +842,8 @@ export function noCostOf(i: EligInput): NoCost | undefined {
   if (o.cost <= 0) o.ratePct = 0;
   else {
     const pv = (x: number) => rows.reduce((s, row) => s + (row.paid + row.gst) / Math.pow(1 + x, row.k), 0) - (price - fee);
-    let lo = 0, hi = 1;
-    for (let it = 0; it < 200; it++) { const mid = (lo + hi) / 2; if (pv(mid) > 0) lo = mid; else hi = mid; }
-    o.ratePct = ((lo + hi) / 2) * 1200;
+    // To the last digit (no tolerance), as it always was: the shared search runs its whole 200 halvings.
+    o.ratePct = (least(0, 1, (r) => pv(r) <= 0, 0) ?? 1) * 1200;
   }
   return o;
 }

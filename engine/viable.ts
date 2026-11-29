@@ -6,6 +6,7 @@
  * with the moratorium. Each answer runs the whole report again (engine/report.ts), so every figure comes from the same
  * engine and its second computation. A change aims at every ratio it can bring to its level; what it cannot is named.
  */
+import { leastWhole } from './util';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
@@ -51,10 +52,7 @@ function farthest(okK: (k: number) => boolean, cap: number): { tenths: number; c
   if (okK(cap)) return { tenths: cap, capped: true };
   let lo = 0, hi = 1;
   while (okK(hi)) { lo = hi; hi = Math.min(hi * 2, cap); }
-  while (hi - lo > 1) {
-    const m = Math.floor((lo + hi) / 2);
-    if (okK(m)) lo = m; else hi = m;
-  }
+  hi = leastWhole(lo, hi, (m) => !okK(m)); lo = hi - 1;
   const broken = [1, 2, 5, 10, 50].some((d) => lo - d >= 0 && !okK(lo - d)) || [1, 10, 100].some((d) => lo + d <= cap && okK(lo + d));
   return broken ? undefined : { tenths: lo, capped: false };
 }
@@ -112,10 +110,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
         if (lo <= -GRID) { lo = -GRID; break; }
       }
     }
-    while (hi - lo > 1) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (okAt(mid)) hi = mid; else lo = mid;
-    }
+    hi = leastWhole(lo, hi, okAt);
     const broken = [1, 2, 5, 10, 50].some((d) => hi - d > -GRID && okAt(hi - d)) || [1, 10, 100].some((d) => !okAt(hi + d));
     const u = at(hi);
     if (broken || !u) out.salesNone = 'No single answer: the ratios do not rise steadily with sales here. Try the other changes below.';

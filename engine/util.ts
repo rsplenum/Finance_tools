@@ -143,3 +143,16 @@ export function least(lo: number, hi: number, ok: (x: number) => boolean, tol = 
   }
   return (lo + hi) / 2;
 }
+
+/**
+ * The same search on whole steps: the least whole n in (lo, hi] at which `ok` holds, `ok(lo)` failing and `ok(hi)`
+ * holding, both known to the caller (each test may be a whole run of the engine, so neither end is tried again). For the
+ * most at which a test holds, search for the least at which it fails and take one less.
+ */
+export function leastWhole(lo: number, hi: number, ok: (n: number) => boolean): number {
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (ok(mid)) hi = mid; else lo = mid;
+  }
+  return hi;
+}

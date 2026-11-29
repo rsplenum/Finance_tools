@@ -15,6 +15,7 @@
  * lowest-year DSCR stops meeting. Under the report's Make it work (OR11d) the board opens as typed (`typed`): the ways are
  * engine/work.ts's, and the fix beside the miss (D-UX-182) no longer stands in for the plan. Pure, no DOM.
  */
+import { leastWhole } from './util';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
@@ -149,9 +150,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     const gain = open(now).filter((m) => far.met.has(m));
     if (!gain.length) return l;
     const target = [...keep, ...gain], ok = (v: number) => { const u = set(v); return !!u && target.every((t) => u.met.has(t)); };
-    let lo = 0, hi = limit;
-    while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (ok(m)) hi = m; else lo = m; }
-    return { ...l, [id]: hi };
+    return { ...l, [id]: leastWhole(0, limit, ok) };
   };
 
   /** The collateral last: the market value that brings the security cover to its level. */

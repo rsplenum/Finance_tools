@@ -2614,7 +2614,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `loan.ts` `fyOf(year, month)`.",
+      "merge": "One home: `loan.ts` `fyOf(year, month)`; the CMA, the projections and the lender's year before read it (ENGINE1).",
       "signatures": [
         "% 100\\)\\.padStart\\(2"
       ],
@@ -2624,18 +2624,6 @@
           "kind": "part",
           "where": "the label of the year a month falls in",
           "at": "fyOf"
-        },
-        {
-          "file": "engine/cma.ts",
-          "kind": "copy",
-          "where": "CMA: its own fyOf(start), the same label under the same name",
-          "at": "fyOf"
-        },
-        {
-          "file": "engine/lender.ts",
-          "kind": "copy",
-          "where": "the lender's sizing: the year before's label",
-          "at": "prevFy"
         }
       ],
       "skip": [
@@ -2653,7 +2641,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `loan.ts` `monthsFrom`, `monthAfter`; ages: `util.ts` `ageYM`.",
+      "merge": "One home: `loan.ts` `monthsFrom`, `monthAfter`; ages: `util.ts` `ageYM`. The project's months of a year and worth's months to a year's end read them (ENGINE1).",
       "signatures": [
         "slice\\(0, 4\\)\\)\\)? \\* 12",
         "\\by \\* 12 \\+ \\(m - 1\\)",
@@ -2671,17 +2659,6 @@
           "kind": "part",
           "where": "completed years and months between two dates",
           "at": "ageYM"
-        },
-        {
-          "file": "engine/project.ts",
-          "kind": "copy",
-          "where": "the project: the months of a year, counted inline"
-        },
-        {
-          "file": "engine/worth.ts",
-          "kind": "copy",
-          "where": "worth over years: the months from the draw to a year's end",
-          "at": "ym, monthsTo"
         }
       ],
       "skip": [
@@ -2703,17 +2680,18 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home now: `least(lo, hi, ok)` in `util.ts` (DSCR8a2, the break points in engine/lender.ts). The nine older searches are copies, each to move onto it when next touched; a new search goes there, never into a copy.",
+      "merge": "One home: `least(lo, hi, ok)` and `leastWhole(lo, hi, ok)` in `util.ts`. ENGINE1 moved every search onto them but `loan.ts` (`stepOf`, `solveRate`), held by another lane; a new search goes there, never into a copy.",
       "signatures": [
         "\\(lo \\+ hi\\) / 2",
-        "\\bleast\\("
+        "\\bleast\\(",
+        "\\bleastWhole\\("
       ],
       "places": [
         {
           "file": "engine/util.ts",
           "kind": "shared",
-          "where": "the shared search: the least x at which a test holds",
-          "at": "least"
+          "where": "the shared search: the least x at which a test holds, and the same on whole steps",
+          "at": "least, leastWhole"
         },
         {
           "file": "engine/lender.ts",
@@ -2729,56 +2707,55 @@
         },
         {
           "file": "engine/capacity.ts",
-          "kind": "copy",
-          "where": "project report: the most the cash carries",
+          "kind": "shared",
+          "where": "project report: the most the cash carries, on whole steps",
           "at": "carry"
         },
         {
           "file": "engine/cma-plan.ts",
-          "kind": "copy",
-          "where": "CMA: the least a lever must move",
-          "at": "least"
+          "kind": "shared",
+          "where": "CMA: the least a lever must move"
         },
         {
           "file": "engine/dscr-plan.ts",
-          "kind": "copy",
+          "kind": "shared",
           "where": "DSCR: the least profit that meets the lender",
           "at": "leastProfit"
         },
         {
           "file": "engine/dscr.ts",
-          "kind": "copy",
+          "kind": "shared",
           "where": "DSCR: the largest loan",
           "at": "maxLoanAmount"
         },
         {
           "file": "engine/plan.ts",
-          "kind": "copy",
+          "kind": "shared",
           "where": "project report: the plan's least",
           "at": "makePlan"
         },
         {
           "file": "engine/projections-fix.ts",
-          "kind": "copy",
+          "kind": "shared",
           "where": "projections: the least fix",
           "at": "least"
         },
         {
           "file": "engine/viable.ts",
-          "kind": "copy",
-          "where": "the project report's what-if: how far a figure can fall",
+          "kind": "shared",
+          "where": "the project report's what-if: how far a figure can fall, the least higher sales",
           "at": "farthest"
         },
         {
           "file": "engine/work.ts",
-          "kind": "copy",
-          "where": "project report: Make it work, the least whole step (found by DSCR8a2's signature)",
+          "kind": "shared",
+          "where": "project report: Make it work, the least whole step",
           "at": "least"
         },
         {
           "file": "engine/eligibility.ts",
-          "kind": "copy",
-          "where": "eligibility: the rate a no-cost EMI really costs, uneven payments, by halving",
+          "kind": "shared",
+          "where": "eligibility: the rate a no-cost EMI really costs, to the last digit (no tolerance)",
           "at": "noCostOf"
         }
       ],
@@ -2797,7 +2774,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `util.ts` `LAKH`, `CRORE`, `lakhs`, `rs`, `lakhCrore`.",
+      "merge": "One home: `util.ts` `LAKH`, `CRORE`, `lakhs`, `rs`, `lakhCrore`. The project report's paper reads the unit from it and keeps its own printed forms on purpose (two places, the true minus, never \"about\"; ENGINE1). `parse.ts` keeps its units: `util.ts` imports it, so its table cannot read `LAKH` while it loads.",
       "signatures": [
         "\\b1e5\\b",
         "\\b100000\\b",
@@ -2821,12 +2798,6 @@
           "kind": "copy",
           "where": "past years read in lakh",
           "at": "UNIT"
-        },
-        {
-          "file": "engine/report-compose.ts",
-          "kind": "copy",
-          "where": "the project report's paper: its own lakh and rupee formats",
-          "at": "lk, lakh, rupees"
         }
       ],
       "skip": [
@@ -2844,7 +2815,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `util.ts` `round2`. `read.ts` and `parse.ts` still keep their own; fold them in when next touched.",
+      "merge": "One home: `util.ts` `round2`. `read.ts` and `parse.ts` keep `Math.round(x × 100) / 100` on purpose (ENGINE1 review): `round2` adds a hair and rounds halves away from zero, so a typed \"1.005\" or \"(1.005)\" would move a paisa and −0 would become +0. Fold them only with Rahul's word that the paisa may move.",
       "signatures": [
         "\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b",
         "\\bround2\\b"
@@ -2902,7 +2873,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `project.ts` `series`.",
+      "merge": "One home: `project.ts` `series`; the projections read it since ENGINE1. `cma-ahead.ts` keeps its own loop on purpose: its growth is a fraction, and `series` takes a percent, so 1 + (g×100)/100 differs from 1 + g in the last binary digit and a sale on a half-rupee tie moves ₹1 (ENGINE1 review). Fold it only once `series` takes the yearly factor itself.",
       "signatures": [
         "\\*= \\(?1 \\+ ",
         "\\bseries\\("
@@ -2927,8 +2898,8 @@
         },
         {
           "file": "engine/projections.ts",
-          "kind": "copy",
-          "where": "projections: the years ahead, grown inline"
+          "kind": "shared",
+          "where": "projections: each year's factor on last year's books"
         }
       ]
     }
