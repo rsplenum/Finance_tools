@@ -8,23 +8,29 @@
  * Remembers passes (D-TECH-118): each slow check's last outcome sits in .git/verify-last.json, never committed, with a
  * snapshot of the files it ran on (a git tree). A check that passed is skipped, and says so, when every file changed
  * since is one it never reads: the build and the site check never read what scripts/site-pages.mjs lists as never read
- * (docs/ but TRADEMARKS.md, tests/ but the fixtures, .claude/, …); the tests read every file.
- * `--quick` (CHK1, D-TECH-63) opens only the pages this branch's change touches; `--failed` (SHIP1) reruns only what
- * failed, the site check only on the pages it left failing and those the change since touches. The full check stays
- * the default before a PR and in CI. The steps that regenerate docs run first, so a check cut short never leaves a
+ * (docs/ but TRADEMARKS.md and twins.json, tests/ but the fixtures, .claude/, …).
+ * `--quick` (CHK1, D-TECH-63, CHK2) runs only the tests the change can reach (scripts/test-pick.mjs: vitest's import
+ * graph and a table of what reads by path) and opens only the pages whose build differs from the merge-base's;
+ * `--failed` (SHIP1) reruns only what failed, the site check only on the pages it left failing and those the change
+ * since reaches. The site check runs in parts at once (CHK2). The full run, every test and every page, stays the
+ * default before a PR and in CI (D-TECH-68). The steps that regenerate docs run first, so a check cut short never leaves a
  * generated doc stale for CI's `--check`; it ends with a line naming every generated doc left changed.
  *   --self-test  its cases, the checks stood in for, and a planted repo for the snapshot.
  */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readBySite } from './site-pages.mjs';
+import { changedFiles, readBySite } from './site-pages.mjs';
+import { pickTests } from './test-pick.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = ['docs/RULES.md', 'docs/LIBRARY.md', 'docs/REPORT-LIBRARY.md'];
 const EVERY = () => true;
+const SIM = 'tests/dscr.sim.test.ts';
+// CHK2: the site check in parts at once, a browser each, one core left for the rest; CI runs it whole.
+const SHARDS = Math.max(1, Math.min(3, availableParallelism() - 1));
 
 /** The checks in their tiers, cheapest first. A slow check keeps its last pass in `memo` (the build and the site check
  * share one) and names the files it reads; `needs` names checks that must pass in this run before it runs. */
@@ -44,14 +50,16 @@ const INSTANT = [
   ['ship self-test', 'node scripts/ship.mjs --self-test'],
   ['verify self-test', 'node scripts/verify.mjs --self-test'],
   ['site pages self-test', 'node scripts/site-pages.mjs --self-test'],
+  ['test pick self-test', 'node scripts/test-pick.mjs --self-test'],
   ['browser', 'node scripts/browser.mjs'],
   ['typecheck', 'npm run typecheck'],
 ];
 export const TIERS = [
   { name: 'instant', checks: INSTANT.map(([name, cmd]) => ({ name, cmd })) },
   { name: 'tests', checks: [
-    { name: 'tests', cmd: 'npm test', memo: 'tests', reads: EVERY },
-    { name: 'simulation', cmd: 'npm run sim', memo: 'simulation', reads: EVERY },
+    // The simulation is one of the tests (fixed seeds), so the full run leaves it to its own line, never runs it twice (CHK2).
+    { name: 'tests', cmd: `npx vitest run --exclude ${SIM}`, memo: 'tests', reads: EVERY, pick: true },
+    { name: 'simulation', cmd: 'npm run sim', memo: 'simulation', reads: EVERY, inQuickTests: true },
   ] },
   { name: 'site', checks: [
     { name: 'build', cmd: 'npm run build', memo: 'site', reads: readBySite, keepsAlone: false },
@@ -64,9 +72,11 @@ const brief = (files) => `${files.slice(0, 3).join(', ')}${files.length > 3 ? ` 
 /**
  * Runs the tiers. `run(check, env)` runs one and gives back { status, out, secs }; `snapshot()` takes a snapshot of the
  * files; `since(tree, now)` lists the files changed between two, or null when it cannot tell; `print` gets each line as
- * it comes and `save` the memory after each slow check. Gives back { memory, failed }: the names that failed.
+ * it comes and `save` the memory after each slow check. `pick(files)` gives the tests those files can reach
+ * (scripts/test-pick.mjs) and `branch()` the files this branch changes against origin/main, or null. Gives back
+ * { memory, failed }: the names that failed.
  */
-export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = false, run, snapshot, since, print = console.log, save = () => {} }) {
+export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = false, run, snapshot, since, pick = pickTests, branch = changedFiles, print = console.log, save = () => {} }) {
   const memory = { ...last }, passed = {}, failedNames = [];
   const scope = quick ? 'quick' : 'full';
   let now;
@@ -87,15 +97,42 @@ export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = fal
           save(memory);
           continue;
         }
+        if (quick && c.inQuickTests) {
+          print(`skip ${c.name}: --quick runs it inside the tests, when the change reaches it`);
+          passed[c.name] = true;
+          continue;
+        }
+        if (quick && c.pick) {
+          // CHK2: only the tests the change can reach. The change is the one since this check last passed, quick or full
+          // (that pass held every test, by the same argument back to main, which CI keeps green), else the branch's.
+          const files = rec?.ok && changed ? changed : branch();
+          const p = pick(files);
+          const what = rec?.ok && changed ? 'since its last pass' : 'on this branch';
+          if (p.all) {
+            cmd = 'npm test';
+            name += ` (every test: ${p.why})`;
+          } else if (!p.related.length) {
+            print(`skip ${c.name}: --quick, no test imports or reads a file changed ${what}${files?.length ? `: ${brief(files)}` : ''}`);
+            passed[c.name] = true;
+            memory[c.memo] = { ok: true, tree: now, scope: 'quick' };
+            save(memory);
+            continue;
+          } else {
+            cmd = `npx vitest related --run --passWithNoTests ${p.related.map((f) => JSON.stringify(f)).join(' ')}`;
+            name += ` --quick (those reached by ${p.related.length} files changed ${what} or reading them)`;
+          }
+        }
         if (c.site) {
           if (failed && rec && !rec.ok && changed) {
-            cmd += ' -- --quick --failed';
+            cmd += ` -- --quick --failed${SHARDS > 1 ? ` --shards=${SHARDS}` : ''}`;
             env = { CHANGED_FILES: changed.join(',') };
             runScope = rec.scope;
             name += ' --failed';
           } else {
             const flags = [quick && '--quick', failed && '--failed'].filter(Boolean);
-            if (flags.length) { cmd += ` -- ${flags.join(' ')}`; name += ` ${flags.join(' ')}`; }
+            if (flags.length) name += ` ${flags.join(' ')}`;
+            if (SHARDS > 1) flags.push(`--shards=${SHARDS}`);
+            if (flags.length) cmd += ` -- ${flags.join(' ')}`;
           }
         }
       }
@@ -162,9 +199,12 @@ function selfTest() {
   check('the instant checks first, the tests next, the site check last',
     [['rules doc', 'twins map', 'doc sizes', 'typecheck'].every((n) => names[0].includes(n)), names[1][0], names.at(-1).at(-1)], [true, 'tests', 'site check']);
 
-  const sim = ({ fail = [], last = {}, changed = [], quick = true, failed = false } = {}) => {
+  // The pick stood in for: every test when it cannot tell, none for robots.txt, else the files themselves (scripts/test-pick.mjs has its own cases).
+  const pickStub = (files) => (files == null || files.includes('package.json') ? { all: true, why: files ? 'a shared file: package.json' : 'cannot tell what changed' }
+    : { all: false, related: files.filter((x) => x !== 'site/public/robots.txt'), why: '' });
+  const sim = ({ fail = [], last = {}, changed = [], quick = true, failed = false, branchFiles = ['engine/dscr.ts'] } = {}) => {
     const runs = [], printed = [];
-    const res = runTiers({ last, quick, failed, print: (l) => printed.push(l), snapshot: () => 'NOW', since: (tree) => (tree === 'GONE' ? null : changed),
+    const res = runTiers({ last, quick, failed, pick: pickStub, branch: () => branchFiles, print: (l) => printed.push(l), snapshot: () => 'NOW', since: (tree) => (tree === 'GONE' ? null : changed),
       run: (c, env) => (runs.push({ name: c.name, cmd: c.cmd, env }), { status: fail.includes(c.name) ? 1 : 0, out: 'planted\n', secs: 0 }) });
     return { ran: runs.map((r) => r.name), runs, printed, ...res };
   };
@@ -175,7 +215,7 @@ function selfTest() {
   check('a failing instant check lets its tier finish, then stops before the tests',
     [r.ran.includes('typecheck'), r.ran.includes('tests'), r.printed.at(-1)], [true, false, 'stop: doc sizes failed; not run: tests, simulation, build, site check']);
   r = sim({ fail: ['tests'] });
-  check('a failing test stops before the build and the site check', [r.ran.includes('simulation'), r.ran.includes('build'), r.failed], [true, false, ['tests']]);
+  check('a failing test stops before the build and the site check; --quick runs the simulation inside the tests', [r.ran.includes('simulation'), r.ran.includes('build'), r.failed], [false, false, ['tests']]);
   r = sim({ last: passedBefore, changed: ['docs/HANDOFF.md'] });
   check('a change only to docs skips the passed build and site check, and says so; the tests read docs, so they run',
     [r.ran.includes('build'), r.ran.includes('site check'), r.ran.includes('tests'), r.printed.find((l) => l.startsWith('skip site check')), r.memory.site.tree],
@@ -187,7 +227,7 @@ function selfTest() {
   r = sim({ last: { ...passedBefore, site: { ok: false, tree: 'T', scope: 'quick' } }, changed: ['docs/a.md'] });
   check('a check that failed always reruns', r.ran.includes('site check'), true);
   r = sim({ last: passedBefore, changed: [], quick: false });
-  check('a quick pass never stands for the full check', r.runs.find((x) => x.name === 'site check')?.cmd, 'npm run check:site');
+  check('a quick pass never stands for the full check', r.runs.find((x) => x.name === 'site check')?.cmd, `npm run check:site${SHARDS > 1 ? ` -- --shards=${SHARDS}` : ''}`);
   r = sim({ last: { ...passedBefore, site: ok('full', 'GONE') } });
   check('a snapshot gone: it runs', r.ran.includes('site check'), true);
   const failedSite = { ...passedBefore, site: { ok: false, tree: 'T', scope: 'quick' } };
@@ -198,7 +238,30 @@ function selfTest() {
   r = sim({ last: failedSite, failed: true, changed: ['site/src/dscr/X.tsx', 'docs/a.md'] });
   const site = r.runs.find((x) => x.name === 'site check');
   check('--failed after a fix: the pages it left failing and those the change since touches; the tests read the fix too',
-    [site?.cmd, site?.env, slow(r)], ['npm run check:site -- --quick --failed', { CHANGED_FILES: 'site/src/dscr/X.tsx,docs/a.md' }, ['tests', 'simulation', 'build', 'site check']]);
+    [site?.cmd, site?.env, slow(r)], [`npm run check:site -- --quick --failed${SHARDS > 1 ? ` --shards=${SHARDS}` : ''}`, { CHANGED_FILES: 'site/src/dscr/X.tsx,docs/a.md' }, ['tests', 'build', 'site check']]);
+
+  // CHK2: --quick runs only the tests the change can reach; the full run every test, the simulation once.
+  const cmdOf = (x, n) => x.runs.find((y) => y.name === n)?.cmd;
+  r = sim({ quick: false });
+  check('the full run: every test but the simulation, then the simulation once on its own line',
+    [cmdOf(r, 'tests'), cmdOf(r, 'simulation')], [`npx vitest run --exclude ${SIM}`, 'npm run sim']);
+  r = sim({ branchFiles: ['engine/dscr.ts', 'site/public/robots.txt'] });
+  check('--quick, no pass on record: the tests the branch reaches, the simulation among them if reached',
+    [cmdOf(r, 'tests'), r.ran.includes('simulation'), r.printed.includes('skip simulation: --quick runs it inside the tests, when the change reaches it')],
+    ['npx vitest related --run --passWithNoTests "engine/dscr.ts"', false, true]);
+  r = sim({ last: passedBefore, changed: ['site/src/cma/Read.tsx'], branchFiles: ['engine/dscr.ts'] });
+  check('--quick after a pass: only the change since that pass', cmdOf(r, 'tests'), 'npx vitest related --run --passWithNoTests "site/src/cma/Read.tsx"');
+  r = sim({ last: { ...passedBefore, tests: { ok: false, tree: 'T', scope: 'quick' } }, changed: ['site/src/cma/Read.tsx'], branchFiles: ['engine/dscr.ts', 'site/src/cma/Read.tsx'] });
+  check('--quick after a failure: the whole branch again, never only the fix', cmdOf(r, 'tests'), 'npx vitest related --run --passWithNoTests "engine/dscr.ts" "site/src/cma/Read.tsx"');
+  r = sim({ branchFiles: ['package.json'] });
+  check('--quick, a shared file: every test, the simulation with them, and why', [cmdOf(r, 'tests'), r.printed.some((l) => l.includes('tests (every test: a shared file: package.json)'))], ['npm test', true]);
+  r = sim({ branchFiles: null });
+  check('--quick, cannot tell what changed: every test', cmdOf(r, 'tests'), 'npm test');
+  r = sim({ branchFiles: ['site/public/robots.txt'] });
+  check('--quick, a change no test can reach: the tests skip, say so, and keep a quick pass',
+    [r.ran.includes('tests'), r.printed.find((l) => l.startsWith('skip tests')), r.memory.tests], [false, 'skip tests: --quick, no test imports or reads a file changed on this branch: site/public/robots.txt', { ok: true, tree: 'NOW', scope: 'quick' }]);
+  r = sim({ last: { tests: ok('quick') }, changed: [], quick: false });
+  check('a quick pass of the tests never stands for the full run', cmdOf(r, 'tests'), `npx vitest run --exclude ${SIM}`);
   r = sim({ fail: ['build'] });
   check('a failed build: no site check, and the failure kept', [r.ran.includes('site check'), r.printed.includes('SKIP site check: not run, build failed'), r.memory.site.ok], [false, true, false]);
   r = sim({ fail: ['site check'] });
