@@ -2702,7 +2702,8 @@ if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportHome' });
   // RC-2: a red answer leads to its way forward from every step: the bar's link opens the check at Make it work, with the focus.
   await page.getByTestId('rep-bar-to-work').click();
-  await page.waitForTimeout(400);
+  // The check opens, scrolls and then takes the focus: wait for it up to 3 s, since a loaded machine is slower than 400 ms.
+  for (let i = 0; i < 30 && await page.evaluate(() => document.activeElement?.id) !== 'make-it-work'; i++) await page.waitForTimeout(100);
   if (await page.evaluate(() => document.activeElement?.id) !== 'make-it-work') v('RC-2: the bar\'s "See the ways to make it work" does not land on Make it work');
   await page.getByTestId('rep-step-check').click();
   if (await page.getByTestId('rep-status').count()) v('CHECK1: every question answered, and the Check step still counts them');

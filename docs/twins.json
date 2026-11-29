@@ -1937,6 +1937,11 @@
           "file": "site/src/worked/parts.tsx",
           "kind": "shared",
           "where": "the reading’s sentence on every worked page (the CMA’s \"in 2027-28\"), through keepYears"
+        },
+        {
+          "file": "site/src/dscr/Pictures.tsx",
+          "kind": "shared",
+          "where": "the DSCR’s largest loan and fewest years (a year in a limit’s line), through keepYears"
         }
       ]
     },

@@ -708,8 +708,8 @@ Rule `summary`.
 | `part` | Over the loan without {dscr.part.fy}, the last part year |
 | `head.what` | Debt service cover |
 | `head.is` | Times |
-| `head.usual` | Lenders usually look for |
-| `note` | Dashes in the drawing: what lenders usually look for. |
+| `head.usual` | Benchmark |
+| `note` | Dashes in the drawing: the benchmarks. |
 
 #### `summary.favour` version 2
 
@@ -938,10 +938,10 @@ Rule `ch.repay.ratios`.
 | Part | Words |
 |---|---|
 | `title` | The ratios a lender reads, year by year |
-| `note` | Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a usual level for a new loan, that level; a year that misses it is marked ↓ (↑ where the level is a most), and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last. |
+| `note` | Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a benchmark for a new loan, that benchmark; a year that misses it is marked ↓ (↑ where the level is a most), and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last. |
 | `head.what` | Ratio |
-| `least` | usual at least |
-| `most` | usual at most |
+| `least` | benchmark at least |
+| `most` | benchmark at most |
 | `sep` | ,  |
 | `below` | ↓ |
 | `above` | ↑ |

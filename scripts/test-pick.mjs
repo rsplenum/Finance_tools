@@ -31,6 +31,7 @@ export const READERS = {
   'tests/report-compose.test.ts': (f) => f === 'engine/report-compose.ts',
   'tests/sure.test.ts': under('engine/data/'),
   'tests/verdict.test.ts': under('site/src/'),
+  'tests/keypad.test.ts': under('site/src/'), // every .tsx's inputMode and hints (RC-1)
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
   'site/src/home/films.ts': under('site/src/films/', 'site/public/film/'),
 };
