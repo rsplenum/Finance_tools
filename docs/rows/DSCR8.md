@@ -176,6 +176,7 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 
 - **Two rates to confirm at their source, both marked review:** a company's regular rates, 25% (turnover up to ₹400 crore two years before) and 30%, with 7% and 12% surcharges (Part III of the First Schedule, Paragraphs E and F); and the 15% written-down depreciation on the holiday's interest, half in a first year of use under 180 days (Appendix I, s.32). The minimum alternate tax on the regular rates is not worked; the source says so.
 - **A new asset with a holiday raises the tax in the holiday's years:** the interest paid then is not deducted, only its depreciation later. A lender would read the DSCR lower in those years; that is the law's reading (s.36(1)(iii) proviso), so it is on only when picked.
+- **The site check needs three counts raised, and this lane may not touch it:** `scripts/site-check.mjs` expects the DSCR status to read 7 (case A with the examples), 7 (figures starting in 2027-28) and 10 (the quick path). Each of those loans has a holiday, so the two new stated assumptions (`loanPurpose`, `oneDraw`) now make them 9, 9 and 12, as Q3 and Q5 asked. Nothing else in the check failed. An edit to the file was refused (the lane's rule), so the PR stays a draft until someone allowed to edit the check raises those three numbers, or you say whether the two belong in the count.
 
 ## Done when
 
