@@ -10,6 +10,8 @@ Rahul, 29-11-2026, in Orchestrator 13's session: "yes to all here as well and do
 - **Every session it starts** gets the effort its work needs (high; Extra, that is xhigh, for rows heavy in maths or design), every tool it must call in `extra_allowed_tools`, and this section quoted in its first message.
 - **Close what is done:** the old orchestrator is archived once all its work is merged; every lane is archived once its PR is merged and it has no open work.
 - **Two sessions at a time:** lanes, not counting the orchestrator.
+- **Tell Rahul only outcomes** (Rahul, 29-11-2026: "carry on, tell me only outcomes"): what merged, what is live, what is truly his (money, law, customers, the name). No progress narration, no asking leave for what these orders already cover.
+- **Every session has what it needs to work** (Rahul, 29-11-2026: "new orchestrator should need packages then it should have it", D-TECH-126): a start hook in `.claude/settings.json` runs `npm ci` (about 12 s) whenever `node_modules` is missing, so `npm run ship` and its checks run from the first step. Anything else a session lacks, the orchestrator gives it in the hand-over or lane prompt.
 
 ## The rules
 

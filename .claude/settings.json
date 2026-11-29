@@ -169,6 +169,12 @@
         "hooks": [
           {
             "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR}\" && { [ -d node_modules ] && [ -x node_modules/.bin/wrangler ] || npm ci --no-audit --no-fund >/dev/null 2>&1; } || true",
+            "timeout": 180,
+            "statusMessage": "Installing packages so the checks can run (D-TECH-126)"
+          },
+          {
+            "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/scripts/twins.mjs\" >/dev/null 2>&1 || true",
             "timeout": 30,
             "statusMessage": "Writing the map of linked files"
