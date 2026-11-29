@@ -1,5 +1,5 @@
 # Handoff — start here in a new session
-State at 29-11-2026: **DSCR8a merged (#309: D-POL-29, interest added in a holiday deducted for tax only as the instalments repay it). DSCR8a2 (A3 to A6, `docs/rows/DSCR8.md`), then 8b and 8c; open points in `docs/DSCR-TODO.md`. TypeScript only (D-TECH-120).** MERGE1: git merges the notes (D-TECH-122). The site goes up on Monday 30-11-2026. Before: `docs/HANDOFF-ARCHIVE.md` ("State before DSCR8a").
+State at 29-11-2026: **DSCR8a, 8a2 and 8b merged (#309, #311, #314); open points in `docs/DSCR-TODO.md`. Running: LAW1b, CHK2. TypeScript only (D-TECH-120); times in IST.** MERGE1: git merges the notes (D-TECH-122). The site goes up on Monday 30-11-2026. Before: `docs/HANDOFF-ARCHIVE.md` ("State before DSCR8a").
 
 ## Where things are
 - Live site: https://arthaganit.com (www too; also https://finance-tools-9if.pages.dev, Pages project `finance-tools`, built from `main`); each branch previews at `https://<branch>.finance-tools-9if.pages.dev`, linked on its pull request. Worker `finance-tools-api`: https://api.arthaganit.com (also https://finance-tools-api.rsplenum.workers.dev) (`/health`, `POST /api/e` for the site's batches, origins in `READ_ORIGINS`); its `POST /read` (U1) and `POST /draft` (REP2) answers "not switched on" until the `ANTHROPIC_API_KEY` secret is set. Repo: rsplenum/Finance_tools.
@@ -11,7 +11,8 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
-| DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, ledger D-12): 8a done (#309); headroom, break points, a rate stress and the assumptions printed whole are left; plan in `docs/rows/DSCR8.md`, every point in `docs/DSCR-TODO.md` | DSCR8a2 (A3 to A6, running), 8b (paper), 8c (More options), M each, high | "Read `docs/rows/DSCR8.md` and `docs/DSCR-TODO.md`, then build the next part." |
+| DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, ledger D-12): 8a, 8a2 and 8b done; plan in `docs/rows/DSCR8.md`, every point in `docs/DSCR-TODO.md` | 8c (More options), M, high | "Read `docs/rows/DSCR8.md` and `docs/DSCR-TODO.md`, then build the next part." |
+| CHK2 | **A ship in far less time** (Rahul, 29-11-2026: "faster containers would save us more time"): the quick checks run only what a change can affect; `docs/rows/CHK2.md` | S, high | running, branch `chk2-quick` |
 | TS1 | **No Python left** (Rahul, 29-11-2026, D-TECH-120): three Python scripts to TypeScript, outputs equal (fontTools kept); plan in `docs/rows/TS1.md`. After ELIG3 merges | M, high | "Read docs/rows/TS1.md, then build TS1." |
 | FLOW1 | **Early choices decide what comes later** (Rahul, 28-11-2026, ledger D-10): done in every tool (PR #304); what is left: `docs/rows/FLOW1.md`, "Left for later" | M | "Read `docs/rows/FLOW1.md`, 'Left for later', then build one." |
 | TAX1 | Losses carried forward (D-POL-28), TAX1b done: what is left and Rahul's questions in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
