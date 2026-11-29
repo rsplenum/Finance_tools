@@ -20,7 +20,7 @@ import {
   LEVEL_NAMES, WORD_AT, isNum,
 } from './architect-rules';
 import { CFT_PER_CUM, choices, ENTRIES, FAMILIES, FT_PER_M, LIBRARY_DATE, LIBRARY_STATUS, ladder, per, price, SQFT_PER_SQM, type Entry, type Family, type ItemKind, type Unit } from './library';
-import { inr } from './util';
+import { inr, round2 as r2 } from './util';
 import { architectCheck, checkRate, type ArchitectCheck } from './architect-check';
 import type { Blocked, Needs } from './dscr';
 
@@ -222,7 +222,6 @@ export interface ArchitectEstimate {
 export interface LevelRange { low: number; high: number; lines: number; of: number }
 
 // To the paisa, half up, an exact half kept from floating point (as library.ts).
-const r2 = (x: number) => Math.round(x * 100 + 1e-6) / 100;
 const f2 = (x: number) => x.toFixed(2);
 const AREA_RULES = ['floor', 'floor-skirting', 'paint', 'feature', 'cladding', 'false-ceiling', 'bath-tiles', 'dado', 'wp-bath', 'wp-balcony', 'counter-top', 'wardrobe', 'loft', 'windows', 'shower-screen', 'protect', 'carpet', 'making-good', 'old-terrace', 'built-up', 'plinth', 'terrace', 'exterior-walls', 'stair-finish', 'stair-walls', 'compound-paint', 'gate', 'paving'];
 const LENGTH_RULES = ['cove', 'counter-run', 'stair-railing', 'compound-wall'];

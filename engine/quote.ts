@@ -7,6 +7,7 @@
  * end or above its high end is flagged to check; a line with no rate is left out of the quotation. Pure, no DOM.
  * architect-check.ts (`quoteAgain`) matches, bands and flags every line a second way; nothing is returned unless both agree.
  */
+import { round2 as r2 } from './util';
 import { R, bandOf, checkedOn, cityFactor, type ArchitectEstimate, type BillSection, type Level } from './architect';
 import { quoteAgain, type QuoteAgain } from './architect-check';
 import type { Blocked } from './dscr';
@@ -43,7 +44,6 @@ const TYPED: Record<string, [Unit, number]> = {
 /** The library's units as the typed path's, for a bill line's card. */
 export const TYPED_UNIT: Record<Unit, string> = { sqft: 'sqft', sqm: 'sqm', rft: 'rft', m: 'rmt', cum: 'cum', kg: 'kg', nos: 'nos', set: 'set', lot: 'LS', bag: 'bag', litre: 'litre' };
 const ALL_UNITS = Object.keys(TYPED_UNIT) as Unit[];
-const r2 = (x: number) => Math.round(x * 100 + 1e-6) / 100;
 
 /** The levels the estimate puts each family at, from its lines and the items with no rate yet. */
 export function quoteContext(e: ArchitectEstimate): QuoteContext {

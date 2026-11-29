@@ -21,6 +21,7 @@ import { W } from './words';
 import { AmountBars } from '../worked/Example';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
+import { BORROWERS } from '../../../engine/tax';
 import { verdictWords, workWords } from '../verdict';
 import { RatioYears } from '../worked/RatioYears';
 import { fyLabels, type HeadId, type YearId } from '../../../engine/cma';
@@ -50,7 +51,7 @@ const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
  * statement reader to the front (`inside`); alone, it keeps its own. */
 export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaState) => CmaState)) => void; inside?: boolean; pencil?: (y: YearId, h: HeadId) => boolean;
   /** FLOW1: the Simple's first choice and the years ahead it carried, so what is assumed says this case's own words. */
-  way?: CmaWay | ''; ahead?: Pick<Ahead, 'losses'> } = {}) {
+  way?: CmaWay | ''; ahead?: Pick<Ahead, 'losses' | 'taxBy'> } = {}) {
   const blank = () => emptyState(startYearOf(new Date()));
   const [own, setOwn] = useState<CmaState>(blank);
   const s = o.s ?? own, setS = o.setS ?? setOwn;
@@ -103,6 +104,11 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
               onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}
           </div>
         </fieldset>
+        <div class="mt-6">
+          <Choice name="fld-cma-taxby" legend={SHARED.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.taxBy || undefined}
+            onChange={(taxBy) => update((x) => ({ ...x, taxBy }))} />
+          <p class={HINT}>{was('fld-cma-taxby') ?? W.taxByHint}</p>
+        </div>
         <label class="mt-6 flex items-start gap-2 text-ink">
           <input id="fld-cma-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
           <span>Count unsecured loans from promoters as the owners’ funds<span class={`block text-sm ${MUTED}`}>{was('fld-cma-quasi') ?? 'Only when they stay in the business till the bank’s loan is repaid.'}</span></span>
@@ -150,7 +156,7 @@ function railOf(s: CmaState): AnswerGroup[] {
     { title: 'Net sales', rows: cols.map((c, i) => [firstOfKind(cols, i) ? `${c.fy} (${KIND[c.kind]})` : c.fy, typed(s.figures[c.id].sales)]) },
     { title: 'Balance sheet', rows: cols.map((c) => [c.fy, balance(c)]) },
     { title: 'More options', rows: [['The year now running', `${cols.find((c) => c.kind === 'estimate')?.fy ?? '—'}${s.startYear === today ? ', today’s' : ''}`],
-      ['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], ['Collateral’s market value', typed(s.collateral)]] },
+      ['Promoters’ loans as the owners’ funds', s.quasi ? 'Yes' : 'No'], [W.taxByRow, BORROWERS.find((b) => b.id === s.taxBy)?.label ?? W.taxByNone], ['Collateral’s market value', typed(s.collateral)]] },
   ];
 }
 
@@ -414,7 +420,7 @@ const docItem = (n: string) => {
   const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
 };
-function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses'>; way?: CmaWay | '' }) {
+function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy'>; way?: CmaWay | '' }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;

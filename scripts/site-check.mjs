@@ -3331,38 +3331,64 @@ if (touched('/repayment-schedule/')) {
   await ctx.close();
 }
 
-// Loan eligibility (ELIG1, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
-// and by scripts/eligibility-model.py: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
+// Loan eligibility (ELIG1, ELIG3, D-BIZ-32), Rahul's two-applicant case R1, worked outside the engine in tests/eligibility.test.ts
+// and by the twin in tests/eligibility-twin.ts: a home loan at 8.5%, applicant 1 aged 50 with business income of 12,00,000 a year,
 // applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
 // first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
-// (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead. The
-// default path asks eight fields: the loan, age, the income's kind and amount, running EMIs, rate, tenure and the loan
-// wanted (rule 17).
+// (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead; at 9.30% the
+// tiers carry 1,32,75,000 (EL-7 point 1). The page asks one question at a time (ELIG3); the default path asks R1 18 questions
+// plus the tenure and the loan wanted, Rahul's ceiling of 20 (rule 17): the rows marked asked, and those two.
 if (touched('/eligibility/')) {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
-  await ceiling(page, v, 8, 'the eligibility with one applicant and one income', '#elig-questions');
   if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
-  await page.locator('label[for="fld-loan-home"]').click();
-  const type = async (id, t) => { await page.fill(`#${id}`, t); await page.press(`#${id}`, 'Tab'); };
-  await type('fld-age', '50');
-  await page.selectOption('#fld-kind-0', 'business');
-  await type('fld-amount-0', '1200000');
-  await page.getByTestId('elig-add-applicant').click();
-  await type('fld-age-a2', '60');
-  await page.selectOption('#fld-kind-a2-0', 'profession');
-  await type('fld-amount-a2-0', '900000');
-  for (const [id, t] of [['fld-running', '0'], ['fld-rate', '8.5']]) await type(id, t);
-  await expectFigures(page, v, 'elig-largest-line', '1,40,52,000 8.5% 25 2', 'case R1');
-  await expectFigures(page, v, 'elig-tiers', '1 1 180 15 1,25,000 1 2 2 181 300 10 59,999 59,809 1', 'case R1, the tiers');
-  await expectFigures(page, v, 'elig-more', '13,59,000 10.7% 1,26,93,000', 'case R1, what tiers add');
+  // R1 card by card, born on the 1st of the check's fixed month, 50 and 60 years back; null skips an optional question.
+  const now = new Date(FIXED_AT), born = (n) => `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - n}`;
+  const R1 = { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), 'profile|1': 'business', 'profile|2': 'professional',
+    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', tax: '0', hasPrior: 'false', hasMore: 'none', hasOther: 'none', anyRunning: 'false',
+    letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null };
+  const flow = page.getByTestId('elig-flow');
+  for (let k = 0; k < 40 && await flow.getByTestId('ask').count(); k++) {
+    const card = flow.getByTestId('ask').last(), step = await card.getAttribute('data-step'), [id, who] = step.split('-');
+    const a = R1[`${id}|${who}`] ?? R1[id];
+    if (a === undefined) { v(`the eligibility asks "${step}" of case R1, a question the walk does not know`); break; }
+    if (a === null) await card.getByTestId('ask-none').click();
+    else if (await card.getByTestId(`ask-choice-${a}`).count()) await card.getByTestId(`ask-choice-${a}`).click();
+    else { await card.getByTestId('ask-field').fill(a); await card.getByTestId('ask-next').click(); }
+    await page.waitForFunction((s) => document.querySelector('[data-testid="elig-flow"] [data-testid="ask"]')?.getAttribute('data-step') !== s, step, { timeout: 3000 }).catch(() => {});
+  }
+  if (await page.getByTestId('elig-left').count()) v('the eligibility still shows the steps left once all are answered (EL-7 point 2)');
+  const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
+  if (asked > 20) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 20 (CLAUDE.md rule 17)`);
+  await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
+  const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
+  const tiers = await text(page.getByTestId('elig-tiers'));
+  if (!/Months 1 to 180.*1,25,000.*Months 181 to 300.*59,999 to ₹59,809/.test(tiers)) v(`case R1's tiers read "${tiers.slice(0, 200)}"`);
+  if (!/up to four, one at each change of income/.test(await text(page.getByTestId('elig-tiers-line')))) v('the eligibility does not say tiers run up to four (EL-7 point 3)');
+  const one = await text(page.locator('[data-testid="elig-ways"] [data-way="emi"]'));
+  if (!/1,26,93,000/.test(one)) v(`case R1's one EMI reads "${one.slice(0, 160)}", want 1,26,93,000`);
+  // The rate moves the loan (EL-7 point 1): at 9.30% the tiers carry 1,32,75,000, 7,77,000 less.
+  await page.locator('#elig-rate').evaluate((el) => { el.value = '9.3'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expectFigures(page, v, 'elig-rate-largest', '1,32,75,000', 'case R1 at 9.30%');
+  if (!/−₹7,77,000/.test(await text(page.getByTestId('elig-rate-change')))) v(`case R1 at 9.30% changes by "${await text(page.getByTestId('elig-rate-change'))}", want −₹7,77,000`);
+  // No list repeats a button or link (EL-7 point 2, "Why so many change buttons"): at most two of one name in a list.
+  const repeats = await page.locator('main').evaluate((m) => [...m.querySelectorAll('ul, ol')].flatMap((l) => {
+    const n = {};
+    for (const b of l.querySelectorAll('button, a[href]')) if (b.closest('ul, ol') === l) { const k = (b.getAttribute('aria-label') ?? b.textContent ?? '').replace(/\s+/g, ' ').trim(); n[k] = (n[k] ?? 0) + 1; }
+    return Object.entries(n).filter(([, c]) => c > 2).map(([k, c]) => `"${k}" ${c} times`);
+  }));
+  if (repeats.length) v(`a list on the eligibility repeats a button or link: ${repeats.join('; ')}`);
+  // An answer changes in place: its line opens its question where it is, and the strip of steps left stays gone.
+  await page.locator('[data-testid="elig-row"][data-row^="rate|"]').click();
+  if (!(await page.getByTestId('elig-rail').getByTestId('ask').count())) v('tapping the rate\'s line does not open its question in place');
+  await page.getByTestId('elig-rail').getByTestId('ask-back').click();
   // The paper, read back: each tier's months and EMI, PDF, Excel and Word alike (lender-documents).
   const save = saver(page, v);
   const pdf = await save('elig-download-pdf');
   if (pdf.name !== 'home-loan-eligibility.pdf') v(`the eligibility PDF is named "${pdf.name}"`);
-  const text = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
-  if (!/1,40,52,000/.test(text) || !/181 to 300/.test(text) || !/59,999/.test(text)) v(`the eligibility PDF does not read back case R1's tiers: ${text.slice(0, 160)}`);
+  const paper = (await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`])).join('\n');
+  if (!/1,40,52,000/.test(paper) || !/181 to 300/.test(paper) || !/59,999/.test(paper) || !/3,75,00,000/.test(paper)) v(`the eligibility PDF does not read back case R1's tiers and limits: ${paper.slice(0, 160)}`);
   const book = await workbook((await save('elig-download-xlsx')).bytes).catch((e) => v(`the eligibility's Excel copy is not read: ${e.message}`)) ?? [];
-  if (book.map((x) => x.sheet).join('|') !== 'Eligibility|Income') v(`the eligibility's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
+  if (book.map((x) => x.sheet).join('|') !== 'Eligibility|Asked|Income') v(`the eligibility's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
   const { lines, messages } = await docxLines((await save('elig-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
   if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| 10 years \| ₹59,999/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await ctx.close();

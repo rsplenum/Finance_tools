@@ -13,7 +13,7 @@ import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import type { Blocked, Needs } from './dscr';
 import { lossesCheck } from './dscr-check';
-import { anyLoss, setOffLosses, type LossInput, type SetOffYear } from './tax';
+import { anyLoss, borrowerOf, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
 /**
@@ -22,7 +22,9 @@ export const AHEAD = DATA.ahead;
  * losses that never happen is not said.
  */
 const ON_A_LOSS = new Set(['losses', 'otherIncome']);
-export const aheadRules = (a?: { losses?: unknown }) => AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses);
+export const aheadRules = (a?: { losses?: unknown; taxBy?: string }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
+  // Tax by who runs the business when it is given (X3, LAW1), the books' share otherwise.
+  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)));
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {
@@ -56,6 +58,8 @@ export interface Ahead {
   raised: Partial<Record<YearId, number>>;
   /** TAX1: the years ahead's losses, brought, set off and carried (`setOffLosses`), only when a year ahead makes one. */
   losses?: SetOffYear[];
+  /** X3: who runs the business, when given, whose tax the years ahead carry (`taxOn`); absent, the books' share. */
+  taxBy?: string;
 }
 
 const costOf = (f: Figures) => f.materials + f.otherDirect + f.depreciation;
@@ -103,6 +107,8 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     tlRate: share(L.tlInterest, L.termLoans), wcRate: share(L.wcInterest, L.bankWc),
     tax: booksTaxShare(x),
   };
+  // X3 (LAW1): who runs the business sets the tax, by the one tax function every tool uses; the books' share only without it.
+  const by = borrowerOf(x.taxBy);
   const np0 = pbtOf(L) - L.tax, drawShare = np0 > 0 ? L.drawings / np0 : undefined;
   const r = Math.round;
 
@@ -132,7 +138,7 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01)
       return { blocked: 'The two computations disagree on the loss carried forward, so the years ahead are not filled. Please report this.' };
-    f.tax = mine.taxable > 0 ? r(mine.taxable * s.tax) : 0;
+    f.tax = mine.taxable > 0 ? r(by ? taxOn(mine.taxable, by) : mine.taxable * s.tax) : 0;
     const np = pbt - f.tax;
     f.drawings = drawShare === undefined ? b.drawings : Math.max(0, r(np * drawShare));
     f.capital = b.capital; f.promoterLoans = b.promoterLoans; f.nonCurrent = b.nonCurrent; f.otherCa = b.otherCa; f.otherCl = b.otherCl;
@@ -152,5 +158,5 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
       return { blocked: `The two computations disagree on the ${id === 'est' ? 'estimate' : 'projection'}’s cash, so the years ahead are not filled. Please report this.` };
     out[id] = f; b = f;
   }
-  return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}) };
+  return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}), ...(by ? { taxBy: by.id } : {}) };
 }

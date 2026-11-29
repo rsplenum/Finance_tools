@@ -20,7 +20,9 @@ export interface YearRow {
   group?: string;
 }
 
-export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; partLine?: string; rows: YearRow[] }) {
+/** `noRatio` (ELIG3): rows that are not years of a ratio (the eligibility's tiers: the room against the EMI that fills
+ * it), drawn on the same scale without the figure at the row's end; `testid` names the figure for a page that has two. */
+export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; partLine?: string; rows: YearRow[]; noRatio?: boolean; testid?: string }) {
   const lv = p.level !== undefined && Number.isFinite(p.level) ? p.level : undefined;
   const top = Math.max(1, ...p.rows.map((r) => Math.max(r.cash, lv !== undefined ? lv * r.due : 0))) * 1.02;
   const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
@@ -30,7 +32,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
   const step = Math.min(80, Math.round(400 / Math.max(1, p.rows.length)));
   const late = `${450 + p.rows.length * step + 100}ms`;
   const at0 = (ms: number) => `${ms}ms`;
-  return <figure data-testid="years-chart" data-settle data-grow class="m-0" style={{ '--t': '0.6s' }}>
+  return <figure data-testid={p.testid ?? 'years-chart'} data-settle data-grow class="m-0" style={{ '--t': '0.6s' }}>
     <figcaption class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-base text-ink-muted">
       <span class="inline-flex items-center gap-2"><span aria-hidden="true" class={`${swatch} bg-ink/30`} />{p.names.cash}</span>
       <span class="inline-flex items-center gap-2"><span aria-hidden="true" class={`${swatch} bg-ink`} />{p.names.due}</span>
@@ -42,7 +44,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
     <ul class="mt-5 divide-y divide-line/60">
       {p.rows.flatMap((r, i) => [...(r.group && r.group !== p.rows[i - 1]?.group ? [<li key={`group-${r.key}`} aria-hidden="true" data-testid="yeargroup"
         class="pt-4 pb-1 text-sm font-medium text-ink-muted">{r.group}</li>] : []), <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken} style={{ '--i': i }}
-        class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
+        class={`grid items-end gap-x-4 py-3 ${p.noRatio ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_auto]'}`}>
         <div aria-hidden="true" class="min-w-0">
           <div class="flex items-baseline justify-between gap-2 text-base leading-tight">
             <span class="text-ink tabular-nums">{r.label}{r.note && <span class="ml-2 text-sm text-ink-muted">{r.note}</span>}</span>
@@ -54,10 +56,10 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
             {lv !== undefined && r.due > 0 && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: at(lv * r.due), '--d': r.below ? late : at0(450 + i * step) }} />}
           </div>
         </div>
-        <span aria-hidden="true" class="min-w-[3.5rem] text-right leading-none whitespace-nowrap">
+        {!p.noRatio && <span aria-hidden="true" class="min-w-[3.5rem] text-right leading-none whitespace-nowrap">
           {r.below && <span class="mr-1 text-base font-semibold text-bad">↓</span>}
           <span data-part={r.part || undefined} class={`figure ${r.part && !r.below ? 'text-[1.25rem] text-ink-muted' : 'text-[1.75rem]'} ${r.below ? 'text-bad' : r.part ? '' : 'text-ink'}`}>{r.ratio ?? '–'}</span>
-        </span>
+        </span>}
       </li>])}
     </ul>
   </figure>;

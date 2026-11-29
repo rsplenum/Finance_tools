@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cma, type Cma, type CmaInput, type Figures } from '../engine/cma';
-import { AHEAD, firstLimit, projectAhead, type Ahead, type FirstLimit } from '../engine/cma-ahead';
+import { AHEAD, aheadRules, firstLimit, projectAhead, type Ahead, type FirstLimit } from '../engine/cma-ahead';
 import { CMA_AS_TYPED, withCmaLevers } from '../engine/cma-plan';
 import { TOP_RATE } from '../engine/tax';
 
@@ -246,5 +246,34 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
   });
   it('shows no losses when no year ahead makes one', () => {
     expect((projectAhead(CASE_M, 121 * L) as Ahead).losses).toBeUndefined();
+  });
+});
+
+// X3 (LAW1): who runs the business set under More options taxes the years ahead by the law, as every other tool does.
+// Case M's estimate makes ₹13,90,000 before tax and its projection ₹16,15,000 (the books' 25% gave 3,47,500 and 4,03,750
+// above). By hand, a proprietor's slabs (tax.json, section 202): 13,90,000 is 4 to 8 L at 5% = 20,000, 8 to 12 L at 10% =
+// 40,000, 1,90,000 at 15% = 28,500: 88,500, above the rebate's 12 L and under its relief's cap of 1,90,000, no surcharge,
+// with 4% cess 92,040. 16,15,000: 20,000 + 40,000 + 60,000 + 15,000 at 20% = 1,23,000, with cess 1,27,920. A company at 22%
+// with 10% surcharge and 4% cess: 13,90,000 × 0.22 × 1.1 × 1.04 = 3,49,835.2, to the rupee 3,49,835.
+describe('the years ahead taxed by who runs the business (X3, LAW1)', () => {
+  const by = (taxBy: string) => projectAhead({ ...CASE_M, taxBy }, 121 * L) as Ahead;
+  it('a proprietor\'s slabs, by hand', () => {
+    const a = by('proprietor');
+    expect([(a.figures.est as Figures).tax, (a.figures.proj as Figures).tax]).toEqual([92040, 127920]);
+    expect(a.taxBy).toBe('proprietor');
+    expect(aheadRules(a).find((r) => r.id === 'tax')?.shown).toMatch(/^Tax as the law sets it for proprietor: /);
+  });
+  it('a company\'s rate, by hand', () => expect((by('company').figures.est as Figures).tax).toBe(349835));
+  it('not said, the books\' share stays, and says how to change it', () => {
+    const a = projectAhead(CASE_M, 121 * L) as Ahead;
+    expect(a.taxBy).toBeUndefined();
+    expect((a.figures.est as Figures).tax).toBe(347500);
+    expect(aheadRules(a).find((r) => r.id === "tax")?.shown).toMatch(/Say who runs the business under More options/);
+  });
+  // The plan's sales lever (+10%): the projection's profit 16,15,000 + 12,10,000 of sales − 7,26,000 materials − 1,21,000
+  // other direct costs = 19,78,000. By hand: 1,20,000 to 16 L, 3,78,000 at 20% = 75,600: 1,95,600, with cess 2,03,424.
+  it('the plan taxes the more profit by the same slabs', () => {
+    const a = by('proprietor'), x: CmaInput = { ...CASE_M, taxBy: 'proprietor', figures: { ...CASE_M.figures, ...a.figures } };
+    expect((withCmaLevers(x, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(203424);
   });
 });

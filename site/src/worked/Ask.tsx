@@ -18,8 +18,10 @@ export interface AskQuestion {
   /** The answer so far, in the box. */
   value: string;
   unit?: string; inputMode?: 'decimal' | 'numeric' | 'text';
-  /** A fact chosen, not typed (who the borrower is). */
-  choices?: { value: string; label: string }[];
+  /** A fact chosen, not typed (who the borrower is); a choice may carry a line under its label. */
+  choices?: { value: string; label: string; hint?: string }[];
+  /** Shown in an empty box: the form a date or a month is typed in. */
+  placeholder?: string;
   /** A fact that may be nil: a None button, and an empty box is none. */
   none?: boolean;
   /** The parts given last time, when the figure was given in its parts: they open again as typed. */
@@ -59,7 +61,14 @@ export function Ask(p: {
    * labelled as given here, in place of the box. */
   body?: (label: string) => ComponentChildren;
   onAnswer: (t: string, parts?: string[]) => void;
-  onBack: () => void;
+  /** Back, or in a card the way to leave it as it was; none, and no Back is drawn. */
+  onBack?: () => void;
+  /**
+   * A card in the page's flow (ELIG3, the eligibility's one question at a time): no screen of its own, nothing else put
+   * away, no step count; the question a heading of the page's third level. It takes the focus when its question changes,
+   * and on its first draw only when `take` (a card opened by a tap), so nothing moves as the page opens.
+   */
+  inline?: boolean; take?: boolean;
 }) {
   const q = p.q, [text, setText] = useState(q.value), [said, setSaid] = useState<string>();
   const [split, setSplit] = useState(false), [vals, setVals] = useState<string[]>([]);
@@ -73,6 +82,7 @@ export function Ask(p: {
   // While the questions show, the rest of the page is put away, not just covered: nothing behind them scrolls, takes a
   // Tab or is read aloud. Each element beside the questions' own line of parents is hidden, and shown again after.
   useLayoutEffect(() => {
+    if (p.inline) return;
     const put: [HTMLElement, string][] = [];
     for (let at = top.current; at && at !== document.body; at = at.parentElement) {
       for (const el of at.parentElement?.children ?? []) {
@@ -84,7 +94,21 @@ export function Ask(p: {
   }, []);
   // Each question from its top. With a mouse the focus is in its box as it appears (not a frame later); on a touch screen
   // the keyboard is put down, so the question's help shows until the box is tapped.
+  const drawn = useRef(false);
   useLayoutEffect(() => {
+    const was = drawn.current;
+    drawn.current = true;
+    if (p.inline) {
+      // In the flow: the card in view, the focus in its box with a mouse, on the card itself on a touch screen (the
+      // button tapped has gone with the question before), never on the page's first draw unless opened by a tap.
+      if (!was && !p.take) return;
+      const t = top.current;
+      if (!t) return;
+      const r = t.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) t.scrollIntoView({ block: r.height > innerHeight ? 'start' : 'nearest' });
+      (fine() ? box.current ?? first.current ?? t : t).focus({ preventScroll: true });
+      return;
+    }
     top.current?.scrollTo({ top: 0 });
     if (fine()) (box.current ?? first.current)?.focus({ preventScroll: true });
     else if (document.activeElement instanceof HTMLElement && top.current?.contains(document.activeElement)) document.activeElement.blur();
@@ -121,28 +145,37 @@ export function Ask(p: {
   const sum = split && p.parts ? p.parts.sum(vals) : undefined;
   const id = `ask-${q.id}`, hintId = `${id}-hint`, read = !said && text.trim() ? p.reads(text) : undefined;
   const label = p.single ? p.words.done : p.at === p.of ? p.words.last : p.words.next;
-  return <section ref={top} data-testid="ask" data-step={q.id} role="dialog" aria-modal="true" aria-labelledby="ask-q"
-    onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); p.onBack(); } }}
-    class="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas">
-    <div class="mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 sm:pt-12">
-    <div class="flex min-h-11 items-center justify-between gap-3">
-      <button type="button" data-testid="ask-back" class="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6" onClick={p.onBack}>
-        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>
+  // A card's ids are its question's, so a card in the flow never shares one with another on the page.
+  const qId = p.inline ? `${id}-q` : 'ask-q', saidId = p.inline ? `${id}-said` : 'ask-said';
+  const back = p.onBack;
+  const heading = q.choices || p.body ? q.question : <label for={id}>{q.question}</label>;
+  return <section ref={top} data-testid="ask" data-step={q.id} role={p.inline ? 'group' : 'dialog'} aria-modal={p.inline ? undefined : 'true'} aria-labelledby={qId}
+    tabIndex={p.inline ? -1 : undefined}
+    onKeyDown={(e) => { if (e.key === 'Escape' && back) { e.preventDefault(); back(); } }}
+    class={p.inline ? 'scroll-mt-24 scroll-mb-28 rounded-card border border-edge bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-5'
+      : 'fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas'}>
+    <div class={p.inline ? '' : 'mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 sm:pt-12'}>
+    {!p.inline && <><div class="flex min-h-11 items-center justify-between gap-3">
+      {back && <button type="button" data-testid="ask-back" class="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6" onClick={back}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>}
       {!p.single && <p data-testid="ask-step" class="text-sm text-ink-muted tabular-nums">{p.words.step(p.at, p.of)}</p>}
     </div>
     {!p.single && <div aria-hidden="true" class="mt-1 flex gap-1">{Array.from({ length: p.of }, (_, i) =>
-      <span key={i} class={`h-1 flex-1 rounded-full ${i < p.at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}
-    <h1 id="ask-q" class="mt-4 font-display text-[1.5rem] leading-[1.2] font-semibold text-ink text-balance sm:text-[2rem]">
-      {q.choices || p.body ? q.question : <label for={id}>{q.question}</label>}</h1>
-    <p id={hintId} class="mt-1.5 text-base text-ink-muted">{q.hint}</p>
+      <span key={i} class={`h-1 flex-1 rounded-full ${i < p.at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}</>}
+    {p.inline && !p.single && p.words.step(p.at, p.of) && <p data-testid="ask-step" class="mb-1 text-sm text-ink-muted">{p.words.step(p.at, p.of)}</p>}
+    {p.inline
+      ? <h3 id={qId} class="font-display text-[1.25rem] leading-[1.25] font-semibold text-ink text-balance sm:text-[1.375rem]">{heading}</h3>
+      : <h1 id={qId} class="mt-4 font-display text-[1.5rem] leading-[1.2] font-semibold text-ink text-balance sm:text-[2rem]">{heading}</h1>}
+    {q.hint && <p id={hintId} class="mt-1.5 text-base text-ink-muted">{q.hint}</p>}
     {p.body ? <div class="mt-4">{p.body(label)}</div> : <>
     {q.choices
-      ? <div role="radiogroup" aria-labelledby="ask-q" aria-describedby={hintId} class="mt-4 grid gap-2">
+      ? <div role="radiogroup" aria-labelledby={qId} aria-describedby={q.hint ? hintId : undefined} class={`mt-4 grid gap-2 ${p.inline && q.choices.length > 3 ? 'sm:grid-cols-2' : ''}`}>
         {q.choices.map((c, i) => <button key={c.value} ref={i === 0 ? first : undefined} type="button" role="radio" aria-checked={text === c.value}
           data-testid={`ask-choice-${c.value}`} onClick={() => { setText(c.value); go(c.value); }}
-          class={`min-h-14 rounded-control border px-4 text-left text-lg ${text === c.value ? 'border-ink bg-ink font-semibold text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}>{c.label}</button>)}
+          class={`min-h-14 rounded-control border px-4 py-2 text-left text-lg ${text === c.value ? 'border-ink bg-ink font-semibold text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}>{c.label}
+          {c.hint && <span class={`block text-sm font-normal ${text === c.value ? 'text-canvas/80' : 'text-ink-muted'}`}>{c.hint}</span>}</button>)}
       </div>
-      : split && p.parts ? <div role="group" aria-labelledby="ask-q" data-testid="ask-parts" class="mt-4 overflow-hidden rounded-control border border-edge bg-field">
+      : split && p.parts ? <div role="group" aria-labelledby={qId} data-testid="ask-parts" class="mt-4 overflow-hidden rounded-control border border-edge bg-field">
         {p.parts.items.map((label, i) => <div key={label} class="border-b border-line px-4 py-2">
           <div class="flex min-h-11 items-center gap-3">
             <label for={`${id}-part-${i}`} class="flex-1 text-base text-ink"><span aria-hidden="true" class="inline-block min-w-5 pe-1 text-ink-muted">{p.parts!.signs?.[i] ?? (i ? '+' : '')}</span>{label}</label>
@@ -163,17 +196,18 @@ export function Ask(p: {
       : <div class="relative mt-4">
         {q.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl text-ink-muted">₹</span>}
         <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={q.inputMode ?? 'decimal'} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
-          value={text} aria-describedby={`${hintId} ask-said`} aria-invalid={!!said}
+          value={text} placeholder={q.placeholder} aria-describedby={`${q.hint ? `${hintId} ` : ''}${saidId}`} aria-invalid={!!said}
           onInput={(e) => { setText((e.currentTarget as HTMLInputElement).value); setSaid(undefined); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); go(text); } }}
           class={`min-h-16 w-full min-w-0 rounded-control border border-edge bg-field text-[1.75rem] font-semibold text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus ${q.unit === '₹' ? 'pl-16' : 'pl-4'} ${q.unit && q.unit !== '₹' ? 'pr-24' : 'pr-4'}`} />
         {q.unit && q.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-2xl text-ink-muted">{q.unit}</span>}
       </div>}
-    <p id="ask-said" data-testid="ask-said" aria-live="polite" class={`mt-1.5 min-h-6 text-base ${said ? 'font-medium text-bad' : 'text-ink-muted'}`}>{said ?? (read && !split ? p.words.reads(read) : '')}</p>
-    {!q.choices && <div class="mt-2 flex flex-wrap items-center gap-3">
-      <button type="button" data-testid="ask-next" class={MAIN} onMouseDown={keep} onClick={() => (split ? goParts() : go(text))}>{label}</button>
-      {q.none && !split && <button type="button" data-testid="ask-none" class={QUIET} onMouseDown={keep} onClick={() => { setText(''); go(''); }}>{p.words.none}</button>}
+    <p id={saidId} data-testid="ask-said" aria-live="polite" class={`mt-1.5 min-h-6 text-base ${said ? 'font-medium text-bad' : 'text-ink-muted'}`}>{said ?? (read && !split ? p.words.reads(read) : '')}</p>
+    {(!q.choices || (p.inline && (q.none || back))) && <div class={`${q.choices ? '' : 'mt-2'} flex flex-wrap items-center gap-3`}>
+      {!q.choices && <button type="button" data-testid="ask-next" class={MAIN} onMouseDown={keep} onClick={() => (split ? goParts() : go(text))}>{label}</button>}
+      {q.none && !split && (!q.choices || p.inline) && <button type="button" data-testid="ask-none" class={QUIET} onMouseDown={keep} onClick={() => { setText(''); go(''); }}>{p.words.none}</button>}
       {p.parts && <button type="button" data-testid="ask-split" aria-expanded={split} class={QUIET} onClick={() => swap(!split)}>{split ? p.parts.close : p.parts.open}</button>}
+      {p.inline && back && <button type="button" data-testid="ask-back" class={QUIET} onClick={back}>{p.words.back}</button>}
     </div>}
     </>}
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}

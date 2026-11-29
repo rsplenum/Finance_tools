@@ -1,0 +1,890 @@
+/**
+ * ELIG2's twin (rule 15, Rahul 28-11-2026): the eligibility worked a second time, from Rahul's norms alone, never from
+ * the engine. It reads every norm from engine/data/eligibility.json, engine/data/defaults.json and the rounding from
+ * engine/data/schedule.json, and imports nothing else of the engine's. The method of the Python model it replaced
+ * (Rahul, 28-11-2026), in exact numbers: money in whole paise (BigInt), the room a month as an exact fraction, values
+ * today in fixed point at 40 digits.
+ *
+ *   The room, month by month: the income counted, less what the applicants keep, less the running EMIs still running.
+ *   The largest loan of each way, by summing each month's value today: one EMI at the least room of every tenure; tiers
+ *   by trying every cut into one to four; equal principal checked instalment by instalment; step-up and step-down with
+ *   the EMI of each repayment year; a balloon and interest only by running the loan month by month.
+ *   Then the lender's own rules, in Rahul's words: the loan rounded down to the round-to (₹1,000); the EMI rounded up to
+ *   the rupee (equal principal: the principal is the loan ÷ the instalments, rounded up); each month's interest rounded
+ *   to the rupee; the last instalment pays the balance; and the loan lowered by the round-to until every instalment fits
+ *   its month's room.
+ *
+ * The sweep: the 120 fixed cases the Python model ran, from the Mersenne Twister of Python's random module seeded
+ * 20261128, made again here call by call, so the engine is held to the twin on every one in CI with no saved answers.
+ *
+ * Where the norms are silent the twin says what it chose: on a tie the longer tenure (the same loan for a smaller EMI);
+ * tiers held to the asset's limit scaled down as much as the loan; a month with nothing to pay (interest added till
+ * possession) asks nothing of the room; the no-cost EMI's statement to the paisa, as a card's statement shows it.
+ */
+import ELIG from '../engine/data/eligibility.json';
+import DEFAULTS from '../engine/data/defaults.json';
+import SCHEDULE from '../engine/data/schedule.json';
+
+// ---- Exact numbers: fractions of BigInts, and fixed point at 40 digits for values today ----
+export interface Q { n: bigint; d: bigint }
+function gcd(a: bigint, b: bigint): bigint {
+  if (a < 0n) a = -a;
+  if (b < 0n) b = -b;
+  while (b) { const t = a % b; a = b; b = t; }
+  return a;
+}
+export function rat(n: bigint | number, d: bigint | number = 1n): Q {
+  let N = BigInt(n), D = BigInt(d);
+  if (D === 0n) throw new Error('twin: a division by nought');
+  if (D < 0n) { N = -N; D = -D; }
+  const g = gcd(N, D);
+  return g > 1n ? { n: N / g, d: D / g } : { n: N, d: D };
+}
+const ZERO = rat(0), ONE = rat(1);
+const add = (a: Q, b: Q): Q => (a.d === b.d ? rat(a.n + b.n, a.d) : rat(a.n * b.d + b.n * a.d, a.d * b.d));
+const sub = (a: Q, b: Q): Q => add(a, { n: -b.n, d: b.d });
+const mul = (a: Q, b: Q): Q => rat(a.n * b.n, a.d * b.d);
+const div = (a: Q, b: Q): Q => rat(a.n * b.d, a.d * b.n);
+const cmp = (a: Q, b: Q) => { const x = a.n * b.d, y = b.n * a.d; return x < y ? -1 : x > y ? 1 : 0; };
+const minQ = (a: Q, b: Q) => (cmp(a, b) <= 0 ? a : b);
+const maxQ = (a: Q, b: Q) => (cmp(a, b) >= 0 ? a : b);
+const same = (a: Q, b: Q) => a.n === b.n && a.d === b.d;
+/** a ÷ b rounded down (b > 0). */
+function floorDiv(a: bigint, b: bigint): bigint {
+  const q = a / b;
+  return a % b !== 0n && a < 0n ? q - 1n : q;
+}
+const ceilDiv = (a: bigint, b: bigint) => -floorDiv(-a, b);
+export const floorQ = (a: Q) => floorDiv(a.n, a.d);
+export const ceilQ = (a: Q) => ceilDiv(a.n, a.d);
+/** To the nearest whole, a half up (schedule.json: 'nearest'). */
+export const nearestQ = (a: Q) => floorDiv(2n * a.n + a.d, 2n * a.d);
+export const qToNumber = (a: Q) => Number(a.n * 10n ** 12n / a.d) / 1e12;
+
+/** A number typed (or read from the JSON) as the exact decimal it shows, at once. */
+export function num(x: number): Q {
+  const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(x));
+  if (!m) throw new Error(`twin: not a number: ${x}`);
+  const frac = m[3] ?? '', e = Number(m[4] ?? 0);
+  let N = BigInt(m[2] + frac) * (m[1] ? -1n : 1n), D = 10n ** BigInt(frac.length);
+  if (e > 0) N *= 10n ** BigInt(e);
+  if (e < 0) D *= 10n ** BigInt(-e);
+  return rat(N, D);
+}
+const pct = (x: number) => div(num(x), rat(100));
+
+/** Fixed point: a value × 10⁴⁰. */
+export const S = 10n ** 40n;
+const fx = (a: Q) => floorDiv(a.n * S, a.d);
+const fm = (a: bigint, b: bigint) => floorDiv(a * b, S);
+const fd = (a: bigint, b: bigint) => floorDiv(a * S, b);
+const fpow = (a: bigint, n: number) => { let r = S, b = a; for (let k = n; k > 0; k >>= 1) { if (k & 1) r = fm(r, b); b = fm(b, b); } return r; };
+export const fixedToNumber = (f: bigint) => Number(f / 10n ** 26n) / 1e14;
+/** Paise as rupees, for a message. */
+export const rupees = (p: bigint) => Number(p) / 100;
+
+// ---- Rahul's norms, read from the data files and never typed again ----
+interface Norms {
+  counted: { verifiablePct: number; cashPct: number };
+  futureRent: { yieldPct: number; countedPct: number };
+  salary: { variablePct: number; bonusYears: number };
+  profit: { kinds: string[] };
+  takeHome: { upToYear: number; pct: number; aboveMonth: number };
+  exit: { self: { age: number } };
+  tiers: { most: number; mainFromPct: number };
+  incomes: { id: string; period: 'month' | 'year' | 'value'; counts: 'full' | 'rent' | 'future' | 'lease' | 'none'; exit: 'retire' | 'self' | 'none' }[];
+  loans: { id: string; maxYears: number; cost?: 'purpose' | 'value' | 'price'; forWhom?: boolean; lease?: boolean; ways: string[] }[];
+  purposes: { id: string; cost: 'value' | 'plot-build'; build?: string; ltv?: boolean }[];
+  profiles: { id: string; main: string; own: string[] }[];
+  common: string[];
+  rbiLtv: { bands: { upTo?: number; pct: number }[] };
+  noCost: { gstPct: number };
+  ways: { id: string; asks: string | null }[];
+  round: { to: number };
+}
+const N = ELIG as unknown as Norms;
+const ASSUMED = (DEFAULTS as unknown as { assumptions: { id: string; value: unknown }[] }).assumptions;
+const ROUNDING = (SCHEDULE as unknown as { rounding: { interest: string; instalment: string } }).rounding;
+if (ROUNDING.interest !== 'nearest' || ROUNDING.instalment !== 'up') throw new Error('twin: the rounding in schedule.json changed: work the twin again');
+const LRD_SHARE = ASSUMED.find((a) => a.id === 'lrdShare')?.value as number;
+const PROFIT_YEAR = ASSUMED.find((a) => a.id === 'profitYear')?.value as number | null | undefined;
+const loanOf = (id?: string) => N.loans.find((l) => l.id === id);
+const purposeOf = (id?: string) => N.purposes.find((p) => p.id === id);
+const incomeOf = (id: string) => N.incomes.find((x) => x.id === id);
+const isProfit = (kind: string) => N.profit.kinds.includes(kind);
+const ROUND_TO = BigInt(N.round.to) * 100n; // paise
+export const WAY_IDS = N.ways.map((w) => w.id);
+
+// ---- The facts, as the eligibility page asks them (the shape of EligInput) ----
+export interface TwinIncome {
+  kind: string; amount?: number; taxes?: number; deductions?: number; hasVariable?: boolean; variable?: number;
+  hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number }; depreciation?: number; tax?: number;
+  hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number };
+}
+export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; incomes: TwinIncome[] }
+export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
+export interface TwinInput {
+  loan: string; purpose?: string; forWhom?: string; today?: string; joint?: boolean; applicants: TwinApplicant[];
+  asset?: { value?: number; plot?: number; marginPct?: number };
+  lease?: { rent?: number; taxes?: number; monthsLeft?: number; sharePct?: number };
+  noCost?: { price?: number; months?: number; card?: boolean; fee?: number };
+  anyRunning?: boolean; loans?: TwinRunning[]; profitYear?: number; running?: number; ends?: { emi?: number; monthsLeft?: number }[];
+  letting?: boolean; letValue?: number; home?: string; build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
+  ratePct?: number; years?: number; wanted?: number; stepPct?: number; downPct?: number; balloonPct?: number; lump?: number;
+}
+
+export interface TwinWay {
+  id: string; largest: bigint; months: number; instalments: number; first: bigint; last: bigint; interest: bigint;
+  /** Values today, fixed point (rupees × 10⁴⁰): what the room carries, held to the asset's limit, and not. */
+  worth: bigint; roomWorth: bigint; capped: boolean; lowered: number;
+  tiers?: { from: number; to: number; room: Q; instalment?: bigint }[]; balloon?: bigint; lump?: bigint;
+}
+export interface TwinLoan { k: number; who: number; counted?: Q; left?: number; ratePct?: bigint; interest?: bigint; added?: bigint }
+export interface TwinRoom { from: number; to: number; income: Q; keep: Q; running: Q; room: Q }
+export interface TwinNoCost {
+  price: bigint; months: number; emi: bigint; loan?: bigint; discount?: bigint; interest?: bigint; card?: boolean; gst?: bigint; fee?: bigint; cost?: bigint;
+  ratePct?: bigint; rows?: { k: number; opening: bigint; interest: bigint; principal: bigint; paid: bigint; gst: bigint }[];
+}
+export interface TwinResult {
+  hold: number; horizon?: number; rooms: TwinRoom[]; ways: Record<string, TwinWay>; loans?: TwinLoan[];
+  cap?: { amount: bigint; sets: 'margin' | 'rbi' }; main?: string; more?: bigint; morePct?: Q; limit?: 'property' | 'income';
+  noCost?: TwinNoCost; why?: string;
+}
+
+const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+
+/** 'YYYY-MM' or 'YYYY-MM-DD' as months from year 0. */
+function monthOf(s?: string): number | undefined {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s ?? '');
+  if (!m || +m[2] < 1 || +m[2] > 12) return undefined;
+  return +m[1] * 12 + +m[2] - 1;
+}
+
+// ---- A running loan in the payer's books: last year's interest, its balance run back a month at a time ----
+/** The monthly rate at which n EMIs of E repay P: halving on what n EMIs leave of P, in fixed point to the last digit. */
+function rateOf(P: Q, E: Q, n: number): bigint | undefined {
+  if (cmp(mul(E, rat(n)), P) <= 0) return undefined;
+  const Pf = fx(P), Ef = fx(E);
+  const left = (r: bigint) => { const g = fpow(S + r, n); return fm(Pf, g) - fm(Ef, fd(g - S, r)); };
+  let lo = 0n, hi = S;
+  while (hi - lo > 1n) { const mid = (lo + hi) / 2n; if (left(mid) > 0n) hi = mid; else lo = mid; }
+  return lo;
+}
+/** Rahul's runningInterest norms: the first EMI the month after the loan opened, the balance today after this month's EMI;
+ * last year's interest, the interest of the EMIs that fell from April to March, from the balance before each. */
+function lastYearInterest(l: TwinRunning, today: string | undefined, fyEnd: number): { rate: bigint; interest: bigint } | undefined {
+  const O = monthOf(l.opened), Nn = monthOf(l.ends), T = monthOf(today);
+  if (O === undefined || Nn === undefined || T === undefined || !ok(l.emi) || !ok(l.amount) || !ok(l.balance)) return undefined;
+  const n = Nn - O, paid = Math.min(n, T - O);
+  if (n < 1 || paid < 0 || l.balance < 0 || l.balance > l.amount) return undefined;
+  const E = num(l.emi), r = rateOf(num(l.amount), E, n);
+  if (r === undefined) return undefined;
+  const Ef = fx(E), after: bigint[] = [];
+  after[paid] = fx(num(l.balance));
+  for (let k = paid; k >= 1; k--) after[k - 1] = fd(after[k] + Ef, S + r);
+  const from = (fyEnd - 1) * 12 + 3, to = fyEnd * 12 + 2; // April to March
+  let interest = 0n;
+  for (let k = 1; k <= paid; k++) if (O + k >= from && O + k <= to) interest += fm(after[k - 1], r);
+  return { rate: r, interest };
+}
+const booksOf = (a: TwinApplicant) => a.profile === 'business' || a.profile === 'professional' || a.incomes.some((l) => isProfit(l.kind));
+
+// ---- The income counted, line by line ----
+interface Line { who: number; kind: string; month: Q; from: number; to?: number }
+
+function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): number | undefined {
+  if (!ok(age)) return undefined;
+  if (a.dob) { const b = monthOf(a.dob), t = monthOf(today); return b === undefined || t === undefined ? undefined : Math.max(0, b + age * 12 - t); }
+  return ok(a.age) ? Math.max(0, (age - a.age) * 12) : undefined;
+}
+
+/** One income line a month as a lender counts it, or undefined while a fact it needs is not typed. */
+function counted(l: TwinIncome, home: string | undefined, hold: number): { month: Q; from: number } | undefined {
+  const rule = incomeOf(l.kind);
+  if (!rule || !ok(l.amount)) return undefined;
+  const A = num(l.amount), full = pct(N.counted.verifiablePct);
+  const m = rule.period === 'year' ? div(A, rat(12)) : rule.period === 'value' ? div(mul(A, pct(N.futureRent.yieldPct)), rat(12)) : A;
+  if (l.kind === 'salary') {
+    if (!ok(l.deductions) || l.deductions < 0) return undefined;
+    let net = sub(A, num(l.deductions));
+    if (l.hasVariable && ok(l.variable) && l.variable >= 0) net = add(net, mul(num(l.variable), pct(N.salary.variablePct)));
+    // The bonus counts as last year's ÷ 12 only when it came in each of the last salary.bonusYears years (all3).
+    if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) net = add(net, div(num(l.bonus.amount), rat(12)));
+    return { month: mul(maxQ(ZERO, net), full), from: 1 };
+  }
+  if (isProfit(l.kind)) {
+    if (!ok(l.tax) || l.tax < 0) return undefined;
+    const dep = ok(l.depreciation) && l.depreciation >= 0 ? num(l.depreciation) : ZERO;
+    let year = sub(add(A, dep), num(l.tax));
+    const q = l.prior ?? {};
+    // Rahul: the net profit rose, the two years' average; it fell in the latest year, the latest alone.
+    if (l.hasPrior && ok(q.profit) && ok(q.tax) && q.tax >= 0 && l.amount >= q.profit) {
+      const before = sub(add(num(q.profit), ok(q.depreciation) && q.depreciation >= 0 ? num(q.depreciation) : ZERO), num(q.tax));
+      year = div(add(year, before), rat(2));
+    }
+    return { month: mul(div(maxQ(ZERO, year), rat(12)), full), from: 1 };
+  }
+  if (rule.counts === 'full') return { month: mul(m, full), from: 1 };
+  if (rule.counts === 'none') return { month: mul(m, pct(N.counted.cashPct)), from: 1 };
+  if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 ? { month: maxQ(ZERO, sub(m, div(num(l.taxes), rat(12)))), from: 1 } : undefined;
+  if (rule.counts === 'future') return home === 'own-live' ? { month: mul(m, pct(N.futureRent.countedPct)), from: hold + 1 } : { month: ZERO, from: 1 };
+  return undefined;
+}
+
+interface Facts { lines: Line[]; run: Q; ends: { emi: Q; left: number }[]; hold: number; buildOk: boolean; interest?: 'paid' | 'added'; loans?: TwinLoan[] }
+
+function factsOf(c: TwinInput): Facts {
+  if (c.loan === 'lrd') {
+    const l = c.lease ?? {}, lines: Line[] = [];
+    if (ok(l.rent) && l.rent > 0 && ok(l.taxes) && l.taxes >= 0) {
+      lines.push({ who: 1, kind: 'lease', month: maxQ(ZERO, sub(num(l.rent), div(num(l.taxes), rat(12)))), from: 1, to: ok(l.monthsLeft) && l.monthsLeft > 0 ? Math.floor(l.monthsLeft) : undefined });
+    }
+    return { lines, run: ZERO, ends: [], hold: 0, buildOk: true };
+  }
+  // Till possession (a home being built, or bought under construction) no instalment falls.
+  const builds = c.loan === 'home' && (c.purpose ? Boolean(purposeOf(c.purpose)?.build) : Boolean(c.build));
+  let hold = 0, buildOk = true;
+  const interest = builds ? c.build?.interest : undefined;
+  if (builds) {
+    const b = c.build;
+    const t = monthOf(c.today), r = monthOf(b?.ready);
+    const months = b?.ready !== undefined ? (t === undefined || r === undefined ? undefined : Math.max(0, r - t)) : b?.months;
+    if (!b || !ok(months) || !b.interest) buildOk = false;
+    else hold = months;
+  }
+  // Each applicant's incomes; the home's future rent on the first applicant's card when they own and live in their home.
+  const apps = c.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'addback' && !(c.letting !== undefined && l.kind === 'future')) }));
+  if (c.letting && c.home === 'own-live' && ok(c.letValue) && c.letValue > 0 && apps[0]) apps[0].incomes.push({ kind: 'future', amount: c.letValue });
+
+  // The running EMIs: each loan's share the applicants pay; those whose last EMI is still to come come off the room.
+  let run = ZERO;
+  let ends: { emi: Q; left: number }[] = [];
+  const back = new Map<number, bigint>();
+  let loans: TwinLoan[] | undefined;
+  if (c.anyRunning === undefined) {
+    run = ok(c.running) ? num(c.running) : ZERO;
+    ends = (c.ends ?? []).filter((e) => ok(e.emi) && e.emi > 0 && ok(e.monthsLeft) && e.monthsLeft >= 0).map((e) => ({ emi: num(e.emi as number), left: e.monthsLeft as number }));
+  } else if (c.anyRunning) {
+    const fyEnd = ok(c.profitYear) ? c.profitYear : ok(PROFIT_YEAR) ? PROFIT_YEAR : (() => {
+      // defaults.json: the last financial year ended before today (April to March).
+      const t = monthOf(c.today);
+      return t === undefined ? undefined : Math.floor(t / 12) + (t % 12 >= 3 ? 0 : -1);
+    })();
+    loans = (c.loans ?? []).map((l, k): TwinLoan => {
+      const who = c.applicants.length > 1 ? l.who ?? 0 : 1, v: TwinLoan = { k, who };
+      if (!ok(l.emi) || l.emi <= 0) return v;
+      const share = l.pays === 'part' ? (ok(l.part) && l.part > 0 && l.part <= l.emi ? div(num(l.part), num(l.emi)) : undefined) : ONE;
+      v.counted = mul(num(l.emi), share ?? ONE);
+      const t = monthOf(c.today), e = monthOf(l.ends);
+      v.left = t === undefined || e === undefined ? undefined : e - t;
+      if (v.left === undefined || v.left > 0) {
+        run = add(run, v.counted);
+        if (v.left !== undefined) ends.push({ emi: v.counted, left: v.left });
+      }
+      const payer = c.applicants[who - 1];
+      if (!payer || !booksOf(payer) || !l.inBooks || fyEnd === undefined || share === undefined) return v;
+      const li = lastYearInterest(l, c.today, fyEnd);
+      if (!li) return v;
+      v.ratePct = li.rate * 1200n;
+      v.interest = li.interest;
+      v.added = floorDiv(li.interest * share.n, share.d);
+      if (v.added > 0n) back.set(who, (back.get(who) ?? 0n) + v.added);
+      return v;
+    });
+  }
+
+  const lines: Line[] = [];
+  apps.forEach((a, w) => {
+    let profits = false;
+    for (const l of a.incomes) {
+      if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
+      const x = counted(l, c.home, hold), rule = incomeOf(l.kind);
+      if (!x || !rule || x.month.n <= 0n) continue;
+      if (isProfit(l.kind)) profits = true;
+      lines.push({ who: w + 1, kind: l.kind, ...x, to: exitMonths(a, rule.exit === 'retire' ? a.retireAge : N.exit.self.age, c.today) });
+    }
+    // Last year's interest on the payer's running loans, added back to a profit that counts.
+    const b = back.get(w + 1);
+    if (b && profits) {
+      const year = rat(b, S), rule = incomeOf('addback');
+      lines.push({ who: w + 1, kind: 'addback', month: mul(rule?.period === 'year' ? div(year, rat(12)) : year, pct(N.counted.verifiablePct)), from: 1, to: exitMonths(a, N.exit.self.age, c.today) });
+    }
+  });
+  return { lines, run, ends, hold, buildOk, interest, loans };
+}
+
+/** What the applicants keep a month out of the income counted (lease rental discounting: the rent the EMI may not take). */
+function keepFor(c: TwinInput): (g: Q) => Q {
+  if (c.loan === 'lrd') {
+    const s = c.lease?.sharePct, share = ok(s) && s > 0 && s <= 100 ? num(s) : num(LRD_SHARE);
+    return (g) => mul(g, div(sub(rat(100), share), rat(100)));
+  }
+  const edge = div(num(N.takeHome.upToYear), rat(12));
+  return (g) => (cmp(g, edge) <= 0 ? mul(g, pct(N.takeHome.pct)) : num(N.takeHome.aboveMonth));
+}
+
+// ---- The asset's limit ----
+function capOf(c: TwinInput): TwinResult['cap'] {
+  const rule = loanOf(c.loan), a = c.asset ?? {};
+  if (!rule?.cost || !ok(a.value) || a.value <= 0 || !ok(a.marginPct) || a.marginPct < 0 || a.marginPct >= 100) return undefined;
+  let cost = num(a.value);
+  const p = purposeOf(c.purpose);
+  if (rule.cost === 'purpose') {
+    if (!p) return undefined;
+    if (p.cost === 'plot-build') { if (!ok(a.plot) || a.plot <= 0) return undefined; cost = add(cost, num(a.plot)); }
+  }
+  const to = rat(N.round.to), down = (x: Q) => floorQ(div(x, to)) * ROUND_TO;
+  let amount = down(mul(cost, sub(ONE, pct(a.marginPct)))), sets: 'margin' | 'rbi' = 'margin';
+  if (c.loan === 'home' && p && p.ltv !== false) {
+    // RBI's bands: the largest loan within its own band's share of the cost; a band counts only past the one below.
+    let best = ZERO, low = ZERO;
+    for (const b of N.rbiLtv.bands) {
+      let x = mul(cost, pct(b.pct));
+      if (b.upTo !== undefined) x = minQ(x, num(b.upTo));
+      if (cmp(x, low) > 0) best = maxQ(best, x);
+      if (b.upTo !== undefined) low = num(b.upTo);
+    }
+    const rbi = down(best);
+    if (rbi < amount) { amount = rbi; sets = 'rbi'; }
+  }
+  return { amount, sets };
+}
+
+// ---- The largest loan of each way, before the lender's rounding ----
+interface Ctx {
+  M: number; H: number; r: Q; rF: bigint; pre: bigint[]; hol: bigint; added: boolean; paidCap?: bigint;
+  income: Q[]; run: Q[]; keep: (g: Q) => Q; room: Q[]; roomF: bigint[];
+}
+interface Raw { x: bigint; free: bigint; T: number; tiers?: { from: number; to: number; room: Q }[] }
+
+const grown = (ctx: Ctx, t: number, g: Q) => { const inc = mul(ctx.income[t], g); return sub(sub(inc, ctx.keep(inc)), ctx.run[t]); };
+
+function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> {
+  const { M, H, pre, hol, room } = ctx, out: Record<string, Raw> = {};
+  const clip = (x: bigint) => { const y = ctx.paidCap !== undefined && ctx.paidCap < x ? ctx.paidCap : x; return y > 0n ? y : 0n; };
+  // Keep the most; on a tie (the interest paid till possession holds them alike), the longer: the same loan, a smaller EMI.
+  const better = (x: bigint, best: Raw) => x > 0n && x >= best.x;
+
+  // One EMI: every tenure, the EMI the least room in it.
+  let best: Raw = { x: 0n, free: 0n, T: 0 };
+  let low: Q | undefined;
+  for (let T = M + 1; T <= H; T++) {
+    low = low ? minQ(low, room[T]) : room[T];
+    if (low.n <= 0n) break;
+    const free = fm(fm(fx(low), pre[T - M]), hol), x = clip(free);
+    if (better(x, best)) best = { x, free, T };
+  }
+  if (best.x > 0n) out.emi = best;
+
+  // Tiers: the runs of months of the same room and income after possession; every end, every cut into one to four.
+  if (allowed.includes('tiered')) {
+    const runs: { from: number; to: number; room: Q; income: Q }[] = [];
+    for (let t = M + 1; t <= H; t++) {
+      if (room[t].n <= 0n) break;
+      const last = runs[runs.length - 1];
+      if (last && same(last.room, room[t]) && same(last.income, ctx.income[t])) last.to = t;
+      else runs.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
+    }
+    const R = runs.length, lowOf: Q[][] = [], val: bigint[][] = [];
+    for (let a = 0; a < R; a++) {
+      lowOf[a] = []; val[a] = [];
+      let m = runs[a].room;
+      for (let b = a; b < R; b++) {
+        m = minQ(m, runs[b].room);
+        lowOf[a][b] = m;
+        val[a][b] = fm(fx(m), pre[runs[b].to - M] - pre[runs[a].from - 1 - M]);
+      }
+    }
+    let tb: Raw & { cuts: number[]; end: number } = { x: 0n, free: 0n, T: 0, cuts: [], end: -1 };
+    const tryCut = (end: number, cut: number[]) => {
+      const bounds = [0, ...cut, end + 1];
+      let tot = 0n;
+      for (let i = 0; i + 1 < bounds.length; i++) tot += val[bounds[i]][bounds[i + 1] - 1];
+      const free = fm(tot, hol), x = clip(free);
+      // On a tie (held alike till possession), the cut whose room carries the most.
+      if (x > tb.x || (x === tb.x && x > 0n && free > tb.free)) tb = { x, free, T: runs[end].to, cuts: cut, end };
+    };
+    const choose = (end: number, k: number, start: number, cut: number[]) => {
+      if (cut.length === k) { tryCut(end, cut); return; }
+      for (let p = start; p <= end; p++) choose(end, k, p + 1, [...cut, p]);
+    };
+    for (let end = 0; end < R; end++) for (let k = 0; k <= Math.min(N.tiers.most - 1, end); k++) choose(end, k, 1, []);
+    if (tb.x > 0n && tb.cuts.length > 0) {
+      const bounds = [0, ...tb.cuts, tb.end + 1];
+      out.tiered = { x: tb.x, free: tb.free, T: tb.T, tiers: bounds.slice(0, -1).map((a, i) => ({ from: runs[a].from, to: runs[bounds[i + 1] - 1].to, room: lowOf[a][bounds[i + 1] - 1] })) };
+    }
+  }
+
+  // Equal principal: instalment j is B/n + r × the balance before it, (n − j + 1) B/n; each instalment within its room.
+  if (allowed.includes('principal')) {
+    best = { x: 0n, free: 0n, T: 0 };
+    for (let T = M + 1; T <= H; T++) {
+      const n = T - M, nb = BigInt(n);
+      let B: bigint | undefined;
+      for (let j = 1; j <= n; j++) {
+        if (room[M + j].n <= 0n) { B = 0n; break; }
+        const lim = floorDiv(ctx.roomF[M + j] * nb * S, S + ctx.rF * BigInt(n - j + 1));
+        if (B === undefined || lim < B) B = lim;
+      }
+      if (!B || B <= 0n) break;
+      const free = fm(B, hol), x = clip(free);
+      if (better(x, best)) best = { x, free, T };
+    }
+    if (best.x > 0n) out.principal = best;
+  }
+
+  // Step-up: the EMI of repayment year y is EMI₀ × (1+s)^y, the income taken to rise as much; step-down: EMI₀ × (1−d)^y on
+  // the income as it is.
+  for (const [id, by, up] of [['step', f.stepPct, true], ['down', f.downPct, false]] as const) {
+    if (!allowed.includes(id) || by === undefined) continue;
+    const g1 = up ? add(ONE, by) : sub(ONE, by), gs: Q[] = [ONE];
+    best = { x: 0n, free: 0n, T: 0 };
+    let e0: Q | undefined, tot = 0n;
+    for (let T = M + 1; T <= H; T++) {
+      const j = T - M, y = Math.floor((j - 1) / 12);
+      while (gs.length <= y) gs.push(mul(gs[gs.length - 1], g1));
+      const g = gs[y], ro = up ? grown(ctx, T, g) : room[T], e = div(ro, g);
+      e0 = e0 ? minQ(e0, e) : e;
+      if (e0.n <= 0n) break;
+      tot += fm(fx(g), pre[j] - pre[j - 1]);
+      const free = fm(fm(fx(e0), tot), hol), x = clip(free);
+      if (better(x, best)) best = { x, free, T };
+    }
+    if (best.x > 0n) out[id] = best;
+  }
+
+  // A balloon: level EMIs at the least room, and a share b of the loan with the last; the loan whose run leaves nothing,
+  // from two runs (what the run leaves is a straight line in the loan).
+  if (allowed.includes('balloon') && f.balloonPct !== undefined) {
+    const b = fx(f.balloonPct);
+    best = { x: 0n, free: 0n, T: 0 };
+    low = undefined;
+    for (let T = M + 1; T <= H; T++) {
+      low = low ? minQ(low, room[T]) : room[T];
+      if (low.n <= 0n) break;
+      const z0 = runLoan(ctx, 0n, T - M, fx(low), 0n), z1 = runLoan(ctx, S, T - M, fx(low), b);
+      const free = fd(-z0, z1 - z0), x = clip(free);
+      if (better(x, best)) best = { x, free, T };
+    }
+    if (best.x > 0n) out.balloon = best;
+  }
+
+  // Interest only to the end, the loan repaid then from the sum the applicants will have.
+  if (allowed.includes('bullet') && f.lump !== undefined && H > M) {
+    let lo = room[M + 1];
+    for (let t = M + 1; t <= H; t++) lo = minQ(lo, room[t]);
+    if (lo.n > 0n) {
+      const growth = runLoan(ctx, S, 0, 0n, 0n), byLump = fd(fx(f.lump), growth);
+      const free = ctx.rF > 0n ? minQ2(fd(fx(lo), fm(ctx.rF, growth)), byLump) : byLump;
+      out.bullet = { x: clip(free), free, T: H };
+    }
+  }
+  return out;
+}
+const minQ2 = (a: bigint, b: bigint) => (a < b ? a : b);
+
+/** What is left of a loan of L (fixed point) after the months till possession (interest added, or paid) and n instalments
+ * of emi (0: the interest alone), a share b of the loan paid with the last. */
+function runLoan(ctx: Ctx, L: bigint, n: number, emi: bigint, b: bigint): bigint {
+  let bal = L;
+  for (let k = 0; k < ctx.M; k++) if (ctx.added) bal += fm(bal, ctx.rF);
+  for (let j = 0; j < n; j++) { const i = fm(bal, ctx.rF); bal += i - (emi === 0n ? i : emi); }
+  return bal - fm(b, L);
+}
+
+// ---- The lender's schedule, in whole paise ----
+interface WayFacts { stepPct?: Q; downPct?: Q; balloonPct?: Q; lump?: Q }
+
+function waySchedule(id: string, amount: bigint, raw: Raw, ctx: Ctx, f: WayFacts, scale?: { by: bigint; of: bigint }): Omit<TwinWay, 'worth' | 'roomWorth' | 'capped' | 'lowered'> | undefined {
+  const { M, r, pre } = ctx, n = raw.T - M;
+  // A month's interest, to the nearest rupee; whether what a month asks fits its room (paise against rupees).
+  const interestOf = (b: bigint) => nearestQ(rat(b * r.n, r.d * 100n)) * 100n;
+  const fits = (asks: bigint, room: Q) => asks * room.d <= room.n * 100n;
+  const upToRupee = (f: bigint) => ceilDiv(f, 100n * S) * 100n; // fixed-point paise up to the rupee
+  let bal = amount, interest = 0n;
+  for (let k = 1; k <= M; k++) {
+    const i = interestOf(bal);
+    interest += i;
+    if (ctx.added) bal += i;
+    else if (!fits(i, ctx.room[k])) return undefined;
+  }
+  const base = bal;
+  let due: (j: number) => bigint = () => 0n;
+  let balloon = 0n;
+  const gs: Q[] = [ONE];
+  let tiers: TwinWay['tiers'];
+  if (id === 'emi') { const lvl = upToRupee(fd(base * S, pre[n])); due = () => lvl; }
+  if (id === 'step' || id === 'down') {
+    const g1 = id === 'step' ? add(ONE, f.stepPct as Q) : sub(ONE, f.downPct as Q);
+    let W = 0n;
+    for (let j = 1; j <= n; j++) {
+      const y = Math.floor((j - 1) / 12);
+      while (gs.length <= y) gs.push(mul(gs[gs.length - 1], g1));
+      W += fm(fx(gs[y]), pre[j] - pre[j - 1]);
+    }
+    // The first year's EMI rounded up; each later year's, that EMI grown by the step, rounded up.
+    const lvl = upToRupee(fd(base * S, W));
+    due = (j) => ceilQ(mul(rat(lvl, 100n), gs[Math.floor((j - 1) / 12)])) * 100n;
+  }
+  if (id === 'balloon') {
+    balloon = nearestQ(mul(rat(amount, 100n), f.balloonPct as Q)) * 100n;
+    if (balloon <= 0n || balloon >= base) return undefined;
+    const lvl = upToRupee(fd(base * S - balloon * (pre[n] - pre[n - 1]), pre[n]));
+    due = () => lvl;
+  }
+  if (id === 'tiered') {
+    // Each tier but the last at its least room, to the rupee below (held to the asset's limit: scaled as the loan); the last
+    // tier's EMI what repays the rest, rounded up.
+    const t = raw.tiers as NonNullable<Raw['tiers']>, last = t[t.length - 1];
+    tiers = t.map((x, i) => (i < t.length - 1 ? { ...x, instalment: (scale ? floorDiv(x.room.n * scale.by, x.room.d * scale.of) : floorQ(x.room)) * 100n } : { ...x }));
+    if (tiers.slice(0, -1).some((x) => (x.instalment as bigint) <= 0n)) return undefined;
+    let fixed = 0n;
+    for (const x of tiers.slice(0, -1)) fixed += (x.instalment as bigint) * (pre[x.to - M] - pre[x.from - 1 - M]);
+    const lvl = upToRupee(fd(base * S - fixed, pre[n] - pre[last.from - 1 - M]));
+    const tt = tiers;
+    due = (j) => { const x = tt.find((y) => M + j <= y.to) as NonNullable<TwinWay['tiers']>[number]; return x.instalment ?? lvl; };
+  }
+  const principal = id === 'principal' ? ceilDiv(base, BigInt(n) * 100n) * 100n : 0n;
+  const level = id !== 'principal' && id !== 'bullet';
+  const lump = f.lump ? fx(f.lump) : 0n;
+  let first: bigint | undefined, lastPaid = 0n, count = 0, lastPrincipal = 0n;
+  for (let j = 1; j <= n && bal > 0n; j++) {
+    const k = M + j, i = interestOf(bal);
+    let p = level ? due(j) - i + (id === 'balloon' && j === n ? balloon : 0n) : id === 'principal' ? principal : j === n ? bal : 0n;
+    if (j === n || p >= bal) p = bal;
+    bal -= p;
+    interest += i;
+    const paid = p + i;
+    const asks = id === 'bullet' ? i : id === 'balloon' && j === n ? paid - balloon : paid;
+    const room = id === 'step' ? grown(ctx, k, gs[Math.floor((j - 1) / 12)]) : ctx.room[k];
+    if (!fits(asks, room)) return undefined;
+    if (id === 'bullet' && j === n && p * S > lump * 100n) return undefined;
+    first ??= paid;
+    lastPaid = paid;
+    lastPrincipal = p;
+    count++;
+  }
+  const w: Omit<TwinWay, 'worth' | 'roomWorth' | 'capped' | 'lowered'> = { id, largest: amount, months: raw.T, instalments: count, first: first ?? 0n, last: lastPaid, interest };
+  if (tiers) w.tiers = tiers;
+  if (id === 'balloon') w.balloon = balloon;
+  if (id === 'bullet') w.lump = lastPrincipal;
+  return w;
+}
+
+/** The way held to the asset's limit, rounded down to the round-to and lowered by it until every month fits. */
+function fitWay(id: string, raw: Raw, ctx: Ctx, f: WayFacts, cap?: bigint): TwinWay | undefined {
+  const capF = cap === undefined ? undefined : cap * (S / 100n);
+  const capped = capF !== undefined && raw.x > capF, held = capped ? (capF as bigint) : raw.x;
+  const scale = capped && id === 'tiered' ? { by: capF as bigint, of: raw.x } : undefined;
+  const top = floorDiv(held, S * BigInt(N.round.to)) * ROUND_TO;
+  for (let amount = top, lowered = 0; amount > 0n && lowered < 5000; amount -= ROUND_TO, lowered++) {
+    const w = waySchedule(id, amount, raw, ctx, f, scale);
+    if (w) return { ...w, worth: held, roomWorth: raw.x, capped, lowered };
+  }
+  return undefined;
+}
+
+// ---- A no-cost EMI, as the card's statement shows it, to the paisa ----
+function noCostOf(c: TwinInput): TwinNoCost | undefined {
+  const n = c.noCost ?? {}, most = (loanOf('nce')?.maxYears ?? 0) * 12;
+  if (!ok(n.price) || n.price <= 0 || !ok(n.months) || !Number.isInteger(n.months) || n.months < 1 || n.months > most) return undefined;
+  const m = n.months, price = mul(num(n.price), rat(100)), toPaisa = nearestQ;
+  const emi = toPaisa(div(price, rat(m)));
+  const o: TwinNoCost = { price: toPaisa(price), months: m, emi };
+  if (!ok(c.ratePct) || c.ratePct < 0) return o;
+  const r = div(num(c.ratePct), rat(1200)), v = fx(div(ONE, add(ONE, r)));
+  let a = 0n, pw = S;
+  for (let k = 1; k <= m; k++) { pw = fm(pw, v); a += pw; }
+  const loan = floorDiv(2n * emi * a + S, 2n * S);
+  o.loan = loan;
+  o.discount = toPaisa(sub(price, rat(loan)));
+  const rows: NonNullable<TwinNoCost['rows']> = [];
+  let bal = loan;
+  for (let k = 1; k <= m; k++) {
+    const interest = toPaisa(mul(rat(bal), r));
+    let principal = emi - interest;
+    if (k === m || principal > bal) principal = bal;
+    rows.push({ k, opening: bal, interest, principal, paid: principal + interest, gst: 0n });
+    bal -= principal;
+  }
+  o.rows = rows;
+  o.interest = rows.reduce((s, x) => s + x.interest, 0n);
+  if (n.card === undefined) return o;
+  o.card = n.card;
+  for (const x of rows) x.gst = n.card ? toPaisa(mul(rat(x.interest), pct(N.noCost.gstPct))) : 0n;
+  o.gst = rows.reduce((s, x) => s + x.gst, 0n);
+  if (!ok(n.fee) || n.fee < 0) return o;
+  o.fee = toPaisa(mul(num(n.fee), rat(100)));
+  o.cost = o.gst + o.fee;
+  // The rate a year it really costs: the monthly rate at which what is paid, GST and all, is worth the price less the fee.
+  if (o.cost <= 0n) o.ratePct = 0n;
+  else {
+    const want = (fx(price) - o.fee * S) / 100n;
+    const pv = (x: bigint) => { const d = fd(S, S + x); let s = 0n, p = S; for (const row of rows) { p = fm(p, d); s += fm((row.paid + row.gst) * S / 100n, p); } return s - want; };
+    let lo = 0n, hi = S;
+    while (hi - lo > 1n) { const mid = (lo + hi) / 2n; if (pv(mid) > 0n) lo = mid; else hi = mid; }
+    o.ratePct = lo * 1200n;
+  }
+  return o;
+}
+
+// ---- The eligibility, the twin's way ----
+export function twin(c: TwinInput): TwinResult {
+  const out: TwinResult = { hold: 0, rooms: [], ways: {} };
+  if (c.loan === 'nce') { out.noCost = noCostOf(c); return out; }
+  const rule = loanOf(c.loan);
+  if (!rule) return { ...out, why: 'no loan' };
+  if (rule.forWhom && c.forWhom === 'business') return { ...out, why: 'a business: by its DSCR' };
+  out.cap = capOf(c);
+  const fct = factsOf(c), keep = keepFor(c), M = fct.hold;
+  out.hold = M;
+  if (fct.loans) out.loans = fct.loans;
+  const lines = fct.lines;
+  if (!lines.length) return { ...out, why: 'no income counts' };
+  if (lines.some((l) => l.to === undefined)) return { ...out, why: 'an end not known' };
+  const asked = ok(c.years) && c.years > 0 ? c.years * 12 : Infinity;
+  const H = Math.min(rule.maxYears * 12, asked, Math.max(...lines.map((l) => l.to as number)));
+  out.horizon = H;
+  // The room, month by month.
+  const income: Q[] = [ZERO], run: Q[] = [ZERO], room: Q[] = [ZERO];
+  for (let t = 1; t <= Math.max(H, M + 1); t++) {
+    const g = lines.filter((l) => l.from <= t && t <= (l.to as number)).reduce((s, l) => add(s, l.month), ZERO);
+    const r = fct.ends.filter((e) => e.left < t).reduce((s, e) => sub(s, e.emi), fct.run);
+    income[t] = g; run[t] = r; room[t] = sub(sub(g, keep(g)), r);
+    const last = out.rooms[out.rooms.length - 1];
+    if (t <= H) {
+      if (last && same(last.room, room[t]) && same(last.income, g)) last.to = t;
+      else out.rooms.push({ from: t, to: t, income: g, keep: keep(g), running: r, room: room[t] });
+    }
+  }
+  if (H <= M) return { ...out, why: 'no month after possession' };
+  if (!ok(c.ratePct) || c.ratePct < 0) return { ...out, why: 'no rate' };
+  if (!fct.buildOk) return { ...out, why: 'possession not known' };
+
+  const r = div(num(c.ratePct), rat(1200)), vF = fx(div(ONE, add(ONE, r))), pre: bigint[] = [0n];
+  for (let j = 1, pw = S; j <= H - M; j++) { pw = fm(pw, vF); pre[j] = pre[j - 1] + pw; }
+  const added = M > 0 && fct.interest === 'added';
+  const ctx: Ctx = { M, H, r, rF: fx(r), pre, hol: added ? fpow(vF, M) : S, added, income, run, keep, room, roomF: room.map(fx) };
+  if (M > 0 && fct.interest === 'paid' && r.n > 0n) {
+    // The interest paid till possession fits each month's room then: the loan × r within the least of them.
+    let lo = room[1];
+    for (let t = 1; t <= M; t++) lo = minQ(lo, room[t]);
+    ctx.paidCap = fx(div(maxQ(ZERO, lo), r));
+  }
+  const f: WayFacts = {};
+  const asks = (id: string) => N.ways.find((w) => w.id === id)?.asks;
+  if (ok(c.stepPct) && c.stepPct > 0) f.stepPct = pct(c.stepPct);
+  if (ok(c.downPct) && c.downPct > 0 && c.downPct < 100) f.downPct = pct(c.downPct);
+  if (ok(c.balloonPct) && c.balloonPct > 0 && c.balloonPct < 100) f.balloonPct = pct(c.balloonPct);
+  if (ok(c.lump) && c.lump > 0) f.lump = num(c.lump);
+  const has = (id: string) => { const a = asks(id); return !a || (f as Record<string, unknown>)[a] !== undefined; };
+  const allowed = rule.ways.filter(has);
+  const raw = rawWays(ctx, allowed, f);
+  for (const id of WAY_IDS) {
+    if (!raw[id] || !allowed.includes(id)) continue;
+    const w = fitWay(id, raw[id], ctx, f, out.cap?.amount);
+    if (w) out.ways[id] = w;
+  }
+  // Tiers that come to no more than the one EMI are not a way of their own.
+  const e = out.ways.emi, t = out.ways.tiered;
+  if (t && e && t.largest <= e.largest) delete out.ways.tiered;
+  const tt = out.ways.tiered;
+  if (e && tt) { out.more = tt.largest - e.largest; out.morePct = rat(out.more * 100n, e.largest); }
+  out.main = tt && (!e || cmp(out.morePct as Q, num(N.tiers.mainFromPct)) >= 0) ? 'tiered' : e ? 'emi' : undefined;
+  if (out.main && out.cap) out.limit = out.ways[out.main].capped ? 'property' : 'income';
+  return out;
+}
+
+/** The raw values, as the Python model printed them (rupees to the paisa, and the tenure). */
+export function twinRaw(c: TwinInput): Record<string, [number, number]> {
+  const o = twin(c), out: Record<string, [number, number]> = {};
+  for (const [id, w] of Object.entries(o.ways)) out[id] = [fixedToNumber(w.worth), w.months];
+  return out;
+}
+
+// ---- The sweep: Python's random.Random(20261128), call by call ----
+/** CPython's Mersenne Twister (MT19937, init_by_array of the seed's 32-bit words) and the calls the sweep makes of it. */
+class Twister {
+  private mt = new Uint32Array(624);
+  private i = 624;
+  constructor(seed: number) { this.byArray([seed >>> 0]); }
+  private init(s: number) {
+    const mt = this.mt;
+    mt[0] = s >>> 0;
+    for (let i = 1; i < 624; i++) mt[i] = Math.imul(1812433253, mt[i - 1] ^ (mt[i - 1] >>> 30)) + i;
+  }
+  private byArray(key: number[]) {
+    this.init(19650218);
+    const mt = this.mt;
+    let i = 1, j = 0;
+    for (let k = Math.max(624, key.length); k; k--) {
+      mt[i] = ((mt[i] ^ Math.imul(mt[i - 1] ^ (mt[i - 1] >>> 30), 1664525)) >>> 0) + key[j] + j;
+      i++; j++;
+      if (i >= 624) { mt[0] = mt[623]; i = 1; }
+      if (j >= key.length) j = 0;
+    }
+    for (let k = 623; k; k--) {
+      mt[i] = ((mt[i] ^ Math.imul(mt[i - 1] ^ (mt[i - 1] >>> 30), 1566083941)) >>> 0) - i;
+      i++;
+      if (i >= 624) { mt[0] = mt[623]; i = 1; }
+    }
+    mt[0] = 0x80000000;
+  }
+  next(): number {
+    const mt = this.mt, mag = (y: number) => (y & 1 ? 0x9908b0df : 0);
+    if (this.i >= 624) {
+      let kk = 0, y: number;
+      for (; kk < 227; kk++) { y = (mt[kk] & 0x80000000) | (mt[kk + 1] & 0x7fffffff); mt[kk] = mt[kk + 397] ^ (y >>> 1) ^ mag(y); }
+      for (; kk < 623; kk++) { y = (mt[kk] & 0x80000000) | (mt[kk + 1] & 0x7fffffff); mt[kk] = mt[kk - 227] ^ (y >>> 1) ^ mag(y); }
+      y = (mt[623] & 0x80000000) | (mt[0] & 0x7fffffff);
+      mt[623] = mt[396] ^ (y >>> 1) ^ mag(y);
+      this.i = 0;
+    }
+    let y = mt[this.i++];
+    y ^= y >>> 11;
+    y ^= (y << 7) & 0x9d2c5680;
+    y ^= (y << 15) & 0xefc60000;
+    y ^= y >>> 18;
+    return y >>> 0;
+  }
+  private below(n: number) { const k = 32 - Math.clz32(n); let r = this.next() >>> (32 - k); while (r >= n) r = this.next() >>> (32 - k); return r; }
+  range(a: number, b: number) { return a + this.below(b - a); }
+  choice<T>(xs: readonly T[]): T { return xs[this.below(xs.length)]; }
+  random() { const a = this.next() >>> 5, b = this.next() >>> 6; return (a * 67108864 + b) / 9007199254740992; }
+}
+
+/** A float's exact value (Python's Decimal(float)). */
+function floatQ(x: number): Q {
+  const v = new DataView(new ArrayBuffer(8));
+  v.setFloat64(0, x);
+  const bits = v.getBigUint64(0), e = Number((bits >> 52n) & 0x7ffn);
+  let m = bits & ((1n << 52n) - 1n);
+  if (e) m |= 1n << 52n;
+  const p = (e || 1) - 1075;
+  return p >= 0 ? rat(m << BigInt(p)) : rat(m, 1n << BigInt(-p));
+}
+/** Python's round(float): to the nearest whole, a half to the even. */
+function pyRound(x: number) { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : f % 2 === 0 ? f : f + 1; }
+const two = (x: number) => String(x).padStart(2, '0');
+
+/** The Python model's sweep(120, 20261128): the same 120 cases. */
+export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
+  const R = new Twister(seed), TODAY = '2026-11-28', now = monthOf(TODAY) as number;
+  const loans = N.loans.map((l) => l.id), purposes = N.purposes.map((p) => p.id);
+  const profiles = N.profiles.map((p) => ({ id: p.id, extra: p.own.filter((k) => k !== p.main) }));
+  const common = N.common.filter((k) => k !== 'future');
+  const monthlyKind = (k: string) => incomeOf(k)?.period === 'month';
+  const builds = (p: string) => Boolean(purposeOf(p)?.build);
+  // The purposes that buy a home the applicants may let their own for (the generator's own list, as Python's LETS).
+  const LETS = ['under-construction', 'ready', 'resale', 'plot-build', 'build'];
+  const cases: TwinInput[] = [];
+  for (let k = 0; k < count; k++) {
+    const loan = loans[k % loans.length], rule = loanOf(loan) as Norms['loans'][number];
+    const rate = R.choice([7.5, 8.5, 9.25, 10.5, 12, 14]);
+    if (loan === 'nce') {
+      const ratePct = R.choice([13, 15, 16, 18]);
+      const price = R.range(10000, 300000), months = R.choice([3, 6, 9, 12, 18, 24]), card = k % 3 !== 0, fee = R.choice([0, 99, 199, 499]);
+      cases.push({ loan: 'nce', applicants: [], ratePct, noCost: { price, months, card, fee } });
+      continue;
+    }
+    if (loan === 'lrd') {
+      const rent = R.range(50000, 800000), taxes = R.range(0, 400000), monthsLeft = R.range(24, 200);
+      const value = R.range(20000000, 300000000), marginPct = R.choice([25, 35, 40, 50]);
+      const c: TwinInput = { loan: 'lrd', applicants: [], ratePct: rate, lease: { rent, taxes, monthsLeft }, asset: { value, marginPct } };
+      if (k % 3) (c.lease as NonNullable<TwinInput['lease']>).sharePct = R.choice([70, 75, 80, 90]);
+      if (k % 4 === 1) c.stepPct = 5;
+      if (k % 5 === 2) c.years = R.range(3, 12);
+      cases.push(c);
+      continue;
+    }
+    const c: TwinInput = { loan, today: TODAY, ratePct: rate, applicants: [] };
+    if (loan === 'mortgage' || loan === 'property') c.forWhom = 'own';
+    if (loan === 'home') {
+      const p = purposes[Math.floor(k / loans.length) % purposes.length];
+      c.purpose = p;
+      const value = k % 2 ? R.range(1500000, 40000000) : R.range(400000000, 900000000);
+      c.asset = { value, marginPct: R.choice([10, 15, 20, 25]) };
+      if (p === 'plot-build') c.asset.plot = R.range(500000, 10000000);
+      if (builds(p)) {
+        c.build = { interest: R.choice(['paid', 'added'] as const) };
+        if (k % 2) { const y = 2027 + R.range(0, 3); c.build.ready = `${y}-${two(R.range(1, 13))}`; } else c.build.months = R.range(3, 40);
+      }
+      if (LETS.includes(p)) {
+        c.letting = k % 3 !== 0;
+        if (c.letting) c.letValue = R.range(2000000, 30000000);
+      }
+    } else if (rule.cost) {
+      const big = k % 2 === 0;
+      const value = (loan !== 'consumer' ? R.range(200000, 50000000) : R.range(20000, 400000)) * (big ? 100 : 1);
+      c.asset = { value, marginPct: R.choice([0, 10, 20, 30, 40]) };
+    }
+    c.home = R.choice(['own-live', 'own-away', 'none']);
+    const n = 1 + (k % 4);
+    c.joint = n > 1;
+    for (let j = 0; j < n; j++) {
+      const prof = profiles[(k + j) % 3];
+      const a: TwinApplicant = { profile: prof.id, incomes: [] };
+      if ((k + j) % 2) { const y = 1955 + R.range(0, 47), mo = R.range(1, 13), d = R.range(1, 29); a.dob = `${y}-${two(mo)}-${two(d)}`; } else a.age = R.range(21, 74);
+      const sal = (): TwinIncome => {
+        const amount = R.range(15000, 600000), hasVariable = R.random() < 0.4, hasBonus = R.random() < 0.4;
+        const l: TwinIncome = { kind: 'salary', amount, deductions: 0, hasVariable, hasBonus };
+        l.deductions = R.range(0, Math.floor(amount / 3));
+        if (hasVariable) l.variable = R.range(0, 60000);
+        if (hasBonus) { l.bonus = { all3: R.random() < 0.6 }; if (l.bonus.all3) l.bonus.amount = R.range(10000, 800000); }
+        return l;
+      };
+      const biz = (kind: string): TwinIncome => {
+        const amount = R.range(-200000, 6000000), depreciation = R.range(0, 600000), tax = R.range(0, 900000), hasPrior = R.random() < 0.5;
+        const l: TwinIncome = { kind, amount, depreciation, tax, hasPrior };
+        if (hasPrior) { const profit = R.range(0, 6000000), d = R.range(0, 600000), t = R.range(0, 900000); l.prior = { profit, depreciation: d, tax: t }; }
+        return l;
+      };
+      if (prof.id === 'salaried') { a.retireAge = R.choice([58, 60, 62, 65]); a.incomes.push(sal()); } else a.incomes.push(biz(prof.id === 'business' ? 'business' : 'profession'));
+      if (R.random() < 0.5) {
+        const extra = R.choice(prof.extra);
+        if (extra === 'salary') { a.retireAge = R.choice([58, 60, 62, 65]); a.incomes.push(sal()); } else a.incomes.push({ kind: extra, amount: R.range(10000, 3000000) });
+      }
+      if (R.random() < 0.6) {
+        const kind = R.choice(common);
+        const l: TwinIncome = { kind, amount: monthlyKind(kind) ? R.range(5000, 200000) : R.range(20000, 2500000) };
+        if (kind === 'rent') l.taxes = R.range(0, 60000);
+        a.incomes.push(l);
+      }
+      c.applicants.push(a);
+    }
+    // Running loans by their terms on half the cases; the old lump EMI on a quarter; none on the rest.
+    const mode = k % 4;
+    if (mode === 0 || mode === 1) {
+      c.anyRunning = mode === 0;
+      if (mode === 0) {
+        c.loans = [];
+        for (let q = 0; q < 1 + (k % 2); q++) {
+          const amt = R.range(100000, 8000000), rr = R.choice([8, 9.5, 11, 13]) / 1200, nn = R.range(24, 240);
+          // The Python model: ceil(Decimal(amt) × Decimal(rr) ÷ (1 − (1 + Decimal(rr))^−nn)), worked here exact.
+          const x = floatQ(rr), up = (x.d + x.n) ** BigInt(nn), dn = x.d ** BigInt(nn);
+          const emi = Number(ceilDiv(BigInt(amt) * x.n * up, x.d * (up - dn)));
+          const paid = R.range(1, nn - 1), op = now - paid;
+          const g = (1 + rr) ** paid;
+          let bal = Math.max(0, amt * g - (emi * (g - 1)) / rr);
+          if (q === 1) bal *= 0.97;
+          const ln: TwinRunning = { emi, ends: `${Math.floor((op + nn) / 12)}-${two(((op + nn) % 12) + 1)}`, pays: (k + q) % 3 ? 'all' : 'part',
+            who: 1 + (q % n), inBooks: (k + q) % 2 === 0, amount: amt, balance: pyRound(bal), opened: `${Math.floor(op / 12)}-${two((op % 12) + 1)}` };
+          if (ln.pays === 'part') ln.part = Math.floor(emi / 2);
+          c.loans.push(ln);
+        }
+        if (k % 3 === 0) c.profitYear = 2026;
+      }
+    } else if (mode === 2) {
+      c.running = R.range(0, 60000);
+      c.ends = c.running && k % 3 === 0 ? [{ emi: Math.floor(c.running / 2), monthsLeft: R.range(1, 60) }] : [];
+    } else c.running = 0;
+    if (R.random() < 0.3) c.years = R.range(1, rule.maxYears + 1);
+    if (rule.ways.includes('step') && k % 3 === 0) c.stepPct = R.choice([3, 5, 8]);
+    if (rule.ways.includes('down') && k % 3 === 1) c.downPct = R.choice([2, 5]);
+    if (rule.ways.includes('balloon')) c.balloonPct = R.choice([10, 20, 30]);
+    if (rule.ways.includes('bullet')) c.lump = R.range(500000, 30000000);
+    if (k % 7 === 0) c.wanted = R.range(100000, 50000000);
+    cases.push(c);
+  }
+  return cases;
+}

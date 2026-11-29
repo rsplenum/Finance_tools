@@ -5,20 +5,43 @@ import { lakhCrore, rs } from '../../../engine/util';
 export const W = {
   kind: 'Loan eligibility',
   title: 'How much loan can your income carry?',
-  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it carries four ways: one EMI, tiers as each applicant retires, equal principal and a rising EMI. As PDF, Excel or Word.',
+  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it carries each way the loan allows: one EMI, tiers as each applicant retires, equal principal, a rising or falling EMI, a balloon or interest only. As PDF, Excel or Word.',
 };
 
 export const MISSING: Record<Missing, string> = {
   loan: 'Which loan',
+  purpose: 'What the home loan is for',
+  forWhom: 'Whether the loan is for your own needs or a business',
+  build: 'The month of possession or finish, and the interest till then paid or added',
+  leaseRent: 'The rent the lease pays a month',
+  leaseTaxes: 'The municipal taxes on the let property a year',
+  leaseLeft: 'The months left on the lease',
+  price: 'The price',
+  months: 'The months of EMIs',
+  card: 'Whether the EMIs are on a credit card',
+  fee: 'The processing fee (0 if none)',
   income: 'An income',
-  age: 'Each applicant’s age',
+  age: 'Each applicant’s date of birth',
   retire: 'The retirement age, for a salary',
+  deductions: 'The deductions from the salary a month (0 if none)',
+  variable: 'The variable pay a month',
+  bonus: 'Last year’s bonus, and whether it came in each of the last three years',
+  depreciation: 'Last year’s depreciation (0 if none)',
+  tax: 'Last year’s tax on the profit (0 if none)',
+  prior: 'The year before’s profit, depreciation and tax',
   taxes: 'The municipal taxes on a property let out (0 if none)',
-  home: 'Whether you live in a home you own, for future rent',
-  running: 'Running EMIs (0 if none)',
-  rate: 'The rate of interest',
-  build: 'The months to possession, and the interest till then paid or added',
+  running: 'Whether any loan is running',
+  loans: 'Each running loan’s EMI, last EMI and who pays it',
+  part: 'The part of a shared EMI the applicants pay a month',
+  terms: 'A running loan’s amount, balance today and the month it opened, for its interest in the books',
   ends: 'Each running loan that ends: its EMI and the EMIs left, together no more than the running EMIs',
+  let: 'Whether you will let the home you are buying',
+  home: 'Whether you own the home you live in',
+  letValue: 'The market value of the home you will let',
+  value: 'The property’s value or the price',
+  plot: 'The plot’s price',
+  margin: 'The margin you pay yourselves',
+  rate: 'The rate of interest',
 };
 
 export const PER = { month: 'a month', year: 'a year', value: 'market value' } as const;
@@ -28,12 +51,18 @@ export const WAY_NAME: Record<WayId, string> = {
   tiered: 'Tiers by exit age',
   principal: 'Equal principal',
   step: 'Step-up EMI',
+  down: 'Step-down EMI',
+  balloon: 'Balloon at the end',
+  bullet: 'Interest only',
 };
 export const WAY_HOW: Record<WayId, string> = {
   emi: 'The same EMI every month, set by the tightest month',
   tiered: 'Each tier’s EMI is the room in its months: it falls when an applicant’s income stops and rises when a running loan ends',
   principal: 'The same principal every month and the interest on the balance: the instalment falls each month',
   step: 'The EMI rises each year, the income taken to rise as much',
+  down: 'The EMI falls each year, the largest first',
+  balloon: 'A share of the loan paid with the last EMI, so each EMI is smaller',
+  bullet: 'Only the interest each month, the loan repaid at the end from the sum you will have then',
 };
 
 export const pct = (n: number, d = 1) => `${Number.isInteger(n) ? n : n.toFixed(d)}%`;
@@ -111,8 +140,10 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
 
 /** Why a line counts what it does, and the months it counts. */
 export function lineWhy(l: CountedLine): string {
-  const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you live in a home you own for it to count.'
-    : l.out === 'notHome' ? 'Does not count: you do not live in a home you own.' : l.out === 'build' ? 'Give the months to possession for it to count.' : `${l.why}.`;
+  const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
+    : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
+    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'tax' ? 'Give the depreciation and the tax for it to count.'
+    : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   return why + when;
 }

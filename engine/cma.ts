@@ -37,6 +37,10 @@ export interface CmaInput {
   collateral?: number;
   /** Intangible assets in a year's books, if any (PROJ1b): taken off the net worth for the tangible net worth. */
   intangibles?: Partial<Record<YearId, number>>;
+  /** Who runs the business (an id in engine/data/tax.json `borrowers`), under More options (X3, LAW1): the years ahead are
+   * then taxed by its slabs or rate (`taxOn`), as every other tool taxes. Without it, the latest audited year's share of
+   * profit (the `ahead` rule `tax`, a stated assumption). */
+  taxBy?: string;
 }
 
 /** A year read: the CMA's own (its ids and kinds), or PROJ1's projections' (engine/projections.ts), which add an unaudited year. */
