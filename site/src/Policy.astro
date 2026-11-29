@@ -2,21 +2,21 @@
 /**
  * A policy page (LEGAL1, D-BIZ-07): its name, the draft mark while LEGAL_DRAFT holds, the day its words last changed,
  * then its sections in plain words (policy.ts). One column at reading width (max-w-lg, about 70 characters), in the new look; the draft mark takes the dashed rule of what is not final. Its lead line is its answer,
- * as home's is (the load measure).
+ * as home's is (the load measure). About (ADS1) takes the same page as `policy={false}`: no draft mark, its own kicker.
  */
 import Base from './Base.astro';
 import { LEGAL_DRAFT, POLICY_DATE, SITE_NAME } from './site';
 import { words, type Section } from './policy';
 
-interface Props { title: string; description: string; lead: string; sections: Section[]; date?: string }
-const { title, description, lead, sections, date = POLICY_DATE } = Astro.props;
+interface Props { title: string; description: string; lead: string; sections: Section[]; date?: string; policy?: boolean }
+const { title, description, lead, sections, date = POLICY_DATE, policy = true } = Astro.props;
 ---
 <Base name={title} description={description} look="new">
   <article class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16">
-    <p class="caps text-ink-muted">{SITE_NAME} · Policies</p>
+    <p class="caps text-ink-muted">{SITE_NAME}{policy && ' · Policies'}</p>
     <h1 class="mt-4 text-hero text-ink">{title}</h1>
     <p data-answer class="mt-6 max-w-lg text-lead text-ink-muted" set:html={words(lead)} />
-    {LEGAL_DRAFT && <p data-draft class="mt-6 max-w-lg rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft for our lawyer to review.</strong> It says what {SITE_NAME} does today; its words may change before {SITE_NAME} takes any payment.</p>}
+    {policy && LEGAL_DRAFT && <p data-draft class="mt-6 max-w-lg rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft for our lawyer to review.</strong> It says what {SITE_NAME} does today; its words may change before {SITE_NAME} takes any payment.</p>}
     <p class="mt-4 text-sm text-ink-muted">Last changed {date}</p>
     {sections.map((s) => (
       <section class="mt-10">

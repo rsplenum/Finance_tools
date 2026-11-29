@@ -33,6 +33,9 @@ export const READERS = {
   'tests/verdict.test.ts': under('site/src/'),
   'tests/privacy.test.ts': under('site/', 'worker/', 'engine/'),
   'site/src/home/films.ts': under('site/src/films/', 'site/public/film/'),
+  'scripts/ads-check.mjs': (f) => f === 'site/src/ads.json' || f === 'site/src/site.ts', // and the built site (ADS1)
+  'site/ads.mjs': (f) => f === 'site/src/ads.json', // ads.txt at build (ADS1)
+  'tests/ads.test.ts': (f) => ['site/src/site.ts', 'site/public/_headers', 'site/sitemap.mjs'].includes(f),
 };
 
 /** Writes only, or reads only what it wrote itself (a temporary folder): no file of the repo. */
