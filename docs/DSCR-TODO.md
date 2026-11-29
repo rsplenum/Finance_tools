@@ -2,7 +2,7 @@
 
 Rahul's list to follow up (29-11-2026). One line per point; the full point and its answer are in `docs/REVIEW-LEDGER.md` under the same review and number.
 Tick `[x]` when the fix is merged and you have seen it on the paper. Rows: DSCR8a the engine, DSCR8b the paper, DSCR8c More options (`docs/rows/DSCR8.md`).
-Today: 5 closed, 4 need no change, 50 open. Each open line names the row that closes it; the row's PR lists the numbers it ticks, and that fix is carried to the project report, CMA and projections in the same PR.
+Today (29-11-2026): 48 points; 4 need no change, 0 fixed yet, 44 open. Each open line names the row that closes it; the row's PR lists the numbers it ticks, and that fix is carried to the project report, CMA and projections in the same PR.
 
 Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 
