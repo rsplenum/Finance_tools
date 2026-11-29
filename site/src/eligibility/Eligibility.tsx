@@ -103,7 +103,16 @@ export function EligibilityTool() {
     setEditing(undefined);
     // A change in place hands the focus back to its line; the flow's answer moves it on to the next card.
     if (was) { setTake(false); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="elig-row"][data-row="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })); }
-    else setTake(true);
+    else {
+      setTake(true);
+      // The last card answered leaves no card to take the focus: it lands on the answer (WCAG 2.4.3, RC1).
+      afterDraw(() => {
+        if (document.querySelector('[data-testid="elig-flow"] [data-testid="ask"]')) return;
+        const head = document.getElementById('elig-answer-head');
+        head?.focus({ preventScroll: true });
+        head?.closest('section')?.scrollIntoView({ block: 'start' });
+      }, 2);
+    }
   };
   const openRow = (k: string) => { setEditing(k); setTake(true); };
   const openQ = (id: string) => { const q = F.all.find((z) => z.id === id); if (q) openRow(key(q)); };
@@ -355,7 +364,7 @@ export function EligibilityTool() {
 
       <div class="min-w-0">
         <section id="elig-answer" data-testid="elig-answer" aria-live="polite" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
-          <h2 class="sr-only">The answer</h2>
+          <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
           {answer}
         </section>
         {ready && main && e && <details id="how" class="mt-6">

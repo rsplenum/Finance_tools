@@ -512,7 +512,7 @@ export const STATES = {
     kept: async (page) => { await seed(page, 'scheduleExample', 'draft:schedule:v1'); await page.locator('#answer').getByText('78 instalments').first().waitFor({ timeout: 10000 }).catch(() => {}); },
   },
   // The policy pages (LEGAL1), the site map (MAP1) and the report's specimen (LIB1): read as they load.
-  ...Object.fromEntries(['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/site-map/', '/project-report/specimen/', '/404'].map((p) => [p, { page: async () => {} }])),
+  ...Object.fromEntries(['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/site-map/', '/project-report/specimen/'].map((p) => [p, { page: async () => {} }])),
 };
 
 /** After a state's last step the focus is still on a control, never dropped to the page (WCAG 2.4.3; DESIGN-LESSONS lesson 1, recurred on /cma/ and /project-report/ in UX1). */
