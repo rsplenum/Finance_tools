@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 export const LAST_RUN = fileURLToPath(new URL('../.site-check-failed.json', import.meta.url));
 
-const POLICIES = ['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/'];
+const POLICIES = ['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/contact/', '/about/'];
 const OWN = [
   [/^site\/src\/home\//, ['/']],
   [/^site\/src\/dscr\//, ['/dscr/', '/']],
