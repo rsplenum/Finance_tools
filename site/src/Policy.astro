@@ -16,7 +16,7 @@ const { title, description, lead, sections, date = POLICY_DATE, policy = true } 
     <p class="caps text-ink-muted">{SITE_NAME}{policy && ' · Policies'}</p>
     <h1 class="mt-4 text-hero text-ink">{title}</h1>
     <p data-answer class="mt-6 max-w-lg text-lead text-ink-muted" set:html={words(lead)} />
-    {policy && LEGAL_DRAFT && <p data-draft class="mt-6 max-w-lg rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft for our lawyer to review.</strong> It says what {SITE_NAME} does today; its words may change before {SITE_NAME} takes any payment.</p>}
+    {policy && LEGAL_DRAFT && <p data-draft class="mt-6 max-w-lg rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft.</strong> It says what {SITE_NAME} does today; its words may still change.</p>}
     <p class="mt-4 text-sm text-ink-muted">Last changed {date}</p>
     {sections.map((s) => (
       <section class="mt-10">
