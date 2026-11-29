@@ -12,9 +12,12 @@
  * motion) and what a page must never do (scripts/forbidden-checks.mjs). The look is no part of this check: `npm run look`
  * (scripts/look-report.mjs) prints it and never fails.
  * Run after `npm run build`. The browser comes from scripts/browser.mjs (no variable needed). `--quick` (D-TECH-63) opens only
- * the pages this branch's change touches (scripts/site-pages.mjs), and the motion checks only when home is one. `--failed`
- * (SHIP1) opens only the pages the last runs left failing (none on record: every page); with `--quick`, the pages of either.
+ * the pages this branch's change reaches (scripts/site-pages.mjs: since CHK2, those whose built bytes differ from the
+ * merge-base's), and the motion checks only when home is one. `--failed` (SHIP1) opens only the pages the last runs left
+ * failing (none on record: every page); with `--quick`, the pages of either. `--shards=N` (CHK2) splits the pages
+ * across N runs at once, a browser each.
  */
+import { spawn } from 'node:child_process';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +28,7 @@ import { clipSweep, CLIP_WIDTHS, designChecks, FIXED_AT, openAt } from './design
 import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
-import { changedFiles, endRun, pagesToOpen, startRun } from './site-pages.mjs';
+import { changedFiles, endRun, pagesReached, pagesToOpen, splitPages, startRun } from './site-pages.mjs';
 import { stepped } from './stepped.mjs';
 import { say } from './figures.mjs';
 
@@ -48,7 +51,11 @@ const built = (await readdir(DIST, { recursive: true }))
   .map((f) => '/' + f.split(sep).join('/').replace(/(^|\/)index\.html$/, '$1'))
   .sort();
 const flags = ['--quick', '--failed'].filter((f) => process.argv.includes(f));
-const pages = pagesToOpen(built, { quick: flags.includes('--quick'), failed: flags.includes('--failed'), files: flags.includes('--quick') ? changedFiles() : null });
+// A part of a split run (CHK2) opens the pages its parent gives it.
+const PART = process.env.SITE_CHECK_PART;
+const pages = PART !== undefined ? built.filter((p) => PART.split(',').includes(p))
+  : pagesToOpen(built, { quick: flags.includes('--quick'), failed: flags.includes('--failed'), files: flags.includes('--quick') ? changedFiles() : null,
+    reach: (files, all) => { const r = pagesReached(all, files); console.log(`site check --quick: ${r.why}`); return r.pages; } });
 const quick = pages.length < built.length;
 const touched = (path) => pages.includes(path);
 if (!pages.length) {
@@ -57,7 +64,42 @@ if (!pages.length) {
   process.exit(0);
 }
 // A run that stops before its end leaves every page for --failed; its end writes the pages still failing.
-const lastRun = startRun();
+const lastRun = PART === undefined ? startRun() : null;
+const RESULT = 'site check part: ';
+const shards = PART === undefined ? Number(process.argv.find((a) => a.startsWith('--shards='))?.slice(9) ?? 1) : 1;
+// CHK2: `--shards=N` splits the pages across N runs of this check at once, a browser each, so a change that touches
+// every page waits for the slowest part, not for the sum. Each part opens its pages and runs every check of those pages,
+// the site-wide ones too; this run merges what they find and keeps the record for --failed. A part that stops before its
+// end is a violation that names no page, so --failed then opens every page. CI runs the check whole (D-TECH-68).
+if (shards > 1 && pages.length > 1) {
+  server.close();
+  const parts = splitPages(pages, shards);
+  const results = await Promise.all(parts.map((part) => new Promise((done) => {
+    const t0 = Date.now();
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, SITE_CHECK_PART: part.join(',') }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('close', (code) => {
+      const line = out.split('\n').find((l) => l.startsWith(RESULT));
+      let res = null;
+      try { res = line ? JSON.parse(line.slice(RESULT.length)) : null; } catch { /* a part cut short mid-line */ }
+      done({ part, code, res, out, secs: Math.round((Date.now() - t0) / 1000) });
+    });
+  })));
+  const found = [...new Set(results.flatMap((r) => r.res?.violations
+    ?? [`the site check's part on ${r.part.join(' ')} stopped before its end (exit ${r.code}): ${r.out.trim().split('\n').slice(-3).join(' | ').slice(0, 300)}`]))];
+  const sum = (k) => results.reduce((t, r) => t + (r.res?.[k] ?? 0), 0), most = (k) => Math.max(0, ...results.map((r) => r.res?.[k] ?? 0));
+  const left = endRun({ before: lastRun, checked: pages, all: built, violations: found });
+  console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${found.length} violations${quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
+  console.log(`in ${parts.length} parts at once: ${results.map((r) => `${r.part.join(' ')} ${r.secs} s`).join('; ')}`);
+  if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);
+  console.log(`design checks: ${sum('design')} findings; words whole in ${sum('looks')} looks at ${CLIP_WIDTHS.join(', ')} px; questions as each page loads: ${sum('asks')} pages within scripts/load-baseline.json; ${most('weight') ? `home weighs ${most('weight')} KB as it loads` : 'no motion check (home not touched)'}`);
+  console.log(`downloads on a slow phone (CPU ×4): ${sum('timed')} timed, slowest ${most('slowest')} ms (cap ${most('cap')} ms)`);
+  for (const x of found) console.log(`  - ${x}`);
+  if (process.env.GITHUB_ACTIONS) for (const x of found) console.log(`::error title=site check::${String(x).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
+  process.exit(found.length ? 1 : 0);
+}
 
 const violations = [];
 
@@ -3402,6 +3444,11 @@ const asks = await questionsCheck({ browser, BASE, pages, violations });
 const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: touched('/'), violations });
 await browser.close();
 server.close();
+if (PART !== undefined) {
+  console.log(RESULT + JSON.stringify({ violations, design: design.lines, looks: clips.looks, asks: asks.pages, weight: forbidden.weight ?? 0,
+    timed: timings.length, slowest: Math.max(0, ...timings.map((t) => t[1])), cap: SLOW_MS }));
+  process.exit(0);
+}
 const left = endRun({ before: lastRun, checked: pages, all: built, violations });
 console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${violations.length} violations${quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
 if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);

@@ -1,5 +1,6 @@
 /**
- * The pages a site check opens. `--quick` (CHK1, D-TECH-63): the pages a change touches. `--failed` (SHIP1): the pages
+ * The pages a site check opens. `--quick` (CHK1, D-TECH-63; CHK2): the pages a change reaches, read from the build: those
+ * whose built bytes differ from the merge-base's (pagesReached), the hand-kept table below only when the base cannot be built. `--failed` (SHIP1): the pages
  * the last runs left failing, kept in LAST_RUN, a file git ignores; with both, the pages of either. For the local loop
  * only: CI's full check decides done (D-TECH-68).
  * Cautious: a file is one page's only when it sits in that page's own place; anything shared (Base, the engine, the
@@ -8,9 +9,10 @@
  * The full check stays the default before a PR and in CI.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const LAST_RUN = fileURLToPath(new URL('../.site-check-failed.json', import.meta.url));
@@ -26,16 +28,18 @@ const OWN = [
   [/^site\/src\/privacy\.ts$/, ['/privacy/']],
   [/^site\/sitemap\.mjs$/, ['/site-map/']],
 ];
-// Never read by the build or the site check. docs/TRADEMARKS.md and tests/fixtures/ are (the brand notice, U1, REP2).
+// Never read by the build or the site check. docs/TRADEMARKS.md, docs/twins.json and tests/fixtures/ are (the brand
+// notice, U1; the worked figures, through figures.mjs, MAP1; the drafts, REP2).
 const NONE = [
-  /^docs\/(?!TRADEMARKS\.md$)/, /^tests\/(?!fixtures\/)/, /^\.claude\//, /^portable\//, /^\.github\//, /^[^/]+\.md$/,
+  /^docs\/(?!(TRADEMARKS\.md|twins\.json)$)/, /^tests\/(?!fixtures\/)/, /^\.claude\//, /^portable\//, /^\.github\//, /^[^/]+\.md$/,
   /^worker\/(?!src\/event-shape\.ts$)/,
-  /^scripts\/(verify|ship|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
+  /^scripts\/(verify|ship|test-pick|doc-ids|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
 ];
 /** Whether the build or the site check reads a file: verify keeps their pass across a change only to files they never read. */
 export const readBySite = (f) => !NONE.some((r) => r.test(f));
 
-/** The pages among `all` that `files` touch; `all` itself when any file is shared or unknown. */
+/** The pages among `all` that `files` touch by the hand-kept table; `all` itself when any file is shared or unknown.
+ * Since CHK2 only the stand-in when the base cannot be built (pagesReached). */
 export function pagesFor(files, all) {
   const out = new Set();
   for (const f of files) {
@@ -98,9 +102,108 @@ export function endRun({ file = LAST_RUN, before, checked, all, violations }) {
   return record.pages.length ? record : null;
 }
 
+const DIST = fileURLToPath(new URL('../site/dist/', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// What a build makes afresh each time, and no check reads: an island's id, a PDF's dates.
+const FRESH = { '.html': [/ uid="[^"]*"/g], '.pdf': [/\/(CreationDate|ModDate) \(D:[^)]*\)/g] };
+const REF = /["'`(=,]\s*(\.{0,2}\/(?:[\w@~.-]+\/)*[\w@~.-]+\.[A-Za-z0-9]{1,5})(?=[?#"'`)\s,])/g;
+
+/**
+ * CHK2: each built page's fingerprint, from the build itself: a hash of its HTML and of every built file it loads,
+ * followed through the scripts and styles (names and `./` imports alike), with what a build makes afresh taken out.
+ * '*' is the hash of the built files no page names, which a page may still fetch by a name it puts together.
+ */
+export function fingerprints(dist = DIST) {
+  const files = new Set(readdirSync(dist, { recursive: true }).map((f) => String(f).split('\\').join('/')).filter((f) => !existsDir(join(dist, f))));
+  const memo = new Map();
+  const body = (f) => {
+    if (!memo.has(f)) {
+      const ext = posix.extname(f), text = readFileSync(join(dist, f), 'latin1');
+      memo.set(f, (FRESH[ext] ?? []).reduce((t, r) => t.replace(r, ''), text));
+    }
+    return memo.get(f);
+  };
+  const refs = (f) => {
+    if (!/\.(html|m?js|css|json|svg|webmanifest)$/.test(f)) return [];
+    return [...body(f).matchAll(REF)].map((m) => (m[1].startsWith('/') ? m[1].slice(1) : posix.normalize(posix.join(posix.dirname(f), m[1])))).filter((x) => files.has(x));
+  };
+  const hash = (list) => createHash('sha256').update(list.map((x) => `${x}\0${createHash('sha256').update(body(x), 'latin1').digest('hex')}`).join('\n')).digest('hex');
+  const out = {}, named = new Set();
+  for (const html of [...files].filter((f) => f.endsWith('.html'))) {
+    const seen = new Set([html]), todo = [html];
+    while (todo.length) for (const r of refs(todo.pop())) if (!seen.has(r) && !r.endsWith('.html')) { seen.add(r); todo.push(r); }
+    for (const x of seen) named.add(x);
+    out['/' + html.replace(/(^|\/)index\.html$/, '$1')] = hash([...seen].sort());
+  }
+  out['*'] = hash([...files].filter((f) => !named.has(f)).sort());
+  return out;
+}
+const existsDir = (p) => { try { readdirSync(p); return true; } catch { return false; } };
+
+/** The built pages' fingerprints at the merge-base with origin/main, built once in a worktree beside this one and kept in
+ * .git/site-base.json against that commit; null when the base or its build is not to be had. */
+export function baseFingerprints(cwd = ROOT) {
+  const git = (args, at = cwd) => spawnSync('git', args, { cwd: at, encoding: 'utf8' });
+  const sha = git(['merge-base', 'HEAD', 'origin/main']).stdout.trim();
+  if (!sha) return null;
+  const p = git(['rev-parse', '--git-path', 'site-base.json']).stdout.trim(), file = isAbsolute(p) ? p : join(cwd, p);
+  const kept = read(file);
+  if (kept?.sha === sha && kept.fp) return kept.fp;
+  const dir = mkdtempSync(join(tmpdir(), 'site-base-'));
+  try {
+    if (git(['worktree', 'add', '--detach', '--force', dir, sha]).status !== 0) return null;
+    symlinkSync(join(cwd, 'node_modules'), join(dir, 'node_modules'));
+    if (spawnSync('npm', ['run', '-s', 'build'], { cwd: dir, encoding: 'utf8', stdio: 'ignore' }).status !== 0) return null;
+    const fp = fingerprints(join(dir, 'site', 'dist'));
+    try { writeFileSync(file, JSON.stringify({ sha, fp }) + '\n'); } catch { /* a convenience: the next run builds the base again */ }
+    return fp;
+  } finally {
+    git(['worktree', 'remove', '--force', dir]);
+    rmSync(dir, { recursive: true, force: true });
+    git(['worktree', 'prune']);
+  }
+}
+
+// Files whose every effect on a page shows in the build. The site check reads site.ts and price.json itself too.
+const BUILT = [/^site\/src\/(?!site\.ts$)/, /^site\/public\//, /^engine\/(?!data\/price\.json$)/];
+
+/**
+ * CHK2 (Rahul, 29-11-2026): the pages a change reaches, mapped from the code at each run: those whose built bytes differ
+ * from the same page built at the merge-base, which CI keeps green. A mention, a source or a date no page shows leaves
+ * every page the same. Every page when a changed file is one the site check reads besides the build (its scripts, the
+ * fixtures, the config, the lockfile), or the built files no page names differ; the hand-kept table when the base cannot
+ * be built. Gives back { pages, why }.
+ */
+export function pagesReached(all, files, { now = () => fingerprints(), base = () => baseFingerprints() } = {}) {
+  const read = files.filter(readBySite);
+  if (!read.length) return { pages: [], why: 'no file the site reads changed' };
+  const input = read.find((f) => !BUILT.some((r) => r.test(f)));
+  if (input) return { pages: all, why: `the site check reads ${input} besides the build` };
+  const b = base(), n = now();
+  if (!b) return { pages: pagesFor(files, all), why: 'the base could not be built: the hand-kept table' };
+  if (b['*'] !== n['*']) return { pages: all, why: 'a built file no page names changed' };
+  const pages = all.filter((p) => b[p] !== n[p]);
+  return { pages, why: `built against the merge-base: ${pages.length} of ${all.length} pages differ` };
+}
+
+/** About how long each page's checks take, against 1 for a page this table does not name: only to balance the parts of
+ * a split run (CHK2), never to choose what is checked. Measured 29-11-2026; a wrong figure makes a part slower, never a check fewer. */
+const WEIGHT = { '/dscr/': 6, '/project-report/': 5, '/estimate/': 4, '/cma/': 3, '/': 3 };
+
+/** `pages` split into at most `n` parts of about equal weight, the heaviest first, each page in exactly one part. */
+export function splitPages(pages, n) {
+  const parts = Array.from({ length: Math.max(1, n) }, () => ({ pages: [], w: 0 }));
+  for (const p of [...pages].sort((a, b) => (WEIGHT[b] ?? 1) - (WEIGHT[a] ?? 1) || a.localeCompare(b))) {
+    const least = parts.reduce((m, x) => (x.w < m.w ? x : m));
+    least.pages.push(p);
+    least.w += WEIGHT[p] ?? 1;
+  }
+  return parts.filter((x) => x.pages.length).map((x) => x.pages.sort());
+}
+
 /** The pages a run opens: the change's (`--quick`, null files for every page), the last failures' (`--failed`), or both. */
-export function pagesToOpen(all, { quick = false, failed = false, files = null, file = LAST_RUN } = {}) {
-  const picks = [quick && (files ? pagesFor(files, all) : all), failed && (failedPages(all, file) ?? all)].filter(Boolean);
+export function pagesToOpen(all, { quick = false, failed = false, files = null, file = LAST_RUN, reach = (f, a) => pagesReached(a, f).pages } = {}) {
+  const picks = [quick && (files ? reach(files, all) : all), failed && (failedPages(all, file) ?? all)].filter(Boolean);
   return picks.length ? all.filter((p) => picks.some((w) => w.includes(p))) : all;
 }
 
@@ -110,7 +213,7 @@ function selfTest() {
   const cases = [];
   const check = (name, got, want) => cases.push({ name, ok: JSON.stringify(got) === JSON.stringify(want), got });
   const run = (checked, violations) => endRun({ file, before: startRun(file), checked, all, violations });
-  const open = (o) => pagesToOpen(all, { failed: true, file, ...o });
+  const open = (o) => pagesToOpen(all, { failed: true, file, reach: pagesFor, ...o });
 
   check('no record: every page', open(), all);
   run(all, ['/dscr/ (light): the average reads 1.44', '/cma/ at 390 px: ANIM1: still moves', 'design: /dscr/ 320 px: scrolls sideways']);
@@ -135,6 +238,33 @@ function selfTest() {
   check('a whole run replaces every page by its failures', open(), ['/cma/']);
   writeFileSync(file, JSON.stringify({ pages: ['/gone/'] }));
   check('a failed page no longer built: every page', open(), all);
+  // CHK2: the pages a change reaches, from the build. A planted site: two pages sharing a script, one with its own.
+  const site = join(dir, 'dist'), put = (f, t) => { mkdirSync(dirname(join(site, f)), { recursive: true }); writeFileSync(join(site, f), t); };
+  put('index.html', '<astro-island uid="a1" component-url="/_astro/Home.js"></astro-island><a href="/dscr/">x</a>');
+  put('dscr/index.html', '<script type="module" src="/_astro/Dscr.js"></script><link rel="stylesheet" href="/_astro/base.css">');
+  put('_astro/Home.js', 'import{a}from"./shared.js";'); put('_astro/Dscr.js', 'import{a}from"./shared.js";import"./own.js";');
+  put('_astro/shared.js', 'export const a=1;'); put('_astro/own.js', 'x'); put('_astro/base.css', 'body{background:url(/fonts/a.woff2)}');
+  put('fonts/a.woff2', 'f'); put('samples/a.pdf', '/CreationDate (D:20261129084611Z) body'); put('robots.txt', 'r');
+  const fp0 = fingerprints(site), differ = (a, b) => Object.keys(a).filter((k) => a[k] !== b[k]).sort();
+  const after = (f, t) => { const old = readFileSync(join(site, f), 'utf8'); put(f, t); const d = differ(fp0, fingerprints(site)); put(f, old); return d; };
+  check('a page\'s own script, followed through ./ imports: that page only', after('_astro/own.js', 'y'), ['/dscr/']);
+  check('a script both pages load: both', after('_astro/shared.js', 'export const a=2;'), ['/', '/dscr/']);
+  check('a font named in a style sheet: the page that loads the style', after('fonts/a.woff2', 'g'), ['/dscr/']);
+  check('an island\'s fresh id and a PDF\'s fresh date: no page', [after('index.html', '<astro-island uid="zz9" component-url="/_astro/Home.js"></astro-island><a href="/dscr/">x</a>'), after('samples/a.pdf', '/CreationDate (D:20270101000000Z) body')], [[], []]);
+  check('a file no page names: the "every page" mark', [after('samples/a.pdf', 'other'), after('robots.txt', 's')], [['*'], ['*']]);
+  const fp = { '/': 'h', '/dscr/': 'd', '*': 'x' }, reached = (files, base, now = fp) => pagesReached(all, files, { base: () => base, now: () => now });
+  check('reached from the build: only the page whose bytes differ', reached(['engine/data/defaults.json'], { ...fp, '/dscr/': 'old' }), { pages: ['/dscr/'], why: 'built against the merge-base: 1 of 6 pages differ' });
+  check('a mention no page shows: no page', reached(['engine/data/defaults.json'], fp).pages, []);
+  check('a file the site check reads itself: every page', ['tests/fixtures/drafts.json', 'docs/twins.json', 'scripts/design-checks.mjs', 'site/src/site.ts', 'engine/data/price.json', 'site/astro.config.mjs', 'package-lock.json']
+    .map((f) => reached([f], fp).pages.length), [6, 6, 6, 6, 6, 6, 6]);
+  check('a file no page names changed: every page', reached(['site/public/robots.txt'], { ...fp, '*': 'old' }).pages, all);
+  check('no base: the hand-kept table', reached(['site/src/dscr/X.tsx'], null), { pages: ['/', '/dscr/'], why: 'the base could not be built: the hand-kept table' });
+  check('notes only: no page, and no build', pagesReached(all, ['docs/HANDOFF.md'], { base: () => { throw new Error('built'); } }).pages, []);
+
+  const parts = splitPages(all, 3);
+  check('a split run: every page in exactly one part, the heavy tools apart', [parts.flat().sort().join(' '), parts.length, parts.filter((x) => x.includes('/dscr/') || x.includes('/project-report/') || x.includes('/estimate/')).length],
+    [[...all].sort().join(' '), 3, 3]);
+  check('one part, or more parts than pages: no part empty', [splitPages(all, 1), splitPages(['/a/', '/b/'], 4)], [[[...all].sort()], [['/a/'], ['/b/']]]);
   rmSync(dir, { recursive: true, force: true });
 
   const bad = cases.filter((c) => !c.ok);
