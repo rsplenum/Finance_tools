@@ -38,7 +38,7 @@ jobs:
       matrix:
         # The parts: `splitPages` in scripts/site-pages.mjs shares the pages out by their weight; the number of parts is
         # this list's length (strategy.job-total), so a part added here is a part of the split.
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

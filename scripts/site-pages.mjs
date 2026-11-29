@@ -186,17 +186,20 @@ export function pagesReached(all, files, { now = () => fingerprints(), base = ()
   return { pages, why: `built against the merge-base: ${pages.length} of ${all.length} pages differ` };
 }
 
-/** About how long each page's checks take, against 1 for a page this table does not name: only to balance the parts of
- * a split run (CHK2), never to choose what is checked. Measured 29-11-2026; a wrong figure makes a part slower, never a check fewer. */
-const WEIGHT = { '/dscr/': 6, '/project-report/': 5, '/estimate/': 4, '/cma/': 3, '/': 3 };
+/** About how many seconds each page's checks take in CI, against 10 for a page this table does not name: only to balance
+ * the parts of a split run (CHK2, CHK3), never to choose what is checked. Measured 29-11-2026 in CI run 46310776022, one page a
+ * part; a wrong figure makes a part slower, never a check fewer. */
+const WEIGHT = { '/project-report/': 180, '/dscr/': 124, '/estimate/': 107, '/cma/': 75, '/': 61, '/project-report/specimen/': 37,
+  '/projections/': 19, '/eligibility/': 18, '/repayment-schedule/': 14 };
+const LIGHT = 10;
 
 /** `pages` split into at most `n` parts of about equal weight, the heaviest first, each page in exactly one part. */
 export function splitPages(pages, n) {
   const parts = Array.from({ length: Math.max(1, n) }, () => ({ pages: [], w: 0 }));
-  for (const p of [...pages].sort((a, b) => (WEIGHT[b] ?? 1) - (WEIGHT[a] ?? 1) || a.localeCompare(b))) {
+  for (const p of [...pages].sort((a, b) => (WEIGHT[b] ?? LIGHT) - (WEIGHT[a] ?? LIGHT) || a.localeCompare(b))) {
     const least = parts.reduce((m, x) => (x.w < m.w ? x : m));
     least.pages.push(p);
-    least.w += WEIGHT[p] ?? 1;
+    least.w += WEIGHT[p] ?? LIGHT;
   }
   return parts.filter((x) => x.pages.length).map((x) => x.pages.sort());
 }
