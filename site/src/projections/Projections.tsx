@@ -10,7 +10,7 @@
 import { PartnersBoxes } from '../Partners';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
-  AnswerBar, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, MoreOptions, Section, STATE, StartLine, TextField, Tick,
+  AnswerBar, autofill, BUTTON, CellInput, Choice, Counter, Folded, HINT, How, Ledger, LINK_BUTTON, MoreOptions, Section, STATE, StartLine, TextField, Tick,
   Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
@@ -203,7 +203,7 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
   const v = p.view;
   const setLever = (id: LeverId, value: string) => update((x) => ({ ...x, levers: { ...x.levers, [id]: value } }));
   const ready = !!v && !p.blocked;
-  return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" class="answer-panel mt-10 lg:sticky lg:top-4 lg:mt-4">
+  return <div class="lg:col-start-2 lg:row-start-1"><section id="result" aria-labelledby="result-h" data-under-bar class="answer-panel mt-10 [--under-gap:1rem] lg:sticky lg:mt-4">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
     <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {ready && v && <Verdict id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
@@ -265,7 +265,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof ProjFacts, label: string, hint?: string) =>
-    <TextField id={`fld-proj-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    <TextField id={`fld-proj-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
   if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two computations disagree.' : P.docWait}</span></Folded>;
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>

@@ -5,7 +5,7 @@
  * three downloads. Figures: engine/estimate.ts only, via model.ts.
  */
 import { useMemo, useState } from 'preact/hooks';
-import { answerRule, BUTTON, Choice, docLink, FILLED, goTo, HINT, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
+import { autofill, answerRule, BUTTON, Choice, docLink, FILLED, goTo, HINT, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
 import { printable } from '../doc/face';
 import { Downloads } from '../Downloads';
 import { docNeeds, docStatus, estimateDoc, fileName } from './document';
@@ -178,7 +178,7 @@ function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; upda
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof EstimateFacts, label: string, hint?: string) =>
-    <TextField id={`fld-est-${id}`} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    <TextField id={`fld-est-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
   return <Section id="download" title="Download the estimate">
     <p class={`mt-2 ${HINT}`}>A PDF for the lender, an Excel copy and a Word copy to edit, made in your browser from the figures above.</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">

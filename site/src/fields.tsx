@@ -43,6 +43,11 @@ export function useDraft(value: string, onCommit: (text: string) => void, tidy?:
   };
 }
 
+/** What the browser may fill in the details a paper carries (WCAG 1.3.5, RC1): the borrower's or owner's name, the
+ * business's name and the addresses; the lender and who prepared it are left to type. Every tool's details read it. */
+const AUTOFILL: Record<string, string> = { borrower: 'name', owner: 'name', name: 'organization', address: 'street-address', property: 'street-address' };
+export const autofill = (fact: string) => AUTOFILL[fact];
+
 interface TextProps {
   id: string;
   label: ComponentChildren;
@@ -55,6 +60,8 @@ interface TextProps {
   invalid?: boolean;
   type?: 'text' | 'month';
   inputMode?: 'decimal' | 'numeric' | 'text';
+  /** The browser's fill for the user's own details (WCAG 1.3.5, RC1): `autofill(fact)`; off unless given. */
+  autoComplete?: string;
   /** Inside the box (UX9, review finding 6): "₹" before the figure; any other, like "%" or "days", after it. */
   unit?: string;
   /** The estimate's own; the tools' boxes take none, since an example in the box looks typed (review finding 6). */
@@ -89,7 +96,7 @@ export function TextField(p: TextProps) {
     <div class="relative mt-1">
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
-      <input id={p.id} type={p.type ?? 'text'} inputMode={p.inputMode} autocomplete="off" spellcheck={false} enterkeyhint="done"
+      <input id={p.id} type={p.type ?? 'text'} inputMode={p.inputMode} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
         placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`].filter(Boolean).join(' ') || undefined}
         data-changed={changed ? 'own' : undefined} {...d} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${changed ? 'bg-warn-tint' : ''}`} />
     </div>

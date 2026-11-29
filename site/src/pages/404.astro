@@ -1,7 +1,9 @@
 ---
 // Without a 404.html, Cloudflare Pages treats the site as a single-page app and answers every unknown path with the home page.
 import Base from '../Base.astro';
-const TOOLS = [['/dscr/', 'DSCR statement'], ['/cma/', 'CMA data'], ['/estimate/', 'Construction estimate'], ['/project-report/', 'Project report']];
+import { READY } from '../site';
+// The tools that work, as the menu lists them (RC1: its own list had left out the eligibility).
+const TOOLS = READY.map((t) => [t.href, t.name]);
 ---
 <Base name="Page not found" description="This page does not exist." look="new">
   <h1 class="text-hero text-ink">Page not found</h1>

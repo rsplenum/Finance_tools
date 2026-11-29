@@ -337,6 +337,11 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
    way, stops clear of both (88 + 48 px past the strip's foot at 125, the UX9b critic). */
 [data-years-strip] { transition: top 0.25s ease-out; }
 html:has([data-header][data-away]:not(:focus-within)) [data-years-strip] { top: 0; }
+/* Anything else pinned under the top bar (RC1): it stops below the bar while the bar shows and follows it up when it hides,
+   so the bar never covers it nor the focus in it (WCAG 2.4.11). Its own gap is --under-gap. The estimate's and CMA's
+   Edit answers on a phone, the DSCR's Professional answer and the projections' answer from 1024 px. */
+[data-under-bar] { top: calc(var(--bar-h, 4.25rem) + var(--under-gap, 0px)); transition: top 0.25s ease-out; }
+html:has([data-header][data-away]:not(:focus-within)) [data-under-bar] { top: var(--under-gap, 0px); }
 @container (min-width: 52rem) { [data-years-grid] :is(input, select) { scroll-margin-top: 3rem; } }
 /* Home's terminal intros (HOME1b, D-UX-114, D-UX-115; site/src/home/Intro.astro): a screen on the ink desk, unruled,
    since a ledger rule through a line of type reads as a crossed figure (lesson 6). The desk is ink in both themes, so a

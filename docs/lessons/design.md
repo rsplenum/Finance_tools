@@ -40,6 +40,8 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 - Keep what is being typed in a local draft until the field is left. A re-render from another field wiped a typed 0.
 - A half-typed value never makes the whole state invalid: an invalid state rebuilt the screen and made it jump.
 - A figure not understood is never taken as zero.
+- **A field's keypad types what its hint asks.** The decimal pad has no minus, L, Cr or comma: a loss year could not be typed on an iPhone though the hint said "with a minus" (RC1). A box that may hold a loss opens the full keyboard.
+- **The user's own details take the browser's fill** (WCAG 1.3.5): `autofill(fact)` in `fields.tsx` gives the name, business name and address their tokens in every tool (RC1).
 
 ## The look
 
@@ -60,6 +62,9 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 - A control's spoken name begins with its visible text (WCAG 2.5.3): "Basic 8.40 L" was named "Basic: Rs. 8,40,271".
 - A link that covers a whole card shows focus on the whole card.
 - A control hidden by its own timer needs the care of one the user removes. A mark hidden from screen readers must be decoration only.
+- **Anything pinned under the top bar carries `data-under-bar`** (`global.css`): it stops below the bar while the bar shows and follows it up when it hides. A `top-0` or `top-4` hid the estimate's Edit answers, the DSCR's Professional answer and the projections' answer under the returning bar (RC1).
+- **A button that takes itself away hands the focus on, at commit** (`useLayoutEffect`): Use this and Undo to the answer they changed, See the answer to the answer's heading, the eligibility's last answer to its result. A frame later, the browser has already dropped it to the page (RC1).
+- A label and its figure in one row wrap (`flex-wrap`, `min-w-0` on the label, `whitespace-nowrap` on the figure), or the figure is cut at 360 (`YearChart`, RC1).
 - Dark mode without a flash on load. A token reset in one theme is looked at in the other: on paper in dark mode the filled button read 1.1:1.
 
 ## Reviewing a design
@@ -67,6 +72,7 @@ Six first principles, from the review of Rahul's videos of the four tools (D-UX-
 - Look at the page as a user would: at 360 px and on a desktop, light and dark, filled with a case that fails and a case with an optional answer left empty.
 - Scroll it slowly, fast, and again after the motion ends. Walk across states and across tools: reload, back, the same figure in two tools.
 - A fix on a shared part is looked at on every page that uses it.
+- Every page has its states in the design review (`STATES` in `scripts/design-checks.mjs`); a page without them was never walked (RC1: the eligibility, projections and schedule had none). Critics run side by side write to their own files.
 - Ask what each section says that no other does.
 - Show Rahul the new beside the old, as something they can open.
 - For a paper's look, draw the target first as a web page and print it with Chromium (REPORT-GRADE, 14-11-2026: 15 pages with charts in about 25 steps, `docs/design-reference/report-specimen/`). It shows what our writers cannot yet do before a row is spent finding out, and gives the build row a picture to match. Look at a contact sheet of every page once; a count of words does not see a page that runs over.

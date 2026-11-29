@@ -11,7 +11,7 @@ export function AmountField({ value = '', onCommit = () => {} }: { value?: strin
     <div class="relative mt-1"><span id="fld-loanAmount-pre" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-muted">₹</span>
       <input id="fld-loanAmount" type="text" autocomplete="off" spellcheck={false} enterkeyhint="done" aria-describedby="fld-loanAmount-pre amount-read"
         aria-invalid={said.startsWith('Not understood') || said.startsWith('Enter') || undefined} {...d}
-        class={`${INPUT.replace('px-3', 'pl-11 pr-3')} border-line`} /></div>
+        class={INPUT.replace('px-3', 'pl-11 pr-3')} /></div>
     <p id="amount-read" data-testid="amount-read" aria-live="polite" class="mt-2 min-h-6 text-sm break-words text-ink-muted">{said || 'Like 70 L, 1.2 Cr or 70,00,000.'}</p>
   </div>;
 }
