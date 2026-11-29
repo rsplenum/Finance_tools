@@ -2,7 +2,7 @@
 
 Rahul's list to follow up (29-11-2026). One line per point; the full point and its answer are in `docs/REVIEW-LEDGER.md` under the same review and number.
 Tick `[x]` when the fix is merged and you have seen it on the paper. Rows: DSCR8a the engine, DSCR8b the paper, DSCR8c More options (`docs/rows/DSCR8.md`).
-Today (29-11-2026): 48 points; 4 need no change, 0 fixed yet, 44 open. Each open line names the row that closes it; the row's PR lists the numbers it ticks, and that fix is carried to the project report, CMA and projections in the same PR.
+Today (29-11-2026): 48 points; 4 need no change, 2 fixed (#309), 42 open. Each open line names the row that closes it; the row's PR lists the numbers it ticks, and that fix is carried to the project report, CMA and projections in the same PR.
 
 Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 
@@ -20,7 +20,7 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 - [ ] 10. (R) "Tax rate 25.168% … the company must qualify for the concessional regime … not established" (4, 4.1) → DSCR8b, DSCR8c
 - [ ] 11. (R) "The Income-tax Act, 2025 came into force on 1 April 2026 … identify the applicable tax-year provisions" (4.1) → DSCR8b
 - [ ] 12. (P) "Tax = PBT × 25.168% … assumes book profit equals taxable profit": tax depreciation, disallowances, losses, … → DSCR8b
-- [ ] 13. (R) "The model deducts capitalised moratorium interest … obtains a tax benefit … cannot be accepted without … → DSCR8a
+- [x] 13. (R) "The model deducts capitalised moratorium interest … obtains a tax benefit … cannot be accepted without … → done in #309 (the purpose ground, T4, stays open → DSCR8c)
 - [ ] 14. (R) Tax sensitivity: 26% 1.2436, 27.82% 1.2291, 31.20% 1.2021 (4.4) → DSCR8a
 - [ ] 15. (P) "Establish whether Tripadi Enterprises is actually a company … CIN, PAN, constitution, registered office" … → DSCR8b
 - [ ] 16. (P) "No accounting framework or accounting policies … Ind AS applicability … ₹250 crore and ₹500 crore" (5, 5.2, … → DSCR8b
@@ -55,7 +55,7 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 
 ## D-11: the added interest (28-11-2026)
 
-- [ ] 1. Interest added to the loan in the holiday is deducted for tax in the year it is added (₹12,81,224 in 2026-27, … → DSCR8a
+- [x] 1. Interest added to the loan in the holiday is deducted for tax in the year it is added (₹12,81,224 in 2026-27, … → done in #309
 - [ ] 2. The added interest is added back as "other non-cash charges (amortisation, amounts written off)" while the … → DSCR8b
 - [ ] 3. Is interest added at month 12 and the EMI on the new principal? → DSCR8b
 - [ ] 4. "Checked twice means nothing now"; "if I have to tell you everything we will never complete this project" → AUDIT1

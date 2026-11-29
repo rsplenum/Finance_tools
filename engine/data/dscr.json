@@ -13,7 +13,8 @@
     "principalTL": "Term-loan instalments (principal)",
     "interestOther": "Interest on other borrowings (working capital)",
     "leaseRentals": "Lease rentals",
-    "existingEmis": "Existing EMIs (interest and principal)"
+    "existingEmis": "Existing EMIs (interest and principal)",
+    "interestAdded": "Interest added to the loan, not paid"
   },
   "base": {
     "available": ["pat", "depreciation", "nonCash"],
@@ -87,6 +88,13 @@
     "text": "A benchmark for the average is met only when the average meets it both with and without a last part year (the loans' final instalments falling in fewer than a year's): that year sets a whole year's cash against part of a year's instalments, so it can carry the average past a benchmark the other years miss. The average shown is the usual one, by totals over the years counted, as a bank works it from the table; the one without the last part year is said beside it.",
     "source": "The owner, a practising lender, 26-11-2026 (D-POL-25), on case S meeting 1.50 at 7 years 7 months only through a last year of one instalment: \"benchmark must be met\"",
     "date": "2026-11-26",
+    "sure": "illustrative"
+  },
+  "release": {
+    "rule": "earliest",
+    "text": "Interest added to a loan in its holiday is a cost in the books in the year it is added, but it is not paid, so tax does not deduct it then. Each instalment's principal repays first the added interest still unpaid, and that part is deducted in the year it is repaid, until all of it has been; over the loan it is deducted once, in full. Added interest that went into the project's cost before the first sale comes back as the preliminary expenses written off, never again here. In the cash available it is added back, as it was charged and never paid; it is no debt service.",
+    "source": "Income-tax Act 2025 s.37(1) (\"only in the tax year in which such sums are actually paid\") and s.37(4) (interest \"converted into a loan or advance ... shall not be deemed to have been actually paid\"); Income-tax Act 1961 s.43B Explanation 3D; docs/LAWS-DRAFT.md T2, T3. Earliest first: the owner, a practising lender, 29-11-2026 (D-POL-29), on DSCR8's Q1",
+    "date": "2026-11-29",
     "sure": "illustrative"
   },
   "benchmarks": [

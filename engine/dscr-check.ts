@@ -10,7 +10,7 @@ import { stepOf, type LoanTerms, type RunningTerms, type YearDebt } from './loan
 import type { Definition, PastYear, ProjectionYear, YearFigures } from './dscr';
 import type { Borrower, LossesBefore } from './tax';
 
-export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; tax?: number; interestRunning?: number; principalRunning?: number; taxable?: number; carried?: number; lapsed?: number }
+export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; released?: number; tax?: number; interestRunning?: number; principalRunning?: number; taxable?: number; carried?: number; lapsed?: number }
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
 export interface CheckResult { rows: CheckRow[]; average?: number; minimum?: { dscr: number; fy: string }; total?: { available: number; service: number; pbt: number; tax: number }; without?: { fy: string; average: number } }
 
@@ -81,8 +81,10 @@ export function monthsCheck(t: LoanTerms): MonthCheck[] {
   const { r, months, at, addedIn } = closedForm(t), [y, m] = t.disbursed.split('-').map(Number);
   return Array.from({ length: months }, (_, k) => {
     const opening = at(k), closing = at(k + 1), added = addedIn(k);
-    // Paid in the month: the fall in the balance plus the month's interest, less any of it added to the balance.
-    return { month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7), opening, interest: r * opening, principal: opening - closing + added, paid: opening - closing + r * opening, closing, added };
+    // Paid in the month: the fall in the balance plus the month's interest, less any of it added to the balance. A
+    // holiday month repays nothing, by the terms; worked as a difference, an added holiday's would leave rounding behind.
+    const principal = k < t.moratoriumMonths ? 0 : opening - closing + added;
+    return { month: new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7), opening, interest: r * opening, principal, paid: principal + r * opening - added, closing, added };
   });
 }
 
@@ -94,14 +96,16 @@ export function scheduleCheck(t: LoanTerms): YearDebt[] {
     const fy = fyLabel(t.disbursed, k);
     let row = out[out.length - 1];
     if (!row || row.fy !== fy) {
-      opening = at(k); added = 0;
-      out.push(row = { fy, interest: 0, principal: 0, closing: opening });
+      // A year's principal is counted from the first month after the holiday: the holiday repays nothing, by the terms,
+      // and an added holiday's balance, worked as a difference, would leave rounding behind as principal.
+      opening = at(Math.max(k, t.moratoriumMonths)); added = 0;
+      out.push(row = { fy, interest: 0, principal: 0, closing: at(k) });
     }
     row.interest += r * at(k);
     added += addedIn(k);
     row.closing = at(k + 1);
-    // Principal repaid in the year: the fall in the balance, with the interest added to it put back.
-    row.principal = opening - row.closing + added;
+    // Principal repaid in the year: the fall in the balance after the holiday.
+    if (k >= t.moratoriumMonths) row.principal = opening - row.closing;
     if (added > 0) row.added = added;
   }
   return out;
@@ -183,7 +187,25 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
     return p.pbdit + p.assetIncome - p.depreciation - p.nonCash - (d.interest - (y.interestFromCost ?? 0) + o.interest + p.otherLoansInterest) - p.interestOther;
   };
-  const set = lossesCheck(proj.map((y) => ({ fy: y.fy, pbt: pbtOf(y), depreciation: (y as Required<ProjectionYear>).depreciation })), before);
+  // The added interest deducted as repaid, earliest first (D-POL-29), a second way: with every holiday month before the
+  // first instalment, the added interest repaid by the end of a year is the principal repaid to date, at most all that was
+  // added; less the part that went into the project's cost (N: added before the first year, and the own loan's
+  // `addedFromCost`), repaid first and never deducted, so a year deducts the rise in min(max(P − N, 0), A − N).
+  const first = proj[0]?.fy ?? '', fromCost = proj.reduce((t, y) => t + (y.addedFromCost ?? 0), 0);
+  const release = new Map<string, number>();
+  [...loans.map((t, i) => ({ t, own: i === 0, isNew: true })), ...running.map((t) => ({ t, own: false, isNew: false }))].forEach(({ t, own, isNew }) => {
+    const rows = scheduleCheck(t), A = rows.reduce((x, d) => x + (d.added ?? 0), 0);
+    const N = isNew ? rows.reduce((x, d) => x + (d.fy < first ? d.added ?? 0 : 0), 0) + (own ? fromCost : 0) : 0;
+    let P = 0, was = 0;
+    for (const d of rows) {
+      P += d.principal;
+      const now = Math.min(Math.max(P - N, 0), A - N);
+      release.set(d.fy, (release.get(d.fy) ?? 0) + now - was);
+      was = now;
+    }
+  });
+  const addedOf = (y: ProjectionYear) => fresh(y.fy).added - (y.addedFromCost ?? 0) + old(y.fy).added;
+  const set = lossesCheck(proj.map((y) => ({ fy: y.fy, pbt: pbtOf(y) + addedOf(y) - (release.get(y.fy) ?? 0), depreciation: (y as Required<ProjectionYear>).depreciation })), before);
   return summarise(proj.map((y, i) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
     const fromCost = y.interestFromCost === undefined ? 0 : y.interestFromCost, addedFromCost = y.addedFromCost === undefined ? 0 : y.addedFromCost;
@@ -203,7 +225,7 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
       + lease;
     const interest = def.interest === 'none' ? 0 : def.interest === 'term-loans' ? paidTl : paidTl + p.interestOther;
     return {
-      ...row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def), pbt: profitBeforeTax, tax,
+      ...row(y.fy, available, principal + interest + lease + p.existingEmis, principal + p.existingEmis, def), pbt: profitBeforeTax, released: release.get(y.fy) ?? 0, tax,
       interestRunning: interestRunning - o.added, principalRunning, taxable, carried, lapsed,
     };
   }), def, partYearCheck([...loans, ...running], proj));

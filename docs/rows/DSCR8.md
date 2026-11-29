@@ -77,6 +77,44 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 Over L as one. Three rows, in order, each M, high, its own branch:
 
 - **DSCR8a, the engine** (A1 to A6, A9; the tests above; the project report's D-POL-16 lines). Needs Q1 first; Q4 can follow.
+  - **8a's state, 29-11-2026 (PR #309):**
+    - **Done:** A1, b9f1e30 (released earliest first; the tests above pass; the report through `planStatement`). A2 is A1's `release` entry in `dscr.json`. A9 was already done.
+    - **Handed off at the step budget:** A3 to A6. They go into a fresh session on branch `dscr8a`, or into 8a2 if #309 has merged.
+  - **The hand figures for A3 to A6** come from `python3 -I scripts/dscr8-hand.py`, the `extras` part. 1.25 is used only as a test input there.
+    - Tripadi:
+      - A3: rate +1 gives lowest 2029-30 1.298142 and average 1.801827; +2 gives 1.266238 and 1.729115.
+      - A4, the lowest year, 2028-29 at 1.345140:
+        - headroom ₹7,14,195.69;
+        - a PBDIT fall of ₹9,54,398.77 (7.8876%), worked as headroom ÷ (1 − tax rate);
+        - the tax-rate break is 35.042038%, binding in 2029-30;
+        - the rate-rise break is 2.366645 points.
+      - A5: the first part year is 2027-28 (4 instalments). The average is 1.824079 without it, 1.745629 without the last year, and 1.680325 without both.
+      - A6, all borrowings: lowest 2029-30 1.295102, average 1.698080.
+    - The small case:
+      - A3: +1 gives 1.162283 and 1.183398; +2 gives 1.149464 and 1.171958.
+      - A4:
+        - headroom −₹43,465.53, so it is already below; its PBDIT must rise ₹57,954.03;
+        - the tax-rate break is 19.968519%;
+        - there is no rate-rise break: the script's 20.000000 is the end of its range, so no answer.
+      - A5: no part year.
+      - A6: the same as the term-loan DSCR, since there is no working-capital interest.
+  - **The planned engine design:**
+    - **A3:** `rateStress` in `engine/lender.ts`.
+      - Points come from `lender.rate.points` [1, 2] in `dscr.json`, dated and sourced.
+      - The new loans (`alongside.loans` too) are raised; running loans keep their rate, and the page says so.
+      - Each line is `planStatement` at the raised rate. The second computation is `rateCheck` in `engine/lender-check.ts` (`planCheck` at that rate), compared as `stressTests` does.
+    - **A4:** `breakPoints(proj, loan, def, bench, start)`, where `bench` is the user's target for the lowest year, never a constant.
+      - The headroom is available − bench × service in the lowest year.
+      - The PBDIT fall: bisect between the headroom and twice it (no tax rate reaches half), and a rise when the year is short.
+      - The rate rise: bisect over [0, `lender.breaks.rateUpTo`]. There is none when the plan is already below, or still above at that limit.
+      - The tax rate: bisect over [0, 100], only when every year has a typed flat `taxPct`.
+      - Each answer is put back through `planCheck`, which must give the benchmark to 1e-6.
+    - **A5:** `firstPartYear`, beside `lastPartYear` in `engine/dscr.ts`.
+      - It is the first year in which any loan pays, when every loan paying there pays its first instalments and fewer than a year's, and no existing EMIs or other loans' principal fall in it.
+      - The statement gains `withoutFirst` and `withoutBoth`, worked again in `summarise` in `dscr-check.ts` (totals less the year), with its own closed-form part-year check, and compared in `disagreement()`.
+      - It is shown only: the benchmark is not tested on it until Rahul answers Q4.
+    - **A6:** `allBorrowings` in `engine/lender.ts`.
+      - It is `planStatement` with `interest: 'all-borrowings'` when any year types working-capital interest; `planStatement` already checks itself.
 - **DSCR8b, the paper** (B1 to B7, C1), on 8a's figures.
 - **DSCR8c, More options** (C2, C3, A7, A8), only after Rahul answers Q2, Q3, Q5 and Q6.
 

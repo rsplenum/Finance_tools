@@ -563,7 +563,11 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
         : [line(ys, 'Less: interest on the term loan', (y) => y.tlInterest)]),
       line(ys, 'Less: interest on working capital', (y) => y.wcInterest),
       ...(g ? [line(ys, `Less: guarantee fee (${g.id.toUpperCase()})`, (y) => y.guaranteeFee)] : []),
-      line(ys, 'Profit before tax', (y) => y.pbt, 'total'), ...lossRows(ys, r.plan.losses),
+      line(ys, 'Profit before tax', (y) => y.pbt, 'total'),
+      // Interest added to the loan is not deducted for tax until the instalments repay it (D-POL-29).
+      ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
+        line(ys, 'Less: added interest repaid in the year, deducted then', (y) => y.released), line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
+      ...lossRows(ys, r.plan.losses),
       line(ys, 'Less: tax', (y) => y.tax), line(ys, 'Profit after tax', (y) => y.pat, 'total'),
     ],
   };
@@ -605,7 +609,7 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       head('Debt service'),
       ...(runs ? [withTotal(line(ys, 'Principal on the new term loan', (y) => y.principal), r.plan.splitTotal?.principalNew), withTotal(line(ys, 'Principal on loans already running', (y) => y.principalRunning), r.plan.splitTotal?.principalRunning)]
         : [withTotal(line(ys, 'Principal', (y) => y.servicePrincipal), t?.figures.principalTL)]),
-      withTotal(line(ys, runs ? 'Interest on term loans' : 'Interest on the term loan', (y) => y.tlInterest), t?.figures.interestTL),
+      withTotal(line(ys, runs ? 'Interest on term loans, paid' : 'Interest on the term loan, paid', (y) => y.serviceInterest), t?.figures.interestTL),
       withTotal({ ...line(ys, 'Debt service (B)', (y) => y.service, 'total'), id: 'service' }, t?.service),
       withTotal({ label: 'DSCR (A ÷ B)', values: ys.map((y) => ratio(y.dscr)), n: ys.map((y) => y.dscr), kind: 'ratio', fig: 'ratio' }, r.average, ratio(r.average)),
       // D-POL-25: the average again without the last part year, which a lender reads beside it; its years are the ones before.
