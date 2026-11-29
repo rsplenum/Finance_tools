@@ -11,6 +11,7 @@ import LEVELS from './data/ratios.json';
 import { cmaCheck, subtotalsCheck } from './cma-check';
 import type { Blocked, Needs } from './dscr';
 import { inr } from './util';
+import { fyOf } from './loan';
 import type { Partners } from './tax';
 import { workYear, type Books } from './ratio-set';
 
@@ -99,10 +100,9 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 export const overLimit = (proposed: number, limit: number): number => (proposed > limit + 0.005 ? proposed - limit : 0);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)));
-export const fyOf = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
 /** Each year's financial year, from the estimate's start: three audited years before it, the projection after. */
 export const fyLabels = (startYear: number): Record<YearId, string> =>
-  Object.fromEntries(YEARS.map((y, i) => [y.id, fyOf(startYear + i - 3)])) as Record<YearId, string>;
+  Object.fromEntries(YEARS.map((y, i) => [y.id, fyOf(startYear + i - 3, 4)])) as Record<YearId, string>;
 const KIND: Record<YearKind, string> = { audited: 'audited', estimate: 'estimate', projection: 'projection' };
 export const yearName = (fy: string, kind: YearKind) => `${fy} (${KIND[kind]})`;
 

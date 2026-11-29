@@ -15,6 +15,7 @@
  * business's (months before the first sale, working capital), so the figure is set by the DSCRs alone and the report's
  * own `cashShort` says how much more to keep ready.
  */
+import { leastWhole } from './util';
 import { testedAverage, type Blocked, type Needs } from './dscr';
 import { diagnose, levelFor, type Levels, type RatioCheck } from './ratios';
 import { projectReport, type Report, type ReportInput } from './report';
@@ -100,10 +101,7 @@ export function carry(x: ReportInput, o: CarryInput = {}): Carry | Needs | Block
       if (lo >= hi || !fits(y, g(lo))) return { carries: 0, limit: limitAt(lo >= hi ? a0 : g(lo)) };
     }
     const hi0 = hi;
-    while (hi - lo > 1) {
-      const m = Math.floor((lo + hi) / 2);
-      if (fits(y, g(m))) lo = m; else hi = m;
-    }
+    hi = leastWhole(lo, hi, (m) => !fits(y, g(m))); lo = hi - 1;
     const c = Math.max(fits(y, a0) ? a0 : 0, g(lo));
     if ([0.75, 0.5, 0.25].some((p) => { const a = Math.max(Math.ceil(least / STEP), Math.floor((c * p) / STEP)) * STEP; return a < c && !fits(y, a); })) return { blocked: NOT_MONOTONE };
     // The first grid point above that misses; the loan asked itself when the search never tried the point above it.

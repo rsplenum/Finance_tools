@@ -7,6 +7,7 @@
  */
 import type { Blocked, Needs } from './dscr';
 import { emisCheck, fromMonthCheck, seriesCheck } from './dscr-check';
+import { monthAfter } from './loan';
 
 export type SeriesKind = 'same' | 'grow' | 'fall';
 export interface Rule { kind: SeriesKind; first?: number; pct?: number }
@@ -55,8 +56,7 @@ export function impliedGrowth(base: number | undefined, estimate: number | undef
 
 /** The twelve months of financial year '2026-27', April to March, as 'YYYY-MM'. */
 export function monthsOf(fy: string): string[] {
-  const first = Number(fy.slice(0, 4)) * 12 + 3;
-  return Array.from({ length: 12 }, (_, k) => `${Math.floor((first + k) / 12)}-${String(((first + k) % 12) + 1).padStart(2, '0')}`);
+  return Array.from({ length: 12 }, (_, k) => { const m = monthAfter(`${fy.slice(0, 4)}-04`, k); return `${m.year}-${String(m.month).padStart(2, '0')}`; });
 }
 
 /**

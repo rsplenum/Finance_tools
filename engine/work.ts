@@ -17,6 +17,7 @@
  * The rest do not reach, each with its reason (D-UX-252 (3)). The security cover is set aside: the collateral meets it.
  * Pure, no DOM.
  */
+import { leastWhole } from './util';
 import { diagnose, LEVELS, termMonths, wholeYearCounts, type Diagnosis, type Levels, type RatioCheck, type RatioId } from './ratios';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
@@ -112,11 +113,7 @@ export function withChange(x: ReportInput, c: Change): ReportInput {
 function least(a: number, b: number, ok: (k: number) => boolean): number | undefined {
   if (b < a || !ok(b)) return undefined;
   if (ok(a)) return a;
-  while (b - a > 1) {
-    const m = Math.floor((a + b) / 2);
-    if (ok(m)) b = m; else a = m;
-  }
-  return b;
+  return leastWhole(a, b, ok);
 }
 
 interface Run { r: Report; misses: RatioId[] }

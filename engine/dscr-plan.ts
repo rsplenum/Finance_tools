@@ -5,6 +5,7 @@
  * rest. The profit is this year's actual figure, so a plan never writes it: it stays a shortfall on the page.
  * Every trial runs the whole statement (`planStatement`, worked twice).
  */
+import { leastWhole } from './util';
 import {
   loanTimeline, maxLoanAmount, planStatement, shortfall, testedAverage,
   type Blocked, type Definition, type Needs, type Plan, type ProjectionYear, type Statement, type Target,
@@ -96,8 +97,7 @@ function leastProfit(c: DscrCase, l: DscrLevers): Alone {
     if (ok(l.profit)) return { needed: l.profit };
     let lo = l.profit, hi = l.profit + Math.max(1, Math.ceil(p0 / 8));
     while (!ok(hi)) { lo = hi; hi = 2 * hi; if (hi > 1e13) return { none: 'No profit meets the target.' }; }
-    while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) hi = mid; else lo = mid; }
-    return { needed: hi };
+    return { needed: leastWhole(lo, hi, ok) };
   } catch { return { none: 'The figures for every year are needed.' }; }
 }
 

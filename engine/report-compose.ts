@@ -27,7 +27,7 @@ import { worse, type WorseCase } from './what-if';
 import { monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { GROUPS, ratioFigure, ratioRows, verdictWord } from './ratio-set';
-import { inr } from './util';
+import { inr, LAKH } from './util';
 import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
 import type { PackPhrase, TradePack } from './report-trades';
@@ -168,7 +168,8 @@ export function digitIn(text: string): boolean {
 
 /* ---------- Figures, as printed ---------- */
 
-const lk = (v: number) => `${v < -0.005 * 1e5 ? '−' : ''}${(Math.abs(v) / 1e5).toFixed(2)}`;
+/** The paper's own forms, on purpose: two places in lakh with the true minus (−), never 'about' (util `lakhCrore`); the unit is util's. */
+const lk = (v: number) => `${v < -0.005 * LAKH ? '−' : ''}${(Math.abs(v) / LAKH).toFixed(2)}`;
 const lakh = (v: number) => `₹${lk(v)} lakh`;
 const rupees = (v: number) => `${v < -0.5 ? '−' : ''}${inr(Math.round(Math.abs(v)))}`;
 const x2 = (v: number) => v.toFixed(2);

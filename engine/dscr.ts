@@ -4,6 +4,7 @@
  * recomputes every figure independently and nothing is returned unless both agree. A missing fact is never assumed:
  * the result lists what is needed instead of figures.
  */
+import { leastWhole } from './util';
 import DATA from './data/dscr.json';
 import RATIOS from './data/ratios.json';
 import {
@@ -861,10 +862,7 @@ export function maxLoanAmount(proj: ProjectionYear[], loan: LoanInput, def: Defi
       hi *= 2;
       if (hi > 1e13) return { none: 'No upper limit found: the figures meet the target at any amount. Please check them.' };
     }
-    while (hi - lo > 1) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (shortfall(at(mid).statement, target)) hi = mid; else lo = mid;
-    }
+    hi = leastWhole(lo, hi, (m) => !!shortfall(at(m).statement, target)); lo = hi - 1;
     // The answer must top an unbroken range from ₹1. A year too weak to cover its other debts can make the
     // average rise with the loan; then there is no single answer.
     for (const f of [0.75, 0.5, 0.25, 0.1]) {

@@ -17,6 +17,7 @@
  * still balancing, and the whole CMA (engine/cma.ts, with its second computation) runs again at every trial. A step never
  * trades a level already met for another. Pure, no DOM.
  */
+import { leastWhole } from './util';
 import DATA from './data/ratios.json';
 import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures } from './cma';
 import { booksTaxShare, pbtOf } from './cma-ahead';
@@ -213,14 +214,6 @@ const open = (u: Run) => u.d.misses.filter((id) => id !== 'securityCover');
 const keptOf = (u: Run) => [...u.met].filter((id) => id !== 'securityCover');
 const meetsAll = (t: RatioId[]) => (u: Run | undefined) => !!u && t.every((id) => u.met.has(id));
 
-/** The least of a lever, to the unit, that meets every level in `t`, from `lo` (missing) to `hi` (meeting). */
-function least(lo: number, hi: number, ok: (n: number) => boolean) {
-  while (hi - lo > 1) {
-    const m = Math.floor((lo + hi) / 2);
-    if (ok(m)) hi = m; else lo = m;
-  }
-  return hi;
-}
 
 /** Higher sales: the least on the 0.1% grid that meets the most of the levels missed, keeping every level met. Sales can
  * lower the current ratio (the bank funds the larger stock and debtors), so the reach is read at doubling steps and the
@@ -237,7 +230,7 @@ function salesStep(at: (k: number) => Run | undefined, missed: RatioId[], kept: 
     if (fixed.length && (!best || fixed.length > best.target.length - kept.length)) best = { k, prev: i ? steps[i - 1] : 0, target: [...kept, ...fixed] };
   }
   if (!best) return undefined;
-  const ok = meetsAll(best.target), k = least(best.prev, best.k, (n) => ok(at(n)));
+  const ok = meetsAll(best.target), k = leastWhole(best.prev, best.k, (n) => ok(at(n)));
   const u = at(k);
   return u && ok(u) ? { k, u } : undefined;
 }
@@ -306,7 +299,7 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
     const floor = -(GRID - 1);
     let hi = 0, lo = -1;
     while (lo > floor && ok(lo)) { hi = lo; lo = Math.max(floor, lo * 2); }
-    const k = ok(lo) ? lo : least(lo, hi, ok);
+    const k = ok(lo) ? lo : leastWhole(lo, hi, ok);
     const u = lever({ sales: k }) as Run;
     out.sales = { tenths: k, fy: (base.years.at(-1) as CmaYear).fy, now: P.sales, needed: (u.x.figures.proj as Figures).sales, ...outcome(u) };
     return out;
@@ -325,7 +318,7 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
     const ok = (n: number) => meetsAll(target)(lever({ capital: n }));
     let hi = 1;
     while (!ok(hi) && hi < 1e11) hi *= 2;
-    const n = least(0, Math.min(hi, 1e11), ok), u = lever({ capital: n }) as Run;
+    const n = leastWhole(0, Math.min(hi, 1e11), ok), u = lever({ capital: n }) as Run;
     out.capital = { needed: n, ...outcome(u) };
   }
 
@@ -398,7 +391,7 @@ export function makeCmaPlan(x: CmaInput, c: Case, o: CmaPlanInput = {}): CmaPlan
     const far = at({ capital: Math.floor(most) }), kept = keptOf(cur), was = open(cur);
     const t = far ? [...kept, ...was.filter((id) => far.met.has(id))] : [];
     if (far && t.length > kept.length) {
-      const ok = meetsAll(t), n = least(0, Math.floor(most), (v) => ok(at({ capital: v })));
+      const ok = meetsAll(t), n = leastWhole(0, Math.floor(most), (v) => ok(at({ capital: v })));
       const u = at({ capital: n }) as Run;
       const moved = open(far).some((id) => CAPITAL_MOVES.includes(id));
       l.capital = moved ? Math.floor(most) : n; cur = moved ? far : u;
