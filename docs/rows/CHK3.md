@@ -2,7 +2,7 @@
 
 The row: `docs/HANDOFF.md`. Written 29-11-2026 (IST). PR #331.
 
-**Why** (Rahul, 29-11-2026: "yes, split the CI check into parts"). CI's full check took about 18 to 21 minutes, one page after another in one job, and every row waited on it before Rahul could merge. This sets aside the part of D-TECH-123 and D-TECH-68 that said "CI's full check stays as it is" (D-TECH-125).
+**Why** (Rahul, 29-11-2026: "yes, split the CI check into parts"). CI's full check took about 18 to 21 minutes, one page after another in one job, and every row waited on it before Rahul could merge. This sets aside the part of D-TECH-123 and D-TECH-68 that said "CI's full check stays as it is" (D-TECH-127).
 
 ## Before and after, from real CI runs
 

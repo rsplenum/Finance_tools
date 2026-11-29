@@ -7,7 +7,7 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
-# CHK3 (D-TECH-125): the full check in parts at once. The tests and the site check's parts run side by side, each part
+# CHK3 (D-TECH-127): the full check in parts at once. The tests and the site check's parts run side by side, each part
 # building the site itself (13 s, less than waiting for a build job and its artifact); the last job, `check`, is the one
 # status branch protection and the merge rule read: green only when every part passed and the parts together opened
 # every built page exactly once.
