@@ -28,6 +28,14 @@ export const SHARED = {
   /** Who runs the business, which sets the tax (LAW1: one question, one set of words, in every tool that asks it). */
   borrower: 'Who runs the business?',
   borrowerHint: 'It sets the tax on each year’s profit.',
+  /** A firm’s partners’ pay and interest (LAW1b, T13; Rahul, 29-11-2026: "ask them"), the same three boxes in every tool. */
+  partners: 'A firm’s partners, each year',
+  partnersHint: (pct: number) => `The tax allows partners’ interest up to ${pct}% a year and their pay within a limit on the profit; the rest is taxed. Left blank, both are taken as within the limits.`,
+  partnersPay: 'Pay to working partners',
+  partnersInterest: 'Interest on partners’ capital',
+  partnersRate: 'At a rate of',
+  partnersRateHint: (pct: number) => `As the deed sets it. Blank: within ${pct}%.`,
+  partnersLine: 'Partners’ pay and interest above the limits',
 };
 
 /** The record's own codes ("(D-UX-47)", "(E2, D-DATA-09)") and its file names ("(docs/DSCR-RESEARCH.md)", "(benchmarks in

@@ -4,6 +4,7 @@
  * the assumptions in engine/data/defaults.json (the owner's request, D-UX-08), each listed with its reason until it is
  * changed (`assumedIn`); nothing else missing is filled in, and anything else missing is listed as needed.
  */
+import { SHARED } from '../words';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import DEFAULTS from '../../../engine/data/defaults.json';
 import DSCR from '../../../engine/data/dscr.json';
@@ -21,8 +22,9 @@ import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
 import { parseAmount, parseMonth } from '../../../engine/parse';
-import { BORROWERS, LOSS_LINES, borrowerOf, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
+import { BORROWERS, LOSS_LINES, borrowerOf, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
 import { inr, rs } from '../../../engine/util';
+import { partnersIn, type PartnersText } from '../partners-in';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
 import { monthShort, monthText, scheduleView, stepWords, type ScheduleView } from '../worked/schedule';
 import { N, W } from './words';
@@ -123,6 +125,9 @@ export interface State {
   /** Losses carried in from before the first year (TAX1, under More options): a business loss and the year it arose, and
    * depreciation still unabsorbed. Absent or blank: none is taken (engine/data/defaults.json `lossesBefore`). */
   losses?: LossesText;
+  /** T13 (LAW1b), under More options, for a firm taxed by who it is: its partners' pay and interest a year, and the rate
+   * the deed pays (`site/src/Partners.tsx`). Absent or blank: within the limits (engine/data/defaults.json `taxedAsBooked`). */
+  partners?: PartnersText;
   /** No audited accounts yet (REV7): a new business, its figures this year's estimate from its plan. */
   newBusiness?: boolean;
   /** The years ahead (REV7), for a business with audited accounts: this year's estimate of profit before interest,
@@ -396,6 +401,9 @@ export const modeOf = (s: State, r: RowDef): RowMode | undefined => {
 };
 
 export interface RowValues { values: (number | undefined)[]; needs: string[]; blocked?: string }
+
+/** A firm's partners' pay and interest (T13, LAW1b), the same each year, when the tax is worked out for a firm: else none. */
+export const partnersOfState = (s: State, taxBy?: string) => (taxBy === 'firm' ? partnersIn(s.partners) : undefined);
 
 /** Asked when the tax is to be worked out by who the borrower is, and that is not yet answered. */
 export const BORROWER_NEED = 'Who the borrower is: it sets the tax';
@@ -1016,9 +1024,12 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       { label: 'Less: interest on working capital', ...pc('interestOther') },
       { label: 'Profit before tax', ...pc('pbt'), kind: 'total', id: 'pbt' },
       // Interest added to a loan is not deducted for tax until the instalments repay it (D-POL-29).
-      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
-        { label: 'Add: interest added to the loan, not paid, not yet deducted for tax', ...pc('interestAdded') },
-        { label: 'Less: added interest repaid in the year, deducted then', ...pc('released') },
+      // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
+      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0) ? [
+        ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
+          { label: 'Add: interest added to the loan, not paid, not yet deducted for tax', ...pc('interestAdded') },
+          { label: 'Less: added interest repaid in the year, deducted then', ...pc('released') }] : []),
+        ...(profit.some((y) => (y.partnersAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, ...pc('partnersAdded') }] : []),
         { label: 'Profit for tax', ...pc('taxProfit'), kind: 'total', id: 'taxProfit' } as Line,
       ] : []),
       ...lossLines(losses),
@@ -1210,8 +1221,8 @@ export function preview(state: State): Preview {
   // By who the borrower is, the tax is worked out for that borrower in place of a rate.
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? borrowerOf(s.borrower)?.id : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
-  const before = lossesBeforeIn(s);
-  const proj = y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear);
+  const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
+  const proj = y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = runningPageNeeds(s);
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
@@ -1228,6 +1239,12 @@ export function preview(state: State): Preview {
     if (r.losses) p.assumed.push(assumedLine('losses'));
     if (s.losses?.count === 'no' && r.profit.some((x) => x.pbt < 0)) p.lossesNo = true;
     if (!before && !ruledOut(s).has('lossesBefore') && r.profit.some((x) => x.tax > 0)) p.assumed.push(assumedLine('lossesBefore'));
+    // T6, T13 (LAW1b): the profit the tax sees, while the tax is worked out for the borrower and some year pays it; for a
+    // firm, said with its partners' add-back once they are given, and changed in their boxes.
+    if (taxBy && r.profit.some((x) => x.tax > 0)) {
+      const t = taxedAsBooked(partners ? r.profitTotal?.partnersAdded ?? 0 : undefined);
+      p.assumed.push({ id: t.id, what: t.what, shown: t.shown, brief: t.brief, why: t.why, reason: t.reason, where: taxBy === 'firm' ? 'fld-dscr-partners-pay' : 'row-taxPct' });
+    }
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
@@ -1319,7 +1336,8 @@ function projFor(s: State, years: string[]): ProjectionYear[] | undefined {
   const rows = rowsOf(s), vals = rows.map((r) => rowValues(s, r, years));
   if (vals.some((v) => v.needs.length || v.blocked)) return undefined;
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? borrowerOf(s.borrower)?.id : undefined;
-  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : {}) }) as ProjectionYear);
+  const partners = partnersOfState(s, taxBy);
+  return years.map((fy, i) => ({ fy, ...Object.fromEntries(rows.map((r, k) => [r.key, vals[k].values[i]])), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}) }) as ProjectionYear);
 }
 
 /** The case "Make it viable" works on: the projections through the last year a 180-month term could reach (only the

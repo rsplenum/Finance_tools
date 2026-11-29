@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import DSCR from '../engine/data/dscr.json';
 import { taxCheck } from '../engine/dscr-check';
-import { BORROWERS, borrowerOf, partnersAddBack, partnersPayAllowed, taxOn, taxSteps, taxSummary, TAXED_AS_BOOKED, withTaxedAsBooked, type Borrower } from '../engine/tax';
+import { BORROWERS, actFor, actsLine, borrowerOf, partnersAddBack, partnersNeeds, partnersPayAllowed, partnersYear, taxOn, taxSteps, taxSummary, TAXED_AS_BOOKED, withTaxedAsBooked, type Borrower } from '../engine/tax';
 
 const of = (id: string) => borrowerOf(id) as Borrower;
 /** Both computations, rounded to the paisa. */
@@ -129,8 +129,13 @@ describe('the tax step by step (the Excel copy lays it out so)', () => {
 //    ₹2,40,000, so ₹7,80,000;
 //  book profit ₹4,00,000: 90% = ₹3,60,000, nothing above ₹6,00,000, so ₹3,60,000;
 //  book profit ₹2,00,000: 90% = ₹1,80,000, under the floor, so ₹3,00,000; a loss: the floor, ₹3,00,000.
-//  Pay ₹9,00,000 on ₹10,00,000 adds back ₹1,20,000; interest ₹1,50,000 on capital ₹10,00,000 against 12% = ₹1,20,000
-//    adds back ₹30,000: ₹1,50,000 in all.
+// LAW1b, case F1 (2026-27, a firm): the profit after the partners' pay of ₹9,00,000 and interest of ₹1,50,000 at 15% is
+//    ₹2,00,000. Interest allowed at 12%: 1,50,000 × 12 ÷ 15 = ₹1,20,000, so ₹30,000 above. Book profit 2,00,000 + 9,00,000
+//    + 30,000 = ₹11,30,000; pay allowed 5,40,000 + 60% × 5,30,000 = 5,40,000 + 3,18,000 = ₹8,58,000; ₹42,000 above.
+//    Added back ₹72,000; the profit taxed ₹2,72,000; at 30% with 4% cess, ₹84,864.
+//  F2: profit ₹50,000 after pay ₹5,00,000 at a rate of 12%: book profit ₹5,50,000, allowed 90% = ₹4,95,000, ₹5,000 back.
+//  F3: a loss of ₹4,00,000 after pay ₹4,00,000: book profit nil, allowed the floor ₹3,00,000, ₹1,00,000 back; still a loss.
+//  The same limits in 2025-26 under the 1961 Act's section 40(b); none in the data before 2024-25.
 describe('the partners’ limits (T13, LAW1)', () => {
   it('allows the pay the section sets, by hand', () => {
     expect(partnersPayAllowed(1000000)).toBe(780000);
@@ -139,8 +144,25 @@ describe('the partners’ limits (T13, LAW1)', () => {
     expect(partnersPayAllowed(-500000)).toBe(300000);
   });
   it('adds back only what is paid above the limits', () => {
-    expect(partnersAddBack(1000000, 900000, 150000, 1000000)).toBe(150000);
-    expect(partnersAddBack(1000000, 700000, 100000, 1000000)).toBe(0);
+    const f1 = partnersYear('2026-27', 200000, { pay: 900000, interest: 150000, ratePct: 15 })!;
+    expect(f1.interestAbove).toBeCloseTo(30000, 6);
+    expect(f1.bookProfit).toBeCloseTo(1130000, 6);
+    expect(f1.payAllowed).toBeCloseTo(858000, 6);
+    expect(f1.addBack).toBeCloseTo(72000, 6);
+    expect(f1.section).toBe('section 35(e)');
+    expect(taxOn(200000 + f1.addBack, borrowerOf('firm')!)).toBeCloseTo(84864, 6);
+    expect(partnersAddBack('2026-27', 50000, { pay: 500000, interest: 60000, ratePct: 12 }, 'firm')).toBeCloseTo(5000, 6);
+    expect(partnersAddBack('2026-27', -400000, { pay: 400000 }, 'firm')).toBeCloseTo(100000, 6);
+    expect(partnersYear('2025-26', 200000, { pay: 900000, interest: 150000, ratePct: 15 })).toMatchObject({ act: 'Income-tax Act, 1961', section: 'section 40(b)' });
+    expect(partnersAddBack('2026-27', 200000, { pay: 900000 }, 'company')).toBe(0);
+    expect(partnersAddBack('2026-27', 200000, undefined, 'firm')).toBe(0);
+    expect(partnersNeeds(['2023-24', '2024-25'], { pay: 900000 }, 'firm')).toHaveLength(1);
+  });
+  it('names the Act by the year: 1961 to 2025-26, 2025 from 2026-27', () => {
+    expect(actFor('2025-26').act).toBe('Income-tax Act, 1961');
+    expect(actFor('2026-27').act).toBe('Income-tax Act, 2025');
+    expect(actsLine(['2026-27', '2027-28'])).toBe('Taxed under the Income-tax Act, 2025');
+    expect(actsLine(['2025-26', '2026-27', '2027-28'])).toBe('Taxed under the Income-tax Act, 1961 for 2025-26 and the Income-tax Act, 2025 from 2026-27');
   });
   it('says the profit the tax sees right after a tool’s rule on tax, once', () => {
     const r = withTaxedAsBooked([{ id: 'a' }, { id: 'tax' }, { id: 'b' }]).map((x) => x.id);

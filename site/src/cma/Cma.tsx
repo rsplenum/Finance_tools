@@ -8,6 +8,7 @@
  * Promoters' loans as the owners' funds and the collateral sit under one closed "More options". Figures: engine/cma.ts and
  * engine/cma-plan.ts only, via model.ts and levers.ts.
  */
+import { PartnersBoxes } from '../Partners';
 import { useMemo, useState } from 'preact/hooks';
 import { afterDraw, AnswerBar, BUTTON, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, KeptLine, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, useKept, reach, useStart, StartLine, MoreOptions, LINK_BUTTON, goTo } from '../fields';
 import { Downloads } from '../Downloads';
@@ -51,7 +52,7 @@ const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
  * statement reader to the front (`inside`); alone, it keeps its own. */
 export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaState) => CmaState)) => void; inside?: boolean; pencil?: (y: YearId, h: HeadId) => boolean;
   /** FLOW1: the Simple's first choice and the years ahead it carried, so what is assumed says this case's own words. */
-  way?: CmaWay | ''; ahead?: Pick<Ahead, 'losses' | 'taxBy'> } = {}) {
+  way?: CmaWay | ''; ahead?: Pick<Ahead, 'losses' | 'taxBy' | 'partners'> } = {}) {
   const blank = () => emptyState(startYearOf(new Date()));
   const [own, setOwn] = useState<CmaState>(blank);
   const s = o.s ?? own, setS = o.setS ?? setOwn;
@@ -108,6 +109,8 @@ export function CmaCalculator(o: { s?: CmaState; setS?: (s: CmaState | ((x: CmaS
           <Choice name="fld-cma-taxby" legend={SHARED.borrower} options={BORROWERS.map((b) => ({ value: b.id, label: b.label }))} value={s.taxBy || undefined}
             onChange={(taxBy) => update((x) => ({ ...x, taxBy }))} />
           <p class={HINT}>{was('fld-cma-taxby') ?? W.taxByHint}</p>
+          {/* T13 (LAW1b): a firm’s partners, only once the business is said to be a firm. */}
+          {s.taxBy === 'firm' && <PartnersBoxes id="fld-cma-partners" class="mt-4 max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
         </div>
         <label class="mt-6 flex items-start gap-2 text-ink">
           <input id="fld-cma-quasi" type="checkbox" class="mt-1" checked={s.quasi} onChange={(e) => { const quasi = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, quasi })); }} />
@@ -420,7 +423,7 @@ const docItem = (n: string) => {
   const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
   return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
 };
-function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy'>; way?: CmaWay | '' }) {
+function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners'>; way?: CmaWay | '' }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
@@ -447,11 +450,12 @@ function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; up
   </Section>;
 }
 
-/** Where the first need is typed: an intangible asset under More options (PROJ1b), the rest in the figures. */
+/** Where the first need is typed: an intangible asset or a partners’ box under More options (PROJ1b, LAW1b), the rest in the figures. */
 function needGo(n: string, s: CmaState) {
   const c = /intangible/.test(n) ? columnsOf(s.startYear).find((k) => n.startsWith(k.fy)) : undefined;
-  if (!c) return { to: 'cma-figures', what: n };
-  const id = `fld-cma-intangibles-${c.id}`;
+  const partner = n.startsWith('The interest to partners') ? 'interest' : n.startsWith('The rate of interest to partners') ? 'rate' : n.startsWith('The partners’') ? 'pay' : undefined;
+  if (!c && !partner) return { to: 'cma-figures', what: n };
+  const id = c ? `fld-cma-intangibles-${c.id}` : `fld-cma-partners-${partner}`;
   return { to: id, what: n, onClick: (e: Event) => { e.preventDefault();
     reach(document.getElementById('cma-more') ? 'cma-more' : 'more-options', (d) => { (d as HTMLDetailsElement).open = true; focusBox(document.getElementById(id)); }); } };
 }

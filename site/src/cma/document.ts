@@ -64,7 +64,7 @@ export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block =
  * as the engine's years ahead, the rule on a year's loss prints only when one makes a loss (FLOW1), and given as `true`, never.
  * `way`: the Simple's first choice, so what is assumed says that case's own words (`choices.ts`).
  */
-export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean | Pick<Ahead, 'losses' | 'taxBy'> = false, way?: CmaWay | ''): Doc | undefined {
+export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners'> = false, way?: CmaWay | ''): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const needs = allNeeds(s, p), name = ok(s.doc.name), by = ok(s.doc.preparedBy), table = (id: string) => tableOf(v.tables.find((t) => t.id === id) as ViewTable);

@@ -11,6 +11,7 @@ import LEVELS from './data/ratios.json';
 import { cmaCheck, subtotalsCheck } from './cma-check';
 import type { Blocked, Needs } from './dscr';
 import { inr } from './util';
+import type { Partners } from './tax';
 import { workYear, type Books } from './ratio-set';
 
 export const HEADS = DATA.heads;
@@ -41,6 +42,10 @@ export interface CmaInput {
    * then taxed by its slabs or rate (`taxOn`), as every other tool taxes. Without it, the latest audited year's share of
    * profit (the `ahead` rule `tax`, a stated assumption). */
   taxBy?: string;
+  /** T13 (LAW1b), under More options: a firm's partners' pay and interest a year, in the books' costs and held in the years
+   * ahead as given; their tax adds back what passes the Act's limits for the year (`partnersAddBack`, engine/tax.ts). Not
+   * given: within the limits, a stated assumption (`taxedAsBooked`). */
+  partners?: Partners;
 }
 
 /** A year read: the CMA's own (its ids and kinds), or PROJ1's projections' (engine/projections.ts), which add an unaudited year. */
