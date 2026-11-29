@@ -72,12 +72,14 @@ export function balanceAt(t: LoanTerms, k: number): number {
 }
 
 /** One financial year of the schedule: interest charged and principal paid in it, balance at its end; `added`, the part
- * of the interest added to the loan and not paid (a holiday's, when added). */
-export interface YearDebt { fy: string; interest: number; principal: number; closing: number; added?: number }
+ * of the interest added to the loan and not paid (a holiday's, when added); `released`, the part of the principal repaid
+ * that repays interest added earlier and still unpaid, earliest first (D-POL-29): tax deducts added interest only then. */
+export interface YearDebt { fy: string; interest: number; principal: number; closing: number; added?: number; released?: number }
 
 /** One month of the loan ('YYYY-MM'): balance at its start, interest charged, principal repaid, all paid, balance at its
- * end; `added`, the interest added to the balance in place of paying it (a holiday month, when added). */
-export interface MonthRow { month: string; fy: string; opening: number; interest: number; principal: number; paid: number; closing: number; instalment?: number; added?: number }
+ * end; `added`, the interest added to the balance in place of paying it (a holiday month, when added); `released`, the
+ * part of the month's principal that repays added interest still unpaid (D-POL-29, earliest first). */
+export interface MonthRow { month: string; fy: string; opening: number; interest: number; principal: number; paid: number; closing: number; instalment?: number; added?: number; released?: number }
 
 export const PERIOD_MONTHS: Record<Frequency, number> = { monthly: 1, quarterly: 3 };
 
@@ -186,11 +188,27 @@ export function planOf(t: LoanTerms): Plan | undefined {
  * (engine/schedule.ts), or worked here for terms it does not take. */
 export function months(t: LoanTerms): MonthRow[] {
   const plan = planOf(t), s = plan && repaymentSchedule(plan);
-  if (s && isSchedule(s)) return s.rows.map((m) => ({
+  if (s && isSchedule(s)) return releasing(s.rows.map((m) => ({
     month: m.month as string, fy: m.year, opening: m.opening, interest: m.interest, principal: m.principal, paid: m.paid, closing: m.closing,
     ...(m.instalment ? { instalment: m.instalment } : {}), ...(m.added ? { added: m.added } : {}),
-  }));
-  return ownMonths(t);
+  })));
+  return releasing(ownMonths(t));
+}
+
+/**
+ * Interest added to the loan is repaid by the instalments, and only then deducted for tax (Income-tax Act 2025 s.37(1),
+ * s.37(4); 1961 s.43B Explanation 3D; docs/LAWS-DRAFT.md T2, T3). Each month's principal goes first to the added interest
+ * still unpaid, earliest first (D-POL-29, engine/data/dscr.json `release`): a pool that each added month fills and each
+ * principal drains. The check works the same release in closed form from the principal repaid to date.
+ */
+function releasing(rows: MonthRow[]): MonthRow[] {
+  let unpaid = 0;
+  return rows.map((m) => {
+    unpaid += m.added ?? 0;
+    const released = Math.min(unpaid, m.principal);
+    unpaid -= released;
+    return released > 0 ? { ...m, released } : m;
+  });
 }
 
 /** The loan month by month as engine/loan.ts worked it before REPAY1: kept for terms the schedule engine does not take. */
@@ -228,6 +246,7 @@ export function schedule(t: LoanTerms): YearDebt[] {
     row.interest += m.interest;
     row.principal += m.principal;
     if (m.added) row.added = (row.added ?? 0) + m.added;
+    if (m.released) row.released = (row.released ?? 0) + m.released;
     row.closing = m.closing;
   }
   return [...years.values()];

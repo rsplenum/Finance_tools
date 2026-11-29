@@ -12,7 +12,7 @@ import { scheduleChart } from '../worked/schedule';
 import DSCR from '../../../engine/data/dscr.json';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { LENDER } from '../../../engine/lender';
-import { COMPONENTS, OPTIONS, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
+import { COMPONENTS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
 import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
 import { lossesMethod } from '../../../engine/tax';
@@ -241,8 +241,10 @@ export const sourceForLender = (t: string) => t
 
 /** The method in plain words, from the data file (engine/data/dscr.json), with its source. */
 function methodBlocks(s: State, p: Preview, def: Definition): Block[] {
-  const preset = presetOf(s.method), { available } = componentsOf(def);
-  // Existing EMIs are debt service in full when the statement has them (PLAN_SERVICE).
+  const preset = presetOf(s.method);
+  // Interest added to a loan is added back when the statement has it (PLAN_AVAILABLE, D-POL-29); existing EMIs are debt
+  // service in full when it has them (PLAN_SERVICE).
+  const available = [...componentsOf(def).available, ...(p.statement?.lines.some((l) => l.id === 'added') ? PLAN_AVAILABLE : [])];
   const service = [...componentsOf(def).service, ...(p.statement?.lines.some((l) => l.id === 'emis') ? PLAN_SERVICE : [])];
   const out: Block[] = [
     { kind: 'text', text: preset ? `${preset.label}.` : 'Chosen for this lender, one choice at a time.' },
