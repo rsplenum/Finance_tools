@@ -2833,7 +2833,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `util.ts` `round2`. `read.ts` and `parse.ts` keep `Math.round(x × 100) / 100` on purpose (ENGINE1 review): `round2` adds a hair and rounds halves away from zero, so a typed \"1.005\" or \"(1.005)\" would move a paisa and −0 would become +0. Fold them only with Rahul's word that the paisa may move.",
+      "merge": "One home: `util.ts` `round2`, a half paisa rounded away from zero, as the schoolbook does. `read.ts` and `parse.ts` read it since ENGINE1's rounding (Rahul, 29-11-2026, D-POL-35): a typed or read \"1.005\" is 1.01 and \"(1.005)\" −1.01, where `Math.round(x × 100) / 100` gave 1.00 and −1.00.",
       "signatures": [
         "\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b",
         "\\bround2\\b"
@@ -2867,13 +2867,15 @@
         },
         {
           "file": "engine/read.ts",
-          "kind": "copy",
-          "where": "figures read from a statement"
+          "kind": "shared",
+          "where": "figures read from a statement",
+          "at": "round2"
         },
         {
           "file": "engine/parse.ts",
-          "kind": "copy",
-          "where": "amounts typed in words, to the paisa"
+          "kind": "shared",
+          "where": "amounts typed in words, to the paisa",
+          "at": "round2"
         }
       ],
       "skip": [
@@ -2891,7 +2893,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `project.ts` `series`; the projections read it since ENGINE1. `cma-ahead.ts` keeps its own loop on purpose: its growth is a fraction, and `series` takes a percent, so 1 + (g×100)/100 differs from 1 + g in the last binary digit and a sale on a half-rupee tie moves ₹1 (ENGINE1 review). Fold it only once `series` takes the yearly factor itself.",
+      "merge": "One home: `project.ts` `series`; the projections read it since ENGINE1. `cma-ahead.ts` keeps its own loop: its growth is a fraction, and `series` takes a percent, so 1 + (g×100)/100 differs from 1 + g in the last binary digit. Its sales are settled exactly in whole numbers on a half-rupee tie (`salesRound`, D-POL-35), so a fold onto `series` would no longer move them; fold it with the factor `series` takes.",
       "signatures": [
         "\\*= \\(?1 \\+ ",
         "\\bseries\\("
