@@ -900,7 +900,8 @@ export interface ReachView {
   breaks?: {
     fy: string; dscr: string; bench: string; headroom: string; short: boolean;
     pbdit?: { by: string; pct?: string; way: 'fall' | 'rise' }; rate?: { points: string } | { beyond: string }; tax?: { pct: string; fy: string };
-    n: { dscr: number; bench: number; headroom: number; pbdit?: number; pbditPct?: number; rate?: number; tax?: number };
+    depreciation?: { nil: string; fy: string } | { by: string; pct: string; fy: string };
+    n: { dscr: number; bench: number; headroom: number; pbdit?: number; pbditPct?: number; rate?: number; tax?: number; depreciation?: number; depreciationPct?: number; depreciationNil?: number };
   };
   /** The average with every year counted first, then without the last part year, the first, and both (when each exists). */
   averages: { id: 'all' | 'last'; fy?: string; value: string; n: number }[];
@@ -1367,7 +1368,8 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
   }
   const bench = target.minimum;
   if (bench === undefined || !Number.isFinite(bench)) return out;
-  const b = breakPoints(proj, loan, def, bench, start);
+  // The depreciation is the borrower's own figure, held flat: how far it may fall is a break point here (DSCR8e).
+  const b = breakPoints(proj, loan, def, bench, start, { depreciation: true });
   if (b && 'blocked' in b) return b.blocked;
   if (!b || 'needs' in b) return out;
   out.breaks = breaksView(b, bench);
@@ -1377,15 +1379,30 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
 /** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the
  *  project report's papers alike (DSCR8d). */
 export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
-  const pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
+  const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
   return {
     fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
     ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
     ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
     ...(b.tax ? { tax: { pct: `${b.tax.pct.toFixed(1)}%`, fy: b.tax.fy } } : {}),
+    ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: rs(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy } } : {}),
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),
-      ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}) },
+      ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}),
+      ...(d ? ('nil' in d ? { depreciationNil: d.nil } : { depreciation: d.by, depreciationPct: d.pct }) : {}) },
   };
+}
+
+/** The lowest year's break points as tiles, in the reach words: one list for the page (`Reach` in Worked.tsx) and the
+ *  DSCR's and the project report's papers (`breakFigures` in document.ts). `bad`: a figure that says the year is short. */
+export function reachItems(b: NonNullable<ReachView['breaks']>): { id: string; label: string; value: string; note: string; bad?: boolean }[] {
+  const R = W.reach, d = b.depreciation;
+  return [
+    { id: 'headroom', label: R.headroom(b.fy, b.short), value: b.headroom, note: R.headroomNote(b.bench, b.short), bad: b.short },
+    ...(b.pbdit ? [{ id: 'pbdit', label: R.pbdit(b.pbdit.way), value: b.pbdit.by, note: R.pbditNote(b.pbdit.pct, b.fy, b.pbdit.way), bad: b.pbdit.way === 'rise' }] : []),
+    ...(b.rate ? [{ id: 'rate', label: R.rate, value: 'points' in b.rate ? b.rate.points : R.beyond(b.rate.beyond), note: R.rateNote(b.bench) }] : []),
+    ...(b.tax ? [{ id: 'tax', label: R.tax(b.short), value: b.tax.pct, note: R.taxNote(b.tax.fy, b.bench), bad: b.short }] : []),
+    ...(d ? [{ id: 'depreciation', label: R.dep('nil' in d), value: 'nil' in d ? R.nil : d.by, note: R.depNote(d) }] : []),
+  ];
 }
 
 // ---- Make it viable (MV5, D-UX-57) ----

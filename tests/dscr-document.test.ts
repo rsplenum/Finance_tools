@@ -744,7 +744,7 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
   const { p, doc, text, lines } = build(TRIPADI);
   const said = ['To repay: ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
     'Headroom in 2028-29: ₹7,14,196 above the cash 1.25 needs', 'PBDIT may fall by: ₹9,54,399 7.9%, in 2028-29',
-    'The rate may rise: 2.37 points before a year falls to 1.25', 'Tax rate may rise to: 35.0% 2029-30 reaches 1.25 first',
+    'The rate may rise: 2.37 points before a year falls to 1.25', 'Tax rate may rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation may fall to: nil 2028-29 still 1.31',
     'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 Benchmark 1.50 Meets'];
   it('in the text, before the contents, each figure the hand script\'s', () => {
     const contents = lines.indexOf('The questions this statement answers');
@@ -763,6 +763,9 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
     expect(b.pbditPct).toBeCloseTo(7.8876, 3);
     expect(b.tax).toBeCloseTo(35.042038, 4);
     expect(b.rate).toBeCloseTo(2.366645, 4);
+    // DSCR8e, point 18: none at all leaves 2028-29 at 1.311613 (scripts/dscr8-hand.ts, `depBreak`).
+    expect(b.depreciationNil).toBeCloseTo(1.311613, 5);
+    expect(b.depreciation).toBeUndefined();
     const avg = (id: string) => r.averages.find((a) => a.id === id)!.n;
     expect(avg("last")).toBeCloseTo(1.745629, 5);
     // The first part year counts (Q4, D-POL-30): no average without it on the paper.
@@ -785,6 +788,33 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
     expect(lines).toContain('The tax rate: The rate entered, for every year it is entered for.');
     expect(lines).toContain('Audited years: None entered: every year is projected, so a lender will ask for the books behind this year’s figures.');
     expect(lines).toContain('Profit before interest, depreciation and tax: ₹1,00,00,000 in 2026-27, then growing 10% a year: the sales growth given, with the margin as in 2026-27');
+  });
+  it('chapter 3 says what the statement rests on: framework, borrower, PBDIT, depreciation, the limit and the five schedules (DSCR8e, D-12 points 15, 16, 22, 23, 40)', () => {
+    const given = lines.indexOf('Taken as given');
+    for (const l of [
+      'Accounting framework: That of the borrower’s books, Ind AS or the Accounting Standards as its CA applies them. The cash available is worked as lenders work it, the profit after tax with the depreciation and the term loans’ interest added back, not as a cash-flow statement under either.',
+      'Who the borrower is: Not entered: the tax rate entered stands for it. The constitution, PAN, CIN or registration and registered office are the borrower’s to give the lender with this statement; this site keeps none.',
+      'Profit before interest, depreciation and tax: The borrower’s own figure, as entered; this statement does not build it from sales and each cost, as a project report does line by line.',
+      'Depreciation: The borrower’s own figure, as entered. It moves the DSCR only through the tax: less of it means more tax and a lower DSCR; page 1 gives how far it may fall before the lowest year reaches the benchmark.',
+      'The working-capital limit: Behind the interest entered: the stock, debtors, drawing power and peak use that size it are worked out in a CMA, not in this statement.',
+    ]) expect(lines.indexOf(l)).toBeGreaterThan(given);
+    const at = lines.indexOf('The five schedules of a full appraisal, and where each is');
+    expect(at).toBeGreaterThan(given);
+    expect(lines.slice(at + 1, at + 7)).toEqual(['Schedule | Where it is',
+      'Operating projections: sales, each cost and the PBDIT they give | The project report; here the PBDIT is the borrower’s own figure',
+      'Financial statements: profit and loss account and balance sheet | The project report, and the CMA’s operating statement and balance sheet',
+      'Working capital and cash flow | The CMA’s working-capital forms, and the project report’s cash flow',
+      'Debt schedules | Chapter 4 of this statement, month by month', 'DSCR | Chapter 1 of this statement']);
+    expect(lines[at + 7]).toBe('4. How the loan is repaid');
+  });
+  it('a borrower entered: chapter 3 names it as setting the tax; no working capital: no limit line (DSCR8e)', () => {
+    const company = build(withBorrower(TRIPADI, 'company')).lines;
+    expect(company).toContain('Who the borrower is: The constitution entered above, which sets the tax. Its PAN, its CIN or registration and its registered office are the borrower’s to give the lender with this statement; this site keeps none.');
+    const none = build({ ...TRIPADI, modes: { ...TRIPADI.modes, interestOther: 'none' } }).lines;
+    expect(none.some((l) => l.startsWith('The working-capital limit: '))).toBe(false);
+    const flat = build({ ...TRIPADI, modes: { ...TRIPADI.modes, depreciation: 'none' } }).lines;
+    expect(flat.some((l) => l.startsWith('Depreciation: The borrower’s own figure'))).toBe(false);
+    expect(flat.some((l) => l.startsWith('Depreciation may fall to'))).toBe(false);
   });
   it('no running loan, said by the user: "term loans", and cash credit set apart (DSCR8 B3, D-12 points 21, 24)', () => {
     const said = build({ ...TRIPADI, asked: [...(TRIPADI.asked ?? []), 'otherLoans'] }).lines;
@@ -820,11 +850,11 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
   it('fits page 1 of the PDF, and the Word and Excel copies say the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages[0];
     for (const t of ['To repay ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
-      'Headroom in 2028-29 PBDIT may fall by The rate may rise Tax rate may rise to', '₹7,14,196 ₹9,54,399 2.37 points 35.0%',
+      'Headroom in 2028-29 PBDIT may fall by The rate may rise Tax rate may rise to Depreciation may fall to', '₹7,14,196 ₹9,54,399 2.37 points 35.0% nil', '2028-29 still 1.31',
       'The questions this statement answers']) expect(first).toContain(t);
     expect(pages[4]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
-    for (const t of ['₹7,14,196', '₹9,54,399', '2.37 points', '35.0%', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
+    for (const t of ['₹7,14,196', '₹9,54,399', '2.37 points', '35.0%', 'Depreciation may fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
     const rate = rowOf(sheetOf(book, 'Sensitivity'), 'Rate 1 point higher')!;

@@ -118,14 +118,20 @@ export function rateStress(proj: ProjectionYear[], loan: LoanInput, def: Definit
  * worked again (`rise` when the year is short: the rise it needs). `rate`: the rise in the new loans' rate, in points, at
  * which the lowest of all years meets bench; undefined when already below, `beyond` when it still meets at
  * `lender.breaks.rateUpTo`. `tax`: the one flat rate in every year at which the lowest year meets bench, and the year it
- * binds in; only when every year used has a typed rate; undefined when it falls short at nil or meets at 100%. Each is
- * found by halving a range on the engine's plan, then put back through dscr-check.ts's planCheck, which must give bench.
+ * binds in; only when every year used has a typed rate; undefined when it falls short at nil or meets at 100%.
+ * `depreciation` (DSCR8e, D-12 point 18; only when asked, as the DSCR's depreciation is the borrower's own figure, held
+ * flat): less depreciation means more tax, so the fall in every year's depreciation, as a share of each year's, at which
+ * the lowest of all years meets bench, the rupees it takes off the year that binds, and that year; or, when even none
+ * at all still meets bench, the lowest DSCR then and its year. Only while the lowest year meets bench and some year
+ * has depreciation. Each is found by halving a range on the engine's plan, then put back through dscr-check.ts's
+ * planCheck, which must give bench (or the same lowest DSCR, for none at all).
  */
 export interface BreakPoints {
   fy: string; dscr: number; bench: number; available: number; service: number; headroom: number;
   pbdit?: { by: number; pct?: number; way: 'fall' | 'rise' };
   rate?: { points: number } | { beyond: number };
   tax?: { pct: number; fy: string };
+  depreciation?: { pct: number; by: number; fy: string } | { nil: number; fy: string };
 }
 
 /** Where `f` changes sign between lo and hi (f is monotone there): the least x past which it has hi's sign. */
@@ -135,7 +141,7 @@ const halve = (f: (x: number) => number, lo: number, hi: number): number => {
 };
 const near = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) <= 1e-6;
 
-export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Definition, bench: number, start?: string): BreakPoints | Needs | Blocked | undefined {
+export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Definition, bench: number, start?: string, ask: { depreciation?: boolean } = {}): BreakPoints | Needs | Blocked | undefined {
   const base = planStatement(proj, loan, def, start);
   if ('needs' in base || 'blocked' in base) return base;
   const low = base.statement.minimum;
@@ -186,6 +192,24 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
       const pct = halve(k, 0, 100), c = planCheck(used(taxed(pct), start), terms, def);
       if (!near(c.minimum?.dscr, bench)) return blocked('the tax rate the plan can take');
       out.tax = { pct, fy: (c.minimum as { fy: string }).fy };
+    }
+  }
+
+  // The depreciation, cut by the same share in every year used: u = 0 as entered, u = 1 none at all. The lowest year
+  // only falls as u grows (less depreciation, more tax), so the answer is where it first reaches bench.
+  const dep = (p: ProjectionYear) => p.depreciation as number;
+  if (ask.depreciation && low.dscr >= bench && years.every((p) => typeof p.depreciation === 'number') && years.some((p) => dep(p) > 0)) {
+    const cut = (u: number) => proj.map((p) => (years.includes(p) ? { ...p, depreciation: dep(p) * (1 - u) } : p));
+    const m = (u: number) => (lowest(planStatement(cut(u), loan, def, start)) ?? NaN) - bench;
+    if (m(1) >= 0) {
+      const at = lowest(planStatement(cut(1), loan, def, start)) as number, c = planCheck(used(cut(1), start), terms, def);
+      if (!near(c.minimum?.dscr, at)) return blocked('the depreciation the plan can do without');
+      out.depreciation = { nil: at, fy: (c.minimum as { fy: string }).fy };
+    } else {
+      const u = halve(m, 0, 1), c = planCheck(used(cut(u), start), terms, def);
+      if (!near(c.minimum?.dscr, bench)) return blocked('the depreciation the plan can do without');
+      const fy = (c.minimum as { fy: string }).fy, was = years.find((p) => p.fy === fy);
+      out.depreciation = { pct: 100 * u, by: u * (was ? dep(was) : 0), fy };
     }
   }
   return out;

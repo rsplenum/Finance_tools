@@ -225,10 +225,47 @@
         "what": "The benchmarks",
         "text": "Commonly quoted in Indian lending, not checked against a published source; each lender sets its own"
       },
+      "borrower": {
+        "what": "Who the borrower is",
+        "given": "The constitution entered above, which sets the tax. Its PAN, its CIN or registration and its registered office are the borrower’s to give the lender with this statement; this site keeps none",
+        "none": "Not entered: the tax rate entered stands for it. The constitution, PAN, CIN or registration and registered office are the borrower’s to give the lender with this statement; this site keeps none"
+      },
+      "framework": {
+        "what": "Accounting framework",
+        "text": "That of the borrower’s books, Ind AS or the Accounting Standards as its CA applies them",
+        "cash": "The cash available is worked as lenders work it, the profit after tax with the depreciation and the term loans’ interest added back, not as a cash-flow statement under either"
+      },
+      "pbdit": {
+        "what": "Profit before interest, depreciation and tax",
+        "text": "The borrower’s own figure, as entered; this statement does not build it from sales and each cost, as a project report does line by line"
+      },
+      "depreciation": {
+        "what": "Depreciation",
+        "text": "The borrower’s own figure, as entered. It moves the DSCR only through the tax: less of it means more tax and a lower DSCR",
+        "reach": "page 1 gives how far it may fall before the lowest year reaches the benchmark"
+      },
+      "wcBuild": {
+        "what": "The working-capital limit",
+        "text": "Behind the interest entered: the stock, debtors, drawing power and peak use that size it are worked out in a CMA, not in this statement"
+      },
       "leaves": {
         "what": "What a DSCR leaves out",
         "text": "The money more sales tie up in stock and debtors, new capital spending, the loan’s fees and a forecast of cash month by month. The cash check in chapter 2 counts the first two when they are given; the rest a lender reads in the project report or a cash-flow forecast"
       }
+    },
+    "schedules": {
+      "title": "The five schedules of a full appraisal, and where each is",
+      "why": "D-12 point 40: the DSCR stays the short paper of its few inputs; the other four schedules are the project report’s and the CMA’s, named here so a lender knows where to read them",
+      "columns": ["Schedule", "Where it is"],
+      "rows": [
+        ["Operating projections: sales, each cost and the PBDIT they give", "The project report; here the PBDIT is the borrower’s own figure"],
+        ["Financial statements: profit and loss account and balance sheet", "The project report, and the CMA’s operating statement and balance sheet"],
+        ["Working capital and cash flow", "The CMA’s working-capital forms, and the project report’s cash flow"],
+        ["Debt schedules", "{schedule}"],
+        ["DSCR", "Chapter 1 of this statement"]
+      ],
+      "schedule": "Chapter {k} of this statement, month by month",
+      "noSchedule": "Each loan’s terms as entered; no new loan to schedule"
     }
   },
   "lender": {

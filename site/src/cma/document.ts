@@ -12,9 +12,15 @@ import { SITE_NAME } from '../site';
 import { sureLower, type Marked } from '../../../engine/sure';
 import CMA_FILE from '../../../engine/data/cma.json';
 import RATIOS_FILE from '../../../engine/data/ratios.json';
+import DSCR_FILE from '../../../engine/data/dscr.json';
 import { aheadRules, type Ahead } from '../../../engine/cma-ahead';
 import { assumptionsFor, type CmaWay } from './choices';
 import { statusText, type CmaFacts, type CmaPreview, type CmaState, type CmaView, type ViewTable } from './model';
+
+const F = DSCR_FILE.basis.items.framework;
+/** The accounting framework, the DSCR statement's line: the books' framework, and the DSCR's cash worked as lenders work it. */
+// The framework only: the CMA paper carries no DSCR (MV4), so the DSCR's cash clause stays on the DSCR paper.
+const FRAMEWORK = `${F.what}: ${F.text}.`;
 
 export function docNeeds(f: CmaFacts): string[] {
   const needs: string[] = [];
@@ -103,7 +109,9 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean
         // How sure the rules are (D-DATA-25, TRUST1): a mark never changes a figure.
         { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
           `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}; lenders apply their own norms.`,
-          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}; each lender sets its own.`] }] },
+          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}; each lender sets its own.`] },
+        // The accounting framework, as on the DSCR's paper (DSCR8e, D-12 point 16): the books', and the DSCR's cash the lenders' way.
+        { kind: 'heading', text: 'Taken as given' }, { kind: 'list', items: [FRAMEWORK] }] },
     ],
   };
 }

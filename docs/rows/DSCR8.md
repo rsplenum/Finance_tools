@@ -59,6 +59,8 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 | The average without the part years (D-POL-25) | Done, A5 (8a2); since Q4 (D-POL-30) only the last part year's is tested and shown, the first's kept in the working | Done through `planStatement`, never shown | n/a: the service is typed, no schedule to find a first part year |
 | The average over the new loan's tenure (A10, D-POL-30) | Done, DSCR8b (`tenure` in `plan`, worked again in `planCheck`) | Done through `planStatement` | n/a: each year's service is typed, no new loan's schedule to bound the years |
 | All borrowings (D-12 point 9) | Done, A6 (8a2) | Done, `lenderReadings` on the working-capital interest | Done, `dscrAll` (`engine/cma.ts`, `cma-check.ts`); the projections inherit it |
+| The depreciation's break point (D-12 point 18) | Done, DSCR8e (`breakPoints` in `engine/lender.ts`, opt-in `ask.depreciation`, put back through `planCheck`; nil when none at all still meets) | n/a: its depreciation is worked from the assets bought, by the law's rates, never typed as a figure that could be wrong | **Open**, with the CMA's other stresses (DSCR8f) |
+| What the statement rests on: the framework, the borrower, the PBDIT, the limit, the five schedules (D-12 points 15, 16, 22, 23, 40) | Done, DSCR8e: chapter 3, "Taken as given" (`dscr.json` `basis`) | **Open** (DSCR8f): its annex has no framework line; a new unit has no books, so the line differs | Done, DSCR8e: the framework line under the ratios' "Taken as given", from the same `dscr.json` words |
 | Eligibility (FOIR) | n/a: no DSCR | n/a | n/a |
 | Stated assumptions printed whole | B4 | Done, DSCR8d: the paper's annex prints each whole with its reason, a site instruction left out (`assumedBlocks`, `site/src/report/document.ts`; the factory paper inherits it with the annex) | The same on its paper |
 | One tax function (X3) | Already `taxOn` | Already | **Open**: `engine/cma-ahead.ts:135`, its own row |
@@ -203,6 +205,30 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - Chapter 11 of the project report paper now lists only your own figures and papers; each assumed part says "see Annex A, continued", where every assumption stands once, whole with its reason (your word, D-DOC-33). The DSCR paper's chapter 2 points to chapter 3's list the same way.
 - The DSCR page now shows, on a phone and a desktop alike, how far the loan is from the benchmark: the spare cash in the lowest year, how far profit may fall, how far the rate may rise and the tax rate it can bear, the same figures as page 1 of the paper.
 - The paper can say what the business does ("Business: Makes auto parts for car makers"), typed under the paper's closed line beside the address. It is optional and asks nothing new on the main path.
+
+## DSCR8e's state (branch `dscr8e-basis`)
+
+- **Point 18, the depreciation's break point:** `breakPoints` (`engine/lender.ts`) gains an opt-in `ask.depreciation`: how far the depreciation may fall, the same every year, before the lowest year reaches the benchmark, put back through `planCheck`; nil when even none leaves it above (only while the lowest year meets the benchmark and some depreciation is entered). The DSCR page and both papers show it as page 1's fifth tile, "Depreciation may fall to" (one list, `reachItems` in `site/src/dscr/model.ts`, for the page's `Reach` and the papers' `breakFigures`). Tripadi against 1.25: nil, 2028-29 still 1.311613; against 1.33: ₹4,51,571.69 a year (45.157169%), 2028-29 (`node scripts/dscr8-hand.ts`, `depBreak`; by hand: headroom 1,00,97,697.61 − 1.33 × 75,06,801.54 = 1,13,651.56, ÷ 0.25168 = 4,51,571.69). No other figure moved.
+- **Chapter 3, "Taken as given", five new lines** (`dscr.json` `basis.items`): the accounting framework and how the cash available is worked (point 16); who the borrower is, the constitution entered or the rate standing for it, and that its PAN, CIN or registration and registered office are the borrower's to give (point 15; this site keeps none, CLAUDE.md 19); the PBDIT as the borrower's own (point 22); the depreciation as the borrower's own, moving the DSCR only through the tax, with page 1's tile named (point 18); the working-capital limit sized in a CMA (point 23, only with working-capital interest). Then **a table of the five schedules and where each is** (point 40): chapter 4 for the debt, chapter 1 for the DSCR, the project report and the CMA for the rest. Point 44 rests on all of these.
+- **The CMA's paper** names the same framework under its ratios' "Taken as given" (`site/src/cma/document.ts`, from `dscr.json`, never a copy), without the DSCR's cash clause: its paper carries no DSCR (MV4; the site check caught the first draft).
+- **The PDF's compact contents** (`site/src/doc/layout.ts`): when page 1 is tight, the contents' lines close up as far as the body's line height before the list leaves page 1. Tripadi's fifth tile's note wraps to two lines, which pushed the contents to page 2 by 3.72 pt. Shared: the report's compact contents close up the same way, only when tight.
+- **Walked, 29-11-2026,** the built DSCR page with Tripadi kept, Simple and Professional, 390 and 1440 px, light and dark: five tiles, no overflow, no console error. On a phone the fifth tile, alone in its row, now takes the whole row (an odd last tile, `Reach`). Met on the way: the "Where you left off" card read "Carries up to up to about ₹4.59 crore"; now "Carries up to about" (`W.resume.carries`).
+- **Set aside, one line:** the borrower's constitution on page 1. Page 1 is full; page 1's facts already say "The borrower: <its kind>" when one is entered, and chapter 3 says it either way.
+- D-12 points ticked: 15, 16, 18, 22, 23, 40, 44. D-12 is closed; only D-11 point 4 (AUDIT1's) is open in `docs/DSCR-TODO.md`.
+
+## DSCR8f: left for the next session
+
+Each is open in the carry-across table above or the `loan-cash-model` table; none blocks a DSCR paper a lender relies on.
+
+- **The project report:** interest before an asset is first used, to its cost (T4); draws in stages and the lump at the holiday's end (A8); a company's regular rate in its picker; the framework line in its annex (a new unit has no books: say what its projections follow instead).
+- **The CMA:** the stresses and break points (rate n/a while the books' interest is typed; PBDIT, tax and depreciation from `dscrLowest`); a company's regular rate in its picker; X3, one tax function (`engine/cma-ahead.ts`).
+- **The DSCR paper:** a Constitution fact on page 1, if room is made.
+
+## For Rahul (8e)
+
+- Page 1 of the DSCR paper, and the page, now say how far the depreciation may fall before the lowest year reaches the benchmark. For Tripadi it may fall to nil: the lowest year still reads 1.31 against 1.25.
+- Chapter 3 now says what the statement rests on: the books' accounting framework, who the borrower is (its PAN, CIN and registered office are for the borrower to give the lender; we keep none), that the profit and depreciation are the borrower's own figures, that the working-capital limit is sized in a CMA, and a table of the five schedules of a full appraisal and where each is. The forensic audit's 44 points are all answered.
+- Nothing needs your decision.
 
 ## Done when
 

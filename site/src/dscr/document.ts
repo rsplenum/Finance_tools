@@ -22,7 +22,7 @@ import { printable } from '../doc/face';
 import { SITE_NAME } from '../site';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
-  targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText,
+  targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText, reachItems,
   type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { barsOf, pastBarsOf } from './worked';
@@ -209,12 +209,7 @@ function reachBlocks(p: Preview): Block[] {
 /** The lowest year's break points as a strip of figures, in the reach words: the DSCR's paper and the project report's
  *  section 6 alike (DSCR8d). Every figure is the engine's, already in words (`breaksView`). */
 export function breakFigures(b: NonNullable<ReachView['breaks']>): Block {
-  const R = W.reach;
-  const items: KeyFigure[] = [{ label: R.headroom(b.fy, b.short), value: b.headroom, note: R.headroomNote(b.bench, b.short) }];
-  if (b.pbdit) items.push({ label: R.pbdit(b.pbdit.way), value: b.pbdit.by, note: R.pbditNote(b.pbdit.pct, b.fy, b.pbdit.way) });
-  if (b.rate) items.push({ label: R.rate, value: 'points' in b.rate ? b.rate.points : R.beyond(b.rate.beyond), note: R.rateNote(b.bench) });
-  if (b.tax) items.push({ label: R.tax(b.short), value: b.tax.pct, note: R.taxNote(b.tax.fy, b.bench) });
-  return { kind: 'figures', items };
+  return { kind: 'figures', items: reachItems(b).map(({ label, value, note }): KeyFigure => ({ label, value, note })) };
 }
 
 /**
@@ -347,10 +342,13 @@ function emisGiven(s: State): string {
   return `EMIs of ${loans.join('; ')}${counts ? `. ${counts}` : ''}`;
 }
 
+/** Whether a row of the projection is given, in any way but None (the row's own mode). */
+const rowGiven = (s: State, key: string) => { const r = rowsOf(s).find((x) => x.key === key), m = r && modeOf(s, r); return !!m && m !== 'none'; };
+
 /** The figures as entered, each once. The page's assumptions are not listed (the owner, D-DOC-03), so a line they leave at None is left out. */
 function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
   const held = new Set(p.assumed.map((a) => a.id)), pairs: [string, string][] = [], done = new Set<string>();
-  const wcRow = rowsOf(s).find((x) => x.key === 'interestOther'), wcMode = wcRow && modeOf(s, wcRow), wc = !!wcMode && wcMode !== 'none';
+  const wc = rowGiven(s, 'interestOther');
   if (s.source === 'own') pairs.push(['Years', y.years.length > 1 ? `${y.years[0]} to ${y.years[y.years.length - 1]}` : y.years[0]]);
   const who = BORROWER_CHOICES.find((b) => b.id === s.borrower);
   if (s.source === 'plan' && who) pairs.push(['The borrower', who.label]);
@@ -508,7 +506,7 @@ function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): 
       ...(entered.length ? [{ kind: 'heading', text: s.source === 'plan' ? 'The business figures entered' : 'The figures entered' } as Block, { kind: 'pairs', pairs: entered } as Block] : []),
       { kind: 'heading', text: 'How DSCR is worked out' },
       ...methodBlocks(s, p, def),
-      ...takenBlocks(s, p, def),
+      ...takenBlocks(s, p, def, p.schedule ? k + 1 : undefined),
     ],
   };
 }
@@ -521,11 +519,19 @@ export const forLender = (t: string) => sourceForLender(t.split(/; docs\//)[0]).
  * DSCR8 B4 (D-12): every choice that moves a figure, printed whole with its reason and its source, so the CA and the lender
  * need not ask; it sets aside D-DOC-03 for these. The assumptions from engine/data/defaults.json, as on the page; then what
  * the working takes as given (dscr.json `basis`), each line only where it applies. No figure is worked here: the rate
- * in effect is the engine's (`p.reach.loan`).
+ * in effect is the engine's (`p.reach.loan`). DSCR8e (D-12 points 15, 16, 18, 22, 23, 40): the accounting framework, who
+ * the borrower is and whose identifiers they are, the PBDIT and the depreciation as the borrower's own, the working-capital
+ * limit's build left to a CMA, and the five schedules of a full appraisal with where each is (`schedule`: its chapter).
  */
-function takenBlocks(s: State, p: Preview, def: Definition): Block[] {
+function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): Block[] {
   const B = DSCR.basis, I = B.items, line = (what: string, text: string, source?: string) => `${what}: ${text}.${source ? ` Source: ${source}.` : ''}`;
   const plan = s.source === 'plan', held = new Set(p.assumed.map((a) => a.id)), lines: string[] = [line(I.books.what, I.books.text)];
+  lines.push(line(I.framework.what, `${I.framework.text}. ${I.framework.cash}`));
+  if (plan) {
+    lines.push(line(I.borrower.what, BORROWER_CHOICES.some((b) => b.id === s.borrower) ? I.borrower.given : I.borrower.none));
+    lines.push(line(I.pbdit.what, I.pbdit.text));
+    if (rowGiven(s, 'depreciation')) lines.push(line(I.depreciation.what, `${I.depreciation.text}${p.reach?.breaks?.depreciation ? `; ${I.depreciation.reach}` : ''}`));
+  }
   if (plan) {
     const by = s.modes.taxPct === 'borrower' ? BORROWER_CHOICES.find((b) => b.id === s.borrower) : undefined;
     lines.push(line(I.tax.what, I.tax.text, I.tax.source));
@@ -538,6 +544,7 @@ function takenBlocks(s: State, p: Preview, def: Definition): Block[] {
     lines.push(line('Interest added, for tax', DSCR.release.text.replace(/\.$/, ''), forLender(DSCR.release.source)));
   }
   if (p.lender?.all) lines.push(line(I.wc.what, I.wc.text));
+  if (plan && rowGiven(s, 'interestOther')) lines.push(line(I.wcBuild.what, I.wcBuild.text));
   lines.push(def.average === 'mean' ? line(I.averageMean.what, I.averageMean.text) : line(I.average.what, I.average.text));
   if (!held.has('target') && (s.target.average.trim() || s.target.minimum.trim())) lines.push(line(I.levels.what, I.levels.text));
   if (plan) lines.push(line(I.leaves.what, I.leaves.text));
@@ -545,6 +552,10 @@ function takenBlocks(s: State, p: Preview, def: Definition): Block[] {
   return [
     ...(assumed.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` } as Block, { kind: 'list', items: assumed } as Block] : []),
     { kind: 'heading', text: B.title }, { kind: 'list', items: lines },
+    { kind: 'heading', text: B.schedules.title },
+    { kind: 'table', table: { columns: B.schedules.columns.map((label, i) => ({ label, wrap: i ? 56 : 44 })), rows: B.schedules.rows.map(([what, where]) => ({
+      cells: [{ text: what }, { text: where === '{schedule}' ? (schedule ? B.schedules.schedule.replace('{k}', String(schedule)) : B.schedules.noSchedule) : where }],
+    })) } },
   ];
 }
 

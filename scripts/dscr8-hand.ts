@@ -266,8 +266,35 @@ function extras(name: string, c: Case, bench = L('1.25')): void {
   console.log(`  A6 all borrowings: lowest ${fyName(lo6!)} ${fmt(div(la, ls), 6)}, average ${fmt(avg6, 6)}; ${cells}`);
 }
 
+/**
+ * DSCR8e (D-12 point 18): the depreciation, cut by one share in every year. Each year's profit for tax stays above nil,
+ * so every rupee less of depreciation is a rupee more taxed: the cash available falls by x·t in every year, the debt
+ * service not at all. With none at all, each year's DSCR is (available − d·t) ÷ service; at bench, the year's own fall is
+ * x = (available − bench·service) ÷ t, and the least of them binds.
+ */
+function depBreak(name: string, c: Case, benches: D[]): void {
+  console.log(`== ${name}: the depreciation, D-12 point 18`);
+  const { res } = dscr(c, 'earliest'), cnt = counted(res);
+  for (const [g] of cnt) if (!(yearOf(c, 'earliest', g).taxable - c.dep > ZERO)) throw new Error('the profit for tax goes below nil: the closed form does not hold');
+  let nil: [number, D] | undefined;
+  for (const [g, r] of cnt) { const v = div(r.avail - mul(c.dep, c.tax), r.serv); if (!nil || v < nil[1]) nil = [g, v]; }
+  console.log(`  none at all: lowest ${fyName(nil![0])} ${fmt(nil![1], 6)} (each year's cash ${fmt(mul(c.dep, c.tax), 2, true)} less)`);
+  // The same, worked through the whole model again with the depreciation set to nil: it must agree.
+  const again = lowest(dscr({ ...c, dep: ZERO }, 'earliest').res);
+  console.log(`  none at all, the whole model again: lowest ${fyName(again[0])} ${fmt(again[1], 6)}`);
+  for (const bench of benches) {
+    let best: [number, D] | undefined;
+    for (const [g, r] of cnt) { const x = div(r.avail - mul(bench, r.serv), c.tax); if (!best || x < best[1]) best = [g, x]; }
+    const [g, x] = best!;
+    if (x >= c.dep) console.log(`  at ${fmt(bench, 2)}: none at all still meets it`);
+    else console.log(`  at ${fmt(bench, 2)}: depreciation may fall ${fmt(x, 4, true)} (${fmt(div(mul(dec(100), x), c.dep), 6)}% of it) before ${fyName(g)} reaches it`);
+  }
+}
+
 show('Tripadi Enterprises', TRIPADI);
 show('The small case', SMALL);
 // A3 to A6 (DSCR8a's hand-off); 1.25 is a test input here, never a lender's norm in the engine.
 extras('Tripadi Enterprises', TRIPADI);
 extras('The small case', SMALL);
+// DSCR8e: 1.25 and 1.33 are test inputs, never a lender's norm.
+depBreak('Tripadi Enterprises', TRIPADI, [L('1.25'), L('1.33')]);
