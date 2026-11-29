@@ -76,6 +76,20 @@ export function booksTaxShare(x: CmaInput): number {
 }
 
 /**
+ * The sales k years on, `base` × (top / bottom)^(k / n), to the rupee with a half rounded up (Rahul, 29-11-2026, D-POL-35).
+ * `approx` is the yearly loop's figure, a hair off in the last binary digit; the rupee below it is settled exactly in whole
+ * numbers: the sales reach m + ½ when 2ⁿ · base^n · top^k ≥ (2m + 1)ⁿ · bottom^k, all in paise. A figure not in whole paise
+ * keeps the loop's rounding.
+ */
+export function salesRound(approx: number, base: number, top: number, bottom: number, k: number, n: number): number {
+  const paise = (v: number) => { const p = Math.round(v * 100); return Math.abs(v * 100 - p) < 1e-6 && p > 0 ? BigInt(p) : undefined; };
+  const B = paise(base), T = paise(top), D = paise(bottom), m = Math.floor(approx);
+  if (B === undefined || T === undefined || D === undefined || !(m >= 0) || !Number.isSafeInteger(m)) return Math.round(approx);
+  const N = BigInt(n), K = BigInt(k);
+  return 2n ** N * B ** N * T ** K >= (2n * BigInt(m) + 1n) ** N * 100n ** N * D ** K ? m + 1 : m;
+}
+
+/**
  * The years ahead from the latest audited year. `sales` is the sales expected next year (the projection's), when given;
  * without it the audited years' yearly growth (two or more years needed). The audited year must be whole and balance.
  */
@@ -91,14 +105,15 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
 
   // How many years from the latest audited year to the projection: the estimate's year, then the projection's.
   const steps = AHEAD_IDS.length + (AUDITED.length - 1 - AUDITED.indexOf(from));
-  let g: number;
-  if (isNum(sales) && sales > 0) g = (sales / L.sales) ** (1 / steps) - 1;
+  // The growth as a ratio over its years: the sales are L.sales × (top / bottom)^(k / over) after k years, rounded exactly.
+  let g: number, top: number, bottom: number, over: number;
+  if (isNum(sales) && sales > 0) { g = (sales / L.sales) ** (1 / steps) - 1; top = sales; bottom = L.sales; over = steps; }
   else {
     const first = given[0];
     if (given.length < 2) return { needs: ['The sales you expect next year (one audited year gives no growth to carry on)'] };
     const F = x.figures[first] as Figures, n = AUDITED.indexOf(from) - AUDITED.indexOf(first);
     if (!(F.sales > 0)) return { needs: ['The oldest audited year’s sales, above 0'] };
-    g = (L.sales / F.sales) ** (1 / n) - 1;
+    g = (L.sales / F.sales) ** (1 / n) - 1; top = L.sales; bottom = F.sales; over = n;
   }
 
   // The latest audited year's shape (the `ahead` rules in cma.json).
@@ -126,11 +141,11 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
   let b = L, sal = L.sales;
   // Audited years after `from` that are missing are not filled: the years ahead follow the latest one given.
   const fill = AUDITED.slice(AUDITED.indexOf(from) + 1).concat(AHEAD_IDS);
-  for (const id of fill) {
+  for (const [k, id] of fill.entries()) {
     sal *= 1 + g;
     if (!AHEAD_IDS.includes(id)) continue;
     const f = {} as Figures;
-    f.sales = r(sal);
+    f.sales = salesRound(sal, L.sales, top, bottom, k + 1, over);
     f.materials = r(f.sales * s.materials); f.otherDirect = r(f.sales * s.otherDirect);
     f.employees = r(f.sales * s.employees); f.sga = r(f.sales * s.sga); f.otherIncome = r(f.sales * s.otherIncome);
     f.depreciation = r(b.netBlock * s.dep); f.netBlock = b.netBlock - f.depreciation;

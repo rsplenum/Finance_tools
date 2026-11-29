@@ -39,4 +39,11 @@ describe('lakh and crore (NUM1)', () => {
       expect(t.startsWith('about ')).toBe(back !== n);
     }
   });
+  it('rounds a typed half paisa away from zero (Rahul, 29-11-2026, D-POL-35)', () => {
+    // Worked again in whole paise: 1.234565 k is 1,23,456.5 paise and −0.12345675 L is −12,34,567.5; each half goes up in size.
+    expect((2n * 1234565n * 1000n * 100n + 10n ** 6n) / (2n * 10n ** 6n)).toBe(123457n);
+    expect((2n * 12345675n * 100000n * 100n + 10n ** 8n) / (2n * 10n ** 8n)).toBe(1234568n);
+    expect(parseAmount('1.234565 k')).toBe(1234.57); // 1234.56 before: 1.234565 × 1000 is 1234.5649… in binary
+    expect(parseAmount('-0.12345675 L')).toBe(-12345.68); // −12345.67 before: Math.round takes a minus half up
+  });
 });

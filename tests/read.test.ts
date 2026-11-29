@@ -36,6 +36,18 @@ describe('the printed numbers', () => {
     expect(valueOf(b, 1)).toBe(1234567.5);
     expect(valueOf(numbersOf('23.60')[0], L)).toBe(2360000); // 23.6 × 100000 in floating point is 2360000.0000000005
   });
+  it('rounds half a paisa away from zero, as the schoolbook does (Rahul, 29-11-2026, D-POL-35)', () => {
+    // Worked again in whole paise: digits × mult × 100 ÷ 10^frac, a half rounded up, the sign put on after.
+    const paise = (digits: string, frac: number, mult: number) => {
+      const den = 10n ** BigInt(frac);
+      return Number((2n * BigInt(digits) * BigInt(mult) * 100n + den) / (2n * den)) / 100;
+    };
+    for (const [text, mult, want] of [['1.005', 1, 1.01], ['(1.005)', 1, -1.01], ['2.675', 1, 2.68], ['0.12345675', L, 12345.68]] as const) {
+      const n = numbersOf(text)[0];
+      expect((n.negative ? -1 : 1) * paise(n.digits, n.frac, mult)).toBe(want);
+      expect(valueOf(n, mult)).toBe(want); // 1.005 and (1.005) were 1.00 and −1.00 before: 1.005 × 100 is 100.4999… in binary
+    }
+  });
   it('finds the year ends either way a header gives them', () => {
     expect(yearEndsOf('Particulars Note 31 March 2026 31 March 2025')).toEqual([2026, 2025]);
     expect(yearEndsOf('Particulars 2025-26 2024-25')).toEqual([2026, 2025]);
