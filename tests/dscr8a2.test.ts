@@ -2,7 +2,7 @@
  * DSCR8a2, A3 to A6 (D-12 points 3, 4, 5, 9, 14, 27, 30, 41): the rate stress (+1, +2 points), the lowest year's break
  * points and its headroom in rupees, the average without the first part year, and the DSCR over all borrowings.
  *
- * Every expected figure is copied from scripts/dscr8-hand.py (python3 -I scripts/dscr8-hand.py, its `extras` part), a
+ * Every expected figure is copied from scripts/dscr8-hand.ts (node scripts/dscr8-hand.ts, its `extras` part), a
  * separate script that knows only each case's loan terms and the law and never reads the engine (rule 15). The cases are
  * fictional (D-BIZ-02), as in tests/dscr8.test.ts. 1.25 is a test input here, never a lender's norm in the engine.
  *

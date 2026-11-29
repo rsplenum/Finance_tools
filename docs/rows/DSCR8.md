@@ -82,7 +82,7 @@ Over L as one. Three rows, in order, each M, high, its own branch:
   - **8a's state, 29-11-2026 (PR #309):**
     - **Done:** A1, b9f1e30 (released earliest first; the tests above pass; the report through `planStatement`). A2 is A1's `release` entry in `dscr.json`. A9 was already done.
     - **Handed off at the step budget:** A3 to A6. They go into a fresh session on branch `dscr8a`, or into 8a2 if #309 has merged.
-  - **The hand figures for A3 to A6** come from `python3 -I scripts/dscr8-hand.py`, the `extras` part. 1.25 is used only as a test input there.
+  - **The hand figures for A3 to A6** come from `node scripts/dscr8-hand.ts`, the `extras` part. 1.25 is used only as a test input there.
     - Tripadi:
       - A3: rate +1 gives lowest 2029-30 1.298142 and average 1.801827; +2 gives 1.266238 and 1.729115.
       - A4, the lowest year, 2028-29 at 1.345140:
@@ -100,6 +100,8 @@ Over L as one. Three rows, in order, each M, high, its own branch:
         - there is no rate-rise break: the script's 20.000000 is the end of its range, so no answer.
       - A5: no part year.
       - A6: the same as the term-loan DSCR, since there is no working-capital interest.
+  - **The hand script is TypeScript (D-TECH-120, Rahul 29-11-2026: "Keep everything in typescript").** It is still apart from the engine: it imports nothing and reads no figure from `engine/`. It works in exact decimals (a BigInt at 40 places, each product and quotient rounded half to even), where the Python it replaces used floats. Before the Python was deleted, both ran side by side and printed the same 52 lines, figure for figure: A1, then A3 to A6.
+  - **Older test comments still say "worked again in Python".** That is in `tests/eligibility.test.ts`, `cma.test.ts`, `schedule.test.ts` and others. They describe scratch scripts from past rows that were never kept, so there is no script here to port. New second computations in this row are TypeScript only.
   - **The planned engine design:**
     - **A3:** `rateStress` in `engine/lender.ts`.
       - Points come from `lender.rate.points` [1, 2] in `dscr.json`, dated and sourced.
@@ -117,7 +119,12 @@ Over L as one. Three rows, in order, each M, high, its own branch:
       - It is shown only: the benchmark is not tested on it until Rahul answers Q4.
     - **A6:** `allBorrowings` in `engine/lender.ts`.
       - It is `planStatement` with `interest: 'all-borrowings'` when any year types working-capital interest; `planStatement` already checks itself.
-  - **8a2's state, 29-11-2026 (PR #PRNUM): A3 to A6 done**, in `engine/lender.ts` (`rateStress`, `breakPoints`, `allBorrowings`), `engine/dscr.ts` (`firstPartYear`, `withoutFirst`, `withoutBoth`), each worked again (`lender-check.ts`, `dscr-check.ts`), the search shared as `least` in `engine/util.ts`. Every hand figure above matches (`tests/dscr8a2.test.ts`). Carried: the report through `planStatement` and `lenderReadings` (`engine/what-if.ts`, with a rate +2 case in `report.json`); the CMA's `dscrAll`; the rest n/a with its reason in the table above. Nothing shows on the page or paper yet: that is DSCR8b.
+  - **8a2's state, 29-11-2026 (PR #311): A3 to A6 done**, in `engine/lender.ts` (`rateStress`, `breakPoints`, `allBorrowings`), `engine/dscr.ts` (`firstPartYear`, `withoutFirst`, `withoutBoth`), each worked again (`lender-check.ts`, `dscr-check.ts`), the search shared as `least` in `engine/util.ts`. Every hand figure above matches (`tests/dscr8a2.test.ts`). Carried: the report through `planStatement` and `lenderReadings` (`engine/what-if.ts`, with a rate +2 case in `report.json`); the CMA's `dscrAll`; the rest n/a with its reason in the table above. Nothing shows on the page or paper yet: that is DSCR8b.
+    - **Walked, 29-11-2026:** the project report's What if, the one screen this row changes, at 390 and 1440 px, light and dark, on the built site.
+      - Three cases: an extreme one first (25 Cr at 15%, a 12-month holiday, 84 instalments, everything missed, a DSCR of −0.22), the home sample (missing) and the worked sample (meets).
+      - Result: no overflow and no console errors. "Rate 2 points higher" sits under +1 and reads lower in each case (0.98 < 1.02, 0.76 < 0.79, 2.22 < 2.27).
+      - Its room line is not repeated: the rate's break point is the same for both rows, so it shows once, under +1 (Rahul's check review, 16-11-2026, point 3: the same question twice on one screen).
+      - No paper changed: the engine's new readings reach the page and the papers in DSCR8b.
 - **DSCR8b, the paper** (B1 to B7, C1), on 8a's figures.
 - **DSCR8c, More options** (C2, C3, A7, A8), only after Rahul answers Q2, Q3, Q5 and Q6.
 
