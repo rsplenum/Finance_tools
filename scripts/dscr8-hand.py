@@ -116,7 +116,108 @@ def show(name, case):
             print(f"             added over the loan {A:,.2f} = released {R:,.2f}")
 
 
+
+
+# ---- DSCR8a A3 to A6, the same way: worked from the loan's terms and the law alone, earliest first. ----
+
+def with_rate(case, plus):
+    amount, rate, y, m, h, n = case['loan']
+    return dict(case, loan=(amount, rate + plus, y, m, h, n))
+
+
+def counted(res):
+    return {f: r for f, r in res.items() if r['dscr'] is not None}
+
+
+def lowest(res):
+    c = counted(res)
+    f = min(c, key=lambda k: c[k]['dscr'])
+    return f, c[f]['dscr']
+
+
+def year_of(case, how, fy):
+    """The year's book figures again, for the closed forms below."""
+    yrs = by_year(months_of(*case['loan']))
+    rel = releases(yrs, how)
+    fys = sorted(yrs)
+    k = fys.index(fy)
+    i, a, p = yrs[fy]
+    pbt = case['pbdit'](k) - case['dep'] - case['wc'](k) - i
+    return dict(pbt=pbt, taxable=pbt + a - rel[fy], dep=case['dep'], i=i, a=a, p=p, wc=case['wc'](k))
+
+
+def bisect(f, lo, hi, it=200):
+    """The root of f, increasing or decreasing, between lo and hi."""
+    flo = f(lo)
+    for _ in range(it):
+        mid = (lo + hi) / 2
+        if (f(mid) > 0) == (flo > 0):
+            lo, flo = mid, f(mid)
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def extras(name, case, bench=1.25):
+    print(f"== {name}: A3 to A6, earliest first")
+    res, _, avg = dscr(case, 'earliest')
+    # A3: the rate +1 and +2 points, the whole schedule worked again.
+    for plus in (1, 2):
+        r2, _, a2 = dscr(with_rate(case, plus), 'earliest')
+        f, lo = lowest(r2)
+        print(f"  A3 rate +{plus}: lowest {f_name(f)} {lo:.6f}, average {a2:.6f}")
+    # A4: the lowest year, its headroom in rupees, and the break points.
+    f, lo = lowest(res)
+    r = res[f]
+    head = r['avail'] - bench * r['serv']
+    print(f"  A4 lowest {f_name(f)} {lo:.6f}: available {r['avail']:.4f}, service {r['serv']:.4f}, headroom {head:.4f}")
+    y = year_of(case, 'earliest', f)
+    # PBDIT of that year alone falls by x: cash falls by x less the tax it saves (closed form while the profit for tax stays above nil).
+    x = head / (1 - case['tax'])
+    assert y['taxable'] - x > 0
+    print(f"     PBDIT fall in {f_name(f)}: {x:.4f} ({100 * x / case['pbdit'](sorted(res).index(f)):.4f}% of it)")
+    # The tax rate at which the lowest of all years meets the benchmark: each year's closed form, the least.
+    ts = []
+    for g, rr in counted(res).items():
+        yy = year_of(case, 'earliest', g)
+        if yy['taxable'] > 0:
+            ts.append(((yy['pbt'] + yy['dep'] + yy['i'] - bench * rr['serv']) / yy['taxable'], g))
+    t, g = min(ts)
+    print(f"     tax rate: {100 * t:.6f}% (binds {f_name(g)})")
+    # The rate rise at which the lowest of all years meets it: bisection on the hand model.
+    pts = bisect(lambda d: lowest(dscr(with_rate(case, d), 'earliest')[0])[1] - bench, 0.0, 20.0)
+    print(f"     rate rise: {pts:.6f} points")
+    # A5: the average without the first part year (fewer instalments than a whole year), without the last, without both.
+    c = counted(res)
+    fys = sorted(c)
+    months_in = {}
+    for fy_, _, _, p in months_of(*case['loan']):
+        if p > 0:
+            months_in[fy_] = months_in.get(fy_, 0) + 1
+    first_part = fys[0] if months_in[fys[0]] < 12 else None
+    last_part = fys[-1] if months_in[fys[-1]] < 12 else None
+    def avg_without(skip):
+        keep = [k for k in fys if k not in skip]
+        return sum(c[k]['avail'] for k in keep) / sum(c[k]['serv'] for k in keep)
+    print(f"  A5 first part {first_part and f_name(first_part)} ({first_part and months_in[first_part]} instalments): without it {avg_without({first_part}):.6f}; without the last {avg_without({last_part}):.6f}; without both {avg_without({first_part, last_part}):.6f}")
+    # A6: all borrowings: working-capital interest added back to the cash and counted in the service.
+    yrs = sorted(res)
+    allb = {}
+    for k, g in enumerate(yrs):
+        rr = res[g]
+        if rr['dscr'] is None:
+            continue
+        wc = case['wc'](k)
+        allb[g] = ((rr['avail'] + wc), (rr['serv'] + wc))
+    lo6 = min(allb, key=lambda g: allb[g][0] / allb[g][1])
+    print(f"  A6 all borrowings: lowest {f_name(lo6)} {allb[lo6][0] / allb[lo6][1]:.6f}, average {sum(v[0] for v in allb.values()) / sum(v[1] for v in allb.values()):.6f}; " + '  '.join(f"{f_name(g)} {v[0] / v[1]:.4f}" for g, v in allb.items()))
+
+
+f_name = fy_name
+
 if __name__ == '__main__':
     show('Tripadi Enterprises', TRIPADI)
     show('The small case', SMALL)
-    sys.exit(0)
+    # A3 to A6 (DSCR8a's hand-off); 1.25 is a test input here, never a lender's norm in the engine.
+    extras('Tripadi Enterprises', TRIPADI)
+    extras('The small case', SMALL)
