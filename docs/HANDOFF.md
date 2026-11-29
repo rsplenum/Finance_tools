@@ -1,5 +1,5 @@
 # Handoff — start here in a new session
-State at 29-11-2026: **DSCR8a merged (#309: D-POL-29, interest added in a holiday deducted for tax only as the instalments repay it). DSCR8a2 (A3 to A6, `docs/rows/DSCR8.md`), then 8b and 8c; open points in `docs/DSCR-TODO.md`. TypeScript only (D-TECH-120).** The site goes up on Monday 30-11-2026. Before: `docs/HANDOFF-ARCHIVE.md` ("State before DSCR8a").
+State at 29-11-2026: **DSCR8a merged (#309: D-POL-29, interest added in a holiday deducted for tax only as the instalments repay it). DSCR8a2 (A3 to A6, `docs/rows/DSCR8.md`), then 8b and 8c; open points in `docs/DSCR-TODO.md`. TypeScript only (D-TECH-120).** MERGE1: git merges the notes (D-TECH-122). The site goes up on Monday 30-11-2026. Before: `docs/HANDOFF-ARCHIVE.md` ("State before DSCR8a").
 
 ## Where things are
 - Live site: https://arthaganit.com (www too; also https://finance-tools-9if.pages.dev, Pages project `finance-tools`, built from `main`); each branch previews at `https://<branch>.finance-tools-9if.pages.dev`, linked on its pull request. Worker `finance-tools-api`: https://api.arthaganit.com (also https://finance-tools-api.rsplenum.workers.dev) (`/health`, `POST /api/e` for the site's batches, origins in `READ_ORIGINS`); its `POST /read` (U1) and `POST /draft` (REP2) answers "not switched on" until the `ANTHROPIC_API_KEY` secret is set. Repo: rsplenum/Finance_tools.
@@ -38,13 +38,9 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 
 ## End of every session
-One row runs at a time and writes the shared docs itself (D-TECH-70). Bring `main` into a PR only just before it merges.
-1. `npm run cost`: one line under "Budgets and actuals"; the tracker's rows (its link above).
+A session alone writes this file itself (D-TECH-70). With lanes side by side (`docs/LANES.md`), this file is the orchestrator's; a lane writes its row file, and its decisions and traps straight into `docs/DECISIONS.md` and `docs/GOTCHAS.md`, which git merges line by line (MERGE1). Bring `main` into a PR only just before it merges.
+1. `npm run cost`: one line at the end of `docs/BUDGETS.md`; the tracker's rows (its link above).
 2. Only when there is one: a lesson into its topic file in `docs/lessons/` (the `lessons` skill), a trap into `docs/GOTCHAS.md`, a to-do for Rahul into `docs/OWNER.md`, a line in `docs/DECISIONS.md` for what Rahul decided or a choice on money, law or the product's shape.
 3. This file: the state line and the next row; then `node scripts/doc-sizes.mjs`, 0 seconds.
 4. `npm run ship -- "<message>"` in the background (SHIP1, SHIP2): the quick verify, instant checks first, passes kept (`-- --failed` after a fix), a commit of the touched files, the push, one line; then the draft PR, ready when CI's full check is green (D-TECH-68); the branch preview builds itself.
 5. Tell Rahul what was delivered and where to open it, the budget against the actual, and the next row's starter prompt.
-
-## Budgets and actuals
-| Date | Row | Budget | Actual |
-|---|---|---|---|

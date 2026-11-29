@@ -1,0 +1,7 @@
+# Notes that sessions running side by side add lines to (MERGE1, D-TECH-122): git keeps both sides' new lines
+# instead of stopping on a conflict. `node scripts/doc-ids.mjs` (verify and CI) then names a decision number or a
+# trap's title that came in twice. Only for files that grow by added lines; never HANDOFF.md, which is rewritten.
+docs/DECISIONS.md merge=union
+docs/GOTCHAS.md merge=union
+docs/BUDGETS.md merge=union
+docs/HANDOFF-ARCHIVE.md merge=union
