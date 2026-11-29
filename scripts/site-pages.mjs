@@ -186,19 +186,51 @@ export function pagesReached(all, files, { now = () => fingerprints(), base = ()
   return { pages, why: `built against the merge-base: ${pages.length} of ${all.length} pages differ` };
 }
 
-/** About how long each page's checks take, against 1 for a page this table does not name: only to balance the parts of
- * a split run (CHK2), never to choose what is checked. Measured 29-11-2026; a wrong figure makes a part slower, never a check fewer. */
-const WEIGHT = { '/dscr/': 6, '/project-report/': 5, '/estimate/': 4, '/cma/': 3, '/': 3 };
+/** About how many seconds each page's checks take in CI, against 10 for a page this table does not name: only to balance
+ * the parts of a split run (CHK2, CHK3), never to choose what is checked. Measured 29-11-2026 in CI run 46310776022, one page a
+ * part; a wrong figure makes a part slower, never a check fewer. */
+const WEIGHT = { '/project-report/': 180, '/dscr/': 124, '/estimate/': 107, '/cma/': 75, '/': 61, '/project-report/specimen/': 37,
+  '/projections/': 19, '/eligibility/': 18, '/repayment-schedule/': 14 };
+const LIGHT = 10;
 
 /** `pages` split into at most `n` parts of about equal weight, the heaviest first, each page in exactly one part. */
 export function splitPages(pages, n) {
   const parts = Array.from({ length: Math.max(1, n) }, () => ({ pages: [], w: 0 }));
-  for (const p of [...pages].sort((a, b) => (WEIGHT[b] ?? 1) - (WEIGHT[a] ?? 1) || a.localeCompare(b))) {
+  for (const p of [...pages].sort((a, b) => (WEIGHT[b] ?? LIGHT) - (WEIGHT[a] ?? LIGHT) || a.localeCompare(b))) {
     const least = parts.reduce((m, x) => (x.w < m.w ? x : m));
     least.pages.push(p);
-    least.w += WEIGHT[p] ?? 1;
+    least.w += WEIGHT[p] ?? LIGHT;
   }
   return parts.filter((x) => x.pages.length).map((x) => x.pages.sort());
+}
+
+/** CHK3: CI's full check runs the site check as N jobs at once, each `--shard=i/N` (its part of `splitPages`), each
+ * writing what it opened. Gives every gap, none when the parts together are the whole check: each part 1 to N reported
+ * once and ran to its end, all built the same pages, and every built page was opened by exactly one part, so a page
+ * added later can never fall between the parts. */
+export function shardsCover(reports) {
+  if (!reports.length) return ['no part of the site check reported'];
+  const gaps = [], n = reports[0].of, built = reports[0].built ?? [], key = JSON.stringify(built);
+  if (!Number.isInteger(n) || n < 1) gaps.push(`a part says it is one of ${n} parts`);
+  if (!built.length) gaps.push('the parts built no page');
+  for (const r of reports) {
+    if (r.of !== n) gaps.push(`part ${r.shard} is one of ${r.of} parts, the others of ${n}`);
+    if (JSON.stringify(r.built ?? []) !== key) gaps.push(`part ${r.shard} built other pages: ${(r.built ?? []).join(' ')}`);
+    if (r.finished !== true) gaps.push(`part ${r.shard} stopped before its end`);
+    if (r.motion !== true) gaps.push(`part ${r.shard} left out the motion checks (forbidden-checks.mjs) on its pages`);
+    if (!Number.isInteger(r.shard) || r.shard < 1 || r.shard > n) gaps.push(`a part numbered ${r.shard} of ${n}`);
+  }
+  for (let i = 1; i <= n; i++) {
+    const c = reports.filter((r) => r.shard === i).length;
+    if (c !== 1) gaps.push(`part ${i} of ${n} reported ${c} times, want once`);
+  }
+  const opened = reports.flatMap((r) => r.pages ?? []);
+  for (const p of built) {
+    const c = opened.filter((x) => x === p).length;
+    if (c !== 1) gaps.push(`${p} was opened by ${c} parts, want 1`);
+  }
+  for (const p of new Set(opened)) if (!built.includes(p)) gaps.push(`${p} was opened but is not a built page`);
+  return gaps;
 }
 
 /** The pages a run opens: the change's (`--quick`, null files for every page), the last failures' (`--failed`), or both. */
@@ -265,6 +297,18 @@ function selfTest() {
   check('a split run: every page in exactly one part, the heavy tools apart', [parts.flat().sort().join(' '), parts.length, parts.filter((x) => x.includes('/dscr/') || x.includes('/project-report/') || x.includes('/estimate/')).length],
     [[...all].sort().join(' '), 3, 3]);
   check('one part, or more parts than pages: no part empty', [splitPages(all, 1), splitPages(['/a/', '/b/'], 4)], [[[...all].sort()], [['/a/'], ['/b/']]]);
+  // CHK3: the parts' union is the whole check, or the gap is named.
+  const rep = (shard, of, pages, o = {}) => ({ shard, of, built: all, pages, violations: [], finished: true, motion: true, ...o });
+  const whole = splitPages(all, 4).map((p, i) => rep(i + 1, 4, p));
+  check('CI\'s parts from splitPages cover every page once', shardsCover(whole), []);
+  check('a part with no page still reports, and covers', shardsCover([...splitPages(all, 6).map((p, i) => rep(i + 1, 7, p)), rep(7, 7, [])]), []);
+  check('a page built since the split falls between the parts: named', shardsCover(whole.map((r) => ({ ...r, built: [...all, '/new/'] }))), ['/new/ was opened by 0 parts, want 1']);
+  check('a part missing, twice, cut short, without the motion checks, or of another split: named', [
+    shardsCover(whole.slice(1)).length > 0, shardsCover([...whole, whole[0]]).some((g) => g.startsWith('part 1 of 4 reported 2')),
+    shardsCover(whole.map((r, i) => (i ? r : { ...r, finished: false }))), shardsCover(whole.map((r, i) => (i ? r : { ...r, motion: false }))), shardsCover([rep(1, 1, all), rep(1, 2, [])]).length > 0, shardsCover([])],
+  [true, true, ['part 1 stopped before its end'], ['part 1 left out the motion checks (forbidden-checks.mjs) on its pages'], true, ['no part of the site check reported']]);
+  check('a page opened twice, or not built: named', [shardsCover([rep(1, 2, all), rep(2, 2, ['/cma/'])]), shardsCover([rep(1, 1, [...all, '/x/'])])],
+    [['/cma/ was opened by 2 parts, want 1'], ['/x/ was opened but is not a built page']]);
   rmSync(dir, { recursive: true, force: true });
 
   const bad = cases.filter((c) => !c.ok);
@@ -273,4 +317,15 @@ function selfTest() {
   return bad.length;
 }
 
+// CHK3: `--shards-cover <dir>`, in CI's last job: reads every part's report in <dir> and fails on a gap or a violation.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes('--shards-cover')) {
+  const dir = process.argv[process.argv.indexOf('--shards-cover') + 1];
+  const reports = (existsSync(dir) ? readdirSync(dir, { recursive: true }) : []).filter((f) => String(f).endsWith('.json'))
+    .map((f) => JSON.parse(readFileSync(join(dir, String(f)), 'utf8'))).sort((a, b) => a.shard - b.shard);
+  const gaps = shardsCover(reports), found = reports.flatMap((r) => r.violations ?? []);
+  console.log(`site check in ${reports.length} parts: ${reports.map((r) => `${r.shard}: ${r.pages.join(' ') || '(no page)'} ${r.secs} s`).join('; ')}`);
+  console.log(`the parts cover ${reports[0]?.built?.length ?? 0} built pages: ${gaps.length} gaps; ${found.length} violations`);
+  for (const g of [...gaps, ...found]) console.log(`  - ${g}`);
+  process.exitCode = gaps.length || found.length ? 1 : 0;
+}
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes('--self-test')) process.exitCode = selfTest() ? 1 : 0;

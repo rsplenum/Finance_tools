@@ -15,11 +15,12 @@
  * the pages this branch's change reaches (scripts/site-pages.mjs: since CHK2, those whose built bytes differ from the
  * merge-base's), and the motion checks only when home is one. `--failed` (SHIP1) opens only the pages the last runs left
  * failing (none on record: every page); with `--quick`, the pages of either. `--shards=N` (CHK2) splits the pages
- * across N runs at once, a browser each.
+ * across N runs at once, a browser each. `--shard=i/N --report=<file>` (CHK3) is CI's: part i of N jobs at once, its
+ * pages `splitPages`'s i-th, and the file keeps what it opened for CI's last job, which proves the parts opened every page once.
  */
 import { spawn } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launch } from './browser.mjs';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook } from './read-doc.mjs';
@@ -54,30 +55,53 @@ const built = (await readdir(DIST, { recursive: true }))
 const flags = ['--quick', '--failed'].filter((f) => process.argv.includes(f));
 // A part of a split run (CHK2) opens the pages its parent gives it.
 const PART = process.env.SITE_CHECK_PART;
+// CHK3: CI's full check runs this as N jobs at once, `--shard=i/N`, each on its part of every built page (splitPages, the
+// same split as --shards), so the check waits for its slowest part. `--report=<file>` writes what the part opened and
+// found; CI's last job reads every part's (`node scripts/site-pages.mjs --shards-cover`) and fails unless each built page
+// was opened by exactly one part. A part checks its pages whole, the site-wide checks too, as a part of --shards does.
+const T0 = Date.now();
+const SHARD_ARG = process.argv.find((a) => a.startsWith('--shard='));
+const SHARD = SHARD_ARG ? SHARD_ARG.slice(8).match(/^(\d+)\/(\d+)$/)?.slice(1).map(Number) : null;
+const REPORT = process.argv.find((a) => a.startsWith('--report='))?.slice(9);
+if (SHARD_ARG && (!SHARD || SHARD[0] < 1 || SHARD[0] > SHARD[1] || flags.length || process.argv.some((a) => a.startsWith('--shards=')))) {
+  console.log(`site check: ${SHARD_ARG} wants i/N with 1 ≤ i ≤ N, and opens its part of every page: no --quick, --failed or --shards with it`);
+  process.exit(2);
+}
 const pages = PART !== undefined ? built.filter((p) => PART.split(',').includes(p))
+  : SHARD ? splitPages(built, SHARD[1])[SHARD[0] - 1] ?? []
   : pagesToOpen(built, { quick: flags.includes('--quick'), failed: flags.includes('--failed'), files: flags.includes('--quick') ? changedFiles() : null,
     reach: (files, all) => { const r = pagesReached(all, files); console.log(`site check --quick: ${r.why}`); return r.pages; } });
 const quick = pages.length < built.length;
 const touched = (path) => pages.includes(path);
+// The motion checks wait seconds on each page; a run that leaves home out (--quick) skips them. A part runs them on its pages
+// when its whole run would (CHK3): every CI part, and a part of --shards when the run it belongs to holds home.
+const MOTION = SHARD ? true : PART !== undefined && process.env.SITE_CHECK_MOTION ? process.env.SITE_CHECK_MOTION === '1' : touched('/');
+/** CHK3: a part's report for CI's last job; written only at the part's end, so a part cut short leaves none. */
+async function report(found) {
+  if (!SHARD || !REPORT) return;
+  await mkdir(dirname(REPORT), { recursive: true });
+  await writeFile(REPORT, JSON.stringify({ shard: SHARD[0], of: SHARD[1], built, pages, violations: found, finished: true, motion: MOTION, secs: Math.round((Date.now() - T0) / 1000) }) + '\n');
+}
 if (!pages.length) {
-  console.log('site check: --quick, no page touched: 0 violations');
+  await report([]);
+  console.log(SHARD ? `site check: part ${SHARD.join(' of ')} has no page (${built.length} pages in ${SHARD[1]} parts): 0 violations` : 'site check: --quick, no page touched: 0 violations');
   server.close();
   process.exit(0);
 }
 // A run that stops before its end leaves every page for --failed; its end writes the pages still failing.
-const lastRun = PART === undefined ? startRun() : null;
+const lastRun = PART === undefined && !SHARD ? startRun() : null;
 const RESULT = 'site check part: ';
 const shards = PART === undefined ? Number(process.argv.find((a) => a.startsWith('--shards='))?.slice(9) ?? 1) : 1;
 // CHK2: `--shards=N` splits the pages across N runs of this check at once, a browser each, so a change that touches
 // every page waits for the slowest part, not for the sum. Each part opens its pages and runs every check of those pages,
 // the site-wide ones too; this run merges what they find and keeps the record for --failed. A part that stops before its
-// end is a violation that names no page, so --failed then opens every page. CI runs the check whole (D-TECH-68).
+// end is a violation that names no page, so --failed then opens every page. CI runs the parts as jobs, --shard=i/N (CHK3).
 if (shards > 1 && pages.length > 1) {
   server.close();
   const parts = splitPages(pages, shards);
   const results = await Promise.all(parts.map((part) => new Promise((done) => {
     const t0 = Date.now();
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, SITE_CHECK_PART: part.join(',') }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], { env: { ...process.env, SITE_CHECK_PART: part.join(','), SITE_CHECK_MOTION: MOTION ? '1' : '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { out += d; });
@@ -3470,7 +3494,7 @@ const design = await designChecks({ browser, BASE, pages, violations });
 // F-1 point 1: no word on a tool page shows in part, in any state, at any width from 360 to 1440 px.
 const clips = await clipSweep({ browser, BASE, pages, violations });
 const asks = await questionsCheck({ browser, BASE, pages, violations });
-const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: touched('/'), violations });
+const forbidden = await forbiddenChecks({ browser, BASE, pages, motion: MOTION, violations });
 await browser.close();
 server.close();
 if (PART !== undefined) {
@@ -3478,8 +3502,9 @@ if (PART !== undefined) {
     timed: timings.length, slowest: Math.max(0, ...timings.map((t) => t[1])), cap: SLOW_MS }));
   process.exit(0);
 }
-const left = endRun({ before: lastRun, checked: pages, all: built, violations });
-console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${violations.length} violations${quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
+await report(violations);
+const left = SHARD ? null : endRun({ before: lastRun, checked: pages, all: built, violations });
+console.log(`site check: ${pages.length} pages at 390 px, light and dark: ${violations.length} violations${SHARD ? ` (part ${SHARD.join(' of ')}: ${pages.join(' ')}; ${Math.round((Date.now() - T0) / 1000)} s)` : quick ? ` (${flags.join(' ')}: ${pages.join(' ')}; the full check before a PR)` : ''}`);
 if (left) console.log(`--failed next opens ${left.pages === 'all' ? `every page (${left.why})` : left.pages.join(' ')}`);
 console.log(`design checks: ${design.lines} findings; words whole in ${clips.looks} looks at ${CLIP_WIDTHS.join(', ')} px; questions as each page loads: ${asks.pages} pages within scripts/load-baseline.json; ${forbidden.weight ? `home weighs ${forbidden.weight} KB as it loads` : 'no motion check (home not touched)'}`);
 console.log(`downloads on a slow phone (CPU ×4): ${timings.length} timed, slowest ${Math.max(0, ...timings.map((t) => t[1]))} ms (cap ${SLOW_MS} ms)`);
