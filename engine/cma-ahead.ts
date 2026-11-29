@@ -12,7 +12,6 @@
 import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import type { Blocked, Needs } from './dscr';
-import { series } from './project';
 import { lossesCheck, partnersCheck } from './dscr-check';
 import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
 
@@ -124,16 +123,14 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
   const partnersAsked = partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, by?.id);
   if (partnersAsked.length) return { needs: partnersAsked };
   let set: SetOffYear[] = [];
-  let b = L;
+  let b = L, sal = L.sales;
   // Audited years after `from` that are missing are not filled: the years ahead follow the latest one given.
   const fill = AUDITED.slice(AUDITED.indexOf(from) + 1).concat(AHEAD_IDS);
-  // Sales grow from the latest audited year by the one shared series (project.ts), its second computation beside it.
-  const sal = series({ kind: 'grow', first: L.sales, pct: g * 100 }, fill.length + 1, 'Sales', fy[from]);
-  if (!Array.isArray(sal)) return sal;
-  for (const [i, id] of fill.entries()) {
+  for (const id of fill) {
+    sal *= 1 + g;
     if (!AHEAD_IDS.includes(id)) continue;
     const f = {} as Figures;
-    f.sales = r(sal[i + 1]);
+    f.sales = r(sal);
     f.materials = r(f.sales * s.materials); f.otherDirect = r(f.sales * s.otherDirect);
     f.employees = r(f.sales * s.employees); f.sga = r(f.sales * s.sga); f.otherIncome = r(f.sales * s.otherIncome);
     f.depreciation = r(b.netBlock * s.dep); f.netBlock = b.netBlock - f.depreciation;

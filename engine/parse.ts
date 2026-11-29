@@ -1,7 +1,5 @@
 /** Indian-style input: "70 L", "1.2 Cr", "7,00,000"; dates typed as dd-mm-yyyy. Pure — no DOM. */
 
-import { round2 } from './util';
-
 const UNITS: Record<string, number> = { l: 1e5, lac: 1e5, lacs: 1e5, lakh: 1e5, lakhs: 1e5, cr: 1e7, crore: 1e7, crores: 1e7, k: 1e3 };
 
 /** Parse an amount; `units` allows L / Cr / K suffixes. Returns undefined when the entry is not understood. */
@@ -12,7 +10,7 @@ export function parseAmount(s: string, units = true): number | undefined {
   const n = Number(m[1]);
   if (!m[2]) return n;
   const k = units ? UNITS[m[2]] : undefined;
-  return k === undefined ? undefined : round2(n * k);
+  return k === undefined ? undefined : Math.round(n * k * 100) / 100;
 }
 
 /** Parse dd-mm-yyyy (also / or . separators) or yyyy-mm-dd to ISO yyyy-mm-dd; undefined when not a real date. */

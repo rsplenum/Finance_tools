@@ -22,15 +22,22 @@ Every worked case, `npm run map:take` (no figure taken) and a side-by-side run o
 - **The year's label:** `cma.ts`'s own `fyOf` and `lender.ts` `prevFy` read `loan.ts` `fyOf`.
 - **Months:** `worth.ts` and `project.ts` read `loan.ts` `monthsFrom`, `monthAfter`.
 - **Lakh:** `report-compose.ts` reads `LAKH` from `util.ts`.
-- **To the paisa:** `read.ts` and `parse.ts` round with `util.ts` `round2`. It adds a hair against binary error, so a sum lying a hair under a half paisa now rounds up as it should; printed statements and typed amounts in L, Cr or K never land there in practice, and no test or worked case moved.
-- **Growth:** `cma-ahead.ts` sales and `projections.ts` factors come from `project.ts` `series`. The projections' factors are the same to the bit; the CMA's can differ in the last binary digit before the rupee rounding, and no rupee moved in any case run.
+- **Growth:** `projections.ts` factors come from `project.ts` `series`, the same to the bit.
 
 ## Skipped on purpose
 
 - `report-compose.ts` keeps its printed forms (two places in lakh, the true minus, never "about"): the paper's own style, not a copy of `lakhCrore`.
 - `parse.ts` keeps its table of units: `util.ts` imports `parse.ts`, so a table built while the file loads cannot read `LAKH` yet (GOTCHAS).
+- `cma-ahead.ts` keeps its own growth loop (the review of #329): its growth is a fraction and `series` takes a percent, so 1 + (g × 100)/100 differs from 1 + g in the last binary digit, and a sale on a half-rupee tie moved ₹1 (two cases now in `tests/cma-ahead.test.ts`).
+- `read.ts` and `parse.ts` keep `Math.round(x × 100) / 100` (the review of #329): `round2` adds a hair and rounds halves away from zero, so a typed "1.005" went 1.00 → 1.01, "(1.005)" −1.00 → −1.01, and −0 became +0.
 - `past-size.ts` keeps its unit; the check files (`*-check.ts`) keep their own sums (CLAUDE.md 15).
 
 ## Left for later
 
 - **`loan.ts`, held by PR #327 (DSCR8d)**: `ownMonths` into `repaymentSchedule`, and its two searches (`stepOf`, `solveRate`) onto `least`. Both wait for #327 to merge; `docs/twins.json` still lists them as copies.
+- **The CMA's sales on a half-rupee tie**: worked exactly, the fall case in `tests/cma-ahead.test.ts` is ₹24,30,01,420.4999…, and the loop shows ₹1 more; `series` would get that one right and the growth case wrong. Working the growth as a power (a3 × (next / a3)^(k/n)) or in whole numbers would make both exact, but moves this figure: a fix for its own row, with Rahul's word.
+- **The paisa**: folding `read.ts` and `parse.ts` onto `round2` moves a typed half-paisa ("1.005" → 1.01, which is the schoolbook answer); only with Rahul's word.
+
+## For Rahul
+
+- Two old roundings sit a hair off the schoolbook answer and were kept, as no figure was to move: a typed or read "1.005" rounds to 1.00 (schoolbook 1.01), and the CMA's pencilled sales can show ₹1 more on a rare half-rupee tie. Say if either should change; each moves a figure by a paisa or a rupee.

@@ -2815,7 +2815,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `util.ts` `round2`; every engine copy reads it since ENGINE1.",
+      "merge": "One home: `util.ts` `round2`. `read.ts` and `parse.ts` keep `Math.round(x × 100) / 100` on purpose (ENGINE1 review): `round2` adds a hair and rounds halves away from zero, so a typed \"1.005\" or \"(1.005)\" would move a paisa and −0 would become +0. Fold them only with Rahul's word that the paisa may move.",
       "signatures": [
         "\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b",
         "\\bround2\\b"
@@ -2849,12 +2849,12 @@
         },
         {
           "file": "engine/read.ts",
-          "kind": "shared",
-          "where": "figures read from a statement, to the paisa"
+          "kind": "copy",
+          "where": "figures read from a statement"
         },
         {
           "file": "engine/parse.ts",
-          "kind": "shared",
+          "kind": "copy",
           "where": "amounts typed in words, to the paisa"
         }
       ],
@@ -2873,7 +2873,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `project.ts` `series`; the CMA's years ahead and the projections read it since ENGINE1.",
+      "merge": "One home: `project.ts` `series`; the projections read it since ENGINE1. `cma-ahead.ts` keeps its own loop on purpose: its growth is a fraction, and `series` takes a percent, so 1 + (g×100)/100 differs from 1 + g in the last binary digit and a sale on a half-rupee tie moves ₹1 (ENGINE1 review). Fold it only once `series` takes the yearly factor itself.",
       "signatures": [
         "\\*= \\(?1 \\+ ",
         "\\bseries\\("
@@ -2893,8 +2893,8 @@
         },
         {
           "file": "engine/cma-ahead.ts",
-          "kind": "shared",
-          "where": "CMA: the years ahead, sales grown from the latest audited year"
+          "kind": "copy",
+          "where": "CMA: the years ahead, sales grown inline"
         },
         {
           "file": "engine/projections.ts",
