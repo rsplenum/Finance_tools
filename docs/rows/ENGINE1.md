@@ -44,6 +44,8 @@ Every worked case, `npm run map:take` (no figure taken) and a side-by-side run o
 ## Left for later
 
 - **A candidate row, not this lane** (Orchestrator 14, 29-11-2026): the repayment schedule says "₹1,33,880 a quarter for 25 quarters" for a loan of 26 instalments (₹25 L at 10.5%, 84 months, a 6-month holiday, every quarter; the same "77 months" against 78 monthly). The EMI is worked over 26 (₹1,33,879.62 by the closed form, rounded up to the rupee), so the count likely leaves out the smaller last instalment; live on main before ENGINE1.
+- **A quarterly EMI's level instalment is worked as months** (Orchestrator 15, 29-11-2026; checked on main after #333): `engine/loan.ts` `levelInstalment` (line 197) takes `ratePct / 1200` and `instalments` as months whatever the frequency, so ₹10 L at 10% over 12 quarterly instalments gives ₹87,915.89 against `months()`'s correct ₹97,487.13 (both worked again by the closed form). `engine/dscr.ts:789` reads it, but `dscr.ts:227` asks for monthly instalments for an EMI before that, so no page shows it today. Fix with its own test before any tool takes a quarterly EMI.
+- **`solveRate` has no direct test**: only `engine/eligibility-facts.ts` calls it; give it a hand-worked case.
 
 ## For Rahul
 
