@@ -24,6 +24,7 @@ Fill the angle brackets; leave nothing out.
 > - **No conflicts:** docs/HANDOFF.md and docs/DECISIONS.md belong to the roll-up; write your notes, decisions and anything for Rahul in `docs/rows/<ROW>.md`.
 > - **Never wait on anyone.** Nobody answers AskUserQuestion. Decide by the plan and CLAUDE.md; what is truly Rahul's (money, law, customers, the name) goes under "For Rahul" in the row file, and the work carries on around it. The cost guard's "wait for their word" is answered: the word is given. At the budget plus a quarter, push what works and write the rest in the row file.
 > - **Tools are pre-approved.** If a call is refused, take the allowed route (git through Bash, say) and name the refusal in your report.
+> - **TypeScript only** (Rahul, 29-11-2026, D-TECH-120): every script, hand check, second computation and tool is TypeScript or node, never Python, not even in the scratchpad; a hook refuses it. With no node route, write it under "For Rahul".
 > - Start no sessions and no scheduled tasks; `send_later` into yourself is fine.
 > - **Report:** end with your PRs and their state, what merged, what is left, and anything for Rahul.
 

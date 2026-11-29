@@ -12,6 +12,7 @@ Rahul is the owner: every "the owner" in this repo means Rahul (D-TECH-98). We a
 19. No bank-internal material, circulars or customer data in this repo. Sample data anonymised; secrets only in environment settings; no PAN or GSTIN in the repo or on the site (D-BIZ-07).
 20. Legal condition (D-BIZ-01): market across India on the internet, but never sell directly to the customers of Rahul's employer bank: no pages, campaigns or outreach aimed at them, and none of that bank's material.
 21. The estimate works "as an architect would", but never calls the tool, a page or a document an architect: the Architects Act 1972, s. 37 (D-UX-18).
+24. TypeScript only, never Python, even in the scratchpad; a hook stops it (D-TECH-120).
 
 ## How we work: lessons, which inform and bend
 
