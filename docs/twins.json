@@ -381,7 +381,6 @@
         { "file": "site/src/LoadExample.tsx", "kind": "copy", "where": "the worked example: the band takes the focus after its link is tapped, the link takes it back after Clear; never unasked", "at": "useExample" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
         { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR, both modes: the cash line under the answer opens the cash check's questions after its button is tapped, and their first box takes the focus through focusBox", "at": "CashLine" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },

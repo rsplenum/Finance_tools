@@ -11,7 +11,6 @@ import { monthShort, yearsOf } from './model';
 import { factsOf, type Case, type FactId, type Hero } from './worked';
 import { N, W } from './words';
 import { ExampleHint, useExampleOn } from '../LoadExample';
-import { afterDraw, focusBox } from '../fields';
 
 /** The rupee sign set small and high beside a large figure, as a figure is set in print. */
 export function Rupee({ text }: { text: string }) {
@@ -58,9 +57,20 @@ function CashLine({ cash }: { cash: NonNullable<Hero['cash']> }) {
   const go = () => {
     const at = document.querySelector('[data-testid="lender-cash"]') ?? document.querySelector('[data-testid="dscr-lender"]');
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    at?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    // Clear of what stays on top: the site's header and, while an example is loaded, its band under it (the page's
+    // scroll padding allows for the header alone).
+    const band = document.querySelector<HTMLElement>('[data-example-band]');
+    const over = (document.querySelector<HTMLElement>('[data-header]')?.getBoundingClientRect().height ?? 0) + (band ? band.offsetHeight + 16 : 12);
+    if (at) scrollTo({ top: at.getBoundingClientRect().top + scrollY - over, behavior: still ? 'auto' : 'smooth' });
     const open = !cash.checked && document.querySelector<HTMLButtonElement>('[data-testid="lender-change"][aria-expanded="false"]');
-    if (open) { open.click(); afterDraw(() => focusBox(document.querySelector('[data-testid="lender-here"] input'), { preventScroll: true }), 2); }
+    if (open) {
+      open.click();
+      // The questions open on sales, which the check needs first, its box in focus (LenderHere); the cash check's own row
+      // opens under it once drawn.
+      const row = () => document.querySelector('[data-testid="lender-here"] [data-testid$="check-cash"]');
+      const draw = (n: number) => requestAnimationFrame(() => { const d = row(); if (d) d.setAttribute('open', ''); else if (n) draw(n - 1); });
+      draw(4);
+    }
   };
   return <p data-testid="hero-cash" data-checked={cash.checked ? '' : undefined} class="mt-3 flex max-w-xl flex-wrap items-baseline gap-x-3 border-t border-line pt-2 text-base text-ink-muted">
     <span class={cash.short ? 'text-bad' : ''}>{cash.text}</span>

@@ -578,6 +578,10 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   it('the answer on the page carries the same line, short in red, with a way to see the check (DSCR8 C3, D-12 points 6, 25)', () => {
     const s: State = { ...CASE_AL, target: { average: '1.25', minimum: '1.1' } }, q = preview(s);
     expect(readingOf({ s, mine: [] }, q).hero?.cash).toEqual({ text: p.cashLine!.text, checked: true, short: true });
+    // Capex of 50,00,000 a year is far above any year's cash available (under 7,00,000 in the working above): every year
+    // falls short, said once, never as a run of years.
+    const all = preview({ ...s, lender: { ...s.lender!, capex: '50,00,000' } }).cashLine!;
+    expect(all.text).toBe('Cash falls short of the instalments every year, after working capital and replacement capex.');
   });
   it('the Excel copy: the Sensitivity sheet after the statement, its figures as numbers and not one formula', async () => {
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);

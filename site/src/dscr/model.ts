@@ -1488,7 +1488,8 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
         cover: r.cover !== undefined ? ratioText(r.cover, LENDER.floor.value) : 'not counted', short: r.left < 0,
         n: { available: r.available, wc: r.wcGrowth, capex: r.capex, service: r.service, left: r.left, ...(r.cover !== undefined ? { cover: r.cover } : {}) },
       })),
-      text: c.short.length ? `Cash falls short of the instalments in ${andList(c.short)}, after working capital and replacement capex.`
+      // Every year short is said once, never as a run of years (show-dont-tell: a year is named only when it is the exception).
+      text: c.short.length ? `Cash falls short of the instalments ${c.short.length === c.rows.length && c.rows.length > 2 ? 'every year' : `in ${andList(c.short)}`}, after working capital and replacement capex.`
         : `Cash covers the instalments every year, after working capital and replacement capex${c.lowest ? `: lowest cover ${ratioText(c.lowest.cover, LENDER.floor.value)} in ${c.lowest.fy}` : ''}.`,
     };
   }
