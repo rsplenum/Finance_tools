@@ -82,7 +82,7 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 
 ## Questions only Rahul can answer
 
-1. **How do instalments release the added interest for tax?** Recommend (a), earliest first: banks appropriate a repayment to unpaid interest first, so the law reads it as paid first; it is also the earliest lawful deduction. Tripadi's lowest year becomes 1.35.
+1. **Answered 29-11-2026: (a), earliest first** (D-POL-29). How do instalments release the added interest for tax? Recommended (a), earliest first: banks appropriate a repayment to unpaid interest first, so the law reads it as paid first; it is also the earliest lawful deduction. Tripadi's lowest year becomes 1.35.
 2. **A company's tax regime when none is typed.** Recommend keeping the concessional 25.168% as the stated assumption, named with section 200, and the regular rate under More options.
 3. **Ask the loan's purpose (an asset not yet in use, or not)?** Recommend yes, under More options, stated as "an asset already in use" when not answered; it decides T4.
 4. **Must the benchmark also be met without the first part year?** Recommend no: show the figure beside the average, keep D-POL-25 as it stands (leaving out both part years lengthens loans).
@@ -92,4 +92,8 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 
 ## Done when
 
-Rahul opens the Tripadi paper and says a lender and a CA could rely on it; every D-12 point marked done in the ledger, its class carried to the project report.
+Rahul, 29-11-2026: "the fixes in the engine goes to all modules like CMA, Project report etc. … I will be closely monitoring that no point from the forensic analysis is left unattended."
+
+- Rahul opens the Tripadi paper and says a lender and a CA could rely on it.
+- **Every one of D-12's 44 points** has a final status in the ledger: done with its commit, or open with the row that takes it. None is left as "Open, DSCR8" when DSCR8c closes. Each sub-row's PR lists the D-12 points it closes, by number.
+- **Every class is carried across every tool**: the DSCR, the project report, the CMA and its projections (PROJ1), and the eligibility and what-if pages where they read the same engine. Each cell of the carry-across table above is done, or n/a with its reason (the CMA types the books' interest, so it has no holiday to release), never blank. The `loan-cash-model` table gets the new rows in the same PR.
