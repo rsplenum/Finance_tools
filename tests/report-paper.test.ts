@@ -10,11 +10,14 @@ import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { fileName, pageDoc, readNeeds, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
-import { preview } from '../site/src/report/model';
+import { assumptionsOf, inputOf, preview } from '../site/src/report/model';
+import { ASSUMED_SET, projectReport, type Report } from '../engine/report';
 import { composeReport } from '../engine/report-compose';
 import { shown, textOf } from '../site/src/report/paper';
 import { SITE_NAME } from '../site/src/site';
 import DATA from '../engine/data/report.json';
+// The stated assumptions printed whole (DSCR8d) quote the law's own limits from the shared defaults (taxedAsBooked).
+import DEFAULTS from '../engine/data/defaults.json';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
 const TODAY = '2026-10-15', MADE = new Date('2026-10-15T10:00:00Z');
@@ -40,10 +43,53 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const { s, p, doc } = made(), text = docText(doc);
-    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), SITE_NAME].join('\n');
+    const sources = [JSON.stringify(composeReport(treeInput(s, p, TODAY))), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME].join('\n');
     const figures = text.replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(500);
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
+  });
+
+  it('how far from the benchmark (DSCR8d): the break points and all borrowings, worked again by hand, in the brief and section 6', () => {
+    const { s, p, doc } = made(), r = projectReport(inputOf(s)) as Report, b = p.readings!.breaks!, a = p.readings!.all!;
+    // By hand from the first year above: cash available 10,62,086 and debt service 4,58,936; the benchmark 1.25.
+    // Headroom: 10,62,086 − 1.25 × 4,58,936 = 10,62,086 − 5,73,670 = 4,88,416 (the figures are rounded, so within 2).
+    // PBDIT may fall by the headroom over what a rupee of PBDIT leaves after a firm's 31.2% tax, the year staying taxed:
+    // 4,88,416 ÷ 0.688 = 7,09,907; 7,09,907 ÷ 13,34,400 = 53.2%.
+    expect(b.fy).toBe('2027-28');
+    expect(Math.abs(b.n.headroom - (1062086 - 1.25 * 458936))).toBeLessThan(2);
+    expect(Math.abs(b.n.pbdit! - (1062086 - 1.25 * 458936) / (1 - 0.312))).toBeLessThan(3);
+    expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,88,415', { by: '₹7,09,906', way: 'fall', pct: '53.2%' }, { beyond: '20.00 points' }]);
+    expect(b.tax).toBeUndefined(); // the report taxes by who runs it, never a flat rate (taxBy)
+    // Over all borrowings: the limit's interest (₹3,77,556 at 10% = 37,756) added to both sides. The lowest year by hand,
+    // (10,62,086 + 37,756) ÷ (4,58,936 + 37,756) = 10,99,842 ÷ 4,96,692 = 2.2143; the average a second way, from the
+    // report's own years rather than the plan run again: their totals, the interest added to both.
+    expect(Math.abs(a.n.lowest - 1099842 / 496692)).toBeLessThan(0.0001);
+    const sum = (k: 'available' | 'service') => r.years.reduce((t, y) => t + (y[k] as number) + y.wcInterest, 0);
+    expect(a.n.average).toBeCloseTo(sum('available') / sum('service'), 6);
+    expect([a.average, a.lowest, a.lowestYear]).toEqual(['2.76', '2.21', '2027-28']);
+    const lines = docText(doc).split('\n'), old = docText(pageDoc(s, p, TODAY)!).split('\n');
+    for (const t of [lines, old]) {
+      expect(t).toContain('Headroom in 2027-28: ₹4,88,415 above the cash 1.25 needs');
+      expect(t).toContain('PBDIT may fall by: ₹7,09,906 53.2%, in 2027-28');
+      expect(t).toContain('The rate may rise: over 20.00 points before a year falls to 1.25');
+      expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.76 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
+    }
+    expect(lines.indexOf('How far from the benchmark')).toBeGreaterThan(lines.indexOf('The proposal, as asked'));
+    expect(lines.indexOf('How far from the benchmark')).toBeLessThan(lines.lastIndexOf('1. Who will run the business'));
+    expect(old[old.indexOf('6.2 How far from the benchmark') - 1]).toMatch(/^DSCR \(A ÷ B\) \| 2\.31 \| /);
+  });
+
+  it('every stated assumption printed whole with its reason, never a site instruction or a file (DSCR8d)', () => {
+    const { s, p, doc } = made();
+    for (const t of [docText(doc).split('\n'), docText(pageDoc(s, p, TODAY)!).split('\n')]) {
+      const i = t.indexOf(`Assumed until changed, as set on ${ASSUMED_SET}`), held = assumptionsOf(s, p.taxYears);
+      expect(i).toBeGreaterThan(0);
+      const listed = t.slice(i + 1, i + 1 + held.length);
+      expect(listed.map((l) => l.split(': ')[0])).toEqual(held.map((x) => x.what.split(': ')[0]));
+      expect(listed).toContain('Interest in the holiday: Paid each month: before the first sale, by the promoters. The usual; a lender may add it to the loan instead.');
+      expect(listed).toContain('Drawings and dividends: None: the profits stay in the business.');
+      expect(listed.filter((l) => /\btype\b|expert mode|D-[A-Z]+-\d|\.json|docs\//i.test(l))).toEqual([]);
+    }
   });
 
   it('the first year as worked by hand, in Annex A and on the chart of chapter 8', () => {
@@ -143,7 +189,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
     // Rule 12 at this level too: no figure the tree, the page or the user did not give.
-    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), SITE_NAME].join('\n');
+    const sources = [JSON.stringify(composeReport({ ...treeInput(s, p, TODAY), level: 'professional' })), JSON.stringify(p), JSON.stringify(s), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME].join('\n');
     const figures = docText(doc).replace(/\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/g, '').replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|Chapter \d+|^A\.\d+ /gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });

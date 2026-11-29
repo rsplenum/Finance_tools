@@ -15,7 +15,7 @@ import {
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { LEVELS } from '../../../engine/ratios';
@@ -1359,8 +1359,15 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
   const b = breakPoints(proj, loan, def, bench, start);
   if (b && 'blocked' in b) return b.blocked;
   if (!b || 'needs' in b) return out;
+  out.breaks = breaksView(b, bench);
+  return out;
+}
+
+/** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the
+ *  project report's papers alike (DSCR8d). */
+export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
   const pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
-  out.breaks = {
+  return {
     fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
     ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
     ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond) } } : {}),
@@ -1368,7 +1375,6 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),
       ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}) },
   };
-  return out;
 }
 
 // ---- Make it viable (MV5, D-UX-57) ----
@@ -1416,7 +1422,8 @@ export function salesByYear(s: State, years: string[]): (number | undefined)[] {
   return Array.isArray(out) ? out : years.map(() => undefined);
 }
 
-function lenderLine(label: string, x: Summary, target?: Target): LenderLine | undefined {
+/** A lender's reading in words (average, lowest year), the engine's figures in `n`; shared with the project report's paper. */
+export function lenderLine(label: string, x: Summary, target?: Target): LenderLine | undefined {
   if (x.average === undefined || !x.minimum) return undefined;
   const floor = LENDER.floor.value;
   return {

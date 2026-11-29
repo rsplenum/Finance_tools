@@ -23,7 +23,7 @@ import { SITE_NAME } from '../site';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
   targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText,
-  type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
+  type DocFacts, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { barsOf, pastBarsOf } from './worked';
 import { N, W } from './words';
@@ -201,16 +201,19 @@ const answer = (ok: boolean) => (ok ? 'Meets' : 'Falls short');
  * in one strip; the averages without the part years ride in the average's tile (`benchmarkTests`); every figure the engine's (`reach`).
  */
 function reachBlocks(p: Preview): Block[] {
-  const r = p.reach, R = W.reach, b = r?.breaks, out: Block[] = [];
-  if (!r) return out;
-  if (b) {
-    const items: KeyFigure[] = [{ label: R.headroom(b.fy, b.short), value: b.headroom, note: R.headroomNote(b.bench, b.short) }];
-    if (b.pbdit) items.push({ label: R.pbdit(b.pbdit.way), value: b.pbdit.by, note: R.pbditNote(b.pbdit.pct, b.fy, b.pbdit.way) });
-    if (b.rate) items.push({ label: R.rate, value: 'points' in b.rate ? b.rate.points : R.beyond(b.rate.beyond), note: R.rateNote(b.bench) });
-    if (b.tax) items.push({ label: R.tax(b.short), value: b.tax.pct, note: R.taxNote(b.tax.fy, b.bench) });
-    out.push({ kind: 'figures', items });
-  }
-  return out;
+  const b = p.reach?.breaks;
+  return b ? [breakFigures(b)] : [];
+}
+
+/** The lowest year's break points as a strip of figures, in the reach words: the DSCR's paper and the project report's
+ *  section 6 alike (DSCR8d). Every figure is the engine's, already in words (`breaksView`). */
+export function breakFigures(b: NonNullable<ReachView['breaks']>): Block {
+  const R = W.reach;
+  const items: KeyFigure[] = [{ label: R.headroom(b.fy, b.short), value: b.headroom, note: R.headroomNote(b.bench, b.short) }];
+  if (b.pbdit) items.push({ label: R.pbdit(b.pbdit.way), value: b.pbdit.by, note: R.pbditNote(b.pbdit.pct, b.fy, b.pbdit.way) });
+  if (b.rate) items.push({ label: R.rate, value: 'points' in b.rate ? b.rate.points : R.beyond(b.rate.beyond), note: R.rateNote(b.bench) });
+  if (b.tax) items.push({ label: R.tax(b.short), value: b.tax.pct, note: R.taxNote(b.tax.fy, b.bench) });
+  return { kind: 'figures', items };
 }
 
 /**
@@ -509,7 +512,8 @@ function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): 
 }
 
 /** A source or a reason for the lender: without where this site keeps its research or its codes (D-…), as on the page. */
-const forLender = (t: string) => sourceForLender(t.split(/; docs\//)[0]).replace(/\s*\([^)]*(?:docs\/|\.json|\.md|D-[A-Z]+-\d)[^)]*\)/g, '').replace(/\.$/, '');
+/** A reason as a lender reads it: no site file, no decision's number; shared with the project report's paper. */
+export const forLender = (t: string) => sourceForLender(t.split(/; docs\//)[0]).replace(/\s*\([^)]*(?:docs\/|\.json|\.md|D-[A-Z]+-\d)[^)]*\)/g, '').replace(/\.$/, '');
 
 /**
  * DSCR8 B4 (D-12): every choice that moves a figure, printed whole with its reason and its source, so the CA and the lender

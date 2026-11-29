@@ -4,6 +4,8 @@
  */
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import DATA from '../engine/data/report.json';
+// The stated assumptions printed whole (DSCR8d) quote the law's own limits from the shared defaults (taxedAsBooked).
+import DEFAULTS from '../engine/data/defaults.json';
 import { docText } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
@@ -142,7 +144,7 @@ describe('the project report to download', () => {
   });
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), tree, '02-10-2026', SITE_NAME].join('\n');
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME].join('\n');
     // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
     // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];

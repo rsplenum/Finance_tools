@@ -60,7 +60,7 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 | The average over the new loan's tenure (A10, D-POL-30) | Done, DSCR8b (`tenure` in `plan`, worked again in `planCheck`) | Done through `planStatement` | n/a: each year's service is typed, no new loan's schedule to bound the years |
 | All borrowings (D-12 point 9) | Done, A6 (8a2) | Done, `lenderReadings` on the working-capital interest | Done, `dscrAll` (`engine/cma.ts`, `cma-check.ts`); the projections inherit it |
 | Eligibility (FOIR) | n/a: no DSCR | n/a | n/a |
-| Stated assumptions printed whole | B4 | The same check on its paper | The same on its paper |
+| Stated assumptions printed whole | B4 | Done, DSCR8d: the paper's annex prints each whole with its reason, a site instruction left out (`assumedBlocks`, `site/src/report/document.ts`; the factory paper inherits it with the annex) | The same on its paper |
 | One tax function (X3) | Already `taxOn` | Already | **Open**: `engine/cma-ahead.ts:135`, its own row |
 
 ## Tests, worked by hand (never from the engine)
@@ -185,12 +185,15 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - **B3:** "Term loans already running", with cash credit and overdraft set apart, on the paper and in the assumption (`defaults.json`); the profit's growth said as the sales growth with the margin held; "Audited years: None entered" when no books and no audited year (never for a new business: FLOW1).
 - **Set aside, one line:** the plan's "Growth in PBDIT a year" for the page's label: the page keeps "Growth in sales a year (%)", Rahul's word (D-UX-08); the paper says what it does to the profit instead.
 - **Carried:** the project report already asks running loans by their terms (term loans only); the CMA's "Growth in sales" is the sales' own growth. Nothing else said sales growth of a profit.
+- **The project report's paper:** "How far from the benchmark" beside the DSCR, in section 6 (6.2) and in the factory paper's brief beside the benchmarks tested: the lowest year's headroom, PBDIT fall and rate rise, and the DSCR over all borrowings, from `lenderReadings` through the DSCR's own `breaksView`, `breakFigures` and `lenderLine` (shared, never copied). The worked example's figures worked again by hand in `tests/report-paper.test.ts` (headroom 4,88,415, PBDIT fall 7,09,906 or 53.2%, all borrowings 2.76 and 2.21). Its stated assumptions printed whole in the annex, both papers.
 - **Open, page files:** C1 (`p.reach` on the page), C3's page line, point 34 (the business's activity on the paper's facts, asked with the borrower's name). Asked of the orchestrator, 29-11-2026.
 
 ## For Rahul (8d)
 
 - Page 1 of the paper now says, in one line, whether working capital and machine replacement were checked against the cash. To make the check, enter sales under More options, Checks.
 - The schedule shows the holiday: which months, the interest added each year, and when the instalments have repaid it.
+- The project report's paper now says how far the lowest year is from the benchmark (in rupees, and how far profit may fall or the rate rise), the DSCR over all borrowings, and every assumption it made, with its reason.
+- Its chapter 11 table (what backs each figure) still lists some assumptions in its own words beside the annex's full list: say if you want only one.
 
 ## Done when
 
