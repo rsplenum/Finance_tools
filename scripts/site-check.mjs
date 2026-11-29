@@ -92,7 +92,7 @@ const shards = PART === undefined ? Number(process.argv.find((a) => a.startsWith
 // CHK2: `--shards=N` splits the pages across N runs of this check at once, a browser each, so a change that touches
 // every page waits for the slowest part, not for the sum. Each part opens its pages and runs every check of those pages,
 // the site-wide ones too; this run merges what they find and keeps the record for --failed. A part that stops before its
-// end is a violation that names no page, so --failed then opens every page. CI runs the check whole (D-TECH-68).
+// end is a violation that names no page, so --failed then opens every page. CI runs the parts as jobs, --shard=i/N (CHK3).
 if (shards > 1 && pages.length > 1) {
   server.close();
   const parts = splitPages(pages, shards);

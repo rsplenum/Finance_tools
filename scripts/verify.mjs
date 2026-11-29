@@ -29,7 +29,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GENERATED = ['docs/RULES.md', 'docs/LIBRARY.md', 'docs/REPORT-LIBRARY.md'];
 const EVERY = () => true;
 const SIM = 'tests/dscr.sim.test.ts';
-// CHK2: the site check in parts at once, a browser each, one core left for the rest; CI runs it whole.
+// CHK2: the site check in parts at once, a browser each, one core left for the rest; CI runs its parts as jobs (CHK3).
 const SHARDS = Math.max(1, Math.min(3, availableParallelism() - 1));
 
 /** The checks in their tiers, cheapest first. A slow check keeps its last pass in `memo` (the build and the site check
