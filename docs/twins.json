@@ -500,12 +500,12 @@
       ], "skip": [
         { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
       ] },
-    { "id": "tax-engine", "name": "Tax and losses set off", "scan": "engine", "what": "Income tax by who runs the business, and a year's loss set off against the next years' profit.",
-      "raised": ["Rahul, 28-11-2026"],
-      "merge": "One home: `tax.ts` `taxOn`, `borrowerOf`, `setOffLosses`.",
-      "signatures": ["\\btaxOn\\(", "\\bsetOffLosses\\("],
+    { "id": "tax-engine", "name": "Tax and losses set off", "scan": "engine", "what": "Income tax by who runs the business, a firm's partners' pay and interest beyond the Act's limits added back, and a year's loss set off against the next years' profit.",
+      "raised": ["Rahul, 28-11-2026", "Rahul, 29-11-2026 (partners)"],
+      "merge": "One home: `tax.ts` `taxOn`, `borrowerOf`, `partnersAddBack`, `setOffLosses`.",
+      "signatures": ["\\btaxOn\\(", "\\bsetOffLosses\\(", "\\bpartnersAddBack\\("],
       "places": [
-        { "file": "engine/tax.ts", "kind": "part", "where": "the slabs and the set-off", "at": "taxOn, setOffLosses" },
+        { "file": "engine/tax.ts", "kind": "part", "where": "the slabs, the partners' limits by year and the set-off", "at": "taxOn, partnersAddBack, setOffLosses" },
         { "file": "engine/dscr.ts", "kind": "shared", "where": "DSCR: the tax on each year ahead" },
         { "file": "engine/cma-ahead.ts", "kind": "shared", "where": "CMA: the years ahead" },
         { "file": "engine/cma-plan.ts", "kind": "shared", "where": "CMA: the plan run again at each trial" },

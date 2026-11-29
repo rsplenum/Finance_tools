@@ -95,19 +95,62 @@
     "date": "2026-11-27",
     "sure": "review"
   },
-  "partners": {
-    "what": "A firm's or LLP's payments to its partners that the tax allows (T13, LAW1): interest on a partner's capital at most 12% simple a year, and a working partner's pay at most, all partners together, the higher of Rs. 3,00,000 and 90% on the first Rs. 6,00,000 of book profit (Rs. 3,00,000 on a loss), with 60% of the rest. Anything paid above is not deducted: it is added back to the profit taxed",
-    "interestPct": 12,
-    "pay": {
-      "first": 600000,
-      "floor": 300000,
-      "firstPct": 90,
-      "restPct": 60
-    },
-    "law": "Section 35(e) of the Income-tax Act, 2025 (section 40(b) of the 1961 Act, its text to confirm)",
-    "source": "S1 of docs/LAWS-DRAFT.md: the Income-tax (No. 2) Bill, 2025 as passed by the Lok Sabha, section 35(e), page 80: \"on interest to any partner as authorised by the partnership deed, exceeding 12% simple interest per annum\"; \"on the first ₹600000 of the book profit or in case of a loss, ₹300000 or at the rate of 90% of the book profit, whichever is higher; (B) on the balance of the book profit, at the rate of 60%\". A Bill, not the gazetted Act: the section's number may differ",
+  "acts": {
+    "what": "Which Income-tax Act taxes a year: the Income-tax Act, 1961 for every tax year (previous year) that began before 1 April 2026, to 2025-26; the Income-tax Act, 2025 from the tax year 2026-27, the first under it. The 1961 Act is repealed from 1 April 2026 but still governs the assessments and proceedings of the years before",
+    "list": [
+      {
+        "to": "2025-26",
+        "act": "Income-tax Act, 1961",
+        "short": "the 1961 Act"
+      },
+      {
+        "from": "2026-27",
+        "act": "Income-tax Act, 2025",
+        "short": "the 2025 Act"
+      }
+    ],
+    "source": "Rahul, 29-11-2026: \"the Income-tax Act, 1961 was repealed effective April 1, 2026, by the new Income-tax Act, 2025, though it still governs assessments and proceedings for tax years prior to April 1, 2026\". The repeal and savings: section 536 of the Income-tax (No. 2) Bill, 2025 as passed by the Lok Sabha (S1 of docs/LAWS-DRAFT.md). The official portal (www.incometaxindia.gov.in) refused this cloud on 29-11-2026 (403 from its edge), so the Act as enacted is not read here",
     "kind": "primary",
     "date": "2026-11-29",
     "sure": "review"
+  },
+  "partners": {
+    "what": "A firm's or LLP's payments to its partners that the tax allows (T13, LAW1): interest on a partner's capital at most 12% simple a year, and a working partner's pay at most, all partners together, the higher of Rs. 3,00,000 and 90% on the first Rs. 6,00,000 of book profit (Rs. 3,00,000 on a loss), with 60% of the rest. Anything paid above is not deducted: it is added back to the profit taxed. The limits are by the year's Act: the 1961 Act's section 40(b) as it stands from the tax year 2024-25 (assessment year 2025-26), and the 2025 Act's section 35(e) from 2026-27; a year before 2024-25 is not covered. Book profit is the profit as booked with the partners' pay added back and any interest above the limit disallowed",
+    "acts": [
+      {
+        "from": "2024-25",
+        "to": "2025-26",
+        "act": "Income-tax Act, 1961",
+        "section": "section 40(b)",
+        "interestPct": 12,
+        "pay": {
+          "first": 600000,
+          "floor": 300000,
+          "firstPct": 90,
+          "restPct": 60
+        },
+        "source": "Section 40(b)(iv) and (v) of the Income-tax Act, 1961, with Explanation 3 (book profit), as amended by the Finance (No. 2) Act, 2024 for the assessment year 2025-26 on (the first Rs. 6,00,000 and the Rs. 3,00,000 floor, which were Rs. 3,00,000 and Rs. 1,50,000 before). Not read on the Act's text: the official portal refused this cloud on 29-11-2026 (403 from its edge); the same limits as the 2025 Act's section 35(e) below, to confirm",
+        "kind": "secondary",
+        "date": "2026-11-29",
+        "sure": "review"
+      },
+      {
+        "from": "2026-27",
+        "act": "Income-tax Act, 2025",
+        "section": "section 35(e)",
+        "interestPct": 12,
+        "pay": {
+          "first": 600000,
+          "floor": 300000,
+          "firstPct": 90,
+          "restPct": 60
+        },
+        "source": "S1 of docs/LAWS-DRAFT.md: the Income-tax (No. 2) Bill, 2025 as passed by the Lok Sabha, section 35(e), page 80: \"on interest to any partner as authorised by the partnership deed, exceeding 12% simple interest per annum\"; \"on the first ₹600000 of the book profit or in case of a loss, ₹300000 or at the rate of 90% of the book profit, whichever is higher; (B) on the balance of the book profit, at the rate of 60%\". A Bill, not the gazetted Act: the section's number may differ",
+        "kind": "primary",
+        "date": "2026-11-29",
+        "sure": "review"
+      }
+    ],
+    "law": "Income-tax Act, 2025, section 35(e) from 2026-27; Income-tax Act, 1961, section 40(b), to 2025-26"
   }
 }

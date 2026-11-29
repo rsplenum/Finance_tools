@@ -20,7 +20,7 @@
 import DATA from './data/ratios.json';
 import { cma, fyLabels, type Cma, type CmaInput, type CmaYear, type Figures } from './cma';
 import { booksTaxShare, pbtOf } from './cma-ahead';
-import { borrowerOf, setOffLosses, taxOn, TOP_RATE } from './tax';
+import { borrowerOf, partnersAddBack, setOffLosses, taxOn, TOP_RATE } from './tax';
 import { checkHead, levelFor, type Case, type Levels, type RatioCheck, type RatioId, type Shortfall } from './ratios';
 import type { Blocked, Needs } from './dscr';
 
@@ -167,16 +167,19 @@ export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
     // profit left, the latest audited year's (`booksTaxShare`), never none, so a plan is never kinder than the law.
     // Its business part takes only the projection's business profit, never its other income (TAX1b); the depreciation all.
     const fys = fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000);
-    const setOn = (pbtP: number) => setOffLosses([{ fy: fys.est, pbt: pbtOf(E), depreciation: E.depreciation, other: E.otherIncome },
-      { fy: fys.proj, pbt: pbtP, depreciation: P.depreciation, other: P.otherIncome }])[1].setOff;
-    const set = setOn(pbt), set2 = setOn(pbt2), base = pbt - set;
+    // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits are added back before the tax, each year by its
+    // own Act; more profit raises the pay allowed, so the add-back is worked again at the new profit (`partnersAddBack`).
+    const seen = (fy: string, n: number) => n + partnersAddBack(fy, n, x.partners, x.taxBy);
+    const setOn = (pbtP: number) => setOffLosses([{ fy: fys.est, pbt: seen(fys.est, pbtOf(E)), depreciation: E.depreciation, other: E.otherIncome },
+      { fy: fys.proj, pbt: seen(fys.proj, pbtP), depreciation: P.depreciation, other: P.otherIncome }])[1].setOff;
+    const set = setOn(pbt), set2 = setOn(pbt2), base = seen(fys.proj, pbt) - set, base2 = seen(fys.proj, pbt2) - set2;
     // A typed tax on the whole profit, the loss not set off, reads as a rate above any the law has: the rate is then the
     // law's highest (TOP_RATE), so the plan stays never kinder than the law and the tax never runs past the profit.
-    const own = (P.tax * (pbt2 - set2)) / base, by = borrowerOf(x.taxBy);
+    const own = (P.tax * base2) / base, by = borrowerOf(x.taxBy);
     // X3 (LAW1): who runs the business known, the more profit is taxed by the one tax function, on top of the year's own tax.
-    const tax = by ? Math.max(0, up(P.tax + taxOn(Math.max(0, pbt2 - set2), by) - taxOn(Math.max(0, base), by)))
-      : base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * (pbt2 - set2)) : own))
-      : Math.max(P.tax, up(booksTaxShare(x) * Math.max(0, pbt2 - set2))), more = pbt2 - tax - (pbt - P.tax);
+    const tax = by ? Math.max(0, up(P.tax + taxOn(Math.max(0, base2), by) - taxOn(Math.max(0, base), by)))
+      : base > 0 ? Math.max(0, up(set > 0 ? Math.min(own, TOP_RATE * base2) : own))
+      : Math.max(P.tax, up(booksTaxShare(x) * Math.max(0, base2))), more = pbt2 - tax - (pbt - P.tax);
     Object.assign(p, { sales, materials, otherDirect, stock, debtors, creditors, tax, reserves: P.reserves + more });
     fund(p, stock - P.stock + (debtors - P.debtors) - (creditors - P.creditors) - more);
   }

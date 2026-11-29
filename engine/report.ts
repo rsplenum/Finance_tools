@@ -14,7 +14,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
-import { borrowerOf, TAXED_AS_BOOKED } from './tax';
+import { borrowerOf, partnersNeeds, TAXED_AS_BOOKED, type Partners } from './tax';
 import { inr } from './util';
 import RATIOS from './data/ratios.json';
 import { workYear, type Books } from './ratio-set';
@@ -62,6 +62,9 @@ export interface ProductYear { name: string; units: number; price: number; sales
 export interface ReportInput {
   /** Who the borrower is (an id in engine/data/tax.json): it sets the tax. */
   taxBy?: string;
+  /** T13 (LAW1b), under More options: a firm's partners' pay and interest a year, counted in the fixed costs; the tax adds
+   * back what passes the Act's limits for each year (`partnersAddBack`, through the DSCR's plan). Not given: within the limits. */
+  partners?: Partners;
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
@@ -461,7 +464,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   });
   const proj: ProjectionYear[] = rows.map((r) => ({
     fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
-    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy,
+    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}),
   }));
   if (early > 0) proj[0].interestFromCost = early;
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
