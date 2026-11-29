@@ -146,7 +146,7 @@ export const W = {
   borrowerLike: 'Like Asha Traders.',
   lender: 'Lender',
   preparedBy: 'Prepared by',
-  docMore: 'Address, purpose and GSTIN',
+  docMore: 'The business, address, purpose and GSTIN',
   /** DSCR8 B6 (D-12 points 33, 37): the paper's status when nothing is missing, and the line over the signature. */
   /** DSCR8 C3 (D-12 points 6 and 25): cash available is the profit's cash, not free cash; the cash check named from page 1
    * of the paper and under the answer. `open` while the check is not made, `page` the page's way to make it. */

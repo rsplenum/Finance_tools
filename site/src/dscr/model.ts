@@ -231,7 +231,7 @@ export const NO_LENDER: LenderText = { sales: [], promoters: [], wcPct: '', cape
  * The document's own facts. The borrower's name and the lender are needed; who prepared it, the address, the loan's purpose
  * and a GSTIN are given only if wanted (D-DOC-10), the last three under one closed line.
  */
-export interface DocFacts { borrower: string; lender: string; preparedBy: string; address?: string; purpose?: string; gstin?: string }
+export interface DocFacts { borrower: string; lender: string; preparedBy: string; activity?: string; address?: string; purpose?: string; gstin?: string }
 
 /** Nothing answered: what the tests start from. */
 export const START: State = {

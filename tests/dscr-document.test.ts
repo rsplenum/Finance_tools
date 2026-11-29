@@ -95,6 +95,9 @@ describe('what the document asks that the page does not', () => {
     expect(gstinOf(' 27 ABCDE 1234 F1Z5 ')).toBe('27ABCDE1234F1Z5');
     expect(docNeeds({ ...FACTS, gstin: '27ABCDE1234F1Y5' })).toEqual(['The GSTIN, as its 15 letters and digits']);
     expect(docNeeds({ ...FACTS, address: 'पुणे', purpose: 'मशीन' })).toEqual(['The address, in English letters', "The loan's purpose, in English letters"]);
+    // DSCR8d, D-12 point 34: what the business does, only if given, in letters the PDF prints.
+    expect(docNeeds({ ...FACTS, activity: 'Makes auto parts for car makers' })).toEqual([]);
+    expect(docNeeds({ ...FACTS, activity: 'ऑटो पार्ट्स' })).toEqual(["The business's work, in English letters"]);
   });
   it('names the file after the borrower, and says provisional while anything is missing', () => {
     expect(fileName(A2, preview(A2), 'pdf')).toBe('DSCR statement - Asha Traders.pdf');
@@ -604,6 +607,18 @@ describe('the address, the purpose and the GSTIN in the header (D2)', () => {
       'Lender Example Bank, Pune branch Prepared on 30-09-2026', 'Loan asked ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter',
       'Address 12 MIDC Road, Bhosari, Pune 411026', 'Purpose A new CNC machine GSTIN 27ABCDE1234F1Z5', 'Status Every input given. A lender will still ask for the papers behind these figures.',
     ]);
+  });
+  it("what the business does, on page 1 on a line of its own before the address (DSCR8d, D-12 point 34)", async () => {
+    const WITH = { ...MORE, doc: { ...MORE.doc, activity: '  Makes   auto parts for car makers ' } };
+    const { lines, doc } = build(WITH);
+    expect(lines).toContain('Business: Makes auto parts for car makers');
+    expect(build(MORE).text).not.toMatch(/Business:/);
+    // Not printed when the PDF could not print it, and the document lists it as still needed.
+    const hindi = build({ ...MORE, doc: { ...MORE.doc, activity: 'ऑटो पार्ट्स' } });
+    expect(hindi.text).not.toMatch(/Business:/);
+    expect(hindi.text).toContain("The business's work, in English letters");
+    const head = (await pdfPages(pdfOf(doc, MADE)))[0].split('\n').slice(5, 7);
+    expect(head).toEqual(['Business Makes auto parts for car makers', 'Address 12 MIDC Road, Bhosari, Pune 411026']);
   });
   it('a GSTIN without its shape is left out, and the document says so', () => {
     const { lines, p } = build({ ...MORE, doc: { ...MORE.doc, gstin: '27ABCDE1234' } });

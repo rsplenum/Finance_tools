@@ -39,6 +39,7 @@ export function docNeeds(f: DocFacts): string[] {
   ask(f.borrower, "The borrower's name");
   ask(f.lender, 'The lender');
   if (f.preparedBy.trim() && !printable(f.preparedBy)) needs.push('Prepared by, in English letters');
+  if (f.activity?.trim() && !printable(f.activity)) needs.push("The business's work, in English letters");
   if (f.address?.trim() && !printable(f.address)) needs.push('The address, in English letters');
   if (f.purpose?.trim() && !printable(f.purpose)) needs.push("The loan's purpose, in English letters");
   if (f.gstin?.trim() && !gstinOf(f.gstin)) needs.push('The GSTIN, as its 15 letters and digits');
@@ -558,8 +559,10 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
   const by = f.preparedBy.trim() && printable(f.preparedBy) ? f.preparedBy.trim() : '';
   const facts: [string, string][][] = [[['Lender', given(f.lender)], ['Prepared on', dmy(today)]]];
   const ok = (t?: string) => (t?.trim() && printable(t) ? t.trim().replace(/\s+/g, ' ') : ''), gstin = f.gstin && gstinOf(f.gstin);
-  // The address on a line of its own (it is long); the purpose and the GSTIN two to a line.
+  // What the business does and the address each on a line of their own (they are long); the purpose and the GSTIN two
+  // to a line (DSCR8d, D-12 point 34: the business's activity, as the borrower typed it).
   const two = ([['Purpose', ok(f.purpose)], ['GSTIN', gstin ?? '']] as [string, string][]).filter((x) => x[1]);
+  if (ok(f.activity)) facts.push([['Business', ok(f.activity)]]);
   if (ok(f.address)) facts.push([['Address', ok(f.address)]]);
   if (two.length) facts.push(two);
   if (by) facts.push([['Prepared by', by]]);

@@ -186,7 +186,9 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - **Set aside, one line:** the plan's "Growth in PBDIT a year" for the page's label: the page keeps "Growth in sales a year (%)", Rahul's word (D-UX-08); the paper says what it does to the profit instead.
 - **Carried:** the project report already asks running loans by their terms (term loans only); the CMA's "Growth in sales" is the sales' own growth. Nothing else said sales growth of a profit.
 - **The project report's paper:** "How far from the benchmark" beside the DSCR, in section 6 (6.2) and in the factory paper's brief beside the benchmarks tested: the lowest year's headroom, PBDIT fall and rate rise, and the DSCR over all borrowings, from `lenderReadings` through the DSCR's own `breaksView`, `breakFigures` and `lenderLine` (shared, never copied). The worked example's figures worked again by hand in `tests/report-paper.test.ts` (headroom 4,88,415, PBDIT fall 7,09,906 or 53.2%, all borrowings 2.76 and 2.21). Its stated assumptions printed whole in the annex, both papers.
-- **Open, waiting on RC2b (#328), whose files they share:** C1 (`p.reach` on the page: `site/src/dscr/Worked.tsx` and `Calculator.tsx`) and point 34 (the business's activity, asked with the borrower's name in the paper's facts form in `Calculator.tsx`, printed on the paper's facts in `document.ts` with a `printable` check). The orchestrator clears them once #328 is on main; merge origin/main first, and re-add the Case.tsx focus entry in docs/twins.json's new layout.
+- **C1, the page** (points 3, 4): once the case is complete with a benchmark, both modes show "How far it reaches" just above "If things go worse": the lowest year's headroom in rupees, how far PBDIT may fall (or must rise), the rate rise it can bear and the tax rate at the benchmark, each a tile with its note, then the sum to repay. One source with the paper's page 1: `p.reach` (`reachOf`) through the same `W.reach` words (`Reach` in `site/src/dscr/Worked.tsx`, on the stresses row of `docs/twins.json`). Professional's verdict already says the average without the last part year (D-POL-25), and Simple's figures show it under the average, so the block does not repeat it. The site check asks for the block once every question is answered.
+- **Point 34, the business's activity:** "What the business does" in the paper's facts form, under its closed line with the address, purpose and GSTIN (the default path does not grow: CLAUDE.md 17); printed on page 1 as "Business", on a line of its own before the address, in letters the PDF prints, else listed as still needed (`activity` in `DocFacts`; tests in `tests/dscr-document.test.ts`). It moves no figure.
+- After #328 merged: the Case.tsx focus entry stays off `docs/twins.json`, as 57784f0 left it (LenderHere focuses its own first box; the twins sweep agrees).
 
 ## For Rahul (8d)
 
@@ -194,6 +196,8 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - The schedule shows the holiday: which months, the interest added each year, and when the instalments have repaid it.
 - The project report's paper now says how far the lowest year is from the benchmark (in rupees, and how far profit may fall or the rate rise), the DSCR over all borrowings, and every assumption it made, with its reason.
 - Its chapter 11 table (what backs each figure) still lists some assumptions in its own words beside the annex's full list: say if you want only one.
+- The DSCR page now shows, on a phone and a desktop alike, how far the loan is from the benchmark: the spare cash in the lowest year, how far profit may fall, how far the rate may rise and the tax rate it can bear, the same figures as page 1 of the paper.
+- The paper can say what the business does ("Business: Makes auto parts for car makers"), typed under the paper's closed line beside the address. It is optional and asks nothing new on the main path.
 
 ## Done when
 

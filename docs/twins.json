@@ -1903,6 +1903,12 @@
       ],
       "places": [
         {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: how far it reaches, each tile and the sum to repay, through keepYears",
+          "at": "Reach"
+        },
+        {
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: keepYears",
@@ -2159,7 +2165,8 @@
         "If things go worse",
         "What if",
         "\\bwhatIf\\b",
-        "\\bstress"
+        "\\bstress",
+        "\\bp\\.reach\\b"
       ],
       "places": [
         {
@@ -2187,6 +2194,12 @@
           "file": "site/src/dscr/document.ts",
           "kind": "copy",
           "where": "DSCR paper"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes: how far it reaches (the break points), the page twin of the paper’s breakFigures over the same W.reach words",
+          "at": "Reach"
         },
         {
           "file": "site/src/report/Report.tsx",
