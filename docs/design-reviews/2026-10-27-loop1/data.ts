@@ -1,7 +1,7 @@
 /**
  * LOOP1's mock-up figures: fictional case B (a proprietor's bakery), worked by the engine on the DSCR front door's
  * state, every statement worked twice inside the engine (dscr-check.ts). Run: npx jiti docs/design-reviews/2026-10-27-loop1/data.ts
- * It writes data.json beside it; mockup.html embeds that file. No figure in the mock-up is typed by hand.
+ * It writes data.json beside it; mockup.html embeds that file (node scripts/mockup-build.mjs docs/design-reviews/2026-10-27-loop1). No figure in the mock-up is typed by hand.
  */
 import { writeFileSync } from 'node:fs';
 import { frontDoor, withBorrower, dscrCaseOf, type State } from '../../../site/src/dscr/model';
