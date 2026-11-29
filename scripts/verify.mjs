@@ -38,6 +38,8 @@ const INSTANT = [
   ['film gate door', 'node .claude/hooks/film-gate.mjs --self-test'],
   ['film skills door', 'node .claude/hooks/studio-skills.mjs --self-test'],
   ['twins hook', 'node .claude/hooks/twins.mjs --self-test'],
+  ['no python hook', 'node .claude/hooks/no-python.mjs --self-test'],
+  ['no python files', 'node .claude/hooks/no-python.mjs --tracked'],
   ['twins map self-test', 'node scripts/twins.mjs --self-test'],
   ['ship self-test', 'node scripts/ship.mjs --self-test'],
   ['verify self-test', 'node scripts/verify.mjs --self-test'],
