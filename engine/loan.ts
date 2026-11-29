@@ -4,6 +4,7 @@
  */
 import DATA from './data/dscr.json';
 import { isSchedule, repaymentSchedule, type Plan } from './schedule';
+import { least } from './util';
 
 export type Frequency = 'monthly' | 'quarterly';
 /** Equal instalments of principal, an EMI, or stepped: an instalment that rises by a step each year (OR5). */
@@ -124,13 +125,10 @@ export function solveRate(P: number, E: number, n: number): number | undefined {
   if (!(P > 0 && E > 0 && n >= 1)) return undefined;
   if (E * n < P - 1e-6) return undefined;
   if (Math.abs(E * n - P) <= 1e-6) return 0;
-  let lo = 0, hi = 1;
+  let hi = 1;
   while (E * annuityFactor(hi, n) > P) hi *= 2;
-  for (let k = 0; k < 200; k++) {
-    const mid = (lo + hi) / 2;
-    if (E * annuityFactor(mid, n) > P) lo = mid; else hi = mid;
-  }
-  return (lo + hi) / 2;
+  // The least rate at which the instalments are worth no more than the loan, by the one search (util.ts), its 200 halvings.
+  return least(0, hi, (r) => E * annuityFactor(r, n) <= P, 0);
 }
 
 /** A stepped loan's instalments to a year: the step falls at the 13th, the 25th and so on. */
@@ -166,11 +164,9 @@ export function stepOf(t: Pick<LoanTerms, 'ratePct' | 'instalments'>): number {
   // the factor is at most 1 ÷ r. At no interest the balance cannot grow.
   const covers = (g: number) => r === 0 || stepFactor(t.instalments, r, 1 + g) * r <= 1;
   let hi = Math.min(STEPPED.stepPct / 100, Math.pow(STEPPED.lastToFirstMost, 1 / (years - 1)) - 1);
-  if (!covers(hi)) {
-    let lo = 0;
-    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (covers(m)) lo = m; else hi = m; }
-    hi = lo;
-  }
+  // Above the most that covers it, by the one search (util.ts): the least step that no longer covers, to a hair; the
+  // rounding down to a tenth of a percent and the check after it settle the step either side of that hair.
+  if (!covers(hi)) hi = least(0, hi, (g) => !covers(g)) ?? 0;
   const g = Math.floor(hi * 1000 + 1e-9) / 1000;
   return covers(g) ? g : g - 0.001;
 }
@@ -204,16 +200,11 @@ export const levelInstalment = (t: LoanTerms) => {
     : t.style === 'stepped' ? a / stepFactor(t.instalments, t.ratePct / 1200, 1 + stepOf(t)) : a / t.instalments;
 };
 
-/** Instalment `k` (from 1) of an EMI or a stepped loan, interest and principal together. */
-const instalmentAt = (t: LoanTerms, level: number, step: number, k: number) =>
-  t.style === 'stepped' ? level * Math.pow(1 + step, Math.floor((k - 1) / STEP_EVERY)) : level;
-
 /** The loan's terms as the schedule engine's plan (REPAY1: one engine for every tool), exact to the paisa. Interest is
- * paid monthly as here; an EMI or a stepped loan paid by the quarter is not one the schedule engine knows this way. */
-export function planOf(t: LoanTerms): Plan | undefined {
+ * paid monthly on equal principal paid by the quarter. An EMI or a stepped loan paid by the quarter is worked by the
+ * schedule's own quarterly instalment; no tool asks for one (loanNeeds asks for monthly instalments instead). */
+export function planOf(t: LoanTerms): Plan {
   const every = PERIOD_MONTHS[t.frequency] as 1 | 3;
-  if (every !== 1 && t.style !== 'equal-principal') return undefined;
-  // `ownMonths` knows neither stages nor a lump: loanNeeds keeps them to terms the schedule engine takes.
   return {
     amount: t.amount, ratePct: t.ratePct, start: t.disbursed, holidayMonths: t.moratoriumMonths, tenureMonths: termMonths(t), every,
     holidayInterest: t.holidayInterest ?? 'paid', exact: true, interestMonthly: true, ...(t.draws?.length ? { draws: drawsOf(t) } : {}),
@@ -222,14 +213,14 @@ export function planOf(t: LoanTerms): Plan | undefined {
 }
 
 /** The loan month by month, from the month it is drawn to the last instalment: the schedule engine's rows
- * (engine/schedule.ts), or worked here for terms it does not take. */
+ * (engine/schedule.ts), the one engine since ENGINE1. Terms it cannot work are an error: loanNeeds asks for them first. */
 export function months(t: LoanTerms): MonthRow[] {
-  const plan = planOf(t), s = plan && repaymentSchedule(plan);
-  if (s && isSchedule(s)) return releasing(s.rows.map((m) => ({
+  const s = repaymentSchedule(planOf(t));
+  if (!isSchedule(s)) throw new Error(`The loan's terms are not ones the schedule can work: ${s.needs.join(', ')}`);
+  return releasing(s.rows.map((m) => ({
     month: m.month as string, fy: m.year, opening: m.opening, interest: m.interest, principal: m.principal, paid: m.paid, closing: m.closing,
     ...(m.instalment ? { instalment: m.instalment } : {}), ...(m.added ? { added: m.added } : {}),
   })));
-  return releasing(ownMonths(t));
 }
 
 /**
@@ -246,32 +237,6 @@ function releasing(rows: MonthRow[]): MonthRow[] {
     unpaid -= released;
     return released > 0 ? { ...m, released } : m;
   });
-}
-
-/** The loan month by month as engine/loan.ts worked it before REPAY1: kept for terms the schedule engine does not take. */
-function ownMonths(t: LoanTerms): MonthRow[] {
-  const r = t.ratePct / 1200, p = PERIOD_MONTHS[t.frequency], level = levelInstalment(t), step = t.style === 'stepped' ? stepOf(t) : 0;
-  const rows: MonthRow[] = [], add = adds(t);
-  let balance = t.amount;
-  for (let k = 0; k < termMonths(t); k++) {
-    const { year, month } = monthAfter(t.disbursed, k);
-    const opening = balance, interest = balance * r, since = k + 1 - t.moratoriumMonths;
-    if (add && since <= 0) {
-      // A holiday month whose interest is added: nothing is paid, and the balance grows by the month's interest.
-      balance += interest;
-      rows.push({ month: `${year}-${String(month).padStart(2, '0')}`, fy: fyOf(year, month), opening, interest, principal: 0, paid: 0, closing: balance, added: interest });
-      continue;
-    }
-    let principal = 0, instalment: number | undefined;
-    if (since > 0 && since % p === 0) {
-      instalment = since / p;
-      // The last instalment clears what is left, so rounding in earlier months never leaves a balance.
-      principal = instalment === t.instalments ? balance : t.style === 'equal-principal' ? level : instalmentAt(t, level, step, instalment) - interest;
-      balance -= principal;
-    }
-    rows.push({ month: `${year}-${String(month).padStart(2, '0')}`, fy: fyOf(year, month), opening, interest, principal, paid: interest + principal, closing: balance, ...(instalment ? { instalment } : {}) });
-  }
-  return rows;
 }
 
 /** The schedule totalled by financial year. */

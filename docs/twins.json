@@ -2471,7 +2471,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `schedule.ts` `repaymentSchedule`. `loan.ts` keeps its own months for a quarterly instalment and steps, which the schedule does not take yet: widen the schedule to take them, then fold `ownMonths` into it.",
+      "merge": "One home: `schedule.ts` `repaymentSchedule`. `loan.ts` `months` reads it for every loan since ENGINE1 (its own months, kept for an EMI or a step paid by the quarter, are gone: no tool asks for one, loanNeeds asks for monthly instalments instead).",
       "signatures": [
         "\\brepaymentSchedule\\("
       ],
@@ -2485,8 +2485,8 @@
         {
           "file": "engine/loan.ts",
           "kind": "shared",
-          "where": "a loan on its terms, by month and by year (its own months for a quarterly instalment and steps)",
-          "at": "months, schedule, ownMonths"
+          "where": "a loan on its terms, by month and by year",
+          "at": "months, schedule"
         },
         {
           "file": "engine/eligibility.ts",
@@ -2698,7 +2698,7 @@
       "raised": [
         "Rahul, 28-11-2026"
       ],
-      "merge": "One home: `least(lo, hi, ok)` and `leastWhole(lo, hi, ok)` in `util.ts`. ENGINE1 moved every search onto them but `loan.ts` (`stepOf`, `solveRate`), held by another lane; a new search goes there, never into a copy.",
+      "merge": "One home: `least(lo, hi, ok)` and `leastWhole(lo, hi, ok)` in `util.ts`. ENGINE1 moved every search onto them, `loan.ts` `stepOf` and `solveRate` last; a new search goes there, never into a copy.",
       "signatures": [
         "\\(lo \\+ hi\\) / 2",
         "\\bleast\\(",
@@ -2719,7 +2719,7 @@
         },
         {
           "file": "engine/loan.ts",
-          "kind": "copy",
+          "kind": "shared",
           "where": "the step a year a stepped loan needs; the rate a level instalment pays",
           "at": "stepOf, solveRate"
         },
