@@ -68,6 +68,7 @@ export const POLICIES = [
   { href: '/not-advice/', name: 'Not advice' },
   { href: '/refunds/', name: 'Refunds' },
   { href: '/contact/', name: 'Contact' },
+  { href: '/about/', name: 'About' }, // who runs the site and why (ADS1, REV1's tradeoff 5): no draft mark, not a policy
 ] as const;
 export const LEGAL_DRAFT = true;
 /** Whether anything on the site has a price (PAY1): Rahul's "go live", `live` in engine/data/price.json. Until then the

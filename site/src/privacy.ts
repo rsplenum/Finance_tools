@@ -13,14 +13,18 @@ export const KEEP_DAYS = 400;
 export const CAP_DAYS = 2;
 
 /** The day these words last changed. */
-export const PRIVACY_DATE = '27-11-2026';
+export const PRIVACY_DATE = '29-11-2026';
 
 /** What a draft of the report's words sends (engine/narrative.ts, NarrativeInput), in words. */
 export const DRAFT_SENDS = 'the business’s name, address, activity, constitution, scheme and products, whether it is a new unit or a new line, the loan’s uses and sources, and your notes';
 
 export interface PolicySection extends Section { src: string[] }
 
-export const privacySections = (counting: boolean): PolicySection[] => [
+/** The days the grievance officer takes to answer (Rahul, 29-11-2026, D-BIZ-35; Rule 14(3) of the 2025 Rules allows 90 at most). */
+export const ANSWER_DAYS = 30;
+
+/** `ads`: whether the guide pages carry Google's ads (ADS_ON in ads.ts, Rahul's publisher ID set). */
+export const privacySections = (counting: boolean, ads = false): PolicySection[] => [
   { h: 'What you type stays on your device', src: ['site/src/events.ts', 'site/src/download.ts', 'site/src/fields.tsx'], p: [
     'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them.',
     'Downloads (PDF, Excel and Word) are made in your browser too. Your answers stay on your device. On the project report they are saved in your browser until you press Clear all, and on the DSCR until you press Start over, so you can come back to them; on the other tools they last only for this tab.',
@@ -28,7 +32,7 @@ export const privacySections = (counting: boolean): PolicySection[] => [
   { h: 'What we count, never what you type', src: ['worker/src/event-shape.ts', 'worker/src/events.ts', 'worker/migrations/0001_events.sql', 'worker/wrangler.jsonc'], p: [
     'To make the tools better, we count which steps are used:',
     ['the page, and where the visit came from (our own pages, a search or elsewhere)', 'which field changed, by its name, never what is in it', 'parts opened, buttons tapped, whether a result was ready, a download’s format and an error shown', 'the time since the page opened, and the screen size as phone, tablet or desktop'],
-    `A random tag ties one page view’s steps together. Your browser forgets it when you close the tab, and it is tied to nothing that names you. We set no cookies, use no outside analytics and never record your screen. The counts are kept for ${KEEP_DAYS} days, then deleted.`,
+    `A random tag ties one page view’s steps together. Your browser forgets it when you close the tab, and it is tied to nothing that names you. We set no cookies of our own, use no outside analytics and never record your screen. The counts are kept for ${KEEP_DAYS} days, then deleted.`,
     'To stop floods, your internet address is counted for one minute, then forgotten; it is never stored with the counts.',
     counting ? 'This counting is on.' : 'This counting is not switched on yet; this page will say when it is.',
   ] },
@@ -39,7 +43,16 @@ export const privacySections = (counting: boolean): PolicySection[] => [
   ] },
   { h: 'Who else sees your visit', src: ['worker/wrangler.jsonc', 'site/src/theme.ts', 'site/src/report/Report.tsx', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx'], p: [
     'Cloudflare hosts this site and our server, and may hold the counts outside India. Like any host, it receives your internet address and browser details when a page loads. Its own privacy policy covers them. Our server’s error notes say only what kind of failure it was. From launch we will also use Cloudflare Web Analytics, which counts page views without cookies.',
-    'Your browser remembers three choices on your device: light or dark, the project report’s simple or expert view, and the estimate’s plan in colour or plain. It also keeps your answers: the project report’s on your device until you press Clear all, with the step you were on; the other tools’ for this tab only, cleared when you close it. For each project report you download, it also keeps the report’s number and, for each version, its date and a short fingerprint of the answers it was made from: never the answers themselves, and the business’s name only as a fingerprint. The same answers give the same version again, and a changed answer makes a new one. These stay after Clear all, so the next paper keeps the report’s number. Once you pay for a paper, it also keeps the pass that opens its files (below). Uploaded documents and results are never kept. We show no ads today.',
+    'Your browser remembers three choices on your device: light or dark, the project report’s simple or expert view, and the estimate’s plan in colour or plain. It also keeps your answers: the project report’s on your device until you press Clear all, with the step you were on; the other tools’ for this tab only, cleared when you close it. For each project report you download, it also keeps the report’s number and, for each version, its date and a short fingerprint of the answers it was made from: never the answers themselves, and the business’s name only as a fingerprint. The same answers give the same version again, and a changed answer makes a new one. These stay after Clear all, so the next paper keeps the report’s number. Once you pay for a paper, it also keeps the pass that opens its files (below). Uploaded documents and results are never kept.',
+  ] },
+  { h: 'Google’s ads, on our guide pages only', src: ['site/src/ads.ts', 'site/src/ads.json', 'site/src/AdSlot.astro', 'site/src/Base.astro', 'scripts/ads-check.mjs'], p: [
+    ads
+      ? 'Our guide pages, which explain a term or a method with a worked case, carry one ad from Google AdSense, after their text. The tools, their papers, the home page and these policies carry no ads.'
+      : 'No page carries ads yet. When our guide pages do (pages that explain a term or a method with a worked case), each will carry one ad from Google AdSense, after its text, and this page will say so. The tools, their papers, the home page and these policies will never carry ads.',
+    'Third-party vendors, Google among them, use cookies to show ads based on your earlier visits to this site or to other sites. Google’s advertising cookies let it and its partners show you ads based on your visits here and elsewhere on the internet. These cookies are theirs, not ours, and only the guide pages load them.',
+    'You can turn off personalised ads from Google in its [Ads Settings](https://adssettings.google.com/), and from many other ad companies at [aboutads.info](https://www.aboutads.info/choices/). You will still see ads, but not ones based on your visits.',
+    'If you visit from the European Economic Area, the United Kingdom or Switzerland, Google’s own consent message asks before any ad that uses your visits. We switch it on in our AdSense account; this site adds no code of its own for it.',
+    'From the ads, Google tells us only totals, such as how many were seen, never who saw them.',
   ] },
   { h: 'What this means under India’s data law', src: ['site/src/privacy.ts'], p: [
     'The Digital Personal Data Protection Act, 2023 and its 2025 Rules cover personal data: anything that names you or could. What we may hold of it, and why:',
@@ -52,7 +65,7 @@ export const privacySections = (counting: boolean): PolicySection[] => [
     `Your browser then keeps a pass on your device that opens that paper’s files for ${PRICE.days} days: the tool (and the project report’s level), the day it ends and the order’s number, with the borrower’s name beside it so it opens that borrower’s paper only. The name stays on your device: our server never sees it. Until our server has checked a payment, your browser also keeps Razorpay’s numbers for it, so a check that fails is tried again without a second payment. A private window forgets all of this when you close it.`,
   ] },
   { h: 'Your rights', src: ['site/src/site.ts', 'site/src/pages/contact.astro'], p: [
-    'Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain. Our grievance officer is named there: the person who answers questions about your data. They will answer within {gap:how many days we take, 90 at most}.',
+    `Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain. Our grievance officer is named there: the person who answers questions about your data. They will answer within ${ANSWER_DAYS} days.`,
     'If you are not satisfied with the answer, you may complain to the Data Protection Board of India. As we keep nothing that names you, most answers will be short.',
     'This site is meant for adults, 18 or over. When this page changes, the date at the top changes too.',
   ] },

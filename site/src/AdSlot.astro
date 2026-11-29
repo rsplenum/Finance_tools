@@ -1,0 +1,16 @@
+---
+/**
+ * The one ad a guide page may carry (ADS1, A2 and A8): after the page's text and below its worked case, never beside a
+ * tool, a button or a download row. Labelled "Advertisement", the only label AdSense allows besides "Sponsored links",
+ * and set apart by a rule above it so it never reads as the page's own content. Built only once the setting holds both
+ * IDs (ads.ts); the page must be a guide (`<Base guide>`), or scripts/ads-check.mjs fails the build's pages.
+ */
+import { AD_UNIT, CLIENT } from './ads';
+---
+{CLIENT && AD_UNIT && (
+  <aside data-ad aria-label="Advertisement" class="mx-auto mt-16 max-w-3xl border-t border-line px-4 pt-4 sm:px-8">
+    <p class="text-sm text-ink-muted">Advertisement</p>
+    <ins class="adsbygoogle mt-2 block min-h-[90px]" data-ad-client={CLIENT} data-ad-slot={AD_UNIT} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </aside>
+)}

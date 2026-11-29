@@ -1,0 +1,32 @@
+---
+/**
+ * About (ADS1, REV1's tradeoff 5, D-BIZ-16): who runs the site and why, short, linked from every footer. Laid out as a
+ * policy page without the draft mark. The owner's details only as D-BIZ-07 allows them: the firm's name, as the terms
+ * give it; its town, the email and the officer on Contact alone; no PAN or GSTIN (CLAUDE.md rule 19).
+ */
+import Policy from '../Policy.astro';
+import { FIRM, SITE_NAME } from '../site';
+import { HOW_MANY, LIVE } from '../prices';
+
+const sections = [
+  { h: 'Who runs it', p: [
+    `${SITE_NAME} is run by ${FIRM.name}, ${FIRM.kind} in India. You can reach us through the [Contact](/contact/) page.`,
+  ] },
+  { h: 'Why it exists', p: [
+    'Before a business loan, a lender asks for papers such as a DSCR statement, CMA data or a project report. Most borrowers pay someone to make them, wait days, and never see how the figures were worked out.',
+    'Here you type your own figures and see the answer at once, every step shown, with no sign-up. The papers come out in the format lenders expect.',
+  ] },
+  { h: 'How the figures are worked out', p: [
+    'Every figure comes from fixed rules written in code: the same figures in give the same answer out. No AI works out an amount, a ratio or an eligibility.',
+    'Each rule, rate and benchmark is kept with its source and the date it was read, and each tool is tested against worked examples checked a second way. Where a fact is missing, the page asks for it rather than guess.',
+    'An AI helps only when you ask it to: to find the figures in your own statement, each shown with where it is printed for you to confirm, or to draft a report’s words, marked as a draft.',
+  ] },
+  { h: 'What it is not', p: [
+    'We are not a lender, a loan agent or an adviser, and we arrange no loans. Each lender decides by its own rules. [Not advice](/not-advice/) says more.',
+  ] },
+  { h: 'How it pays for itself', p: [
+    `The answer on every page is free. The clean paper of ${HOW_MANY} tools is paid${LIVE ? '' : ', once we start charging'}. In time our guide pages will carry Google’s ads, one after the text; the tools and their papers never will. [Privacy](/privacy/) says what the ads may do.`,
+  ] },
+];
+---
+<Policy title="About" description={`Who runs ${SITE_NAME}, why, and how its figures are worked out.`} lead="Who runs this site, why, and how its figures are worked out." sections={sections} policy={false} date="29-11-2026" />

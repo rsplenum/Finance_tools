@@ -31,6 +31,7 @@ import './field.mjs';
 import { changedFiles, endRun, pagesReached, pagesToOpen, splitPages, startRun } from './site-pages.mjs';
 import { stepped } from './stepped.mjs';
 import { say } from './figures.mjs';
+import { checkBuiltAds } from './ads-check.mjs';
 
 // The worked cases' figures, read from the map by id (docs/twins.json, held to the engine by tests/map.test.ts; MAP1):
 // never typed here, so a figure the engine moves reaches this check with it. `nums` keeps a figure's numbers as
@@ -128,7 +129,7 @@ const paid = JSON.parse(await readFile(fileURLToPath(new URL('../engine/data/pri
 const footerHrefs = policyHrefs.filter((h) => paid || h !== '/refunds/');
 const own = (name) => SITE_TS.match(new RegExp(`export const ${name} = '([^']+)'`))?.[1];
 const contactOnly = [['the contact email', own('CONTACT_EMAIL')], ['the grievance officer’s name', own('GRIEVANCE_OFFICER')]];
-if (policyHrefs.length !== 5 || contactOnly.some(([, v]) => !v)) violations.push('D-BIZ-07: site.ts no longer gives the five POLICIES, CONTACT_EMAIL and GRIEVANCE_OFFICER as the site check reads them');
+if (policyHrefs.length !== 6 || contactOnly.some(([, v]) => !v)) violations.push('D-BIZ-07: site.ts no longer gives the six POLICIES (About among them, ADS1), CONTACT_EMAIL and GRIEVANCE_OFFICER as the site check reads them');
 for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsWith('.html'))) {
   const path = '/' + f.split(sep).join('/').replace(/(^|\/)index\.html$/, '$1');
   const html = await readFile(join(DIST, f), 'utf8');
@@ -136,12 +137,14 @@ for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsW
   const unlinked = footerHrefs.filter((h) => !nav.includes(`href="${h}"`));
   if (unlinked.length) violations.push(`${path}: the footer does not link ${unlinked.join(', ')} (D-BIZ-07)`);
   if (!paid && nav.includes('href="/refunds/"')) violations.push(`${path}: the footer links Refunds while nothing has a price (H-1 point 8, PAID in site.ts)`);
-  if (legalDraft && policyHrefs.includes(path) && !html.includes('data-draft')) violations.push(`${path}: a policy page without its draft mark while LEGAL_DRAFT holds (D-BIZ-07)`);
+  if (legalDraft && policyHrefs.includes(path) && path !== '/about/' && !html.includes('data-draft')) violations.push(`${path}: a policy page without its draft mark while LEGAL_DRAFT holds (D-BIZ-07)`);
   if (!legalDraft && /data-(draft|gap)\b/.test(html)) violations.push(`${path}: a draft mark or a gap left with LEGAL_DRAFT false (D-BIZ-07)`);
   for (const [what, v] of contactOnly) if (v && path !== '/contact/' && html.includes(v)) violations.push(`${path}: shows ${what}, which the owner allowed on the Contact page only (D-BIZ-07)`);
   const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ');
   if (/[A-Z]{5}\d{4}[A-Z]/.test(text)) violations.push(`${path}: shows a PAN or a GSTIN, which stay off the site until payments (D-BIZ-07)`);
 }
+// ADS1 (D-BIZ-35): Google's code and its one ad only on a guide page, ads.txt only with Rahul's publisher ID (scripts/ads-check.mjs).
+for (const v of await checkBuiltAds(DIST)) violations.push(v);
 // MAP1: sitemap.xml lists every built page but 404 and nothing else, at the address in astro.config.mjs; robots.txt
 // points to it and blocks nothing (a blocked crawler never reads the noindex header); the /site-map/ page links every
 // built page but 404 and itself, and every page's footer links it. Read from the built files.
