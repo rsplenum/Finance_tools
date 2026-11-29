@@ -1,7 +1,7 @@
 /**
  * A policy page's words to HTML (LEGAL1, D-BIZ-07). The words are plain text, escaped; two marks stand for what is not
  * plain text: {email} is the contact email as a link (the Contact page only, D-BIZ-07), and {gap:what} a fact only the owner can give, shown in brackets so
- * a reader and the lawyer see it is missing (the site check finds it by `data-gap`). [text](/path/) is a link to a page of ours, [text](https://host/path) one to another site (ADS1: the ad opt-outs).
+ * a reader sees it is missing (the site check finds it by `data-gap`). [text](/path/) is a link to a page of ours, [text](https://host/path) one to another site (ADS1: the ad opt-outs).
  */
 import { CONTACT_EMAIL } from './site';
 
