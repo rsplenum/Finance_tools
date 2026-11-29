@@ -9,7 +9,7 @@ Build, each against the AdSense help page REV1 cites (rule 9: `npm run hosts` fi
 4. **ads.txt** (A6): `site/public/ads.txt`, one line, with Rahul's publisher ID (`pub-…`) once he has it; until then the row leaves it out rather than ship a placeholder.
 5. **The AdSense code in `<head>`** (A1): only on pages allowed a slot, behind one setting, off until Rahul's account is approved.
 6. **About page** (C6, tradeoff 5): who runs the site and why, short; in the footer.
-7. **Robots and indexing** (A7): no `noindex` left on the live domain; the ads crawler not blocked.
+7. **Robots and indexing** (A7): no `noindex` left on the live domain; the ads crawler not blocked. *Moved to LEGAL2 (Rahul, 29-11-2026, D-BIZ-36): noindex stays until then.*
 
 Waiting on Rahul: the AdSense account, its publisher ID, and switching on Google's consent platform in it.
 
@@ -21,7 +21,7 @@ Waiting on Rahul: the AdSense account, its publisher ID, and switching on Google
 4. ads.txt: built from the setting once it holds the ID; none today.
 5. The code in `<head>`: guide pages only, once the ID is set.
 6. About: `/about/`, in every footer and the site map.
-7. Indexing: noindex on the pages.dev address and previews only.
+7. Indexing: left as it is, noindex on every address (Rahul, 29-11-2026, D-BIZ-36). Lifting it on arthaganit.com and www, with pages.dev and the previews kept noindex by host rules in `site/public/_headers` (`https://:project.pages.dev/*`, `https://:version.:project.pages.dev/*`), is LEGAL2's step; AdSense's review needs it lifted.
 
 ## For Rahul
 

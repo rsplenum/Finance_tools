@@ -146,8 +146,7 @@ for (const f of (await readdir(DIST, { recursive: true })).filter((f) => f.endsW
 // ADS1 (D-BIZ-35): Google's code and its one ad only on a guide page, ads.txt only with Rahul's publisher ID (scripts/ads-check.mjs).
 for (const v of await checkBuiltAds(DIST)) violations.push(v);
 // MAP1: sitemap.xml lists every built page but 404 and nothing else, at the address in astro.config.mjs; robots.txt
-// points to it and blocks nothing (a blocked crawler would never read the noindex header that pages.dev and the branch
-// previews send, site/public/_headers, ADS1); the /site-map/ page links every
+// points to it and blocks nothing (a blocked crawler never reads the noindex header); the /site-map/ page links every
 // built page but 404 and itself, and every page's footer links it. Read from the built files.
 {
   const CONFIG = await readFile(fileURLToPath(new URL('../site/astro.config.mjs', import.meta.url)), 'utf8');
@@ -164,7 +163,7 @@ for (const v of await checkBuiltAds(DIST)) violations.push(v);
     for (const p of paths.filter((p) => !want.includes(p))) violations.push(`MAP1: sitemap.xml lists ${p}, which is not a built page`);
   }
   if (!robots.includes(`Sitemap: ${site}/sitemap.xml`)) violations.push('MAP1: robots.txt does not point to the sitemap');
-  if (/^Disallow:\s*\S/m.test(robots)) violations.push('MAP1: robots.txt blocks a path, so crawlers would never read the previews\' noindex header');
+  if (/^Disallow:\s*\S/m.test(robots)) violations.push('MAP1: robots.txt blocks a path, so crawlers would never read its noindex header');
   const mapHtml = await readFile(join(DIST, 'site-map', 'index.html'), 'utf8').catch(() => '');
   const mapMain = mapHtml.match(/<main[\s\S]*?<\/main>/)?.[0] ?? '';
   if (!mapHtml) violations.push('MAP1: no /site-map/ page was built');

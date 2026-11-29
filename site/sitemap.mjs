@@ -1,8 +1,8 @@
 /**
  * The site map for search engines (MAP1): at the end of each build, `sitemap.xml` lists every page the build wrote, so a
  * new page joins it by itself, and `robots.txt` points to it. Both name the address in `site` (astro.config.mjs), the
- * site's own domain. Crawling stays allowed, the AdSense crawler too (ADS1, A7): the `noindex` header (site/public/_headers)
- * keeps the pages.dev address and the branch previews out of search results, and a crawler blocked by robots.txt would
+ * pages.dev address until LAUNCH moves the site to its own domain. Crawling stays allowed: the `noindex` header
+ * (site/public/_headers) keeps the pages out of search results until LAUNCH, and a crawler blocked by robots.txt would
  * never read that header. The 404 page is left out; the site check fails a built page missing from the map.
  */
 import { writeFile } from 'node:fs/promises';
