@@ -24,20 +24,21 @@ Every worked case, `npm run map:take` (no figure taken) and a side-by-side run o
 - **Lakh:** `report-compose.ts` reads `LAKH` from `util.ts`.
 - **Growth:** `projections.ts` factors come from `project.ts` `series`, the same to the bit.
 
+## The two roundings (branch `engine1-round`, Rahul, 29-11-2026: "yes to all", D-POL-35)
+
+- **The paisa**: `read.ts` and `parse.ts` round with `util.ts` `round2`, a half away from zero. Moved: a read "1.005" 1.00 → 1.01, "(1.005)" −1.00 → −1.01; a typed "1.234565 k" 1,234.56 → 1,234.57, "−0.12345675 L" −12,345.67 → −12,345.68. A −0 is now +0. Tests in `tests/read.test.ts` and `tests/indian-numbering.test.ts`, each worked again in whole paise.
+- **The CMA's sales on a tie**: `cma-ahead.ts` `salesRound` settles the rupee exactly in whole numbers (2ⁿ · base^n · top^k against (2m + 1)ⁿ · bottom^k, in paise). Moved, in the fall case of `tests/cma-ahead.test.ts` (a3 ₹38,02,10,384, next ₹15,53,07,937), all by ₹1 down: this year's sales 24,30,01,421 → 24,30,01,420, and with them its reserves, cash, gross profit, PBIT, PBDIT, PBT, net profit, retained profit, net worth, total assets, current assets, NWC, cash available and the funds flow's first year; next year's reserves 38,90,64,339 → 38,90,64,338 and cash 39,13,94,982 → 39,13,94,981, and its net worth, assets and NWC. The turnover method's first year: need 6,07,50,355.25 → 6,07,50,355, margin 1,21,50,071.05 → 1,21,50,071. Its ratios move in the seventh figure or later (DSCR 791.016960 → 791.016957). The growth case (₹73,17,41,970) does not move. Two audited-growth ties added: next year's sales ₹70,38,72,38,192 (the loop gave …193) and ₹26,46,69,60,28,656 (the loop gave …655). No worked case and no figure in `docs/MAP.md` moved.
+
 ## Skipped on purpose
 
 - `report-compose.ts` keeps its printed forms (two places in lakh, the true minus, never "about"): the paper's own style, not a copy of `lakhCrore`.
 - `parse.ts` keeps its table of units: `util.ts` imports `parse.ts`, so a table built while the file loads cannot read `LAKH` yet (GOTCHAS).
-- `cma-ahead.ts` keeps its own growth loop (the review of #329): its growth is a fraction and `series` takes a percent, so 1 + (g × 100)/100 differs from 1 + g in the last binary digit, and a sale on a half-rupee tie moved ₹1 (two cases now in `tests/cma-ahead.test.ts`).
-- `read.ts` and `parse.ts` keep `Math.round(x × 100) / 100` (the review of #329): `round2` adds a hair and rounds halves away from zero, so a typed "1.005" went 1.00 → 1.01, "(1.005)" −1.00 → −1.01, and −0 became +0.
 - `past-size.ts` keeps its unit; the check files (`*-check.ts`) keep their own sums (CLAUDE.md 15).
 
 ## Left for later
 
-- **`loan.ts`, held by PR #327 (DSCR8d)**: `ownMonths` into `repaymentSchedule`, and its two searches (`stepOf`, `solveRate`) onto `least`. Both wait for #327 to merge; `docs/twins.json` still lists them as copies.
-- **The CMA's sales on a half-rupee tie**: worked exactly, the fall case in `tests/cma-ahead.test.ts` is ₹24,30,01,420.4999…, and the loop shows ₹1 more; `series` would get that one right and the growth case wrong. Working the growth as a power (a3 × (next / a3)^(k/n)) or in whole numbers would make both exact, but moves this figure: a fix for its own row, with Rahul's word.
-- **The paisa**: folding `read.ts` and `parse.ts` onto `round2` moves a typed half-paisa ("1.005" → 1.01, which is the schoolbook answer); only with Rahul's word.
+- **`loan.ts`, held by PR #327 (DSCR8d)**: `ownMonths` into `repaymentSchedule`, and its two searches (`stepOf`, `solveRate`) onto `least`. #327 merged on 29-11-2026; next, on branch `engine1-loan`.
 
 ## For Rahul
 
-- Two old roundings sit a hair off the schoolbook answer and were kept, as no figure was to move: a typed or read "1.005" rounds to 1.00 (schoolbook 1.01), and the CMA's pencilled sales can show ₹1 more on a rare half-rupee tie. Say if either should change; each moves a figure by a paisa or a rupee.
+Nothing open: both roundings answered (D-POL-35).

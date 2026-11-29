@@ -8,6 +8,7 @@
  */
 import DATA from './data/read.json';
 import { HEADS, YEARS, fyLabels, type HeadId, type YearId } from './cma';
+import { round2 } from './util';
 
 export const READ = DATA;
 export type Column = 'current' | 'previous';
@@ -33,9 +34,8 @@ export function numbersOf(text: string): Num[] {
     return { raw, digits: whole + part, frac: part.length, negative: (raw.startsWith('(') && raw.endsWith(')')) || raw.startsWith('-') };
   });
 }
-const roundPaise = (x: number) => Math.round(x * 100) / 100;
 /** Rupees from a printed number and the statement's units (1 for rupees, 100000 for lakh), in whole-number steps. */
-export const valueOf = (n: Num, mult: number) => (n.negative ? -1 : 1) * roundPaise((Number(n.digits) * mult) / 10 ** n.frac);
+export const valueOf = (n: Num, mult: number) => (n.negative ? -1 : 1) * round2((Number(n.digits) * mult) / 10 ** n.frac);
 
 /** The lines as the AI is shown them: each number on a line numbered, so a pointer names it without copying it. */
 export const promptLines = (lines: Line[]) =>
@@ -119,7 +119,7 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
     if (!at.length || at.some((r) => !r)) continue; // a head with any line off its number is not read at all
     seen.add(key);
     const refs = at as ReadRef[];
-    figures.push({ year, head: pl.head, value: roundPaise(refs.reduce((s, r) => s + valueOf(num(r), unit.mult), 0)), at: refs });
+    figures.push({ year, head: pl.head, value: round2(refs.reduce((s, r) => s + valueOf(num(r), unit.mult), 0)), at: refs });
   }
 
   // The checks, year by year, against the totals the statement prints.
@@ -138,14 +138,14 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
       const total = printed.get(c.total);
       const missing = [...heads.filter((h) => !got.has(h)).map((h) => LABEL[h]), ...(total ? [] : [`the printed ${DATA.totals[c.total as TotalId].toLowerCase()}`])];
       if (missing.length || !total) return { id: c.id, what: c.what, state: 'missing', missing, heads };
-      const sum = roundPaise(plus.reduce((s, h) => s + got.get(h)!.value, 0) - minus.reduce((s, h) => s + got.get(h)!.value, 0));
-      const value = valueOf(num(total), unit.mult), diff = roundPaise(sum - value);
+      const sum = round2(plus.reduce((s, h) => s + got.get(h)!.value, 0) - minus.reduce((s, h) => s + got.get(h)!.value, 0));
+      const value = valueOf(num(total), unit.mult), diff = round2(sum - value);
       const parts = heads.flatMap((h) => got.get(h)!.at).concat(total);
       return { id: c.id, what: c.what, state: Math.abs(diff) <= tolerance(parts, num, unit.mult) ? 'ties' : 'differs', sum, printed: value, diff, missing: [], heads };
     });
     const l = printed.get('liabilities'), a = printed.get('assets');
     checks.push(l && a
-      ? (() => { const lv = valueOf(num(l), unit.mult), av = valueOf(num(a), unit.mult), diff = roundPaise(lv - av);
+      ? (() => { const lv = valueOf(num(l), unit.mult), av = valueOf(num(a), unit.mult), diff = round2(lv - av);
         return { id: 'balance', what: 'The balance sheet’s two printed totals are equal', state: Math.abs(diff) <= tolerance([l, a], num, unit.mult) / 2 ? 'ties' : 'differs', sum: lv, printed: av, diff, missing: [], heads: [] } as CheckResult; })()
       : { id: 'balance', what: 'The balance sheet’s two printed totals are equal', state: 'missing', missing: ['the printed totals'], heads: [] });
     years.push({ year, fy: fy[year], column, checks, ties: checks.every((c) => c.state === 'ties') });

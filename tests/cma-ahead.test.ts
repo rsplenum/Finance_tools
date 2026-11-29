@@ -91,21 +91,34 @@ describe('the years ahead in pencil (NEW3)', () => {
     expect(a.raised).toEqual({ est: 0, proj: 0 });
   });
   /*
-   * ENGINE1 review: sales on a half-rupee tie. Two years of growth from 2025-26 to next year's sales put this year's at
-   * √(a3 × next), worked again exactly in whole numbers: 4·a3·next lies between (2n)² and (2n + 1)², so the true figure is
-   * n.4999… and rounds to n. Growth (a3 ₹38,41,37,452, next ₹1,39,38,92,495): n = 73,17,41,970, and the engine's loop gives
-   * it. Fall (a3 ₹38,02,10,384, next ₹15,53,07,937): n = 24,30,01,420, and the loop gives ₹1 more, its binary sum a hair
-   * over the half. Pinned as the engine gives it, so a fold (series' 1 + pct/100 lands the other way in both) cannot move
-   * either silently; making the tie exact is left for later (docs/rows/ENGINE1.md).
+   * Sales on a half-rupee tie, rounded exactly (Rahul, 29-11-2026, D-POL-35). Worked a second way here, apart from the
+   * engine's `salesRound`. Next year's sales given: this year's is √(a3 × next), and 4·a3·next lies between (2n)² and
+   * (2n + 1)², so the true figure is n.4999… and rounds to n. Growth (a3 ₹38,41,37,452, next ₹1,39,38,92,495):
+   * n = 73,17,41,970, as before. Fall (a3 ₹38,02,10,384, next ₹15,53,07,937): n = 24,30,01,420; the yearly loop gave
+   * ₹24,30,01,421, its binary product a hair over the half (ENGINE1 review), and now gives n.
    */
   it.each([
-    [38_41_37_452, 1_39_38_92_495, 73_17_41_970n, 73_17_41_970],
-    [38_02_10_384, 15_53_07_937, 24_30_01_420n, 24_30_01_421],
-  ])('holds a sale on a half-rupee tie: %i to %i', (a3, next, exact, engine) => {
+    [38_41_37_452, 1_39_38_92_495, 73_17_41_970n],
+    [38_02_10_384, 15_53_07_937, 24_30_01_420n],
+  ])('rounds a sale on a half-rupee tie exactly: %i to %i', (a3, next, exact) => {
     const A = BigInt(a3), N = BigInt(next);
     expect(4n * A * N > 4n * exact * exact && 4n * A * N < (2n * exact + 1n) ** 2n).toBe(true);
     const x: CmaInput = { ...CASE_M, figures: { a3: { ...inRupees(M), sales: a3 } } };
-    expect(((projectAhead(x, next) as Ahead).figures.est as Figures).sales).toBe(engine);
+    expect(((projectAhead(x, next) as Ahead).figures.est as Figures).sales).toBe(Number(exact));
+  });
+  /*
+   * The audited years' growth on a tie: a2 to a3 is one year, so next year's sales are a3³ / a2², worked here as a whole-number
+   * division, a half rounded up: (2·a3³ + a2²) ÷ (2·a2²). ₹5,57,83,353 to ₹60,27,92,331 gives ₹70,38,72,38,192.4999…, which
+   * the loop put a rupee up (…193); ₹1,34,82,823 to ₹78,35,89,445 gives ₹26,46,69,60,28,655.50017…, which it put a rupee down (…655).
+   */
+  it.each([
+    [5_57_83_353, 60_27_92_331, 70_38_72_38_192],
+    [1_34_82_823, 78_35_89_445, 26_46_69_60_28_656],
+  ])('rounds the audited growth on a tie exactly: %i to %i', (a2, a3, exact) => {
+    const two = 2n * BigInt(a2) ** 2n;
+    expect((2n * BigInt(a3) ** 3n + BigInt(a2) ** 2n) / two).toBe(BigInt(exact));
+    const x: CmaInput = { ...CASE_M, figures: { a2: { ...inRupees(M), sales: a2 }, a3: { ...inRupees(M), sales: a3 } } };
+    expect(((projectAhead(x) as Ahead).figures.proj as Figures).sales).toBe(exact);
   });
   it('gives the CMA whole, the books lowering the first figure', () => {
     const r = cma({ ...CASE_M, figures: { ...CASE_M.figures, ...a.figures } }) as Cma;
