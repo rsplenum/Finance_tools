@@ -12,6 +12,7 @@ Rahul is the owner: every "the owner" in this repo means Rahul (D-TECH-98). We a
 19. No bank-internal material, circulars or customer data in this repo. Sample data anonymised; secrets only in environment settings; no PAN or GSTIN in the repo or on the site (D-BIZ-07).
 20. Legal condition (D-BIZ-01): market across India on the internet, but never sell directly to the customers of Rahul's employer bank: no pages, campaigns or outreach aimed at them, and none of that bank's material.
 21. The estimate works "as an architect would", but never calls the tool, a page or a document an architect: the Architects Act 1972, s. 37 (D-UX-18).
+24. TypeScript only, never Python, even in the scratchpad, save fontTools for fonts; a hook stops it (D-TECH-120).
 
 ## How we work: lessons, which inform and bend
 
@@ -21,7 +22,7 @@ Everything below, and everything in `docs/`, is what we have learned so far. It 
 1. Plain, short words to Rahul, so that they can decide.
 2. Outcome before architecture (D-UX-307, D-UX-309): start from the reference-quality result, never from what we have built; if the machinery cannot produce it, replace the machinery. Build the boldest version that serves the user; scale back only on Rahul's word. Simple for the user, ambitious in the work.
 3. Recommend, don't survey: say in a line or two what you will do and why, then do it. Name a tradeoff only when it could flip Rahul's decision. Ask only what is truly Rahul's: money, law, customers, the name.
-4. Reading: start with `docs/HANDOFF.md`. Then fetch only what the work touches: the file `docs/lessons/README.md` names, greps of `docs/GOTCHAS.md` (your files) and `docs/DECISIONS.md` (id or word). Read whole what the task is about. Before an edit, `docs/MAP.md` names its linked files: change all in one commit.
+4. Reading: start with `docs/HANDOFF.md`. Then only what the work touches: the file `docs/lessons/README.md` names, greps of `docs/GOTCHAS.md` (your files) and `docs/DECISIONS.md` (id or word). Read whole what the task is about. Before building: `docs/TWINS.md` (build on parts, never copy), `docs/MAP.md` (one commit).
 5. Spend tokens on the work: independent commands in one step.
 6. One deliverable per session: the real thing Rahul can open, rough but real, never a step toward it. Its row in `docs/HANDOFF.md` names it, its size (S, M, L) and its plan. Stop at the budget plus a quarter and hand off the rest (`npm run cost`).
 7. One row at a time, each in a fresh session on its own branch. A branch and its PR are their maker's until Rahul hands them over; a hook guards it.

@@ -78,11 +78,14 @@ function meets(s: Statement, t: Target): boolean {
 function runSeed(seed: number): { cases: number; violations: string[]; seen: Record<string, number> } {
   const rnd = random(seed), violations: string[] = [];
   let cases = 0;
-  const seen: Record<string, number> = { amount: 0, noAmount: 0, instalments: 0, noInstalments: 0, lateStart: 0, taxBy: 0, relief: 0 };
+  const seen: Record<string, number> = { amount: 0, noAmount: 0, instalments: 0, noInstalments: 0, lateStart: 0, taxBy: 0, relief: 0, added: 0 };
   while (cases < CASES) {
     const c = makeCase(rnd);
     if (!c) continue;
     cases++;
+    // Every second case with a holiday adds its interest to the loan (D-POL-13), chosen without drawing on the stream so
+    // the other cases stay as they were.
+    if (cases % 2 === 0 && c.loan.moratoriumMonths > 0) { c.loan.holidayInterest = 'added'; seen.added++; }
     const { loan, proj, def, target } = c, id = `seed ${seed} case ${cases}`;
     const bad = (m: string) => violations.push(`${id}: ${m}`);
     const planAt = (l: LoanTerms): Plan | undefined => {
@@ -95,10 +98,29 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
     if (!('statement' in p)) { bad(`no figures for complete facts: ${JSON.stringify(p)}`); continue; }
 
     // Schedule: repays exactly the loan, never negative, nothing owed at the end.
+    // The interest added in a holiday is repaid with the loan (D-POL-13).
+    const owed = loan.amount + p.schedule.reduce((s, y) => s + (y.added ?? 0), 0);
     const paid = p.schedule.reduce((s, y) => s + y.principal, 0);
-    if (Math.abs(paid - loan.amount) > Math.max(0.01, loan.amount * 1e-9)) bad(`repaid ${paid} of ${loan.amount}`);
+    if (Math.abs(paid - owed) > Math.max(0.01, owed * 1e-9)) bad(`repaid ${paid} of ${owed}`);
     if (p.schedule.some((y) => y.interest < -1e-9 || y.principal < -1e-9)) bad('negative interest or principal');
     if (Math.abs(p.schedule[p.schedule.length - 1].closing) > 0.01) bad('balance left at the end');
+
+    // The interest added in a holiday (D-POL-29, DSCR8a): tax never deducts in a year more of it than that year's
+    // instalments repay, nor more than has been added so far; the profit the tax sees is the book profit with the added
+    // interest put back and the released taken off; over a loan the years cover whole, it is deducted once, in full.
+    let addedSoFar = 0, releasedSoFar = 0;
+    p.profit.forEach((y, i) => {
+      const own = p.schedule.find((d) => d.fy === y.fy);
+      addedSoFar += y.interestAdded; releasedSoFar += y.released;
+      if (y.released > (own?.principal ?? 0) + 1e-6) bad(`${y.fy}: deducted ${y.released} of added interest, more than the ${own?.principal ?? 0} repaid`);
+      if (releasedSoFar > addedSoFar + 1e-6) bad(`${y.fy}: deducted ${releasedSoFar} of added interest by then, only ${addedSoFar} added`);
+      if (Math.abs(y.taxProfit - (y.pbt + y.interestAdded - y.released)) > 1e-6 * Math.max(1, Math.abs(y.pbt))) bad(`${y.fy}: profit for tax ${y.taxProfit} is not ${y.pbt} + ${y.interestAdded} − ${y.released}`);
+      if (i === 0 && loan.holidayInterest !== 'added' && (y.interestAdded || y.released)) bad('interest added though it is paid');
+    });
+    const covers = p.schedule.every((d) => proj.some((y) => y.fy === d.fy)) && p.schedule[0].fy >= proj[0].fy;
+    if (covers && Math.abs(releasedSoFar - addedSoFar) > Math.max(0.01, 1e-9 * addedSoFar)) bad(`added ${addedSoFar} over the loan, deducted ${releasedSoFar}`);
+    const scheduled = p.schedule.reduce((t, d) => t + (d.added ?? 0), 0);
+    if (covers && Math.abs(scheduled - addedSoFar) > Math.max(0.01, 1e-9 * scheduled)) bad(`the schedule adds ${scheduled}, the profit ${addedSoFar}`);
 
     // D1: both computations agree on every stress line, and a lower price or higher costs never raise the cash by more
     // than the cess on the cut: in a band of marginal relief the tax falls by the cut and its 4% cess (docs/GOTCHAS.md).
@@ -134,7 +156,7 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
     if (!('months' in am)) bad(`no repayment schedule for complete terms: ${JSON.stringify(am)}`);
     else {
       const repaid = am.months.reduce((t, m) => t + m.principal, 0);
-      if (Math.abs(repaid - loan.amount) > Math.max(0.01, loan.amount * 1e-9)) bad(`schedule repays ${repaid} of ${loan.amount}`);
+      if (Math.abs(repaid - owed) > Math.max(0.01, owed * 1e-9)) bad(`schedule repays ${repaid} of ${owed}`);
       p.schedule.forEach((y) => {
         const inYear = am.months.filter((m) => m.fy === y.fy), interest = inYear.reduce((t, m) => t + m.interest, 0);
         if (Math.abs(interest - y.interest) > Math.max(0.01, y.interest * 1e-9)) bad(`${y.fy}: months add to interest ${interest}, the year says ${y.interest}`);
@@ -151,7 +173,9 @@ function runSeed(seed: number): { cases: number; violations: string[]; seen: Rec
       else {
         if (later.beforeStart.length !== 1 || later.beforeStart[0].fy !== p.schedule[0].fy || Math.abs(later.beforeStart[0].interest - p.schedule[0].interest) > 0.01) bad('left-out year or its interest differs from the schedule');
         // A loss the left-out year carried on (TAX1) is no longer set off: the later years can only pay more tax then.
-        const carried = p.losses?.[0]?.carried ?? 0;
+        // Nor is interest added in it ever deducted: it went to the cost of what the loan built (the project report's
+        // rule, s.36(1)(iii) proviso), so the later years can only pay more tax then too.
+        const carried = (p.losses?.[0]?.carried ?? 0) + (p.schedule[0].added ?? 0);
         later.statement.rows.forEach((x, i) => {
           const same = p.statement.rows[i + 1], off = x.available - same.available;
           if (x.fy !== same.fy || (carried > 0 ? off > 0.01 : Math.abs(off) > 0.01) || Math.abs(x.service - same.service) > 0.01) bad(`${x.fy} changed when ${p.schedule[0].fy} was left out`);
@@ -261,7 +285,7 @@ describe('simulation', () => {
   for (const seed of SEEDS) {
     it(`seed ${seed}`, () => {
       const { cases, violations, seen } = runSeed(seed);
-      console.log(`simulation seed ${seed}: ${cases} cases, ${violations.length} violations (largest loan found ${seen.amount}, none ${seen.noAmount}; shortest repayment found ${seen.instalments}, none ${seen.noInstalments}; interest-only first year left out ${seen.lateStart}; tax by borrower ${seen.taxBy}, years in marginal relief ${seen.relief})`);
+      console.log(`simulation seed ${seed}: ${cases} cases, ${violations.length} violations (largest loan found ${seen.amount}, none ${seen.noAmount}; shortest repayment found ${seen.instalments}, none ${seen.noInstalments}; interest-only first year left out ${seen.lateStart}; tax by borrower ${seen.taxBy}, years in marginal relief ${seen.relief}; holiday interest added ${seen.added})`);
       expect(violations.slice(0, 10)).toEqual([]);
     }, 60000);
   }

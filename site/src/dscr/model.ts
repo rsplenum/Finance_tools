@@ -8,7 +8,7 @@ import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict
 import DEFAULTS from '../../../engine/data/defaults.json';
 import DSCR from '../../../engine/data/dscr.json';
 import {
-  BENCHMARKS, COMPONENTS, LOAN_LABELS, OPTIONS, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
+  BENCHMARKS, COMPONENTS, LOAN_LABELS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
   isFy, limitText, loanTimeline, maxLoanAmount, PAST_LABELS, PAST_MOST, pastStatement, planStatement, shortestRepayment, shortfall, targetNeeds,
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
@@ -737,7 +737,7 @@ export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x)
 export interface Line {
   /** `memo`: a line beside the sum, not in it: the loss brought forward, set off and carried on (TAX1). */
   label: string; values: string[]; n?: (number | undefined)[]; kind?: 'head' | 'total' | 'ratio' | 'memo';
-  id?: 'pbdit' | 'asset' | 'pbt' | 'tax' | 'available' | 'emis' | 'service' | 'dscr' | 'lossBrought' | 'lossSetOff' | 'taxable' | 'lossLapsed' | 'lossCarried';
+  id?: 'pbdit' | 'asset' | 'pbt' | 'taxProfit' | 'added' | 'tax' | 'available' | 'emis' | 'service' | 'dscr' | 'lossBrought' | 'lossSetOff' | 'taxable' | 'lossLapsed' | 'lossCarried';
   total?: { text: string; n: number };
 }
 /**
@@ -963,9 +963,10 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
   const sums = def.average === 'totals' && st.total && st.average !== undefined ? st.total : undefined;
   const sum = (n?: number) => (sums && n !== undefined ? { total: { text: inr(n), n } } : {});
   const amounts = (n: (number | undefined)[], total?: number) => ({ values: n.map((x) => inr(x)), n, ...sum(total) });
-  const { available } = componentsOf(def), lines: Line[] = [];
-  // Existing EMIs and the new asset's income are lines only where they are not nil in every year.
-  const service = [...componentsOf(def).service, ...(profit ? PLAN_SERVICE.filter((c) => parts.some((y) => (y[c] ?? 0) !== 0)) : [])];
+  // Existing EMIs, interest added to a loan and the new asset's income are lines only where they are not nil in every year.
+  const some = (c: Component) => parts.some((y) => (y[c] ?? 0) !== 0), lines: Line[] = [];
+  const available = [...componentsOf(def).available, ...(profit ? PLAN_AVAILABLE.filter(some) : [])];
+  const service = [...componentsOf(def).service, ...(profit ? PLAN_SERVICE.filter(some) : [])];
   // From the loan terms, the term loans are named: the new term loan(s), and loans already running only where they have
   // interest or instalments in some year (point 2).
   const newName = split?.several ? 'the new term loans' : 'the new term loan';
@@ -990,6 +991,12 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
         : [{ label: 'Less: interest on term loans', ...pc('interestTL') }]),
       { label: 'Less: interest on working capital', ...pc('interestOther') },
       { label: 'Profit before tax', ...pc('pbt'), kind: 'total', id: 'pbt' },
+      // Interest added to a loan is not deducted for tax until the instalments repay it (D-POL-29).
+      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
+        { label: 'Add: interest added to the loan, not paid, not yet deducted for tax', ...pc('interestAdded') },
+        { label: 'Less: added interest repaid in the year, deducted then', ...pc('released') },
+        { label: 'Profit for tax', ...pc('taxProfit'), kind: 'total', id: 'taxProfit' } as Line,
+      ] : []),
       ...lossLines(losses),
       { label: 'Less: tax', ...pc('tax'), id: 'tax' },
       { label: 'Profit after tax', ...pc('pat'), kind: 'total' },
@@ -997,7 +1004,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
   }
   const figure = (c: Component) => amounts(parts.map((y) => y[c]), sums?.figures[c]);
   lines.push({ label: 'Cash available for debt service', values: [], kind: 'head' });
-  available.forEach((c, i) => lines.push(...(i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: i ? `Add: ${lower(COMPONENTS[c])}` : COMPONENTS[c], ...figure(c) }])));
+  available.forEach((c, i) => lines.push(...(i && termLines(c, 'Add: ').length ? termLines(c, 'Add: ') : [{ label: i ? `Add: ${lower(COMPONENTS[c])}` : COMPONENTS[c], ...figure(c), ...(c === 'interestAdded' ? { id: 'added' as const } : {}) }])));
   lines.push(
     { label: 'Cash available (A)', ...amounts(st.rows.map((r) => r.available), sums?.available), kind: 'total', id: 'available' },
     { label: 'Debt service', values: [], kind: 'head' },
@@ -1068,7 +1075,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   }
   const profit: ProfitYear[] = r.profit.map((x) => ({
     fy: x.fy, pbdit: x.pbdit, assetIncome: 0, depreciation: x.depreciation, nonCash: x.nonCash, interestTL: x.interestTL, interestNew: 0,
-    interestRunning: 0, interestOther: x.interestOther, pbt: x.pbt, tax: x.tax, pat: x.pat,
+    interestRunning: 0, interestOther: x.interestOther, pbt: x.pbt, interestAdded: 0, released: 0, taxProfit: x.pbt, tax: x.tax, pat: x.pat,
   }));
   const st = r.statement, view = statementView(st, t, def, r.years, profit);
   // In the books the rest of the finance cost is any other interest, not only on working capital.

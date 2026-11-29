@@ -29,13 +29,14 @@ Two projects taught this the hard way. In the home-loan appraisal tool, every te
 
 - From the owner's fictional cases worked at home, or a public worked example with its source. Never from the owner's office or employer, not even anonymised (D-BIZ-02). Until the owner confirms, call them model-worked.
 - Never type an expected figure from memory: copy it from the hand-worked comment in the tests, or work it out a second way first. In September 2026, case A's yearly DSCRs typed from memory were wrong; the test caught it.
-- Before quoting a figure to the owner in chat, compute it a second way (a short script or a hand check) and say how. A price derived from another (a cache read from an input price) is quoted with its ratio and source, and worked twice like any figure.
+- Before quoting a figure to the owner in chat, compute it a second way (a short TypeScript script apart from the engine, or a hand check; never Python, D-TECH-120) and say how. A price derived from another (a cache read from an input price) is quoted with its ratio and source, and worked twice like any figure.
 
 ## Traps in Indian lending maths
 
 Check each one when writing or reviewing a formula:
 
 - **Tax** is on profit after interest and depreciation. Taxing profit before interest removes the interest's tax saving and understates DSCR. Example: Rs. 50 L at 10% over 5 years, profit Rs. 18 L taxed at 25% gives a year-1 DSCR of 1.15, not 1.06, and 1.23 with Rs. 4 L of depreciation.
+- **Tax allows only what the law allows this year, which is not the profit and loss account.** Before any line reaches the tax, ask of it: did the money move this year, and does the law let it be claimed this year? Interest added to a loan (a holiday, a funded interest loan) is not paid: no deduction until the instalments repay it (s.43B, Explanation 3D, Income-tax Act 1961; its 2025 Act section to be confirmed). Interest before an asset is first put to use goes to its cost and comes back as depreciation (s.36(1)(iii) proviso). The same class: depreciation at tax rates, not the books'; sums due to a bank or an employee claimed only when paid (s.43B); preliminary expenses spread over five years (s.35D); losses set off (D-POL-28). When an engine charges a cost in the profit, say whether the tax sees it in the same year. In November 2026 the DSCR deducted a holiday's added interest in the year it was added; both computations agreed, as both made the same choice (D-POL-16), and Rahul caught it on the paper.
 - **Who the borrower is sets the tax.** A flat rate suits a company or a firm. An individual (a proprietor) pays slab rates, which are far lower on small incomes, so a flat 31.2% can overstate tax badly. Say which is used.
 - **Depreciation** is a non-cash cost: it lowers tax and is added back to cash.
 - **The average DSCR** is usually total cash available ÷ total debt service; the mean of the yearly ratios is a different method. Never average rounded ratios.

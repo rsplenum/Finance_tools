@@ -124,14 +124,16 @@ export interface ReportYear {
   pbdit: number; depreciation: number; preliminary: number; tlInterest: number; wcInterest: number;
   /** `tlInterest` in two (O3): on the new term loan and on the loans already running; they add up to it. */
   tlInterestNew: number; tlInterestRunning: number;
-  /** The guarantee fee in the year, a finance cost (0 without a guarantee). */
-  guaranteeFee: number; pbt: number; tax: number; pat: number;
+  /** The guarantee fee in the year, a finance cost (0 without a guarantee). `interestAdded`, the part of `tlInterest` added
+   * to the loan and not paid, not deducted for tax in its year; `released`, added interest the year's instalments repay,
+   * deducted then; `taxProfit`, the profit the tax sees before losses: pbt + interestAdded − released (D-POL-29). */
+  guaranteeFee: number; pbt: number; interestAdded: number; released: number; taxProfit: number; tax: number; pat: number;
   capital: number; subsidy: number; retained: number; netWorth: number; unsecured: number; termLoan: number; wcLoan: number; creditors: number; liabilities: number;
   grossBlock: number; accumulated: number; netBlock: number; preliminaryLeft: number; stock: number; debtors: number; cash: number; assets: number;
   flow: Flow;
   /** `principal`, the new loan's, repaid in the cash flow; `principalRunning`, the loans already running's, in the debt
    * service only (O3); `servicePrincipal`, all term-loan principal in the debt service. */
-  available: number; service: number; principal: number; principalRunning: number; servicePrincipal: number; dscr?: number; counted: boolean;
+  available: number; service: number; principal: number; principalRunning: number; servicePrincipal: number; serviceInterest: number; dscr?: number; counted: boolean;
   /** Sales less variable costs; fixed costs with depreciation, the write-off and all interest: break-even's two sides. */
   contribution: number; fixedAll: number; bepPct?: number; bepSales?: number; cashBepPct?: number;
   currentRatio?: number; debtEquity?: number; tolTnw?: number; interestCover?: number; netMarginPct: number; facr?: number;
@@ -169,7 +171,8 @@ export interface Report {
   finance: { termLoan: number; interestAdded: number; earnings: number; subsidy: number; unsecured: number; promoter: number; total: number; promoterPct: number; kept: number };
   /** The interest on the term loan before the first sale (the cost's `idc` line, D-POL-13, IDC1) by who pays it: added to
    * the loan, the promoters (a new unit), the business's own earnings (an expansion). `later`: the holiday's interest
-   * after the first sale added to the loan, a cost of its year never paid in cash. `short`: an expansion whose spare cash
+   * after the first sale added to the loan, a cost of its year never paid in cash, deducted for tax only as the
+   * instalments repay it (D-POL-29). `short`: an expansion whose spare cash
    * in its first year in the report, after its loans, is less than its part. */
   idc: { way: HolidayInterest; total: number; loan: number; promoters: number; business: number; later: number; short?: { fy: string; spare: number } };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
@@ -405,7 +408,9 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const interestBeforeStart = debt.months.reduce((t, m) => t + (m.month < start ? m.interest : 0), 0);
   const early = debt.months.reduce((t, m) => t + (m.month < start && m.fy === first ? m.interest : 0), 0);
   // The holiday's interest added to the loan (D-POL-13): before the first sale it funds that part of the cost; after it,
-  // a cost of its year that is never paid in cash (`later`).
+  // a cost of its year that is never paid in cash (`later`), deducted for tax only as the instalments repay it, earliest
+  // first (D-POL-29, through planStatement); the part before the first sale is never deducted as interest, as it is
+  // written off with the preliminary expenses.
   const interestAdded = debt.months.reduce((t, m) => t + (m.month < start ? m.added ?? 0 : 0), 0);
   const earlyAdded = debt.months.reduce((t, m) => t + (m.month < start && m.fy === first ? m.added ?? 0 : 0), 0);
   const later = debt.months.reduce((t, m) => t + (m.month >= start ? m.added ?? 0 : 0), 0);
@@ -544,10 +549,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     }, val = (k: keyof typeof set) => (set[k]?.value !== undefined ? { [k]: set[k]?.value } : {});
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, preliminary: r.preliminary,
-      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, tax: p.tax, pat: p.pat,
+      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
       capital, subsidy, retained, netWorth, unsecured, termLoan: tlLeft, wcLoan: limit, creditors: lv.creditors, liabilities,
       grossBlock: fixedAssets, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
-      available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
+      available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
       ...val('currentRatio'), ...val('debtEquity'), ...val('tolTnw'), ...val('interestCover'),
       netMarginPct: set.netMarginPct?.value ?? 0, ...val('facr'), ratioParts,
