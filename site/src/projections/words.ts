@@ -1,3 +1,5 @@
+import { SHARED } from '../words';
+
 /** The projections page's words (PROJ1), in the borrower's world; a CA's terms stay on the papers. */
 export const P = {
   title: 'Projections for your cash-credit renewal',
@@ -27,8 +29,8 @@ export const P = {
   estHint: 'Half the year is over: your own figure comes first. Blank, this year grows at your rate.',
   growthQ: 'Growth each year',
   growthHint: 'One rate for sales and every line that moves with them, each year ahead.',
-  borrower: 'Who runs the business?',
-  borrowerHint: 'It sets the tax on each year’s profit.',
+  borrower: SHARED.borrower,
+  borrowerHint: SHARED.borrowerHint,
   // What More options holds: the term loans' rate and instalment only once the books show a loan owed.
   more: (termLoans: boolean) => `the year, ${termLoans ? 'the loans’ rates and instalment' : 'the cash-credit rate'}, intangible assets, the limit today, collateral, a fresh limit`,
   moreYear: 'The year',

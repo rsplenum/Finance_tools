@@ -93,7 +93,8 @@ describe('CMA rule: no audited books yet (books, the years ahead from them, the 
     for (const y of [...AUDITED, 'est', 'proj'] as YearId[]) expect(blank(f.figures[y]), y).toBe(true);
     expect(rulesFor('none', placed.ahead)).toEqual([]);
     // With the books kept, the same case shows its rules (no year ahead makes a loss, so neither rule on a loss).
-    expect(rulesFor('type', placed.ahead).map((r) => r.id)).toEqual(AHEAD.rules.map((r) => r.id).filter((id) => id !== 'losses' && id !== 'otherIncome'));
+    // The profit the tax sees follows the tax (LAW1, T6, T13).
+    expect(rulesFor('type', placed.ahead).map((r) => r.id)).toEqual(AHEAD.rules.map((r) => r.id).filter((id) => id !== 'losses' && id !== 'otherIncome').flatMap((id) => (id === 'tax' ? [id, 'taxedAsBooked'] : [id])));
   });
 
   it('the stated assumption on the years says this case\'s own reason, with its source in the data file', () => {
@@ -118,7 +119,8 @@ describe('CMA rule: the rule on a year\'s loss shows only when a year ahead make
     const a = projectAhead(inputOf(K));
     expect('figures' in a && a.losses).toBeFalsy();
     expect(aheadRules('figures' in a ? a : undefined).some((r) => r.id === 'losses' || r.id === 'otherIncome')).toBe(false);
-    expect(aheadRules(undefined)).toHaveLength(AHEAD.rules.length - 2);
+    // Two dropped without a loss, and the profit the tax sees added (LAW1, T6, T13).
+    expect(aheadRules(undefined)).toHaveLength(AHEAD.rules.length - 1);
   });
 
   it('a fictional loss year (case K\'s 2025-26 with selling costs raised by 60 lakh): the rule is shown', () => {

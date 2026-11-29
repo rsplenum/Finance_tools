@@ -9,7 +9,7 @@ import { HEADS, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
 import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
-import { borrowerOf } from '../../../engine/tax';
+import { borrowerOf, withTaxedAsBooked } from '../../../engine/tax';
 import { questionsLeft, ALL_ANSWERED, verdictWords } from '../verdict';
 import { fitted } from './choices';
 import { amountOf, emptyState as cmaEmpty, tidyAmount, viewOf, type CmaState, type CmaView, type ViewTable } from '../cma/model';
@@ -230,10 +230,10 @@ export interface RuleShown { id: string; what: string; brief: string; shown: str
  * the first case whose choices all match, a dropped rule left out; the page's How and the paper's list both read these. */
 export function rulesFor(s: ProjState): RuleShown[] {
   const c = choicesOf(s);
-  return (RULES as unknown as (RuleShown & { cases?: RuleCase[] })[]).flatMap(({ cases, ...r }) => {
+  return withTaxedAsBooked((RULES as unknown as (RuleShown & { cases?: RuleCase[] })[]).flatMap(({ cases, ...r }) => {
     const k = cases?.find((x) => Object.entries(x.when).every(([key, v]) => c[key as keyof Choices] === v));
     return k?.drop ? [] : [{ ...r, brief: k?.brief ?? r.brief, shown: k?.shown ?? r.shown }];
-  });
+  }));
 }
 /** The term loans' boxes under More options (their rate, the monthly instalment) show only once the books show one owed. */
 export function asksTermLoans(s: ProjState) { return choicesOf(s).termLoans === 'some'; }
@@ -246,7 +246,8 @@ export function cmaFrom(s: ProjState, p?: Projection): CmaState {
   const c = cmaEmpty(s.startYear), text = (n: number) => inr(n), before = fitted(s).books.before;
   const ahead = (id: AheadId) => (p ? Object.fromEntries(HEADS.map((h) => [h.id, text(p.figures[id][h.id])])) as Books : c.figures.est);
   return {
-    ...c, existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
+    // LAW1, X3: the CMA taxes its years ahead as these do, by who runs the business.
+    ...c, ...(s.borrower ? { taxBy: s.borrower } : {}), existingLimit: s.existingLimit, quasi: s.quasi, collateral: s.collateral, loanCase: s.limitCase === 'fresh' ? 'fresh' : 'renewal',
     // The intangibles typed for the books, and last year's held through the years ahead, as the projections hold them.
     intangibles: { ...c.intangibles, a2: s.intangibles.before, a3: s.intangibles.last, ...(p && s.intangibles.last.trim() ? { est: s.intangibles.last, proj: s.intangibles.last } : {}) },
     doc: { ...c.doc, name: s.doc.name, preparedBy: s.doc.preparedBy, lender: s.doc.lender },
