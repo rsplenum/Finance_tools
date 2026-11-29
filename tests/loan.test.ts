@@ -1,6 +1,7 @@
 /** Loan schedule against figures worked by hand from the loan terms and a textbook EMI (not figures this code produced). */
 import { describe, it, expect } from 'vitest';
-import { fyOf, levelInstalment, schedule, stepOf, type LoanTerms } from '../engine/loan';
+import { fyOf, levelInstalment, months, schedule, stepOf, type LoanTerms } from '../engine/loan';
+
 import { amortization } from '../engine/dscr';
 
 const r = (x: number) => Math.round(x * 100) / 100;
@@ -72,5 +73,17 @@ describe('stepped (OR5)', () => {
     const interest = (style: LoanTerms['style']) => { const a = amortization({ ...base, style }); return 'months' in a ? a.totalInterest : NaN; };
     expect(interest('stepped')).toBeGreaterThan(interest('emi'));
     expect(interest('emi')).toBeGreaterThan(interest('equal-principal'));
+  });
+  it('works every loan by the one schedule engine, a quarterly EMI too (ENGINE1)', () => {
+    // No tool asks for a quarterly EMI (loanNeeds asks for monthly instalments), but the loan's months are the schedule
+    // engine's: worked again here, ₹10 L at 10% in 12 quarterly instalments, each the annuity at 2.5% a quarter.
+    const t: LoanTerms = { amount: 1_000_000, ratePct: 10, disbursed: '2026-04', moratoriumMonths: 0, instalments: 12, frequency: 'quarterly', style: 'emi' };
+    const paid = months(t).filter((m) => m.instalment).map((m) => m.paid);
+    expect(paid).toHaveLength(12);
+    // Worked again by the closed form P·r ÷ (1 − (1 + r)^−n): 25,000 ÷ (1 − 1.025^−12) = 97,487.13 a quarter.
+    const emi = (1_000_000 * 0.025) / (1 - 1.025 ** -12);
+    expect(emi).toBeCloseTo(97_487.13, 2);
+    for (const x of paid) expect(x).toBeCloseTo(emi, 2);
+    expect(months(t).at(-1)?.closing).toBeCloseTo(0, 6);
   });
 });
