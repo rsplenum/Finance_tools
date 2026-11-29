@@ -22,6 +22,23 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O14 | "I will look at law draft later but fix what is not modelled and fix what breaks" (29-11-2026) | **Planned, LAW1** (`docs/rows/LAW1.md`); T2, T3 done in #309; T4, P4, T16 in DSCR8c | Every tool that taxes or sizes a loan |
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
+## Every tool
+
+**RC1 (29-11-2026), the release check's "Significant and polish": six critics over the 17 pages (`docs/rows/RC1.md`). Row RC2b (`docs/rows/RC2.md`), on Rahul's word for the lane. The DSCR's own point is DSCR8 8d's; its shared parts are fixed here.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| RC-1 | Keypads and hints: "25 L", "1.2 Cr", "6,00,000" asked of boxes that open the decimal pad | Open | flow |
+| RC-2 | A red line far from its way forward: the report's red result, the CMA's verdict and its failing plan's **Use this plan**, the eligibility short of the loan asked | Open | flow |
+| RC-3 | The report's headline and its plans: a lower loan that passes is not said; ₹5,92,834 beside ₹5,95,000 | Open | show |
+| RC-4 | The CMA: the gap missing from the red verdict; "All questions answered" while the security cover waits; four words for one idea; years broken at the hyphen | Open | show |
+| RC-5 | The estimate: dashes while provisional; **Change** and **Why?** on every line; the range drawn like a slider; "94 of 101 lines verified at their pages" | Open | show |
+| RC-6 | The eligibility: the first question below the screen at 360; the whole answer one live region; "tightest"; "Applicant 1Amounts a year" | Open | flow, show |
+| RC-7 | The projections: "8 benchmarks" beside "All 7"; long lines | Open | show |
+| RC-8 | The schedule's example: no answer bar at 360; the EMI not the hero | Open | show |
+| RC-9 | The specimen: reports one after another with no way back up, contents unlinked; lines of 99 to 109 characters; "a picture in the printed report" with none; "1Who will run the business" | Open | show |
+| RC-10 | Everywhere: notes at 14 px and line height 1.43, lines past 80 characters at 1280; headings that skip a level | Open | show |
+
 ## DSCR
 
 **D-12 (28-11-2026), an outside forensic audit of the same Tripadi Enterprises paper, sent by Rahul (kept whole: `docs/reviews/2026-11-28-dscr-forensic.md`; the lender's name it carried, typed on the paper's page 1, is removed: no bank is named in this repo, Rahul, 29-11-2026). Row DSCR8 (`docs/rows/DSCR8.md`), which takes in TAX2.** "The loan amortisation mathematics is substantially correct, but the statement has material weaknesses in its accounting presentation, tax assumptions, cash-flow methodology and underlying financial projections … The ₹1,358 surplus is the most important number in this report." Rahul: "we need to make substantial changes." Each money point checked against the paper and the engine, every figure worked a second way from first principles (the scratch script of 28-11-2026; the figures are in DSCR8's tests). Verdict first: **right**, **partly** right or **wrong**, with why.

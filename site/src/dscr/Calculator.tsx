@@ -442,7 +442,7 @@ function RunningFields({ s, update }: { s: State; update: Update }) {
       <div>
         <label for={`fld-emi-${i + 1}`} class={`block text-xs ${MUTED}`}>{several ? `Loan ${i + 1}: EMI a month` : 'EMI a month'}</label>
         <CellInput id={`fld-emi-${i + 1}`} name={`${several ? `Loan ${i + 1}: ` : ''}EMI a month`} value={l.emi} onCommit={(t) => set(i, { emi: t })}
-          tidy={tidyAmount} invalid={!!l.emi.trim() && amountOf(l.emi) === undefined} decimal />
+          tidy={tidyAmount} invalid={!!l.emi.trim() && amountOf(l.emi) === undefined} />
       </div>
       <div>
         <label for={`fld-emiLast-${i + 1}`} class={`block text-xs ${MUTED}`}>Last EMI, if it ends before this loan (month)</label>
@@ -476,7 +476,7 @@ function Cell({ id, label, value, onCommit, kind }: { id: string; label: string;
   return <div>
     <label for={id} class={`block text-xs ${MUTED}`}>{label}</label>
     <CellInput id={id} name={label} value={value} onCommit={onCommit} tidy={kind === 'amount' ? tidyAmount : undefined} invalid={bad}
-      decimal={kind !== 'month'} month={kind === 'month'} />
+      decimal={kind !== 'month' && kind !== 'amount'} month={kind === 'month'} />
   </div>;
 }
 
@@ -572,7 +572,7 @@ function RowFields({ s, r, mode, years, update, titled }: { s: State; r: RowDef;
     return <div key={id}>
       <label for={id} class={`block text-xs ${MUTED}`}>{label}</label>
       <CellInput id={id} name={`${r.label}, ${label.toLowerCase()}`} value={t} onCommit={(v) => setCell(i, v)} tidy={tidy}
-        invalid={!!t.trim() && read(t) === undefined} decimal={!r.negative} />
+        invalid={!!t.trim() && read(t) === undefined} />
     </div>;
   };
   const rateField = (label: string) => <div>
@@ -601,7 +601,7 @@ function RowFields({ s, r, mode, years, update, titled }: { s: State; r: RowDef;
       <div>
         <label for="fld-assetIncome-yearly" class={`block text-xs ${MUTED}`}>A year</label>
         <CellInput id="fld-assetIncome-yearly" name={`${r.label}, a year`} value={asset.yearly} onCommit={(t) => setAsset({ yearly: t })} tidy={tidyAmount}
-          invalid={!!asset.yearly.trim() && amountOf(asset.yearly) === undefined} decimal />
+          invalid={!!asset.yearly.trim() && amountOf(asset.yearly) === undefined} />
       </div>
       <div>
         <label for="fld-assetIncome-start" class={`block text-xs ${MUTED}`}>From the month it starts running</label>
@@ -865,7 +865,7 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
             {under && <span aria-hidden="true" class="absolute top-0 left-0 h-1/2 w-2.5 rounded-bl-md border-b border-l border-ink/30" />}
             <span class="text-sm text-ink">{W.pastLine[k] ?? PAST_LABELS[k]}
               {W.pastHint[k] && <span class={`block text-xs ${MUTED}`}>{W.pastHint[k]}</span>}</span>
-            <span><CellInput id={`fld-past-${k}-${i}`} name={`${PAST_LABELS[k]} ${fy}`} decimal
+            <span><CellInput id={`fld-past-${k}-${i}`} name={`${PAST_LABELS[k]} ${fy}`}
               value={pastCell(t, k, i, n)} tidy={tidyAmount} onCommit={(v) => put(k, i, v)} /></span>
           </div>;
         })}</div>
@@ -927,7 +927,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
   const l = s.lender ?? NO_LENDER, set = (f: (x: LenderText) => LenderText) => update((x) => ({ ...x, lender: f(x.lender ?? NO_LENDER) }));
   const at = (xs: string[], i: number, t: string) => { const n = [...xs]; n[i] = t; return n; };
   const cells = (key: 'sales' | 'promoters', name: string) => <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-    {y.years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`${pre}fld-lender-${key}-${i}`} name={`${name} ${fy}`} decimal value={l[key][i] ?? ''} tidy={tidyAmount}
+    {y.years.map((fy, i) => <label key={fy} class="text-sm">{fy}<CellInput id={`${pre}fld-lender-${key}-${i}`} name={`${name} ${fy}`} value={l[key][i] ?? ''} tidy={tidyAmount}
       onCommit={(t) => set((x) => ({ ...x, [key]: at(x[key], i, t) }))} /></label>)}
   </div>;
   // Owners' loans: asked yes or no first, so no row of empty boxes stands there for the usual answer, none.

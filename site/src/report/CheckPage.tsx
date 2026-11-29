@@ -8,7 +8,7 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, useDraft } from '../fields';
+import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keypad, useDraft } from '../fields';
 import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
 import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
@@ -36,7 +36,7 @@ function InBox({ b, update, first, done, same }: { b: Box; update: Update; first
     <span class="relative block">
       {pre && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 left-3 flex items-center ${MUTED}`}>₹</span>}
       <input id={`sum-${b.key}`} data-testid={`sum-${b.key}`} type={b.kind === 'month' ? 'month' : 'text'} autocomplete="off" spellcheck={false} enterkeyhint="done"
-        inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : 'decimal'} aria-invalid={!!said || undefined} {...d}
+        inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : keypad(pre ? '₹' : b.unit, 'decimal')} aria-invalid={!!said || undefined} {...d}
         onKeyDown={(e) => { d.onKeyDown(e); if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Escape') d.onBlur(); done(); } }}
         class={`min-h-11 w-full rounded-control border bg-field py-2 text-base text-ink tabular-nums focus:border-focus ${pre ? 'pl-8' : 'pl-3'} ${b.unit && !pre ? 'pr-20' : 'pr-3'} ${said ? 'border-bad' : 'border-edge'}`} />
       {b.unit && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm ${MUTED}`}>{b.unit}</span>}

@@ -78,7 +78,7 @@ export function RepaySchedule() {
         <div class="mt-6"><SelectField id="fld-every" label="An instalment every" value={f.every} options={EVERY_OPTIONS} placeholder="Choose" onChange={(v) => put({ every: v as Facts['every'] })} /></div>
         <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => put({ kind: v })} columns
           options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: <>{KIND_WORDS[k].hint}<KindShape kind={k} /></> }))} />
-        {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="decimal" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
+        {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
         {kind === 'balloon' && <div class="mt-6"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
         {kind === 'staggered' && <div class="mt-6"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
         {kind === 'tiered' && <fieldset class="mt-6"><legend class={LABEL}>The tiers</legend>

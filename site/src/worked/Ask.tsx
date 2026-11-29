@@ -11,7 +11,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET } from './parts';
-import { fine, focusBox } from '../fields';
+import { fine, focusBox, keypad } from '../fields';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -180,7 +180,7 @@ export function Ask(p: {
           <div class="flex min-h-11 items-center gap-3">
             <label for={`${id}-part-${i}`} class="flex-1 text-base text-ink"><span aria-hidden="true" class="inline-block min-w-5 pe-1 text-ink-muted">{p.parts!.signs?.[i] ?? (i ? '+' : '')}</span>{label}</label>
             <span aria-hidden="true" class="text-lg text-ink-muted">{p.parts!.units?.[i] ?? '₹'}</span>
-            <input ref={(el) => { partBoxes.current[i] = el; }} id={`${id}-part-${i}`} data-testid={`ask-part-${i}`} type="text" inputMode={p.parts!.under?.[i] ? 'text' : 'decimal'} autoComplete="off"
+            <input ref={(el) => { partBoxes.current[i] = el; }} id={`${id}-part-${i}`} data-testid={`ask-part-${i}`} type="text" inputMode={p.parts!.under?.[i] ? 'text' : keypad(p.parts!.units?.[i] ?? '₹', 'decimal')} autoComplete="off"
               enterKeyHint={i < p.parts!.items.length - 1 ? 'next' : 'done'} value={vals[i] ?? ''} aria-describedby={p.parts!.under?.[i] ? `${id}-under-${i}` : undefined}
               onInput={(e) => { const v = [...latest.current]; v[i] = (e.currentTarget as HTMLInputElement).value; latest.current = v; setVals(v); setSaid(undefined); }}
               onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (i < p.parts!.items.length - 1) partBoxes.current[i + 1]?.focus({ preventScroll: true }); else goParts(); }}
@@ -195,7 +195,7 @@ export function Ask(p: {
       </div>
       : <div class="relative mt-4">
         {q.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl text-ink-muted">₹</span>}
-        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={q.inputMode ?? 'decimal'} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
+        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={keypad(q.unit, q.inputMode ?? 'decimal')} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
           value={text} placeholder={q.placeholder} aria-describedby={`${q.hint ? `${hintId} ` : ''}${saidId}`} aria-invalid={!!said}
           onInput={(e) => { setText((e.currentTarget as HTMLInputElement).value); setSaid(undefined); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); go(text); } }}
