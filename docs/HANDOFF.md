@@ -12,7 +12,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
 | DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, ledger D-12): 8a done (#309); headroom, break points, a rate stress and the assumptions printed whole are left; plan in `docs/rows/DSCR8.md`, every point in `docs/DSCR-TODO.md` | DSCR8a2 (A3 to A6, running), 8b (paper), 8c (More options), M each, high | "Read `docs/rows/DSCR8.md` and `docs/DSCR-TODO.md`, then build the next part." |
-| TS1 | **No Python left** (Rahul, 29-11-2026, D-TECH-120): the last four Python scripts ported to TypeScript, each output shown equal; plan in `docs/rows/TS1.md`. After ELIG3 merges | M, high | "Read docs/rows/TS1.md, then build TS1." |
+| TS1 | **No Python left** (Rahul, 29-11-2026, D-TECH-120): three Python scripts to TypeScript, outputs equal (fontTools kept); plan in `docs/rows/TS1.md`. After ELIG3 merges | M, high | "Read docs/rows/TS1.md, then build TS1." |
 | FLOW1 | **Early choices decide what comes later** (Rahul, 28-11-2026, ledger D-10): done in every tool (PR #304); what is left: `docs/rows/FLOW1.md`, "Left for later" | M | "Read `docs/rows/FLOW1.md`, 'Left for later', then build one." |
 | TAX1 | Losses carried forward (D-POL-28), TAX1b done: what is left and Rahul's questions in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
 | CMA2 | **The CMA, said plainly, two ways in** (Rahul's review C-1, 27-11-2026): plan, traps and his frames in `docs/rows/CMA2.md` | L, high | "Read `docs/rows/CMA2.md`, then use brief-first and take-a-review to build CMA2." |

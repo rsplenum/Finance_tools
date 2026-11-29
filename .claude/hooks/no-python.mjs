@@ -23,12 +23,20 @@ export const LEFT = [
   'docs/design-reviews/2026-10-29-or11b/build.py',
   'scripts/dscr8-hand.py',
   'scripts/eligibility-model.py',
-  'scripts/make-face.py',
 ];
-const WHY = 'TypeScript only (D-TECH-120, CLAUDE.md rule 24): every script, check, second computation and tool is TypeScript or plain node, never Python.';
-const ROUTES = 'Use node instead: a second computation in exact BigInt rationals (scripts/*.ts or *.mjs), fonts with subset-font, OCR with tesseract.js, images with pngjs and pixelmatch, frames by seeking a <video> in Playwright. No node route that works: say so to Rahul, never fall back to Python.';
+/** The one Python kept, on Rahul's word (29-11-2026: "Python's font tool (fontTools): Let's keep that but rest
+ *  everything in typescript"): the font cut for the papers, with fontTools, in this file alone. */
+export const KEPT = ['scripts/make-face.py'];
+const WHY = 'TypeScript only (D-TECH-120, CLAUDE.md rule 24): every script, check, second computation and tool is TypeScript or plain node, never Python; the one exception is cutting a font with fontTools in scripts/make-face.py.';
+const ROUTES = 'Use node instead: a second computation in exact BigInt rationals (scripts/*.ts or *.mjs), OCR with tesseract.js, images with pngjs and pixelmatch, frames by seeking a <video> in Playwright. A font cut goes through scripts/make-face.py (a venv with only fonttools and brotli). No node route that works: say so to Rahul, never fall back to Python.';
 const TOOL = String.raw`(?:python[\d.]*|pip[\d.]*|pipx|uvx?|poetry|conda|mamba|jupyter|ipython[\d.]*)`;
-const RUN = new RegExp(String.raw`(?:^|[;&|(\n]|\$\(|\b(?:sh|bash|zsh)\s+-c\s+['"]|\b(?:env|sudo|exec|time|nohup|xargs|command)\s+)\s*(?:[\w./~-]*/)?(?:${TOOL}(?=$|[\s'";)|&])|[\w.-]+\.py(?=$|[\s'";)|&]))`, 'm');
+const PATH = String.raw`(?:["']?[\w./~\${}"'-]*/)?`;
+const RUN = new RegExp(String.raw`(?:^|[;&|(\n]|\$\(|\b(?:sh|bash|zsh)\s+-c\s+['"]|\b(?:env|sudo|exec|time|nohup|xargs|command)\s+)\s*${PATH}(?:${TOOL}(?=$|[\s'";)|&])|[\w.-]+\.py(?=$|[\s'";)|&]))`, 'm');
+/** The font cut's own commands, each a whole command between separators: a venv made, fonttools and brotli put in
+ *  it and nothing else, make-face.py run, or fontTools' own tools by `python -m fontTools...`. */
+const PKG = String.raw`(?:fonttools|brotli)(?:\[[\w,]+\])?`;
+const FONT = new RegExp(String.raw`(^|[;&|(\n]|\$\()(\s*)${PATH}(?:${TOOL}["']?\s+(?:-I\s+)?(?:${PATH}make-face\.py\b|-m\s+venv\b|-m\s+fontTools\b)|${PATH}make-face\.py\b|pip[\d.]*["']?\s+install\s+(?:(?:-q|--quiet|-U|--upgrade)\s+)*${PKG}(?:\s+${PKG})*(?=\s*(?:$|[;&|)\n])))[^;&|\n)]*`, 'gm');
+const font = (c) => c.replace(FONT, '$1$2:');
 const FILE = /(?:\.(?:py|pyw|pyi|ipynb)|(?:^|\/)(?:requirements[\w.-]*\.txt|pyproject\.toml|Pipfile(?:\.lock)?|setup\.cfg))$/;
 const SHEBANG = /^#!.*\bpython/;
 const WRITES = /(?:>>?|\btee\s+(?:-a\s+)?)\s*['"]?[\w./~-]*\.(?:py|pyw|pyi|ipynb)\b|\b(?:cp|mv)\s+[^;&|\n]*\.(?:py|pyw|ipynb)['"]?(?=\s*(?:$|[;&|\n]))/m;
@@ -50,20 +58,21 @@ export function run(raw) {
     const command = String(input.command ?? '');
     const [outer, ...inner] = bare(command);
     if (WRITES.test(outer)) return deny(`${WHY} This command writes a Python file. ${ROUTES}`);
-    return [outer, ...inner].some((c) => RUN.test(c)) ? deny(`${WHY} This command runs or installs Python. ${ROUTES}`) : '';
+    return [outer, ...inner].some((c) => RUN.test(font(c))) ? deny(`${WHY} This command runs or installs Python. ${ROUTES}`) : '';
   }
   if (/^(?:Edit|Write|MultiEdit|NotebookEdit)$/.test(tool)) {
     const file = String(input.file_path ?? input.notebook_path ?? '');
     const text = String(input.content ?? input.new_string ?? '');
+    if (KEPT.some((k) => file === k || file.endsWith(`/${k}`))) return '';
     if (FILE.test(file)) return deny(`${WHY} ${file} is a Python file. ${ROUTES}`);
     if (SHEBANG.test(text)) return deny(`${WHY} ${file} starts with a Python shebang. ${ROUTES}`);
   }
   return '';
 }
 
-/** Tracked Python files outside LEFT. */
+/** Tracked Python files outside LEFT and KEPT. */
 export function stray(files) {
-  return files.filter((f) => FILE.test(f) && !LEFT.includes(f));
+  return files.filter((f) => FILE.test(f) && !LEFT.includes(f) && !KEPT.includes(f));
 }
 
 function tracked() {
@@ -71,7 +80,7 @@ function tracked() {
   if (out.status !== 0) { console.log('no python: git ls-files failed'); process.exit(1); }
   const bad = stray(out.stdout.split('\n').filter(Boolean));
   for (const f of bad) console.log(`FAIL ${f}: a Python file (D-TECH-120). Write it in TypeScript and delete it.`);
-  console.log(`no python: ${bad.length ? `${bad.length} Python files` : 'none'} beyond the ${LEFT.length} TS1 ports (docs/rows/TS1.md)`);
+  console.log(`no python: ${bad.length ? `${bad.length} Python files` : 'none'} beyond the ${LEFT.length} TS1 ports (docs/rows/TS1.md) and the font cut kept`);
   process.exit(bad.length ? 1 : 0);
 }
 
@@ -84,16 +93,21 @@ function selfTest() {
     ['a heredoc to python', bash("cd /tmp && python3 - <<'EOF'\nprint(1)\nEOF")],
     ['python by path', bash('/usr/bin/python3 -I a.py')],
     ['a venv python', bash('./venv/bin/python a.py')],
-    ['pip install', bash('pip install fonttools brotli')],
+    ['pip install', bash('pip install pillow')],
     ['sudo pip3', bash('sudo pip3 install x')],
-    ['a venv made', bash('python3 -m venv .venv')],
+    ['a module run', bash('python3 -m http.server')],
     ['uv run', bash('uv run tool.py')],
     ['inside sh -c', bash('bash -c "python3 x.py"')],
     ['after a pipe', bash('node a.mjs | python3 -c "import sys"')],
     ['in $( )', bash('X=$(python3 -c "print(2)")')],
     ['by env', bash('env python3 a.py')],
-    ['a .py run by path', bash('./scripts/make-face.py')],
+    ['a .py run by path', bash('./scripts/eligibility-model.py')],
     ['on a later line', bash('cd x\npython3 a.py')],
+    ['a venv python by a variable', bash('"$S/venv/bin/python" x.py')],
+    ['another package beside fonttools', bash('pip install fonttools numpy')],
+    ['a second command after the font cut', bash('python3 -I scripts/make-face.py; python3 x.py')],
+    ['python -c naming fontTools', bash('python3 -c "import fontTools"')],
+    ['another .py beside the font cut', put('Write', { file_path: 'scripts/make-face2.py', content: '' })],
     ['jupyter', bash('jupyter nbconvert a.ipynb')],
     ['a .py written by a heredoc', bash("cat > /tmp/a.py <<'EOF'\nprint(1)\nEOF")],
     ['a .py appended to', bash('echo x >> s.py')],
@@ -102,7 +116,7 @@ function selfTest() {
     ['inside sh -c in single quotes', bash("bash -c 'python3 x.py'")],
     ['a heredoc piped to python', bash('cat <<EOF | python3\nprint(1)\nEOF')],
     ['a .py written', put('Write', { file_path: '/tmp/scratch/check.py', content: 'print(1)' })],
-    ['a .py edited', put('Edit', { file_path: 'scripts/make-face.py', old_string: 'a', new_string: 'b' })],
+    ['a .py edited', put('Edit', { file_path: 'scripts/eligibility-model.py', old_string: 'a', new_string: 'b' })],
     ['a notebook', put('NotebookEdit', { notebook_path: 'a.ipynb', new_source: 'x' })],
     ['requirements', put('Write', { file_path: 'requirements.txt', content: 'fonttools' })],
     ['pyproject', put('Write', { file_path: 'tools/pyproject.toml', content: '' })],
@@ -121,6 +135,13 @@ function selfTest() {
     ['an ERE in quotes', bash("grep -E 'python|pip' x")],
     ['a doc written by a heredoc', bash("cat > notes.md <<'EOF'\npython3 x.py\npip install y\nEOF")],
     ['a .py moved away', bash('git mv scripts/a.py /tmp/ && ls')],
+    ['the font cut: a venv', bash('python3 -m venv "$S/fontenv"')],
+    ['the font cut: fonttools and brotli in it', bash('"$S/fontenv/bin/pip" install -q fonttools brotli')],
+    ['the font cut: pip install of fonttools[woff]', bash('pip install fonttools[woff]')],
+    ['the font cut run', bash('cd /home/user/Finance_tools && "$S/fontenv/bin/python" -I scripts/make-face.py --check')],
+    ['the font cut run by path', bash('./scripts/make-face.py')],
+    ['fontTools by -m', bash('python3 -m fontTools.subset a.ttf --flavor=woff2')],
+    ['the font cut edited', put('Edit', { file_path: '/home/user/Finance_tools/scripts/make-face.py', old_string: 'a', new_string: 'b' })],
     ['a TypeScript file', put('Write', { file_path: 'scripts/dscr8-hand.ts', content: '// the hand check' })],
     ['a doc naming Python', put('Edit', { file_path: 'docs/GOTCHAS.md', old_string: 'a', new_string: 'never Python (D-TECH-120)' })],
     ['a read', put('Read', { file_path: 'scripts/make-face.py' })],
@@ -129,7 +150,7 @@ function selfTest() {
   const cases = [
     ...stop.map(([name, got]) => [`stops: ${name}`, /"permissionDecision":"deny"/.test(got)]),
     ...pass.map(([name, got]) => [`passes: ${name}`, got === '']),
-    ['a tracked .py beyond LEFT fails, one in LEFT passes', strays.join() === 'scripts/new.py,x/requirements.txt'],
+    ['a tracked .py beyond LEFT and KEPT fails, the font cut passes', strays.join() === 'scripts/new.py,x/requirements.txt'],
   ];
   const bad = cases.filter(([, ok]) => !ok);
   for (const [name] of bad) console.log(`FAIL ${name}`);
