@@ -53,9 +53,10 @@ export const SAMPLE_CMA_CASE = { ...CMA_FIXED, doc: { ...CMA_FIXED.doc, lender: 
 
 /** The eligibility's case R1, Rahul's two applicants (tests/eligibility.test.ts, worked by hand there in Python): ages 50
  *  and 60, business income ₹12 lakh and professional fees ₹9 lakh a year, both exiting at 75, a home loan at 8.5%, no running
- *  EMIs, a 5% step-up asked and ₹2 crore wanted: 15 years on both incomes, then 10 on the younger's, so tiers lead. */
-export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', applicants: [
-  { age: 50, incomes: [{ kind: 'business', amount: 1200000 }] }, { age: 60, incomes: [{ kind: 'profession', amount: 900000 }] }],
+ *  EMIs, a 5% step-up asked and ₹2 crore wanted, a ready flat of ₹5 crore at a 20% margin (the income sets the loan): 15
+ *  years on both incomes, then 10 on the younger's, so tiers lead. */
+export const SAMPLE_ELIGIBILITY_CASE: EligInput = { loan: 'home', purpose: 'ready', letting: false, asset: { value: 50000000, marginPct: 20 }, applicants: [
+  { age: 50, incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, tax: 0 }] }, { age: 60, incomes: [{ kind: 'profession', amount: 900000, depreciation: 0, tax: 0 }] }],
   running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
 
 /** The samples, made once per build on the day of the build. */

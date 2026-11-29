@@ -20,7 +20,7 @@ Start from the map, `docs/TWINS.md`: each repeated part's row names every place 
 - a **heading or label** that needs decoding ("tightest", "lender's target", "no income falls in …")
 - **empty space** that says nothing (beside a question, above a footer, under a figure)
 - a **first screen that sits still** (DSCR first review, point 9: "antigravity.google looks alive, ours looks dead")
-- a **repeat**: the same thing said twice on one screen
+- a **repeat**: the same thing said twice on one screen, or the same word, unit or button on every row of a list ("Change", "Balance", "a month"): said once, in a head the rows line up under or one cue for the list (EL-7, D-10 point 3)
 
 ## 2. Pick the form (reuse what exists before drawing new)
 
