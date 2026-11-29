@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
+import { keepYears } from '../fields';
 import { QUIET } from '../worked/parts';
 import type { Preview } from './model';
 import { N } from './words';
@@ -38,11 +39,11 @@ export function Room({ p, longer, onAmount, onFewest, at }: {
   return <section data-testid="room" aria-labelledby="dscr-room" class="mb-6 max-w-xl">
     <h2 id="dscr-room" class="font-heading text-xl font-semibold text-ink">{amount ? (less ? P.less : P.room) : P.repay}</h2>
     {l && amount && (most !== undefined
-      ? <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{P.most(l.limit)}</p>
-      : <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{l.text}</p>)}
+      ? <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{keepYears(P.most(l.limit))}</p>
+      : <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{keepYears(l.text)}</p>)}
     {amount && most !== undefined && most !== asked && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(most)}>{P.useAmount(rs(most))}</button>}
     {f && turns && (f.fewest !== undefined && f.tenure !== undefined ? <Repay f={f as Required<typeof f>} at={at} onUse={onFewest} />
-      : <p data-testid="dscr-fewest" class="mt-4 text-base text-ink">{f.text}</p>)}
+      : <p data-testid="dscr-fewest" class="mt-4 text-base text-ink">{keepYears(f.text)}</p>)}
   </section>;
 }
 

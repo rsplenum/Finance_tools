@@ -11,7 +11,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET } from './parts';
-import { fine, focusBox } from '../fields';
+import { fine, focusBox, keypad } from '../fields';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -69,6 +69,8 @@ export function Ask(p: {
    * and on its first draw only when `take` (a card opened by a tap), so nothing moves as the page opens.
    */
   inline?: boolean; take?: boolean;
+  /** RC-10: an inline card right under the page title is a section (h2), never a skipped level. */
+  top?: boolean;
 }) {
   const q = p.q, [text, setText] = useState(q.value), [said, setSaid] = useState<string>();
   const [split, setSplit] = useState(false), [vals, setVals] = useState<string[]>([]);
@@ -164,7 +166,7 @@ export function Ask(p: {
       <span key={i} class={`h-1 flex-1 rounded-full ${i < p.at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}</>}
     {p.inline && !p.single && p.words.step(p.at, p.of) && <p data-testid="ask-step" class="mb-1 text-sm text-ink-muted">{p.words.step(p.at, p.of)}</p>}
     {p.inline
-      ? <h3 id={qId} class="font-display text-[1.25rem] leading-[1.25] font-semibold text-ink text-balance sm:text-[1.375rem]">{heading}</h3>
+      ? <QHead top={p.top} id={qId}>{heading}</QHead>
       : <h1 id={qId} class="mt-4 font-display text-[1.5rem] leading-[1.2] font-semibold text-ink text-balance sm:text-[2rem]">{heading}</h1>}
     {q.hint && <p id={hintId} class="mt-1.5 text-base text-ink-muted">{q.hint}</p>}
     {p.body ? <div class="mt-4">{p.body(label)}</div> : <>
@@ -180,7 +182,7 @@ export function Ask(p: {
           <div class="flex min-h-11 items-center gap-3">
             <label for={`${id}-part-${i}`} class="flex-1 text-base text-ink"><span aria-hidden="true" class="inline-block min-w-5 pe-1 text-ink-muted">{p.parts!.signs?.[i] ?? (i ? '+' : '')}</span>{label}</label>
             <span aria-hidden="true" class="text-lg text-ink-muted">{p.parts!.units?.[i] ?? '₹'}</span>
-            <input ref={(el) => { partBoxes.current[i] = el; }} id={`${id}-part-${i}`} data-testid={`ask-part-${i}`} type="text" inputMode={p.parts!.under?.[i] ? 'text' : 'decimal'} autoComplete="off"
+            <input ref={(el) => { partBoxes.current[i] = el; }} id={`${id}-part-${i}`} data-testid={`ask-part-${i}`} type="text" inputMode={p.parts!.under?.[i] ? 'text' : keypad(p.parts!.units?.[i] ?? '₹', 'decimal')} autoComplete="off"
               enterKeyHint={i < p.parts!.items.length - 1 ? 'next' : 'done'} value={vals[i] ?? ''} aria-describedby={p.parts!.under?.[i] ? `${id}-under-${i}` : undefined}
               onInput={(e) => { const v = [...latest.current]; v[i] = (e.currentTarget as HTMLInputElement).value; latest.current = v; setVals(v); setSaid(undefined); }}
               onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (i < p.parts!.items.length - 1) partBoxes.current[i + 1]?.focus({ preventScroll: true }); else goParts(); }}
@@ -195,7 +197,7 @@ export function Ask(p: {
       </div>
       : <div class="relative mt-4">
         {q.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl text-ink-muted">₹</span>}
-        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={q.inputMode ?? 'decimal'} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
+        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={keypad(q.unit, q.inputMode ?? 'decimal')} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
           value={text} placeholder={q.placeholder} aria-describedby={`${q.hint ? `${hintId} ` : ''}${saidId}`} aria-invalid={!!said}
           onInput={(e) => { setText((e.currentTarget as HTMLInputElement).value); setSaid(undefined); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); go(text); } }}
@@ -213,4 +215,10 @@ export function Ask(p: {
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}
     </div>
   </section>;
+}
+
+/** The inline card's question: an h3 inside a section, an h2 when the card sits right under the page's h1 (RC-10). */
+function QHead({ top, id, children }: { top?: boolean; id: string; children: ComponentChildren }) {
+  const cls = 'font-display text-[1.25rem] leading-[1.25] font-semibold text-ink text-balance sm:text-[1.375rem]';
+  return top ? <h2 id={id} class={cls}>{children}</h2> : <h3 id={id} class={cls}>{children}</h3>;
 }

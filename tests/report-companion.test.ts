@@ -28,7 +28,7 @@ describe('the companion', () => {
     const above = Number(low.value) + 0.01, tight = chartRows(p, above).filter((r) => r.tight);
     expect(tight.length).toBeGreaterThan(0);
     expect(tight.map((r) => r.label)).toContain(low.worst.match(/in (\d{4}-\d{2})/)![1]);
-    expect(tight[0].spoken).toContain(`below the usual ${above}`);
+    expect(tight[0].spoken).toContain(`below the benchmark ${above}`);
     expect(rows.some((r) => r.spoken.includes('tightest'))).toBe(false);
   });
 

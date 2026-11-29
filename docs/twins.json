@@ -1,680 +1,3254 @@
 {
   "about": "When a fix lands on one place, read its part's row here and fix every place on it before calling the point done (`take-a-review`, step 4). A place is a screen, a mode or a paper where the part shows; its file is where the fix goes. The DSCR page is `dscr/Worked.tsx` (Simple, and the frame of Expert); Expert's steps, the statement table, the schedule and the downloads come from `dscr/Calculator.tsx`, which holds no page of its own since the old DSCR board was deleted (TWIN2). Before a session's first edit to a tool's page, the hook names the parts that tool is not on yet, each with its file: build a new block on its part, never a copy (Rahul, 28-11-2026). The engine's shared maths has rows here too (`\"scan\": \"engine\"`, looked for in engine/): the loan factor, the schedule, tax, the year's label, months, lakh, growth, and the search and paisa rounding that have no shared part yet; before a session's first edit to engine code, the hook names what the engine already has (Rahul, 28-11-2026: \"reusing the deterministic engine … not creating separate engine for every module\"). The rules each tool's loan maths must follow keep their own table: `loan-cash-model`, \"Carry it across\"; this map links to it and never copies it. Rahul's list of parts was examples, not the set (CLAUDE.md 16): add a part when a review raises something that repeats.",
   "parts": [
-    { "id": "verdict", "name": "The verdict", "what": "One line that says met or missed, said once, before anything else.",
-      "raised": ["PR-1 4", "PR-2 5", "PR-2 6", "PR-3 6", "D-4 3", "D-4 5"],
+    {
+      "id": "verdict",
+      "name": "The verdict",
+      "what": "One line that says met or missed, said once, before anything else.",
+      "raised": [
+        "PR-1 4",
+        "PR-2 5",
+        "PR-2 6",
+        "PR-3 6",
+        "D-4 3",
+        "D-4 5"
+      ],
       "merge": "One verdict line: `Reading` (worked/parts.tsx) and `Verdict` (fields.tsx) become one part over verdict.ts's words.",
-      "signatures": ["\\bverdictWords\\b", "\\bworkWords\\b", "<Verdict\\b", "function Verdict\\b", "<Reading\\b", "function Reading\\b"],
+      "signatures": [
+        "\\bverdictWords\\b",
+        "\\bworkWords\\b",
+        "<Verdict\\b",
+        "function Verdict\\b",
+        "<Reading\\b",
+        "function Reading\\b"
+      ],
       "places": [
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the reading" },
-        { "file": "site/src/verdict.ts", "kind": "part", "where": "every tool: the words of the line" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the line as drawn", "at": "Verdict" },
-        { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "a second drawing of the line, for the worked pages", "at": "Reading" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "<Reading>" },
-        { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model's line" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the lender's lines, met or missed", "at": "LenderLines" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
-        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model's line" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/cma/levers.ts", "kind": "shared", "where": "CMA: the levers' words" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA Simple: the reading, from the books or the first limit (CMA2)" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the benchmarks met or missed, once, above the limit" },
-        { "file": "site/src/projections/model.ts", "kind": "shared", "where": "projections: the page model's line" }
-      ] },
-    { "id": "make-it-work", "name": "Make it work and its fixes", "what": "When a benchmark is missed: why, then every way to mend it in one list, each with its price, Use this and Undo.",
-      "raised": ["PR-1 2", "PR-1 5", "PR-1 6", "PR-2 3", "PR-5 6", "H-1 12", "F-1 6"],
-      "merge": "One part (TWIN2): the ways that work as cards (`Ways`, `WayCard`) and the levers by hand (`PlanLever`), on the DSCR, the project report (its ways, mixes and sliders) and the CMA (its plan). A repayment taken to whole years has the fewest that work beside it (D-POL-24). The old DSCR board is gone.",
-      "signatures": ["Make it work", "\\bMakeItWork\\b", "\\bFixIt\\b", "\\bPlanLever\\b", "Ways that work", "Use this", "<Options\\b", "\\boptionsOf\\b"],
-      "places": [
-        { "file": "site/src/MakeItWork.tsx", "kind": "part", "where": "the part: the ways and the levers by hand, DSCR, project report, CMA" },
-        { "file": "site/src/dscr/rounds.ts", "kind": "shared", "where": "DSCR: the fixes and their prices, for both the part and Options", "at": "optionsOf" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the ways, on the part", "at": "Options" },
-        { "file": "site/src/dscr/worked.ts", "kind": "shared", "where": "DSCR: the Simple model's fixes" },
-        { "file": "site/src/dscr/words.ts", "kind": "shared", "where": "DSCR: the words" },
-        { "file": "site/src/report/FixIt.tsx", "kind": "shared", "where": "project report: the mixes, on the part", "at": "FixIt" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
-        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model" },
-        { "file": "site/src/report/words.ts", "kind": "shared", "where": "project report: the words" },
-        { "file": "site/src/cma/Levels.tsx", "kind": "shared", "where": "CMA: the plan's levers, on the part, the fewest months beside" },
-        { "file": "site/src/projections/words.ts", "kind": "copy", "where": "projections: its own list of changes (Make it work, Use this, Undo), each priced by engine/projections-fix.ts; TWIN2 takes it onto the part" }
-      ] },
-    { "id": "year-by-year", "name": "The year by year", "what": "Each year's cash against its repayments and the ratio, past years first, as one strip of cards and a chart.",
-      "raised": ["D-2 7", "D-3 3", "D-5 5", "D-5 6", "D-6 5", "D-8 1", "D-9 3", "F-1 7"],
-      "merge": "The year cards and their wheel are one part (`YearByYear`, TWIN3) on the DSCR, the project report and the CMA. The papers still lay out their own year by year as a table, which is the paper's form, not a copy to merge.",
-      "signatures": ["\\bYearChart\\b", "\\bYearCard\\b", "\\bYearByYear\\b", "[Yy]ear by year"],
-      "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the room for the EMI tier by tier against the EMI (YearChart, noRatio), up to four tiers" },
-        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: a row a year" },
-        { "file": "site/src/worked/YearChart.tsx", "kind": "part", "where": "the part: the chart" },
-        { "file": "site/src/worked/YearByYear.tsx", "kind": "part", "where": "the part: the year cards, their wheel and their words" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the chart" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, both modes: the statement's year cards", "at": "StatementTable" },
-        { "file": "site/src/dscr/words.ts", "kind": "shared", "where": "DSCR: its heading and the lead for past years" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report: the DSCR year by year", "at": "DscrYears" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA: the DSCR year by year", "at": "DscrYears" },
-        { "file": "site/src/cma/words.ts", "kind": "shared", "where": "CMA: the DSCR year by year's heading and lines" },
-        { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
-        { "file": "site/src/dscr/document.ts", "kind": "copy", "where": "DSCR paper: PDF, Word, Excel" },
-        { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper: PDF, Word, Excel" },
-        { "file": "site/src/worked/schedule.ts", "kind": "copy", "where": "papers: the schedule chart's title, \"The loan year by year\"" },
-        { "file": "site/src/home/samples.ts", "kind": "copy", "where": "home: the samples" },
-        { "file": "site/src/home/story.ts", "kind": "copy", "where": "home: the story" },
-        { "file": "site/src/projections/words.ts", "kind": "shared", "where": "projections: every ratio, year by year, through RatioYears" }
-      ] },
-    { "id": "schedule", "name": "The repayment schedule", "what": "The loan's life: a band a year, months on a tap, the holiday and the end marked; only once the plan works.",
-      "raised": ["D-3 5", "D-5 7", "D-6 4", "D-8 3", "PR-3 8", "PR-5 8"],
-      "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
-      "places": [
-        { "file": "site/src/eligibility/ask.ts", "kind": "copy", "where": "the eligibility: the tenure question only, no schedule asked (matched on its words)" },
-        { "file": "site/src/eligibility/document.ts", "kind": "copy", "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table" },
-        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
-        { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
-        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
-        { "file": "site/src/pages/terms.astro", "kind": "copy", "where": "terms of use: named among what the tools do, free (PAY1)" },
-        { "file": "site/src/worked/schedule.ts", "kind": "part", "where": "the part: the view and the papers' chart" },
-        { "file": "site/src/dscr/Schedule.tsx", "kind": "part", "where": "the part on screen, DSCR and project report" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "passes the schedule on to the DSCR page", "at": "Schedule" },
-        { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model" },
-        { "file": "site/src/dscr/document.ts", "kind": "shared", "where": "DSCR paper" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
-        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model" },
-        { "file": "site/src/report/document.ts", "kind": "shared", "where": "project report paper" },
-        { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
-        { "file": "site/src/home/story.ts", "kind": "copy", "where": "home: the story" },
-        { "file": "site/src/site.ts", "kind": "copy", "where": "every page: what each tool gives" },
-        { "file": "site/src/home/samples.ts", "kind": "shared", "where": "home: the schedule's sample paper, its own scheduleDoc (D-UX-399)" }
-      ] },
-    { "id": "download", "name": "The download and its gate", "what": "PDF, Excel, Word and Print, shown only once every benchmark is met; the sample beside it.",
-      "raised": ["PR-1 7", "PR-2 1", "PR-3 1", "PR-5 5", "PR-5 17"],
-      "signatures": ["<Downloads\\b", "function Downloads\\b", "\\bopenPdf\\b", "from '[./]*download'", "Get my report", "View sample", "Get the report"],
-      "places": [
-        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page: no gate, a schedule has no benchmark" },
-        { "file": "site/src/Downloads.tsx", "kind": "part", "where": "the part" },
-        { "file": "site/src/download.ts", "kind": "part", "where": "the part: the files made in the tap" },
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility, under the answer; shown once an income is given, provisional marked on the paper" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, both modes", "at": "DownloadSection" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes: the gate" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
-        { "file": "site/src/estimate/Estimate.tsx", "kind": "shared", "where": "estimate: under More options" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the papers, after the name" }
-      ] },
-    { "id": "load-example", "name": "Load a worked example", "what": "One quiet link on an empty tool fills it with its fictional, tested case and its output; a band names it and clears it back; a grey line under each filled figure; every paper made while it is loaded is marked.",
-      "raised": ["EXAMPLE1"],
-      "signatures": ["<ExampleLink\\b", "<ExampleBand\\b", "<ExampleHint\\b", "\\buseExample\\(", "\\bmarkExample\\(", "function ExampleLink\\b"],
-      "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: Rahul’s two applicants, and four quieter cases, while nothing is typed" },
-        { "file": "site/src/LoadExample.tsx", "kind": "part", "where": "the part: the link, the band, the hint, the case kept apart from the user's, the mark" },
-        { "file": "site/src/Downloads.tsx", "kind": "shared", "where": "every paper made while it is loaded: marked, named so, never gated" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR: the link under How to start; the band on the questions and the report" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: a hint under each figure of the case" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report: the link at the start; the band on every step; a hint under each filled figure" },
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the link under the two ways in; the band on the questions, the full page and the reading; a hint under each answer" }
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate Simple: the reading"
+        },
+        {
+          "file": "site/src/verdict.ts",
+          "kind": "part",
+          "where": "every tool: the words of the line"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the line as drawn",
+          "at": "Verdict"
+        },
+        {
+          "file": "site/src/worked/parts.tsx",
+          "kind": "copy",
+          "where": "a second drawing of the line, for the worked pages",
+          "at": "Reading"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes",
+          "at": "<Reading>"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: the page model's line"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR Expert: the lender's lines, met or missed",
+          "at": "LenderLines"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the model's line"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/cma/levers.ts",
+          "kind": "shared",
+          "where": "CMA: the levers' words"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA Simple: the reading, from the books or the first limit (CMA2)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the benchmarks met or missed, once, above the limit"
+        },
+        {
+          "file": "site/src/projections/model.ts",
+          "kind": "shared",
+          "where": "projections: the page model's line"
+        }
       ]
     },
-    { "id": "sheet", "name": "Pop-ups and sheets", "what": "One question at a time in a sheet that floats in, the page dimmed, riding on the keyboard.",
-      "raised": ["D-2 6", "D-5 4", "D-6 2", "D-7 b"],
+    {
+      "id": "make-it-work",
+      "name": "Make it work and its fixes",
+      "what": "When a benchmark is missed: why, then every way to mend it in one list, each with its price, Use this and Undo.",
+      "raised": [
+        "PR-1 2",
+        "PR-1 5",
+        "PR-1 6",
+        "PR-2 3",
+        "PR-5 6",
+        "H-1 12",
+        "F-1 6"
+      ],
+      "merge": "One part (TWIN2): the ways that work as cards (`Ways`, `WayCard`) and the levers by hand (`PlanLever`), on the DSCR, the project report (its ways, mixes and sliders) and the CMA (its plan). A repayment taken to whole years has the fewest that work beside it (D-POL-24). The old DSCR board is gone.",
+      "signatures": [
+        "Make it work",
+        "\\bMakeItWork\\b",
+        "\\bFixIt\\b",
+        "\\bPlanLever\\b",
+        "Ways that work",
+        "Use this",
+        "<Options\\b",
+        "\\boptionsOf\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/MakeItWork.tsx",
+          "kind": "part",
+          "where": "the part: the ways and the levers by hand, DSCR, project report, CMA"
+        },
+        {
+          "file": "site/src/dscr/rounds.ts",
+          "kind": "shared",
+          "where": "DSCR: the fixes and their prices, for both the part and Options",
+          "at": "optionsOf"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the ways, on the part",
+          "at": "Options"
+        },
+        {
+          "file": "site/src/dscr/worked.ts",
+          "kind": "shared",
+          "where": "DSCR: the Simple model's fixes"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "shared",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/report/FixIt.tsx",
+          "kind": "shared",
+          "where": "project report: the mixes, on the part",
+          "at": "FixIt"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the model"
+        },
+        {
+          "file": "site/src/report/words.ts",
+          "kind": "shared",
+          "where": "project report: the words"
+        },
+        {
+          "file": "site/src/cma/Levels.tsx",
+          "kind": "shared",
+          "where": "CMA: the plan's levers, on the part, the fewest months beside"
+        },
+        {
+          "file": "site/src/projections/words.ts",
+          "kind": "copy",
+          "where": "projections: its own list of changes (Make it work, Use this, Undo), each priced by engine/projections-fix.ts; TWIN2 takes it onto the part"
+        }
+      ]
+    },
+    {
+      "id": "year-by-year",
+      "name": "The year by year",
+      "what": "Each year's cash against its repayments and the ratio, past years first, as one strip of cards and a chart.",
+      "raised": [
+        "D-2 7",
+        "D-3 3",
+        "D-5 5",
+        "D-5 6",
+        "D-6 5",
+        "D-8 1",
+        "D-9 3",
+        "F-1 7"
+      ],
+      "merge": "The year cards and their wheel are one part (`YearByYear`, TWIN3) on the DSCR, the project report and the CMA. The papers still lay out their own year by year as a table, which is the paper's form, not a copy to merge.",
+      "signatures": [
+        "\\bYearChart\\b",
+        "\\bYearCard\\b",
+        "\\bYearByYear\\b",
+        "[Yy]ear by year"
+      ],
+      "places": [
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: the room for the EMI tier by tier against the EMI (YearChart, noRatio), up to four tiers"
+        },
+        {
+          "file": "site/src/schedule/document.ts",
+          "kind": "copy",
+          "where": "repayment schedule paper: a row a year"
+        },
+        {
+          "file": "site/src/worked/YearChart.tsx",
+          "kind": "part",
+          "where": "the part: the chart"
+        },
+        {
+          "file": "site/src/worked/YearByYear.tsx",
+          "kind": "part",
+          "where": "the part: the year cards, their wheel and their words"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the chart"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the statement's year cards",
+          "at": "StatementTable"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "shared",
+          "where": "DSCR: its heading and the lead for past years"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: the DSCR year by year",
+          "at": "DscrYears"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA: the DSCR year by year",
+          "at": "DscrYears"
+        },
+        {
+          "file": "site/src/cma/words.ts",
+          "kind": "shared",
+          "where": "CMA: the DSCR year by year's heading and lines"
+        },
+        {
+          "file": "site/src/report/words.ts",
+          "kind": "copy",
+          "where": "project report: the words"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "copy",
+          "where": "DSCR paper: PDF, Word, Excel"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "copy",
+          "where": "project report paper: PDF, Word, Excel"
+        },
+        {
+          "file": "site/src/worked/schedule.ts",
+          "kind": "copy",
+          "where": "papers: the schedule chart's title, \"The loan year by year\""
+        },
+        {
+          "file": "site/src/home/samples.ts",
+          "kind": "copy",
+          "where": "home: the samples"
+        },
+        {
+          "file": "site/src/home/story.ts",
+          "kind": "copy",
+          "where": "home: the story"
+        },
+        {
+          "file": "site/src/projections/words.ts",
+          "kind": "shared",
+          "where": "projections: every ratio, year by year, through RatioYears"
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "name": "The repayment schedule",
+      "what": "The loan's life: a band a year, months on a tap, the holiday and the end marked; only once the plan works.",
+      "raised": [
+        "D-3 5",
+        "D-5 7",
+        "D-6 4",
+        "D-8 3",
+        "PR-3 8",
+        "PR-5 8"
+      ],
+      "signatures": [
+        "\\bscheduleView\\b",
+        "\\bscheduleChart\\b",
+        "<Schedule\\b",
+        "function Schedule\\b",
+        "loan.s life",
+        "[Rr]epayment schedule",
+        "[Ww]ays to repay"
+      ],
+      "places": [
+        {
+          "file": "site/src/eligibility/ask.ts",
+          "kind": "copy",
+          "where": "the eligibility: the tenure question only, no schedule asked (matched on its words)"
+        },
+        {
+          "file": "site/src/eligibility/document.ts",
+          "kind": "copy",
+          "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "the repayment schedule page (REPAY1)"
+        },
+        {
+          "file": "site/src/schedule/document.ts",
+          "kind": "shared",
+          "where": "repayment schedule paper"
+        },
+        {
+          "file": "site/src/pages/repayment-schedule.astro",
+          "kind": "copy",
+          "where": "repayment schedule page: its lead"
+        },
+        {
+          "file": "site/src/pages/terms.astro",
+          "kind": "copy",
+          "where": "terms of use: named among what the tools do, free (PAY1)"
+        },
+        {
+          "file": "site/src/worked/schedule.ts",
+          "kind": "part",
+          "where": "the part: the view and the papers' chart"
+        },
+        {
+          "file": "site/src/dscr/Schedule.tsx",
+          "kind": "part",
+          "where": "the part on screen, DSCR and project report"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "passes the schedule on to the DSCR page",
+          "at": "Schedule"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: the page model"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "shared",
+          "where": "DSCR paper"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the model"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "shared",
+          "where": "project report paper"
+        },
+        {
+          "file": "site/src/report/words.ts",
+          "kind": "copy",
+          "where": "project report: the words"
+        },
+        {
+          "file": "site/src/home/story.ts",
+          "kind": "copy",
+          "where": "home: the story"
+        },
+        {
+          "file": "site/src/site.ts",
+          "kind": "copy",
+          "where": "every page: what each tool gives"
+        },
+        {
+          "file": "site/src/home/samples.ts",
+          "kind": "shared",
+          "where": "home: the schedule's sample paper, its own scheduleDoc (D-UX-399)"
+        }
+      ]
+    },
+    {
+      "id": "download",
+      "name": "The download and its gate",
+      "what": "PDF, Excel, Word and Print, shown only once every benchmark is met; the sample beside it.",
+      "raised": [
+        "PR-1 7",
+        "PR-2 1",
+        "PR-3 1",
+        "PR-5 5",
+        "PR-5 17"
+      ],
+      "signatures": [
+        "<Downloads\\b",
+        "function Downloads\\b",
+        "\\bopenPdf\\b",
+        "from '[./]*download'",
+        "Get my report",
+        "View sample",
+        "Get the report"
+      ],
+      "places": [
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "repayment schedule page: no gate, a schedule has no benchmark"
+        },
+        {
+          "file": "site/src/Downloads.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/download.ts",
+          "kind": "part",
+          "where": "the part: the files made in the tap"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility, under the answer; shown once an income is given, provisional marked on the paper"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes",
+          "at": "DownloadSection"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: the gate"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "estimate: under More options"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the papers, after the name"
+        }
+      ]
+    },
+    {
+      "id": "load-example",
+      "name": "Load a worked example",
+      "what": "One quiet link on an empty tool fills it with its fictional, tested case and its output; a band names it and clears it back; a grey line under each filled figure; every paper made while it is loaded is marked.",
+      "raised": [
+        "EXAMPLE1"
+      ],
+      "signatures": [
+        "<ExampleLink\\b",
+        "<ExampleBand\\b",
+        "<ExampleHint\\b",
+        "\\buseExample\\(",
+        "\\bmarkExample\\(",
+        "function ExampleLink\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: Rahul’s two applicants, and four quieter cases, while nothing is typed"
+        },
+        {
+          "file": "site/src/LoadExample.tsx",
+          "kind": "part",
+          "where": "the part: the link, the band, the hint, the case kept apart from the user's, the mark"
+        },
+        {
+          "file": "site/src/Downloads.tsx",
+          "kind": "shared",
+          "where": "every paper made while it is loaded: marked, named so, never gated"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: the link under How to start; the band on the questions and the report"
+        },
+        {
+          "file": "site/src/dscr/Case.tsx",
+          "kind": "shared",
+          "where": "DSCR: a hint under each figure of the case"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: the link at the start; the band on every step; a hint under each filled figure"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: the link under the two ways in; the band on the questions, the full page and the reading; a hint under each answer"
+        }
+      ]
+    },
+    {
+      "id": "sheet",
+      "name": "Pop-ups and sheets",
+      "what": "One question at a time in a sheet that floats in, the page dimmed, riding on the keyboard.",
+      "raised": [
+        "D-2 6",
+        "D-5 4",
+        "D-6 2",
+        "D-7 b"
+      ],
       "merge": "The project report opens its own dialog and the running summary its own sheet: both on worked/Sheet.tsx.",
-      "signatures": ["<Sheet\\b", "function Sheet\\b", "\\bAnswersSheet\\b", "showModal", "<dialog\\b"],
+      "signatures": [
+        "<Sheet\\b",
+        "function Sheet\\b",
+        "\\bAnswersSheet\\b",
+        "showModal",
+        "<dialog\\b"
+      ],
       "places": [
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: Fit my budget" },
-        { "file": "site/src/worked/Sheet.tsx", "kind": "part", "where": "the part" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: its own dialog", "at": "showModal" },
-        { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary's sheet: CMA, estimate", "at": "AnswersSheet" }
-      ] },
-    { "id": "tenure-holiday", "name": "The tenure and the holiday", "what": "The loan's whole tenure asked with the holiday inside it, said in plain words and drawn. The maths of the holiday is loan-cash-model's.",
-      "raised": ["PR-1 3", "D-1 6", "D-3 11", "D-4 12", "PR-5 13"],
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate Simple: Fit my budget"
+        },
+        {
+          "file": "site/src/worked/Sheet.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report: its own dialog",
+          "at": "showModal"
+        },
+        {
+          "file": "site/src/Fold.tsx",
+          "kind": "copy",
+          "where": "the running summary's sheet: CMA, estimate",
+          "at": "AnswersSheet"
+        }
+      ]
+    },
+    {
+      "id": "tenure-holiday",
+      "name": "The tenure and the holiday",
+      "what": "The loan's whole tenure asked with the holiday inside it, said in plain words and drawn. The maths of the holiday is loan-cash-model's.",
+      "raised": [
+        "PR-1 3",
+        "D-1 6",
+        "D-3 11",
+        "D-4 12",
+        "PR-5 13"
+      ],
       "merge": "One loan question, the tenure with the holiday inside it and drawn, for the DSCR (both modes) and the project report: dscr/LoanAsk.tsx becomes the part.",
-      "signatures": ["[Hh]oliday", "[Mm]oratorium"],
+      "signatures": [
+        "[Hh]oliday",
+        "[Mm]oratorium"
+      ],
       "places": [
-        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page: the tenure and holiday asked" },
-        { "file": "site/src/schedule/model.ts", "kind": "copy", "where": "repayment schedule page: the words" },
-        { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: the facts" },
-        { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
-        { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the question, drawn" },
-        { "file": "site/src/dscr/AskHelp.tsx", "kind": "copy", "where": "DSCR Simple: the help under it" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/worked.ts", "kind": "copy", "where": "DSCR Simple: the model" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR Expert: the loan step", "at": "Loan" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "copy", "where": "DSCR: the case card's loan line" },
-        { "file": "site/src/dscr/Pictures.tsx", "kind": "copy", "where": "DSCR: the loan drawn, on screen and paper" },
-        { "file": "site/src/dscr/Schedule.tsx", "kind": "copy", "where": "the schedule's holiday band, DSCR and project report" },
-        { "file": "site/src/dscr/levers.ts", "kind": "copy", "where": "DSCR: the holiday lever" },
-        { "file": "site/src/dscr/rounds.ts", "kind": "copy", "where": "DSCR: a tenure said in years and months, the holiday inside it (termOf, F-1 point 6)" },
-        { "file": "site/src/dscr/model.ts", "kind": "copy", "where": "DSCR: the page model" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/dscr/document.ts", "kind": "copy", "where": "DSCR paper" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes: the loan question" },
-        { "file": "site/src/report/check.ts", "kind": "copy", "where": "project report: the check step's loan group" },
-        { "file": "site/src/report/model.ts", "kind": "copy", "where": "project report: the model" },
-        { "file": "site/src/report/words.ts", "kind": "copy", "where": "project report: the words" },
-        { "file": "site/src/report/home-case.ts", "kind": "copy", "where": "project report: the home case" },
-        { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" },
-        { "file": "site/src/site.ts", "kind": "copy", "where": "every page: the schedule's line, a holiday named" }
-      ], "skip": [
-        { "file": "site/src/report/choices.ts", "why": "the report’s choice map names the holiday only to rule out its interest when there is none; it asks and draws nothing" }
-      ] },
-    { "id": "more-options", "name": "More options", "what": "One closed fold for what the default path does not ask; never a fold holding only the mode.",
-      "raised": ["PR-2 8", "PR-5 12"],
-      "signatures": ["\\bMoreOptions\\b", "More options", "\\bMoreName\\b"],
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "repayment schedule page: the tenure and holiday asked"
+        },
+        {
+          "file": "site/src/schedule/model.ts",
+          "kind": "copy",
+          "where": "repayment schedule page: the words"
+        },
+        {
+          "file": "site/src/schedule/document.ts",
+          "kind": "copy",
+          "where": "repayment schedule paper: the facts"
+        },
+        {
+          "file": "site/src/pages/repayment-schedule.astro",
+          "kind": "copy",
+          "where": "repayment schedule page: its lead"
+        },
+        {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "copy",
+          "where": "DSCR Simple: the question, drawn"
+        },
+        {
+          "file": "site/src/dscr/AskHelp.tsx",
+          "kind": "copy",
+          "where": "DSCR Simple: the help under it"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/dscr/worked.ts",
+          "kind": "copy",
+          "where": "DSCR Simple: the model"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "copy",
+          "where": "DSCR Expert: the loan step",
+          "at": "Loan"
+        },
+        {
+          "file": "site/src/dscr/Case.tsx",
+          "kind": "copy",
+          "where": "DSCR: the case card's loan line"
+        },
+        {
+          "file": "site/src/dscr/Pictures.tsx",
+          "kind": "copy",
+          "where": "DSCR: the loan drawn, on screen and paper"
+        },
+        {
+          "file": "site/src/dscr/Schedule.tsx",
+          "kind": "copy",
+          "where": "the schedule's holiday band, DSCR and project report"
+        },
+        {
+          "file": "site/src/dscr/levers.ts",
+          "kind": "copy",
+          "where": "DSCR: the holiday lever"
+        },
+        {
+          "file": "site/src/dscr/rounds.ts",
+          "kind": "copy",
+          "where": "DSCR: a tenure said in years and months, the holiday inside it (termOf, F-1 point 6)"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "copy",
+          "where": "DSCR: the page model"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "copy",
+          "where": "DSCR paper"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report, both modes: the loan question"
+        },
+        {
+          "file": "site/src/report/check.ts",
+          "kind": "copy",
+          "where": "project report: the check step's loan group"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "copy",
+          "where": "project report: the model"
+        },
+        {
+          "file": "site/src/report/words.ts",
+          "kind": "copy",
+          "where": "project report: the words"
+        },
+        {
+          "file": "site/src/report/home-case.ts",
+          "kind": "copy",
+          "where": "project report: the home case"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "copy",
+          "where": "project report paper"
+        },
+        {
+          "file": "site/src/site.ts",
+          "kind": "copy",
+          "where": "every page: the schedule's line, a holiday named"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/report/choices.ts",
+          "why": "the report’s choice map names the holiday only to rule out its interest when there is none; it asks and draws nothing"
+        }
+      ]
+    },
+    {
+      "id": "more-options",
+      "name": "More options",
+      "what": "One closed fold for what the default path does not ask; never a fold holding only the mode.",
+      "raised": [
+        "PR-2 8",
+        "PR-5 12"
+      ],
+      "signatures": [
+        "\\bMoreOptions\\b",
+        "More options",
+        "\\bMoreName\\b"
+      ],
       "places": [
-        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "MoreOptions, MoreName" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/cma/levers.ts", "kind": "copy", "where": "CMA: words that point to it" },
-        { "file": "site/src/pages/estimate.astro", "kind": "shared", "where": "estimate: the full estimate under it" },
-        { "file": "site/src/dscr/levers.ts", "kind": "copy", "where": "DSCR: words that point to it" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Read.tsx", "kind": "shared", "where": "project report: the write-up step" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: who pays the tax, today's limit, collateral, a fresh limit" }
-      ] },
-    { "id": "modes", "name": "Simple and Expert", "what": "Two ways in that differ in how they ask; Simple stays Simple, a step indicator stays in view.",
-      "raised": ["D-3 12", "D-9 7", "PR-5 11"],
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "repayment schedule page"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part",
+          "at": "MoreOptions, MoreName"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/cma/levers.ts",
+          "kind": "copy",
+          "where": "CMA: words that point to it"
+        },
+        {
+          "file": "site/src/pages/estimate.astro",
+          "kind": "shared",
+          "where": "estimate: the full estimate under it"
+        },
+        {
+          "file": "site/src/dscr/levers.ts",
+          "kind": "copy",
+          "where": "DSCR: words that point to it"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/report/Read.tsx",
+          "kind": "shared",
+          "where": "project report: the write-up step"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: who pays the tax, today's limit, collateral, a fresh limit"
+        }
+      ]
+    },
+    {
+      "id": "modes",
+      "name": "Simple and Expert",
+      "what": "Two ways in that differ in how they ask; Simple stays Simple, a step indicator stays in view.",
+      "raised": [
+        "D-3 12",
+        "D-9 7",
+        "PR-5 11"
+      ],
       "merge": "The DSCR and the project report each switch modes their own way: one switch and one step indicator for both.",
-      "signatures": ["Professional", "'expert'", "'simple'", "\\btoPro\\b"],
+      "signatures": [
+        "Professional",
+        "'expert'",
+        "'simple'",
+        "\\btoPro\\b"
+      ],
       "places": [
-        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate: the words" },
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the door, Simple and the switch to Professional" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR: the switch and Simple" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR Expert: its steps", "at": "Professionals" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: the switch and both modes" },
-        { "file": "site/src/report/model.ts", "kind": "copy", "where": "project report: the model" },
-        { "file": "site/src/report/check.ts", "kind": "copy", "where": "project report: the check step" },
-        { "file": "site/src/report/example.ts", "kind": "copy", "where": "project report: the example" },
-        { "file": "site/src/report/specimen.ts", "kind": "copy", "where": "project report: the specimen" },
-        { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA: the two ways in, Simple and Professional, and the tabs between them (CMA2)" },
-        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words of the two ways in (CMA2)" }
-      ], "skip": [
-        { "file": "site/src/report/choices.ts", "why": "the report’s choice map reads simple mode only to rule out collateral where no property backs the loan; it is no way in" }
-      ] },
-    { "id": "running-summary", "name": "The running summary", "what": "What was typed, kept in view beside the questions and the result, each line a way back to change it.",
-      "raised": ["D-5 4", "PR-5 2", "PR-5 11"],
+        {
+          "file": "site/src/estimate/worked-words.ts",
+          "kind": "copy",
+          "where": "estimate: the words"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: the door, Simple and the switch to Professional"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR: the switch and Simple"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "copy",
+          "where": "DSCR Expert: its steps",
+          "at": "Professionals"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report: the switch and both modes"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "copy",
+          "where": "project report: the model"
+        },
+        {
+          "file": "site/src/report/check.ts",
+          "kind": "copy",
+          "where": "project report: the check step"
+        },
+        {
+          "file": "site/src/report/example.ts",
+          "kind": "copy",
+          "where": "project report: the example"
+        },
+        {
+          "file": "site/src/report/specimen.ts",
+          "kind": "copy",
+          "where": "project report: the specimen"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "copy",
+          "where": "project report paper"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the two ways in, Simple and Professional, and the tabs between them (CMA2)"
+        },
+        {
+          "file": "site/src/cma/front-words.ts",
+          "kind": "copy",
+          "where": "CMA: the words of the two ways in (CMA2)"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/report/choices.ts",
+          "why": "the report’s choice map reads simple mode only to rule out collateral where no property backs the loan; it is no way in"
+        }
+      ]
+    },
+    {
+      "id": "running-summary",
+      "name": "The running summary",
+      "what": "What was typed, kept in view beside the questions and the result, each line a way back to change it.",
+      "raised": [
+        "D-5 4",
+        "PR-5 2",
+        "PR-5 11"
+      ],
       "merge": "The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use.",
-      "signatures": ["\\bAnswersRail\\b", "\\bAnswersColumn\\b", "\\bEditAnswers\\b", "\\bAnswersOpen\\b", "\\bCompanion\\b", "\\bCaseCard\\b"],
+      "signatures": [
+        "\\bAnswersRail\\b",
+        "\\bAnswersColumn\\b",
+        "\\bEditAnswers\\b",
+        "\\bAnswersOpen\\b",
+        "\\bCompanion\\b",
+        "\\bCaseCard\\b"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the answers in one block (AnswersRail with onRow), a group a step, a money period said once in the group’s head" },
-        { "file": "site/src/Fold.tsx", "kind": "part", "where": "the part" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "copy", "where": "DSCR: the case card", "at": "CaseCard" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
-        { "file": "site/src/report/Companion.tsx", "kind": "copy", "where": "project report: the companion", "at": "Companion" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes" }
-      ] },
-    { "id": "headings", "name": "Headings and the line under each", "what": "Each heading read alone, its size from the scale, only a lead line typed (write.ts, data-type). A tool's page head is ToolHead.astro.",
-      "raised": ["PR-3 4", "PR-4 4", "PR-5 14", "D-8 2"],
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: the answers in one block (AnswersRail with onRow), a group a step, a money period said once in the group’s head"
+        },
+        {
+          "file": "site/src/Fold.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/dscr/Case.tsx",
+          "kind": "copy",
+          "where": "DSCR: the case card",
+          "at": "CaseCard"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/report/Companion.tsx",
+          "kind": "copy",
+          "where": "project report: the companion",
+          "at": "Companion"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report, both modes"
+        }
+      ]
+    },
+    {
+      "id": "headings",
+      "name": "Headings and the line under each",
+      "what": "Each heading read alone, its size from the scale, only a lead line typed (write.ts, data-type). A tool's page head is ToolHead.astro.",
+      "raised": [
+        "PR-3 4",
+        "PR-4 4",
+        "PR-5 14",
+        "D-8 2"
+      ],
       "merge": "Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale.",
-      "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
+      "signatures": [
+        "<Section\\b",
+        "function Section\\b",
+        "ToolHead",
+        "data-type",
+        "<h[23]\\b"
+      ],
       "places": [
-        { "file": "site/src/worked/Ask.tsx", "kind": "shared", "where": "the question card: its question as the heading, in the sheet and inline (the eligibility)" },
-        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
-        { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate, both modes: an h3 over each drawing's panel and each tile", "at": "Panel" },
-        { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
-        { "file": "site/src/worked/RatioYears.tsx", "kind": "copy", "where": "project report and CMA: every ratio, year by year (an h3 and its lede, a group's h4)" },
-        { "file": "site/src/write.ts", "kind": "part", "where": "every page: a lead line marked data-type types itself" },
-        { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year cards' heading: DSCR, project report, CMA" },
-        { "file": "site/src/ToolHead.astro", "kind": "part", "where": "every tool: the page head, the one line typed" },
-        { "file": "site/src/global.css", "kind": "part", "where": "every page: a typed line held from the first paint" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Section" },
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "copy", "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads" },
-        { "file": "site/src/pages/project-report.astro", "kind": "shared", "where": "project report: the page head" },
-        { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/cma/Read.tsx", "kind": "shared", "where": "CMA: the reading" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: its steps" },
-        { "file": "site/src/estimate/Estimate.tsx", "kind": "shared", "where": "estimate: under More options" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "copy", "where": "DSCR: the case card" },
-        { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the loan question" },
-        { "file": "site/src/dscr/Pictures.tsx", "kind": "copy", "where": "DSCR: the pictures" },
-        { "file": "site/src/dscr/Schedule.tsx", "kind": "copy", "where": "the schedule, DSCR and project report" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "copy", "where": "project report: the result" },
-        { "file": "site/src/report/Companion.tsx", "kind": "copy", "where": "project report: the companion" },
-        { "file": "site/src/report/SpecimenCopy.tsx", "kind": "copy", "where": "project report: the specimen page" },
-        { "file": "site/src/cma/Levels.tsx", "kind": "copy", "where": "CMA: the benchmarks" },
-        { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
-        { "file": "site/src/worked/Sheet.tsx", "kind": "copy", "where": "the sheet: DSCR" },
-        { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts: DSCR, project report" },
-        { "file": "site/src/pages/index.astro", "kind": "copy", "where": "home" },
-        { "file": "site/src/home/Fan.astro", "kind": "copy", "where": "home: the stage's papers" },
-        { "file": "site/src/pages/project-report/specimen.astro", "kind": "copy", "where": "project report: the specimen" },
-        { "file": "site/src/pages/site-map.astro", "kind": "copy", "where": "the site map" },
-        { "file": "site/src/Policy.astro", "kind": "copy", "where": "the policy pages" },
-        { "file": "site/src/report/Read.tsx", "kind": "copy", "where": "project report: the write-up step" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA Simple: the reading, the flags and the CMA card (CMA2)" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: every section" }
-      ] },
-    { "id": "motion", "name": "Motion", "what": "Motion only in view, playful and soft, still under reduced motion. `data-settle`, `data-land` and `data-grow` go through look.ts and global.css.",
-      "raised": ["D-1 9", "D-4 9", "D-8 2", "D-8 5", "PR-5 15"],
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "shared",
+          "where": "the question card: its question as the heading, in the sheet and inline (the eligibility)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "repayment schedule page"
+        },
+        {
+          "file": "site/src/estimate/Drawn.tsx",
+          "kind": "copy",
+          "where": "estimate, both modes: an h3 over each drawing's panel and each tile",
+          "at": "Panel"
+        },
+        {
+          "file": "site/src/report/Running.tsx",
+          "kind": "copy",
+          "where": "project report: loans already running"
+        },
+        {
+          "file": "site/src/worked/RatioYears.tsx",
+          "kind": "copy",
+          "where": "project report and CMA: every ratio, year by year (an h3 and its lede, a group's h4)"
+        },
+        {
+          "file": "site/src/write.ts",
+          "kind": "part",
+          "where": "every page: a lead line marked data-type types itself"
+        },
+        {
+          "file": "site/src/worked/YearByYear.tsx",
+          "kind": "copy",
+          "where": "the year cards' heading: DSCR, project report, CMA"
+        },
+        {
+          "file": "site/src/ToolHead.astro",
+          "kind": "part",
+          "where": "every tool: the page head, the one line typed"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "part",
+          "where": "every page: a typed line held from the first paint"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part",
+          "at": "Section"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "copy",
+          "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads"
+        },
+        {
+          "file": "site/src/pages/project-report.astro",
+          "kind": "shared",
+          "where": "project report: the page head"
+        },
+        {
+          "file": "site/src/CheckStep.tsx",
+          "kind": "shared",
+          "where": "project report: the check step"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/cma/Read.tsx",
+          "kind": "shared",
+          "where": "CMA: the reading"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR Expert: its steps"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "estimate: under More options"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/dscr/Case.tsx",
+          "kind": "copy",
+          "where": "DSCR: the case card"
+        },
+        {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "copy",
+          "where": "DSCR Simple: the loan question"
+        },
+        {
+          "file": "site/src/dscr/Pictures.tsx",
+          "kind": "copy",
+          "where": "DSCR: the pictures"
+        },
+        {
+          "file": "site/src/dscr/Schedule.tsx",
+          "kind": "copy",
+          "where": "the schedule, DSCR and project report"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "copy",
+          "where": "project report: the result"
+        },
+        {
+          "file": "site/src/report/Companion.tsx",
+          "kind": "copy",
+          "where": "project report: the companion"
+        },
+        {
+          "file": "site/src/report/SpecimenCopy.tsx",
+          "kind": "copy",
+          "where": "project report: the specimen page"
+        },
+        {
+          "file": "site/src/cma/Levels.tsx",
+          "kind": "copy",
+          "where": "CMA: the benchmarks"
+        },
+        {
+          "file": "site/src/Fold.tsx",
+          "kind": "copy",
+          "where": "the running summary: CMA, estimate"
+        },
+        {
+          "file": "site/src/worked/Sheet.tsx",
+          "kind": "copy",
+          "where": "the sheet: DSCR"
+        },
+        {
+          "file": "site/src/worked/parts.tsx",
+          "kind": "copy",
+          "where": "the worked pages' parts: DSCR, project report"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "kind": "copy",
+          "where": "home"
+        },
+        {
+          "file": "site/src/home/Fan.astro",
+          "kind": "copy",
+          "where": "home: the stage's papers"
+        },
+        {
+          "file": "site/src/pages/project-report/specimen.astro",
+          "kind": "copy",
+          "where": "project report: the specimen"
+        },
+        {
+          "file": "site/src/pages/site-map.astro",
+          "kind": "copy",
+          "where": "the site map"
+        },
+        {
+          "file": "site/src/Policy.astro",
+          "kind": "copy",
+          "where": "the policy pages"
+        },
+        {
+          "file": "site/src/report/Read.tsx",
+          "kind": "copy",
+          "where": "project report: the write-up step"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA Simple: the reading, the flags and the CMA card (CMA2)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: every section"
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "name": "Motion",
+      "what": "Motion only in view, playful and soft, still under reduced motion. `data-settle`, `data-land` and `data-grow` go through look.ts and global.css.",
+      "raised": [
+        "D-1 9",
+        "D-4 9",
+        "D-8 2",
+        "D-8 5",
+        "PR-5 15"
+      ],
       "merge": "Pages that animate on their own (`.animate(`, their own reduced-motion test) move onto look.ts's attributes.",
-      "signatures": ["prefers-reduced-motion", "\\bstill\\(\\)", "@keyframes", "\\.animate\\(", "data-settle", "data-grow", "data-land", "data-loop"],
+      "signatures": [
+        "prefers-reduced-motion",
+        "\\bstill\\(\\)",
+        "@keyframes",
+        "\\.animate\\(",
+        "data-settle",
+        "data-grow",
+        "data-land",
+        "data-loop"
+      ],
       "places": [
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the door" },
-        { "file": "site/src/look.ts", "kind": "part", "where": "every page: what moves and when" },
-        { "file": "site/src/global.css", "kind": "part", "where": "every page: how it moves, and still under reduced motion" },
-        { "file": "site/src/Base.astro", "kind": "shared", "where": "every page" },
-        { "file": "site/src/dscr/Case.tsx", "kind": "shared", "where": "DSCR: the case card" },
-        { "file": "site/src/dscr/Schedule.tsx", "kind": "shared", "where": "the schedule, DSCR and project report" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
-        { "file": "site/src/worked/Example.tsx", "kind": "shared", "where": "the example beside each tool" },
-        { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year cards: the wheel's scroll, still under reduced motion" },
-        { "file": "site/src/worked/Levels.tsx", "kind": "shared", "where": "the benchmark bars on paper" },
-        { "file": "site/src/worked/YearChart.tsx", "kind": "shared", "where": "the year by year chart" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR Expert" },
-        { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the loan question" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes" },
-        { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts" },
-        { "file": "site/src/Paper.tsx", "kind": "copy", "where": "the paper on screen", "at": "still" },
-        { "file": "site/src/home/home.ts", "kind": "copy", "where": "home" },
-        { "file": "site/src/home/scene.ts", "kind": "copy", "where": "home: the scene" },
-        { "file": "site/src/home/ToolMarks.astro", "kind": "shared", "where": "home: the six tools' row" },
-        { "file": "site/src/pages/index.astro", "kind": "shared", "where": "home: each section rises in" },
-        { "file": "site/src/home/Fan.astro", "kind": "copy", "where": "home: the fan, its own turns, still under reduced motion" },
-        { "file": "site/src/home/fan.ts", "kind": "copy", "where": "home: the fan's turns, only with motion allowed, held by its Pause button" }
-      ] },
-    { "id": "levels", "name": "Benchmark bars", "what": "Each ratio as a bar against its benchmark, readable from 1.47 to 23, and the benchmark changed where it sits.",
-      "raised": ["D-2 3", "D-2 5", "D-4 2", "D-4 9", "PR-5 16"],
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: the door"
+        },
+        {
+          "file": "site/src/look.ts",
+          "kind": "part",
+          "where": "every page: what moves and when"
+        },
+        {
+          "file": "site/src/global.css",
+          "kind": "part",
+          "where": "every page: how it moves, and still under reduced motion"
+        },
+        {
+          "file": "site/src/Base.astro",
+          "kind": "shared",
+          "where": "every page"
+        },
+        {
+          "file": "site/src/dscr/Case.tsx",
+          "kind": "shared",
+          "where": "DSCR: the case card"
+        },
+        {
+          "file": "site/src/dscr/Schedule.tsx",
+          "kind": "shared",
+          "where": "the schedule, DSCR and project report"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "project report: the result"
+        },
+        {
+          "file": "site/src/worked/Example.tsx",
+          "kind": "shared",
+          "where": "the example beside each tool"
+        },
+        {
+          "file": "site/src/worked/YearByYear.tsx",
+          "kind": "copy",
+          "where": "the year cards: the wheel's scroll, still under reduced motion"
+        },
+        {
+          "file": "site/src/worked/Levels.tsx",
+          "kind": "shared",
+          "where": "the benchmark bars on paper"
+        },
+        {
+          "file": "site/src/worked/YearChart.tsx",
+          "kind": "shared",
+          "where": "the year by year chart"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "copy",
+          "where": "DSCR Expert"
+        },
+        {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "copy",
+          "where": "DSCR Simple: the loan question"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/worked/parts.tsx",
+          "kind": "copy",
+          "where": "the worked pages' parts"
+        },
+        {
+          "file": "site/src/Paper.tsx",
+          "kind": "copy",
+          "where": "the paper on screen",
+          "at": "still"
+        },
+        {
+          "file": "site/src/home/home.ts",
+          "kind": "copy",
+          "where": "home"
+        },
+        {
+          "file": "site/src/home/scene.ts",
+          "kind": "copy",
+          "where": "home: the scene"
+        },
+        {
+          "file": "site/src/home/ToolMarks.astro",
+          "kind": "shared",
+          "where": "home: the six tools' row"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "kind": "shared",
+          "where": "home: each section rises in"
+        },
+        {
+          "file": "site/src/home/Fan.astro",
+          "kind": "copy",
+          "where": "home: the fan, its own turns, still under reduced motion"
+        },
+        {
+          "file": "site/src/home/fan.ts",
+          "kind": "copy",
+          "where": "home: the fan's turns, only with motion allowed, held by its Pause button"
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "name": "Benchmark bars",
+      "what": "Each ratio as a bar against its benchmark, readable from 1.47 to 23, and the benchmark changed where it sits.",
+      "raised": [
+        "D-2 3",
+        "D-2 5",
+        "D-4 2",
+        "D-4 9",
+        "PR-5 16"
+      ],
       "merge": "Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale.",
-      "signatures": ["\\blevelScale\\b", "\\blevelShare\\b", "<Levels\\b", "function Levels\\b", "<Bars?\\b", "function Bars?\\b", "\\bbarOf\\b", "<Benchmarks\\b", "\\bbenchmarkFields\\b"],
+      "signatures": [
+        "\\blevelScale\\b",
+        "\\blevelShare\\b",
+        "<Levels\\b",
+        "function Levels\\b",
+        "<Bars?\\b",
+        "function Bars?\\b",
+        "\\bbarOf\\b",
+        "<Benchmarks\\b",
+        "\\bbenchmarkFields\\b"
+      ],
       "places": [
-        { "file": "site/src/worked/Levels.tsx", "kind": "part", "where": "the part" },
-        { "file": "site/src/worked/level-scale.ts", "kind": "part", "where": "the part: the scale" },
-        { "file": "site/src/worked/RatioYears.tsx", "kind": "shared", "where": "project report and CMA: every ratio, year by year, a small bar a year on the level scale" },
-        { "file": "site/src/Paper.tsx", "kind": "shared", "where": "the paper on screen" },
-        { "file": "site/src/doc/layout.ts", "kind": "shared", "where": "every paper" },
-        { "file": "site/src/worked/Bars.tsx", "kind": "copy", "where": "a second drawing: project report, paper", "at": "Bars" },
-        { "file": "site/src/report/Companion.tsx", "kind": "copy", "where": "project report: the companion", "at": "<Bars>" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "copy", "where": "project report: benchmarks changed where they sit", "at": "benchmarkFields" },
-        { "file": "site/src/Board.tsx", "kind": "copy", "where": "a third drawing: CMA", "at": "Bar" },
-        { "file": "site/src/board-model.ts", "kind": "copy", "where": "CMA: the bar's model", "at": "barOf" },
-        { "file": "site/src/cma/Levels.tsx", "kind": "copy", "where": "CMA" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "copy", "where": "CMA" }
-      ] },
-    { "id": "still-needed", "name": "What is still needed", "what": "A count and chips, each a way to its question; nothing drawn before it is true.",
-      "raised": ["D-3 1", "D-3 2", "D-4 6"],
+        {
+          "file": "site/src/worked/Levels.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/worked/level-scale.ts",
+          "kind": "part",
+          "where": "the part: the scale"
+        },
+        {
+          "file": "site/src/worked/RatioYears.tsx",
+          "kind": "shared",
+          "where": "project report and CMA: every ratio, year by year, a small bar a year on the level scale"
+        },
+        {
+          "file": "site/src/Paper.tsx",
+          "kind": "shared",
+          "where": "the paper on screen"
+        },
+        {
+          "file": "site/src/doc/layout.ts",
+          "kind": "shared",
+          "where": "every paper"
+        },
+        {
+          "file": "site/src/worked/Bars.tsx",
+          "kind": "copy",
+          "where": "a second drawing: project report, paper",
+          "at": "Bars"
+        },
+        {
+          "file": "site/src/report/Companion.tsx",
+          "kind": "copy",
+          "where": "project report: the companion",
+          "at": "<Bars>"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "copy",
+          "where": "project report: benchmarks changed where they sit",
+          "at": "benchmarkFields"
+        },
+        {
+          "file": "site/src/Board.tsx",
+          "kind": "copy",
+          "where": "a third drawing: CMA",
+          "at": "Bar"
+        },
+        {
+          "file": "site/src/board-model.ts",
+          "kind": "copy",
+          "where": "CMA: the bar's model",
+          "at": "barOf"
+        },
+        {
+          "file": "site/src/cma/Levels.tsx",
+          "kind": "copy",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "copy",
+          "where": "CMA"
+        }
+      ]
+    },
+    {
+      "id": "still-needed",
+      "name": "What is still needed",
+      "what": "A count and chips, each a way to its question; nothing drawn before it is true.",
+      "raised": [
+        "D-3 1",
+        "D-3 2",
+        "D-4 6"
+      ],
       "merge": "The DSCR makes its own chips (`needLinks`) and each paper writes its own \"Still needed\": both from `Counter` and verdict.ts.",
-      "signatures": ["<Counter\\b", "function Counter\\b", "<Dash\\b", "function Dash\\b", "[Ss]till needed", "\\bquestionsLeft\\b", "\\bneedLinks\\b"],
+      "signatures": [
+        "<Counter\\b",
+        "function Counter\\b",
+        "<Dash\\b",
+        "function Dash\\b",
+        "[Ss]till needed",
+        "\\bquestionsLeft\\b",
+        "\\bneedLinks\\b"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the steps left as chips over the card, and what the answer still needs as chips in it" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Counter, Dash" },
-        { "file": "site/src/verdict.ts", "kind": "part", "where": "the part: the count", "at": "questionsLeft" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
-        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/cma/model.ts", "kind": "shared", "where": "CMA: the model" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
-        { "file": "site/src/estimate/plan-state.ts", "kind": "shared", "where": "estimate: the plan's model" },
-        { "file": "site/src/estimate/model.ts", "kind": "shared", "where": "estimate: under More options" },
-        { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: the page model" },
-        { "file": "site/src/doc/doc.ts", "kind": "shared", "where": "every paper: the count" },
-        { "file": "site/src/report/paper.ts", "kind": "copy", "where": "project report paper from the tree: Provisional, N still needed" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes: its own chips; Counter on the old board", "at": "needLinks" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "needLinks" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/dscr/document.ts", "kind": "copy", "where": "DSCR paper" },
-        { "file": "site/src/report/document.ts", "kind": "copy", "where": "project report paper" },
-        { "file": "site/src/cma/document.ts", "kind": "copy", "where": "CMA paper" },
-        { "file": "site/src/estimate/document.ts", "kind": "copy", "where": "estimate paper" },
-        { "file": "site/src/estimate/plan-document.ts", "kind": "copy", "where": "estimate: the plan's paper" },
-        { "file": "site/src/cma/front-words.ts", "kind": "shared", "where": "CMA, the page’s words for what is still needed (NEW3)" },
-        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate, Simple: the reading with a fact missing" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the count and chips while not ready" },
-        { "file": "site/src/projections/document.ts", "kind": "shared", "where": "projections' papers: the provisional box" },
-        { "file": "site/src/projections/model.ts", "kind": "shared", "where": "projections: the count's words" }
-      ] },
-    { "id": "in-place", "name": "Change in place", "what": "A figure changed where it sits, in both modes; a tap never moves the page elsewhere.",
-      "raised": ["D-2 6", "D-4 4", "D-4 10", "D-6 6", "D-9 2", "PR-2 3", "PR-2 7"],
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: the steps left as chips over the card, and what the answer still needs as chips in it"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part",
+          "at": "Counter, Dash"
+        },
+        {
+          "file": "site/src/verdict.ts",
+          "kind": "part",
+          "where": "the part: the count",
+          "at": "questionsLeft"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the model"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/cma/model.ts",
+          "kind": "shared",
+          "where": "CMA: the model"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/estimate/plan-state.ts",
+          "kind": "shared",
+          "where": "estimate: the plan's model"
+        },
+        {
+          "file": "site/src/estimate/model.ts",
+          "kind": "shared",
+          "where": "estimate: under More options"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: the page model"
+        },
+        {
+          "file": "site/src/doc/doc.ts",
+          "kind": "shared",
+          "where": "every paper: the count"
+        },
+        {
+          "file": "site/src/report/paper.ts",
+          "kind": "copy",
+          "where": "project report paper from the tree: Provisional, N still needed"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes: its own chips; Counter on the old board",
+          "at": "needLinks"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes",
+          "at": "needLinks"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "copy",
+          "where": "DSCR paper"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "copy",
+          "where": "project report paper"
+        },
+        {
+          "file": "site/src/cma/document.ts",
+          "kind": "copy",
+          "where": "CMA paper"
+        },
+        {
+          "file": "site/src/estimate/document.ts",
+          "kind": "copy",
+          "where": "estimate paper"
+        },
+        {
+          "file": "site/src/estimate/plan-document.ts",
+          "kind": "copy",
+          "where": "estimate: the plan's paper"
+        },
+        {
+          "file": "site/src/cma/front-words.ts",
+          "kind": "shared",
+          "where": "CMA, the page’s words for what is still needed (NEW3)"
+        },
+        {
+          "file": "site/src/estimate/worked-words.ts",
+          "kind": "copy",
+          "where": "estimate, Simple: the reading with a fact missing"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the count and chips while not ready"
+        },
+        {
+          "file": "site/src/projections/document.ts",
+          "kind": "shared",
+          "where": "projections' papers: the provisional box"
+        },
+        {
+          "file": "site/src/projections/model.ts",
+          "kind": "shared",
+          "where": "projections: the count's words"
+        }
+      ]
+    },
+    {
+      "id": "in-place",
+      "name": "Change in place",
+      "what": "A figure changed where it sits, in both modes; a tap never moves the page elsewhere.",
+      "raised": [
+        "D-2 6",
+        "D-4 4",
+        "D-4 10",
+        "D-6 6",
+        "D-9 2",
+        "PR-2 3",
+        "PR-2 7"
+      ],
       "merge": "The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part.",
-      "signatures": ["\\bInPlace\\b", "\\bchangedInPlace\\b", "\\btoExpert\\b", "\\bgoTo\\(", "\\breach\\(", "\\btapValue\\b"],
+      "signatures": [
+        "\\bInPlace\\b",
+        "\\bchangedInPlace\\b",
+        "\\btoExpert\\b",
+        "\\bgoTo\\(",
+        "\\breach\\(",
+        "\\btapValue\\b"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: a tap on an answer’s line opens its question in that line’s place (ELIG3, EL-7 point 2)" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: go to a question", "at": "goTo, reach" },
-        { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
-        { "file": "site/src/estimate/Estimate.tsx", "kind": "shared", "where": "estimate: under More options" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "InPlace" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "InPlace" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report: a change goes to Expert", "at": "toExpert" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: a chip opens the box it asks for" }
-      ] },
-    { "id": "start", "name": "Carry on or start fresh", "what": "Kept answers wait for Carry on or Start fresh; the page never fills itself on opening; parts kept when switching.",
-      "raised": ["D-3 8", "D-5 1"],
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: a tap on an answer’s line opens its question in that line’s place (ELIG3, EL-7 point 2)"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part: go to a question",
+          "at": "goTo, reach"
+        },
+        {
+          "file": "site/src/CheckStep.tsx",
+          "kind": "shared",
+          "where": "project report: the check step"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "project report: the result"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "estimate: under More options"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes",
+          "at": "InPlace"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes",
+          "at": "InPlace"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report: a change goes to Expert",
+          "at": "toExpert"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: a chip opens the box it asks for"
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "name": "Carry on or start fresh",
+      "what": "Kept answers wait for Carry on or Start fresh; the page never fills itself on opening; parts kept when switching.",
+      "raised": [
+        "D-3 8",
+        "D-5 1"
+      ],
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
-      "signatures": ["\\buseStart\\b", "\\bStartLine\\b", "\\buseKept\\b", "\\buseWorkedKept\\b", "\\bKEPT_LINE\\b", "Start fresh"],
+      "signatures": [
+        "\\buseStart\\b",
+        "\\bStartLine\\b",
+        "\\buseKept\\b",
+        "\\buseWorkedKept\\b",
+        "\\bKEPT_LINE\\b",
+        "Start fresh"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility" },
-        { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate: the kept draft" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "useStart, StartLine, useKept" },
-        { "file": "site/src/ToolHead.astro", "kind": "shared", "where": "every tool: the line under the head" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
-        { "file": "site/src/estimate/Estimate.tsx", "kind": "shared", "where": "estimate: under More options" },
-        { "file": "site/src/worked/kept.ts", "kind": "copy", "where": "DSCR: its own kept answers", "at": "useWorkedKept" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA: the kept answers, the way and the pencil; a whole draft opens on the reading (CMA2)" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: kept answers wait for Carry on" }
-      ] },
-    { "id": "focus", "name": "Focus and the keyboard", "what": "No box takes the focus by itself, so the keyboard never opens unasked; a self-focus goes through focusBox. A copy here calls `.focus()` itself: check it follows a tap.",
-      "raised": ["D-3 7", "D-6 3"],
-      "signatures": ["\\bfocusBox\\b", "\\.focus\\(", "autoFocus", "autofocus"],
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "repayment schedule page"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: the kept draft"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part",
+          "at": "useStart, StartLine, useKept"
+        },
+        {
+          "file": "site/src/ToolHead.astro",
+          "kind": "shared",
+          "where": "every tool: the line under the head"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "estimate: under More options"
+        },
+        {
+          "file": "site/src/worked/kept.ts",
+          "kind": "copy",
+          "where": "DSCR: its own kept answers",
+          "at": "useWorkedKept"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the kept answers, the way and the pencil; a whole draft opens on the reading (CMA2)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: kept answers wait for Carry on"
+        }
+      ]
+    },
+    {
+      "id": "focus",
+      "name": "Focus and the keyboard",
+      "what": "No box takes the focus by itself, so the keyboard never opens unasked; a self-focus goes through focusBox. A copy here calls `.focus()` itself: check it follows a tap.",
+      "raised": [
+        "D-3 7",
+        "D-6 3"
+      ],
+      "signatures": [
+        "\\bfocusBox\\b",
+        "\\.focus\\(",
+        "autoFocus",
+        "autofocus"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the next card takes the focus; a change in place hands it back to its line" },
-        { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked", "at": "PlanBoard" },
-        { "file": "site/src/menu.ts", "kind": "copy", "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "focusBox" },
-        { "file": "site/src/LoadExample.tsx", "kind": "copy", "where": "the worked example: the band takes the focus after its link is tapped, the link takes it back after Clear; never unasked", "at": "useExample" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR, both modes" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: a need or a fix tapped opens its box" },
-        { "file": "site/src/worked/Ask.tsx", "kind": "shared", "where": "one question a screen: DSCR, project report" },
-        { "file": "site/src/dscr/LoanAsk.tsx", "kind": "copy", "where": "DSCR Simple: the loan question" },
-        { "file": "site/src/report/FixIt.tsx", "kind": "copy", "where": "project report: the fixes" },
-        { "file": "site/src/Downloads.tsx", "kind": "copy", "where": "the downloads: after a payment, the first file (it follows the tap that paid)" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "copy", "where": "estimate: the plan" },
-        { "file": "site/src/worked/Steps.tsx", "kind": "copy", "where": "DSCR Expert: the step bar" },
-        { "file": "site/src/worked/parts.tsx", "kind": "copy", "where": "the worked pages' parts" },
-        { "file": "site/src/Fold.tsx", "kind": "copy", "where": "the running summary: CMA, estimate" },
-        { "file": "site/src/estimate/Worked.tsx", "kind": "copy", "where": "estimate, Simple: the heading after a tapped change of view, never a box" },
-        { "file": "site/src/worked/YearByYear.tsx", "kind": "copy", "where": "the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA)" },
-        { "file": "site/src/report/Read.tsx", "kind": "copy", "where": "project report, the write-up step: confirm moves to the next chapter's heading after a tap" },
-        { "file": "site/src/cma/Front.tsx", "kind": "copy", "where": "CMA, Simple: the heading after a change of view, the first box of the typed year (CMA2)" }
-      ] },
-    { "id": "swipe", "name": "Year strips that swipe", "what": "Cards swipe by finger, mouse and trackpad, the year pills following.",
-      "raised": ["D-3 6", "D-9 4"],
-      "signatures": ["\\buseSwipe\\b", "snap-mandatory"],
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: the next card takes the focus; a change in place hands it back to its line"
+        },
+        {
+          "file": "site/src/estimate/Drawn.tsx",
+          "kind": "copy",
+          "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked",
+          "at": "PlanBoard"
+        },
+        {
+          "file": "site/src/menu.ts",
+          "kind": "copy",
+          "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part",
+          "at": "focusBox"
+        },
+        {
+          "file": "site/src/LoadExample.tsx",
+          "kind": "copy",
+          "where": "the worked example: the band takes the focus after its link is tapped, the link takes it back after Clear; never unasked",
+          "at": "useExample"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR Expert"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "project report: the result"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: a need or a fix tapped opens its box"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "shared",
+          "where": "one question a screen: DSCR, project report"
+        },
+        {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "copy",
+          "where": "DSCR Simple: the loan question"
+        },
+        {
+          "file": "site/src/report/FixIt.tsx",
+          "kind": "copy",
+          "where": "project report: the fixes"
+        },
+        {
+          "file": "site/src/Downloads.tsx",
+          "kind": "copy",
+          "where": "the downloads: after a payment, the first file (it follows the tap that paid)"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "copy",
+          "where": "estimate: the plan"
+        },
+        {
+          "file": "site/src/worked/Steps.tsx",
+          "kind": "copy",
+          "where": "DSCR Expert: the step bar"
+        },
+        {
+          "file": "site/src/worked/parts.tsx",
+          "kind": "copy",
+          "where": "the worked pages' parts"
+        },
+        {
+          "file": "site/src/Fold.tsx",
+          "kind": "copy",
+          "where": "the running summary: CMA, estimate"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "copy",
+          "where": "estimate, Simple: the heading after a tapped change of view, never a box"
+        },
+        {
+          "file": "site/src/worked/YearByYear.tsx",
+          "kind": "copy",
+          "where": "the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA)"
+        },
+        {
+          "file": "site/src/report/Read.tsx",
+          "kind": "copy",
+          "where": "project report, the write-up step: confirm moves to the next chapter's heading after a tap"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "copy",
+          "where": "CMA, Simple: the heading after a change of view, the first box of the typed year (CMA2)"
+        }
+      ]
+    },
+    {
+      "id": "keepYears",
+      "name": "A financial year kept whole",
+      "what": "\"2027-28\" never breaks at its hyphen, at any width: a text with years goes through keepYears, which keeps each year on one line; a copy here wraps the year in whitespace-nowrap itself. The site check reports any year broken at its hyphen on every page it walks.",
+      "raised": [
+        "RC1 years broken at the hyphen",
+        "RC-4"
+      ],
+      "signatures": [
+        "\\bkeepYears\\b"
+      ],
       "places": [
-        { "file": "site/src/worked/swipe.ts", "kind": "part", "where": "the part" },
-        { "file": "site/src/worked/YearByYear.tsx", "kind": "shared", "where": "the year cards: DSCR, project report, CMA" },
-        { "file": "site/src/dscr/LoanAsk.tsx", "kind": "shared", "where": "DSCR Simple: the loan question" }
-      ] },
-    { "id": "steps", "name": "Steps and the step bar", "what": "One question a screen, or named steps: a bar in reach with the live answer, Back and Next, Step i of n.",
-      "raised": ["D-9 7", "PR-5 2"],
-      "signatures": ["<Steps\\b", "function Steps\\b", "<Ask\\b", "function Ask\\b"],
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part: keepYears",
+          "at": "keepYears"
+        },
+        {
+          "file": "site/src/report/SpecimenCopy.tsx",
+          "kind": "shared",
+          "where": "the specimen: every span of the report’s words, through keepYears"
+        },
+        {
+          "file": "site/src/worked/Example.tsx",
+          "kind": "shared",
+          "where": "the worked example’s amount bars (the CMA’s limit and borrowing), through keepYears"
+        },
+        {
+          "file": "site/src/worked/RatioYears.tsx",
+          "kind": "shared",
+          "where": "the ratio years’ \"from 2026-27\" (projections, report, CMA), through keepYears; their column heads \"26-27\" on a phone, the full year from 640 px"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "the report’s check (\"in 2026-27\" under a ratio) and What if (\"without 2032-33\"), through keepYears"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "a plan’s lines that still miss, through keepYears"
+        },
+        {
+          "file": "site/src/worked/parts.tsx",
+          "kind": "shared",
+          "where": "the reading’s sentence on every worked page (the CMA’s \"in 2027-28\"), through keepYears"
+        },
+        {
+          "file": "site/src/dscr/Pictures.tsx",
+          "kind": "shared",
+          "where": "the DSCR’s largest loan and fewest years (a year in a limit’s line), through keepYears"
+        }
+      ]
+    },
+    {
+      "id": "keypad",
+      "name": "The keypad a box opens",
+      "what": "An amount reads \"25 L\" and \"1.2 Cr\", so a ₹ box opens the full keyboard; a rate or a count opens the decimal or number pad, and its hint shows only what that pad types (no commas); a figure that may be negative opens the full keyboard, since the pad has no minus. Through keypad; a copy here sets inputMode itself.",
+      "raised": [
+        "RC1 keypads",
+        "RC-1"
+      ],
+      "signatures": [
+        "\\binputMode\\b"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: one question at a time from the engine’s questions(), the strip of steps left shrinking as answers rule steps out" },
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the six questions" },
-        { "file": "site/src/worked/Steps.tsx", "kind": "part", "where": "the part: named steps" },
-        { "file": "site/src/worked/Ask.tsx", "kind": "part", "where": "the part: one question a screen" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert", "at": "Professionals" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR Simple" }
-      ], "skip": [
-        { "file": "site/src/report/Read.tsx", "why": "Ask there is the type of a fact the owners write, not the step part" },
-        { "file": "site/src/report/read.ts", "why": "Ask there is the type of a fact the owners write, not the step part" },
-        { "file": "site/src/cma/Front.tsx", "kind": "shared", "where": "CMA Simple: the way, the books, the sales (with GST taken out) and the limit today (CMA2)" }
-      ] },
-    { "id": "stresses", "name": "If things go worse", "what": "The stresses and What if, each opening in place with its break point, shown only once every benchmark is met. The stresses' maths is loan-cash-model's.",
-      "raised": ["PR-2 4", "PR-3 3", "D-5 8", "D-6 6", "PR-5 18"],
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part: keypad, used by TextField; CellInput's decimal for a rate cell",
+          "at": "keypad"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "shared",
+          "where": "the worked questions (DSCR, CMA, estimate, eligibility): the box and the parts, through keypad"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "the DSCR in Simple mode: a fact changed in place, through keypad"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "the report's check page: a box in place of a figure, through keypad"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: each card through Ask"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "the report: TextField"
+        },
+        {
+          "file": "site/src/Partners.tsx",
+          "kind": "shared",
+          "where": "partners' pay and interest: TextField"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "the projections: TextField; the books' cells are amounts, no pad"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "the DSCR in full: TextField; amount cells no pad, rate cells decimal"
+        },
+        {
+          "file": "site/src/Board.tsx",
+          "kind": "shared",
+          "where": "the benchmarks: ratios, the decimal pad"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "the schedule: amounts by TextField; the step each year may be negative, so the full keyboard"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "copy",
+          "where": "the estimate's list: area \"like 1200\" on the pad; a rate reads \"1.85 L\", so the full keyboard"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "copy",
+          "where": "the plan: areas and sides in figures, the decimal pad"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "the estimate's worked area question, through Ask"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "the CMA in full: amounts by TextField"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "the CMA's questions: sales and today's limit, ₹ through Ask"
+        },
+        {
+          "file": "site/src/cma/Levels.tsx",
+          "kind": "shared",
+          "where": "the CMA's levels: the promoters' most, by TextField"
+        },
+        {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "copy",
+          "where": "the DSCR's loan: whole months on the number pad, years on the decimal pad; no amounts here"
+        }
+      ]
+    },
+    {
+      "id": "swipe",
+      "name": "Year strips that swipe",
+      "what": "Cards swipe by finger, mouse and trackpad, the year pills following.",
+      "raised": [
+        "D-3 6",
+        "D-9 4"
+      ],
+      "signatures": [
+        "\\buseSwipe\\b",
+        "snap-mandatory"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/swipe.ts",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/worked/YearByYear.tsx",
+          "kind": "shared",
+          "where": "the year cards: DSCR, project report, CMA"
+        },
+        {
+          "file": "site/src/dscr/LoanAsk.tsx",
+          "kind": "shared",
+          "where": "DSCR Simple: the loan question"
+        }
+      ]
+    },
+    {
+      "id": "steps",
+      "name": "Steps and the step bar",
+      "what": "One question a screen, or named steps: a bar in reach with the live answer, Back and Next, Step i of n.",
+      "raised": [
+        "D-9 7",
+        "PR-5 2"
+      ],
+      "signatures": [
+        "<Steps\\b",
+        "function Steps\\b",
+        "<Ask\\b",
+        "function Ask\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: one question at a time from the engine’s questions(), the strip of steps left shrinking as answers rule steps out"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate Simple: the six questions"
+        },
+        {
+          "file": "site/src/worked/Steps.tsx",
+          "kind": "part",
+          "where": "the part: named steps"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "part",
+          "where": "the part: one question a screen"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR Expert",
+          "at": "Professionals"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR Simple"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/report/Read.tsx",
+          "why": "Ask there is the type of a fact the owners write, not the step part"
+        },
+        {
+          "file": "site/src/report/read.ts",
+          "why": "Ask there is the type of a fact the owners write, not the step part"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA Simple: the way, the books, the sales (with GST taken out) and the limit today (CMA2)"
+        }
+      ]
+    },
+    {
+      "id": "stresses",
+      "name": "If things go worse",
+      "what": "The stresses and What if, each opening in place with its break point, shown only once every benchmark is met. The stresses' maths is loan-cash-model's.",
+      "raised": [
+        "PR-2 4",
+        "PR-3 3",
+        "D-5 8",
+        "D-6 6",
+        "PR-5 18"
+      ],
       "merge": "The DSCR's \"If things go worse\" and the project report's \"What if\" are one block said two ways: one part.",
-      "signatures": ["If things go worse", "What if", "\\bwhatIf\\b", "\\bstress"],
+      "signatures": [
+        "If things go worse",
+        "What if",
+        "\\bwhatIf\\b",
+        "\\bstress"
+      ],
       "places": [
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "copy", "where": "DSCR, both modes", "at": "LenderLines" },
-        { "file": "site/src/dscr/levers.ts", "kind": "copy", "where": "DSCR: the levers" },
-        { "file": "site/src/dscr/model.ts", "kind": "copy", "where": "DSCR: the page model" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/dscr/document.ts", "kind": "copy", "where": "DSCR paper" },
-        { "file": "site/src/report/Report.tsx", "kind": "copy", "where": "project report, both modes" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "copy", "where": "project report: the result" }
-      ] },
-    { "id": "check-confirm", "name": "Check and confirm", "what": "Before the result, what was collected, a group a section with its way back; one confirm; then it folds away. Only the project report has it yet.",
-      "raised": ["PR-2 9", "PR-5 3", "PR-5 4", "PR-5 10"],
-      "signatures": ["\\bCheckStep\\b", "These are right"],
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes",
+          "at": "LenderLines"
+        },
+        {
+          "file": "site/src/dscr/levers.ts",
+          "kind": "copy",
+          "where": "DSCR: the levers"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "copy",
+          "where": "DSCR: the page model"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "copy",
+          "where": "DSCR paper"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "copy",
+          "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "copy",
+          "where": "project report: the result"
+        }
+      ]
+    },
+    {
+      "id": "check-confirm",
+      "name": "Check and confirm",
+      "what": "Before the result, what was collected, a group a section with its way back; one confirm; then it folds away. Only the project report has it yet.",
+      "raised": [
+        "PR-2 9",
+        "PR-5 3",
+        "PR-5 4",
+        "PR-5 10"
+      ],
+      "signatures": [
+        "\\bCheckStep\\b",
+        "These are right"
+      ],
       "places": [
-        { "file": "site/src/CheckStep.tsx", "kind": "part", "where": "the part" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
-        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the model" }
-      ] },
-    { "id": "amount-words", "name": "Reads as ₹12 lakh", "what": "Under each amount typed, the figure in lakh or crore words, in both modes.",
-      "raised": ["F-1 9"],
+        {
+          "file": "site/src/CheckStep.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the model"
+        }
+      ]
+    },
+    {
+      "id": "amount-words",
+      "name": "Reads as ₹12 lakh",
+      "what": "Under each amount typed, the figure in lakh or crore words, in both modes.",
+      "raised": [
+        "F-1 9"
+      ],
       "merge": "The project report writes its own \"Reads as\": use AmountField.",
-      "signatures": ["\\bAmountField\\b", "Reads as", "\\bamountWords\\b"],
+      "signatures": [
+        "\\bAmountField\\b",
+        "Reads as",
+        "\\bamountWords\\b"
+      ],
       "places": [
-        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the area read back" },
-        { "file": "site/src/AmountField.tsx", "kind": "part", "where": "the part" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR Expert: the loan step", "at": "Loan" },
-        { "file": "site/src/dscr/words.ts", "kind": "copy", "where": "DSCR: the words" },
-        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)" }
-      ] },
-    { "id": "assumed", "name": "What we assumed", "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, what the whole why adds and the source on tap; codes and file names never on screen. Where the figures have a shape (the estimate's rooms, height and plot), drawn to scale instead, the same tap under each drawing. The rooms said as a buyer counts them (\"2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\"), never one number of rooms; the plan laid out by dated rules of how Indian homes are planned, each room movable by drag, tap or keys, the rules checked at each move, the price never moved.",
-      "raised": ["PR-2, 15-11-2026", "NEW4 1", "NEW4 3", "NEW4 4", "NEW4 5", "NEW4 6"],
-      "signatures": ["\\bAssumedList\\b", "<Ledger\\b", "What we assumed", "\\bassumedOf\\b", "function Assumed\\b", "<Drawn\\b", "\\bSourceOf\\b", "function placed\\b", "\\blayoutOf\\b"],
+        {
+          "file": "site/src/estimate/worked-words.ts",
+          "kind": "copy",
+          "where": "estimate Simple: the area read back"
+        },
+        {
+          "file": "site/src/AmountField.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR Expert: the loan step",
+          "at": "Loan"
+        },
+        {
+          "file": "site/src/dscr/words.ts",
+          "kind": "copy",
+          "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/cma/front-words.ts",
+          "kind": "copy",
+          "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)"
+        }
+      ]
+    },
+    {
+      "id": "assumed",
+      "name": "What we assumed",
+      "what": "A row each: what and a short value on one line, the reason in one sentence under it, the whole value, what the whole why adds and the source on tap; codes and file names never on screen. Where the figures have a shape (the estimate's rooms, height and plot), drawn to scale instead, the same tap under each drawing. The rooms said as a buyer counts them (\"2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony\"), never one number of rooms; the plan laid out by dated rules of how Indian homes are planned, each room movable by drag, tap or keys, the rules checked at each move, the price never moved.",
+      "raised": [
+        "PR-2, 15-11-2026",
+        "NEW4 1",
+        "NEW4 3",
+        "NEW4 4",
+        "NEW4 5",
+        "NEW4 6"
+      ],
+      "signatures": [
+        "\\bAssumedList\\b",
+        "<Ledger\\b",
+        "What we assumed",
+        "\\bassumedOf\\b",
+        "function Assumed\\b",
+        "<Drawn\\b",
+        "\\bSourceOf\\b",
+        "function placed\\b",
+        "\\blayoutOf\\b"
+      ],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question" },
-        { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings" },
-        { "file": "site/src/estimate/Drawn.tsx", "kind": "part", "where": "the estimate's form of it, both modes: the rooms as a plan, the height as a cut, a new house on its plot, a picture or a tile for the rest, each panel's reasons behind one tap" },
-        { "file": "site/src/estimate/drawing.ts", "kind": "part", "where": "the estimate's drawings as marks from the engine's figures, and where each assumption is drawn (placed)" },
-        { "file": "engine/layout.ts", "kind": "part", "where": "where each room sits, by the rules in engine/data/layout.json, and the rules checked when a room moves" },
-        { "file": "site/src/estimate/layout-worker.ts", "kind": "part", "where": "the rooms laid out off the page's thread" },
-        { "file": "engine/architect.ts", "kind": "copy", "where": "the Rooms value as a buyer counts them", "at": "counted" },
-        { "file": "site/src/words.ts", "kind": "part", "where": "the words: Source, In full, From, our own assumption" },
-        { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the check page" },
-        { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the report's fold, drawn (Drawn)" },
-        { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate Professional, drawn (Drawn), its height, plot and sewer changed under their drawings" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA: how it is worked out" },
-        { "file": "site/src/dscr/Worked.tsx", "kind": "copy", "where": "DSCR, both modes: what we filled in, changed in place", "at": "Assumed" },
-        { "file": "site/src/estimate/worked-words.ts", "kind": "copy", "where": "estimate Simple: the words" },
-        { "file": "site/src/cma/front-words.ts", "kind": "copy", "where": "CMA: the words" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections: the rules for the years ahead, under How" }
-      ] },
-    { "id": "loan-factor", "name": "The loan factor and the instalment", "scan": "engine", "what": "How much a loan costs a month at a rate over so many months, and how much an instalment borrows: (1 + r) to the power of the months. One formula for every tool (Rahul, 28-11-2026: \"reusing the deterministic engine and deterministic parts already built, not creating separate engine for every module\").",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings"
+        },
+        {
+          "file": "site/src/estimate/Drawn.tsx",
+          "kind": "part",
+          "where": "the estimate's form of it, both modes: the rooms as a plan, the height as a cut, a new house on its plot, a picture or a tile for the rest, each panel's reasons behind one tap"
+        },
+        {
+          "file": "site/src/estimate/drawing.ts",
+          "kind": "part",
+          "where": "the estimate's drawings as marks from the engine's figures, and where each assumption is drawn (placed)"
+        },
+        {
+          "file": "engine/layout.ts",
+          "kind": "part",
+          "where": "where each room sits, by the rules in engine/data/layout.json, and the rules checked when a room moves"
+        },
+        {
+          "file": "site/src/estimate/layout-worker.ts",
+          "kind": "part",
+          "where": "the rooms laid out off the page's thread"
+        },
+        {
+          "file": "engine/architect.ts",
+          "kind": "copy",
+          "where": "the Rooms value as a buyer counts them",
+          "at": "counted"
+        },
+        {
+          "file": "site/src/words.ts",
+          "kind": "part",
+          "where": "the words: Source, In full, From, our own assumption"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "project report: the check page"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate Simple: the report's fold, drawn (Drawn)"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate Professional, drawn (Drawn), its height, plot and sewer changed under their drawings"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA: how it is worked out"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "copy",
+          "where": "DSCR, both modes: what we filled in, changed in place",
+          "at": "Assumed"
+        },
+        {
+          "file": "site/src/estimate/worked-words.ts",
+          "kind": "copy",
+          "where": "estimate Simple: the words"
+        },
+        {
+          "file": "site/src/cma/front-words.ts",
+          "kind": "copy",
+          "where": "CMA: the words"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the rules for the years ahead, under How"
+        }
+      ]
+    },
+    {
+      "id": "loan-factor",
+      "name": "The loan factor and the instalment",
+      "scan": "engine",
+      "what": "How much a loan costs a month at a rate over so many months, and how much an instalment borrows: (1 + r) to the power of the months. One formula for every tool (Rahul, 28-11-2026: \"reusing the deterministic engine and deterministic parts already built, not creating separate engine for every module\").",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `loan.ts` `annuity`, `annuityFactor`, `balanceAt`, `levelInstalment` for a loan on its terms, `schedule.ts` `repaymentSchedule` for any schedule month by month; `util.ts` `emi`, `principalFromEmi`, `outstandingAfter` are the closed forms. A tool that needs the factor imports one of these, and widens it if it cannot serve.",
-      "signatures": ["Math\\.pow\\(1 \\+ r, ", "\\(1 \\+ r\\) \\*\\* ", "\\bannuityFactor\\b"],
+      "signatures": [
+        "Math\\.pow\\(1 \\+ r, ",
+        "\\(1 \\+ r\\) \\*\\* ",
+        "\\bannuityFactor\\b"
+      ],
       "places": [
-        { "file": "engine/loan.ts", "kind": "part", "where": "every loan on its terms: the instalment, the balance after a month", "at": "annuity, annuityFactor, balanceAt, levelInstalment" },
-        { "file": "engine/util.ts", "kind": "part", "where": "the closed forms: the instalment, the loan an instalment carries, the balance after k months", "at": "emi, principalFromEmi, outstandingAfter" },
-        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: the loan an instalment carries, through loan.ts annuityFactor; a holiday whose interest is added is discounted in place", "at": "fitWay" },
-        { "file": "engine/eligibility-facts.ts", "kind": "shared", "where": "eligibility: a running loan's balance a year back, through loan.ts annuityFactor", "at": "lastYearInterest" }
-      ], "skip": [
-        { "file": "engine/dscr-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
-        { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
-        { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
-        { "file": "engine/worth.ts", "why": "present value and IRR, compounded yearly over months / 12: a different sum" },
-        { "file": "engine/dscr.ts", "why": "only in holiday (DSCR8b): the closed form the summed holiday months are checked against, worked again on purpose (CLAUDE.md 15), and the rate in effect a year, a different sum; any other use here is a copy to fold into loan.ts" }
-      ] },
-    { "id": "schedule-engine", "name": "The repayment schedule, month by month", "scan": "engine", "what": "Every kind of repayment month by month: level, equal principal, stepped, tiered, balloon, bullet; the holiday paid or added, prepayments and rate changes.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "engine/loan.ts",
+          "kind": "part",
+          "where": "every loan on its terms: the instalment, the balance after a month",
+          "at": "annuity, annuityFactor, balanceAt, levelInstalment"
+        },
+        {
+          "file": "engine/util.ts",
+          "kind": "part",
+          "where": "the closed forms: the instalment, the loan an instalment carries, the balance after k months",
+          "at": "emi, principalFromEmi, outstandingAfter"
+        },
+        {
+          "file": "engine/eligibility.ts",
+          "kind": "shared",
+          "where": "eligibility: the loan an instalment carries, through loan.ts annuityFactor; a holiday whose interest is added is discounted in place",
+          "at": "fitWay"
+        },
+        {
+          "file": "engine/eligibility-facts.ts",
+          "kind": "shared",
+          "where": "eligibility: a running loan's balance a year back, through loan.ts annuityFactor",
+          "at": "lastYearInterest"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/dscr-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/schedule-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/eligibility-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/worth.ts",
+          "why": "present value and IRR, compounded yearly over months / 12: a different sum"
+        },
+        {
+          "file": "engine/dscr.ts",
+          "why": "only in holiday (DSCR8b): the closed form the summed holiday months are checked against, worked again on purpose (CLAUDE.md 15), and the rate in effect a year, a different sum; any other use here is a copy to fold into loan.ts"
+        }
+      ]
+    },
+    {
+      "id": "schedule-engine",
+      "name": "The repayment schedule, month by month",
+      "scan": "engine",
+      "what": "Every kind of repayment month by month: level, equal principal, stepped, tiered, balloon, bullet; the holiday paid or added, prepayments and rate changes.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `schedule.ts` `repaymentSchedule`. `loan.ts` keeps its own months for a quarterly instalment and steps, which the schedule does not take yet: widen the schedule to take them, then fold `ownMonths` into it.",
-      "signatures": ["\\brepaymentSchedule\\("],
+      "signatures": [
+        "\\brepaymentSchedule\\("
+      ],
       "places": [
-        { "file": "engine/schedule.ts", "kind": "part", "where": "every schedule, month by month", "at": "repaymentSchedule" },
-        { "file": "engine/loan.ts", "kind": "shared", "where": "a loan on its terms, by month and by year (its own months for a quarterly instalment and steps)", "at": "months, schedule, ownMonths" },
-        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: the schedule of the loan it finds" },
-        { "file": "engine/projections.ts", "kind": "shared", "where": "projections: a term loan by its schedule, under More options" }
-      ], "skip": [
-        { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
-      ] },
-    { "id": "tax-engine", "name": "Tax and losses set off", "scan": "engine", "what": "Income tax by who runs the business, a firm's partners' pay and interest beyond the Act's limits added back, and a year's loss set off against the next years' profit.",
-      "raised": ["Rahul, 28-11-2026", "Rahul, 29-11-2026 (partners)"],
+        {
+          "file": "engine/schedule.ts",
+          "kind": "part",
+          "where": "every schedule, month by month",
+          "at": "repaymentSchedule"
+        },
+        {
+          "file": "engine/loan.ts",
+          "kind": "shared",
+          "where": "a loan on its terms, by month and by year (its own months for a quarterly instalment and steps)",
+          "at": "months, schedule, ownMonths"
+        },
+        {
+          "file": "engine/eligibility.ts",
+          "kind": "shared",
+          "where": "eligibility: the schedule of the loan it finds"
+        },
+        {
+          "file": "engine/projections.ts",
+          "kind": "shared",
+          "where": "projections: a term loan by its schedule, under More options"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/schedule-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        }
+      ]
+    },
+    {
+      "id": "tax-engine",
+      "name": "Tax and losses set off",
+      "scan": "engine",
+      "what": "Income tax by who runs the business, a firm's partners' pay and interest beyond the Act's limits added back, and a year's loss set off against the next years' profit.",
+      "raised": [
+        "Rahul, 28-11-2026",
+        "Rahul, 29-11-2026 (partners)"
+      ],
       "merge": "One home: `tax.ts` `taxOn`, `borrowerOf`, `partnersAddBack`, `setOffLosses`.",
-      "signatures": ["\\btaxOn\\(", "\\bsetOffLosses\\(", "\\bpartnersAddBack\\("],
+      "signatures": [
+        "\\btaxOn\\(",
+        "\\bsetOffLosses\\(",
+        "\\bpartnersAddBack\\("
+      ],
       "places": [
-        { "file": "engine/tax.ts", "kind": "part", "where": "the slabs, the partners' limits by year and the set-off", "at": "taxOn, partnersAddBack, setOffLosses" },
-        { "file": "engine/dscr.ts", "kind": "shared", "where": "DSCR: the tax on each year ahead" },
-        { "file": "engine/cma-ahead.ts", "kind": "shared", "where": "CMA: the years ahead" },
-        { "file": "engine/cma-plan.ts", "kind": "shared", "where": "CMA: the plan run again at each trial" },
-        { "file": "engine/projections.ts", "kind": "shared", "where": "projections: the years ahead" },
-        { "file": "engine/laws.ts", "kind": "shared", "where": "the law check (LAW1): each tool's tax against the one tax function" }
-      ] },
-    { "id": "partners-boxes", "name": "A firm's partners' boxes", "what": "Under More options, for a firm: its partners' pay, interest and the rate the deed pays, read by one parser into the engine's Partners; the add-back line where the profit is worked, and the stated assumption in the partners' words (T13, LAW1b).",
-      "raised": ["Rahul, 29-11-2026 (partners: ask them)"],
+        {
+          "file": "engine/tax.ts",
+          "kind": "part",
+          "where": "the slabs, the partners' limits by year and the set-off",
+          "at": "taxOn, partnersAddBack, setOffLosses"
+        },
+        {
+          "file": "engine/dscr.ts",
+          "kind": "shared",
+          "where": "DSCR: the tax on each year ahead"
+        },
+        {
+          "file": "engine/cma-ahead.ts",
+          "kind": "shared",
+          "where": "CMA: the years ahead"
+        },
+        {
+          "file": "engine/cma-plan.ts",
+          "kind": "shared",
+          "where": "CMA: the plan run again at each trial"
+        },
+        {
+          "file": "engine/projections.ts",
+          "kind": "shared",
+          "where": "projections: the years ahead"
+        },
+        {
+          "file": "engine/laws.ts",
+          "kind": "shared",
+          "where": "the law check (LAW1): each tool's tax against the one tax function"
+        }
+      ]
+    },
+    {
+      "id": "partners-boxes",
+      "name": "A firm's partners' boxes",
+      "what": "Under More options, for a firm: its partners' pay, interest and the rate the deed pays, read by one parser into the engine's Partners; the add-back line where the profit is worked, and the stated assumption in the partners' words (T13, LAW1b).",
+      "raised": [
+        "Rahul, 29-11-2026 (partners: ask them)"
+      ],
       "merge": "One part: `PartnersBoxes` (site/src/Partners.tsx) over `partnersIn` (site/src/partners-in.ts), the words in `SHARED` (site/src/words.ts), the assumption through `taxedAsBooked` (engine/tax.ts).",
-      "signatures": ["<PartnersBoxes\\b", "function PartnersBoxes\\b", "\\bpartnersIn\\(", "function partnersIn\\b"],
+      "signatures": [
+        "<PartnersBoxes\\b",
+        "function PartnersBoxes\\b",
+        "\\bpartnersIn\\(",
+        "function partnersIn\\b"
+      ],
       "places": [
-        { "file": "site/src/Partners.tsx", "kind": "part", "where": "the three boxes as drawn", "at": "PartnersBoxes" },
-        { "file": "site/src/partners-in.ts", "kind": "part", "where": "the boxes read into Partners, NaN when not understood", "at": "partnersIn" },
-        { "file": "site/src/dscr/Calculator.tsx", "kind": "shared", "where": "DSCR, More options, while the tax is worked out for a firm" },
-        { "file": "site/src/dscr/model.ts", "kind": "shared", "where": "DSCR: each year's partners, the add-back line and the assumption" },
-        { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, Expert, a firm" },
-        { "file": "site/src/report/model.ts", "kind": "shared", "where": "project report: the input, the P&L line and the assumption" },
-        { "file": "site/src/projections/Projections.tsx", "kind": "shared", "where": "projections, More options, a firm" },
-        { "file": "site/src/projections/model.ts", "kind": "shared", "where": "projections: the input, carried to the CMA" },
-        { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA, More options, a firm" },
-        { "file": "site/src/cma/model.ts", "kind": "shared", "where": "CMA: the input" }
-      ] },
-    { "id": "fy-label", "name": "The financial year's label", "scan": "engine", "what": "\"2026-27\" from a year or a month: April starts the year.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "site/src/Partners.tsx",
+          "kind": "part",
+          "where": "the three boxes as drawn",
+          "at": "PartnersBoxes"
+        },
+        {
+          "file": "site/src/partners-in.ts",
+          "kind": "part",
+          "where": "the boxes read into Partners, NaN when not understood",
+          "at": "partnersIn"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR, More options, while the tax is worked out for a firm"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: each year's partners, the add-back line and the assumption"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report, Expert, a firm"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the input, the P&L line and the assumption"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections, More options, a firm"
+        },
+        {
+          "file": "site/src/projections/model.ts",
+          "kind": "shared",
+          "where": "projections: the input, carried to the CMA"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA, More options, a firm"
+        },
+        {
+          "file": "site/src/cma/model.ts",
+          "kind": "shared",
+          "where": "CMA: the input"
+        }
+      ]
+    },
+    {
+      "id": "fy-label",
+      "name": "The financial year's label",
+      "scan": "engine",
+      "what": "\"2026-27\" from a year or a month: April starts the year.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `loan.ts` `fyOf(year, month)`.",
-      "signatures": ["% 100\\)\\.padStart\\(2"],
+      "signatures": [
+        "% 100\\)\\.padStart\\(2"
+      ],
       "places": [
-        { "file": "engine/loan.ts", "kind": "part", "where": "the label of the year a month falls in", "at": "fyOf" },
-        { "file": "engine/cma.ts", "kind": "copy", "where": "CMA: its own fyOf(start), the same label under the same name", "at": "fyOf" },
-        { "file": "engine/lender.ts", "kind": "copy", "where": "the lender's sizing: the year before's label", "at": "prevFy" }
-      ], "skip": [
-        { "file": "engine/report-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
-      ] },
-    { "id": "months-between", "name": "Months between two months", "scan": "engine", "what": "How many months from one \"YYYY-MM\" to another, and the month k months on; ages in years and months from dates.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "engine/loan.ts",
+          "kind": "part",
+          "where": "the label of the year a month falls in",
+          "at": "fyOf"
+        },
+        {
+          "file": "engine/cma.ts",
+          "kind": "copy",
+          "where": "CMA: its own fyOf(start), the same label under the same name",
+          "at": "fyOf"
+        },
+        {
+          "file": "engine/lender.ts",
+          "kind": "copy",
+          "where": "the lender's sizing: the year before's label",
+          "at": "prevFy"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/report-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        }
+      ]
+    },
+    {
+      "id": "months-between",
+      "name": "Months between two months",
+      "scan": "engine",
+      "what": "How many months from one \"YYYY-MM\" to another, and the month k months on; ages in years and months from dates.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `loan.ts` `monthsFrom`, `monthAfter`; ages: `util.ts` `ageYM`.",
-      "signatures": ["slice\\(0, 4\\)\\)\\)? \\* 12", "\\by \\* 12 \\+ \\(m - 1\\)", "getUTCFullYear\\(\\)\\)? \\* 12"],
+      "signatures": [
+        "slice\\(0, 4\\)\\)\\)? \\* 12",
+        "\\by \\* 12 \\+ \\(m - 1\\)",
+        "getUTCFullYear\\(\\)\\)? \\* 12"
+      ],
       "places": [
-        { "file": "engine/loan.ts", "kind": "part", "where": "months between two months, the month k on", "at": "monthsFrom, monthAfter" },
-        { "file": "engine/util.ts", "kind": "part", "where": "completed years and months between two dates", "at": "ageYM" },
-        { "file": "engine/project.ts", "kind": "copy", "where": "the project: the months of a year, counted inline" },
-        { "file": "engine/worth.ts", "kind": "copy", "where": "worth over years: the months from the draw to a year's end", "at": "ym, monthsTo" }
-      ], "skip": [
-        { "file": "engine/dscr-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
-        { "file": "engine/report-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
-      ] },
-    { "id": "search", "name": "The search for the least or the most", "scan": "engine", "what": "Halving a range until the least tenure, the largest loan, the rate or the break point is found.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "engine/loan.ts",
+          "kind": "part",
+          "where": "months between two months, the month k on",
+          "at": "monthsFrom, monthAfter"
+        },
+        {
+          "file": "engine/util.ts",
+          "kind": "part",
+          "where": "completed years and months between two dates",
+          "at": "ageYM"
+        },
+        {
+          "file": "engine/project.ts",
+          "kind": "copy",
+          "where": "the project: the months of a year, counted inline"
+        },
+        {
+          "file": "engine/worth.ts",
+          "kind": "copy",
+          "where": "worth over years: the months from the draw to a year's end",
+          "at": "ym, monthsTo"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/dscr-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/report-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "name": "The search for the least or the most",
+      "scan": "engine",
+      "what": "Halving a range until the least tenure, the largest loan, the rate or the break point is found.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home now: `least(lo, hi, ok)` in `util.ts` (DSCR8a2, the break points in engine/lender.ts). The nine older searches are copies, each to move onto it when next touched; a new search goes there, never into a copy.",
-      "signatures": ["\\(lo \\+ hi\\) / 2", "\\bleast\\("],
+      "signatures": [
+        "\\(lo \\+ hi\\) / 2",
+        "\\bleast\\("
+      ],
       "places": [
-        { "file": "engine/util.ts", "kind": "shared", "where": "the shared search: the least x at which a test holds", "at": "least" },
-        { "file": "engine/lender.ts", "kind": "shared", "where": "DSCR: the lowest year's break points (profit, rate, tax rate)", "at": "breakPoints" },
-        { "file": "engine/loan.ts", "kind": "copy", "where": "the step a year a stepped loan needs; the rate a level instalment pays", "at": "stepOf, solveRate" },
-        { "file": "engine/capacity.ts", "kind": "copy", "where": "project report: the most the cash carries", "at": "carry" },
-        { "file": "engine/cma-plan.ts", "kind": "copy", "where": "CMA: the least a lever must move", "at": "least" },
-        { "file": "engine/dscr-plan.ts", "kind": "copy", "where": "DSCR: the least profit that meets the lender", "at": "leastProfit" },
-        { "file": "engine/dscr.ts", "kind": "copy", "where": "DSCR: the largest loan", "at": "maxLoanAmount" },
-        { "file": "engine/plan.ts", "kind": "copy", "where": "project report: the plan's least", "at": "makePlan" },
-        { "file": "engine/projections-fix.ts", "kind": "copy", "where": "projections: the least fix", "at": "least" },
-        { "file": "engine/viable.ts", "kind": "copy", "where": "the project report's what-if: how far a figure can fall", "at": "farthest" },
-        { "file": "engine/work.ts", "kind": "copy", "where": "project report: Make it work, the least whole step (found by DSCR8a2's signature)", "at": "least" },
-        { "file": "engine/eligibility.ts", "kind": "copy", "where": "eligibility: the rate a no-cost EMI really costs, uneven payments, by halving", "at": "noCostOf" }
-      ], "skip": [
-        { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
-      ] },
-    { "id": "lakh", "name": "Lakh and crore", "scan": "engine", "what": "The units of an Indian amount, and amounts shown in lakh.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "engine/util.ts",
+          "kind": "shared",
+          "where": "the shared search: the least x at which a test holds",
+          "at": "least"
+        },
+        {
+          "file": "engine/lender.ts",
+          "kind": "shared",
+          "where": "DSCR: the lowest year's break points (profit, rate, tax rate)",
+          "at": "breakPoints"
+        },
+        {
+          "file": "engine/loan.ts",
+          "kind": "copy",
+          "where": "the step a year a stepped loan needs; the rate a level instalment pays",
+          "at": "stepOf, solveRate"
+        },
+        {
+          "file": "engine/capacity.ts",
+          "kind": "copy",
+          "where": "project report: the most the cash carries",
+          "at": "carry"
+        },
+        {
+          "file": "engine/cma-plan.ts",
+          "kind": "copy",
+          "where": "CMA: the least a lever must move",
+          "at": "least"
+        },
+        {
+          "file": "engine/dscr-plan.ts",
+          "kind": "copy",
+          "where": "DSCR: the least profit that meets the lender",
+          "at": "leastProfit"
+        },
+        {
+          "file": "engine/dscr.ts",
+          "kind": "copy",
+          "where": "DSCR: the largest loan",
+          "at": "maxLoanAmount"
+        },
+        {
+          "file": "engine/plan.ts",
+          "kind": "copy",
+          "where": "project report: the plan's least",
+          "at": "makePlan"
+        },
+        {
+          "file": "engine/projections-fix.ts",
+          "kind": "copy",
+          "where": "projections: the least fix",
+          "at": "least"
+        },
+        {
+          "file": "engine/viable.ts",
+          "kind": "copy",
+          "where": "the project report's what-if: how far a figure can fall",
+          "at": "farthest"
+        },
+        {
+          "file": "engine/work.ts",
+          "kind": "copy",
+          "where": "project report: Make it work, the least whole step (found by DSCR8a2's signature)",
+          "at": "least"
+        },
+        {
+          "file": "engine/eligibility.ts",
+          "kind": "copy",
+          "where": "eligibility: the rate a no-cost EMI really costs, uneven payments, by halving",
+          "at": "noCostOf"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/eligibility-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        }
+      ]
+    },
+    {
+      "id": "lakh",
+      "name": "Lakh and crore",
+      "scan": "engine",
+      "what": "The units of an Indian amount, and amounts shown in lakh.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `util.ts` `LAKH`, `CRORE`, `lakhs`, `rs`, `lakhCrore`.",
-      "signatures": ["\\b1e5\\b", "\\b100000\\b", "\\b1e7\\b", "\\b10000000\\b"],
+      "signatures": [
+        "\\b1e5\\b",
+        "\\b100000\\b",
+        "\\b1e7\\b",
+        "\\b10000000\\b"
+      ],
       "places": [
-        { "file": "engine/util.ts", "kind": "part", "where": "the units and their formats", "at": "LAKH, CRORE, lakhs, rs, lakhCrore" },
-        { "file": "engine/parse.ts", "kind": "copy", "where": "amounts typed in words: lakh and crore" },
-        { "file": "engine/past-size.ts", "kind": "copy", "where": "past years read in lakh", "at": "UNIT" },
-        { "file": "engine/report-compose.ts", "kind": "copy", "where": "the project report's paper: its own lakh and rupee formats", "at": "lk, lakh, rupees" }
-      ], "skip": [
-        { "file": "engine/work.ts", "why": "₹1 crore as the floor of a search's top, not a unit" }
-      ] },
-    { "id": "paise", "name": "Rounding to the paisa", "scan": "engine", "what": "An amount rounded to two places.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "engine/util.ts",
+          "kind": "part",
+          "where": "the units and their formats",
+          "at": "LAKH, CRORE, lakhs, rs, lakhCrore"
+        },
+        {
+          "file": "engine/parse.ts",
+          "kind": "copy",
+          "where": "amounts typed in words: lakh and crore"
+        },
+        {
+          "file": "engine/past-size.ts",
+          "kind": "copy",
+          "where": "past years read in lakh",
+          "at": "UNIT"
+        },
+        {
+          "file": "engine/report-compose.ts",
+          "kind": "copy",
+          "where": "the project report's paper: its own lakh and rupee formats",
+          "at": "lk, lakh, rupees"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/work.ts",
+          "why": "₹1 crore as the floor of a search's top, not a unit"
+        }
+      ]
+    },
+    {
+      "id": "paise",
+      "name": "Rounding to the paisa",
+      "scan": "engine",
+      "what": "An amount rounded to two places.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `util.ts` `round2`. `read.ts` and `parse.ts` still keep their own; fold them in when next touched.",
-      "signatures": ["\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b", "\\bround2\\b"],
+      "signatures": [
+        "\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b",
+        "\\bround2\\b"
+      ],
       "places": [
-        { "file": "engine/util.ts", "kind": "part", "where": "an amount to the paisa", "at": "round2" },
-        { "file": "engine/architect.ts", "kind": "shared", "where": "the estimate: amounts to the paisa" },
-        { "file": "engine/library.ts", "kind": "shared", "where": "the estimate's rates: amounts to the paisa" },
-        { "file": "engine/quote.ts", "kind": "shared", "where": "the estimate's quote: amounts to the paisa" },
-        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: amounts to the paisa" },
-        { "file": "engine/read.ts", "kind": "copy", "where": "figures read from a statement" },
-        { "file": "engine/parse.ts", "kind": "copy", "where": "amounts typed in words, to the paisa" }
-      ], "skip": [
-        { "file": "engine/architect-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
-      ] },
-    { "id": "growth", "name": "A figure growing year by year", "scan": "engine", "what": "Sales, costs or a price growing at a rate from one year to the next.",
-      "raised": ["Rahul, 28-11-2026"],
+        {
+          "file": "engine/util.ts",
+          "kind": "part",
+          "where": "an amount to the paisa",
+          "at": "round2"
+        },
+        {
+          "file": "engine/architect.ts",
+          "kind": "shared",
+          "where": "the estimate: amounts to the paisa"
+        },
+        {
+          "file": "engine/library.ts",
+          "kind": "shared",
+          "where": "the estimate's rates: amounts to the paisa"
+        },
+        {
+          "file": "engine/quote.ts",
+          "kind": "shared",
+          "where": "the estimate's quote: amounts to the paisa"
+        },
+        {
+          "file": "engine/eligibility.ts",
+          "kind": "shared",
+          "where": "eligibility: amounts to the paisa"
+        },
+        {
+          "file": "engine/read.ts",
+          "kind": "copy",
+          "where": "figures read from a statement"
+        },
+        {
+          "file": "engine/parse.ts",
+          "kind": "copy",
+          "where": "amounts typed in words, to the paisa"
+        }
+      ],
+      "skip": [
+        {
+          "file": "engine/architect-check.ts",
+          "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        }
+      ]
+    },
+    {
+      "id": "growth",
+      "name": "A figure growing year by year",
+      "scan": "engine",
+      "what": "Sales, costs or a price growing at a rate from one year to the next.",
+      "raised": [
+        "Rahul, 28-11-2026"
+      ],
       "merge": "One home: `project.ts` `series`.",
-      "signatures": ["\\*= \\(?1 \\+ ", "\\bseries\\("],
+      "signatures": [
+        "\\*= \\(?1 \\+ ",
+        "\\bseries\\("
+      ],
       "places": [
-        { "file": "engine/project.ts", "kind": "part", "where": "a figure growing, falling or flat, year by year", "at": "series" },
-        { "file": "engine/report.ts", "kind": "shared", "where": "project report: sales and costs year by year (its price's growth from the year the line is full stays its own, on purpose)", "at": "series" },
-        { "file": "engine/cma-ahead.ts", "kind": "copy", "where": "CMA: the years ahead, sales grown inline" },
-        { "file": "engine/projections.ts", "kind": "copy", "where": "projections: the years ahead, grown inline" }
-      ] }
+        {
+          "file": "engine/project.ts",
+          "kind": "part",
+          "where": "a figure growing, falling or flat, year by year",
+          "at": "series"
+        },
+        {
+          "file": "engine/report.ts",
+          "kind": "shared",
+          "where": "project report: sales and costs year by year (its price's growth from the year the line is full stays its own, on purpose)",
+          "at": "series"
+        },
+        {
+          "file": "engine/cma-ahead.ts",
+          "kind": "copy",
+          "where": "CMA: the years ahead, sales grown inline"
+        },
+        {
+          "file": "engine/projections.ts",
+          "kind": "copy",
+          "where": "projections: the years ahead, grown inline"
+        }
+      ]
+    }
   ],
   "figures": {
     "about": "Each worked case's figures, as the engine gives them (`tests/map.test.ts` holds each to the engine), and every file that quotes each, in every form it takes; each quote's kind is said below. When the engine moves a figure, `npm run map:take` takes the new one and keeps the old as `was`; the check then names each typed copy still holding it.",
     "kinds": [
-      {"file": "docs/DECISIONS.md", "kind": "history", "why": "each decision as it was taken"},
-      {"file": "docs/REVIEW-LEDGER.md", "kind": "history", "why": "each review as it was answered"},
-      {"file": "docs/HANDOFF-ARCHIVE.md", "kind": "history", "why": "past states"},
-      {"file": "docs/REFORM1-LEDGER.md", "kind": "history", "why": "a past reform"},
-      {"file": "docs/archive/", "kind": "history", "why": "retired files"},
-      {"file": "docs/lessons/", "kind": "history", "why": "what a session learned, with the figures of its day"},
-      {"file": "docs/GOTCHAS.md", "kind": "history", "why": "each trap with the figures it was met on"},
-      {"file": "engine/data/", "kind": "history", "why": "a data file's source notes keep the figures of their day; its values are rules, mapped below"},
-      {"file": "site/src/home/film.json", "kind": "recording", "why": "the home film's transcript: it matches the video"},
-      {"file": "docs/video/", "kind": "recording", "why": "the films' scripts and transcripts as filmed"}
+      {
+        "file": "docs/DECISIONS.md",
+        "kind": "history",
+        "why": "each decision as it was taken"
+      },
+      {
+        "file": "docs/REVIEW-LEDGER.md",
+        "kind": "history",
+        "why": "each review as it was answered"
+      },
+      {
+        "file": "docs/HANDOFF-ARCHIVE.md",
+        "kind": "history",
+        "why": "past states"
+      },
+      {
+        "file": "docs/REFORM1-LEDGER.md",
+        "kind": "history",
+        "why": "a past reform"
+      },
+      {
+        "file": "docs/archive/",
+        "kind": "history",
+        "why": "retired files"
+      },
+      {
+        "file": "docs/lessons/",
+        "kind": "history",
+        "why": "what a session learned, with the figures of its day"
+      },
+      {
+        "file": "docs/GOTCHAS.md",
+        "kind": "history",
+        "why": "each trap with the figures it was met on"
+      },
+      {
+        "file": "engine/data/",
+        "kind": "history",
+        "why": "a data file's source notes keep the figures of their day; its values are rules, mapped below"
+      },
+      {
+        "file": "site/src/home/film.json",
+        "kind": "recording",
+        "why": "the home film's transcript: it matches the video"
+      },
+      {
+        "file": "docs/video/",
+        "kind": "recording",
+        "why": "the films' scripts and transcripts as filmed"
+      }
     ],
     "cases": [
-    { "id": "case-s", "name": "Case S, home's DSCR case", "where": "site/src/dscr/home-case.ts", "about": "A firm, ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years from October 2026 (`door('60')`); the shortest that works is `door('94')`, 8 years `door('96')`.", "figures": [
-        {"id": "case-s.carries", "name": "the loan it carries", "as": "rupees", "value": 911229},
-        {"id": "case-s.cut", "name": "the cut to the loan it carries", "as": "rupees", "value": 288771},
-        {"id": "case-s.emi", "name": "the instalment over 5 years", "as": "paise", "value": 26693.34},
-        {"id": "case-s.interest", "name": "the interest over 5 years", "as": "rupees", "value": 401600},
-        {"id": "case-s.average", "name": "the average over 5 years", "as": "ratio", "value": 1.24, "context": "2030-31|5 years|five years"},
-        {"id": "case-s.lowest", "name": "the lowest year over 5 years, 2030-31", "as": "ratio", "value": 1, "context": "2030-31|5 years|five years"},
-        {"id": "case-s.longer", "name": "the whole years Repay over longer applies, in instalments", "as": "months", "value": 96},
-        {"id": "case-s.longer-carries", "name": "the loan it carries over 8 years", "as": "rupees", "value": 1225916},
-        {"id": "case-s.longer-emi", "name": "the instalment over 8 years (Repay over longer)", "as": "paise", "value": 19503.41},
-        {"id": "case-s.longer-interest", "name": "the interest over 8 years", "as": "rupees", "value": 672327},
-        {"id": "case-s.longer-average", "name": "the average over 8 years", "as": "ratio", "value": 1.6, "context": "2034-35|8 years|eight years|8 whole years"},
-        {"id": "case-s.longer-without", "name": "the average over 8 years without its last part year", "as": "ratio", "value": 1.53, "context": "2034-35|8 years|eight years|8 whole years"},
-        {"id": "case-s.longer-lowest", "name": "the lowest year over 8 years", "as": "ratio", "value": 1.36, "context": "2034-35|8 years|eight years|8 whole years"},
-        {"id": "case-s.least", "name": "the shortest that works, in instalments", "as": "months", "value": 94},
-        {"id": "case-s.least-emi", "name": "the instalment at the shortest that works", "as": "paise", "value": 19751.65},
-        {"id": "case-s.least-saved", "name": "the interest the shortest saves against 8 years", "as": "rupees", "value": 15672},
-        {"id": "case-s.story-more", "name": "the instalments home's story adds", "as": "months", "value": 34}
-      ] },
-    { "id": "case-a", "name": "Case A", "where": "tests/fixtures/case-a.ts", "about": "docs/GOLDEN-CASES.md's case A: ₹12 lakh at 12% from April 2026, a 6-month holiday, 12 quarterly instalments.", "figures": [
-        {"id": "case-a.largest", "name": "the largest loan", "as": "rupees", "value": 976352}
-      ] },
-    { "id": "case-r", "name": "Case R, the repayment schedule's film case", "where": "scripts/film6-clip.mjs", "about": "₹10 lakh at 12% a year, 18 months in all, the first 6 a holiday whose interest is added to the loan, an instalment every month; as an EMI and as equal principal (FILM6). Worked again by hand: holiday 10,00,000 × 1.01^6 with each month's interest rounded; EMI on 10,61,520 over 12 at 1% a month, up to the next rupee.", "figures": [
-        {"id": "case-r.added", "name": "the holiday's interest added to the loan", "as": "rupees", "value": 61520},
-        {"id": "case-r.emi", "name": "the EMI", "as": "rupees", "value": 94315},
-        {"id": "case-r.emi-last", "name": "the last EMI", "as": "rupees", "value": 94312},
-        {"id": "case-r.interest", "name": "the interest over the loan as an EMI", "as": "rupees", "value": 131777},
-        {"id": "case-r.ep-first", "name": "the first instalment as equal principal", "as": "rupees", "value": 99075},
-        {"id": "case-r.ep-last", "name": "the last instalment as equal principal", "as": "rupees", "value": 89345},
-        {"id": "case-r.ep-less", "name": "the interest equal principal saves against the EMI", "as": "rupees", "value": 1258}
-      ] },
-    { "id": "example", "name": "The example firm", "where": "site/src/dscr/worked.ts", "about": "The DSCR page's example (`exampleCase`), worked at November 2026 as the site check's clock is: ₹6,00,000 a year growing 5%; ₹12 lakh at 12% over 5 years.", "figures": [
-        {"id": "example.carries", "name": "the largest loan it carries", "as": "rupees", "value": 1369214}
-      ] },
-    { "id": "sample-metals", "name": "Sample Metals", "where": "tests/fixtures/solve-part-year.json", "about": "The project report's part-year case: Balanced's plan (`engine/solve.ts`).", "figures": [
-        {"id": "sample-metals.loan", "name": "the term loan in Balanced", "as": "rupees", "value": 5633000}
-      ] },
-    { "id": "home-report", "name": "Home's project report case", "where": "site/src/report/home-case.ts", "about": "The snack unit on home's report intro: the sales that make it work (`REPORT_FIX`).", "figures": [
-        {"id": "home-report.sales", "name": "the sales that meet the benchmark", "as": "rupees", "value": 8211000}
-      ] },
-    { "id": "home-estimate", "name": "Home's estimate case, the Pune flat", "where": "site/src/estimate/home-case.ts", "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard; the story's budget of 12 lakh, met with the two bedrooms at Basic (FILM3, scripts/film3-clip.mjs). Each total is worked a second way by engine/architect-check.ts; the rate a sq ft by hand from it.", "figures": [
-        {"id": "home-estimate.total", "name": "the estimate as typed", "as": "rupees", "value": 1247185},
-        {"id": "home-estimate.sqft", "name": "the estimate a sq ft of carpet area", "as": "rupees", "value": 1247},
-        {"id": "home-estimate.fixed", "name": "the estimate with the two bedrooms at Basic", "as": "rupees", "value": 1165322}
-      ] },
-    { "id": "home-cma", "name": "Home's CMA case, the electrical trader", "where": "site/src/cma/home-case.ts", "about": "The capital the promoters bring that makes it work (`CMA_FIX`).", "figures": [
-        {"id": "home-cma.capital", "name": "the capital the promoters bring", "as": "rupees", "value": 555000}
-      ] }
+      {
+        "id": "case-s",
+        "name": "Case S, home's DSCR case",
+        "where": "site/src/dscr/home-case.ts",
+        "about": "A firm, ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years from October 2026 (`door('60')`); the shortest that works is `door('94')`, 8 years `door('96')`.",
+        "figures": [
+          {
+            "id": "case-s.carries",
+            "name": "the loan it carries",
+            "as": "rupees",
+            "value": 911229
+          },
+          {
+            "id": "case-s.cut",
+            "name": "the cut to the loan it carries",
+            "as": "rupees",
+            "value": 288771
+          },
+          {
+            "id": "case-s.emi",
+            "name": "the instalment over 5 years",
+            "as": "paise",
+            "value": 26693.34
+          },
+          {
+            "id": "case-s.interest",
+            "name": "the interest over 5 years",
+            "as": "rupees",
+            "value": 401600
+          },
+          {
+            "id": "case-s.average",
+            "name": "the average over 5 years",
+            "as": "ratio",
+            "value": 1.24,
+            "context": "2030-31|5 years|five years"
+          },
+          {
+            "id": "case-s.lowest",
+            "name": "the lowest year over 5 years, 2030-31",
+            "as": "ratio",
+            "value": 1,
+            "context": "2030-31|5 years|five years"
+          },
+          {
+            "id": "case-s.longer",
+            "name": "the whole years Repay over longer applies, in instalments",
+            "as": "months",
+            "value": 96
+          },
+          {
+            "id": "case-s.longer-carries",
+            "name": "the loan it carries over 8 years",
+            "as": "rupees",
+            "value": 1225916
+          },
+          {
+            "id": "case-s.longer-emi",
+            "name": "the instalment over 8 years (Repay over longer)",
+            "as": "paise",
+            "value": 19503.41
+          },
+          {
+            "id": "case-s.longer-interest",
+            "name": "the interest over 8 years",
+            "as": "rupees",
+            "value": 672327
+          },
+          {
+            "id": "case-s.longer-average",
+            "name": "the average over 8 years",
+            "as": "ratio",
+            "value": 1.6,
+            "context": "2034-35|8 years|eight years|8 whole years"
+          },
+          {
+            "id": "case-s.longer-without",
+            "name": "the average over 8 years without its last part year",
+            "as": "ratio",
+            "value": 1.53,
+            "context": "2034-35|8 years|eight years|8 whole years"
+          },
+          {
+            "id": "case-s.longer-lowest",
+            "name": "the lowest year over 8 years",
+            "as": "ratio",
+            "value": 1.36,
+            "context": "2034-35|8 years|eight years|8 whole years"
+          },
+          {
+            "id": "case-s.least",
+            "name": "the shortest that works, in instalments",
+            "as": "months",
+            "value": 94
+          },
+          {
+            "id": "case-s.least-emi",
+            "name": "the instalment at the shortest that works",
+            "as": "paise",
+            "value": 19751.65
+          },
+          {
+            "id": "case-s.least-saved",
+            "name": "the interest the shortest saves against 8 years",
+            "as": "rupees",
+            "value": 15672
+          },
+          {
+            "id": "case-s.story-more",
+            "name": "the instalments home's story adds",
+            "as": "months",
+            "value": 34
+          }
+        ]
+      },
+      {
+        "id": "case-a",
+        "name": "Case A",
+        "where": "tests/fixtures/case-a.ts",
+        "about": "docs/GOLDEN-CASES.md's case A: ₹12 lakh at 12% from April 2026, a 6-month holiday, 12 quarterly instalments.",
+        "figures": [
+          {
+            "id": "case-a.largest",
+            "name": "the largest loan",
+            "as": "rupees",
+            "value": 976352
+          }
+        ]
+      },
+      {
+        "id": "case-r",
+        "name": "Case R, the repayment schedule's film case",
+        "where": "scripts/film6-clip.mjs",
+        "about": "₹10 lakh at 12% a year, 18 months in all, the first 6 a holiday whose interest is added to the loan, an instalment every month; as an EMI and as equal principal (FILM6). Worked again by hand: holiday 10,00,000 × 1.01^6 with each month's interest rounded; EMI on 10,61,520 over 12 at 1% a month, up to the next rupee.",
+        "figures": [
+          {
+            "id": "case-r.added",
+            "name": "the holiday's interest added to the loan",
+            "as": "rupees",
+            "value": 61520
+          },
+          {
+            "id": "case-r.emi",
+            "name": "the EMI",
+            "as": "rupees",
+            "value": 94315
+          },
+          {
+            "id": "case-r.emi-last",
+            "name": "the last EMI",
+            "as": "rupees",
+            "value": 94312
+          },
+          {
+            "id": "case-r.interest",
+            "name": "the interest over the loan as an EMI",
+            "as": "rupees",
+            "value": 131777
+          },
+          {
+            "id": "case-r.ep-first",
+            "name": "the first instalment as equal principal",
+            "as": "rupees",
+            "value": 99075
+          },
+          {
+            "id": "case-r.ep-last",
+            "name": "the last instalment as equal principal",
+            "as": "rupees",
+            "value": 89345
+          },
+          {
+            "id": "case-r.ep-less",
+            "name": "the interest equal principal saves against the EMI",
+            "as": "rupees",
+            "value": 1258
+          }
+        ]
+      },
+      {
+        "id": "example",
+        "name": "The example firm",
+        "where": "site/src/dscr/worked.ts",
+        "about": "The DSCR page's example (`exampleCase`), worked at November 2026 as the site check's clock is: ₹6,00,000 a year growing 5%; ₹12 lakh at 12% over 5 years.",
+        "figures": [
+          {
+            "id": "example.carries",
+            "name": "the largest loan it carries",
+            "as": "rupees",
+            "value": 1369214
+          }
+        ]
+      },
+      {
+        "id": "sample-metals",
+        "name": "Sample Metals",
+        "where": "tests/fixtures/solve-part-year.json",
+        "about": "The project report's part-year case: Balanced's plan (`engine/solve.ts`).",
+        "figures": [
+          {
+            "id": "sample-metals.loan",
+            "name": "the term loan in Balanced",
+            "as": "rupees",
+            "value": 5633000
+          }
+        ]
+      },
+      {
+        "id": "home-report",
+        "name": "Home's project report case",
+        "where": "site/src/report/home-case.ts",
+        "about": "The snack unit on home's report intro: the sales that make it work (`REPORT_FIX`).",
+        "figures": [
+          {
+            "id": "home-report.sales",
+            "name": "the sales that meet the benchmark",
+            "as": "rupees",
+            "value": 8211000
+          }
+        ]
+      },
+      {
+        "id": "home-estimate",
+        "name": "Home's estimate case, the Pune flat",
+        "where": "site/src/estimate/home-case.ts",
+        "about": "A 2 BHK flat in Pune, 1,000 sq ft, renovated at Standard; the story's budget of 12 lakh, met with the two bedrooms at Basic (FILM3, scripts/film3-clip.mjs). Each total is worked a second way by engine/architect-check.ts; the rate a sq ft by hand from it.",
+        "figures": [
+          {
+            "id": "home-estimate.total",
+            "name": "the estimate as typed",
+            "as": "rupees",
+            "value": 1247185
+          },
+          {
+            "id": "home-estimate.sqft",
+            "name": "the estimate a sq ft of carpet area",
+            "as": "rupees",
+            "value": 1247
+          },
+          {
+            "id": "home-estimate.fixed",
+            "name": "the estimate with the two bedrooms at Basic",
+            "as": "rupees",
+            "value": 1165322
+          }
+        ]
+      },
+      {
+        "id": "home-cma",
+        "name": "Home's CMA case, the electrical trader",
+        "where": "site/src/cma/home-case.ts",
+        "about": "The capital the promoters bring that makes it work (`CMA_FIX`).",
+        "figures": [
+          {
+            "id": "home-cma.capital",
+            "name": "the capital the promoters bring",
+            "as": "rupees",
+            "value": 555000
+          }
+        ]
+      }
     ]
   }
 }

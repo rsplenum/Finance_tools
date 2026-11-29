@@ -99,6 +99,8 @@ export interface LimitBar { key: string; label: string; n: number; text: string;
 /** The DSCR year by year (TWIN3): the years with a year before them, each year's `key` (its id) and kind beside its name. */
 export interface DscrView extends ViewTable { keys: { key: YearId; fy: string; kind: YearKind }[] }
 export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
+  /** The engine’s gap of the borrowing planned above the limit (`Cma.over`), as text; none when within it. */
+  over?: string;
   /** CMA3: the projected year's need, as rupee text, when it is above the turnover method's ₹5 crore line; else absent. */
   aboveNeed?: string;
   /** Every ratio, year by year (RATIOS), from the one ratio set the project report shares; read against the benchmarks once
@@ -242,8 +244,9 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     }),
     marginPct: TURNOVER.marginPct,
     ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
-    ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against the usual level once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
+    ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against its benchmark once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
+    ...(r.over ? { over: `₹${inr(r.over)}` } : {}),
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },
       { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: `₹${inr(r.proposed)}` },

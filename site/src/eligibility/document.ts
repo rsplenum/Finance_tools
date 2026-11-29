@@ -76,7 +76,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     } }] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} the income carries${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
-      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than the ${rs(e.wanted.income)} counted in its tightest month.` }] : []),
+      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}: a lender would need to count ${rs(e.wanted.incomeNeeded)} of income a month, ${rs(e.wanted.more)} more than the ${rs(e.wanted.income)} counted in the month with the least to spare.` }] : []),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
     { kind: 'heading', text: 'The income, and how much of each a lender counts' },

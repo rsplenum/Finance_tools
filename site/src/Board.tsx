@@ -41,9 +41,9 @@ export function Bar({ c, pre = 'rep', plain, slim, children }: { c: CheckRow; pr
   </li>;
 }
 
-/** The bar's target in words: "target 1.25 or more", or the user's with its default (BEN1). */
+/** The bar's benchmark in words (RC-4, one word for one idea): "benchmark 1.25 or more", or the user's with its default (BEN1). */
 export const targetOf = (c: CheckRow) =>
-  c.byDefault === undefined ? `target ${c.level}` : `your benchmark ${c.level} (default ${c.byDefault}${c.looser ? ', looser than a bank may accept' : ''})`;
+  c.byDefault === undefined ? `benchmark ${c.level}` : `your benchmark ${c.level} (default ${c.byDefault}${c.looser ? ', looser than a bank may accept' : ''})`;
 
 /** Change the benchmarks (BEN1, D-UX-101): closed under the card, never on the default path (D-UX-12), a field per ratio
  * filled with its default and tinted once changed (OR4), and Reset to defaults. */

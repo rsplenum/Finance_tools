@@ -9,7 +9,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
-import { focusBox, goTo, Tick } from '../fields';
+import { focusBox, goTo, keypad, Tick } from '../fields';
 import { Ask, type AskQuestion } from '../worked/Ask';
 import { useWorkedKept, over } from '../worked/kept';
 import { YearChart, type YearRow } from '../worked/YearChart';
@@ -723,7 +723,7 @@ function InlineFact({ c, id, now, onWrite, onClose }: { c: Case; id: FactId; now
         : <form class="mt-3" onSubmit={(e) => { e.preventDefault(); save(t); }}>
           <div class="flex items-center gap-2">
             {q.unit === '₹' && <span class="text-lg text-ink-muted">₹</span>}
-            <input ref={box} id={`fact-${id}`} inputMode="decimal" aria-label={q.question} aria-invalid={!!bad} value={t}
+            <input ref={box} id={`fact-${id}`} inputMode={keypad(q.unit, 'decimal')} aria-label={q.question} aria-invalid={!!bad} value={t}
               class="figure min-h-14 w-full min-w-0 flex-1 rounded-xl border border-edge bg-surface px-4 text-2xl text-ink"
               onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} />
             {q.unit && q.unit !== '₹' && <span class="text-base text-ink-muted">{q.unit}</span>}

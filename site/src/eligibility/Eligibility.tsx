@@ -11,7 +11,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, LRD_SHARE, atRate, fyLabel, questions, waysFor, type CountedLine, type EligInput, type Eligibility, type Question, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
-import { AnswerBar, AssumedList, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
@@ -128,7 +128,7 @@ export function EligibilityTool() {
     };
     const words: AskWords = { next: 'Next', done: 'Done', last: 'Next', back: 'Keep it as it was', none: d.skip ? `Skip: ${d.skip}` : 'Skip', step: () => { const st = steps.find((z) => z.questions.some((y) => key(y) === k)); return st ? stepName(st, many) : ''; }, reads: (t) => t };
     const empty = (t: string) => !t.trim() && !!d.skip;
-    return <Ask key={k} inline take={take} q={aq} at={1} of={2} words={words} single={editingIt}
+    return <Ask key={k} inline top take={take} q={aq} at={1} of={2} words={words} single={editingIt}
       problem={(t) => (empty(t) ? undefined : readAnswer(d, t, input.today!).problem)}
       reads={(t) => {
         if (d.type === 'money') return readBack(t) || undefined;
@@ -217,6 +217,15 @@ export function EligibilityTool() {
       spoken: `Months ${t.from} to ${t.to}, ${span(t.months)}, from ${whose(t.who, many)}: room ${rs(t.room)} a month, the EMI ${t.last === t.first ? rs(t.first) : `${rs(t.first)} falling to ${rs(t.last)}`}`,
     }));
     const ways = waysFor(input.loan).filter((id) => e.ways[id] || e.needs[id]);
+    const asks = (id: string) => F.all.some((q) => q.id === id);
+    const other = e.wanted && !e.wanted.fits ? ways.find((id) => id !== main.id && (e.ways[id]?.largest ?? 0) >= e.wanted!.amount) : undefined;
+    const gap = !e.wanted || e.wanted.fits ? [] : [
+      ...(other ? [{ id: 'way', label: `${WAY_NAME[other]}: ${rs(e.ways[other]!.largest)}`, go: () => { setWay(other); afterDraw(() => document.getElementById('elig-room-h')?.scrollIntoView({ block: 'start' })); } }] : []),
+      ...(e.horizon?.sets === 'asked' && asks('years') ? [{ id: 'years', label: 'A longer tenure', go: () => openQ('years') }] : []),
+      ...(many < 4 && asks('joint') ? [{ id: 'joint', label: 'Another applicant’s income', go: () => openQ('joint') }] : []),
+      ...(input.anyRunning && asks('anyRunning') ? [{ id: 'running', label: 'A running loan closed first', go: () => openQ('anyRunning') }] : []),
+      ...(asks('wanted') ? [{ id: 'wanted', label: 'A smaller loan in mind', go: () => openQ('wanted') }] : []),
+    ];
     const assumed: AssumedRow[] = e.assumed.map((id) => id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
@@ -232,6 +241,12 @@ export function EligibilityTool() {
         {e.wanted && (e.wanted.fits ? ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
         {e.more && e.ways.emi ? ` Tiers carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}.` : ''}</p>
+      {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
+          whose answers can close the gap, each opening its card. */}
+      {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
+        <p class="text-sm font-medium text-ink">What could carry the {rs(e.wanted!.amount)}</p>
+        <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
+      </div>}
 
       <section class="mt-9" aria-labelledby="elig-room-h">
         <h3 id="elig-room-h" class={H3}>The room for the EMI, {w!.tiers.length > 1 ? 'tier by tier' : 'month by month'}<span class="font-sans text-base font-normal text-ink-muted"> · {WAY_NAME[w!.id]}</span></h3>
@@ -341,9 +356,11 @@ export function EligibilityTool() {
         {!x.on && <StartLine c={c} />}
         {!x.on && untouched && <>
           <ExampleLink c={CASES.tiers} class="mt-6" onLoad={() => { pick.current = 'tiers'; setSid('tiers'); x.load(); }} />
-          <p class="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-ink-muted">Or another case:
+          {/* The four other cases fold into one closed line (RC-6): open, they put the first question below a 360 px screen. */}
+          <details data-testid="elig-cases" class="mt-1 text-sm text-ink-muted"><summary class="inline-flex min-h-11 cursor-pointer items-center text-link underline-offset-4 hover:underline">Or another case</summary>
+          <p class="flex flex-wrap items-center gap-x-4">
             {(['salaried', 'books', 'lease', 'nce'] as const).map((id) => <button key={id} type="button" data-testid={`elig-case-${id}`} class={LINK_BUTTON}
-              onClick={() => { pick.current = id; setSid(id); x.load(); }}>{CASES[id].tap}</button>)}</p>
+              onClick={() => { pick.current = id; setSid(id); x.load(); }}>{CASES[id].tap}</button>)}</p></details>
         </>}
       </header>
 
@@ -363,8 +380,10 @@ export function EligibilityTool() {
       </div>
 
       <div class="min-w-0">
-        <section id="elig-answer" data-testid="elig-answer" aria-live="polite" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
+        <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
           <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
+          {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
+          <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
           {answer}
         </section>
         {ready && main && e && <details id="how" class="mt-6">

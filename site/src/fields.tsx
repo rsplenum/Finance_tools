@@ -96,20 +96,29 @@ export function TextField(p: TextProps) {
     <div class="relative mt-1">
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
-      <input id={p.id} type={p.type ?? 'text'} inputMode={p.inputMode} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
+      <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
         placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`].filter(Boolean).join(' ') || undefined}
         data-changed={changed ? 'own' : undefined} {...d} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
-    {p.said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{p.said}</p>
+    {p.said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(p.said)}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
-      : p.hint && <p id={`${p.id}-hint`} class={HINT}>{p.hint}</p>}
+      : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}
   </div>;
 }
 
+/** A text with each financial year kept whole (RC-4): "2027-28" never breaks at its hyphen, at any width. */
+export const keepYears = (t: string) => { const xs = t.split(/(\d{4}-\d{2}\b)/); return xs.length < 2 ? t : xs.map((x, i) => (i % 2 ? <span class="whitespace-nowrap">{x}</span> : x)); };
+/** keepYears for a part handed text or nodes: a string through it, anything else as it is. */
+export const yearsIn = (t: ComponentChildren): ComponentChildren => (typeof t === 'string' ? keepYears(t) : Array.isArray(t) ? t.map(yearsIn) : t);
+/** The keypad a box opens (RC-1): an amount reads "25 L" and "1.2 Cr", which the decimal pad cannot type, so a ₹ box opens
+ * the full keyboard; any other figure opens the pad it is given. A figure that may be negative passes 'text', since the pad has no minus. */
+export const keypad = (unit: string | undefined, mode?: 'decimal' | 'numeric' | 'text') => (unit === '₹' ? 'text' : mode);
+
 /** A figure in the yearly table: labelled by its year, named for screen readers by its row and year. `month`: a month, like 2028-03. */
-/** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. */
+/** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. `decimal`: a rate or a
+ * count, on the decimal pad; an amount cell takes none, since "1.5 L" needs the full keyboard (keypad, RC-1). */
 export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
   const wrong = p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.';
@@ -485,7 +494,7 @@ export function SourceNote(p: { what: string; children: ComponentChildren; /** T
       <span aria-hidden="true">ⓘ</span> {p.what}
     </summary>
     {due && <span data-testid="review-due" class="ml-2 text-warn">{due}</span>}
-    <p class="mt-1">{p.children}</p>
+    <p class="mt-1">{yearsIn(p.children)}</p>
   </details>;
 }
 

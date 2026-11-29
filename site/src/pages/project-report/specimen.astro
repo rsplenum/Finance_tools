@@ -10,6 +10,8 @@ import Base from '../../Base.astro';
 import { SpecimenCopy } from '../../report/SpecimenCopy';
 import { SPECIMEN_STATES, specimen, type SpecimenId } from '../../report/specimen';
 
+/** A chapter's title as plain text, for the linked contents (RC-9). */
+const said = (t: { t: string; s?: string }[]) => t.map((p) => (p.t === 'br' ? ' ' : p.s)).join('').trim();
 const READS = { comfortable: 'comfortable: above what lenders usually look for', tight: 'tight: close to what lenders usually look for', short: 'short: below what lenders usually look for' };
 const CASES = (['snacks', 'boxes', 'laundry'] as SpecimenId[]).map((id) => ({ id, doc: SPECIMEN_STATES[id].doc, c: specimen(id) }));
 /** The marked copy, on the dev server only (D-BIZ-35). */
@@ -24,7 +26,7 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
     <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">Specimen · fictional businesses</p>
     <h1 class="mt-2 text-hero text-balance text-ink">The project report, as the library writes it</h1>
     <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">Three made-up businesses: a snacks unit and a box plant, each run by two partners, and a laundry run by one owner. Every figure is worked out from what they typed; every sentence comes from the report library.{MARKED && ' The marked copy shows beside each block the rule it answers and the piece it uses.'}</p>
-    <nav aria-label="The copies" class="mt-8">
+    <nav id="contents" aria-label="The copies" class="mt-8 scroll-mt-20">
       <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
         {CASES.map(({ id, doc, c }) => (
           <li>
@@ -46,8 +48,16 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
           </ul>
         )}
         {c.missing.length > 0 && <p class="text-sm text-ink-muted">Still to come, so its sentence is left out: {c.missing.join('; ')}.</p>}
-        <SpecimenCopy c={c} marked={marked} />
+        <nav aria-label={`${h}: chapters`}>
+          <ol class="grid gap-x-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            {c.chapters.map((ch) => <li><a href={`#${anchor}-ch-${ch.no}`} class="inline-flex min-h-11 items-center gap-2 text-link"><span class="text-ink-muted tabular-nums">{ch.no}</span> {said(ch.title)}</a></li>)}
+          </ol>
+        </nav>
+        <SpecimenCopy c={c} marked={marked} id={anchor} />
       </section>
     ))}
+    {/* RC-9: six full copies run long on a phone; the way back to the contents stays in reach, a link with no script.
+        Sticky at the end of the copies, not fixed, so it stops above the footer and never covers its links. */}
+    <div class="pointer-events-none sticky bottom-4 z-10 mt-8 flex justify-end"><a href="#contents" class="pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-canvas text-sm font-medium text-ink shadow-paper hover:bg-surface sm:px-4"><span aria-hidden="true">↑</span><span class="sr-only sm:not-sr-only">Contents</span></a></div>
   </div>
 </Base>

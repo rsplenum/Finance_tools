@@ -5,7 +5,7 @@ import { lakhCrore, rs } from '../../../engine/util';
 export const W = {
   kind: 'Loan eligibility',
   title: 'How much loan can your income carry?',
-  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it carries each way the loan allows: one EMI, tiers as each applicant retires, equal principal, a rising or falling EMI, a balloon or interest only. As PDF, Excel or Word.',
+  lead: 'Every kind of income counted the way a lender counts it, for up to four applicants, and the largest loan it carries each way a loan can be repaid. As PDF, Excel or Word.',
 };
 
 export const MISSING: Record<Missing, string> = {
@@ -56,7 +56,7 @@ export const WAY_NAME: Record<WayId, string> = {
   bullet: 'Interest only',
 };
 export const WAY_HOW: Record<WayId, string> = {
-  emi: 'The same EMI every month, set by the tightest month',
+  emi: 'The same EMI every month, set by the month with the least to spare',
   tiered: 'Each tier’s EMI is the room in its months: it falls when an applicant’s income stops and rises when a running loan ends',
   principal: 'The same principal every month and the interest on the balance: the instalment falls each month',
   step: 'The EMI rises each year, the income taken to rise as much',
@@ -124,7 +124,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (e.room !== undefined) out.push(`In the first month of repayment: ${rs(e.counted)} counted, less ${rs(e.keep)} kept, less ${e.running === undefined ? 'running EMIs (not given yet)' : `${rs(e.running)} of running EMIs`}: ${rs(e.room)} of room.`);
   if (e.horizon) out.push(`The loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`No instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
-  if (one) out.push(`One EMI: the tightest month’s room, ${rs(one.room)}, every month for ${one.months - e.hold} months at ${i.ratePct}% is worth ${rs(one.worth)} today${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added till then)` : ''}; down to the thousand, ${rs(one.largest)}${one.lowered ? ', lowered so that each EMI, rounded up to the rupee, fits' : ''}, at an EMI of ${rs(one.first)}.`);
+  if (one) out.push(`One EMI: the room in the month with the least to spare, ${rs(one.room)}, every month for ${one.months - e.hold} months at ${i.ratePct}% is worth ${rs(one.worth)} today${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added till then)` : ''}; down to the thousand, ${rs(one.largest)}${one.lowered ? ', lowered so that each EMI, rounded up to the rupee, fits' : ''}, at an EMI of ${rs(one.first)}.`);
   if (tiers) out.push(`Tiers: each tier’s EMI is the room in its months, and the loan is what they are worth today: ${tiers.tiers.map((t, k) => `tier ${k + 1}, ${rs(t.room)} for months ${t.from} to ${t.to}, ${rs(t.value)}`).join('; ')}. Together ${rs(tiers.worth)}${tiers.atPossession ? ` (${rs(tiers.atPossession)} at possession)` : ''}; down to the thousand, ${rs(tiers.largest)}${tiers.lowered ? ', lowered so that each EMI fits' : ''}. The last tier’s EMI is worked out on that: ${rs(tiers.tiers[tiers.tiers.length - 1].first)}.`);
   const cap = one?.paidCap ?? tiers?.paidCap;
   if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which holds the loan to ${rs(cap)}.`);
@@ -133,7 +133,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (e.more !== undefined) out.push(`Tiers add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan: ${e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   if (e.wanted) {
     const w = e.wanted;
-    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of its tightest month, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}.`);
+    out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}.`);
   }
   return out;
 }

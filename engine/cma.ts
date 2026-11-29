@@ -83,6 +83,8 @@ export interface Cma {
   years: CmaYear[]; flow: FlowYear[]; turnover: Turnover[];
   /** The limit by the turnover method for the projected year, the answer; and the limits now and proposed (Form I). */
   limit: number; existingLimit: number; proposed: number; flags: Flag[];
+  /** The bank borrowing planned above the limit, `overLimit(proposed, limit)`: nil when within it, a paisa’s crumb included. */
+  over: number;
   /** CMA3: the projected year's need, 25% of its sales, is above the turnover method's ₹5 crore line (`turnover.maxLimit`),
    *  so lenders work the limit out by the working-capital gap. The need is never below the limit, so this covers a limit
    *  above the line too; a nil limit can carry it when the business's own working capital covers a large need. */
@@ -90,6 +92,11 @@ export interface Cma {
 }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** How far the bank borrowing planned is above the limit by the turnover method; nil within it, and within half a paisa
+ * of it, so a crumb of floating point never reads as a gap (RC2b, the orchestrator’s review of #328). The flag and the
+ * page’s red verdict both read this one figure. */
+export const overLimit = (proposed: number, limit: number): number => (proposed > limit + 0.005 ? proposed - limit : 0);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)));
 export const fyOf = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
@@ -145,7 +152,9 @@ export function yearNeeds(name: string, f: Partial<Record<HeadId, number>>, quas
   return needs;
 }
 
-export interface Subtotals { grossProfit?: number; netProfit?: number; assets?: number; liabilities?: number; blocked?: string }
+/** `differs`: the assets less the liabilities, nil within half a paisa, set once both sides are: above nil the assets are
+ * the larger (rule 12: a page shows it, never works it out). */
+export interface Subtotals { grossProfit?: number; netProfit?: number; assets?: number; liabilities?: number; differs?: number; blocked?: string }
 
 /**
  * A year's subtotals while it is typed (UX9, review finding 3): gross profit once net sales and the cost of sales are in,
@@ -163,6 +172,7 @@ export function subtotalsOf(f: Partial<Record<HeadId, number>>, quasi: boolean):
   for (const k of ['grossProfit', 'netProfit', 'assets', 'liabilities'] as const)
     if ((out[k] === undefined) !== (c[k] === undefined) || (out[k] !== undefined && !money(out[k] as number, c[k] as number)))
       return { blocked: `The two computations disagree on ${k}, so no subtotals are shown. Please report this.` };
+  if (out.assets !== undefined && out.liabilities !== undefined) { const d = out.assets - out.liabilities; out.differs = Math.abs(d) < 0.005 ? 0 : d; }
   return out;
 }
 
@@ -259,7 +269,8 @@ function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed
   }
   for (const t of turnover) if (t.short > 0)
     flags.push({ id: `margin-${t.fy}`, text: `${t.fy}: the net working capital, ${rsText(t.nwc)}, is below the borrower’s 5% margin of ${rsText(t.margin)}, short by ${rsText(t.short)}; the limit is worked on the 5% margin` });
-  if (proposed > limit + 0.005) flags.push({ id: 'proposed', text: `The projected balance sheet borrows ${rsText(proposed)} from banks for working capital, ${rsText(proposed - limit)} more than the limit by the turnover method` });
+  const over = overLimit(proposed, limit);
+  if (over) flags.push({ id: 'proposed', text: `The projected balance sheet borrows ${rsText(proposed)} from banks for working capital, ${rsText(over)} more than the limit by the turnover method` });
   if (need > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: aboveLineText(rsText(need)) });
   for (const y of years) if (y.netWorth <= 0) flags.push({ id: `worth-${y.id}`, text: `${yearName(y.fy, y.kind)}: the net worth is nil or less, so the ratios on it are not worked out` });
   return flags;
@@ -275,7 +286,7 @@ export function cma(x: CmaInput): Cma | Needs | Blocked {
   if ('blocked' in a) return a;
   const { years, flow, turnover } = a;
   const limit = (turnover.at(-1) as Turnover).limit, need = (turnover.at(-1) as Turnover).need, proposed = (years.at(-1) as CmaYear).f.bankWc;
-  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, flags: flagsOf(years, turnover, limit, proposed, need), aboveLine: need > TURNOVER.maxLimit };
+  return { years, flow, turnover, limit, existingLimit: x.existingLimit as number, proposed, over: overLimit(proposed, limit), flags: flagsOf(years, turnover, limit, proposed, need), aboveLine: need > TURNOVER.maxLimit };
 }
 
 /** A year to read: its id, financial year, kind and figures, the oldest first. */

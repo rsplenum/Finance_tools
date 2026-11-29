@@ -378,17 +378,17 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
         expect(text(row('Current ratio').cells[j + 1]).replace('↓ ', '')).toMatch(new RegExp(`^${cr.toFixed(2)}`));
       });
       // Under each name, how it reads: the verdict, and the usual level where lenders set one.
-      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Falls short)(, usual at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
-      expect(lines(row('Current ratio').cells[0])[1]).toBe('Meets, usual at least 1.10');
-      expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, usual at most /);
+      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Falls short)(, benchmark at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
+      expect(lines(row('Current ratio').cells[0])[1]).toBe('Meets, benchmark at least 1.10');
+      expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, benchmark at most /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);
     }
     // The laundry's first full year: interest cover 0.84 and a DSCR of 1.24, both under their levels, as the check reads them.
     const t = chapter(composeReport(L) as Composed, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const row = (label: string) => t.rows.find((w) => text(w.cells[0]).startsWith(`${label} `))!;
-    expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, usual at least 1.50');
+    expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, benchmark at least 1.50');
     expect(text(row('Interest cover').cells[1])).toBe('↓ 0.84');
-    expect(lines(row('DSCR').cells[0])[1]).toBe('Falls short, usual at least 1.25');
+    expect(lines(row('DSCR').cells[0])[1]).toBe('Falls short, benchmark at least 1.25');
     expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
     expect(text(row('DSCR').cells[2])).toBe('1.76');
   });

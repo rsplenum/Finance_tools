@@ -167,7 +167,7 @@ function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
   const grid = `grid items-center gap-x-2 ${cols.length === 2 ? 'grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] sm:grid-cols-[minmax(0,1fr)_10rem_10rem]' : 'grid-cols-[minmax(0,1fr)_9rem] sm:grid-cols-[minmax(0,1fr)_11rem]'}`;
   const rows = (hs: readonly (typeof HEADS)[number][]) => hs.map((h) => <div key={h.id} class={`${grid} min-h-12 border-b border-line py-1`}>
     <span class="text-base text-ink">{h.label}</span>
-    {cols.map((c) => <CellInput key={c.id} id={`fld-proj-${c.id}-${h.id}`} name={`${h.label}, ${c.fy}`} value={s.books[c.id][h.id]} onCommit={(v) => set(c.id, h.id as HeadId, v)} tidy={tidyAmount} decimal />)}
+    {cols.map((c) => <CellInput key={c.id} id={`fld-proj-${c.id}-${h.id}`} name={`${h.label}, ${c.fy}`} value={s.books[c.id][h.id]} onCommit={(v) => set(c.id, h.id as HeadId, v)} tidy={tidyAmount} />)}
   </div>);
   const sub = (label: string, k: 'grossProfit' | 'netProfit' | 'liabilities' | 'assets') => <div class={`${grid} min-h-11 bg-ink/6 px-1 text-base font-semibold text-ink`}>
     <span>{label}</span>{cols.map((c) => <span key={c.id} class="text-right tabular-nums">{t[c.id][k] === undefined ? '—' : tidyAmount(String(t[c.id][k]))}</span>)}</div>;
@@ -177,10 +177,10 @@ function BooksGrid({ s, update }: { s: ProjState; update: Update }) {
     <section aria-label={P.bs}><h3 class="font-heading text-lg font-semibold text-ink">{P.bs}</h3>
       <h4 class="mt-3 text-base font-semibold text-ink-muted">{P.liabilities}</h4>{rows(owe)}{sub(P.liabilities, 'liabilities')}
       <h4 class="mt-5 text-base font-semibold text-ink-muted">{P.assets}</h4>{rows(own)}{sub(P.assets, 'assets')}
-      {cols.map((c) => { const x = t[c.id], d = x.assets !== undefined && x.liabilities !== undefined ? x.assets - x.liabilities : undefined;
-        return <p key={c.id} data-testid={`proj-balance-${c.id}`} role="status" class={`mt-3 text-base font-medium ${d === undefined ? 'text-ink-muted' : Math.abs(d) < 0.005 ? 'text-ink' : 'text-bad'}`}>
+      {cols.map((c) => { const x = t[c.id], d = x.differs;
+        return <p key={c.id} data-testid={`proj-balance-${c.id}`} role="status" class={`mt-3 text-base font-medium ${d === undefined ? 'text-ink-muted' : !d ? 'text-ink' : 'text-bad'}`}>
           {cols.length > 1 ? `${c.fy}: ` : ''}{d === undefined ? P.sidesWait(HEADS.filter((h) => !s.books[c.id][h.id].trim()).length)
-            : Math.abs(d) < 0.005 ? P.balances(`₹${tidyAmount(String(x.assets))}`) : P.differs(`₹${tidyAmount(String(Math.abs(d)))}`, d > 0)}</p>; })}
+            : !d ? P.balances(`₹${tidyAmount(String(x.assets))}`) : P.differs(`₹${tidyAmount(String(Math.abs(d)))}`, d > 0)}</p>; })}
     </section>
   </div>;
 }

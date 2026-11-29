@@ -13,6 +13,7 @@
  */
 import { GROUPS, ratioFigure, verdictWord, type RatioRow } from '../../../engine/ratio-set';
 import { levelShare } from './level-scale';
+import { keepYears } from '../fields';
 
 const TONE: Record<RatioRow['verdict'], string> = {
   meets: 'bg-good-tint text-good', short: 'bg-bad-tint text-bad',
@@ -20,8 +21,8 @@ const TONE: Record<RatioRow['verdict'], string> = {
 };
 const UNIT: Record<RatioRow['unit'], string> = { times: 'times', pct: '%', days: 'days' };
 
-/** The usual level in words ("usual at least 1.10"), the page's and the papers' alike. */
-const usual = (w: RatioRow) => (w.level === undefined ? '' : `usual at ${w.at === 'most' ? 'most' : 'least'} ${ratioFigure(w, w.level, true)}`);
+/** The benchmark in words ("benchmark 1.10 or more", RC-4), the page's and the papers' alike. */
+const usual = (w: RatioRow) => (w.level === undefined ? '' : `benchmark ${ratioFigure(w, w.level, true)} or ${w.at === 'most' ? 'less' : 'more'}`);
 
 /** Each bar's place in its box, as CSS: bottom and height in per cent. */
 function barsOf(w: RatioRow) {
@@ -38,6 +39,10 @@ function barsOf(w: RatioRow) {
   };
 }
 
+/** Those that miss, by name while they are few; never a count of the whole, which the answer above counts its own way
+ * (RC1: "8 benchmarks" in the answer beside "All 7" here, the answer holding the average DSCR read once). */
+const missNames = (rows: RatioRow[]) => rows.length > 2 ? `${rows.length} ratios` : rows.map((w) => w.label).join(' and ');
+
 /** `wait`: why no ratio is read against a usual level yet (a fact still needed, CLAUDE.md 14), said where the count would be. */
 export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years' }: { rows: RatioRow[]; id: string; title: string; lede: string; wait?: string; testid?: string }) {
   if (!rows.length) return null;
@@ -49,13 +54,13 @@ export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years'
   // A year no ratio reads against its level (the CMA's audited years) stands for the trend, its bars muted: the count
   // names the first year read, so "every year" never covers a year that was not judged.
   const judged = fys.filter((_, k) => rows.some((w) => w.years[k].read)), from = judged.length < fys.length && judged.length ? judged[0] : '';
-  const fromYear = from && <> from <span class="whitespace-nowrap">{from}</span></>;
+  const fromYear = from && <> from {keepYears(from)}</>;
   return <section id={id} data-testid={testid} tabIndex={-1} aria-labelledby={`${id}-h`} class="mt-10">
     <h3 id={`${id}-h`} class="text-title text-ink">{title}</h3>
     <p class="mt-1 text-ink">{lede}</p>
     {wait && !read && <p data-testid={`${testid}-wait`} class="mt-1 text-sm text-ink-muted">{wait}</p>}
     {read > 0 && <p data-testid={`${testid}-count`} class={`mt-1 text-sm font-medium ${short ? 'text-bad' : 'text-ink-muted'}`}>
-      {short ? `${short} of the ${read} with a usual level ${short === 1 ? 'misses' : 'miss'} it in a year or more` : `All ${read} with a usual level meet it in every year`}{fromYear}.
+      {short ? `${missNames(lead.slice(0, short))} ${short === 1 ? 'misses its' : 'miss their'} benchmark in a year or more` : 'Every ratio with a benchmark meets it in every year'}{fromYear}.
       {from && ' The years before are shown for the trend, not judged.'}</p>}
     {lead.length > 0 && <div data-testid={`${testid}-lead`} class="paper mt-3 rounded-card px-4 py-2 sm:px-5">
       <Groups rows={lead} fys={fys} judged={judged} testid={testid} />
@@ -81,7 +86,8 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
       <div class="grid items-end gap-x-4 sm:grid-cols-[15rem_minmax(0,1fr)]">
         <h4 class="font-semibold text-ink">{g.label}<span class={`block text-sm font-normal text-ink-muted`}>{g.what}</span></h4>
         <div aria-hidden="true" class="mt-2 grid gap-x-1 sm:mt-0" style={cols}>
-          {fys.map((f) => <span key={f} class="text-center text-xs text-ink-muted tabular-nums">{f}</span>)}
+          {/* RC-10: seven years at 390 px leave no room for "2026-27" whole, so a phone shows "26-27" (the rows read each year whole). */}
+          {fys.map((f) => <span key={f} class="text-center text-xs whitespace-nowrap text-ink-muted tabular-nums"><span class="sm:hidden">{f.slice(2)}</span><span class="hidden sm:inline">{f}</span></span>)}
         </div>
       </div>
       <ul class="mt-1">

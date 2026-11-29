@@ -4,7 +4,7 @@
  * nothing out: the tool's view builder (like `dscr/worked.ts`) says the figures, from its engine.
  */
 import type { ComponentChildren } from 'preact';
-import { afterDraw } from '../fields';
+import { afterDraw, keepYears } from '../fields';
 
 /** Ink once the borrower typed or confirmed it; pencil while it is the example's or a stated assumption (§3). */
 export type FactKind = 'ink' | 'example' | 'assumed';
@@ -17,7 +17,7 @@ export interface FactShown { id: string; kind: FactKind; text: string; spoken: s
  */
 export function Reading(p: { text: ComponentChildren; banker?: string; state: 'carries' | 'short' | 'cannot' | 'wait'; pencil: boolean; children?: ComponentChildren }) {
   return <div data-testid="reading" data-answer data-state={p.state} data-pencil={p.pencil ? '' : undefined}>
-    <p data-testid="reading-text" role="status" class="font-display text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-ink text-balance sm:text-[2rem]">{p.text}</p>
+    <p data-testid="reading-text" role="status" class="font-display text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-ink text-balance sm:text-[2rem]">{typeof p.text === 'string' ? keepYears(p.text) : p.text}</p>
     {p.banker && <p data-testid="reading-banker" class="mt-2 text-base text-ink-muted text-pretty">{p.banker}</p>}
     {p.children}
   </div>;

@@ -347,7 +347,7 @@ describe('the plan on the board, in words, used and undone', () => {
     const c = q && boardOf(q, { ...L, sales: 100 });
     expect(c?.works).toBe(false);
     expect(c?.line).toBe('Misses 1: DSCR in the lowest year');
-    expect(c?.still[0]).toMatch(/^DSCR in the lowest year: 1\.1\d in 2026-27, level 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
+    expect(c?.still[0]).toMatch(/^DSCR in the lowest year: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
     expect(q && boardOf(q, { ...L, promoters: 200000 }).promoters).toMatch(/: ₹76,7\d\d more than the ₹12,00,000 they can\.$/);
   });
   it('"Use this plan" writes the engine\'s figures, and undo puts back only those still as written', () => {
@@ -380,7 +380,7 @@ describe('the ways to repay on a miss no way fixes (the owner, 26-10-2026)', () 
     // The figures are the engine's (each way's own fixed-asset cover); only the words are checked here.
     for (const r of w.rows) {
       expect(r.lines).toHaveLength(1);
-      expect(r.lines[0]).toMatchObject({ meets: false, text: expect.stringMatching(/^Fixed-asset cover \d\.\d\d in 20\d\d-\d\d: misses, target 1\.20 or more\.$/) });
+      expect(r.lines[0]).toMatchObject({ meets: false, text: expect.stringMatching(/^Fixed-asset cover \d\.\d\d in 20\d\d-\d\d: misses, benchmark 1\.20 or more\.$/) });
     }
     expect(w.notes[0]).toBe("A stepped instalment is level within each year and rises each new year by up to 10%. The last year's is held to 2 times the first year's at most, until a lender sets its own.");
   });

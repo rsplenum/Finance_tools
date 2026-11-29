@@ -13,6 +13,7 @@ import { parseAmount, parseMonth } from '../../../engine/parse';
 import { LEVELS, collateralNeeded, diagnose, levelFor, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { carry, type Carry, type CloserId } from '../../../engine/capacity';
+import { fixOf } from '../../../engine/fix';
 import { makeViable, type Longer, type Outcome } from '../../../engine/viable';
 import { AS_TYPED, LEVER_IDS, makePlan, withLevers, type LeverId, type Levers } from '../../../engine/plan';
 import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way as WorkWay, type WayId } from '../../../engine/work';
@@ -809,7 +810,7 @@ const wayLabel = (w: Way) => (w.style === 'stepped' ? `Stepped: rising ${stepTex
 /** A ratio on one way, in the bars' words: its worst year's figure, then whether it meets its target. */
 function wayLine(k: RatioCheck): WayLine {
   const r = rowOf(k), read = k.worst !== undefined && !k.why && !k.na ? `${k.label} ${r.worst}` : `${k.label}: ${inSentence(r.worst)}`;
-  return k.meets === undefined ? { text: `${read}.` } : { text: `${read}: ${k.meets ? 'meets' : 'misses'}, target ${r.level}.`, meets: k.meets };
+  return k.meets === undefined ? { text: `${read}.` } : { text: `${read}: ${k.meets ? 'meets' : 'misses'}, benchmark ${r.level}.`, meets: k.meets };
 }
 /** The ways to repay compared (OR5, D-UX-198; engine/repayment.ts): each on the interest it pays over the loan and the
  * ratios in question, the cheapest first, and the cheapest that misses no benchmark proposed. The ratios in question are
@@ -1152,7 +1153,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
   }
   const d = diagnose(r, y, 'fresh', q.lv), checks = d.checks.map((k) => rowOf(k)), miss = checks.filter((c) => c.verdict === 'misses');
   const p = r.finance.promoter, over = q.most !== undefined && p > q.most + 1e-6, cash = r.cashShort;
-  const still = [...miss.map((c) => `${c.label}: ${c.worst}, level ${c.level}.${c.short ? ` ${c.short}` : ''}`),
+  const still = [...miss.map((c) => `${c.label}: ${c.worst}, benchmark ${c.level}.${c.short ? ` ${c.short}` : ''}`),
     ...(cash ? [runsOut(cash, upRupees)] : [])];
   return {
     checks, works: !miss.length, still, steps, moves, over,
@@ -1371,6 +1372,8 @@ export interface CarryCloser { id: CloserId; text: string; reach: string; closes
 export interface CarryView {
   line: string; bar: string; how: string; gap: boolean; share: number; asked: number;
   closers: CarryCloser[]; after?: string; keepReady?: string;
+  /** A smaller loan, at the typed repayment, that meets every benchmark ratio the largest loan does not (RC-3), in words. */
+  passes?: string;
   /** The holiday's interest added to the loan, when cash runs short and the promoters pay it (D-POL-13): in words. */
   addInterest?: { text: string; reach: string };
 }
@@ -1396,6 +1399,9 @@ export function carryView(s: ReportState): CarryView | undefined {
       : `Your business cannot carry a term loan on these figures yet. You asked ${rs(c.asked)}.`;
     // Rahul's review of the check (16-11-2026, point 6): "Carries the … asked" read as jargon.
     const bar = c.carries <= 0 ? `Cannot repay a term loan yet` : c.gap > 0 ? (capped ? `Can borrow ${rs(c.carries)} of the ${rs(c.asked)} asked` : `Can repay ${rs(c.carries)} of the ${rs(c.asked)} loan`) : `Can repay the full ${rs(c.asked)} loan`;
+    // RC-3: the year's figures are the ones at the loan carried; the tables' are at the loan asked, so say which.
+    const atLoan = c.carries > 0 && c.carries !== c.asked ? `At a loan of ${rs(c.carries)}, ` : '';
+    const lead = (t: string) => (atLoan ? atLoan + t[0].toLowerCase() + t.slice(1) : t);
     const l = c.limitedBy, h = c.how, pays = `can pay up to ${rs(Math.floor(h.forInstalments))} of instalments and interest`;
     const why = (l.why ?? '').replace(/\.$/, '');
     const how = l.check === 'cash' ? `A larger loan runs the cash short in ${l.fy}.`
@@ -1404,9 +1410,9 @@ export function carryView(s: ReportState): CarryView | undefined {
       : l.check === 'cost' && /more than the cost of the project/.test(why) ? `The project’s cost stops it there, not the repaying: at ${rs(c.carries)} the loan, subsidy and unsecured loans pay the whole cost, and you would bring none of your own money.`
       : l.check === 'cost' ? `No more can be borrowed: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`
       // D-POL-25: the average without the last part year stops it; the cash and the service are the years' before it.
-      : h.part ? `Over the years before ${h.part}, the last part year, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times on average with that year and without it, so it ${pays} in those years.`
-      : h.fy ? `In ${h.fy}, the year with the least to spare, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times what it pays, so it ${pays} that year.`
-      : `Over the loan the business has ${rs(h.available)} for it; a bank wants ${h.level} times on average, so it ${pays} in all.`;
+      : h.part ? lead(`Over the years before ${h.part}, the last part year, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times on average with that year and without it, so it ${pays} in those years.`)
+      : h.fy ? lead(`In ${h.fy}, the year with the least to spare, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times what it pays, so it ${pays} that year.`)
+      : lead(`Over the loan the business has ${rs(h.available)} for it; a bank wants ${h.level} times on average, so it ${pays} in all.`);
     const textOf = (k: Carry['closers'][number]): string => {
       const y = k.input ?? x;
       switch (k.id) {
@@ -1446,7 +1452,11 @@ export function carryView(s: ReportState): CarryView | undefined {
     const after = c.verdict === 'notAsItStands' ? `No change here, alone or with others, carries the loan asked as it stands. ${CLOSER_LABEL[c.nearest ?? 'own']} comes nearest.`
       : c.verdict === 'closable' && !c.closers.some((k) => k.closes) ? 'No one change alone carries the loan asked; Fix it for me, below, puts them together.' : undefined;
     const top = Math.max(c.asked, c.carries);
-    return { line, bar, how, gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
+    // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
+    // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
+    const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
+    const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Every benchmark ratio is met at a loan of ${rs(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
+    return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
       ...(c.addInterest ? { addInterest: { text: `Add the holiday’s interest to the loan: ${rs(c.addInterest.less)} less of your own money in all`,

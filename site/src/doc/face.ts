@@ -29,28 +29,41 @@ export function glyphs(t: string): number[] {
   return out;
 }
 
+/** Each character's width in the face's units (a thousandth of the size), kept once read: the advances are whole numbers,
+ * so a line's width adds up exactly, word by word (Q1, 29-11-2026: measuring each line again for every word, glyph by
+ * glyph, was most of the report PDF's layout on a slow phone). */
+const UNITS: Record<Font, Map<string, number>> = { R: new Map(), B: new Map() };
+function units(t: string, font: Font): number {
+  const known = UNITS[font];
+  let w = 0;
+  for (const ch of t) {
+    let u = known.get(ch);
+    if (u === undefined) { u = 0; for (const g of glyphs(ch)) u += ADVANCES[font][g]; known.set(ch, u); }
+    w += u;
+  }
+  return w;
+}
+
 /** The width of text in points (also how the Word copy sizes its columns). */
 export function textWidth(t: string, font: Font, size: number): number {
-  let w = 0;
-  for (const g of glyphs(t)) w += ADVANCES[font][g];
-  return (w * size) / 1000;
+  return (units(t, font) * size) / 1000;
 }
 
 /** Lines no wider than `max`: words stay whole unless one alone is wider than the line. */
 export function wrap(t: string, font: Font, size: number, max: number): string[] {
-  const lines: string[] = [];
+  const lines: string[] = [], space = units(' ', font), fits = (u: number) => (u * size) / 1000 <= max;
   for (const para of t.split('\n')) {
-    let line = '';
+    let line = '', w = 0;
     for (const word of para.split(/ +/)) {
-      const next = line ? `${line} ${word}` : word;
-      if (textWidth(next, font, size) <= max) { line = next; continue; }
+      const ww = units(word, font), next = line ? w + space + ww : ww;
+      if (fits(next)) { line = line ? `${line} ${word}` : word; w = next; continue; }
       if (line) lines.push(line);
-      line = word;
-      while (line.length > 1 && textWidth(line, font, size) > max) {
+      line = word; w = ww;
+      while (line.length > 1 && !fits(w)) {
         let k = line.length - 1;
         while (k > 1 && textWidth(line.slice(0, k), font, size) > max) k--;
         lines.push(line.slice(0, k));
-        line = line.slice(k);
+        line = line.slice(k); w = units(line, font);
       }
     }
     lines.push(line);
