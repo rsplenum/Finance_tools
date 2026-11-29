@@ -32,7 +32,7 @@ Then the annexes, each from a new page: 1, the basis (the facts entered, each on
 
 **Never cut the working.** A layout change moves, groups and styles lines; it never drops one. The owner said: "don't compromise on the calculations. the presentation needs working not curtailing the calculation".
 
-Page 1 states the benchmarks tested, Meets or Falls short against each, and the one largest loan with the amount asked (D-DOC-31, which sets aside D-DOC-03 for these). Kept on the page and out of the documents: the assumptions, the page's own verdict sentence and the fewest instalments (D-DOC-03); how far this site checked the method (`sourceForLender` trims the data's notes); and the rules for building the figures (D-DOC-05). Change the document, never the engine or its data, to leave something out.
+Page 1 states the benchmarks tested, Meets or Falls short against each, and the one largest loan with the amount asked (D-DOC-31, which sets aside D-DOC-03 for these). The basis annex prints the stated assumptions whole, each with its reason, and what the statement takes as given, each with its source (DSCR8 B4, on the forensic audit D-12, which sets aside D-DOC-03 for these). Kept on the page and out of the documents: the page's own verdict sentence and the fewest instalments (D-DOC-03); how far this site checked the method (`sourceForLender` trims the data's notes); and the rules for building the figures (D-DOC-05). Change the document, never the engine or its data, to leave something out.
 
 Ask only for facts the page does not already have (such as the borrower's name and the lender), once.
 

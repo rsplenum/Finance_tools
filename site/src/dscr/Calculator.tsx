@@ -820,7 +820,7 @@ function PastSection({ s, update, y }: { s: State; update: Update; y: Years }) {
 /** The lenders' tests' own inputs, under More options; none of them is asked on the front door. */
 /** The figure rows an assumption sits on, by its id (engine/data/defaults.json). */
 const IN_ROWS: Record<string, string[]> = {
-  tax: ['taxPct'], proprietorTax: ['taxPct'], margin: ['pbdit'], asset: ['assetIncome'], depreciation: ['depreciation'],
+  tax: ['taxPct'], proprietorTax: ['taxPct'], companyTax: ['taxPct'], margin: ['pbdit'], asset: ['assetIncome'], depreciation: ['depreciation'],
   interest: ['interestOther'], interestNone: ['interestOther'], otherLoans: ['otherLoans'], nonCash: ['nonCash', 'leaseRentals'],
   // DSCR7, point 2: a running loan's repayment is changed on its own card, in place, never in another screen.
   runningEmi: ['otherLoans'], aheadEstimate: ['pbdit'],

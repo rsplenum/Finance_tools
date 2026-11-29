@@ -486,7 +486,8 @@
         { "file": "engine/dscr-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
         { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
         { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
-        { "file": "engine/worth.ts", "why": "present value and IRR, compounded yearly over months / 12: a different sum" }
+        { "file": "engine/worth.ts", "why": "present value and IRR, compounded yearly over months / 12: a different sum" },
+        { "file": "engine/dscr.ts", "why": "only in holiday (DSCR8b): the closed form the summed holiday months are checked against, worked again on purpose (CLAUDE.md 15), and the rate in effect a year, a different sum; any other use here is a copy to fold into loan.ts" }
       ] },
     { "id": "schedule-engine", "name": "The repayment schedule, month by month", "scan": "engine", "what": "Every kind of repayment month by month: level, equal principal, stepped, tiered, balloon, bullet; the holiday paid or added, prepayments and rate changes.",
       "raised": ["Rahul, 28-11-2026"],
