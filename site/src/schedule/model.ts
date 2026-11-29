@@ -107,6 +107,8 @@ export interface Answer {
   s: Schedule; plan: Plan; every: string; kind: Kind;
   /** The instalments in a line: "₹33,214 a month for 83 months, then ₹33,190". */
   instalments: string;
+  /** The answer in one figure (RC-8): the EMI, the one instalment, or the first of several, and how often. */
+  hero: { label: string; figure: string; per: string };
   /** The kind set against an EMI on the same loan: its interest, and the difference in words. */
   vsEmi?: { interest: number; text: string };
   /** The interest the prepayments save, in words. */
@@ -130,6 +132,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const instalments = st.length <= 4
     ? st.map((x, i) => `${shown(x.amount, exact)}${i === 0 ? ` a ${every}` : ''}${x.to > x.from || i === 0 ? ` for ${many(x.to - x.from + 1)}` : ''}`).join(', then ')
     : `${shown(s.first, exact)} at first, ${s.last < s.first ? 'falling' : 'changing'} to ${shown(s.last, exact)} at the last; the largest ${shown(s.largest, exact)}`;
+  const hero = { label: kind === 'emi' ? 'The EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `a ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
   const notes: string[] = [];
   if (s.count < s.planned) notes.push(`The loan is repaid after ${s.count} instalments, ${s.planned - s.count} before the tenure’s end.`);
   if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
@@ -144,7 +147,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   };
   const saves = c.prepaySaves !== undefined && c.prepaySaves >= 0.5
     ? `The prepayment${(plan.prepay?.length ?? 0) > 1 ? 's save' : ' saves'} ${shown(c.prepaySaves, exact)} of interest.` : undefined;
-  return { s, plan, every, kind, instalments, ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
+  return { s, plan, every, kind, instalments, hero, ...(vsEmi ? { vsEmi } : {}), ...(saves ? { saves } : {}), notes, view: viewOf(s, plan, instalments), blocked };
 }
 
 /** The schedule as the loan's life picture takes it (site/src/dscr/Schedule.tsx, shared with the DSCR and the report). */

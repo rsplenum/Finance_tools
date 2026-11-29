@@ -306,8 +306,10 @@ function CmaPicture({ s }: { s: CmaState }) {
   const cols = columnsOf(s.startYear);
   const look = (k: string) => (k === 'audited' ? 'bg-ink text-canvas' : k === 'estimate' ? 'border-2 border-dashed border-ink text-ink' : 'bg-ink/12 text-ink');
   return <figure data-testid="cma-picture" class="m-0">
-    <div class="grid grid-cols-5 gap-1.5">{cols.map((c) => <div key={c.id} class={`flex min-h-16 flex-col justify-end rounded-control p-2 ${look(c.kind)}`}>
-      <span class="text-sm font-semibold tabular-nums">{c.fy}</span></div>)}</div>
+    <div class="grid grid-cols-5 gap-1.5">{cols.map((c) => <div key={c.id} class={`flex min-h-16 flex-col justify-end rounded-control p-1.5 sm:p-2 ${look(c.kind)}`}>
+      {/* RC-4: five tiles at 390 px are too narrow for "2023-24" whole, so a phone shows "23-24"; a screen reader hears the year whole. */}
+      <span aria-hidden="true" class="text-sm font-semibold tabular-nums sm:hidden">{c.fy.slice(2)}</span>
+      <span class="sr-only text-sm font-semibold tabular-nums sm:not-sr-only">{c.fy}</span></div>)}</div>
     {/* FLOW1: each kind said once, under its run of years (the three audited share one word), never on every tile. */}
     <div class="mt-1 grid grid-cols-5 gap-1.5 text-xs text-ink-muted">{cols.filter((c, i) => i === 0 || cols[i - 1].kind !== c.kind).map((c) => {
       const n = cols.filter((x) => x.kind === c.kind).length;

@@ -8,7 +8,7 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keypad, useDraft } from '../fields';
+import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keepYears, keypad, useDraft } from '../fields';
 import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
 import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
@@ -251,7 +251,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
                 class="bm-cell" data-own={c.byDefault !== undefined || undefined} onClick={() => { setAt(open ? undefined : c.id); setEmphasis(false); }}>{short(c)}</button>
               {c.byDefault !== undefined && <span class={`block text-xs ${c.looser ? 'text-warn' : MUTED}`}>yours; {c.byDefault}{c.looser ? ', looser' : ''}</span>}
             </td>
-            <td class={`text-right tabular-nums ${ink}`}><span class="sr-only">{said}: </span>{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{figOf(c.worst)[1]}</span>}</td>
+            <td class={`text-right tabular-nums ${ink}`}><span class="sr-only">{said}: </span>{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
             <td class={`text-center text-base font-semibold ${ink}`} aria-hidden="true">{sign}</td>
           </tr>,
           open && f && <tr key={`${c.id}-edit`} class="bm-edit"><td colSpan={4}>
@@ -299,7 +299,7 @@ function averageCell(r: WhatIfRow, level: number, misses: boolean) {
   const w = r.without;
   if (!w || r.average === undefined) return dscr(r.average, level, misses);
   const own = (x: number) => dscr(x, level, x < level - 1e-9), lower = w.average < r.average;
-  return <>{dscr(lower ? w.average : r.average, level, misses)}<span class={`block text-xs font-normal ${MUTED}`}>{lower ? `without ${w.fy}; ${own(r.average)} with it` : `${own(w.average)} without ${w.fy}`}</span></>;
+  return <>{dscr(lower ? w.average : r.average, level, misses)}<span class={`block text-xs font-normal ${MUTED}`}>{keepYears(lower ? `without ${w.fy}; ${own(r.average)} with it` : `${own(w.average)} without ${w.fy}`)}</span></>;
 }
 /** What if (Rahul, 15-11-2026: "Sensitivity Analysis — Sales / Cost / ROI", ROI the rate of interest): the report run
  * again with sales lower, costs higher and the rate higher, each alone and all three at once, against the same benchmarks.

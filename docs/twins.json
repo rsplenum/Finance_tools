@@ -1891,6 +1891,56 @@
       ]
     },
     {
+      "id": "keepYears",
+      "name": "A financial year kept whole",
+      "what": "\"2027-28\" never breaks at its hyphen, at any width: a text with years goes through keepYears, which keeps each year on one line; a copy here wraps the year in whitespace-nowrap itself. The site check reports any year broken at its hyphen on every page it walks.",
+      "raised": [
+        "RC1 years broken at the hyphen",
+        "RC-4"
+      ],
+      "signatures": [
+        "\\bkeepYears\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "part",
+          "where": "the part: keepYears",
+          "at": "keepYears"
+        },
+        {
+          "file": "site/src/report/SpecimenCopy.tsx",
+          "kind": "shared",
+          "where": "the specimen: every span of the report’s words, through keepYears"
+        },
+        {
+          "file": "site/src/worked/Example.tsx",
+          "kind": "shared",
+          "where": "the worked example’s amount bars (the CMA’s limit and borrowing), through keepYears"
+        },
+        {
+          "file": "site/src/worked/RatioYears.tsx",
+          "kind": "shared",
+          "where": "the ratio years’ \"from 2026-27\" (projections, report, CMA), through keepYears; their column heads \"26-27\" on a phone, the full year from 640 px"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "the report’s check (\"in 2026-27\" under a ratio) and What if (\"without 2032-33\"), through keepYears"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "a plan’s lines that still miss, through keepYears"
+        },
+        {
+          "file": "site/src/worked/parts.tsx",
+          "kind": "shared",
+          "where": "the reading’s sentence on every worked page (the CMA’s \"in 2027-28\"), through keepYears"
+        }
+      ]
+    },
+    {
       "id": "keypad",
       "name": "The keypad a box opens",
       "what": "An amount reads \"25 L\" and \"1.2 Cr\", so a ₹ box opens the full keyboard; a rate or a count opens the decimal or number pad, and its hint shows only what that pad types (no commas); a figure that may be negative opens the full keyboard, since the pad has no minus. Through keypad; a copy here sets inputMode itself.",

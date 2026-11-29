@@ -108,6 +108,8 @@ export function TextField(p: TextProps) {
   </div>;
 }
 
+/** A text with each financial year kept whole (RC-4): "2027-28" never breaks at its hyphen, at any width. */
+export const keepYears = (t: string) => { const xs = t.split(/(\d{4}-\d{2}\b)/); return xs.length < 2 ? t : xs.map((x, i) => (i % 2 ? <span class="whitespace-nowrap">{x}</span> : x)); };
 /** The keypad a box opens (RC-1): an amount reads "25 L" and "1.2 Cr", which the decimal pad cannot type, so a ₹ box opens
  * the full keyboard; any other figure opens the pad it is given. A figure that may be negative passes 'text', since the pad has no minus. */
 export const keypad = (unit: string | undefined, mode?: 'decimal' | 'numeric' | 'text') => (unit === '₹' ? 'text' : mode);

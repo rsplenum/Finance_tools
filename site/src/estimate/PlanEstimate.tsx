@@ -13,7 +13,7 @@
 import { questionsLeft } from '../verdict';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, Dash, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
+import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
 import { Drawn } from './Drawn';
 import { W } from './words';
 import { plain, SHARED, beyond } from '../words';
@@ -162,13 +162,12 @@ const ASKED: [string, string][] = [['What the work', 'fld-work'], ['How many flo
 const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))?.[1];
 const stillText = (p: PlanPreview) => (p.blocked ? 'No figures' : p.working ? WORKING : questionsLeft(p.needs.length));
 
-/** Before the six answers, the estimate's outline (UX8, review finding 2): the total and the cost a sq ft as "—", never 0,
- * and one counter opening to a link to each question still to answer. */
+/** Before the six answers, the estimate's outline (UX8, review finding 2): never 0 and never a row of dashes (RC-5), but
+ * where the total will be, in words, a link to the first question; then one counter opening to a link to each one left. */
 function Outline({ p }: { p: PlanPreview }) {
-  const first = p.needs.map(askedIn).find(Boolean);
+  const first = p.needs.map(askedIn).find(Boolean), say = 'The total and its cost a sq ft show here once the questions are answered';
   return <>
-    <p class={`figure text-section ${INK}`}><Dash what="The total" to={first} /></p>
-    <p class={`mt-1 ${MUTED}`}><Dash what="The cost a sq ft" to={first} /> a sq ft</p>
+    <p data-testid="pl-outline" class={`text-lg font-medium ${MUTED}`}>{first ? <a href={`#${first}`} onClick={goTo(first)} class="text-link underline underline-offset-4">{say}</a> : say}.</p>
     <Counter id="pl-status" result={p.blocked ? 'blocked' : 'provisional'} text={stillText(p)} rule answer class="mt-2">
       {p.needs.length > 0 && <ul data-testid="pl-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{p.needs.map((n) => {
         const to = askedIn(n);
@@ -278,11 +277,13 @@ function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Lev
     </div>;
 }
 
-/** The level's range as a bar (UX8, review finding 5): its ends rounded as the headline, the total a mark on it. */
+/** The level's range as a bar (UX8, review finding 5): its ends rounded as the headline, the total a mark on it. A band
+ * with a tick, square-ended, never a track with a round knob, which reads as a slider to drag (RC-5). */
 function Range({ r }: { r: NonNullable<PlanView['rangeBar']> }) {
   return <figure class="mt-3">
-    <div aria-hidden="true" class="relative h-1.5 rounded-full bg-line">
-      {r.at !== undefined && <span class="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink" style={{ left: `${r.at.toFixed(1)}%` }} />}
+    <div aria-hidden="true" class="relative h-4">
+      <span class="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-xs bg-ink/15" />
+      {r.at !== undefined && <span class="absolute inset-y-0 w-0.75 -translate-x-1/2 bg-ink" style={{ left: `${r.at.toFixed(1)}%` }} />}
     </div>
     <p class={`mt-1 flex justify-between gap-3 text-sm tabular-nums ${INK}`}><span>{r.low}</span><span>{r.high}</span></p>
     <figcaption data-testid="pl-range" class={`text-sm ${MUTED}`}>{r.text}</figcaption>
@@ -346,7 +347,7 @@ function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: Update 
               </>}
               {opened[x.id] && x.why && <Why id={`pl-why-section-${x.id}`} about={x.name} title="Where to spend, where to save" w={x.why} />}
               {x.on && opened[x.id] && x.lines.length > 0 && <ol data-testid={`pl-items-${x.id}`} class="mt-2 divide-y divide-line">
-                {x.lines.map((l) => <Item key={l.key} s={s} l={l} open={open === l.key} d={open === l.key ? d : undefined} groups={groups} setGroup={setGroup} toggle={() => setOpen((k) => (k === l.key ? null : l.key))} update={update} />)}
+                {x.lines.map((l) => <Item key={l.key} s={s} l={l} section={x.name} open={open === l.key} d={open === l.key ? d : undefined} groups={groups} setGroup={setGroup} toggle={() => setOpen((k) => (k === l.key ? null : l.key))} update={update} />)}
               </ol>}
               {/* The brand notice where a brand shows in the section, in the items' own type (D-BIZ-03): a line's item names one, or the open drawer shows one (D-BIZ-05). Closed with the answer, so V1's count is unchanged. */}
               {x.on && opened[x.id] && x.lines.length > 0 && (x.brands || (!!d && w.drawerBrands(x.lines.find((l) => l.key === d.key), d, groups))) && <p data-testid={`pl-brand-notice-${x.id}`} class={`mt-2 text-sm ${INK}`}>{BRAND_NOTICE}</p>}
@@ -376,16 +377,20 @@ function Slider({ s, x, update }: { s: PlanState; x: SectionView; update: Update
   </div>;
 }
 
-/** One line of a section, and its drawer when opened. */
-function Item({ s, l, open, d, groups, setGroup, toggle, update }: { s: PlanState; l: LineView; open: boolean; d?: DrawerView; groups: Record<string, boolean>; setGroup: (k: string, o: boolean) => void; toggle: () => void; update: Update }) {
-  return <li data-testid={`pl-line-${l.key}`} class="py-2">
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <p class={`text-sm ${INK}`}><span class={MUTED}>{l.room}:</span> {l.item}{l.chosen ? ' (your choice)' : ''}</p>
-        <p class={`text-sm tabular-nums ${MUTED}`}>{l.qty} {l.unit} × <span class="whitespace-nowrap">₹{l.rate}</span> = <span class={`whitespace-nowrap font-medium ${INK}`}>₹{l.amount}</span></p>
-      </div>
-      <button type="button" data-testid={`pl-open-${l.key}`} aria-expanded={open} class={`shrink-0 ${BUTTON}`} onClick={toggle}>{open ? 'Close' : 'Change'}</button>
-    </div>
+/** One line of a section, and its drawer when opened. The whole line is the button, a chevron its sign (RC-5): a Change
+ * button on every line said one thing ten times. The room's name only where it is not the section's. */
+function Item({ s, l, section, open, d, groups, setGroup, toggle, update }: { s: PlanState; l: LineView; section: string; open: boolean; d?: DrawerView; groups: Record<string, boolean>; setGroup: (k: string, o: boolean) => void; toggle: () => void; update: Update }) {
+  return <li data-testid={`pl-line-${l.key}`} class="py-1">
+    <button type="button" data-testid={`pl-open-${l.key}`} aria-expanded={open} onClick={toggle}
+      class="-mx-2 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-control px-2 py-1 text-left hover:bg-ink/5">
+      <span class="min-w-0">
+        <span class={`block text-sm ${INK}`}><span class="sr-only">{open ? 'Close' : 'Change'}: </span>{l.room !== section && <span class={MUTED}>{l.room}: </span>}{l.item}{l.chosen ? ' (your choice)' : ''}</span>
+        <span data-line-figures class={`block text-sm tabular-nums ${MUTED}`}>{l.qty} {l.unit} × <span class="whitespace-nowrap">₹{l.rate}</span> = <span class={`whitespace-nowrap font-medium ${INK}`}>₹{l.amount}</span></span>
+      </span>
+      <svg aria-hidden="true" viewBox="0 0 20 20" class={`size-4 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-90' : ''}`}>
+        <path fill="currentColor" d="M7.3 4.3a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4L11.6 10 7.3 5.7a1 1 0 0 1 0-1.4z" />
+      </svg>
+    </button>
     {l.why && <Why id={`pl-why-${l.key}`} about={`${l.room}, ${l.name.toLowerCase()}`} w={l.why} />}
     {open && d && <Drawer s={s} l={l} d={d} groups={groups} setGroup={setGroup} update={update} />}
   </li>;

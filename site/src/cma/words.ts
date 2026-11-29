@@ -7,7 +7,7 @@ export const W = {
   existing: 'Limit you have today, from all banks',
   existingHint: '0 if none.',
   typing: 'In rupees, or like 12 L or 1.2 Cr. Leave a year empty if the business is younger.',
-  bars: 'Each ratio in its worse year, estimate or projection. The line is the level lenders commonly look for.',
+  bars: 'Each ratio in its worse year, estimate or projection. The line is the benchmark, the level lenders commonly look for.',
   // More options (PROJ1b): the year now running, and the intangibles off the net worth.
   more: 'the year, who runs the business, intangible assets, promoters’ loans, collateral',
   taxByHint: 'It sets the tax in the years ahead by the law. Not said, they take the same share of profit as your latest audited year.',

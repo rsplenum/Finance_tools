@@ -107,6 +107,8 @@
   --text-title--line-height: 1.1;
   --text-lead: clamp(0.9375rem, 0.85rem + 0.4vw, 1.09375rem);
   --text-lead--line-height: 1.45;
+  /* Notes and hints at 14 px read at line height 1.5, not Tailwind's 1.43 (RC1, WCAG 1.4.8). */
+  --text-sm--line-height: 1.5;
   /* Sized for Arthaganit, 10 letters about 4.3 em wide (NAME3b): the word fits the column from 320 px to 1440 px. */
   --text-wordmark: clamp(3rem, 20.5vw, 17rem);
   --text-wordmark--line-height: 1.2;

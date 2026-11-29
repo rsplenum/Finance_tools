@@ -32,7 +32,7 @@ export function chartRows(p: ReportPreview, level?: number): BarRow[] {
     const x = d.n![i], tight = level !== undefined && due > 0 && x !== undefined && Number.isFinite(x) && x < level, note = due ? undefined : 'nothing due';
     return [{
       key: fy, label: fy, a: cash, b: due, aText: inLakh(cash), bText: inLakh(due), ...(tight ? { tight } : {}), ...(note ? { note } : {}),
-      spoken: `${fy}: cash for the loan ₹${inLakh(cash)} lakh, due ₹${inLakh(due)} lakh${tight ? `, below the usual ${level}` : ''}${note ? `, ${note}` : ''}`,
+      spoken: `${fy}: cash for the loan ₹${inLakh(cash)} lakh, due ₹${inLakh(due)} lakh${tight ? `, below the benchmark ${level}` : ''}${note ? `, ${note}` : ''}`,
     }];
   });
 }

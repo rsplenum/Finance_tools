@@ -69,6 +69,8 @@ export function Ask(p: {
    * and on its first draw only when `take` (a card opened by a tap), so nothing moves as the page opens.
    */
   inline?: boolean; take?: boolean;
+  /** RC-10: an inline card right under the page title is a section (h2), never a skipped level. */
+  top?: boolean;
 }) {
   const q = p.q, [text, setText] = useState(q.value), [said, setSaid] = useState<string>();
   const [split, setSplit] = useState(false), [vals, setVals] = useState<string[]>([]);
@@ -164,7 +166,7 @@ export function Ask(p: {
       <span key={i} class={`h-1 flex-1 rounded-full ${i < p.at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}</>}
     {p.inline && !p.single && p.words.step(p.at, p.of) && <p data-testid="ask-step" class="mb-1 text-sm text-ink-muted">{p.words.step(p.at, p.of)}</p>}
     {p.inline
-      ? <h3 id={qId} class="font-display text-[1.25rem] leading-[1.25] font-semibold text-ink text-balance sm:text-[1.375rem]">{heading}</h3>
+      ? <QHead top={p.top} id={qId}>{heading}</QHead>
       : <h1 id={qId} class="mt-4 font-display text-[1.5rem] leading-[1.2] font-semibold text-ink text-balance sm:text-[2rem]">{heading}</h1>}
     {q.hint && <p id={hintId} class="mt-1.5 text-base text-ink-muted">{q.hint}</p>}
     {p.body ? <div class="mt-4">{p.body(label)}</div> : <>
@@ -213,4 +215,10 @@ export function Ask(p: {
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}
     </div>
   </section>;
+}
+
+/** The inline card's question: an h3 inside a section, an h2 when the card sits right under the page's h1 (RC-10). */
+function QHead({ top, id, children }: { top?: boolean; id: string; children: ComponentChildren }) {
+  const cls = 'font-display text-[1.25rem] leading-[1.25] font-semibold text-ink text-balance sm:text-[1.375rem]';
+  return top ? <h2 id={id} class={cls}>{children}</h2> : <h3 id={id} class={cls}>{children}</h3>;
 }

@@ -189,7 +189,7 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
   const over = q.most !== undefined && l.capital > q.most + 1e-6;
   return {
     checks, works: !miss.length, steps, moves, over,
-    still: miss.map((k) => `${k.label}: ${k.worst}, level ${k.level}.${k.short ? ` ${k.short}` : ''}`),
+    still: miss.map((k) => `${k.label}: ${k.worst}, benchmark ${k.level}.${k.short ? ` ${k.short}` : ''}`),
     verdict: miss.length ? `With these changes it still misses ${miss.length === 1 ? 'one' : miss.length} of the ${ratiosWord(q.lv)}.`
       : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((k) => k.verdict === 'wait') ? ' that can be read' : ''}.`,
     line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((k) => inSentence(k.label)))}` : 'Meets every benchmark',

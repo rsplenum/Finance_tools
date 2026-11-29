@@ -80,7 +80,7 @@ function tableOf(b: Pic, exact?: ExactTable): Table {
   return { columns, rows, ...(wide ? { size: 'small' as const } : {}), freeze: 1 };
 }
 
-/** The level a picture's ratios are read against, as the summary's dial prints it ("Lenders usually look for"). */
+/** The level a picture's ratios are read against, as the summary's dial prints it ("Benchmark"). */
 const levelsIn = (c: Composed) => {
   const dial = c.summary.find((b) => b.kind === 'picture' && b.name === 'cover-dial') as Pic | undefined;
   return (dial?.rows ?? []).map((r) => ({ label: textOf(r.cells[0]), value: textOf(r.cells[1]), level: textOf(r.cells[2]) }));
@@ -92,8 +92,8 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
   // The lowest year is read against the one-year level, the whole loan against the average's (the dial's own two rows).
   const levels = levelsIn(c), level = levels[0]?.level ?? '', whole = levels[1]?.level || level;
   const levelRow = (label: string, value: string, lvl: string, rowNote?: string): Chart['rows'][number] =>
-    ({ label, values: [shown(value), shown(lvl)], texts: [value, `Usual level ${lvl}`], ...(shown(value) < shown(lvl) ? { tight: true } : {}), ...(rowNote ? { note: rowNote } : {}) });
-  const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', names: ['DSCR', 'Usual level'], tightName: 'below the usual level', rows } });
+    ({ label, values: [shown(value), shown(lvl)], texts: [value, `Benchmark ${lvl}`], ...(shown(value) < shown(lvl) ? { tight: true } : {}), ...(rowNote ? { note: rowNote } : {}) });
+  const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', names: ['DSCR', 'Benchmark'], tightName: 'below the benchmark', rows } });
   const under = note ? [{ kind: 'text', text: note, small: true } as Block] : [];
   switch (b.name) {
     case 'cover-dial':

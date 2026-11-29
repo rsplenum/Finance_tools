@@ -242,7 +242,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     }),
     marginPct: TURNOVER.marginPct,
     ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
-    ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against the usual level once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
+    ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against its benchmark once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: `₹${inr(r.limit)}`, main: true },

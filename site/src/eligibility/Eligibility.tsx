@@ -128,7 +128,7 @@ export function EligibilityTool() {
     };
     const words: AskWords = { next: 'Next', done: 'Done', last: 'Next', back: 'Keep it as it was', none: d.skip ? `Skip: ${d.skip}` : 'Skip', step: () => { const st = steps.find((z) => z.questions.some((y) => key(y) === k)); return st ? stepName(st, many) : ''; }, reads: (t) => t };
     const empty = (t: string) => !t.trim() && !!d.skip;
-    return <Ask key={k} inline take={take} q={aq} at={1} of={2} words={words} single={editingIt}
+    return <Ask key={k} inline top take={take} q={aq} at={1} of={2} words={words} single={editingIt}
       problem={(t) => (empty(t) ? undefined : readAnswer(d, t, input.today!).problem)}
       reads={(t) => {
         if (d.type === 'money') return readBack(t) || undefined;
@@ -356,9 +356,11 @@ export function EligibilityTool() {
         {!x.on && <StartLine c={c} />}
         {!x.on && untouched && <>
           <ExampleLink c={CASES.tiers} class="mt-6" onLoad={() => { pick.current = 'tiers'; setSid('tiers'); x.load(); }} />
-          <p class="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-ink-muted">Or another case:
+          {/* The four other cases fold into one closed line (RC-6): open, they put the first question below a 360 px screen. */}
+          <details data-testid="elig-cases" class="mt-1 text-sm text-ink-muted"><summary class="inline-flex min-h-11 cursor-pointer items-center text-link underline-offset-4 hover:underline">Or another case</summary>
+          <p class="flex flex-wrap items-center gap-x-4">
             {(['salaried', 'books', 'lease', 'nce'] as const).map((id) => <button key={id} type="button" data-testid={`elig-case-${id}`} class={LINK_BUTTON}
-              onClick={() => { pick.current = id; setSid(id); x.load(); }}>{CASES[id].tap}</button>)}</p>
+              onClick={() => { pick.current = id; setSid(id); x.load(); }}>{CASES[id].tap}</button>)}</p></details>
         </>}
       </header>
 
@@ -378,8 +380,10 @@ export function EligibilityTool() {
       </div>
 
       <div class="min-w-0">
-        <section id="elig-answer" data-testid="elig-answer" aria-live="polite" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
+        <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
           <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
+          {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}
+          <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
           {answer}
         </section>
         {ready && main && e && <details id="how" class="mt-6">

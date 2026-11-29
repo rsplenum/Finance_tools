@@ -28,16 +28,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | Point | Answered | Skill |
 |---|---|---|---|
-| RC-1 | Keypads and hints: "25 L", "1.2 Cr", "6,00,000" asked of boxes that open the decimal pad | Open | flow |
-| RC-2 | A red line far from its way forward: the report's red result, the CMA's verdict and its failing plan's **Use this plan**, the eligibility short of the loan asked | Open | flow |
-| RC-3 | The report's headline and its plans: a lower loan that passes is not said; ₹5,92,834 beside ₹5,95,000 | Open | show |
-| RC-4 | The CMA: the gap missing from the red verdict; "All questions answered" while the security cover waits; four words for one idea; years broken at the hyphen | Open | show |
-| RC-5 | The estimate: dashes while provisional; **Change** and **Why?** on every line; the range drawn like a slider; "94 of 101 lines verified at their pages" | Open | show |
-| RC-6 | The eligibility: the first question below the screen at 360; the whole answer one live region; "tightest"; "Applicant 1Amounts a year" | Open | flow, show |
-| RC-7 | The projections: "8 benchmarks" beside "All 7"; long lines | Open | show |
-| RC-8 | The schedule's example: no answer bar at 360; the EMI not the hero | Open | show |
-| RC-9 | The specimen: reports one after another with no way back up, contents unlinked; lines of 99 to 109 characters; "a picture in the printed report" with none; "1Who will run the business" | Open | show |
-| RC-10 | Everywhere: notes at 14 px and line height 1.43, lines past 80 characters at 1280; headings that skip a level | Open | show |
+| RC-1 | Keypads and hints: "25 L", "1.2 Cr", "6,00,000" asked of boxes that open the decimal pad | **Done, RC2b**: `keypad` in `fields.tsx` opens the full keyboard on every ₹ box (letters for L and Cr), the number pad kept for rates and counts; a test guards it | flow |
+| RC-2 | A red line far from its way forward: the report's red result, the CMA's verdict and its failing plan's **Use this plan**, the eligibility short of the loan asked | **Done, RC2b**: the report's red bar leads to its plans from every step; the CMA's red verdict has **Make it viable** under it and a failing plan offers no **Use this plan**; the eligibility short of the loan lists what could carry it and the smaller loan that fits | flow |
+| RC-3 | The report's headline and its plans: a lower loan that passes is not said; ₹5,92,834 beside ₹5,95,000 | **Done, RC2b**: `report/model.ts` says "At a loan of ₹…" when the lower loan is the one that passes, as **Borrow less** does | show |
+| RC-4 | The CMA: the gap missing from the red verdict; "All questions answered" while the security cover waits; four words for one idea; years broken at the hyphen | **Done, RC2b**: the gap leads the red verdict; the status counts what still waits; **benchmark** the one word on every tool's pages and papers; `keepYears` keeps a year whole in every shared part that prints one (the check, What if, the plans, the reading, the ratio years), short years on a phone where seven columns leave no room | show |
+| RC-5 | The estimate: dashes while provisional; **Change** and **Why?** on every line; the range drawn like a slider; "94 of 101 lines verified at their pages" | **Done, RC2b**: a line of what comes for each part while provisional; each line one button; the range a band with a tick; "94 of the 101 rates checked against their source". A figure from the first fact (D-UX-358) is still open | show |
+| RC-6 | The eligibility: the first question below the screen at 360; the whole answer one live region; "tightest"; "Applicant 1Amounts a year" | **Done, RC2b**: a shorter lead and the other cases folded put the first question on the first screen at 360; one short spoken line; "the month with the least to spare"; the space fixed in `Fold.tsx`, shared | flow, show |
+| RC-7 | The projections: "8 benchmarks" beside "All 7"; long lines | **Done, RC2b**: `worked/RatioYears.tsx` names the ratios that miss or says every one meets, no second total (shared with the report and the CMA); lines capped | show |
+| RC-8 | The schedule's example: no answer bar at 360; the EMI not the hero | **Done, RC2b**: the EMI (or first instalment) is the hero with how long it runs; the shared `AnswerBar` under the questions on a phone | show |
+| RC-9 | The specimen: reports one after another with no way back up, contents unlinked; lines of 99 to 109 characters; "a picture in the printed report" with none; "1Who will run the business" | **Done, RC2b**: each copy's chapters linked, a **Contents** link kept in the corner (an arrow on a phone); prose at 30em (about 70 characters); the picture note gone; the space after each chapter's number, in the reader too | show |
+| RC-10 | Everywhere: notes at 14 px and line height 1.43, lines past 80 characters at 1280; headings that skip a level | **Done, RC2b**: `text-sm` at line height 1.5 site-wide; the inline question card an h2 when it sits under the title, the schedule's answer an h2; the site check now fails a broken year and a skipped heading on every page and step it walks | show |
 
 ## DSCR
 
