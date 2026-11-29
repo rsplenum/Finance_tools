@@ -136,7 +136,7 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 4. **Must the benchmark also be met without the first part year?** Recommend no: show the figure beside the average, keep D-POL-25 as it stands (leaving out both part years lengthens loans).
 5. **Draws in stages?** Recommend yes, under More options, for 8c; one draw stays the stated assumption.
 6. **Other holiday arrangements (paid quarterly; accrued and paid at the end)?** Recommend the lump at the end only, under More options; quarterly service changes little.
-7. **Is Indian Bank, the lender typed on the Tripadi paper, your employer bank?** If yes, the case and the review lose that name before anything is published (CLAUDE.md 20).
+7. **Settled 29-11-2026:** no bank is named anywhere, on a page, a paper, a film or a note (Rahul: "Don't use any bank name at all"). The Tripadi case names no lender; `tests/no-bank-name.test.ts` guards it.
 
 ## For Rahul (8a2)
 

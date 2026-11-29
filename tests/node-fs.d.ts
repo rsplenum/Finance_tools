@@ -14,3 +14,4 @@ declare module 'node:os' { export function tmpdir(): string; }
 declare module 'node:path' { export function join(...parts: string[]): string; }
 /** The environment, read by tests/map.test.ts (MAP_TAKE). */
 declare const process: { env: Record<string, string | undefined>; cwd(): string };
+declare module 'node:child_process' { export function execSync(command: string, options: { encoding: 'utf8' }): string; }
