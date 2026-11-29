@@ -10,7 +10,7 @@ import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { fileName, pageDoc, readNeeds, reportDoc, reportLevels, treeInput } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
-import { assumptionsOf, inputOf, preview } from '../site/src/report/model';
+import { EMPTY, assumptionsOf, inputOf, preview } from '../site/src/report/model';
 import { ASSUMED_SET, projectReport, type Report } from '../engine/report';
 import { composeReport } from '../engine/report-compose';
 import { shown, textOf } from '../site/src/report/paper';
@@ -39,6 +39,22 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(sections.indexOf('Annex A, continued. The loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
     const text = docText(doc);
     expect(text).not.toMatch(/undefined|NaN|\{|\}|Still to be written/);
+  });
+
+  it('chapter 11 keeps the owners’ own figures; the assumptions are listed once, in Annex A, continued (Rahul, 29-11-2026)', () => {
+    const base = reportExample();
+    // The example's days and use of the capacity cleared: both are then assumed.
+    const s = { ...base, days: EMPTY.days, utilisation: EMPTY.utilisation }, p = preview(s), doc = reportDoc(s, p, TODAY)!;
+    const ids = assumptionsOf(s, p.taxYears).map((a) => a.id);
+    expect(ids).toEqual(expect.arrayContaining(['days', 'utilisation', 'wcUsed', 'drawings', 'tax']));
+    const part = (start: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.section?.startsWith(start)) });
+    const ch11 = part('11. '), annex = part('Annex A, continued');
+    expect(ch11).toContain('What the report assumes until the partners change it is listed in one place, in full and each with its reason: Annex A, continued.');
+    expect(ch11).not.toMatch(/Assumed \(|Assumed: none given|Fully used|None: the profits stay|Paid in the year it falls due|A common level|rarely runs full/);
+    expect(ch11.match(/Assumed: see Annex A, continued/g)).toHaveLength(2);
+    // Each of them, whole with its reason, once in the annex.
+    for (const a of assumptionsOf(s, p.taxYears)) expect(annex).toContain(`${a.what}: ${a.shown}.`);
+    expect(annex.match(/Fully used from the first sales, and its interest paid, in every year/g)).toHaveLength(1);
   });
 
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {

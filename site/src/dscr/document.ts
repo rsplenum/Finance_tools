@@ -430,7 +430,7 @@ const ratio = (text: string, value: number | undefined): Cell => (value === unde
 const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
 
 /** The page after page 1: each test as the page shows it, by line; our own tests, never the verdict (D-UX-47). */
-function sensitivityPart(v: LenderView, years: string[]): Part {
+function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis: number): Part {
   // DSCR8 B7: the rate raised and the DSCR over all borrowings in the same table as the lender's stresses.
   const lines = [...v.stress, ...v.rate, ...(v.all ? [v.all] : []), ...('line' in v.promoters ? [v.promoters.line] : [])];
   const blocks: Block[] = [
@@ -451,7 +451,8 @@ function sensitivityPart(v: LenderView, years: string[]): Part {
     ...(v.rate.length ? [`${v.rate.map((x) => x.label).join(', ')}: ${LENDER.rate.how}.`] : []),
     ...(v.all ? [`${v.all.label}: ${LENDER.all.how}.`] : []),
     ...(v.ask ? [`The DSCR with the ${LENDER.stress.map((c) => c.label.toLowerCase()).join(' and with ')} needs this year's sales.`] : []),
-    ...('assumed' in v.promoters ? [`${v.promoters.assumed}.`] : []),
+    // Rahul, 29-11-2026: an assumption is listed once, whole with its reason, in the basis chapter; here it only points there.
+    ...('assumed' in v.promoters ? [listed ? `Promoters' loans: as assumed in chapter ${basis}, with its reason.` : `${v.promoters.assumed}.`] : []),
     ...(v.notStressed ? [`${v.notStressed}.`] : []),
     ...(lines.length ? [`${LENDER.floor.why}.`] : []),
   ];
@@ -635,7 +636,7 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
     parts: [
       { name: 'At a glance', blocks: glance },
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
-      ...(lender ? [sensitivityPart(lender, years)] : []),
+      ...(lender ? [sensitivityPart(lender, years, p.assumed.some((a) => a.id === 'promoters'), 3)] : []),
       basisPart(s, p, def, y, lender ? 3 : 2),
       ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, p.added)] : []),
     ],

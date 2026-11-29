@@ -18,11 +18,11 @@
       "parts": { "title": "[do?Services|Units] of this kind also usually watch for", "sign": "the first sign is" }
     },
     {
-      "id": "lede.assume", "v": 1, "rule": "ch.assume",
-      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper, the owners’ own estimate, or an assumption with its reason." }
+      "id": "lede.assume", "v": 2, "rule": "ch.assume",
+      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper or [one?the proprietor’s|the partners’] own estimate. What the report assumes until [one?the proprietor changes|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued." }
     },
     {
-      "id": "table.assumptions", "v": 3, "rule": "ch.assume",
+      "id": "table.assumptions", "v": 4, "rule": "ch.assume",
       "parts": {
         "head.what": "What",
         "head.value": "Value",
@@ -39,7 +39,7 @@
         "use.in": "in",
         "use.from": "from",
         "use.backs": [
-          { "when": "assumed.utilisation", "text": "Assumed ({why.utilisation})" },
+          { "when": "assumed.utilisation", "text": "Assumed: see Annex A, continued" },
           { "text": "[one?The proprietor’s|The partners’] own plan" }
         ],
         "prices": "Prices",
@@ -51,27 +51,18 @@
         "fixed": "Fixed costs in a full first year",
         "fixed.value": "{fixed}, growing {fixed.growth} a year",
         "fixed.backs": [
-          { "when": "assumed.simpleFixedGrowth", "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed ({why.simpleFixedGrowth})" },
+          { "when": "assumed.simpleFixedGrowth", "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed: see Annex A, continued" },
           { "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep" }
         ],
         "days": "Days of stock, of credit to buyers, of credit from suppliers",
         "days.value": "{days.stock} of stock, {days.debtors} to buyers, {days.creditors} from suppliers",
         "days.backs": [
-          { "when": "assumed.days", "text": "Assumed ({why.days})" },
+          { "when": "assumed.days", "text": "Assumed: see Annex A, continued" },
           { "text": "[one?The proprietor’s|The partners’] own figures" }
         ],
-        "wcUsed": "The working-capital limit",
-        "wcUsed.value": "{shown.wcUsed}",
-        "wcUsed.backs": "Assumed ({why.wcUsed})",
         "rate": "Interest rate",
         "rate.value": "{rate} a year",
         "rate.backs": "[one?The proprietor’s|The partners’] own figure; the sanction letter decides",
-        "drawings": "Money [one?the proprietor takes|the partners take] out",
-        "drawings.value": "{shown.drawings}",
-        "drawings.backs": "Assumed: none given. Money taken out would lower the cash for the loan",
-        "tax": "Tax",
-        "tax.value": "{shown.tax}",
-        "tax.backs": "At the rates for a {taxBy}",
         "assets": "Building and machines",
         "assets.value": "{building} and {machinery}",
         "assets.backs": [

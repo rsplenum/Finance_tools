@@ -551,6 +551,16 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(fig('Cash left')).toEqual([-40750, -69000, 59500, 330750]);
     expect(fig('Cover: (A less working capital and capex) ÷ B')).toEqual([300250 / 341000, 433000 / 502000, 513500 / 454000, 539750 / 209000]);
   });
+  it('an assumption is listed once, in chapter 3; chapter 2 points there (Rahul, 29-11-2026)', () => {
+    // Promoters' loans not typed: the stated assumption holds, listed whole in the basis, and chapter 2 only points to it.
+    const none = build({ ...CASE_AL, assume: true, lender: { ...CASE_AL.lender!, promoters: ['', '', '', ''] } });
+    expect(none.p.assumed.map((a) => a.id)).toContain('promoters');
+    expect(none.lines).toContain("Promoters' loans: as assumed in chapter 3, with its reason.");
+    expect(none.text).not.toContain("Money the owners lent the business (promoters' loans) stays in until this loan is repaid");
+    expect(none.text.match(/Kept in the business until this loan is repaid \(subordinated\)/g)).toHaveLength(1);
+    // Typed, as here: no assumption, and no pointer.
+    expect(text).not.toContain("Promoters' loans: as assumed");
+  });
   it('holds no figure on paper the page did not already show or the user did not type (none is computed for the document)', () => {
     const sources = sourcesOf(CASE_AL, p);
     expect(figuresIn(text).filter((f) => !sources.includes(f))).toEqual([]);

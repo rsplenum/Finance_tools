@@ -474,15 +474,15 @@ Rule `pack`; only when `pack` and `packRisks`.
 | `title` | [do?Services\|Units] of this kind also usually watch for |
 | `sign` | the first sign is |
 
-#### `lede.assume` version 1
+#### `lede.assume` version 2
 
 Rule `ch.assume`.
 
 | Part | Words |
 |---|---|
-| `text` | Every figure in this report follows from these. Each says its value and what backs it: a paper, the owners’ own estimate, or an assumption with its reason. |
+| `text` | Every figure in this report follows from these. Each says its value and what backs it: a paper or [one?the proprietor’s\|the partners’] own estimate. What the report assumes until [one?the proprietor changes\|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued. |
 
-#### `table.assumptions` version 3
+#### `table.assumptions` version 4
 
 Rule `ch.assume`.
 
@@ -499,7 +499,7 @@ Rule `ch.assume`.
 | `use` | Share of the capacity used |
 | `use.in` | in |
 | `use.from` | from |
-| `use.backs` | when `assumed.utilisation`: Assumed ({why.utilisation})<br>else: [one?The proprietor’s\|The partners’] own plan |
+| `use.backs` | when `assumed.utilisation`: Assumed: see Annex A, continued<br>else: [one?The proprietor’s\|The partners’] own plan |
 | `prices` | Prices |
 | `prices.value` | {price} a {unit}, {product} |
 | `prices.backs` | [one?The proprietor’s\|The partners’] price, set against what buyers pay today (Chapter 3); [pricesFlat?held flat in every year\|rising by {price.growth} a year] |
@@ -508,22 +508,13 @@ Rule `ch.assume`.
 | `variable.backs` | [one?The proprietor’s\|The partners’] own estimate; not yet on quotations |
 | `fixed` | Fixed costs in a full first year |
 | `fixed.value` | {fixed}, growing {fixed.growth} a year |
-| `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed ({why.simpleFixedGrowth})<br>else: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep |
+| `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed: see Annex A, continued<br>else: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep |
 | `days` | Days of stock, of credit to buyers, of credit from suppliers |
 | `days.value` | {days.stock} of stock, {days.debtors} to buyers, {days.creditors} from suppliers |
-| `days.backs` | when `assumed.days`: Assumed ({why.days})<br>else: [one?The proprietor’s\|The partners’] own figures |
-| `wcUsed` | The working-capital limit |
-| `wcUsed.value` | {shown.wcUsed} |
-| `wcUsed.backs` | Assumed ({why.wcUsed}) |
+| `days.backs` | when `assumed.days`: Assumed: see Annex A, continued<br>else: [one?The proprietor’s\|The partners’] own figures |
 | `rate` | Interest rate |
 | `rate.value` | {rate} a year |
 | `rate.backs` | [one?The proprietor’s\|The partners’] own figure; the sanction letter decides |
-| `drawings` | Money [one?the proprietor takes\|the partners take] out |
-| `drawings.value` | {shown.drawings} |
-| `drawings.backs` | Assumed: none given. Money taken out would lower the cash for the loan |
-| `tax` | Tax |
-| `tax.value` | {shown.tax} |
-| `tax.backs` | At the rates for a {taxBy} |
 | `assets` | Building and machines |
 | `assets.value` | {building} and {machinery} |
 | `assets.backs` | when `quotes`: On the {quote.building}; and on the {quote.machinery}<br>when `quote.machinery`: The machines on the {quote.machinery}; the building [one?the proprietor’s\|the partners’] own figure<br>when `quote.building`: The building on the {quote.building}; the machines [one?the proprietor’s\|the partners’] own figure<br>else: [one?The proprietor’s\|The partners’] own figures |

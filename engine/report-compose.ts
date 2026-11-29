@@ -20,8 +20,6 @@ import BORROWER from './data/report/library/borrower.json';
 import MONEY from './data/report/library/money.json';
 import CLOSE from './data/report/library/close.json';
 import PROFESSIONAL from './data/report/library/professional.json';
-import DATA from './data/report.json';
-import TAX from './data/tax.json';
 import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
 import { projectReport, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
 import { worthOf, type Worth } from './worth';
@@ -317,7 +315,6 @@ class Composer {
   fillSlots() {
     const { x, r, story, ys } = this, s = this.slots;
     const fig = (v: string): Slot => ({ t: 'fig', s: v }), typed = (v: string | undefined): Slot | undefined => (v && v.trim() ? { t: 'typed', s: v.trim() } : undefined);
-    const text = (v: string): Slot => ({ t: 'text', s: v });
     const low = r.lowest as { dscr: number; fy: string };
     Object.assign(s, {
       cost: fig(lakh(r.projectCost)), loan: fig(lakh(r.finance.termLoan)), promoter: fig(lakh(r.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
@@ -369,7 +366,6 @@ class Composer {
       market: typed(story.market), 'why.this': typed(story.why.this), 'why.here': typed(story.why.here), 'why.now': typed(story.why.now),
       'quote.building': typed(story.quotes.building && lc1(story.quotes.building)), 'quote.machinery': typed(story.quotes.machinery && lc1(story.quotes.machinery)),
       ...Object.fromEntries((['trade', 'buyers', 'usual', 'terms'] as const).map((k) => [`pack.${k}`, this.trade.pack ? this.packSays(k) : undefined])),
-      taxBy: text(lc1(([...TAX.borrowers, ...TAX.companyRegular.rates].find((b) => b.id === x.taxBy) ?? { label: '' }).label)),
     });
     const written = (BORROWER_PIECE('picture.buyers-by-firmness').data as { written: string[] }).written;
     const w = story.buyers.filter((b) => written.includes(b.firm));
@@ -379,13 +375,6 @@ class Composer {
     const kind = this.trade.rules.kind, np = (x.products ?? []).length;
     s.offer = this.word(`offer.${kind}.${np === 1 ? 'one' : 'many'}`, np);
     s['steps.n'] = fig(this.count(this.steps().length));
-    for (const a of DATA.assumptions as { id: string; shown: string; why: string }[]) {
-      if (!story.assumed.includes(a.id)) continue;
-      s[`shown.${a.id}`] = text(a.shown);
-      // A reason that is really an instruction to the site's user ("Type them in...") has no slot: the words must give their own.
-      const why = a.why.split(/;\s*type /)[0];
-      if (!/^type /i.test(why)) s[`why.${a.id}`] = text(lc1(why));
-    }
   }
 
   count(n: number) { const c = (PIECES.get('words')?.data as { count: string[] }).count; return c[n] ?? String(n); }
@@ -882,17 +871,15 @@ class Composer {
       const b = s(backs); if (!value || !b) return undefined;
       return { cells: [s(k) ?? [], value, b] };
     };
-    const has = (a: string) => this.story.assumed.includes(a);
+    // Rahul, 29-11-2026: the stated assumptions are listed once, whole with their reasons, in Annex A, continued; this
+    // table keeps the owners' own figures and papers, and an assumed part points there.
     const rows = [
       row('start', [this.slots.start as Span]),
       row('capacity', each('capacity.value', (q) => ({ units: { t: 'fig', s: inr(q.unitsMonth ?? 0) }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       row('use', use),
       row('prices', each('prices.value', (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       row('variable', s('variable.value')), row('fixed', s('fixed.value')), row('days', s('days.value')),
-      has('wcUsed') && this.conds.wc ? row('wcUsed', s('wcUsed.value')) : undefined,
       row('rate', s('rate.value')),
-      has('drawings') ? row('drawings', s('drawings.value')) : undefined,
-      has('tax') ? row('tax', s('tax.value')) : undefined,
       row('assets', s('assets.value')),
       ...this.cases.filter((k) => k.c.id !== 'base' && this.nums.has('cases')).map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) }))),
     ].filter((v): v is Row => !!v);
