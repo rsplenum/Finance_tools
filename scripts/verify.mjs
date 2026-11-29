@@ -48,6 +48,7 @@ const INSTANT = [
   ['twins hook', 'node .claude/hooks/twins.mjs --self-test'],
   ['no python hook', 'node .claude/hooks/no-python.mjs --self-test'],
   ['no python files', 'node .claude/hooks/no-python.mjs --tracked'],
+  ['mockup build self-test', 'node scripts/mockup-build.mjs --self-test'],
   ['twins map self-test', 'node scripts/twins.mjs --self-test'],
   ['ship self-test', 'node scripts/ship.mjs --self-test'],
   ['verify self-test', 'node scripts/verify.mjs --self-test'],

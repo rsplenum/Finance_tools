@@ -84,7 +84,10 @@ export function ship({ cwd = ROOT, message, failed = false, verify = () => spawn
   const note = `${kept.length ? `; skipped, passed on these files: ${kept.join(', ')}` : ''}${left.length ? ` (left out: ${left.join(', ')})` : ''}`;
   let made = '';
   if (files.length || untrack.length) {
-    const add = files.length ? git('add', '--', ...files) : { status: 0 };
+    // A file deleted by `git rm` is neither on disk nor in the index: its removal is staged already, and `git add`
+    // of it fails (TS1), so it is left out of the add and still counted as the change's.
+    const adding = files.filter((f) => existsSync(join(cwd, f)) || git('ls-files', '--error-unmatch', '--', f).status === 0);
+    const add = adding.length ? git('add', '--', ...adding) : { status: 0 };
     if (add.status !== 0) return { code: 1, out: `ship: git add failed: ${lastLine(add)}` };
     const extra = untrack.length ? lines(git('diff', '--cached', '--name-only', 'HEAD').stdout).filter((f) => !files.includes(f) && !untrack.includes(f)) : [];
     if (extra.length) return { code: 1, out: `ship: staged beyond the change, so ${untrack.join(', ')} cannot be taken off git in this commit: ${extra.join(', ')}; git restore --staged them first` };
@@ -164,6 +167,11 @@ function selfTest() {
   put(work, '.gitignore', '.env\ndocs/a.md\n'); run(work, 'rm', '-q', '--cached', 'docs/a.md'); put(work, 'site/b.ts', 'row2\n');
   const untracked = ship({ cwd: work, message: 'R2: a page off git', verify: pass, wait });
   check('a file taken off git but kept on disk is committed as taken off', [untracked.code, committed(), run(work, 'ls-files', 'docs/a.md').stdout, existsSync(join(work, 'docs/a.md'))], [0, ['.gitignore', 'docs/a.md', 'site/b.ts'], '', true]);
+
+  run(work, 'checkout', '-qb', 'row3-rm', 'origin/main');
+  run(work, 'rm', '-q', 'site/gone.ts'); put(work, 'docs/c.md', 'row3\n');
+  const removed = ship({ cwd: work, message: 'R3: a file git rm-ed', verify: pass, wait });
+  check('a file deleted by git rm is committed as deleted', [removed.code, committed(), run(work, 'ls-files', 'site/gone.ts').stdout], [0, ['docs/c.md', 'site/gone.ts'], '']);
 
   run(work, 'checkout', '-q', 'main');
   check('never from main', ship({ cwd: work, message: 'x', verify: pass, wait }).out.includes('never from main'), true);

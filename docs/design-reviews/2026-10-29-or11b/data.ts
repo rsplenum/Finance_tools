@@ -3,7 +3,7 @@
  * (`?case=home`, Asha Packaging, case R at 70 lakh, tests/viable.test.ts) and case P at Rs. 150 a unit (drivers, PMEGP,
  * the same file), where more use of the capacity cannot reach. Every figure is a run of the engine (engine/report.ts,
  * ratios.ts, viable.ts, plan.ts, fix.ts); the scans below only move one input and ask the engine again. No figure in
- * the mock-up is typed by hand. Run: npx jiti docs/design-reviews/2026-10-29-or11b/data.ts (writes data.json beside it).
+ * the mock-up is typed by hand. Run: npx jiti docs/design-reviews/2026-10-29-or11b/data.ts (writes data.json beside it); then node scripts/mockup-build.mjs docs/design-reviews/2026-10-29-or11b builds mockup.html.
  */
 import { writeFileSync } from 'node:fs';
 import { projectReport, type Report, type ReportInput } from '../../../engine/report';

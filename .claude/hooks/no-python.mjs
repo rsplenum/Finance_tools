@@ -8,8 +8,8 @@
 //              pyproject.toml, Pipfile, setup.cfg), or of a file whose first line is a Python shebang; a shell
 //              redirect, tee, cp or mv that makes a Python file.
 // Single-quoted text and heredoc bodies are read as text (a grep pattern, a node -e script, a doc), an sh -c script
-// as a command. Reading, searching, `git rm` and `git log` of a Python file pass: TS1 ports and deletes the last ones.
-//   --tracked    fails on a tracked Python file outside LEFT, the ones TS1 ports (docs/rows/TS1.md); run by verify.
+// as a command. Reading, searching, `git rm` and `git log` of a Python file pass, so an old one can still be read and removed.
+//   --tracked    fails on a tracked Python file outside KEPT (and LEFT, empty since TS1, docs/rows/TS1.md); run by verify.
 //   --self-test  its cases, run by `npm run verify`.
 // It reads the hook's JSON on stdin, prints nothing unless it refuses, and any error lets the call through.
 import { spawnSync } from 'node:child_process';
@@ -17,12 +17,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-/** The Python files still on main, each to be ported and deleted by TS1. Only ever shrinks. */
-export const LEFT = [
-  'docs/design-reviews/2026-10-27-loop1/build.py',
-  'docs/design-reviews/2026-10-29-or11b/build.py',
-  'scripts/eligibility-model.py',
-];
+/** The Python files still on main, each to be ported and deleted. Empty since TS1 (29-11-2026): the eligibility model
+ *  became tests/eligibility-twin.ts (ELIG2), the two design reviews' build.py scripts/mockup-build.mjs. Never grows. */
+export const LEFT = [];
 /** The one Python kept, on Rahul's word (29-11-2026: "Python's font tool (fontTools): Let's keep that but rest
  *  everything in typescript"): the font cut for the papers, with fontTools, in this file alone. */
 export const KEPT = ['scripts/make-face.py'];
@@ -79,7 +76,7 @@ function tracked() {
   if (out.status !== 0) { console.log('no python: git ls-files failed'); process.exit(1); }
   const bad = stray(out.stdout.split('\n').filter(Boolean));
   for (const f of bad) console.log(`FAIL ${f}: a Python file (D-TECH-120). Write it in TypeScript and delete it.`);
-  console.log(`no python: ${bad.length ? `${bad.length} Python files` : 'none'} beyond the ${LEFT.length} TS1 ports (docs/rows/TS1.md) and the font cut kept`);
+  console.log(`no python: ${bad.length ? `${bad.length} Python files` : 'none'} beyond the font cut kept${LEFT.length ? ` and ${LEFT.length} left to port` : ''}`);
   process.exit(bad.length ? 1 : 0);
 }
 
@@ -100,7 +97,7 @@ function selfTest() {
     ['after a pipe', bash('node a.mjs | python3 -c "import sys"')],
     ['in $( )', bash('X=$(python3 -c "print(2)")')],
     ['by env', bash('env python3 a.py')],
-    ['a .py run by path', bash('./scripts/eligibility-model.py')],
+    ['a .py run by path', bash('./scripts/model.py')],
     ['on a later line', bash('cd x\npython3 a.py')],
     ['a venv python by a variable', bash('"$S/venv/bin/python" x.py')],
     ['another package beside fonttools', bash('pip install fonttools numpy')],
@@ -115,7 +112,7 @@ function selfTest() {
     ['inside sh -c in single quotes', bash("bash -c 'python3 x.py'")],
     ['a heredoc piped to python', bash('cat <<EOF | python3\nprint(1)\nEOF')],
     ['a .py written', put('Write', { file_path: '/tmp/scratch/check.py', content: 'print(1)' })],
-    ['a .py edited', put('Edit', { file_path: 'scripts/eligibility-model.py', old_string: 'a', new_string: 'b' })],
+    ['a .py edited', put('Edit', { file_path: 'scripts/model.py', old_string: 'a', new_string: 'b' })],
     ['a notebook', put('NotebookEdit', { notebook_path: 'a.ipynb', new_source: 'x' })],
     ['requirements', put('Write', { file_path: 'requirements.txt', content: 'fonttools' })],
     ['pyproject', put('Write', { file_path: 'tools/pyproject.toml', content: '' })],
@@ -124,8 +121,8 @@ function selfTest() {
   const pass = [
     ['a grep for the word', bash("grep -rn -i 'python' docs/ | head")],
     ['git rm of a .py', bash('git rm scripts/make-face.py')],
-    ['git log of a .py', bash('git log --oneline -- scripts/eligibility-model.py')],
-    ['reading a .py', bash('cat scripts/eligibility-model.py | head -40')],
+    ['git log of a .py', bash('git log --oneline -- scripts/model.py')],
+    ['reading a .py', bash('git show HEAD~1:scripts/model.py | head -40')],
     ['an echo naming it', bash('echo "no python here"')],
     ['node', bash('node scripts/twins.mjs && npm run verify -- --quick')],
     ['a word ending in a tool name', bash('npm run typecheck; ./scripts/hipster.sh')],
@@ -150,6 +147,8 @@ function selfTest() {
     ...stop.map(([name, got]) => [`stops: ${name}`, /"permissionDecision":"deny"/.test(got)]),
     ...pass.map(([name, got]) => [`passes: ${name}`, got === '']),
     ['a tracked .py beyond LEFT and KEPT fails, the font cut passes', strays.join() === 'scripts/new.py,x/requirements.txt'],
+    ['nothing is left to port (TS1)', LEFT.length === 0],
+    ['the old ports fail if they come back', stray(['docs/design-reviews/2026-10-27-loop1/build.py', 'scripts/eligibility-model.py']).length === 2],
   ];
   const bad = cases.filter(([, ok]) => !ok);
   for (const [name] of bad) console.log(`FAIL ${name}`);
