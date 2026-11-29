@@ -93,4 +93,4 @@ export function assumptionsFor(way: CmaWay | '' | undefined): Omit<Assumption, '
 
 /** The rules the years ahead were carried on, for this case: none when the books are ruled out, and the rule on a year's
  * loss only when the engine found one (engine/cma-ahead.ts `aheadRules`). */
-export const rulesFor = (way: CmaWay | '' | undefined, a?: Pick<Ahead, 'losses' | 'taxBy'>) => (ruledOut(way).has('ahead') || !a ? [] : aheadRules(a));
+export const rulesFor = (way: CmaWay | '' | undefined, a?: Pick<Ahead, 'losses' | 'taxBy' | 'partners'>) => (ruledOut(way).has('ahead') || !a ? [] : aheadRules(a));

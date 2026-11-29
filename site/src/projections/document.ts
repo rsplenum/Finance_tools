@@ -93,7 +93,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
       { name: 'P&L and balance sheet', blocks: [{ kind: 'title', text: 'Profit and loss and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
       { name: 'Working capital', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
-        { kind: 'heading', text: 'How the years ahead were built' }, { kind: 'list', items: rulesFor(s).map((r) => `${r.what}: ${r.shown}.`) },
+        { kind: 'heading', text: 'How the years ahead were built' }, { kind: 'list', items: rulesFor(s, p.p).map((r) => `${r.what}: ${r.shown}.`) },
         { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
           `The rules for the years ahead: ${sureLower(PROJ_DATA as Marked)}.`,
           `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}; lenders apply their own norms.`,

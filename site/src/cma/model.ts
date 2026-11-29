@@ -3,6 +3,7 @@
  * Forms I to VI and the ratios as tables in words, with the engine's exact figures beside them for the Excel copy.
  * Pure, no DOM. Figures: engine/cma.ts only.
  */
+import { partnersIn, type PartnersText } from '../partners-in';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
@@ -26,6 +27,8 @@ export interface CmaState {
   benchmarks?: BenchmarkText;
   /** Who runs the business (LAW1, X3, More options): an id in engine/data/tax.json, or '' for the books' share of tax. */
   taxBy?: string;
+  /** T13 (LAW1b), More options, for a firm: its partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
+  partners?: PartnersText;
 }
 
 /** The year now running starts in April: in January to March it is the one that began last April. */
@@ -58,7 +61,8 @@ export function inputOf(s: CmaState): CmaInput {
   // Intangibles only where typed; one typed but not understood is NaN, so the engine asks it again.
   const intangibles = Object.fromEntries(YEARS.filter((y) => s.intangibles[y.id]?.trim()).map((y) => [y.id, amountOf(s.intangibles[y.id]) ?? NaN]));
   return { startYear: s.startYear, figures, existingLimit: amountOf(s.existingLimit), quasiEquity: s.quasi, ...(collateral !== undefined ? { collateral } : {}),
-    ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: s.taxBy } : {}) };
+    ...(Object.keys(intangibles).length ? { intangibles } : {}), ...(s.taxBy ? { taxBy: s.taxBy } : {}),
+    ...(s.taxBy === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}) };
 }
 
 /** A year's subtotals as it is typed (UX9, review finding 3), the engine's: a figure not understood keeps its subtotal waiting. */

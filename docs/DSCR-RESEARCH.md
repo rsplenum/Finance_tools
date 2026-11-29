@@ -156,6 +156,13 @@ Ind AS matters in two ways:
 - The benchmark figures to offer as examples.
 - Whether the one-sided working-capital variant should be offered at all. It is left out now.
 
+## 9. Open: which part of an instalment repays added interest (T3)
+Rahul, 29-11-2026: "For 1 let's keep FIFO for now. Tag it as a topic of research for later." When a holiday's interest is added to a loan, the law allows it only as it is actually paid. The text does not say how an instalment splits between that added interest and the loan itself. The engine takes the added interest as repaid first, earliest first (`engine/data/dscr.json` `release`, D-POL-29).
+- **The readings to weigh:** earliest first (FIFO, today's); pro rata between the added interest and the loan; or the loan first, with the added interest last.
+- **The question for a CA:** which reading a CA takes on a return, and whether assessments or tribunal orders settle it.
+- **The sections to read:** s.43B of the Income-tax Act, 1961, Explanations 3C and 3D (years to 2025-26); s.37(1) and (4) of the Income-tax Act, 2025 (from 2026-27; numbered from the Bill as passed by the Lok Sabha, to confirm on the Act).
+- **What it changes:** only the year the deduction falls in, never its total (simulated by `addedInterestLaw`, `engine/laws.ts`).
+
 ## Sources (opened = read directly; otherwise via search results)
 - RBI resolution framework, 7 Sep 2020: https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/34COVID19122F09F4AE2A4C96B5A89E8250A5FF7F.PDF (not opened); summaries: https://rvks.in/blogs/resolution-framework-for-covid-19-related-stress-financial-parameters-rbi/ , https://vinodkothari.com/2020/09/faqs-on-resolution-of-loan-accounts-under-covid-19-stress/
 - RBI (Project Finance) Directions, 2025: https://www.khaitanco.com/sites/default/files/2025-07/ERGO%20-%20RBI%20Project%20Finance%20Directions%20-%208%20July%202025_0.pdf , https://www.amsshardul.com/wp-content/uploads/2025/06/Client-Update-RBI-Master-Directions-on-Project-Finance.pdf

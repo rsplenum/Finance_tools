@@ -13,7 +13,7 @@ import DATA from './data/cma.json';
 import { HEADS, TURNOVER, YEARS, fyLabels, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import type { Blocked, Needs } from './dscr';
 import { lossesCheck, partnersCheck } from './dscr-check';
-import { anyLoss, borrowerOf, partnersAddBack, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
+import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
 
 export const AHEAD = DATA.ahead;
 /**
@@ -22,9 +22,9 @@ export const AHEAD = DATA.ahead;
  * losses that never happen is not said.
  */
 const ON_A_LOSS = new Set(['losses', 'otherIncome']);
-export const aheadRules = (a?: { losses?: unknown; taxBy?: string }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
+export const aheadRules = (a?: { losses?: unknown; taxBy?: string; partners?: Partial<Record<string, number>> }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
   // Tax by who runs the business when it is given (X3, LAW1), the books' share otherwise.
-  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)));
+  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)), 'tax', partnersTotal(a?.partners));
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {
@@ -119,6 +119,9 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
   // TAX1 (D-POL-28): a loss in a year ahead is carried to the next and set off before it is taxed, as the tax law allows.
   // None is brought in from the audited years: the books' loss is not the return's (`ahead` rule `tax`).
   const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000), years: LossInput[] = [];
+  // T13 (LAW1b): a partners’ figure typed but not understood is asked again before the years are filled.
+  const partnersAsked = partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, by?.id);
+  if (partnersAsked.length) return { needs: partnersAsked };
   let set: SetOffYear[] = [];
   let b = L, sal = L.sales;
   // Audited years after `from` that are missing are not filled: the years ahead follow the latest one given.

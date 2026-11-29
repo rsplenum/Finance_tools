@@ -6,7 +6,7 @@
  */
 import TAX from './data/tax.json';
 import DEFAULTS from './data/defaults.json';
-import { rs } from './util';
+import { inr, rs } from './util';
 import type { Sure } from './sure';
 
 /** The income from which a rate applies, and the rate (%). */
@@ -138,6 +138,7 @@ export function partnersPayAllowed(bookProfit: number, fy?: string): number {
 }
 /** Whether any partners' figure is given. */
 export const partnersGiven = (p?: Partners) => !!p && [p.pay, p.interest].some((x) => typeof x === 'number' && x > 0);
+const num = (x?: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, x) : 0);
 /** One year's partners, as the tax reads them: the interest above the Act's rate (none unless the rate given is above it),
  * the book profit (the profit given with the pay added back and that interest disallowed), the pay the Act allows on it,
  * the pay above, and the whole added back to the profit the tax sees. */
@@ -145,7 +146,8 @@ export interface PartnersYear { fy: string; act: string; section: string; intere
 export function partnersYear(fy: string, profit: number, p: Partners): PartnersYear | undefined {
   const rule = partnersRuleFor(fy);
   if (!rule) return undefined;
-  const pay = Math.max(0, p.pay ?? 0), interest = Math.max(0, p.interest ?? 0), rate = p.ratePct ?? 0;
+  // A figure not understood (NaN) adds nothing here: `partnersNeeds` asks it again, so the result stays provisional.
+  const pay = num(p.pay), interest = num(p.interest), rate = num(p.ratePct);
   const interestAbove = rate > rule.interestPct ? interest * (1 - rule.interestPct / rate) : 0;
   const bookProfit = profit + pay + interestAbove, payAllowed = partnersPayAllowed(bookProfit, fy), payAbove = Math.max(0, pay - payAllowed);
   return { fy, act: rule.act, section: rule.section, interestAbove, bookProfit, payAllowed, payAbove, addBack: payAbove + interestAbove };
@@ -157,20 +159,38 @@ export function partnersAddBack(fy: string, profit: number, p: Partners | undefi
   if (by !== 'firm' || !partnersGiven(p)) return 0;
   return partnersYear(fy, profit, p!)?.addBack ?? 0;
 }
-/** The years a firm's partners are given for that no Act's limits in the data cover (before 2024-25), said as needs. */
-export const partnersNeeds = (fys: string[], p: Partners | undefined, by?: string) =>
-  by === 'firm' && partnersGiven(p) ? fys.filter((fy) => !partnersRuleFor(fy)).map((fy) => `The partners’ limits for ${fy}: this tool has the Acts’ limits from 2024-25`) : [];
+/** What a firm’s partners still need, as needs: a figure typed but not understood (NaN), asked again, never taken as
+ * nil; and the years no Act’s limits in the data cover (before 2024-25). */
+const PARTNERS_ASKED = { pay: 'The partners’ pay a year', interest: 'The interest to partners a year', ratePct: 'The rate of interest to partners' } as const;
+export function partnersNeeds(fys: string[], p: Partners | undefined, by?: string): string[] {
+  if (by !== 'firm' || !p) return [];
+  const bad = (Object.keys(PARTNERS_ASKED) as (keyof typeof PARTNERS_ASKED)[]).filter((k) => p[k] !== undefined && !Number.isFinite(p[k]));
+  return [...bad.map((k) => `${PARTNERS_ASKED[k]}, as a figure`),
+    ...(partnersGiven(p) ? fys.filter((fy) => !partnersRuleFor(fy)).map((fy) => `The partners’ limits for ${fy}: this tool has the Acts’ limits from 2024-25`) : [])];
+}
 /**
  * T6, T13 (LAW1): the one stated assumption on the profit the tax sees (engine/data/defaults.json `taxedAsBooked`): dues
  * paid by the return's date and partners paid within the limits. Every tool that taxes a profit says it beside its tax
  * rule, in the same words (`withTaxedAsBooked`), until a tool asks those lines.
  */
 export interface StatedAssumption { id: string; what: string; value: string; shown: string; why: string; brief: string; reason: string; decided: string }
-export const TAXED_AS_BOOKED = DEFAULTS.assumptions.find((a) => a.id === 'taxedAsBooked') as StatedAssumption;
+type TaxedAsBooked = StatedAssumption & { partnersGiven: { shown: string; brief: string; reason: string } };
+const TAXED = DEFAULTS.assumptions.find((a) => a.id === 'taxedAsBooked') as TaxedAsBooked;
+export const TAXED_AS_BOOKED: StatedAssumption = (({ partnersGiven: _, ...a }) => a)(TAXED);
+/** The assumption as it stands (T13, LAW1b): once a firm's partners are given, `added` is the engine's add-back over all the
+ * years (0 when within the limits), said in its place, so no tool says "within the limits" over a table that adds back. */
+export function taxedAsBooked(added?: number): StatedAssumption {
+  if (added === undefined) return TAXED_AS_BOOKED;
+  const g = TAXED.partnersGiven;
+  return { ...TAXED_AS_BOOKED, shown: g.shown.replace('{added}', inr(added, 0)), brief: g.brief, reason: g.reason };
+}
+/** The add-back over all the years, by year as an engine gives it; undefined while no partners are given. */
+export const partnersTotal = (by?: Partial<Record<string, number>> | number[]) =>
+  by === undefined ? undefined : Object.values(by).reduce((t: number, v) => t + (v ?? 0), 0);
 /** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end). */
-export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax'): (R | typeof TAXED_AS_BOOKED)[] {
-  const at = rules.findIndex((r) => r.id === taxId);
-  return at < 0 ? [...rules, TAXED_AS_BOOKED] : [...rules.slice(0, at + 1), TAXED_AS_BOOKED, ...rules.slice(at + 1)];
+export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number): (R | StatedAssumption)[] {
+  const at = rules.findIndex((r) => r.id === taxId), t = taxedAsBooked(added);
+  return at < 0 ? [...rules, t] : [...rules.slice(0, at + 1), t, ...rules.slice(at + 1)];
 }
 /** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */
 export const LOSSES = TAX.losses;

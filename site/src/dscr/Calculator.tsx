@@ -10,6 +10,7 @@
  * to download: the document's own facts asked once, then a PDF, an Excel copy and a Word copy made in the browser (document.ts).
  * Figures: engine/dscr.ts only, via model.ts.
  */
+import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AmountField } from '../AmountField';
@@ -263,6 +264,8 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
           })()}
         </div>
         {plan && !ruledOut(s).has('lossesBefore') && <LossesBefore s={s} update={update} first={years[0]} />}
+        {/* T13 (LAW1b): a firm's partners, only while the tax is worked out for a firm. */}
+        {plan && taxedAsFirm(s, rows) && <PartnersBoxes id="fld-dscr-partners" class="mt-4 max-w-xl" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
         {plan && <div class="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" data-testid="add-year" class={BUTTON} onClick={() => setYears(years.length + 1)}>Add a year after {last}</button>
           {years.length > (y.loanYears ?? 0) && <button type="button" data-testid="remove-year" class={BUTTON} onClick={() => setYears(years.length - 1)}>Remove {last}</button>}
@@ -316,6 +319,12 @@ function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update
       </div>
     </>}
   </>;
+}
+
+/** The tax is worked out for a firm (T13): its partners' boxes show. */
+function taxedAsFirm(s: State, rows: RowDef[]) {
+  const tax = rows.find((r) => r.key === 'taxPct');
+  return !!tax && modeOf(s, tax) === 'borrower' && borrowerOf(s.borrower)?.id === 'firm';
 }
 
 /** Who the borrower is: it sets the tax (worked out for that borrower) and which existing EMIs count (D-POL-06). */
@@ -630,6 +639,9 @@ export const needLinks = (s: State, p: Preview): { text: string; full: string; t
       const fys = m[2].split(/, | and /), at = pastYearsOf(s.past?.count ?? 0, first, s.latestFy).indexOf(fys[0]);
       return { text: `${N.todo.past[k]} · ${fys.join(', ')}`, full: n, to: at < 0 ? undefined : `fld-past-${k}-${at}` };
     }
+    // A firm's partners' figure not understood (T13): to its box under More options.
+    const partner = n.startsWith('The interest to partners') ? 'interest' : n.startsWith('The rate of interest to partners') ? 'rate' : n.startsWith('The partners’ pay') ? 'pay' : undefined;
+    if (partner) return { text: N.todo.short(n), full: n, to: `fld-dscr-partners-${partner}` };
     return { text: N.todo.short(n), full: n };
   });
 };
@@ -824,6 +836,8 @@ const IN_ROWS: Record<string, string[]> = {
   interest: ['interestOther'], interestNone: ['interestOther'], otherLoans: ['otherLoans'], nonCash: ['nonCash', 'leaseRentals'],
   // DSCR7, point 2: a running loan's repayment is changed on its own card, in place, never in another screen.
   runningEmi: ['otherLoans'], aheadEstimate: ['pbdit'],
+  // LAW1b: the profit the tax sees, changed where it is listed: a firm's partners in their boxes, else the tax's own row.
+  taxedAsBooked: ['taxPct'],
 };
 /** Every assumption is changed where it is listed (DSCR7, point 2, as a class: tests/dscr-in-place.test.ts holds it). */
 export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit', 'losses', 'lossesBefore']);
@@ -844,6 +858,8 @@ export function InPlace({ id, s, update }: { id: string; s: State; update: Updat
   if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;
   if (id === 'losses' || id === 'lossesBefore') return <LossesFields s={s} update={update} first={y.years[0] ?? ''} pre="in-" />;
+  if (id === 'taxedAsBooked' && taxedAsFirm(s, rowsOf(s)))
+    return <PartnersBoxes id="in-fld-dscr-partners" class="" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />;
   if (id === 'loanStart') {
     const f = loanFields(s, update, () => undefined);
     return <div>{f.drawn}{f.repaid}<div class="mt-4">{f.holiday}</div>{f.holidayInterest}</div>;

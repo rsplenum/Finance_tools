@@ -327,12 +327,14 @@ function firstPartCheck(loans: LoanTerms[], running: LoanTerms[], proj: Projecti
  * plus the rest's share above it (the same line, as the shares fall), never by the engine's own route.
  */
 export function partnersCheck(fy: string, profit: number, p: Partners | undefined, by?: string): number {
-  if (by !== 'firm' || !p || !((p.pay ?? 0) > 0 || (p.interest ?? 0) > 0)) return 0;
+  // A figure not understood is left out here as there; the needs ask it again.
+  const ok = (x?: number) => (x !== undefined && x === x && x > -Infinity && x < Infinity && x > 0 ? x : 0);
+  if (by !== 'firm' || !p || !(ok(p.pay) > 0 || ok(p.interest) > 0)) return 0;
   const rule = TAX.partners.acts.find((a) => a.from <= fy && fy <= (a.to ?? '9999'));
   if (!rule) return 0;
-  const interest = Math.max(0, p.interest ?? 0), pay = Math.max(0, p.pay ?? 0);
-  const capital = (p.ratePct ?? 0) > 0 ? (interest * 100) / (p.ratePct as number) : 0;
-  const above = (p.ratePct ?? 0) > rule.interestPct ? interest - (capital * rule.interestPct) / 100 : 0;
+  const interest = ok(p.interest), pay = ok(p.pay), rate = ok(p.ratePct);
+  const capital = rate > 0 ? (interest * 100) / rate : 0;
+  const above = rate > rule.interestPct ? interest - (capital * rule.interestPct) / 100 : 0;
   const bp = profit + pay + above, q = rule.pay;
   const allowed = Math.max(q.floor, Math.min((bp * q.firstPct) / 100, (q.first * q.firstPct) / 100 + ((bp - q.first) * q.restPct) / 100));
   return above + (pay > allowed ? pay - allowed : 0);

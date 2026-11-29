@@ -3,6 +3,9 @@
  * report to tables in words, with the engine's exact figures beside them for the Excel copy. The page and the document
  * show the same tables. Pure, no DOM. Figures: engine/report.ts only (with dscr.ts for profit, tax and DSCR).
  */
+import { taxedAsBooked } from '../../../engine/tax';
+import { SHARED } from '../words';
+import { partnersIn, type PartnersText } from '../partners-in';
 import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
@@ -45,6 +48,8 @@ export type Security = 'property' | 'hybrid' | 'cgtmse' | 'neither';
 export interface ReportFacts { name: string; activity: string; address: string; lender: string; preparedBy: string }
 export interface ReportState {
   borrower?: string;
+  /** T13 (LAW1b), expert mode: a firm’s partners’ pay and interest a year, and the rate the deed pays (`site/src/Partners.tsx`). */
+  partners?: PartnersText;
   cost: Record<HeadId, string>;
   loan: { amount: string; ratePct: string; disbursed: string; moratoriumMonths: string; instalments: string; repayment?: Repayment; holidayInterest?: HolidayInterest };
   subsidy: string; unsecured: string;
@@ -207,13 +212,14 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
-    .map((a) => (a.id === 'days' && days.length < 3 ? { ...a, brief: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', '), shown: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', ') }
+    .map((a) => (a.id === 'taxedAsBooked' && s.borrower === 'firm' && partnersIn(s.partners) ? { ...a, ...taxedAsBooked(years?.partners ?? 0) }
+      : a.id === 'days' && days.length < 3 ? { ...a, brief: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', '), shown: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', ') }
       : a.id === 'simpleFunds' && s.scheme === 'pmegp' ? { ...a, shown: 'No unsecured loans' }
       : s.salesBy === 'expansion' && 'expansion' in a && a.expansion ? { ...a, ...(a.expansion as unknown as Partial<typeof a>) } : a));
 }
 /** Whether any of the report's years makes a loss, and whether any pays tax: which loss assumptions can apply (FLOW1). */
-export interface TaxYears { loss: boolean; taxed: boolean }
-export const taxYearsOf = (ys: { pbt: number; tax: number }[]): TaxYears => ({ loss: ys.some((y) => y.pbt < 0), taxed: ys.some((y) => y.tax > 0) });
+export interface TaxYears { loss: boolean; taxed: boolean; /** T13: a firm's partners' add-back over all the years. */ partners?: number }
+export const taxYearsOf = (ys: { pbt: number; tax: number; partnersAdded?: number }[]): TaxYears => ({ loss: ys.some((y) => y.pbt < 0), taxed: ys.some((y) => y.tax > 0), ...((n) => (n ? { partners: n } : {}))(ys.reduce((t, y) => t + (y.partnersAdded ?? 0), 0)) });
 /** The fixed assets simple mode asks; the other heads are its assumption of none. */
 export const SIMPLE_COST: HeadId[] = ['machinery', 'building'];
 const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -386,6 +392,7 @@ function fieldsOf(s: ReportState): ReportInput {
   const r = s.loan.repayment;
   return {
     taxBy: s.borrower,
+    ...(s.borrower === 'firm' && partnersIn(s.partners) ? { partners: partnersIn(s.partners) } : {}),
     cost: Object.fromEntries(HEADS.map((h) => [h.id, opt(s.cost[h.id])]).filter(([, v]) => v !== undefined)),
     loan: {
       amount: amountOf(s.loan.amount), ratePct: plainOf(s.loan.ratePct), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
@@ -565,8 +572,12 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       ...(g ? [line(ys, `Less: guarantee fee (${g.id.toUpperCase()})`, (y) => y.guaranteeFee)] : []),
       line(ys, 'Profit before tax', (y) => y.pbt, 'total'),
       // Interest added to the loan is not deducted for tax until the instalments repay it (D-POL-29).
-      ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
-        line(ys, 'Less: added interest repaid in the year, deducted then', (y) => y.released), line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
+      // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
+      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) ? [
+        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
+          line(ys, 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
+        ...(any((y) => y.partnersAdded) ? [line(ys, `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, (y) => y.partnersAdded)] : []),
+        line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
       ...lossRows(ys, r.plan.losses),
       line(ys, 'Less: tax', (y) => y.tax), line(ys, 'Profit after tax', (y) => y.pat, 'total'),
     ],
