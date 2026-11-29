@@ -32,7 +32,7 @@ export function EstimateCalculator() {
     {s.kind && <>
       <Section id="building" title="The building">
         <TextField id="fld-area" class="mt-4 max-w-xs" label={s.kind === 'construction' ? 'Built-up area (sq ft)' : 'Built-up area (sq ft), if the cost per sq ft is wanted'}
-          inputMode="decimal" value={s.area} placeholder="like 1,200" invalid={bad(s.area, plainOf)} said={bad(s.area, plainOf) ? 'Not understood. Type a number, like 1,200.' : undefined}
+          inputMode="decimal" value={s.area} placeholder="like 1200" invalid={bad(s.area, plainOf)} said={bad(s.area, plainOf) ? 'Not understood. Type a number, like 1200.' : undefined}
           onCommit={(area) => update((x) => ({ ...x, area }))} />
       </Section>
       <Items s={s} update={update} p={p} q={q} />
@@ -77,7 +77,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
             <TextField id={`fld-item-${n}-quantity`} label="Quantity" inputMode="decimal" value={it.quantity} invalid={bad(it.quantity, plainOf)}
               said={bad(it.quantity, plainOf) ? 'Not understood. Type a number, like 45 or 12.5.' : undefined} onCommit={(quantity) => set(i, { quantity })} />
             <SelectField id={`fld-item-${n}-unit`} label="Unit" value={it.unit} placeholder="Choose a unit" options={UNIT_CHOICES} onChange={(unit) => set(i, { unit })} />
-            <TextField id={`fld-item-${n}-rate`} label={`Rate (₹${it.unit ? ` per ${it.unit}` : ''})`} inputMode="decimal" value={it.rate} tidy={tidyRate}
+            <TextField id={`fld-item-${n}-rate`} label={`Rate (₹${it.unit ? ` per ${it.unit}` : ''})`} inputMode="text" value={it.rate} tidy={tidyRate}
               invalid={bad(it.rate, rateOf)} said={bad(it.rate, rateOf) ? 'Not understood. Type 9,500 or 1.85 L.' : undefined} onCommit={(rate) => set(i, { rate })} />
             <p class="self-end text-sm text-ink">Amount: <span data-testid={`item-${n}-amount`} class="font-medium tabular-nums">
               {p.amounts[i] ? `₹${p.amounts[i]}` : '—'}</span></p>

@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { Schedule } from '../dscr/Schedule';
 import { Downloads } from '../Downloads';
-import { BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, StartLine, TextField, useKept, useStart } from '../fields';
+import { AnswerBar, BUTTON, Choice, HINT, LABEL, MoreOptions, SelectField, StartLine, TextField, useKept, useStart } from '../fields';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import { isSchedule, repaymentSchedule, KINDS, TIERS_MOST, type Kind, type Need, type Plan } from '../../../engine/schedule';
@@ -78,7 +78,7 @@ export function RepaySchedule() {
         <div class="mt-6"><SelectField id="fld-every" label="An instalment every" value={f.every} options={EVERY_OPTIONS} placeholder="Choose" onChange={(v) => put({ every: v as Facts['every'] })} /></div>
         <Choice name="fld-kind" legend="How it is repaid" value={kind} onChange={(v) => put({ kind: v })} columns
           options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label, hint: <>{KIND_WORDS[k].hint}<KindShape kind={k} /></> }))} />
-        {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="decimal" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
+        {kind === 'step' && <div class="mt-6"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
         {kind === 'balloon' && <div class="mt-6"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
         {kind === 'staggered' && <div class="mt-6"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
         {kind === 'tiered' && <fieldset class="mt-6"><legend class={LABEL}>The tiers</legend>
@@ -109,13 +109,21 @@ export function RepaySchedule() {
           <label class="mt-6 flex items-start gap-3"><input type="checkbox" class="mt-1 size-5" checked={f.exact} onChange={(e) => put({ exact: e.currentTarget.checked })} />
             <span>Figures to the paisa, unrounded<span class={`block ${HINT}`}>Otherwise as a lender rounds: interest to the rupee, the instalment up to the next rupee.</span></span></label>
         </MoreOptions>
+        {/* RC-8: the answer in a line under the questions on a phone, and the one place it is read out as it changes. */}
+        <AnswerBar to="answer" testid="schedule-bar" text={barText(a)} />
       </form>
 
-      <section id="answer" aria-live="polite" class="mt-10 min-w-0 lg:mt-0">
+      <section id="answer" aria-labelledby="answer-h" class="mt-10 min-w-0 lg:mt-0">
+        {/* RC-10: the schedule's own h3s sit under this, never straight under the page title. */}
+        <h2 id="answer-h" class="sr-only">The answer</h2>
         {'needs' in a ? <Needs needs={a.needs} plan={a.plan} /> : a.blocked.length ? (
           <p data-testid="schedule-blocked" class="rounded-card bg-surface p-4 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
         ) : <>
-          {a.vsEmi && <p data-testid="schedule-vs-emi" class="mt-2 text-sm text-ink">{a.vsEmi.text}</p>}
+          <div data-testid="schedule-hero">
+            <p class="text-sm font-medium text-ink-muted">{a.hero.label}</p>
+            <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span class="figure text-hero text-ink tabular-nums">{a.hero.figure}</span><span class="text-lg text-ink-muted">{a.hero.per}</span></p>
+          </div>
+          {a.vsEmi && <p data-testid="schedule-vs-emi" class="mt-3 text-sm text-ink">{a.vsEmi.text}</p>}
           {a.saves && <p data-testid="schedule-saves" class="mt-2 text-sm text-ink">{a.saves}</p>}
           {a.notes.map((t) => <p key={t} class="mt-2 text-sm text-ink">{t}</p>)}
           <div class={a.vsEmi || a.saves || a.notes.length ? 'mt-6' : ''}><Schedule sch={a.view} /></div>
@@ -127,6 +135,13 @@ export function RepaySchedule() {
       </section>
     </div>
   </div>;
+}
+
+/** The bar's line: the answer's figure and its whole interest, or the facts still needed. */
+function barText(a: ReturnType<typeof answerOf>): string {
+  if ('needs' in a) return `${a.needs.length === 1 ? '1 fact left' : `${a.needs.length} facts left`} for the schedule`;
+  if (a.blocked.length) return 'The schedule is withheld: worked a second way, it did not agree.';
+  return `${a.hero.label}: ${a.hero.figure} ${a.hero.per} · interest in all ₹${a.view.interest}`;
 }
 
 function Needs({ needs, plan }: { needs: Need[]; plan: Plan }) {

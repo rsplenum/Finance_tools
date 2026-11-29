@@ -75,7 +75,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
   const bad = !!s.promotersMost.trim() && amountOf(s.promotersMost) === undefined;
   return <>
     {/* The button stays and closes what it opened (the owner, 01-11-2026: it disappeared after clicking). */}
-    <button type="button" data-testid="cma-viable" aria-expanded={open} class={`mt-2 ${BUTTON}`} onClick={() => {
+    <button type="button" id="cma-viable" data-testid="cma-viable" aria-expanded={open} class={`mt-2 ${BUTTON}`} onClick={() => {
       if (open) { setV(undefined); setPlan(undefined); return; }
       setV({ on: base, v: cmaViableOf(s) }); if (misses) replan([], CMA_AS_TYPED);
     }}>
@@ -100,7 +100,8 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       {b.still.length > 0 && <ul data-testid="cma-plan-still" class="mt-0.5 list-disc space-y-0.5 pl-5 text-sm text-bad">{b.still.map((t) => <li key={t}>{t}</li>)}</ul>}
       <p data-testid="cma-plan-limits" class={HINT}>{plan.limits}{plan.atLimit ? ` ${plan.atLimit}` : ''}</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        {b.steps.length > 0 && <button type="button" data-testid="cma-plan-use" class={FILLED} onClick={() => use(lv)}>Use this plan</button>}
+        {/* Offered only once the plan meets every level (RC-2): a plan that still misses is moved on, never used. */}
+        {b.works && b.steps.length > 0 && <button type="button" data-testid="cma-plan-use" class={FILLED} onClick={() => use(lv)}>Use this plan</button>}
         {touched.length > 0 && <button type="button" data-testid="cma-plan-rest" class={BUTTON} onClick={() => replan(touched, lv)}>Work out the rest</button>}
         {(touched.length > 0 || !sameCmaLevers(lv, plan.levers)) && <button type="button" data-testid="cma-plan-back" class={BUTTON} onClick={() => replan([], CMA_AS_TYPED)}>Back to the engine’s plan</button>}
       </div>

@@ -8,7 +8,7 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
-import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, useDraft } from '../fields';
+import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keepYears, keypad, useDraft } from '../fields';
 import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
 import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
@@ -36,7 +36,7 @@ function InBox({ b, update, first, done, same }: { b: Box; update: Update; first
     <span class="relative block">
       {pre && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 left-3 flex items-center ${MUTED}`}>₹</span>}
       <input id={`sum-${b.key}`} data-testid={`sum-${b.key}`} type={b.kind === 'month' ? 'month' : 'text'} autocomplete="off" spellcheck={false} enterkeyhint="done"
-        inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : 'decimal'} aria-invalid={!!said || undefined} {...d}
+        inputMode={b.kind === 'text' || b.kind === 'month' ? undefined : keypad(pre ? '₹' : b.unit, 'decimal')} aria-invalid={!!said || undefined} {...d}
         onKeyDown={(e) => { d.onKeyDown(e); if (e.key === 'Enter' || e.key === 'Escape') { if (e.key === 'Escape') d.onBlur(); done(); } }}
         class={`min-h-11 w-full rounded-control border bg-field py-2 text-base text-ink tabular-nums focus:border-focus ${pre ? 'pl-8' : 'pl-3'} ${b.unit && !pre ? 'pr-20' : 'pr-3'} ${said ? 'border-bad' : 'border-edge'}`} />
       {b.unit && <span aria-hidden="true" class={`pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm ${MUTED}`}>{b.unit}</span>}
@@ -251,7 +251,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
                 class="bm-cell" data-own={c.byDefault !== undefined || undefined} onClick={() => { setAt(open ? undefined : c.id); setEmphasis(false); }}>{short(c)}</button>
               {c.byDefault !== undefined && <span class={`block text-xs ${c.looser ? 'text-warn' : MUTED}`}>yours; {c.byDefault}{c.looser ? ', looser' : ''}</span>}
             </td>
-            <td class={`text-right tabular-nums ${ink}`}><span class="sr-only">{said}: </span>{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{figOf(c.worst)[1]}</span>}</td>
+            <td class={`text-right tabular-nums ${ink}`}><span class="sr-only">{said}: </span>{figOf(c.worst)[0]}{figOf(c.worst)[1] && <span class={`block text-xs ${MUTED}`}>{keepYears(figOf(c.worst)[1])}</span>}</td>
             <td class={`text-center text-base font-semibold ${ink}`} aria-hidden="true">{sign}</td>
           </tr>,
           open && f && <tr key={`${c.id}-edit`} class="bm-edit"><td colSpan={4}>
@@ -299,7 +299,7 @@ function averageCell(r: WhatIfRow, level: number, misses: boolean) {
   const w = r.without;
   if (!w || r.average === undefined) return dscr(r.average, level, misses);
   const own = (x: number) => dscr(x, level, x < level - 1e-9), lower = w.average < r.average;
-  return <>{dscr(lower ? w.average : r.average, level, misses)}<span class={`block text-xs font-normal ${MUTED}`}>{lower ? `without ${w.fy}; ${own(r.average)} with it` : `${own(w.average)} without ${w.fy}`}</span></>;
+  return <>{dscr(lower ? w.average : r.average, level, misses)}<span class={`block text-xs font-normal ${MUTED}`}>{keepYears(lower ? `without ${w.fy}; ${own(r.average)} with it` : `${own(w.average)} without ${w.fy}`)}</span></>;
 }
 /** What if (Rahul, 15-11-2026: "Sensitivity Analysis — Sales / Cost / ROI", ROI the rate of interest): the report run
  * again with sales lower, costs higher and the rate higher, each alone and all three at once, against the same benchmarks.

@@ -2,6 +2,7 @@
  * Amounts side by side on one scale, drawn from the engine's figures (the CMA's limit, the report's working capital).
  * The first-screen example card that lived here went with EMPTY1 (27-11-2026): every tool opens empty.
  */
+import { keepYears } from '../fields';
 /** Amounts side by side on one scale (the CMA's limit against today's and the borrowing planned): one bar each, its figure
  *  at the end, the one that is the answer in ink. Nothing worked out here but each bar's share of the longest. In an
  *  example (`grow`) the bars grow once in view, the answer last (ANIM1); the figures stand whole from the start. */
@@ -13,7 +14,7 @@ export function AmountBars(p: { unit: string; grow?: boolean; rows: { key: strin
   return <figure class="m-0" data-settle={p.grow || undefined} data-grow={p.grow || undefined} style={p.grow ? { '--t': '0.7s' } : undefined}>
     <ul class="space-y-3">
       {p.rows.map((r) => <li key={r.key}>
-        <p class="flex items-baseline justify-between gap-3 text-sm"><span class={r.main ? 'font-semibold text-ink' : 'text-ink-muted'}>{r.label}</span>
+        <p class="flex items-baseline justify-between gap-3 text-sm"><span class={r.main ? 'font-semibold text-ink' : 'text-ink-muted'}>{keepYears(r.label)}</span>
           <span data-testid={r.testid} class={`figure whitespace-nowrap ${r.main ? 'text-xl text-ink' : 'text-base text-ink-muted'}`}>{r.text}</span></p>
         <div aria-hidden="true" class="mt-1 h-2.5 rounded-full bg-ink/6">
           <div data-bar={p.grow || undefined} class={`h-full rounded-full ${r.main ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: `${Math.max(2, (r.n / top) * 100).toFixed(1)}%`, '--d': p.grow ? delay(r) : undefined }} />

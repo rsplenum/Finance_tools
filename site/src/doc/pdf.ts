@@ -107,5 +107,9 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const xref = out.length;
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
   out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Uint8Array.from(out, (c) => c.charCodeAt(0));
+  // A plain loop: Uint8Array.from with a mapper called a function per byte, 30 ms of the PDF's 70 on a laptop and about
+  // 200 ms of the report's tap on a slow phone (Q1, 29-11-2026).
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i);
+  return bytes;
 }

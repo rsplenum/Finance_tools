@@ -92,7 +92,7 @@ function ChapterRead(p: { ch: Chapter; s: ReportState; given: StoryPart; state: 
   const gaps = [...gapsOf(asks.here, s.story, given), ...storyNeeds((ch.missing ?? []).filter((m) => !coveredBy(m, all)))];
   return <section id={`rep-read-ch${ch.no}`} tabIndex={-1} data-testid={`rep-read-${ch.id}`} aria-labelledby={`rep-read-ch${ch.no}-h`} class="outline-none">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h3 id={`rep-read-ch${ch.no}-h`} tabIndex={-1} class="font-semibold text-ink outline-none"><span class="mr-2 text-ink-muted">{ch.no}</span>{chapterTitle(ch)}</h3>
+      <h3 id={`rep-read-ch${ch.no}-h`} tabIndex={-1} class="font-semibold text-ink outline-none"><span class="mr-2 text-ink-muted">{ch.no}</span>{' '}{chapterTitle(ch)}</h3>
       <span data-testid="rep-read-badge" class={`${STATE} ${state === 'done' ? 'text-ink' : 'text-ink-muted'}`}>
         {state === 'done' && <Tick />}{example ? 'The example’s' : state === 'done' ? 'Confirmed' : state === 'lapsed' ? 'Changed: to confirm again' : 'To confirm'}</span>
     </div>

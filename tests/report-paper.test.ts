@@ -52,7 +52,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines.find((l) => l.startsWith('Debt service (B) | 4,58,936 | '))).toBeDefined();
     expect(lines.find((l) => l.startsWith('Cash available (A) | 10,62,086 | '))).toBeDefined();
     expect(lines.find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
-    expect(lines).toContain('2027-28: 2.31 | Usual level 1.25');
+    expect(lines).toContain('2027-28: 2.31 | Benchmark 1.25');
   });
 
   it('the loan month by month in the annex, worked by hand; the year by year only once, as A.8 (PAPER2a review)', () => {
@@ -70,8 +70,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const part = made().doc.parts.find((x) => x.section === '8. Can the business repay the loan?')!;
     const chart = part.blocks.find((b) => b.kind === 'chart');
     const rows = chart?.kind === 'chart' ? chart.chart.rows.map((r) => `${r.label}: ${r.texts.join(' | ')}`) : [];
-    expect(rows[0]).toBe('2027-28: 2.31 | Usual level 1.25');
-    expect(rows[rows.length - 1]).toBe('Over the loan: 2.91 | Usual level 1.50');
+    expect(rows[0]).toBe('2027-28: 2.31 | Benchmark 1.25');
+    expect(rows[rows.length - 1]).toBe('Over the loan: 2.91 | Benchmark 1.50');
   });
 
   it('a borrower’s own report: no heading over an empty list or table; the names still to be written are listed', () => {

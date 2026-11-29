@@ -6,7 +6,7 @@
  * them, the limit of the first projected year, and every ratio against its level. Every figure is the engine's (rule 12).
  */
 import { partnersIn, type PartnersText } from '../partners-in';
-import { HEADS, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
+import { HEADS, overLimit, subtotalsOf, type Cma, type CmaYear, type HeadId, type Subtotals } from '../../../engine/cma';
 import { AHEAD_IDS, pastAsked, project, projYearName, projYears, PROJ_DATA, type AheadId, type PastId, type ProjInput, type Projection } from '../../../engine/projections';
 import { LEVER_ORDER, projCollateralNeeded, projDiagnose, projFixes, type LeverId, type ProjFixes } from '../../../engine/projections-fix';
 import { inr } from '../../../engine/util';
@@ -130,7 +130,7 @@ const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? i
 function asCma(p: Projection, x: ProjInput): Cma {
   const years = p.years.map((y) => ({ ...y, kind: y.kind === 'unaudited' ? 'audited' : y.kind })) as unknown as CmaYear[];
   const p1 = p.years.find((y) => y.id === 'p1') as Projection['years'][number];
-  return { years, flow: p.flow, turnover: p.turnover, limit: p.limit, existingLimit: x.existingLimit ?? 0, proposed: p1.f.bankWc, flags: p.flags, aboveLine: p.aboveLine };
+  return { years, flow: p.flow, turnover: p.turnover, limit: p.limit, existingLimit: x.existingLimit ?? 0, proposed: p1.f.bankWc, over: overLimit(p1.f.bankWc, p.limit), flags: p.flags, aboveLine: p.aboveLine };
 }
 
 function viewOfProj(p: Projection, x: ProjInput): ProjView {

@@ -111,7 +111,7 @@ export const W = {
   docMiss: 'A lender reads the same on its pages.',
   docAs: 'Or download it as it stands',
   adjust: 'Try your own changes',
-  bars: 'Each ratio in its worst year. The line is the level lenders commonly look for.',
+  bars: 'Each ratio in its worst year. The line is the benchmark, the level lenders commonly look for.',
   sliders: 'Each slider moves one figure, from your figures as they stand. The score stays in view as you move them; nothing changes until you use it.',
   most: 'Without it, the sliders take no limit.',
 };

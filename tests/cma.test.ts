@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cma, cmaNeeds, fyLabels, subtotalsOf, type Cma, type CmaInput, type Figures, type YearId } from '../engine/cma';
+import { cma, cmaNeeds, fyLabels, overLimit, subtotalsOf, type Cma, type CmaInput, type Figures, type YearId } from '../engine/cma';
 
 /*
  * Fictional case K (C1, 11-10-2026), a private company making steel furniture, worked outside the engine by a separate
@@ -147,22 +147,43 @@ describe('CMA, what it asks and refuses', () => {
     const more = { ...CASE_K.figures.proj, bankWc: 12000000, cash: 5280000 + 2500000 } as Figures;
     expect(ok({ ...CASE_K, figures: { ...CASE_K.figures, proj: more } }).flags.find((f) => f.id === 'proposed')?.text)
       .toBe('The projected balance sheet borrows ₹1,20,00,000 from banks for working capital, ₹16,00,000 more than the limit by the turnover method');
+    // The gap is the engine’s own figure (rule 12): 120 − 104 = 16 L by hand; case K borrows 95 L, within the limit, so none.
+    expect(ok({ ...CASE_K, figures: { ...CASE_K.figures, proj: more } }).over).toBe(16 * L);
+    expect(r.over).toBe(0);
+  });
+
+  it('reads a plan equal to the limit, give or take a crumb, as no gap (RC2b)', () => {
+    // 9 L more borrowed and 9 L more cash: the net working capital stays 23.8 L, so the limit stays 104 L, and 104 L is borrowed.
+    const at = (bankWc: number) => ok({ ...CASE_K, figures: { ...CASE_K.figures, proj: { ...CASE_K.figures.proj, bankWc, cash: bankWc - 95 * L + 52.8 * L } as Figures } });
+    for (const b of [104 * L, 104 * L + 0.004, 104 * L - 0.004]) {
+      const r = at(b);
+      expect(r.limit, String(b)).toBe(104 * L);
+      expect(r.over, String(b)).toBe(0);
+      expect(r.flags.some((x) => x.id === 'proposed'), String(b)).toBe(false);
+    }
+    expect(overLimit(104 * L + 0.005, 104 * L)).toBe(0);
+    expect(overLimit(104 * L + 1, 104 * L)).toBe(1);
+    expect(overLimit(95 * L, 104 * L)).toBe(0);
   });
 });
 
 describe('CMA, a year’s subtotals as it is typed (UX9, review finding 3)', () => {
   const proj = CASE_K.figures.proj as Figures;
   it('case K 2027-28 by hand: gross profit 520 − 399 = 121 L, net profit 42 L, both sides 296.8 L', () => {
-    expect(subtotalsOf(proj, false)).toEqual({ grossProfit: 121 * L, netProfit: 42 * L, assets: 296.8 * L, liabilities: 296.8 * L });
+    expect(subtotalsOf(proj, false)).toEqual({ grossProfit: 121 * L, netProfit: 42 * L, assets: 296.8 * L, liabilities: 296.8 * L, differs: 0 });
     // Promoters' loans as the owners' funds move between the sides' parts, never the totals.
     expect(subtotalsOf(proj, true).liabilities).toBe(296.8 * L);
   });
   it('shows each subtotal only once every figure it takes is there, never a blank as nil', () => {
     const { sales, materials, otherDirect, depreciation } = proj;
     expect(subtotalsOf({ sales, materials, otherDirect, depreciation }, false)).toEqual({ grossProfit: 121 * L });
-    expect(subtotalsOf({ ...proj, tax: undefined }, false)).toEqual({ grossProfit: 121 * L, assets: 296.8 * L, liabilities: 296.8 * L });
+    expect(subtotalsOf({ ...proj, tax: undefined }, false)).toEqual({ grossProfit: 121 * L, assets: 296.8 * L, liabilities: 296.8 * L, differs: 0 });
     expect(subtotalsOf({ ...proj, drawings: undefined }, false).netProfit).toBe(42 * L);
     expect(subtotalsOf({ ...proj, cash: undefined }, false)).toEqual({ grossProfit: 121 * L, netProfit: 42 * L });
+    // How far the sides are apart is the engine’s (rule 12): 1 L more cash, the assets 1 L larger; a crumb, none.
+    expect(subtotalsOf({ ...proj, cash: (proj.cash as number) + L }, false).differs).toBe(L);
+    expect(subtotalsOf({ ...proj, cash: (proj.cash as number) - L }, false).differs).toBe(-L);
+    expect(subtotalsOf({ ...proj, cash: (proj.cash as number) + 0.004 }, false).differs).toBe(0);
     expect(subtotalsOf({}, false)).toEqual({});
   });
   it('compares the sides and never makes them balance: 2024-25’s cash ₹5,000 over, the assets ₹5,000 more', () => {
