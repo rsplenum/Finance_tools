@@ -17,7 +17,7 @@ import { printable } from '../site/src/doc/face';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { crc32, zip } from '../site/src/doc/zip';
 import { docNeeds, docStatus, fileName, gstinOf, sourceForLender, statementDoc } from '../site/src/dscr/document';
-import { ASSUMED, BORROWER_CHOICES, START, preview, tidyAmount, withBorrower, type Preview, type State } from '../site/src/dscr/model';
+import { ASSUMED, ASSUMED_SET, BORROWER_CHOICES, START, preview, tidyAmount, withBorrower, type Preview, type State } from '../site/src/dscr/model';
 import { barsOf, exampleState, pastBarsOf } from '../site/src/dscr/worked';
 import { SITE_NAME } from '../site/src/site';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
@@ -207,7 +207,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     // the figures entered, which leave out the lines it holds at None. Working-capital interest is chosen here (Same every
     // year), so not assumed; no loss carried in (TAX1) is.
     expect(p.assumed).toHaveLength(10);
-    const held = lines.indexOf('Assumed until changed, as set on 02-10-2026'), given = lines.indexOf('Taken as given');
+    const held = lines.indexOf(`Assumed until changed, as set on ${ASSUMED_SET}`), given = lines.indexOf('Taken as given');
     expect(held).toBeGreaterThan(lines.indexOf('3. Where the figures come from', lines.indexOf('3. Where the figures come from') + 1));
     for (const a of p.assumed) expect(lines.slice(held, given).some((l) => l.startsWith(`${a.what}: ${a.shown}.`))).toBe(true);
     expect(lines.slice(0, held).filter((l) => /^(Extra income from the new asset|Loans already running|Other non-cash charges[^:]*):/.test(l))).toEqual([]);
