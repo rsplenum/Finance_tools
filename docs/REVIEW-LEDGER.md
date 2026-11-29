@@ -16,10 +16,11 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O8 | "Loan disbursement year ignores historical selection" (D-9, point 5): defaults to FY26-27 | **Built 25-11-2026, DSCR7 (D-POL-23)**: a business with audited years is never asked the start year; the page names the years from the books, the year drawn and the year repayment starts after the holiday | Every inferred value (rule 14) |
 | O9 | "Existing loan servicing potentially counted twice" (D-9, point 6): inside past statements and as entered | **Built 25-11-2026, DSCR7**: no double count found; the engine test holds it, and `reconcileRunning` sets the books' term-loan service beside the running loans entered, saying when the books show loans that none entered covers | Every engine that sizes a loan (maths) |
 | O10 | "Simple mode suddenly opens professional mode" (D-9, point 7): scroll lost, "See the answer" lands oddly, no lasting step indicator | **Built 25-11-2026, DSCR7**: Simple stays Simple (a missing answer opens its question, not Professional); Back returns to the place left; the walk lands on the answer; Professional keeps "Step i of n" in its sticky bar. **Again**: D-4 point 12 and the report's change-in-place | Every move between steps and modes (flow) |
-| O11 | "Don't use any bank name at all. Least of all [the lender typed on the Tripadi paper]." (29-11-2026) | **Done, PR nobank1**: every bank and lender name taken out of the repo (sources cited as "a bank's published policy", with their dates); `tests/no-bank-name.test.ts` fails on any; the RBI, the regulator, is the one exception. DSCR8 Q7 settled | Every page, paper, film text, data source and note |
-| O12 | "Hero1 close it" (29-11-2026) | **Done**: PR #266 closed, its branch kept; its HANDOFF row removed | HERO1 only |
-| O13 | "I will look at law draft later but fix what is not modelled and fix what breaks" (29-11-2026) | **Planned, LAW1** (`docs/rows/LAW1.md`); T2, T3 done in #309; T4, P4, T16 in DSCR8c | Every tool that taxes or sizes a loan |
-| O14 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
+| O11 | "Each option user chooses and gives us information, should decide what is not applicable to the user now" (EL-2, eligibility, 28-11-2026): a class, every tool's questions | Open: ELIG2 builds it in the eligibility (`docs/rows/ELIG2.md`, the flow); the rule is `smooth-flow` item 5; the DSCR, project report, estimate and CMA not yet swept for questions their earlier answers rule out | Every tool's flow (flow) |
+| O12 | "Don't use any bank name at all. Least of all [the lender typed on the Tripadi paper]." (29-11-2026) | **Done, PR nobank1**: every bank and lender name taken out of the repo (the CMA's methods cited to the Nayak and Tandon committees, set up by RBI); `tests/no-bank-name.test.ts` fails on any; the RBI, the regulator, is the one exception. DSCR8 Q7 settled | Every page, paper, film text, data source and note |
+| O13 | "Hero1 close it" (29-11-2026) | **Done**: PR #266 closed, its branch kept; its HANDOFF row removed | HERO1 only |
+| O14 | "I will look at law draft later but fix what is not modelled and fix what breaks" (29-11-2026) | **Planned, LAW1** (`docs/rows/LAW1.md`); T2, T3 done in #309; T4, P4, T16 in DSCR8c | Every tool that taxes or sizes a loan |
+| O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## DSCR
 
@@ -299,6 +300,77 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 15 | "The dispersed islands of information with so much wasted space in between". **Again**: points 1 and 3 | One block: the plan on top, the rest in columns with hairlines | show |
 | 16 | A swapped bedroom takes its own bathroom: "Yes" | They move as one block | flow, home-plan |
 | 17 | A full-screen plan on a phone: "Yes" | "Full screen" on the plan; Escape returns | flow |
+
+## Eligibility
+
+**EL-7 (28-11-2026, 15:55 IST), Rahul on the demo "Eligibility, new flow", phone, dark; two screenshots (R1: the rate's card, the folded answers). His message was cut off mid-way; more may follow.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Raising the rate of interest should lower the max elegible loan amount" | Engine done 28-11-2026: `atRate` solves the whole case again at the moved rate for the way shown, so the loan moves first; `checkAtRate` works it again and holds the direction. R1: tiers ₹1,40,52,000 at 8.5% → ₹1,32,75,000 at 9.30%; one EMI ₹1,26,93,000 → ₹1,21,10,000 (by hand ₹1,21,10,170). The rate's card on the page, naming the loan and not "one EMI of", comes with the new page | maths, show |
+| 2 | "Why so many change buttons, we went through it in repayment schedule with the balance, repeat, interest repetitionn on every line. This should not have happened." **Again** in kind: D-10 point 3 (a word repeated on every line) | Planned, ELIG3: the answers in one block, each line its label and answer, the whole line tapped to change it (no "Change" word on each); the strip of ticked steps above it goes once all are answered (it says the same list twice); the answer bar no longer covers "That is everything". The sweep: every folded list in every tool. The lesson now names a button or link on every row as the same class (`docs/lessons/rahul.md`, show-dont-tell); the sweep found 20 more places across the tools (CheckStep's Change per group, the Ledger without `tapValue`, the estimate's lines, the CMA's year labels, and more), listed in `docs/rows/ELIG2.md` | flow, show |
+| 3 | "Pension loan addition" | Planned: a ninth loan, its own levels in `engine/data/eligibility.json` once Rahul gives them (For Rahul, ELIG2) | maths |
+| 4 | "Tier can be as many as 4" | Done 28-11-2026: the cap stays four (`tiers.most`), now with Rahul's words as its source in `engine/data/eligibility.json`; F5 (F4 with a running EMI that ends: five stretches of room) is held to four tiers, engine and twin alike. The tiers' card saying "up to four" comes with the new page | show |
+| 5 | Read the ITR, the computation and the credit report (for running EMIs), fill the details, confirm each with the user, then the engine: "the user is saved from the trouble ... and can instantly get how much loan these income can carry and for how long", the computation giving the dates of birth and income kinds | Planned, its own row after ELIG3 (ELIG4): the CMA's reader (U1, D-UX-44, D-UX-48: `engine/read.ts`, `site/src/cma/Read.tsx`, `worker/src/read.ts`) taken to these three papers: the AI only points to page and line, the engine copies the digits and checks the sums, nothing counts until the user ticks it. The PAN and account numbers masked on the phone before any line leaves it (rule 19): For Rahul | maths, flow |
+
+**EL-6 (28-11-2026), Rahul in chat:** "move the eligibility check from Python to TypeScript. Do this as part of the ELIG2 rework, since its saved cases have to be redone anyway"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | Rewrite the Python model as a TypeScript test under `tests/`, independent (his norms in `eligibility.json` and `defaults.json`, nothing from `engine/*.ts`), the same method, exact in whole paise | **Done**: `tests/eligibility-twin.ts`, BigInt paise and exact fractions; a test reads its source and fails on any engine import | maths |
+| 2 | Cover every case the new design needs, with interest added back for a business person's running loans and enough income in every month (EL-1, point 14) | **Done**: 28 trial cases, every loan, profile and way, in `docs/rows/ELIG2.md`, each matching the engine to the paisa; two disagreements for Rahul there | maths |
+| 3 | In CI with vitest on every push; no saved answers; delete the Python model and its fixture | **Done**: both deleted; the 120-case sweep made again call by call | maths |
+| 4 | Update everything that names the Python check in the same commit | **Done**: `tests/eligibility.test.ts`, `scripts/site-check.mjs`, the row files, this ledger, the map; no skill named it | maths |
+| 5 | One line in `docs/DECISIONS.md`, with the reason | **Done**: D-TECH-120 | maths |
+
+**EL-5 (28-11-2026), Rahul in chat, on EL-3**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "I meant 4% not 3.5%" | **Done 28-11-2026 (D-POL-30)**: the future rent's yearly rate is back to 4% of the market value, 60% of it counted; the data, the engine's notes, the Python model (since replaced by the twin, EL-6), S1's figures and the plan changed together. S1 by hand and by the engine: ₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000, tiers ₹71,83,000, equal principal ₹55,10,000 | maths |
+
+**EL-4 (28-11-2026), Rahul in chat, on EL-1 points 2 and 10**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "We should ask for each applicant date of birth" | Planned: the date of birth in place of the age on each applicant's card; the engine works the age and the exit month from today's date | flow, maths |
+| 2 | "If running emi interest to be added back, we nees to ask for loan amount, current balance, loan open date and end date and whether the entire emi is serviced by the applicant or there are joint applicants in the running loans" | Planned (D-POL-31): each running loan's EMI, end date and who pays it; for a business or professional applicant's loan whose interest is in the profit and loss, its amount, balance today and open date as well. Replaces EL-1 point 10's "ask last year's interest". **Again**: O3, running loans by their terms | maths, flow |
+| 3 | "With that we can calculate last year interest that was subtracted to arrive at net prodit and we can add that back to income as we are deducitng emi any way" | Planned: the engine works the rate from the terms and last year's interest from the schedule, by two routes, and adds it back; the EMI comes off in full | maths |
+| 4 | "If running loan emi is paid partly by applicant then we use part deduction only" | Planned: shared with someone outside this loan, only the applicant's part of the EMI comes off and the same part of its interest is added back; shared with another applicant here, counted once in full | maths |
+
+**EL-3 (28-11-2026), Rahul in chat, on EL-1 point 9:** "Yes but after that"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income" | **Done 28-11-2026 (D-POL-30)**, the rate corrected by EL-5: `futureRent` 4% (ELIG1's, kept), the 60% unchanged, nothing more taken off; the engine, its check and the Python model read it (the twin since, EL-6); S1 worked by hand and by the engine alike (₹10,000 a month on a ₹50 lakh flat, one EMI ₹71,28,000). Planned: the market value asked after the letting question and the own-home question, in the flow's step 6 | maths, flow |
+
+**EL-2 (28-11-2026), Rahul in chat:** "The eligibility module needs a serious and massive redesign of the workflow, each option user chooses and gives us information, should decide what is not applicable to the user now"
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | A serious and massive redesign of the workflow: each choice and each answer decides what no longer applies | **Again**: his brief of 27-11-2026 ("When user selects say home loan the options for personal and other loans should fold", "ask only relevant information") and EL-1 point 1, so a class, not a spot. Planned: the flow in ELIG2 (`docs/rows/ELIG2.md`, "The flow"): one step at a time, each answer ruling out what follows, the engine's list of the questions that apply the one source, a test walking every branch; the rule in `smooth-flow` item 5 for every tool (O11) | flow |
+
+**EL-1 (28-11-2026), Rahul's handwritten notes on the live `/eligibility/` page, three pages** (taken into ELIG2, `docs/rows/ELIG2.md`; his notes of 27-11-2026 are the row's brief).
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Home loan chosen (But other options didn't fold)", "Is this advisable" | **Again**: his note of 27-11-2026 ("the options for personal and other loans should fold"); planned in ELIG2, not yet built, so the live page is still the old one. Choosing a loan folds the others to one line with "Change" | flow |
+| 2 | "Applicant Age — Kind of income — exit age" | Read as the order on each applicant's card: the age, then the kind of income (salaried, business, professional), then the exit age that kind sets (the retirement age for a salary). Rahul to confirm the reading | flow |
+| 3 | "Salary Gross, deductions, Net income", "Does it include taxes?" | Planned: the salary asked a month as gross and deductions (tax deducted, PF, professional tax), the engine works the net; the income counted is after tax, and the page says so. Today the engine takes the gross before tax and never takes the tax off: an engine change | maths, show |
+| 4 | "Salary should be asked Monthly" | Planned: every part of a salary asked a month | flow |
+| 5 | "Does Salary include variable monthly pay — If yes how much" | Planned: a yes or no under the salary; yes opens how much a month | flow, maths |
+| 6 | "Does the applicant receive Annual Bonus [Is it continuously received over last 3 years]" | Planned: a yes or no; yes asks whether it came in each of the last three years and how much; counted only if it did | maths |
+| 7 | "Business income — Net profit, depreciation, Taxes" | Planned: asked as three, a year (net profit before tax, depreciation, tax paid); counted: profit plus depreciation less tax. Professional income the same | maths |
+| 8 | Display: "Is Net profit in continuous increasing trend; if yes then Bank will Average; you can enter the figures for last two years now or continue with one latest year figures"; "If net profit has declined in latest year then only latest year figures will be used" | Planned: said beside the profit; the year before is optional; the engine takes the two years' average when the profit rose and the latest year when it fell, which is the lower of the two | maths, show |
+| 9 | "Future rent is not another income; we explicitly ask the user if they intend to rent out the proposed property; if they say yes we ask the existing home condition" | Planned: future rent leaves "Add an income" and becomes a yes or no on a home loan that buys or builds ("Will you let the home you are buying?"); yes asks whether an applicant owns the home they live in. The engine's rule stays: counted from possession, only then | flow |
+| 10 | "Running EMIs → (especially proprietor) … we are deducting the interest twice, once before net profit & second after net profit"; "add back interest paid in last year to avoid double counting" | **Again**: O3 and D-9 point 6 for the DSCR (D-POL-18), now in the eligibility. Planned: a business or professional applicant with running loans is asked the interest they paid on them last year; the engine adds it back to the profit, and the running EMIs come off in full | maths |
+| 11 | "We ask Running EMI a month — also ask when they end — right after we ask [Rate of Interest, Tenure]; user might be confused into thinking whether we are asking running EMI ROI & Tenure or proposed loan ROI & Tenure" | Planned: each running EMI with its months left on one line; the new loan's rate and tenure under their own heading, "The new loan", away from the running loans | flow, show |
+| 12 | "Fix the formatting of the property under construction; ask for possession date of the property" | Planned: the possession date asked as a month and year, the engine works the months from today; the block's text faults in the row's list | flow, show |
+| 13 | "The presentation of 'The largest home loan the income carries' needs to look more effective communication" | **Again**: O2. Planned: the largest loan large, drawn against the value less the margin and the loan wanted, the limit that binds named | show |
+| 14 | The single EMI: "limited to the minimum tenure in which monthly income after taxes, existing EMI & take home pay is enough"; A (45, salaried, exit 60, 1,00,000) and B (45, business, exit 75, 50,000): "For EMI to run 30y — The EMI can't be more than 50000"; son 280 months, father 180: "if emi (single) can't be repaid by son alone then single emi can't be given" beyond 180 months; "in every month of tenure sufficient income should be available to service EMI" | Already the engine's rule: one EMI over a tenure is held to the least room in every month of it. Planned: drawn as the room month by month with the EMI's line across it, the month that binds marked; the room after tax (point 3) | maths, show |
+| 15 | "Also show the Repayment schedule" | Planned: the schedule tool's view for the loan found | show |
+| 16 | "Total interest charged over loan term" | Planned: beside the schedule, from the engine | show, maths |
+| 17 | "How much interest cost will increase or decrease if Bank raises interest rates (Sensitivity Analysis)" | Planned: a rate to drag, the EMI, the total interest and its change live beside it, and whether the EMI still fits the room; every figure the engine's | show, maths |
 
 ## Home
 

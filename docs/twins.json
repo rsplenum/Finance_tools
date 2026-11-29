@@ -43,6 +43,7 @@
       "merge": "The year cards and their wheel are one part (`YearByYear`, TWIN3) on the DSCR, the project report and the CMA. The papers still lay out their own year by year as a table, which is the paper's form, not a copy to merge.",
       "signatures": ["\\bYearChart\\b", "\\bYearCard\\b", "\\bYearByYear\\b", "[Yy]ear by year"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the room for the EMI tier by tier against the EMI (YearChart, noRatio), up to four tiers" },
         { "file": "site/src/schedule/document.ts", "kind": "copy", "where": "repayment schedule paper: a row a year" },
         { "file": "site/src/worked/YearChart.tsx", "kind": "part", "where": "the part: the chart" },
         { "file": "site/src/worked/YearByYear.tsx", "kind": "part", "where": "the part: the year cards, their wheel and their words" },
@@ -64,8 +65,8 @@
       "raised": ["D-3 5", "D-5 7", "D-6 4", "D-8 3", "PR-3 8", "PR-5 8"],
       "signatures": ["\\bscheduleView\\b", "\\bscheduleChart\\b", "<Schedule\\b", "function Schedule\\b", "loan.s life", "[Rr]epayment schedule", "[Ww]ays to repay"],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "copy", "where": "the eligibility: its four ways to repay, a line each, and the tiers drawn as bars a tier (ELIG1); no month-by-month table on the page" },
-        { "file": "site/src/eligibility/document.ts", "kind": "copy", "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the four ways in one table" },
+        { "file": "site/src/eligibility/ask.ts", "kind": "copy", "where": "the eligibility: the tenure question only, no schedule asked (matched on its words)" },
+        { "file": "site/src/eligibility/document.ts", "kind": "copy", "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "the repayment schedule page (REPAY1)" },
         { "file": "site/src/schedule/document.ts", "kind": "shared", "where": "repayment schedule paper" },
         { "file": "site/src/pages/repayment-schedule.astro", "kind": "copy", "where": "repayment schedule page: its lead" },
@@ -106,6 +107,7 @@
       "raised": ["EXAMPLE1"],
       "signatures": ["<ExampleLink\\b", "<ExampleBand\\b", "<ExampleHint\\b", "\\buseExample\\(", "\\bmarkExample\\(", "function ExampleLink\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: Rahul’s two applicants, and four quieter cases, while nothing is typed" },
         { "file": "site/src/LoadExample.tsx", "kind": "part", "where": "the part: the link, the band, the hint, the case kept apart from the user's, the mark" },
         { "file": "site/src/Downloads.tsx", "kind": "shared", "where": "every paper made while it is loaded: marked, named so, never gated" },
         { "file": "site/src/dscr/Worked.tsx", "kind": "shared", "where": "DSCR: the link under How to start; the band on the questions and the report" },
@@ -160,7 +162,6 @@
       "raised": ["PR-2 8", "PR-5 12"],
       "signatures": ["\\bMoreOptions\\b", "More options", "\\bMoreName\\b"],
       "places": [
-        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: possession and its interest, loans that end, the step-up rise" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "shared", "where": "repayment schedule page" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "MoreOptions, MoreName" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report" },
@@ -198,6 +199,7 @@
       "merge": "The DSCR's `CaseCard` and the project report's `Companion` become the Fold.tsx summary the CMA and the estimate use.",
       "signatures": ["\\bAnswersRail\\b", "\\bAnswersColumn\\b", "\\bEditAnswers\\b", "\\bAnswersOpen\\b", "\\bCompanion\\b", "\\bCaseCard\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the answers in one block (AnswersRail with onRow), a group a step, a money period said once in the group’s head" },
         { "file": "site/src/Fold.tsx", "kind": "part", "where": "the part" },
         { "file": "site/src/cma/Cma.tsx", "kind": "shared", "where": "CMA" },
         { "file": "site/src/estimate/PlanEstimate.tsx", "kind": "shared", "where": "estimate: the plan" },
@@ -211,6 +213,7 @@
       "merge": "Raw `<h2>` and `<h3>` set their own size in some twenty files: give them `Section`'s heading or one heading class from the scale.",
       "signatures": ["<Section\\b", "function Section\\b", "ToolHead", "data-type", "<h[23]\\b"],
       "places": [
+        { "file": "site/src/worked/Ask.tsx", "kind": "shared", "where": "the question card: its question as the heading, in the sheet and inline (the eligibility)" },
         { "file": "site/src/schedule/RepaySchedule.tsx", "kind": "copy", "where": "repayment schedule page" },
         { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate, both modes: an h3 over each drawing's panel and each tile", "at": "Panel" },
         { "file": "site/src/report/Running.tsx", "kind": "copy", "where": "project report: loans already running" },
@@ -302,6 +305,7 @@
       "merge": "The DSCR makes its own chips (`needLinks`) and each paper writes its own \"Still needed\": both from `Counter` and verdict.ts.",
       "signatures": ["<Counter\\b", "function Counter\\b", "<Dash\\b", "function Dash\\b", "[Ss]till needed", "\\bquestionsLeft\\b", "\\bneedLinks\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the steps left as chips over the card, and what the answer still needs as chips in it" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "Counter, Dash" },
         { "file": "site/src/verdict.ts", "kind": "part", "where": "the part: the count", "at": "questionsLeft" },
         { "file": "site/src/report/Report.tsx", "kind": "shared", "where": "project report, both modes" },
@@ -333,6 +337,7 @@
       "merge": "The DSCR's `InPlace` and the project report's jump to Expert (`toExpert`) do the same job two ways: one part.",
       "signatures": ["\\bInPlace\\b", "\\bchangedInPlace\\b", "\\btoExpert\\b", "\\bgoTo\\(", "\\breach\\(", "\\btapValue\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: a tap on an answer’s line opens its question in that line’s place (ELIG3, EL-7 point 2)" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: go to a question", "at": "goTo, reach" },
         { "file": "site/src/CheckStep.tsx", "kind": "shared", "where": "project report: the check step" },
         { "file": "site/src/report/CheckPage.tsx", "kind": "shared", "where": "project report: the result" },
@@ -368,6 +373,7 @@
       "raised": ["D-3 7", "D-6 3"],
       "signatures": ["\\bfocusBox\\b", "\\.focus\\(", "autoFocus", "autofocus"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the next card takes the focus; a change in place hands it back to its line" },
         { "file": "site/src/estimate/Drawn.tsx", "kind": "copy", "where": "estimate plan: a room pressed to drag takes the focus, so its keys and ring follow the pointer; never unasked", "at": "PlanBoard" },
         { "file": "site/src/menu.ts", "kind": "copy", "where": "the phone menu: Escape closes it and puts the focus back on its button, which the person tapped" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part", "at": "focusBox" },
@@ -403,6 +409,7 @@
       "raised": ["D-9 7", "PR-5 2"],
       "signatures": ["<Steps\\b", "function Steps\\b", "<Ask\\b", "function Ask\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: one question at a time from the engine’s questions(), the strip of steps left shrinking as answers rule steps out" },
         { "file": "site/src/estimate/Worked.tsx", "kind": "shared", "where": "estimate Simple: the six questions" },
         { "file": "site/src/worked/Steps.tsx", "kind": "part", "where": "the part: named steps" },
         { "file": "site/src/worked/Ask.tsx", "kind": "part", "where": "the part: one question a screen" },
@@ -449,6 +456,7 @@
       "raised": ["PR-2, 15-11-2026", "NEW4 1", "NEW4 3", "NEW4 4", "NEW4 5", "NEW4 6"],
       "signatures": ["\\bAssumedList\\b", "<Ledger\\b", "What we assumed", "\\bassumedOf\\b", "function Assumed\\b", "<Drawn\\b", "\\bSourceOf\\b", "function placed\\b", "\\blayoutOf\\b"],
       "places": [
+        { "file": "site/src/eligibility/Eligibility.tsx", "kind": "shared", "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question" },
         { "file": "site/src/fields.tsx", "kind": "part", "where": "the part: AssumedList, and Ledger over it; SourceOf, what a tap shows, shared with the estimate's drawings" },
         { "file": "site/src/estimate/Drawn.tsx", "kind": "part", "where": "the estimate's form of it, both modes: the rooms as a plan, the height as a cut, a new house on its plot, a picture or a tile for the rest, each panel's reasons behind one tap" },
         { "file": "site/src/estimate/drawing.ts", "kind": "part", "where": "the estimate's drawings as marks from the engine's figures, and where each assumption is drawn (placed)" },
@@ -467,12 +475,13 @@
       ] },
     { "id": "loan-factor", "name": "The loan factor and the instalment", "scan": "engine", "what": "How much a loan costs a month at a rate over so many months, and how much an instalment borrows: (1 + r) to the power of the months. One formula for every tool (Rahul, 28-11-2026: \"reusing the deterministic engine and deterministic parts already built, not creating separate engine for every module\").",
       "raised": ["Rahul, 28-11-2026"],
-      "merge": "One home: `loan.ts` `annuity`, `balanceAt`, `levelInstalment` for a loan on its terms, `schedule.ts` `repaymentSchedule` for any schedule month by month; `util.ts` `emi`, `principalFromEmi`, `outstandingAfter` are the closed forms. A tool that needs the factor imports one of these, and widens it if it cannot serve.",
-      "signatures": ["Math\\.pow\\(1 \\+ r, ", "\\(1 \\+ r\\) \\*\\* "],
+      "merge": "One home: `loan.ts` `annuity`, `annuityFactor`, `balanceAt`, `levelInstalment` for a loan on its terms, `schedule.ts` `repaymentSchedule` for any schedule month by month; `util.ts` `emi`, `principalFromEmi`, `outstandingAfter` are the closed forms. A tool that needs the factor imports one of these, and widens it if it cannot serve.",
+      "signatures": ["Math\\.pow\\(1 \\+ r, ", "\\(1 \\+ r\\) \\*\\* ", "\\bannuityFactor\\b"],
       "places": [
-        { "file": "engine/loan.ts", "kind": "part", "where": "every loan on its terms: the instalment, the balance after a month", "at": "annuity, balanceAt, levelInstalment" },
+        { "file": "engine/loan.ts", "kind": "part", "where": "every loan on its terms: the instalment, the balance after a month", "at": "annuity, annuityFactor, balanceAt, levelInstalment" },
         { "file": "engine/util.ts", "kind": "part", "where": "the closed forms: the instalment, the loan an instalment carries, the balance after k months", "at": "emi, principalFromEmi, outstandingAfter" },
-        { "file": "engine/eligibility.ts", "kind": "copy", "where": "eligibility: its own loan factor, the loan an instalment carries; fold into util.ts principalFromEmi", "at": "annuity" }
+        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: the loan an instalment carries, through loan.ts annuityFactor; a holiday whose interest is added is discounted in place", "at": "fitWay" },
+        { "file": "engine/eligibility-facts.ts", "kind": "shared", "where": "eligibility: a running loan's balance a year back, through loan.ts annuityFactor", "at": "lastYearInterest" }
       ], "skip": [
         { "file": "engine/dscr-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
         { "file": "engine/schedule-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" },
@@ -533,7 +542,7 @@
       "places": [
         { "file": "engine/util.ts", "kind": "shared", "where": "the shared search: the least x at which a test holds", "at": "least" },
         { "file": "engine/lender.ts", "kind": "shared", "where": "DSCR: the lowest year's break points (profit, rate, tax rate)", "at": "breakPoints" },
-        { "file": "engine/loan.ts", "kind": "copy", "where": "the step a year a stepped loan needs", "at": "stepOf" },
+        { "file": "engine/loan.ts", "kind": "copy", "where": "the step a year a stepped loan needs; the rate a level instalment pays", "at": "stepOf, solveRate" },
         { "file": "engine/capacity.ts", "kind": "copy", "where": "project report: the most the cash carries", "at": "carry" },
         { "file": "engine/cma-plan.ts", "kind": "copy", "where": "CMA: the least a lever must move", "at": "least" },
         { "file": "engine/dscr-plan.ts", "kind": "copy", "where": "DSCR: the least profit that meets the lender", "at": "leastProfit" },
@@ -541,7 +550,8 @@
         { "file": "engine/plan.ts", "kind": "copy", "where": "project report: the plan's least", "at": "makePlan" },
         { "file": "engine/projections-fix.ts", "kind": "copy", "where": "projections: the least fix", "at": "least" },
         { "file": "engine/viable.ts", "kind": "copy", "where": "the project report's what-if: how far a figure can fall", "at": "farthest" },
-        { "file": "engine/work.ts", "kind": "copy", "where": "project report: Make it work, the least whole step (found by DSCR8a2's signature)", "at": "least" }
+        { "file": "engine/work.ts", "kind": "copy", "where": "project report: Make it work, the least whole step (found by DSCR8a2's signature)", "at": "least" },
+        { "file": "engine/eligibility.ts", "kind": "copy", "where": "eligibility: the rate a no-cost EMI really costs, uneven payments, by halving", "at": "noCostOf" }
       ], "skip": [
         { "file": "engine/eligibility-check.ts", "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)" }
       ] },
@@ -559,12 +569,14 @@
       ] },
     { "id": "paise", "name": "Rounding to the paisa", "scan": "engine", "what": "An amount rounded to two places.",
       "raised": ["Rahul, 28-11-2026"],
-      "merge": "No shared part yet: each file keeps its own `r2`. One in `util.ts` would serve them all.",
-      "signatures": ["\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b"],
+      "merge": "One home: `util.ts` `round2`. `read.ts` and `parse.ts` still keep their own; fold them in when next touched.",
+      "signatures": ["\\* 100(?: \\+ [\\d.e-]+)?\\) / 100\\b", "\\bround2\\b"],
       "places": [
-        { "file": "engine/architect.ts", "kind": "copy", "where": "the estimate: amounts to the paisa", "at": "r2" },
-        { "file": "engine/library.ts", "kind": "copy", "where": "the estimate's rates: amounts to the paisa", "at": "r2" },
-        { "file": "engine/quote.ts", "kind": "copy", "where": "the estimate's quote: amounts to the paisa", "at": "r2" },
+        { "file": "engine/util.ts", "kind": "part", "where": "an amount to the paisa", "at": "round2" },
+        { "file": "engine/architect.ts", "kind": "shared", "where": "the estimate: amounts to the paisa" },
+        { "file": "engine/library.ts", "kind": "shared", "where": "the estimate's rates: amounts to the paisa" },
+        { "file": "engine/quote.ts", "kind": "shared", "where": "the estimate's quote: amounts to the paisa" },
+        { "file": "engine/eligibility.ts", "kind": "shared", "where": "eligibility: amounts to the paisa" },
         { "file": "engine/read.ts", "kind": "copy", "where": "figures read from a statement" },
         { "file": "engine/parse.ts", "kind": "copy", "where": "amounts typed in words, to the paisa" }
       ], "skip": [

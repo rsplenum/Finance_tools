@@ -7,6 +7,7 @@
  * architect-check.ts prices every item a second way. Some families carry teaching notes, and the sections where to spend
  * and where to save (T1, notes.json): words for the page's Why?, never an amount.
  */
+import { round2 as r2 } from './util';
 import { earliest } from './review';
 import { CFT_PER_CUM, FT_PER_M, SQFT_PER_SQM } from './units';
 import SOURCES from './data/sources.json';
@@ -121,7 +122,6 @@ export const sameKind = (a: Unit, b: Unit) => a === b || (AREA.includes(a) && AR
 
 export const mid = (b: Band) => (b[0] + b[1]) / 2;
 // To the paisa, half up: a millionth of a paisa added so that an exact half (9 × 1.065 = 9.585) is not lost to floating point.
-const r2 = (x: number) => Math.round(x * 100 + 1e-6) / 100;
 // One formatter for every call: toLocaleString builds a new one each time, which made pricing slow on a phone.
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const inr = (x: number) => INR.format(x);

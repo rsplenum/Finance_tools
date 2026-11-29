@@ -14,7 +14,7 @@ Rahul's second most repeated ask: *"work with the user always in mind and how he
 3. **One verdict, said once,** before any download; the download never reads as fine when a benchmark is missed.
 4. **Order by the user's path.** Nothing new is offered after the end; extras ("bank's other checks", "more options") sit beside the question they answer, closed, saying what they add, or after "You can stop here".
 5. **Simple and Professional differ in how they ask,** not in what they work out.
-6. **An early choice decides what comes later** (FLOW1, a repeat of D-UX-384): every question, check, option, assumption, hint and paper line the case rules out is gone, through one choice map the page, the model and the papers all read (`site/src/dscr/choices.ts`, walked by `tests/flow-choices.test.ts`); and every "if things go worse" keeps a way back (change, clear one, clear all).
+6. **An early choice decides what comes later** (FLOW1, a repeat of D-UX-384): every question, check, option, assumption, hint and paper line the case rules out is gone, through one choice map the page, the model and the papers all read (`site/src/dscr/choices.ts`, walked by `tests/flow-choices.test.ts`); and every "if things go worse" keeps a way back (change, clear one, clear all). For the eligibility the engine's `questions(input)` is that map, and the strip of steps left shrinks as answers rule steps out (Rahul, 27 and 28-11-2026: "each option user chooses and gives us information, should decide what is not applicable to the user now").
 
 ## Editing
 
