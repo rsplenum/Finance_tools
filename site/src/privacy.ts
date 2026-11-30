@@ -25,9 +25,10 @@ export const ANSWER_DAYS = 30;
 
 /** `ads`: whether the guide pages carry Google's ads (ADS_ON in ads.ts, Rahul's publisher ID set). */
 export const privacySections = (counting: boolean, ads = false): PolicySection[] => [
-  { h: 'What you type stays on your device', src: ['site/src/events.ts', 'site/src/download.ts', 'site/src/fields.tsx'], p: [
+  { h: 'What you type stays on your device', src: ['site/src/events.ts', 'site/src/download.ts', 'site/src/fields.tsx', 'site/src/ids.ts'], p: [
     'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them.',
     'Downloads (PDF, Excel and Word) are made in your browser too. Your answers stay on your device. On the project report they are saved in your browser until you press Clear all, and on the DSCR until you press Start over, so you can come back to them; on the other tools they last only for this tab.',
+    'No tool asks for a PAN, GSTIN, Udyam or Aadhaar number. A box refuses one, no paper prints one, and one kept from before is removed when your answers are opened.',
   ] },
   { h: 'What we count, never what you type', src: ['worker/src/event-shape.ts', 'worker/src/events.ts', 'worker/migrations/0001_events.sql', 'worker/wrangler.jsonc'], p: [
     'To make the tools better, we count which steps are used:',

@@ -10,6 +10,7 @@ import type { ReportRecord, Stamp } from '../../../engine/report-record';
 import type { ToolId } from './books';
 import type { Client } from './client';
 import type { Digest } from '../doc/digest';
+import { withoutIds } from '../ids';
 
 export type RecordKind = 'client' | 'project' | 'paper';
 export interface WorkRecord<B = unknown> {
@@ -153,10 +154,9 @@ export async function getProject(id: string): Promise<ProjectRecord | undefined>
   const r = await (await backend()).get(id);
   return r?.kind === 'project' ? (r as ProjectRecord) : undefined;
 }
-/** A GSTIN, PAN, Udyam or Aadhaar number is never kept in a project or a paper (CLAUDE.md 19): typed for each paper (D-DOC-10, SUBS1). */
-const ID_KEY = /^(?:gstin|pan|udyam|aadhaa?r)$/i;
-/** A tool's answers as kept: plain data, as its own draft keeps them, less any ID number. */
-export const keptOf = (s: unknown) => JSON.parse(JSON.stringify(s ?? null, (k, v: unknown) => (ID_KEY.test(k) ? undefined : v))) as unknown;
+/** A tool's answers as kept: plain data, as its own draft keeps them, less any PAN, GSTIN, Udyam or Aadhaar number, by its key or
+ * in a text (CLAUDE.md 19, D-BIZ-39 point 7, `ids.ts`). */
+export const keptOf = (s: unknown) => withoutIds(JSON.parse(JSON.stringify(s ?? null)) as unknown);
 /** A project kept before is no longer kept (deleted, or its client removed): a tab still open on it does not make it again. */
 export class Gone extends Error {}
 /** Of two records of one paper, the one with more versions: versions only ever add, so the longer holds the other. */

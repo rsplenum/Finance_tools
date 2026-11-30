@@ -17,6 +17,7 @@ import { readBook, stamped } from '../site/src/record';
 import { reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { preview as reportPreview } from '../site/src/report/model';
+import { ID_SAID } from '../site/src/ids';
 
 const TODAY = '2026-11-30';
 /** The fictional example, named and with its lender, so its paper is final, with the loan asked as given. */
@@ -77,7 +78,7 @@ describe('projects under a client', () => {
     expect(projectNameProblem('  ')).toBe('Give it a name.');
     expect(projectNameProblem('DSCR for the bank')).toBeUndefined();
     for (const said of [projectNameProblem('ABCDE1234F'), clientProblems({ ...EXAMPLE_CLIENT, name: 'ABCDE1234F' }).name]) {
-      expect(said).toBe('A PAN, GSTIN or Udyam number stays on the paper itself: it is not kept here. Leave the number out.');
+      expect(said).toBe(ID_SAID);
     }
   });
 
@@ -174,7 +175,7 @@ describe('projects under a client', () => {
     const c = await saveClient(EXAMPLE_CLIENT), gstin = '27ABCDE1234F1Z5';
     const typed = { ...final('12,00,000'), doc: { borrower: 'Shree Ganesh Traders', lender: 'A bank', preparedBy: '', gstin } };
     const d = statementDoc(typed, previewOf(typed), TODAY)!;
-    expect(docText(d)).toContain(gstin);
+    expect(docText(d)).not.toContain(gstin); // The DSCR's paper has no GSTIN since IDS1 (D-BIZ-39 point 7).
     const said = digestOf(d);
     expect(JSON.stringify(said)).not.toMatch(/27ABCDE1234F1Z5|GSTIN/i);
     let p = await saveProject({ tool: 'dscr', name: 'DSCR 1', state: typed }, c.id);

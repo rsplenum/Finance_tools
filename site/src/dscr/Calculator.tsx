@@ -25,10 +25,10 @@ import DSCR_FILE from '../../../engine/data/dscr.json';
 import TAX_FILE from '../../../engine/data/tax.json';
 import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote, yearsIn } from '../fields';
 import { Downloads } from '../Downloads';
-import { printable } from '../doc/face';
+import { boxSaid } from '../ids';
 import { isoDate } from '../download';
 import { verdictWords} from '../verdict';
-import { allNeeds, docNeeds, docStatus, fileName, gstinOf, statementDoc } from './document';
+import { allNeeds, docNeeds, docStatus, fileName, statementDoc } from './document';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
   parseFy, preview, rowValues, rowsOf, sureLine, targetText, tidyAmount, withBorrower, withFrontNeeds, FRONT, frontAt, withPlanStart, withSource, yearsOf,
@@ -1031,17 +1031,15 @@ function LenderHere({ s, update, id }: { s: State; update: Update; id: string })
 /** The statement to download: first what only the document needs, asked once; then the PDF, the Excel copy and the Word copy. */
 /** The statement's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'],
-  ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose'], ['The GSTIN', 'fld-gstin']]);
+  ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose']]);
 /** `asked`: the questions not yet answered, listed as needed, so every file is Provisional (rule 14); `bare`, inside the page's own fold. */
 export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean }) {
   const p = asked.length ? { ...page, needs: [...page.needs, ...asked] } : page;
   const f = s.doc, set = (patch: Partial<DocFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const english = (t = '') => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
-  const gstinSaid = f.gstin?.trim() && !gstinOf(f.gstin) ? 'A GSTIN has 15 letters and digits, as on the GST certificate.' : undefined;
   const own = docNeeds(f), provisional = allNeeds(s, p).length > 0, ready = !!p.statement && !p.blocked;
   const field = (id: keyof DocFacts, label: string, hint?: string) =>
     <TextField id={`fld-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} onCommit={(t) => set({ [id]: t })}
-      said={english(f[id]) ?? (id === 'gstin' ? gstinSaid : undefined)} invalid={!!english(f[id]) || (id === 'gstin' && !!gstinSaid)} />;
+      said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} />;
   // Before the statement shows figures the section is one line (UX8, review finding 9).
   const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two computations disagree.' : SHARED.wait}</span>;
   if (!ready) return bare ? <div id="download"><p class={HINT}>{wait}</p></div> : <Folded id="download" title="Download the statement">{wait}</Folded>;
@@ -1061,7 +1059,6 @@ export function DownloadSection({ s, p: page, update, asked = [], bare }: { s: S
             {field('activity', 'What the business does', 'Like makes auto parts for car makers.')}
             {field('address', 'Address', 'The business’s address.')}
             {field('purpose', 'Purpose of the loan', 'Like a new CNC machine.')}
-            {field('gstin', 'GSTIN, if registered', '15 letters and digits, as on the GST certificate.')}
           </div>
         </details>
         <div class="mt-5">

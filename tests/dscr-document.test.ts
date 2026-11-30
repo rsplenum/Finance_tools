@@ -16,7 +16,8 @@ import { pdfOf } from '../site/src/doc/pdf';
 import { printable } from '../site/src/doc/face';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { crc32, zip } from '../site/src/doc/zip';
-import { docNeeds, docStatus, fileName, gstinOf, sourceForLender, statementDoc } from '../site/src/dscr/document';
+import { docNeeds, docStatus, fileName, sourceForLender, statementDoc } from '../site/src/dscr/document';
+import { ID_SAID, boxSaid } from '../site/src/ids';
 import { ASSUMED, ASSUMED_SET, BORROWER_CHOICES, START, preview, tidyAmount, withBorrower, type Preview, type State } from '../site/src/dscr/model';
 import { barsOf, exampleState, pastBarsOf, readingOf } from '../site/src/dscr/worked';
 import { W } from '../site/src/dscr/words';
@@ -90,10 +91,19 @@ describe('what the document asks that the page does not', () => {
     expect(printable('श्री गणेश ट्रेडर्स')).toBe(false);
     expect(docNeeds({ ...FACTS, borrower: 'श्री गणेश ट्रेडर्स' })).toEqual(["The borrower's name, in English letters"]);
   });
-  it('the address, the purpose and a GSTIN only if given; a GSTIN must have its shape', () => {
-    expect(docNeeds({ ...FACTS, address: '12 MIDC Road, Bhosari, Pune 411026', purpose: 'A new CNC machine', gstin: '27abcde1234f1z5' })).toEqual([]);
-    expect(gstinOf(' 27 ABCDE 1234 F1Z5 ')).toBe('27ABCDE1234F1Z5');
-    expect(docNeeds({ ...FACTS, gstin: '27ABCDE1234F1Y5' })).toEqual(['The GSTIN, as its 15 letters and digits']);
+  it('the address and the purpose only if given; no box takes a PAN, GSTIN, Udyam or Aadhaar number (D-BIZ-39 point 7)', () => {
+    expect(docNeeds({ ...FACTS, address: '12 MIDC Road, Bhosari, Pune 411026', purpose: 'A new CNC machine' })).toEqual([]);
+    // Each of the document's boxes refuses an ID number, said under the box and listed as still needed.
+    const ids = ['PAN ABCDE1234F', 'GSTIN 27ABCDE1234F1Z5', 'UDYAM-MH-26-0012345', 'Aadhaar 2341 2341 2346'];
+    for (const id of ids) {
+      expect(boxSaid(`12 MIDC Road, ${id}`)).toBe(ID_SAID);
+      expect(docNeeds({ ...FACTS, borrower: `Asha Traders ${id}`, lender: `Example Bank ${id}`, preparedBy: id, activity: id, address: id, purpose: id })).toEqual([
+        "The borrower's name, without the ID number", 'The lender, without the ID number', 'Prepared by, without the ID number',
+        "The business's work, without the ID number", 'The address, without the ID number', "The loan's purpose, without the ID number",
+      ]);
+    }
+    // Twelve digits that fail Aadhaar's check, a phone number and an amount are left alone.
+    for (const t of ['Phone 98765 43210', '2341 2341 2345', '12,00,00,00,000']) expect(boxSaid(t)).toBeUndefined();
     expect(docNeeds({ ...FACTS, address: 'पुणे', purpose: 'मशीन' })).toEqual(['The address, in English letters', "The loan's purpose, in English letters"]);
     // DSCR8d, D-12 point 34: what the business does, only if given, in letters the PDF prints.
     expect(docNeeds({ ...FACTS, activity: 'Makes auto parts for car makers' })).toEqual([]);
@@ -604,18 +614,17 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   });
 });
 
-describe('the address, the purpose and the GSTIN in the header (D2)', () => {
-  const MORE = { ...A2, doc: { ...FACTS, address: '12 MIDC Road, Bhosari, Pune 411026', purpose: 'A new CNC machine', gstin: '27abcde1234f1z5' } };
-  it('printed beside the lender when given, the GSTIN in capitals; none when not given', async () => {
+describe('the address and the purpose in the header (D2); no GSTIN (D-DOC-34)', () => {
+  const MORE = { ...A2, doc: { ...FACTS, address: '12 MIDC Road, Bhosari, Pune 411026', purpose: 'A new CNC machine' } };
+  it('printed under the lender when given; none when not given', async () => {
     const { lines, doc } = build(MORE);
     expect(lines).toContain('Address: 12 MIDC Road, Bhosari, Pune 411026');
     expect(lines).toContain('Purpose: A new CNC machine');
-    expect(lines).toContain('GSTIN: 27ABCDE1234F1Z5');
     expect(build(A2).text).not.toMatch(/Address|Purpose|GSTIN/);
     const head = (await pdfPages(pdfOf(doc, MADE)))[0].split('\n').slice(3, 8);
     expect(head).toEqual([
       'Lender Example Bank, Pune branch Prepared on 30-09-2026', 'Loan asked ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter',
-      'Address 12 MIDC Road, Bhosari, Pune 411026', 'Purpose A new CNC machine GSTIN 27ABCDE1234F1Z5', 'Status Every input given. A lender will still ask for the papers behind these figures.',
+      'Address 12 MIDC Road, Bhosari, Pune 411026', 'Purpose A new CNC machine', 'Status Every input given. A lender will still ask for the papers behind these figures.',
     ]);
   });
   it("what the business does, on page 1 on a line of its own before the address (DSCR8d, D-12 point 34)", async () => {
@@ -630,10 +639,20 @@ describe('the address, the purpose and the GSTIN in the header (D2)', () => {
     const head = (await pdfPages(pdfOf(doc, MADE)))[0].split('\n').slice(5, 7);
     expect(head).toEqual(['Business Makes auto parts for car makers', 'Address 12 MIDC Road, Bhosari, Pune 411026']);
   });
-  it('a GSTIN without its shape is left out, and the document says so', () => {
-    const { lines, p } = build({ ...MORE, doc: { ...MORE.doc, gstin: '27ABCDE1234' } });
-    expect(lines.join('\n')).not.toContain('GSTIN:');
-    expect(docStatus({ ...MORE, doc: { ...MORE.doc, gstin: '27ABCDE1234' } }, p)).toBe('1 question left, for the document');
+  it('a PAN typed into the address is never printed, in any format, and the document says so (IDS1)', async () => {
+    const PAN = { ...MORE, doc: { ...MORE.doc, address: '12 MIDC Road, Bhosari, Pune 411026, PAN ABCDE1234F' } };
+    const { lines, p, doc, text } = build(PAN);
+    expect(lines.join('\n')).not.toMatch(/Address:/);
+    expect(text).toContain('The address, without the ID number');
+    expect(docStatus(PAN, p)).toBe('1 question left, for the document');
+    const pdf = (await pdfPages(pdfOf(doc, MADE))).join('\n');
+    const book = (await workbook(xlsxOf(doc, MADE)) as Sheet[]).flatMap((x) => x.data.flat()).join('\n');
+    const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
+    for (const t of [text, pdf, book, word]) expect(t).not.toMatch(/ABCDE1234F/);
+  });
+  it('an old draft that kept a GSTIN prints none: the field is gone from the paper (D-BIZ-39 point 7)', () => {
+    const OLD = { ...MORE, doc: { ...MORE.doc, gstin: '27ABCDE1234F1Z5' } as typeof MORE.doc };
+    expect(build(OLD).text).not.toMatch(/GSTIN|27ABCDE1234F1Z5/);
   });
 });
 

@@ -14,7 +14,7 @@ import {
   Verdict, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useKept, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
-import { printable } from '../doc/face';
+import { boxSaid } from '../ids';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
 import { SHARED } from '../words';
@@ -267,10 +267,9 @@ function Result({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update
 const DOC_BOXES: [string, keyof ProjFacts][] = [['The business’s name', 'name'], ['The lender', 'lender'], ['Prepared by', 'preparedBy']];
 function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Update }) {
   const f = s.doc, set = (patch: Partial<ProjFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof ProjFacts, label: string, hint?: string) =>
-    <TextField id={`fld-proj-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    <TextField id={`fld-proj-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
   if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two computations disagree.' : P.docWait}</span></Folded>;
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>

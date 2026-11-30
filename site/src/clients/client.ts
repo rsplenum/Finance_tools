@@ -105,7 +105,7 @@ export function clientProblems(c: Client): Partial<Record<ClientField, string>> 
 /** What stops a project's name being kept: it is needed, and holds no ID number (CLAUDE.md 19). */
 export function projectNameProblem(name: string): string | undefined {
   if (!name.trim()) return 'Give it a name.';
-  return whyNot(name)?.replace('printed in the report', 'kept here').replace('in the report', 'here');
+  return whyNot(name) && here(whyNot(name)!);
 }
 
 export { bookYears } from './books';

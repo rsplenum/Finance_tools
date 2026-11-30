@@ -13,13 +13,15 @@ import { SHARED } from '../words';
 import { summaryOf, type Box, type Pick, type SumLine, type SumSection } from './check';
 import { ASSUMED_SET, amountOf, heldOf, inputOf, plainOf, type CarryView, type ReportPreview, type ReportState, type WorkView } from './model';
 import { PLAIN, SHORT, W } from './words';
+import { ID_SAID, idIn } from '../ids';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const MUTED = 'text-ink-muted';
 
 /** Is a box's text understood: the read-back under it when not. */
 const misread = (b: Box, t: string) => {
-  if (!t.trim() || b.kind === 'text') return undefined;
+  if (!t.trim()) return undefined;
+  if (b.kind === 'text') return idIn(t) ? ID_SAID : undefined;
   if (b.kind === 'amount') return amountOf(t) === undefined ? 'Not understood. Type 6,00,000 or 6 L.' : undefined;
   if (b.kind === 'month') return parseMonth(t) ? undefined : 'Not understood. Type 2027-03 or Mar 2027.';
   return b.key === 'utilisation' || plainOf(t) !== undefined ? undefined : 'Not understood. Type a number, like 10.';

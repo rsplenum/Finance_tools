@@ -7,7 +7,7 @@ import { KINDS, METHOD } from '../../../engine/estimate';
 import type { Block, Cell, Doc, Figure, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
-import { printable } from '../doc/face';
+import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import { plainOf, quantityText, statusText, type EstimateFacts, type EstimatePreview, type EstimateState } from './model';
 
@@ -15,8 +15,8 @@ import { plainOf, quantityText, statusText, type EstimateFacts, type EstimatePre
 export function docNeeds(f: EstimateFacts): string[] {
   const needs: string[] = [];
   const ask = (t: string, what: string, wanted = true) => {
-    if (!t.trim()) { if (wanted) needs.push(what); }
-    else if (!printable(t)) needs.push(`${what}, in English letters`);
+    // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
+    const n = textNeed(t, what, wanted); if (n) needs.push(n);
   };
   ask(f.borrower, "The borrower's name");
   ask(f.property, 'The property’s address');
@@ -37,7 +37,7 @@ export function fileName(s: EstimateState, p: EstimatePreview, ext: string): str
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
-const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
+const ok = onPaper;
 const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cell =>
   ({ text, figure: { value, kind, decimals: (text.split('.')[1] ?? '').length } });
 

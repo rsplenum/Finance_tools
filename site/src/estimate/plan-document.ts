@@ -8,7 +8,7 @@
 import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
-import { printable } from '../doc/face';
+import { onPaper, textNeed } from '../ids';
 import { BRAND_NOTICE, BRAND_NOTICE_SHORT, SITE_NAME } from '../site';
 import { statusText, type PlanFacts, type PlanState } from './plan-state';
 import type { PlanPreview } from './plan-model';
@@ -17,8 +17,8 @@ import type { PlanPreview } from './plan-model';
 export function planDocNeeds(f: PlanFacts): string[] {
   const needs: string[] = [];
   const ask = (t: string, what: string, wanted = true) => {
-    if (!t.trim()) { if (wanted) needs.push(what); }
-    else if (!printable(t)) needs.push(`${what}, in English letters`);
+    // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
+    const n = textNeed(t, what, wanted); if (n) needs.push(n);
   };
   ask(f.owner, "The owner's name");
   ask(f.property, 'The property’s address');
@@ -41,7 +41,7 @@ export function planFileName(s: PlanState, p: PlanPreview, ext: string): string 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 /** Assumptions page 1 already shows: the city and the rates' date in the facts, the sections in the abstract. */
 const ON_PAGE_1 = ['City', 'Rates', 'Sections'];
-const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
+const ok = onPaper;
 /** Whether the estimate's lines name a brand: only then the brand notice and the words on brands (D-BIZ-05). */
 const branded = (v: NonNullable<PlanPreview['view']>) => v.sections.some((x) => x.no > 0 && x.lines.some((l) => l.brands));
 /** The brand notice (D-BIZ-03) where a line names a brand: in the body's type, never smaller or lighter than the brands. */

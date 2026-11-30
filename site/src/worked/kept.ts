@@ -5,6 +5,7 @@
  * to NEW4.
  */
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { withoutIds } from '../ids';
 
 /** A kept draft: its version and the tool's whole case. */
 interface Kept<C> { v: number; c: C }
@@ -36,6 +37,15 @@ export interface KeptSpec<C> {
   isBlank?: (c: C) => boolean;
 }
 
+/**
+ * A kept draft as the page takes it back: laid over the blank, or brought forward from an older version; undefined drops
+ * it. An ID number an older page kept (the DSCR's GSTIN until IDS1) is gone as it is read: never shown, kept or printed again.
+ */
+export function keptRead<C>(spec: KeptSpec<C>, raw: string): C | undefined {
+  const d = JSON.parse(raw) as Kept<unknown>, c = withoutIds(d.c);
+  return d.v === spec.version ? over(spec.blank(), c) : spec.forward?.({ v: d.v, c });
+}
+
 /** Puts back what was kept once the page wakes (the page served stays empty), then keeps every change. */
 export function useWorkedKept<C>(spec: KeptSpec<C>, c: C, set: (c: C) => void) {
   const key = `worked:${spec.tool}`, ready = useRef(false);
@@ -44,13 +54,12 @@ export function useWorkedKept<C>(spec: KeptSpec<C>, c: C, set: (c: C) => void) {
       try {
         const raw = localStorage.getItem(key);
         if (raw) {
-          const d = JSON.parse(raw) as Kept<unknown>;
-          const got = d.v === spec.version ? over(spec.blank(), d.c) : spec.forward?.({ v: d.v, c: d.c });
+          const got = keptRead(spec, raw);
           if (got) set(got); else localStorage.removeItem(key);
         } else {
           // The old page's draft, kept for the tab (fields.tsx useKept): brought forward once, then left alone.
           const legacy = sessionStorage.getItem(`draft:${spec.tool}:v1`);
-          const got = legacy ? spec.forward?.({ legacy: JSON.parse(legacy) }) : undefined;
+          const got = legacy ? spec.forward?.({ legacy: withoutIds(JSON.parse(legacy) as unknown) }) : undefined;
           if (got) set(got);
         }
       } catch { /* no storage, or a broken draft: the empty page */ }
@@ -62,7 +71,7 @@ export function useWorkedKept<C>(spec: KeptSpec<C>, c: C, set: (c: C) => void) {
     if (!ready.current) return;
     try {
       if (spec.isBlank?.(c)) localStorage.removeItem(key);
-      else localStorage.setItem(key, JSON.stringify({ v: spec.version, c } satisfies Kept<C>));
+      else localStorage.setItem(key, JSON.stringify({ v: spec.version, c: withoutIds(c) } satisfies Kept<C>));
     } catch { /* storage full or blocked: the answers stay for this view only */ }
   }, [c]);
 }

@@ -8,6 +8,7 @@
  * not read, so two digests alike say the facts and key figures are the same, not the whole paper.
  */
 import type { Block, Doc } from './doc';
+import { idIn } from '../ids';
 
 export interface DigestFigure { label: string; text: string; n?: number }
 export interface Digest { facts: [string, string][]; figures: DigestFigure[] }
@@ -20,13 +21,12 @@ export function numberIn(text: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** An ID number's label, or its shape: a PAN, a GSTIN, an Udyam number or twelve digits (as `report/read.ts`'s, kept small here). */
+/** An ID number's label; its shape is the shared one (`ids.ts`). */
 const ID_LABEL = /\b(?:gstin|pan|udyam|aadhaa?r)\b/i;
-const ID_SHAPE = /\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b|\bUDYAM-[A-Z]{2}-\d{2}-\d{7}\b|\b\d{4}\s?\d{4}\s?\d{4}\b/i;
 
 export function digestOf(d: Doc): Digest {
   const facts = new Map<string, string>(), figures = new Map<string, DigestFigure>();
-  const fact = (k: string, v: string) => { if (k && !facts.has(k) && !ID_LABEL.test(k) && !ID_SHAPE.test(v)) facts.set(k, v); };
+  const fact = (k: string, v: string) => { if (k && !facts.has(k) && !ID_LABEL.test(k) && !idIn(v)) facts.set(k, v); };
   const figure = (f: DigestFigure) => { if (f.label && !figures.has(f.label)) figures.set(f.label, f); };
   const read = (b: Block) => {
     if (b.kind === 'cover') b.facts.forEach(([k, v]) => fact(k, v));

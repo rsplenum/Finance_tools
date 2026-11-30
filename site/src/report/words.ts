@@ -7,6 +7,7 @@ import { NOTES, SECTIONS, blanksOf, checkDraft, type NarrativeInput, type NoteId
 import { BORROWERS } from '../../../engine/tax';
 import { PMEGP } from '../../../engine/report';
 import { printable } from '../doc/face';
+import { idIn, withoutId, withoutIds } from '../ids';
 import { AREA_CHOICES, CATEGORY_CHOICES, HEADS, guaranteeOf, type ReportState, type ReportWords } from './model';
 
 export const NO_NOTES = Object.fromEntries(NOTES.map((n) => [n.id, ''])) as Record<NoteId, string>;
@@ -25,7 +26,8 @@ export function narrativeOf(s: ReportState): NarrativeInput {
     ...(s.unsecured.trim() ? ['Unsecured loans'] : []),
     `A term loan from a bank${g ? `, guaranteed under ${g.toUpperCase()}` : ''}`,
   ];
-  return {
+  // No ID number ever leaves the device for the AI (D-BIZ-39 point 7): taken out of every text sent.
+  return withoutIds({
     name: s.doc.name.trim(), activity: s.doc.activity.trim(), address: s.doc.address.trim(),
     constitution: BORROWERS.find((b) => b.id === s.borrower)?.label ?? '', scheme,
     stage: s.salesBy === 'expansion' ? 'expansion' : 'new',
@@ -33,7 +35,7 @@ export function narrativeOf(s: ReportState): NarrativeInput {
     covers: HEADS.filter((h) => s.cost[h.id].trim() && !/^[0.,\s]*$/.test(s.cost[h.id])).map((h) => h.label),
     finance,
     notes: wordsOf(s).notes,
-  };
+  });
 }
 
 /** The AI's answer, checked against what was sent: the new words, not yet ticked. */
@@ -54,6 +56,7 @@ export function wordsNeeds(w?: ReportWords): string[] {
   const open = openBlanks(w);
   if (open) return [`The report’s words: fill in ${open === 1 ? 'the blank' : `the ${open} blanks`} in [brackets], then tick that they are true`];
   if (!w?.confirmed) return ['The report’s words: read them, then tick that they are true'];
+  if (SECTIONS.some((x) => idIn(w.draft?.[x.id] ?? ''))) return ['The report’s words, without the ID number'];
   return SECTIONS.every((x) => printable(w.draft?.[x.id] ?? '')) ? [] : ['The report’s words, in English letters'];
 }
 
@@ -61,7 +64,8 @@ export function wordsNeeds(w?: ReportWords): string[] {
 export function wordsSections(w?: ReportWords): [string, string][] {
   if (!w || !wordsTrue(w) || !written(w)) return [];
   return SECTIONS.flatMap((x): [string, string][] => {
-    const t = w.draft?.[x.id].trim();
+    // An ID number typed into the words never prints (D-BIZ-39 point 7): the paper lists it as still needed, and prints the rest.
+    const t = withoutId(w.draft?.[x.id].trim() ?? '');
     return t ? [[x.label, t]] : [];
   });
 }

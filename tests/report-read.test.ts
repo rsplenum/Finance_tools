@@ -12,6 +12,7 @@ import { reportExample } from '../site/src/report/example';
 import { EMPTY, preview, type ReportState } from '../site/src/report/model';
 import { UNREAD_LINE } from '../site/src/report/paper';
 import { READ_CHAPTERS, READ_WAIT, asksOf, coveredBy, fingerprint, gapsOf, heldOf, isRead, storyFrom, whyNot } from '../site/src/report/read';
+import { ID_SAID } from '../site/src/ids';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 // The example's facts under another name: the owners' own report, so its chapters are theirs to read.
@@ -31,11 +32,11 @@ describe('the owners’ facts, as the factory takes them', () => {
     expect(g.promoters).toEqual([{ name: 'Asha Patil', role: 'Partner', past: '', brings: '' }]);
     expect(g.buyers.map((b) => b.who)).toEqual(['A hotel']);
   });
-  it('leaves out a text holding a PAN, a GSTIN or an Udyam number, and says why under its box', () => {
-    const pan = 'Our PAN is ABCDE1234F', gstin = 'GSTIN 27ABCDE1234F1Z5', udyam = 'UDYAM-MH-26-0012345';
-    for (const t of [pan, gstin, udyam]) {
+  it('leaves out a text holding a PAN, a GSTIN, an Udyam or an Aadhaar number, and says why under its box', () => {
+    const pan = 'Our PAN is ABCDE1234F', gstin = 'GSTIN 27ABCDE1234F1Z5', udyam = 'UDYAM-MH-26-0012345', aadhaar = 'Owner 2341 2341 2346';
+    for (const t of [pan, gstin, udyam, aadhaar]) {
       expect(storyFrom({ market: t }).market).toBe('');
-      expect(whyNot(t)).toMatch(/^A PAN, GSTIN or Udyam number stays on the paper itself/);
+      expect(whyNot(t)).toBe(ID_SAID);
     }
     expect(storyFrom({ market: 'Hotels on the highway buy daily' }).market).toBe('Hotels on the highway buy daily');
   });

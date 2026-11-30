@@ -3038,6 +3038,130 @@
           "where": "projections: each year's factor on last year's books"
         }
       ]
+    },
+    {
+      "id": "no-id",
+      "name": "No ID number: a box refuses one, a paper never prints one, a draft loses one",
+      "what": "A PAN, GSTIN, Udyam or Aadhaar number typed into a box of words is refused under the box and listed as still needed; no paper prints the text that holds one; a draft, a client's work or a paper kept with one loses it as it is read and kept; none is sent to the AI. A box of figures is never touched.",
+      "raised": [
+        "Rahul, 30-11-2026 (D-BIZ-39 point 7)"
+      ],
+      "signatures": [
+        "\\b(?:idIn|withoutIds?|onPaper|textNeed|boxSaid|ID_SAID)\\b",
+        "\\[A-Z\\]\\{5\\}\\\\d\\{4\\}\\[A-Z\\]"
+      ],
+      "places": [
+        {
+          "file": "site/src/ids.ts",
+          "kind": "part",
+          "where": "the shape of each ID, the words said, the paper's and the draft's cleaning"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "shared",
+          "where": "every TextField of words (all tools, both modes), and the tab drafts (useKept, keptDraft, keepDraft)"
+        },
+        {
+          "file": "site/src/worked/kept.ts",
+          "kind": "shared",
+          "where": "DSCR, report, estimate: the draft kept on the device (keptRead)"
+        },
+        {
+          "file": "site/src/clients/store.ts",
+          "kind": "shared",
+          "where": "Your clients: a client's work and each paper's answers"
+        },
+        {
+          "file": "site/src/doc/digest.ts",
+          "kind": "shared",
+          "where": "every paper: what a version said, kept with the project"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR: the download's boxes (no GSTIN box since IDS1)"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "shared",
+          "where": "DSCR paper: the header and what it still needs"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: its boxes of words"
+        },
+        {
+          "file": "site/src/report/read.ts",
+          "kind": "shared",
+          "where": "project report: the read-back boxes (whyNot), and a client's project name"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "project report: the summary's text boxes"
+        },
+        {
+          "file": "site/src/report/Words.tsx",
+          "kind": "shared",
+          "where": "project report: the words, edited"
+        },
+        {
+          "file": "site/src/report/words.ts",
+          "kind": "shared",
+          "where": "project report: the words on the paper, and what the AI is sent"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "shared",
+          "where": "project report paper: what it still needs"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA: its boxes of words"
+        },
+        {
+          "file": "site/src/cma/document.ts",
+          "kind": "shared",
+          "where": "CMA paper: what it still needs"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: its boxes of words"
+        },
+        {
+          "file": "site/src/projections/document.ts",
+          "kind": "shared",
+          "where": "projections paper: what it still needs"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "estimate: its boxes of words"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate plan: its boxes of words"
+        },
+        {
+          "file": "site/src/estimate/document.ts",
+          "kind": "shared",
+          "where": "estimate paper: what it still needs"
+        },
+        {
+          "file": "site/src/estimate/plan-document.ts",
+          "kind": "shared",
+          "where": "estimate plan paper: what it still needs (its \"GSTIN, if registered\" is a blank written by hand, kept)"
+        },
+        {
+          "file": "site/src/site.ts",
+          "kind": "copy",
+          "where": "the owner's own GSTIN for invoices (gstinOk, P1d): not a user's box, kept apart on purpose"
+        }
+      ]
     }
   ],
   "figures": {

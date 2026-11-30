@@ -1,6 +1,7 @@
 /** Form fields shared by the tool pages. A field keeps what is being typed to itself and hands it on only when it is left. */
 import { beyond, plain, SHARED } from './words';
 import { sameValue } from './amount';
+import { ID_SAID, idIn, withoutIds } from './ids';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
@@ -85,12 +86,16 @@ export function TextField(p: TextProps) {
   const commit = (t: string) => p.onCommit(fixed !== undefined && (sameValue(t, fixed) || (p.keepBlank && !t.trim())) ? (p.keepBlank ? '' : fixed) : t);
   const d = useDraft(shown, commit, p.tidy);
   const changed = fixed !== undefined && !sameValue(shown, fixed);
+  // A box of words refuses an ID number (IDS1, D-BIZ-39 point 7): said under it, marked wrong, and no paper prints it.
+  // A box for a figure or a month is left alone: a text that is only a number is an amount.
+  const words = !p.unit && p.type !== 'month' && p.inputMode !== 'decimal' && p.inputMode !== 'numeric';
+  const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? p.said;
   // A read-back saying the text was not understood marks the field wrong too, for screen readers and the error count (UD1).
-  const bad = p.invalid || /^Not understood/.test(p.said ?? '');
+  const bad = p.invalid || !!id || /^Not understood/.test(said ?? '');
   const tag = changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
   const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : 'pr-36'}`;
-  const slot = p.said ? 'said' : changed ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
+  const slot = said ? 'said' : changed ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
   return <div class={`grid grid-rows-subgrid row-span-3 content-start gap-0 ${p.class ?? ''}`}>
     <label for={p.id} class={`${LABEL} self-end`}>{p.label}</label>
     <div class="relative mt-1">
@@ -101,7 +106,7 @@ export function TextField(p: TextProps) {
         data-changed={changed ? 'own' : undefined} {...d} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
-    {p.said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(p.said)}</p>
+    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
       : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}
@@ -565,7 +570,8 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, de
         const old = device && !localStorage.getItem(key) ? sessionStorage.getItem(key) : null;
         if (old) { localStorage.setItem(key, old); sessionStorage.removeItem(key); }
         const d = JSON.parse(store().getItem(key) ?? 'null') as { shape: string; s: T } | null;
-        if (d && d.shape === shape) set(bring(d.s)); else if (d) store().removeItem(key);
+        // An ID number an older page kept is gone as the draft is read (IDS1): never shown, kept or printed again.
+        if (d && d.shape === shape) set(bring(withoutIds(d.s))); else if (d) store().removeItem(key);
       } catch { /* no storage or a broken draft: the blank page */ }
     }
     ready.current = true;
@@ -575,7 +581,7 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, de
     if (!ready.current) return;
     try {
       if (JSON.stringify(s) === empty) store().removeItem(key);
-      else store().setItem(key, JSON.stringify({ shape, s }));
+      else store().setItem(key, JSON.stringify({ shape, s: withoutIds(s) }));
     } catch { /* storage full or blocked: the answers stay for this view only */ }
   }, [s]);
 }
@@ -583,12 +589,12 @@ export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, de
 export function keptDraft<T>(tool: string, blank: T): T | undefined {
   try {
     const d = JSON.parse(sessionStorage.getItem(`draft:${tool}:v${DRAFT_VERSION}`) ?? 'null') as { shape: string; s: T } | null;
-    return d && d.shape === shapeOf(blank) ? d.s : undefined;
+    return d && d.shape === shapeOf(blank) ? withoutIds(d.s) : undefined;
   } catch { return undefined; }
 }
 /** Answers handed to another tool as its kept draft, in the shape useKept checks, so that tool opens with them. */
 export function keepDraft<T>(tool: string, s: T) {
-  try { sessionStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s })); } catch { /* no storage: the other tool opens blank */ }
+  try { sessionStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(s), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
 }
 /**
  * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next

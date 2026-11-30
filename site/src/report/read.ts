@@ -15,6 +15,7 @@
 import type { Chapter, Firmness, ReportStory, Span } from '../../../engine/report-compose';
 import BORROWER from '../../../engine/data/report/library/borrower.json';
 import { printable } from '../doc/face';
+import { ID_SAID, idIn } from '../ids';
 import type { StoryText } from './model';
 
 /** The chapters made of words, in the report's order: the ones the owners read and confirm. */
@@ -128,12 +129,11 @@ export const blankOf = (a: Extract<Ask, { kind: 'list' }>): unknown => (a.tuple 
 
 /* ---------- The story, cleaned for the factory ---------- */
 
-/** A PAN, a GSTIN or an Udyam number: on the papers, never printed in the report (rule 19). */
-export const ID_NUMBER = /\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b|\bUDYAM-[A-Z]{2}-\d{2}-\d{7}\b/i;
 /** Why a typed text cannot go in the report as it stands, said under its box; undefined when it can. */
 export function whyNot(t: string): string | undefined {
   if (!t.trim()) return undefined;
-  if (ID_NUMBER.test(t)) return 'A PAN, GSTIN or Udyam number stays on the paper itself: it is not printed in the report. Leave the number out.';
+  // A PAN, GSTIN, Udyam or Aadhaar number: never kept or printed (CLAUDE.md 19, D-BIZ-39 point 7), by the shared check.
+  if (idIn(t)) return ID_SAID;
   if (!printable(t)) return 'In English letters, please: the PDF prints only those.';
   return undefined;
 }
