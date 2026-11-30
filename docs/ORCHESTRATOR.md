@@ -65,6 +65,7 @@ On Rahul's "yes to both" (30-11-2026, Orchestrator 18), `.claude/settings.json` 
 
 - `archive_session` and `delete_trigger` are sometimes refused by the auto mode check; on Rahul's own word in the session ("close all sessions whose work is done") they go through. Otherwise list them for Rahul.
 - `create_session`: allowed in `.claude/settings.json` since 30-11-2026 (Rahul's "yes to both"), after the auto mode check refused a lane and a successor: it reads Rahul's words in the conversation, not the orders in this repo. Refused all the same: ask Rahul for one line in the session ("start Orchestrator N+1 yourself"), then the app prompt above.
+- `send_message`, `archive_session`, `interrupt_session`, `list_events` and `get_event`: allowed in `.claude/settings.json` in both spellings since 30-11-2026 (Rahul's "I approve this"), after the auto mode check refused Orchestrator 19's messages to 18 and the lanes (the way round was a PR comment); every lane gets `send_message` in `extra_allowed_tools` (LANES.md).
 - A tool refused once is not retried as it was; take the allowed route or list it for Rahul.
 
 ## What Rahul hears
