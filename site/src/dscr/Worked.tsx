@@ -6,7 +6,7 @@
  * the report. Closed below: the working; Professional mode, which lists what we assumed and holds every setting; the
  * paper. Figures: the engine only, by way of `worked.ts` and `model.ts`.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
 import { focusBox, goTo, keepYears, keypad, Tick } from '../fields';
@@ -16,10 +16,12 @@ import { YearChart, type YearRow } from '../worked/YearChart';
 import { Fold, MAIN, openFold, QUIET, Reading } from '../worked/parts';
 import { Answer, CaseCard, Rupee } from './Case';
 import { Sheet } from '../worked/Sheet';
+import { Scenarios } from '../worked/Scenarios';
+import type { ScenarioText } from '../worked/scenarios';
 import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
-import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, latestChoices, reachItems, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
+import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, reachItems, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
   applyOption, barsOf, pastBarsOf, blankCase, exampleLoaded, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
@@ -152,6 +154,8 @@ export function DscrWorked() {
   const update: Update = (f) => { remember(c, true); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
   // A change from a button on the report: one change, undone in one step.
   const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); };
+  // The scenarios as the engine reads them, over the case as it stands (SUBS4).
+  const scView = useCallback((l: ScenarioText[]) => scenariosOf({ ...c.s, scenarios: l }), [c.s]);
   // DSCR7, point 7: where the report was left. Back, or one answer changed, returns to that very place; the last answer
   // of the walk lands at the top of the answer itself.
   const placeY = useRef<number | undefined>(undefined), land = useRef<'kept' | 'answer' | undefined>(undefined);
@@ -355,9 +359,10 @@ export function DscrWorked() {
 
   // If things go worse: the bank's own tests, right after the years (point 8, 22-11-2026), never part of the verdict.
   const lenderShown = (head: 'h2' | 'h3') => p.lender && <section aria-label={W.worse} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
-    <LenderLines v={p.lender} edit={{ s: c.s, update }} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined}
-      base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />
+    <LenderLines v={p.lender} edit={{ s: c.s, update }} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} />
   </section>;
+  // Scenarios (SUBS4): the loan taken other ways beside the case as typed, right after the bank's tests, in both modes.
+  const scenariosShown = (head: 'h2' | 'h3') => <Scenarios list={c.s.scenarios ?? []} view={scView} head={head} onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />;
   // The answer, the same in both modes: the reading, the figures a lender reads first and the two pictures.
   const answerShown = waiting ? <Needs c={c} p={p} go={toNeed} /> : <>
     {r.state === 'wait' && !p.blocked ? <Needs c={c} p={p} go={toNeed} /> : told}
@@ -366,6 +371,7 @@ export function DscrWorked() {
     {proLast && barsShown && <div class="mt-6"><h3 class="text-base font-semibold text-ink">{N.years.title}</h3><div class="mt-3"><YearChart level={levelN} levelText={target.minimum} names={N.chart.names} belowLine={N.years.belowLine(levels.filter((r) => r.below).length, levels.length, target.minimum)} partLine={partLine} rows={years} /></div></div>}
     {proLast && !waiting && !p.blocked && <Reach p={p} head="h3" />}
     {proLast && !waiting && !p.blocked && lenderShown('h3')}
+    {proLast && !waiting && !p.blocked && scenariosShown('h3')}
   </>;
   // Room to move: with the ways that work when it falls short; under the next step, for the borrower's own figures, when it carries.
   const room = <Room p={p} longer={options.some((o) => o.id === 'longer')}
@@ -445,6 +451,7 @@ export function DscrWorked() {
         </section>}
         {whole && <Reach p={p} head="h2" />}
         {whole && lenderShown('h2')}
+        {whole && scenariosShown('h2')}
         <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} />
       </div>}
 
@@ -501,15 +508,18 @@ function Reach({ p, head }: { p: Preview; head: 'h2' | 'h3' }) {
   </section>;
 }
 
-function Tiles({ p, c }: { p: Preview; c: Case }) {
+export function Tiles({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
   const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
+  // The average the verdict is judged on, said under the whole one as Simple's Figures say it (D-POL-25; O22's walk of 7ad23e5).
+  const w = p.verdict?.rows?.find((x) => x.id === 'average')?.without;
   const tile = 'rounded-card bg-surface px-3.5 py-3';
   return <dl data-testid="tiles" class="mt-5 grid grid-cols-2 gap-2">
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.average}</dt>
       <dd><span data-testid="dscr-average" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.average ?? '—'}</span>
-        {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
+        {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}
+        {w && <span data-testid="dscr-average-without" class="block text-sm text-ink-muted"><span class="sr-only">; </span>{keepYears(N.tiles.without(w.text, w.fy))}</span>}</dd></div>
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.lowest}</dt>
       <dd><span data-testid="dscr-lowest" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.lowest ?? '—'}</span>
         <span class="text-sm text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
@@ -541,7 +551,7 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
     <div data-settle data-whole style={{ '--i': 0 }}><dt class="text-base text-ink-muted">{N.tiles.average}</dt>
       <dd>{big('dscr-average', p.average, ok('average'))}
         {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}
-        {w && <span data-testid="dscr-average-without" class="mt-1 block text-sm text-ink-muted">{N.tiles.without(w.text, w.fy)}</span>}</dd></div>
+        {w && <span data-testid="dscr-average-without" class="mt-1 block text-sm text-ink-muted"><span class="sr-only">; </span>{keepYears(N.tiles.without(w.text, w.fy))}</span>}</dd></div>
     <div data-settle data-whole style={{ '--i': 1 }}><dt class="text-base text-ink-muted">{N.tiles.lowest}</dt>
       <dd>{big('dscr-lowest', p.lowest, ok('minimum'))}
         <span class="mt-1 block text-base text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}

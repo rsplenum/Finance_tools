@@ -26,9 +26,13 @@ export interface WhatIfRow {
   misses: RatioId[]; cashShort?: string;
   /** A case that moves one thing: how far it moves it (% for sales and costs, points for the rate). */
   by?: number;
+  /** The engine's reason a case cannot be worked (what it needs, or why its check withholds the figures), as it gives it:
+   * the case is not worked out, never read as meeting (O21's review of 3765fd9, rule 14). */
+  unworked?: string;
 }
 
-/** The input moved by one case: none of its parts left out. */
+/** The input moved by one case: none of its parts left out. The working-capital limit stays as asked: a stress on the
+ * plan (a scenario, retyping the plan, works it again: `reportScenariosOf`, SUBS4). */
 export function moved(x: ReportInput, c: { salesPct?: number; costsPct?: number; ratePoints?: number }): ReportInput {
   let y = c.salesPct ? scaled(x, 1 + c.salesPct / 100) : x;
   if (c.costsPct) {
@@ -42,22 +46,28 @@ export function moved(x: ReportInput, c: { salesPct?: number; costsPct?: number;
   return y;
 }
 
+/** One case, the whole report worked again on `y` and read by the same benchmarks; the loan's first instalment and its
+ * interest over the loan with it when `loanToo`, for a scenario's card (SUBS4). When it cannot be worked, the label and the
+ * engine's reason, unchanged. */
+export function caseRow(id: string, label: string, y: ReportInput, lv?: Levels, loanToo = false): WhatIfRow & { instalment?: number; interest?: number } {
+  const r = projectReport(y);
+  if ('needs' in r || 'blocked' in r) return { id, label, misses: [], unworked: 'needs' in r ? r.needs.join('; ') : r.blocked };
+  const d = diagnose(r, y, 'fresh', lv);
+  return {
+    id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,
+    ...(r.without ? { without: { fy: r.without.fy, average: r.without.average } } : {}),
+    ...(r.withoutFirst ? { withoutFirst: { fy: r.withoutFirst.fy, average: r.withoutFirst.average } } : {}),
+    ...(r.cashShort ? { cashShort: r.cashShort.first } : {}),
+    ...(loanToo ? { instalment: r.firstInstalment, interest: r.loanInterest } : {}),
+  };
+}
+
 /** The report as typed, then each case: the lowest and average DSCR and the benchmarks missed. Undefined when the report
  * as typed cannot be worked. */
 export function whatIfTable(x: ReportInput, lv?: Levels): { typed: WhatIfRow; rows: WhatIfRow[] } | undefined {
   const base = projectReport(x);
   if ('needs' in base || 'blocked' in base) return undefined;
-  const row = (id: string, label: string, y: ReportInput): WhatIfRow => {
-    const r = projectReport(y);
-    if ('needs' in r || 'blocked' in r) return { id, label, misses: [] };
-    const d = diagnose(r, y, 'fresh', lv);
-    return {
-      id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,
-      ...(r.without ? { without: { fy: r.without.fy, average: r.without.average } } : {}),
-      ...(r.withoutFirst ? { withoutFirst: { fy: r.withoutFirst.fy, average: r.withoutFirst.average } } : {}),
-      ...(r.cashShort ? { cashShort: r.cashShort.first } : {}),
-    };
-  };
+  const row = (id: string, label: string, y: ReportInput) => caseRow(id, label, y, lv);
   const one = (c: Case) => { const m = [c.salesPct, c.costsPct, c.ratePoints].filter((n) => n); return m.length === 1 ? { by: Math.abs(m[0] as number) } : {}; };
   return { typed: row('typed', 'As planned', x), rows: (WHAT_IF.cases as Case[]).map((c) => ({ ...row(c.id, c.label, moved(x, c)), ...one(c) })) };
 }

@@ -212,11 +212,16 @@ export function planOf(t: LoanTerms): Plan {
   };
 }
 
+/** The schedule's refusal of terms it cannot work (a rate or a tenure past its bounds): a caller that works terms the
+ * user is still typing (a scenario's levers) refuses them on this alone, and lets any other error through (O20's review,
+ * 30-11-2026: a fault in the engine must never read as "type a lower rate"). */
+export class ScheduleRefused extends Error {}
+
 /** The loan month by month, from the month it is drawn to the last instalment: the schedule engine's rows
  * (engine/schedule.ts), the one engine since ENGINE1. Terms it cannot work are an error: loanNeeds asks for them first. */
 export function months(t: LoanTerms): MonthRow[] {
   const s = repaymentSchedule(planOf(t));
-  if (!isSchedule(s)) throw new Error(`The loan's terms are not ones the schedule can work: ${s.needs.join(', ')}`);
+  if (!isSchedule(s)) throw new ScheduleRefused(`The loan's terms are not ones the schedule can work: ${s.needs.join(', ')}`);
   return releasing(s.rows.map((m) => ({
     month: m.month as string, fy: m.year, opening: m.opening, interest: m.interest, principal: m.principal, paid: m.paid, closing: m.closing,
     ...(m.instalment ? { instalment: m.instalment } : {}), ...(m.added ? { added: m.added } : {}),

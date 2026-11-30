@@ -6,7 +6,7 @@
  * lender-check.ts works every change a second way; nothing is returned unless both agree. Nothing here changes the verdict.
  */
 import DATA from './data/dscr.json';
-import { amortization, planStatement, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row } from './dscr';
+import { amortization, planStatement, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
 import { planCheck } from './dscr-check';
 import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
 import { fyOf, type LoanTerms } from './loan';
@@ -19,7 +19,9 @@ export type StressId = (typeof DATA.lender.stress)[number]['id'];
 export interface LenderYear { fy: string; sales?: number; capex?: number; promoterLoans?: number }
 export interface AuditedInput { sales?: number; pbdit?: number; depreciation?: number; interest?: number; tax?: number }
 
-export interface Summary { average?: number; minimum?: { dscr: number; fy: string }; rows: Row[] }
+/** `without`: the average without the new loans' last part year (D-POL-25), from the same statement, which works it twice: a
+ * line judged on its average is judged on the lower (O21's review of 3765fd9). */
+export interface Summary { average?: number; minimum?: { dscr: number; fy: string }; rows: Row[]; without?: Without }
 export interface StressLine extends Summary { id: StressId; label: string; pct: number; belowFloor: boolean }
 export interface CashRow { fy: string; available: number; wcGrowth: number; capex: number; service: number; left: number; counted: boolean; cover?: number }
 export interface CashCheck { rows: CashRow[]; lowest?: { cover: number; fy: string }; short: string[] }
@@ -34,7 +36,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a?: number, b?: number) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
 const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
-const summary = (p: Plan): Summary => ({ average: p.statement.average, minimum: p.statement.minimum, rows: p.statement.rows });
+const summary = (p: Plan): Summary => ({ average: p.statement.average, minimum: p.statement.minimum, rows: p.statement.rows, ...(p.statement.without ? { without: p.statement.without } : {}) });
 const prevFy = (fy: string) => fyOf(Number(fy.slice(0, 4)) - 1, 4);
 
 /** The years the plan uses: from `start` when the figures start later than the loan. */
@@ -69,7 +71,7 @@ export function stressTests(proj: ProjectionYear[], loan: LoanInput, def: Defini
     if ('needs' in r || 'blocked' in r) return r;
     const check = stressCheck(used(proj, start), loan as LoanTerms, def, sales, c.id as StressId, c.pct);
     const s = summary(r);
-    if (!same(s.average, check.average) || !same(s.minimum?.dscr, check.minimum?.dscr)) return blocked(`the ${c.label.toLowerCase()} line`);
+    if (!same(s.average, check.average) || !same(s.minimum?.dscr, check.minimum?.dscr) || !same(s.without?.average, check.without?.average)) return blocked(`the ${c.label.toLowerCase()} line`);
     out.push({ id: c.id as StressId, label: c.label, pct: c.pct, ...s, belowFloor: !!s.minimum && s.minimum.dscr < LENDER.floor.value });
   }
   return out;
@@ -99,7 +101,7 @@ export function rateStress(proj: ProjectionYear[], loan: LoanInput, def: Definit
     if ('needs' in r || 'blocked' in r) return r;
     const label = (n === 1 ? LENDER.rate.label : LENDER.rate.labelMany).replace('{n}', String(n));
     const check = rateCheck(used(proj, start), loan as LoanTerms, def, n), s = summary(r);
-    if (!same(s.average, check.average) || !same(s.minimum?.dscr, check.minimum?.dscr)) return blocked(`the ${label.toLowerCase()} line`);
+    if (!same(s.average, check.average) || !same(s.minimum?.dscr, check.minimum?.dscr) || !same(s.without?.average, check.without?.average)) return blocked(`the ${label.toLowerCase()} line`);
     let emi: number | undefined;
     if (loan.style === 'emi') {
       const a = amortization(up);
@@ -259,7 +261,7 @@ export function promotersRepaid(proj: ProjectionYear[], loan: LoanInput, def: De
   const r = planStatement(plus, loan, def, start);
   if ('needs' in r || 'blocked' in r) return r;
   const check = promotersCheck(rows, loan as LoanTerms, def, by as Map<string, number>), s = summary(r);
-  return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) ? s : blocked('the promoters\' loans line');
+  return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) && same(s.without?.average, check.without?.average) ? s : blocked('the promoters\' loans line');
 }
 
 /**

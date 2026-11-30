@@ -109,6 +109,8 @@ export const W = {
   worseRoom: (fy: string, margin: string, label: string, one: boolean, take: string, all: boolean) =>
     `Why so low: in ${fy} your profit before interest, depreciation and tax is ${margin} of sales, and ${one ? 'a ' : ''}${label} ${one ? 'takes' : 'take'} ${take} of sales, ${all ? 'more than all of it' : 'most of it'}.`,
   notCovered: 'the cash does not cover what is due',
+  /** A line on the ladder whose lowest year meets its benchmark and whose average does not (O20's review of d7c1cd9). */
+  missesAverage: 'misses: the average',
   addSales: 'Add this year’s sales to see them',
   closeSales: 'Close these questions',
   pastLead: 'Optional. Up to three years before your first projected year, from the audited or provisional accounts. They get a DSCR of their own; the answer above stays on the projected years.',

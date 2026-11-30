@@ -296,10 +296,13 @@ export function targetNeeds(t: Target): string[] {
   return needs;
 }
 
+/** A year the loan runs into with no projection for it, as the engine asks it; and the year back from those words. */
+export const coverageNeed = (fy: string) => `Projections for ${fy}: the loan is still running then`;
+export const coverageYear = (need: string) => /^Projections for (\d{4}-\d{2}): the loan is still running then$/.exec(need)?.[1];
+
 function coverageNeeds(debt: YearDebt[], proj: ProjectionYear[]): string[] {
   const have = new Set(proj.map((p) => p.fy));
-  return debt.filter((d) => (d.interest > 0 || d.principal > 0) && !have.has(d.fy))
-    .map((d) => `Projections for ${d.fy}: the loan is still running then`);
+  return debt.filter((d) => (d.interest > 0 || d.principal > 0) && !have.has(d.fy)).map((d) => coverageNeed(d.fy));
 }
 
 // ---- The two computations must agree ----

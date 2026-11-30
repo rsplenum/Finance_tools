@@ -544,7 +544,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(lines).toContain("With the owners' loans paid back as given, counted with the instalments as a lender would | 1.28 | 0.97 | 2027-28");
     expect(lines).toContain("Promoters' loans repaid | 0 | 1,00,000 | 1,00,000 | 0");
     expect(lines).toContain("Debt service with them (B + promoters' loans) | 3,41,000 | 6,02,000 | 5,54,000 | 2,09,000");
-    expect(lines).toContain('Cash left | -40,750 | -69,000 | 59,500 | 3,30,750');
+    expect(lines).toContain('Cash left | −40,750 | −69,000 | 59,500 | 3,30,750');
     expect(lines).toContain('Cover: (A less working capital and capex) ÷ B | 0.88 | 0.86 | 1.13 | 2.58');
     expect(lines).toContain('Profit before tax | 2,10,000 | ');
     expect(lines).toContain('Cash accrual (profit after tax + depreciation) | 3,10,000 | ');
@@ -581,7 +581,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(pages[1]).toMatch(/Authorised signatory/);
     expect(pages[2].split('\n')[1]).toBe('2. If things go worse');
     expect(pages[2]).toContain('Sales price 5% lower 1.16 0.93 2026-27');
-    expect(pages[2]).toContain('Cash left -40,750 -69,000 59,500 3,30,750');
+    expect(pages[2]).toContain('Cash left −40,750 −69,000 59,500 3,30,750');
     expect(all).not.toMatch(/redone/);
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
     expect(word).toContain('2. If things go worse');

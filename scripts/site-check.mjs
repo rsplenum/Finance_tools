@@ -773,7 +773,7 @@ if (touched('/dscr/')) {
   // No loss carried in from before (TAX1, D-POL-28), on every plan that pays tax: one more.
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
   await expectFigures(page, v, 'dscr-status', '9', 'case A with the examples');
-  await expectFigures(page, v, 'tiles', '1.45 1.50 1.16 2027-28 1.25 …', 'case A with the examples');
+  await expectFigures(page, v, 'tiles', '1.45 1.50 1.23 2029-30 1.16 2027-28 1.25 …', 'case A with the examples');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'short') v('case A with the examples: the reading does not say it falls short');
   // Room to move sits with the ways that work, said once: the most it carries and the year that sets it, a tap away;
   // the shortest repayment only where no way that works already offers a longer term.
@@ -813,7 +813,7 @@ if (touched('/dscr/')) {
   }));
   if (filled !== FIG.aLargest) v(`"Use ₹${FIG.aLargest}" shows "${filled}" in the loan amount until the next paint`);
   await expectFigures(page, v, 'amount-read', FIG.aLargest, 'after taking the largest loan');
-  await expectFigures(page, v, 'tiles', '1.77 1.50 1.42 1.25 …', 'after taking the largest loan');
+  await expectFigures(page, v, 'tiles', '1.77 1.50 1.50 2029-30 1.42 1.25 …', 'after taking the largest loan');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('after taking the largest loan: the reading does not say it carries the loan');
   if (await page.getByTestId('use-amount').count()) v('the largest loan is still offered after it was taken');
 
@@ -2751,8 +2751,92 @@ if (touched('/project-report/')) {
   // by the download before it and the download after; What if reads the plan "as planned"; the sliders are always there.
   await page.getByTestId('rep-get').click();
   if (await page.evaluate(() => document.activeElement?.dataset.testid) !== 'rep-confirm') v('the bar\'s "Get the report" does not lead to the confirm (Rahul, 15-11-2026)');
-  if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('th').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
+  if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('[data-case-label]').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
   if (!(await page.getByTestId('rep-sliders').count())) v('Fine-tune it yourself is missing (Rahul, 15-11-2026: always there)');
+  // A scenario's name refuses an ID number as every box of words does (IDS1, D-BIZ-39 point 7): said under the box, never
+  // the sheet's title; Done with no lever set keeps nothing (SUBS4).
+  await page.getByTestId('scenario-add').first().click();
+  await page.locator('#fld-sc-name').fill('PAN ABCDE1234F');
+  await expectText(page, v, 'fld-sc-name-said', 'A PAN, GSTIN, Udyam or Aadhaar number is not kept or printed here. Leave the number out.', "a PAN in a scenario's name");
+  if ((await page.getByTestId('scenario-sheet').textContent())?.includes('ABCDE1234F')) v("a scenario's sheet shows a PAN typed as its name (IDS1)");
+  await page.getByTestId('scenario-done').click();
+  if (await page.locator('[data-testid="scenario-sc1"]').count()) v('a scenario with no lever set was kept (SUBS4)');
+  // O20's walk (30-11-2026): Done pressed straight from a box that cannot be read, at 390×844. Leaving the box marked it,
+  // the words pushed Done down between press and release, and the press did nothing.
+  await page.getByTestId('scenario-add').first().click();
+  await page.locator('#fld-sc-ratePct').fill('abc');
+  await page.getByTestId('scenario-done').click();
+  for (let i = 0; i < 10 && await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct'; i++) await page.waitForTimeout(100);
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct' || !(await page.getByTestId('fld-sc-ratePct-said').count())) v('Done pressed from a rate of "abc" did not mark it and go to it (O20, 30-11-2026)');
+  await page.locator('#fld-sc-ratePct').fill('');
+  await page.getByTestId('scenario-done').click();
+  if (await page.locator('[data-testid="scenario-sc1"]').count()) v('a scenario with its one bad box cleared was kept (O20, 30-11-2026)');
+  // O17's walk (30-11-2026): a rate that cannot be read is marked under its box once left, and Done waits for it; closed,
+  // the scenario stays, its card and its line on the bars saying what to fix. A name of 80 letters with no space keeps 40
+  // and stays inside its card, its line and the sheet, at 390 and 1440.
+  await page.getByTestId('scenario-add').first().click();
+  await page.locator('#fld-sc-ratePct').fill('abc');
+  await page.locator('#fld-sc-name').focus();
+  await expectText(page, v, 'fld-sc-ratePct-said', 'Type the rate as a number, as 11.', 'a rate of "abc" in a scenario (O17; says it needs a number, O21 W6)');
+  if (await page.locator('#fld-sc-ratePct').getAttribute('aria-invalid') !== 'true') v('a scenario\'s rate of "abc" is not marked invalid (O17)');
+  await page.getByTestId('scenario-done').click();
+  // The box takes the focus a frame on, once its words are drawn (O20's walk, 30-11-2026).
+  for (let i = 0; i < 10 && await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct'; i++) await page.waitForTimeout(100);
+  if (!(await page.getByTestId('scenario-sheet').isVisible()) || await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct') v('Done kept a scenario whose rate cannot be read, or did not go to the rate (O17)');
+  await page.getByTestId('scenario-sheet-close').click();
+  await expectText(page, v, 'scenario-sc1-fix', 'Needs a fix', 'a scenario kept with a rate of "abc" (O17)');
+  const fixLine = page.getByTestId('scenario-line-sc1');
+  if (!(await fixLine.count()) || (await fixLine.getAttribute('data-pending')) === null || !(await fixLine.textContent())?.includes('Needs a fix: Rate')) v('a scenario with a rate to fix dropped from the bars, or its line does not say what to fix (O17)');
+  await page.getByTestId('scenario-change-sc1').click();
+  await page.locator('#fld-sc-ratePct').fill('11');
+  await page.locator('#fld-sc-name').fill('W'.repeat(80));
+  if ((await page.locator('#fld-sc-name').inputValue()).length !== 40) v("a scenario's name takes more than 40 letters (O17)");
+  const shut = await page.getByTestId('scenario-sheet-close').boundingBox();
+  if (!shut || shut.x + shut.width > 390) v("a long scenario name pushes the sheet's close button off a phone (O17)");
+  // O19's walk (30-11-2026): no marigold edge down the sheet's side (D-UX-405), and its head pinned: on a short phone,
+  // the sheet scrolled to its foot to type in the lowest box, × stays on screen.
+  if ((await page.getByTestId('scenario-sheet').evaluate((el) => getComputedStyle(el).boxShadow)).includes('inset')) v('the sheet keeps an edge down its side (O19, D-UX-405)');
+  await page.setViewportSize({ width: 390, height: 520 });
+  await page.locator('#fld-sc-costsPct').focus();
+  // The sheet glides to the new height (820 to 496 px tall here, a few hundred ms): measured mid-glide, × read -45 though
+  // it settles at 39. Wait for the sheet to fit the screen; one that never fits is said.
+  const fits = await page.waitForFunction(() => {
+    const r = document.querySelector('[data-testid="scenario-sheet"]').getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight + 1;
+  }, null, { timeout: 3000 }).then(() => true, () => false);
+  if (!fits) v('the sheet runs off a 390 × 520 phone (O19)');
+  await page.getByTestId('scenario-sheet').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const [pinned, sheetTop, scrolled] = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="scenario-sheet"]');
+    return [document.querySelector('[data-testid="scenario-sheet-close"]').getBoundingClientRect().top, d.getBoundingClientRect().top, d.scrollTop];
+  });
+  if (!scrolled) v('the sheet did not scroll on a 390 × 520 phone, so its pinned head was not tried (O19)');
+  else if (pinned < sheetTop || pinned < 0) v(`the sheet's × scrolls away with the boxes (O19): its top at ${Math.round(pinned)}, the sheet's at ${Math.round(sheetTop)}`);
+  // Costs 60% higher put the materials past the sales: the engine refuses, and the Costs box is marked, never the plan,
+  // with no limit worked (O19's review, point 1).
+  await page.locator('#fld-sc-costsPct').fill('60');
+  await page.locator('#fld-sc-name').focus();
+  await expectText(page, v, 'fld-sc-costsPct-said', 'Type a smaller rise: at this one materials and other variable costs reach the sales.', 'costs 60% higher in a scenario (O19)');
+  if (/limit/i.test(await page.getByTestId('scenario-reading').textContent())) v('a scenario the engine refuses still shows a limit (O19)');
+  await page.locator('#fld-sc-costsPct').fill('');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId('scenario-done').click();
+  const spill = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="scenario-sc1"], [data-testid="scenario-line-sc1"]')]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.dataset.testid} ${el.scrollWidth}/${el.clientWidth}`));
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const out = await spill();
+    if (out.length) v(`a scenario named with 80 letters runs out of its card at ${width} px (O17): ${out.join(', ')}`);
+    // The name on the bars keeps one line, an ellipsis past its room, the whole name on hover (O19's walk).
+    const [style, lines, title] = await page.locator('[data-testid="scenario-line-sc1"] [data-case-label]').evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [`${c.whiteSpace} ${c.textOverflow}`, Math.round(el.getBoundingClientRect().height / parseFloat(c.lineHeight)), el.getAttribute('title')];
+    });
+    if (style !== 'nowrap ellipsis' || lines > 1 || title !== 'W'.repeat(40)) v(`a long name on the bars at ${width} px is not one line with an ellipsis and its whole name on hover (O19): ${style}, ${lines} lines`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (await page.getByTestId('scenario-sc1-fix').count()) v('a scenario still says it needs a fix once its rate reads (O17)');
+  await page.getByTestId('scenario-remove-sc1').click();
   await confirmReport(page, v, 'NEW2 review, home');
   if (await page.getByTestId('rep-get').textContent() !== 'Download') v('the bar\'s button does not read "Download" once confirmed');
   if (await page.getByTestId('rep-pl').count()) v('NEW2 review: the statements show on the screen while the pages are locked');
