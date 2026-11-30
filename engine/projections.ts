@@ -118,7 +118,8 @@ export interface Projection {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const share = (a: number, b: number) => (b > 0 ? a / b : 0);
 const r = Math.round;
-const rs = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
+/** A rupee figure in a flag: whole rupees, paise only under a rupee (as the CMA's `rsText`). */
+const rs = (n: number) => `₹${inr(n, Math.abs(n) < 1 && !Number.isInteger(n) ? 2 : 0)}`;
 const whole = (f: Partial<Record<HeadId, number>> | undefined): f is Figures => !!f && HEADS.every((h) => isNum(f[h.id]));
 const liab = (f: Figures) => f.capital + f.reserves + f.promoterLoans + f.termLoans + f.bankWc + f.creditors + f.otherCl;
 const asset = (f: Figures) => f.netBlock + f.nonCurrent + f.stock + f.debtors + f.cash + f.otherCa;

@@ -137,6 +137,12 @@ describe('the years ahead in pencil (NEW3)', () => {
     expect((g.figures.proj as Figures).sales).toBe(Math.round(100 * L * 1.25 * 1.25));
     expect('needs' in projectAhead(CASE_M)).toBe(true);
   });
+  it('never carries a figure the engine refuses: drawings typed below nil leave the year not whole (Orchestrator 24)', () => {
+    // −6,00,000 of drawings was carried into the projection in pencil; reserves below nil (a loss carried) still carry.
+    expect('needs' in projectAhead({ ...CASE_M, figures: { a3: { ...inRupees(M), drawings: -6 * L } } }, 121 * L)).toBe(true);
+    expect('needs' in projectAhead({ ...CASE_M, figures: { a3: { ...inRupees(M), drawings: NaN } } }, 121 * L)).toBe(true);
+    expect((projectAhead({ ...CASE_M, figures: { a3: { ...inRupees(M), reserves: -2 * L, cash: 17 * L - 12 * L } } }, 121 * L) as Ahead).from).toBe('a3');
+  });
   it('raises the bank borrowing, never shows cash below nil', () => {
     // Debtors at 60% of sales (₹60 L, the bank ₹60 L, balanced at 125): growth to ₹200 L needs more than the cash.
     const t = projectAhead({ ...CASE_M, figures: { a3: inRupees({ ...M, debtors: 60, bankWc: 60 } as Figures) } }, 200 * L) as Ahead;

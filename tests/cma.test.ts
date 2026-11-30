@@ -150,6 +150,13 @@ describe('CMA, what it asks and refuses', () => {
     // The gap is the engine’s own figure (rule 12): 120 − 104 = 16 L by hand; case K borrows 95 L, within the limit, so none.
     expect(ok({ ...CASE_K, figures: { ...CASE_K.figures, proj: more } }).over).toBe(16 * L);
     expect(r.over).toBe(0);
+    // Paise borrowed read in whole rupees, as the limit beside them (Orchestrator 24: "₹45,76,304.75 more than the limit"):
+    // 1,20,00,000.25 − 1,04,00,000 = 16,00,000.25 by hand, said ₹16,00,000; the engine's figure keeps its paise.
+    const paise = { ...more, bankWc: 12000000.25, cash: more.cash + 0.25 } as Figures;
+    const q = ok({ ...CASE_K, figures: { ...CASE_K.figures, proj: paise } });
+    expect(q.flags.find((f) => f.id === 'proposed')?.text)
+      .toBe('The projected balance sheet borrows ₹1,20,00,000 from banks for working capital, ₹16,00,000 more than the limit by the turnover method');
+    expect(q.over).toBeCloseTo(1600000.25, 6);
   });
 
   it('reads a plan equal to the limit, give or take a crumb, as no gap (RC2b)', () => {
