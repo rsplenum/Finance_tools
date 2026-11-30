@@ -359,8 +359,7 @@ export function DscrWorked() {
 
   // If things go worse: the bank's own tests, right after the years (point 8, 22-11-2026), never part of the verdict.
   const lenderShown = (head: 'h2' | 'h3') => p.lender && <section aria-label={W.worse} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
-    <LenderLines v={p.lender} edit={{ s: c.s, update }} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined}
-      base={p.average && p.lowest ? { average: p.average, lowest: p.lowest, lowestYear: p.lowestYear } : undefined} />
+    <LenderLines v={p.lender} edit={{ s: c.s, update }} head={head} level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} />
   </section>;
   // Scenarios (SUBS4): the loan taken other ways beside the case as typed, right after the bank's tests, in both modes.
   const scenariosShown = (head: 'h2' | 'h3') => <Scenarios list={c.s.scenarios ?? []} view={scView} head={head} onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />;

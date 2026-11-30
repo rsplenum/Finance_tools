@@ -24,7 +24,7 @@ import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type Ho
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
-import { LEVER_REFUSED, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -991,7 +991,7 @@ export interface WorkView {
   change: WorkCard[]; changeNot: WorkCard[]; changeNone?: string;
 }
 /** A ratio to two places, or to four where two would contradict its verdict (1.2496 against 1.25). */
-const ratioText = (v: number, level: number) => { const t = v.toFixed(2); return (+t >= level) === (v >= level - 1e-9) ? t : v.toFixed(4); };
+const ratioText = (v: number, level: number) => { const t = v.toFixed(2); return groupRatio((+t >= level) === (v >= level - 1e-9) ? t : v.toFixed(4)); };
 const pctOf = (n: number) => `${+n.toFixed(2)}%`;
 const usesOf = (u?: number[]) => (u ?? []).map(pctOf).join(', ');
 const priceText = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
@@ -1652,8 +1652,8 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
         if (!(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
         v.tenure = n; changes.push({ key: k, label: lever.label, was: was.tenure !== undefined ? `${was.tenure} months` : '', now: `${plainNumber(n)} months` });
       }
-      if (k === 'salesPct') { v.salesPct = n; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(n) }); }
-      if (k === 'costsPct') { v.costsPct = n; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(n) }); }
+      if (k === 'salesPct') { v.salesPct = n; changes.push({ key: k, label: lever.label, was: '', now: signedPct(n) }); }
+      if (k === 'costsPct') { v.costsPct = n; changes.push({ key: k, label: lever.label, was: '', now: signedPct(n) }); }
     }
     if (bad.length) return read(sc.id, name, x, changes, bad);
     const p = plan(v), e = engine(p.y);

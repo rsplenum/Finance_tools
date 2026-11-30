@@ -88,13 +88,16 @@ const BOXES: [string, string][] = [
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
   ['The plant: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
-  ['Mudra: the term loan and', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-cgtmse'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
+  ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-cgtmse'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
 // What a line is sold by (OR6), its picks in the engine's order.
 const UNIT_PICKS = SOLD_BY.map((u) => ({ value: u.id, label: u.label }));
 // A product's line (D-UX-109): "Sales, line 2: the price a unit" is the price's box on the second line.
 const LINE_FACT: [string, string][] = [['what', 'name'], ['how many', 'units'], ['the price', 'price']];
-const boxOf = (need: string): [string, string] | undefined => {
+/** Needs said under their box as well as counted on its step: the engine's refusal of figures typed, not a blank (O21's walk
+ * of 3765fd9, W4: a term loan of ₹1000 Cr left the loan box silent and its step done, the need counted on Sales). */
+const SAID_AT = ['The term loan, subsidy and unsecured loans'];
+export const boxOf = (need: string): [string, string] | undefined => {
   const m = /^(?:Sales, line|The new line, product) (\d+): (.*)$/.exec(need), fact = m && LINE_FACT.find(([w]) => m[2].startsWith(w));
   return fact ? [need, `fld-product-${Number((m as RegExpExecArray)[1]) - 1}-${fact[1]}`] : BOXES.find(([w]) => need.startsWith(w));
 };
@@ -201,7 +204,7 @@ const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.rem
 const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
 /** What each step still needs: the engine's needs by their boxes, and the first page's facts on the first step. */
-function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
+export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out: Record<StepId, number> = { business: 0, cost: 0, loan: 0, sales: 0, words: 0, check: 0 };
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1]) : 'sales']++; }
   out.business += docNeeds(s.doc, s.words).filter(docBox).length;
@@ -308,9 +311,11 @@ export function ReportCalculator() {
   // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const hinted = (id: string, el: ComponentChildren) => (ex.on && EXAMPLE.hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
   // Each setter builds on the latest state (x), never on the one this render saw.
-  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string) => hinted(id,
-    <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
-      invalid={bad(value, amountOf)} said={notUnderstood(value, amountOf, '10,00,000 or 10 L')} onCommit={(t) => update((x) => set(x, t))} />);
+  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string) => {
+    const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id);
+    return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
+      invalid={bad(value, amountOf) || !!at} said={notUnderstood(value, amountOf, '10,00,000 or 10 L') ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} />);
+  };
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
   const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string) => hinted(id,
     <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}

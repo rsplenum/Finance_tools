@@ -19,7 +19,7 @@ import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRe
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
-import { LEVER_REFUSED, TENURE_RANGE, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_REFUSED, TENURE_RANGE, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
@@ -946,6 +946,8 @@ export interface LenderView {
    * interest is typed; each beside the stresses, none changes the verdict. */
   rate: LenderLine[];
   all?: LenderLine;
+  /** The figures as they stand, read as every test is (O21's walk of 3765fd9, W1): judged by D-POL-25, the miss said. */
+  own?: LenderLine;
 }
 
 const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
@@ -967,7 +969,7 @@ export const targetText = (t: number) => (Math.abs(t * 100 - Math.round(t * 100)
 /** A DSCR to two decimals, or four where two would put it on the wrong side of the target (1.4996 against 1.50). */
 export function ratioText(x: number, target?: number): string {
   const two = x.toFixed(2);
-  return target !== undefined && Number.isFinite(target) && x < target !== Number(two) < target ? x.toFixed(4) : two;
+  return groupRatio(target !== undefined && Number.isFinite(target) && x < target !== Number(two) < target ? x.toFixed(4) : two);
 }
 
 /**
@@ -1560,7 +1562,7 @@ export function scenariosOf(s: State): ScenariosView | undefined {
         if (each !== undefined && !(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${every === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
         patch.tenure = leverText(sc, k); changes.push({ key: k, label: label(k), was: tenureText(s.loan) ? `${tenureText(s.loan)} months` : '', now: `${plainNumber(n)} months` });
       }
-      if (k === 'profitPct') { profitPct = n; changes.push({ key: k, label: label(k), was: 'as typed', now: signedPct(n) }); }
+      if (k === 'profitPct') { profitPct = n; changes.push({ key: k, label: label(k), was: '', now: signedPct(n) }); }
     }
     // A lever that cannot be read is marked, never worked around: nothing is worked until it reads.
     const q = bad.length ? undefined : tried(patch, profitPct ?? 0);
@@ -1600,7 +1602,8 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     // A year left blank among the repayments is none: the field says so.
     promoterLoans: amountOf(l.promoters[i]) ?? 0, ...(amountOf(l.capex) !== undefined ? { capex: amountOf(l.capex) } : {}),
   }));
-  const v: LenderView = { stress: [], needs: [], promoters: { assumed: LENDER.promoters.assumed }, rate: [] };
+  const own = lenderLine(W.asExpected, plan.statement, target.average !== undefined || target.minimum !== undefined ? target : undefined);
+  const v: LenderView = { stress: [], needs: [], promoters: { assumed: LENDER.promoters.assumed }, rate: [], ...(own ? { own } : {}) };
   const up = rateStress(proj, loan, def, y.start);
   if ('blocked' in up) v.blocked = up.blocked;
   else if (!('needs' in up)) v.rate = up.flatMap((x) => lenderLine(x.label, x) ?? []);

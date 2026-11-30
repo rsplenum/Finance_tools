@@ -2777,7 +2777,7 @@ if (touched('/project-report/')) {
   await page.getByTestId('scenario-add').first().click();
   await page.locator('#fld-sc-ratePct').fill('abc');
   await page.locator('#fld-sc-name').focus();
-  await expectText(page, v, 'fld-sc-ratePct-said', 'Type a rate from 0.01 to 40, as 11.', 'a rate of "abc" in a scenario (O17)');
+  await expectText(page, v, 'fld-sc-ratePct-said', 'Type the rate as a number, as 11.', 'a rate of "abc" in a scenario (O17; says it needs a number, O21 W6)');
   if (await page.locator('#fld-sc-ratePct').getAttribute('aria-invalid') !== 'true') v('a scenario\'s rate of "abc" is not marked invalid (O17)');
   await page.getByTestId('scenario-done').click();
   // The box takes the focus a frame on, once its words are drawn (O20's walk, 30-11-2026).

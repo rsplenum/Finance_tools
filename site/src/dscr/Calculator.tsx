@@ -714,9 +714,11 @@ export function WorkingNotes({ s, p }: { s: State; p: Preview }) {
  * after the year chart, as what happens if things go worse. Figures: the engine's (`LenderLine`); only the bars' lengths
  * are worked out here.
  */
-export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v: LenderView; openMore?: () => void; edit?: { s: State; update: Update }; base?: { average: string; lowest: string; lowestYear?: string }; level?: { n: number; text: string }; head?: 'h2' | 'h3' }) {
-  const lines: { id: string; l: LenderLine | { label: string; average: string; lowest: string; lowestYear?: string; below: boolean; meets?: boolean; lowMeets?: boolean; low: number }; own?: boolean }[] = [
-    ...(base && (v.stress.length > 0 || 'line' in v.promoters) ? [{ id: 'own', own: true, l: { label: W.asExpected, average: base.average, lowest: base.lowest, lowestYear: base.lowestYear, below: Number(base.lowest) < 1, low: Number(base.lowest) } }] : []),
+export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: LenderView; openMore?: () => void; edit?: { s: State; update: Update }; level?: { n: number; text: string }; head?: 'h2' | 'h3' }) {
+  // The figures as they stand head the ladder, read by the same lenderLine as every test under them, so they are judged on
+  // the average without the last part year too (D-POL-25) and say when they miss (O21's walk of 3765fd9, W1).
+  const lines: { id: string; l: LenderLine; own?: boolean }[] = [
+    ...(v.own && (v.stress.length > 0 || 'line' in v.promoters) ? [{ id: 'own', own: true, l: v.own }] : []),
     ...v.stress.map((l, i) => ({ id: LENDER.stress[i]?.id ?? String(i), l })),
     ...('line' in v.promoters ? [{ id: 'promoters', l: v.promoters.line }] : []),
   ];
@@ -735,9 +737,10 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
     <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text) : undefined} lines={lines.map((x) => ({
       testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: minus(x.l.lowest), short: short(x),
-      ...(x.l.meets === false && !short(x) ? { saidShort: true } : { meets: x.l.meets }),
+      // A line whose lowest year falls short is marked ✗, whether its line is the benchmark or the floor of 1.00 (W3).
+      ...(x.l.meets === false && !short(x) ? { saidShort: true } : { meets: short(x) ? false : x.l.meets }),
       // The average the line is judged on: without the last part year when that is the lower (D-POL-25, O21's review of 3765fd9).
-      said: `average ${'without' in x.l && x.l.without ? `${x.l.without.average} without ${x.l.without.fy}` : minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
+      said: `average ${x.l.without ? `${x.l.without.average} without ${x.l.without.fy}` : minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
     }))} />
     {v.room && <p data-testid="lender-room" class="mt-2 max-w-xl text-base text-ink">{v.room}</p>}
     {(v.ask || (edit && (here || typed))) && <p data-testid="lender-ask" class="mt-1 flex max-w-xl flex-wrap items-center gap-x-4 text-base text-ink-muted"><span class={v.ask ? '' : 'sr-only'}>{v.ask}</span>

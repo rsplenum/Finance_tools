@@ -74,11 +74,18 @@ export const LEVER_FIX: Record<LeverKey, string> = {
   salesPct: 'type a % above −100, as 10 or −10',
   costsPct: 'type a % above −100, as 10 or −10',
 };
+/** What to type when a lever is not a number at all. */
+const NOT_A_NUMBER: Record<LeverKey, string> = {
+  amount: 'type the amount as a number, as 40 L or 40,00,000', ratePct: 'type the rate as a number, as 11', tenure: 'type the months as a number, as 84',
+  profitPct: 'type the % as a number, as 10 or −10', salesPct: 'type the % as a number, as 10 or −10', costsPct: 'type the % as a number, as 10 or −10',
+};
 /** What to type when a lever cannot be read, for the reason it cannot (O20's review of d7c1cd9): an amount below ₹1 is
  * told the least, never the most ("0.0000001 L" was told "up to 10,000 Cr"); a tenure is told the most months the page
  * can project when that is under the range's top (`most`: a loan drawn after April runs into a 31st year at 360). */
 export function leverFix(sc: ScenarioText, k: LeverKey, most?: number): string {
   const n = numberOfScenario(sc[k], k === 'amount');
+  // Not a number at all ("abc"): said so, never told a range (O21's walk of 3765fd9, W6).
+  if (n !== undefined && Number.isNaN(n)) return NOT_A_NUMBER[k];
   if (k === 'amount' && n !== undefined && n < AMOUNT_RANGE[0]) return `type an amount of at least ₹${AMOUNT_RANGE[0]}, as 40 L or 40,00,000`;
   if (k === 'tenure' && most !== undefined && most < TENURE_RANGE[1]) return `type whole months from ${TENURE_RANGE[0]} to ${most}, as 84`;
   return LEVER_FIX[k];
@@ -103,6 +110,9 @@ export const signedPct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${pl
 /** A loan as the card says it: to the rupee, or to the paisa when it has paise (O20's walk: 18.0000001 L read
  * "₹18,00,000 → ₹18,00,000"). */
 export const loanText = (n: number) => { const p = Number.isInteger(n) ? 0 : 2; return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: p, maximumFractionDigits: p })}`; };
+/** A ratio's whole part grouped the Indian way once it runs past 999 (O21's walk of 3765fd9, W5: a ₹1 loan read
+ * "1494904.92"): 14,94,904.92. Shared by every tool's ratio text. */
+export const groupRatio = (t: string) => t.replace(/^(-?)(\d{4,})/, (_, s: string, d: string) => `${s}${Number(d).toLocaleString('en-IN')}`);
 /** A ratio as the scenarios say it, with a true minus (O20's walk: "-14.42"). */
 export const minus = (t: string) => t.replace(/^-/, '−');
 
