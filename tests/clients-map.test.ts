@@ -28,6 +28,18 @@ describe('a client typed once', () => {
   });
 });
 
+describe('what each tool brings over', () => {
+  it('names only the facts the card holds, and the books by year', () => {
+    expect(brought(K, 'dscr')).toBe('Its name, what it does, where it works and who runs it, with its books for 2023-24, 2024-25, 2025-26.');
+    expect(brought(K, 'cma')).toBe('Its name and who runs it, with its books for 2023-24, 2024-25, 2025-26.');
+    expect(brought(K, 'report')).toBe('Its name, what it does, where it works and who runs it.');
+    const bare = { ...blankClient(), name: 'A' };
+    expect(brought(bare, 'report')).toBe('Its name.');
+    expect(brought(bare, 'projections')).toBe('Its name. No books yet.');
+    expect(brought({ ...bare, borrower: 'firm', trade: 'Bakery' }, 'dscr')).toBe('Its name, what it does and who runs it. No books yet.');
+  });
+});
+
 describe('the CMA', () => {
   it('fills the three audited columns from the years that match them, and the name and the tax', () => {
     const s = toCma(K, cmaEmpty(2026));

@@ -37,8 +37,12 @@ export function brought(c: Client, tool: ToolId): string {
   const books = n ? `its books for ${years.slice().reverse().map((y) => fyOf(y, 4)).join(', ')}` : '';
   if (tool === 'eligibility') return c.borrower !== 'proprietor' ? 'Nothing: the eligibility works a person’s income, not a firm’s or a company’s.'
     : n ? `The proprietor’s business income from ${fyOf(years[0], 4)}.` : 'Nothing yet: its books bring the proprietor’s business income.';
-  if (tool === 'report') return 'Its name, trade, place and who runs it.';
-  return books ? `Its name, who runs it, and ${books}.` : 'Its name and who runs it. No books yet.';
+  // Only the facts the card holds, as each tool takes them: the DSCR and the report put the trade and the place on the paper.
+  const paper = tool === 'report' || tool === 'dscr';
+  const facts = ['its name', paper && c.trade && 'what it does', paper && c.place && 'where it works', c.borrower && 'who runs it'].filter(Boolean) as string[];
+  const said = facts.length > 1 ? `${facts.slice(0, -1).join(', ')} and ${facts[facts.length - 1]}` : facts[0];
+  const tail = tool === 'report' ? '.' : books ? `, with ${books}.` : '. No books yet.';
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)}${tail}`;
 }
 
 /** The books a CMA holds, as a client keeps them: each audited column with a figure typed, by the year its April starts. */
