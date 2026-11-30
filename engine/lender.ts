@@ -119,10 +119,12 @@ export function rateStress(proj: ProjectionYear[], loan: LoanInput, def: Definit
  * which the lowest of all years meets bench; undefined when already below, `beyond` when it still meets at
  * `lender.breaks.rateUpTo`. `tax`: the one flat rate in every year at which the lowest year meets bench, and the year it
  * binds in; only when every year used has a typed rate; undefined when it falls short at nil or meets at 100%.
- * `depreciation` (DSCR8e, D-12 point 18; only when asked, as the DSCR's depreciation is the borrower's own figure, held
- * flat): less depreciation means more tax, so the fall in every year's depreciation, as a share of each year's, at which
- * the lowest of all years meets bench, the rupees it takes off the year that binds, and that year; or, when even none
- * at all still meets bench, the lowest DSCR then and its year. Only while the lowest year meets bench and some year
+ * `depreciation` (DSCR8e, D-12 point 18; only when asked, as the DSCR's depreciation is the borrower's own figure, the
+ * same each year, falling by its rate or typed year by year): less depreciation means more tax, so the fall in every
+ * year's depreciation, as a share of each year's, at which the lowest of all years meets bench, the rupees it takes off
+ * the year that binds, and that year; `varies` when the years' depreciation differs, so the rupees are that year's
+ * alone, and a cut in an earlier year can bind through a smaller loss set off later (review of #335); or, when even
+ * none at all still meets bench, the lowest DSCR then and its year. Only while the lowest year meets bench and some year
  * has depreciation. Each is found by halving a range on the engine's plan, then put back through dscr-check.ts's
  * planCheck, which must give bench (or the same lowest DSCR, for none at all).
  */
@@ -131,7 +133,7 @@ export interface BreakPoints {
   pbdit?: { by: number; pct?: number; way: 'fall' | 'rise' };
   rate?: { points: number } | { beyond: number };
   tax?: { pct: number; fy: string };
-  depreciation?: { pct: number; by: number; fy: string } | { nil: number; fy: string };
+  depreciation?: { pct: number; by: number; fy: string; varies: boolean } | { nil: number; fy: string };
 }
 
 /** Where `f` changes sign between lo and hi (f is monotone there): the least x past which it has hi's sign. */
@@ -209,7 +211,7 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
       const u = halve(m, 0, 1), c = planCheck(used(cut(u), start), terms, def);
       if (!near(c.minimum?.dscr, bench)) return blocked('the depreciation the plan can do without');
       const fy = (c.minimum as { fy: string }).fy, was = years.find((p) => p.fy === fy);
-      out.depreciation = { pct: 100 * u, by: u * (was ? dep(was) : 0), fy };
+      out.depreciation = { pct: 100 * u, by: u * (was ? dep(was) : 0), fy, varies: years.some((p) => dep(p) !== dep(years[0])) };
     }
   }
   return out;

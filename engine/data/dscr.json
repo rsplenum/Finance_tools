@@ -305,7 +305,7 @@
     "breaks": {
       "rateUpTo": 20,
       "rateWhy": "The rate rise is sought up to 20 points over the rate typed; a plan still meeting its benchmark then is said to have room past it",
-      "how": "In the lowest year: the headroom, cash available less the benchmark times the debt service; the fall in that year's profit before interest, depreciation and tax that uses it up, its tax worked again; the rise in the new loans' rate, and the flat tax rate in every year, at which the lowest year meets the benchmark. Each found by halving a range, then worked again a second way",
+      "how": "In the lowest year: the headroom, cash available less the benchmark times the debt service; the fall in that year's profit before interest, depreciation and tax that uses it up, its tax worked again; the rise in the new loans' rate, the flat tax rate in every year, and the share of every year's depreciation it can do without, at which the lowest year meets the benchmark. Each found by halving a range, then worked again a second way",
       "source": "DSCR8 A4, on the forensic audit's points 3, 4 and 14 (D-12, 28-11-2026): \"surplus over requirement ... the most important number\"",
       "date": "2026-11-29",
       "sure": "illustrative"

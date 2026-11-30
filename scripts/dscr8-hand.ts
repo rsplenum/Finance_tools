@@ -275,7 +275,8 @@ function extras(name: string, c: Case, bench = L('1.25')): void {
 function depBreak(name: string, c: Case, benches: D[]): void {
   console.log(`== ${name}: the depreciation, D-12 point 18`);
   const { res } = dscr(c, 'earliest'), cnt = counted(res);
-  for (const [g] of cnt) if (!(yearOf(c, 'earliest', g).taxable - c.dep > ZERO)) throw new Error('the profit for tax goes below nil: the closed form does not hold');
+  // `taxable` is after the depreciation: at nil or above, every rupee less of it is taxed in full.
+  for (const [g] of cnt) if (yearOf(c, 'earliest', g).taxable < ZERO) throw new Error('the profit for tax is below nil: the closed form does not hold');
   let nil: [number, D] | undefined;
   for (const [g, r] of cnt) { const v = div(r.avail - mul(c.dep, c.tax), r.serv); if (!nil || v < nil[1]) nil = [g, v]; }
   console.log(`  none at all: lowest ${fyName(nil![0])} ${fmt(nil![1], 6)} (each year's cash ${fmt(mul(c.dep, c.tax), 2, true)} less)`);
