@@ -770,13 +770,17 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 
 /* The sheet (site/src/worked/Sheet.tsx; Rahul, 22-11-2026, point 4): one question at a time, rising from the foot of a
    phone and riding on its keyboard (--kb, from the visual viewport), centred on a wider screen. Rahul's sixth review
-   (point 2, look B, D-UX-383): it floats a little in from the edges as a card with round corners, the marigold edge
-   inside, a soft shadow and the page dimmed behind; on the dark page the card is a step lighter than the page. The
-   answers' sheet on a phone (`AnswersSheet`, site/src/Fold.tsx) wears the same card. */
+   (point 2, look B, D-UX-383): it floats a little in from the edges as a card with round corners, a soft shadow and the
+   page dimmed behind; on the dark page the card is a step lighter than the page. The marigold edge down its left side
+   is gone (D-UX-405, O19's walk, 30-11-2026: at 390 it read as a stray yellow line); a change made in place
+   (`.terms-edit`) keeps its own, not being a sheet. The answers' sheet on a phone (`AnswersSheet`, site/src/Fold.tsx)
+   wears the same card. Its head (the grip, the title and × or Done) stays at the top while the sheet scrolls under it,
+   so the way out is always on screen as the lower boxes are typed in (`.sheet-head`, O19's walk). */
 :is(.ask-sheet, .answers-sheet) {
   border: 0; border-radius: 1.75rem; background: var(--canvas); color: var(--ink);
-  box-shadow: inset 3px 0 0 var(--marigold), 0 1px 2px oklch(0 0 0 / 0.06), 0 12px 40px -4px oklch(0.16 0.05 270 / 0.32);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.06), 0 12px 40px -4px oklch(0.16 0.05 270 / 0.32);
 }
+:is(.ask-sheet, .answers-sheet) .sheet-head { position: sticky; top: 0; z-index: 2; background: var(--canvas); }
 :is(.ask-sheet, .answers-sheet)::backdrop { background: oklch(0.12 0.02 270 / 0.34); }
 .dark body[data-look='new'] :is(.ask-sheet, .answers-sheet) { --canvas: oklch(0.265 0.05 270); }
 /* The keyboard's lift (Rahul's seventh review, b): env(keyboard-inset-height) where the keyboard overlays the page
