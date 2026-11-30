@@ -33,6 +33,8 @@ export interface ClientFor {
   newBooks?: Record<string, YearBooks>;
   keepBooks: () => void;
   kept: boolean;
+  /** The tool's map could not load (no network): nothing was filled, and the tool is as it was. */
+  failed: boolean;
   sheet: boolean;
   setSheet: (open: boolean) => void;
 }
@@ -51,8 +53,12 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   const [kept, setKept] = useState(false);
   const before = useRef<{ s: S; client?: ClientRecord }>();
   const [undoable, setUndoable] = useState(false);
+  const [failed, setFailed] = useState(false);
+  /** Fills the tool; when its map cannot load, puts the pick back as it was and says so. */
   const fill = async (r: ClientRecord, was?: ClientRecord) => {
-    const map = await load();
+    let map: (c: Client, s: S) => S;
+    try { map = await load(); } catch { write(KEY(tool), was?.id); setClient(was); setFailed(true); return; }
+    setFailed(false);
     set((p) => { before.current = { s: p, client: was }; return map(r.body, was && was.id !== r.id ? blank() : p); });
     setUndoable(true);
   };
@@ -79,7 +85,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
     return () => { live = false; };
   }, []);
   const pick = (r?: ClientRecord) => {
-    setSheet(false); setKept(false);
+    setSheet(false); setKept(false); setFailed(false);
     if (!r) { write(KEY(tool)); setClient(undefined); setUndoable(false); return; }
     const was = client;
     write(KEY(tool), r.id); setClient(r); fill(r, was);
@@ -99,13 +105,14 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
     const r = await saveClient(withBooks(client.body, newBooks), client.id);
     setClient(r); setClients((all) => [r, ...(all ?? []).filter((x) => x.id !== r.id)]); setKept(true);
   };
-  return { tool, client, clients, pick, undoable, undo, newBooks, keepBooks, kept, sheet, setSheet };
+  return { tool, client, clients, pick, undoable, undo, newBooks, keepBooks, kept, failed, sheet, setSheet };
 }
 
 /** Beside the tool's other ways in: "For a client", once there is one. */
 export function ClientLink({ f }: { f: ClientFor }) {
   if (!f.clients?.length || f.client) return f.sheet ? <ClientSheet f={f} /> : null;
   return <>
+    {f.failed && <Failed />}
     <button type="button" data-testid="client-pick" class={LINK_BUTTON} onClick={() => f.setSheet(true)}>For a client</button>
     {f.sheet && <ClientSheet f={f} />}
   </>;
@@ -126,9 +133,11 @@ export function ClientBand({ f }: { f: ClientFor }) {
       {f.undoable && <button type="button" data-testid="client-undo" class={BAND_BUTTON} onClick={f.undo}>Undo</button>}
       <button type="button" data-testid="client-change" class={BAND_BUTTON} onClick={() => f.setSheet(true)}>Change</button>
     </div>
+    {f.failed && <Failed />}
     {f.sheet && <ClientSheet f={f} />}
   </Band>;
 }
+const Failed = () => <p role="status" data-testid="client-failed" class="basis-full text-sm text-bad">The client could not be opened here: check the connection and try again. Nothing was changed.</p>;
 const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /** The clients to pick from: a search from ten, the last changed first. */
