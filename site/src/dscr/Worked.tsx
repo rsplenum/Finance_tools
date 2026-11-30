@@ -32,6 +32,7 @@ import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './Loa
 import { Limits, Room } from './Pictures';
 import { EXAMPLE, N, W } from './words';
 import { ExampleBand, ExampleLink, ExampleScope, useExample } from '../LoadExample';
+import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Ways, type WayPart } from '../MakeItWork';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
@@ -131,6 +132,8 @@ export function DscrWorked() {
     tool: 'dscr', version: KEPT_VERSION, blank: () => blankCase(thisMonth()), forward,
     isBlank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(blankCase(thisMonth()).s),
   }, kept, (x) => { setOwnCase({ s: x.s, mine: x.mine, ...(x.parts ? { parts: x.parts } : {}) }); setMode(x.pro ? 'pro' : 'simple'); setResume(true); });
+  // For a client (SUBS2): who runs it, its latest year and that year's books from the card, over the borrower's own case.
+  const cf = useClientFor<Case>('dscr', ownCase, setOwnCase, () => import('../clients/map-dscr').then((m) => m.toDscr), () => blankCase(thisMonth()));
   const p = useMemo(() => previewOf(c.s), [c.s]);
   const r = readingOf(c, p);
   const options = useMemo(() => (r.state === 'short' || r.state === 'cannot' ? optionsFor(c.s, p) : []), [c.s, p, r.state]);
@@ -268,7 +271,7 @@ export function DscrWorked() {
     const q = questionOf(c, id);
     // In the worked example, each question says where its figure comes from in the borrower's papers (EXAMPLE1).
     const hint = ex.on ? (EXAMPLE.hints as Record<string, string>)[id] : undefined;
-    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body}
+    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on ? <ExampleBand onClear={ex.clear} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
@@ -296,6 +299,7 @@ export function DscrWorked() {
               <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
           </div>
           <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-6" />
+          {cf.client ? <div class="mt-6"><ClientBand f={cf} /></div> : cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
         </div>
@@ -381,7 +385,7 @@ export function DscrWorked() {
   </>;
 
   return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
-    {ex.on && <ExampleBand key="example" onClear={ex.clear} />}
+    {ex.on ? <ExampleBand key="example" onClear={ex.clear} /> : <ClientBand key="client" f={cf} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
       <ModeSwitch mode={mode} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />

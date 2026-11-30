@@ -518,7 +518,8 @@
         "<ExampleHint\\b",
         "\\buseExample\\(",
         "\\bmarkExample\\(",
-        "function ExampleLink\\b"
+        "function ExampleLink\\b",
+        "<Band\\b"
       ],
       "places": [
         {
@@ -555,6 +556,64 @@
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
           "where": "estimate: the link under the two ways in; the band on the questions, the full page and the reading; a hint under each answer"
+        },
+        {
+          "file": "site/src/clients/ForClient.tsx",
+          "kind": "shared",
+          "where": "the client band on every tool: the same Band and its buttons, beside the example band"
+        }
+      ]
+    },
+    {
+      "id": "client-for",
+      "name": "A tool for a client",
+      "what": "A client typed once on Your clients (its name, who runs it, its trade, its place, its books) fills any tool: a quiet For a client link or a link from the card opens the tool filled, under a band that says what came over, with Change, Undo and, on the CMA and the projections, Keep these books in the card. Each tool lays the client over its answers through its own map, loaded only when a client is picked.",
+      "raised": [
+        "SUBS2 (Rahul: client information entered once, available for every module)"
+      ],
+      "merge": "One part: `useClientFor`, `ClientLink` and `ClientBand` (site/src/clients/ForClient.tsx) over the store (site/src/clients/store.ts) and a map a tool (site/src/clients/map-<tool>.ts); what each brings over in `brought` (site/src/clients/books.ts).",
+      "signatures": [
+        "\\buseClientFor\\(",
+        "<ClientBand\\b",
+        "<ClientLink\\b",
+        "function useClientFor\\b",
+        "\\bforClient\\("
+      ],
+      "places": [
+        {
+          "file": "site/src/clients/ForClient.tsx",
+          "kind": "part",
+          "where": "the part: the link, the sheet of clients, the band, Undo, keep the books"
+        },
+        {
+          "file": "site/src/clients/Book.tsx",
+          "kind": "shared",
+          "where": "your clients: each client card opens every tool for it"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: who runs it, the latest year and its lines (map-dscr.ts)"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: name, trade, place, who runs it (map-report.ts)"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the name, the tax, the audited columns by year; keeps its books back (map-cma.ts)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections: the name, who runs it, last year and the year before; keeps its books back (map-projections.ts)"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "eligibility: a proprietor’s business income only (map-eligibility.ts)"
         }
       ]
     },
@@ -603,6 +662,16 @@
           "kind": "copy",
           "where": "the running summary's sheet: CMA, estimate",
           "at": "AnswersSheet"
+        },
+        {
+          "file": "site/src/clients/Book.tsx",
+          "kind": "shared",
+          "where": "your clients: add or change a client"
+        },
+        {
+          "file": "site/src/clients/ForClient.tsx",
+          "kind": "shared",
+          "where": "every tool: For which client?"
         }
       ]
     },
@@ -1193,6 +1262,12 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: every section"
+        },
+        {
+          "file": "site/src/clients/Book.tsx",
+          "kind": "copy",
+          "where": "your clients: the page head, the list and the card",
+          "at": "<h[23]\\b"
         }
       ]
     },
@@ -1953,6 +2028,16 @@
           "file": "site/src/dscr/Pictures.tsx",
           "kind": "shared",
           "where": "the DSCR’s largest loan and fewest years (a year in a limit’s line), through keepYears"
+        },
+        {
+          "file": "site/src/clients/Book.tsx",
+          "kind": "shared",
+          "where": "your clients: what each tool brings over"
+        },
+        {
+          "file": "site/src/clients/ForClient.tsx",
+          "kind": "shared",
+          "where": "the client band: what came over"
         }
       ]
     },

@@ -24,6 +24,7 @@ const OWN = [
   [/^site\/src\/estimate\//, ['/estimate/', '/']],
   [/^site\/src\/report\//, ['/project-report/', '/']],
   [/^site\/src\/cma\//, ['/cma/', '/']],
+  [/^site\/src\/clients\//, ['/clients/', '/dscr/', '/project-report/', '/cma/', '/projections/', '/eligibility/']],
   [/^site\/src\/(Policy\.astro|policy\.ts)$/, POLICIES],
   [/^site\/src\/privacy\.ts$/, ['/privacy/']],
   [/^site\/sitemap\.mjs$/, ['/site-map/']],

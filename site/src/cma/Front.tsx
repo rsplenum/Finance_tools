@@ -21,6 +21,8 @@ import { ReadStatement } from './Read';
 import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
 import { HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
+import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { booksOfCma } from '../clients/books';
 import { F } from './front-words';
 
 const rs = (n: number) => `₹${inr(n)}`;
@@ -65,6 +67,8 @@ export function CmaPage() {
   useKept('cma', s, setKept, blank());
   useKept('cma-pencil', pencil, setPencil, {});
   useKept('cma-way', way, setWay, '');
+  // For a client (SUBS2): its name, its tax and its audited years from the card, under the same Undo; the books typed here go back on a tap.
+  const cf = useClientFor<CmaState>('cma', s, setS, () => import('../clients/map-cma').then((m) => m.toCma), blank, booksOfCma);
   const update = (f: (s: CmaState) => CmaState) => setS(f);
   // The years ahead follow the books: refilled whenever a figure they rest on moves, never over a figure typed. The write
   // is worked again from the state as it lands, so a figure typed between this render and the write is kept (ink wins).
@@ -165,6 +169,7 @@ export function CmaPage() {
             <button type="button" data-testid="start-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin(true)}>
               <span class="text-lg font-semibold">{F.pro}</span><span class="mt-0.5 text-base text-ink-muted">{F.proLine}</span></button>
           </div>
+          {cf.client ? <div class="mt-6"><ClientBand f={cf} /></div> : cf.clients?.length ? <div class="mt-5 text-base"><ClientLink f={cf} /></div> : null}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{F.overDone}
             <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); setView({ at: 'pro' }); }}>{F.undo}</button></p>}
         </div>
@@ -188,7 +193,7 @@ export function CmaPage() {
   </nav>;
 
   if (view.at === 'pro') {
-    return <div data-testid="pro">{bar}{nav}
+    return <div data-testid="pro">{bar}{nav}<ClientBand f={cf} />{!cf.client && <div class="-mt-1 text-sm"><ClientLink f={cf} /></div>}
       <section id="more-options" aria-label={F.proLine} class="mt-6">
         <ReadStatement s={s} update={update} title={F.statement} />
         <div class="mt-6"><CmaCalculator s={s} setS={setS} inside way={way} ahead={placed.ahead} pencil={(y, h) => isPencil(s, pencil, y, h)} /></div>
@@ -196,7 +201,7 @@ export function CmaPage() {
     </div>;
   }
 
-  return <div data-testid="report">{bar}{nav}
+  return <div data-testid="report">{bar}{nav}<ClientBand f={cf} />{!cf.client && <div class="-mt-1 text-sm"><ClientLink f={cf} /></div>}
     <Report s={fit} pencil={ink} p={p} noToday={noToday} books={books} way={way || 'none'} rules={rulesFor(way, shown.ahead)} gst={gstParts}
       ask={(id) => setView({ at: 'ask', i: Math.max(0, walk.indexOf(id as Id)), single: true })}
       toWay={(w) => { setWay(w); setView({ at: 'ask', i: 1 }); }} toPro={() => setView({ at: 'pro' })} />

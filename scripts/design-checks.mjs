@@ -506,6 +506,11 @@ export const STATES = {
     empty: async () => {},
     result: async (page) => { await projectionsP(page, leave); await page.getByTestId('proj-limit').waitFor({ timeout: 10000 }).catch(() => {}); },
   },
+  // The client book (SUBS2): empty, and with the worked example's client open.
+  '/clients/': {
+    empty: async () => {},
+    client: async (page) => { await page.getByTestId('clients-example').click(); await page.getByTestId('client-card').waitFor({ timeout: 10000 }).catch(() => {}); },
+  },
   '/repayment-schedule/': {
     empty: async () => {},
     // A draft put back as it loads: no tap, so the focus test reads it as a page load (lostFocus).

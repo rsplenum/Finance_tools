@@ -80,8 +80,13 @@ export function ExampleLink({ c, onLoad, class: cls = 'mt-8' }: { c: ExampleCase
 }
 
 /** On top while the example is loaded, under the site's header as the page scrolls: what is shown, and the way back. */
-export function ExampleBand({ onClear }: { onClear: () => void }) {
-  const c = useExampleOn(), at = useRef<HTMLDivElement>(null), [top, setTop] = useState(0);
+/**
+ * A band held under the site's header while the page is in a state the reader must not lose sight of: the worked example
+ * (`ExampleBand`), or a client's case (SUBS2, `clients/ForClient.tsx`). It carries `data-example-band` either way, so what
+ * keeps a figure clear of it (`dscr/Case.tsx`) sees both.
+ */
+export function Band({ testid, label, tone = 'warn', children }: { testid: string; label: string; tone?: 'warn' | 'plain'; children: ComponentChildren }) {
+  const [top, setTop] = useState(0);
   // Under the site's header, whatever its height on this screen.
   useLayoutEffect(() => {
     const h = document.querySelector<HTMLElement>('[data-header]');
@@ -92,14 +97,22 @@ export function ExampleBand({ onClear }: { onClear: () => void }) {
     o?.observe(h);
     return () => o?.disconnect();
   }, []);
-  if (!c) return null;
-  return <div ref={at} data-testid="example-band" data-example-band role="region" aria-label="Worked example" style={{ top: `${top}px` }}
-    class="sticky z-30 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border border-warn/40 bg-warn-tint px-4 py-2 text-ink shadow-sm">
-    <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Worked example: {c.name} (fictional)</p>
-    <button type="button" data-testid="example-clear" class="inline-flex min-h-11 items-center rounded-full px-3 -mr-3 text-base font-medium text-link underline underline-offset-4 hover:bg-ink/6"
-      onClick={onClear}>Clear and start my own</button>
+  return <div data-testid={testid} data-example-band role="region" aria-label={label} style={{ top: `${top}px` }}
+    class={`sticky z-30 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border px-4 py-2 text-ink shadow-sm ${tone === 'warn' ? 'border-warn/40 bg-warn-tint' : 'border-line bg-surface'}`}>
+    {children}
   </div>;
 }
+
+export function ExampleBand({ onClear }: { onClear: () => void }) {
+  const c = useExampleOn();
+  if (!c) return null;
+  return <Band testid="example-band" label="Worked example">
+    <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Worked example: {c.name} (fictional)</p>
+    <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start my own</button>
+  </Band>;
+}
+/** A band's one button. */
+export const BAND_BUTTON = 'inline-flex min-h-11 items-center rounded-full px-3 -mr-3 text-base font-medium text-link underline underline-offset-4 hover:bg-ink/6';
 
 /** Under a filled figure while the example is loaded: where it comes from and how to type it. Nothing otherwise. */
 export function ExampleHint({ id, class: cls = 'mt-0.5' }: { id: string; class?: string }) {

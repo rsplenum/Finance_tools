@@ -129,7 +129,7 @@ export const blankOf = (a: Extract<Ask, { kind: 'list' }>): unknown => (a.tuple 
 /* ---------- The story, cleaned for the factory ---------- */
 
 /** A PAN, a GSTIN or an Udyam number: on the papers, never printed in the report (rule 19). */
-const ID_NUMBER = /\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b|\bUDYAM-[A-Z]{2}-\d{2}-\d{7}\b/i;
+export const ID_NUMBER = /\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b|\bUDYAM-[A-Z]{2}-\d{2}-\d{7}\b/i;
 /** Why a typed text cannot go in the report as it stands, said under its box; undefined when it can. */
 export function whyNot(t: string): string | undefined {
   if (!t.trim()) return undefined;

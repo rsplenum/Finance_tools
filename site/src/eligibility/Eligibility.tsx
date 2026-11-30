@@ -15,6 +15,7 @@ import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, aft
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
+import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { questionsLeft } from '../verdict';
 import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
 import { AmountBars } from '../worked/Example';
@@ -82,6 +83,9 @@ export function EligibilityTool() {
   const x = useExample(own, setOwn, { make: () => caseOf(pick.current), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
   const c = useStart('elig', own, setOwn, blank, view);
+  // For a client (SUBS2): a proprietor's latest year from the card as the business income; a firm's or a company's, nothing.
+  const cf = useClientFor<S>('eligibility', own, setOwn,
+    () => import('../clients/map-eligibility').then((m) => (cl, x) => ({ ...x, I: m.toEligibility(cl, x.I) })), blank);
   const today = useMemo(() => todayIso(), []);
 
   const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today }) as EligInput, [s.I, today]);
@@ -347,13 +351,13 @@ export function EligibilityTool() {
   const untouched = JSON.stringify(own) === BLANK;
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
   return <ExampleScope c={CASES[sid]} on={x.on}>
-    {x.on && <ExampleBand onClear={x.clear} />}
+    {x.on ? <ExampleBand onClear={x.clear} /> : <ClientBand f={cf} />}
     <div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-14">
       <header class="lg:col-span-2 lg:max-w-3xl">
         <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
         <h1 class="mt-3 text-balance text-hero text-ink">{W.title}</h1>
         <p class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
-        {!x.on && <StartLine c={c} />}
+        {!x.on && <StartLine c={c}><ClientLink f={cf} /></StartLine>}
         {!x.on && untouched && <>
           <ExampleLink c={CASES.tiers} class="mt-6" onLoad={() => { pick.current = 'tiers'; setSid('tiers'); x.load(); }} />
           {/* The four other cases fold into one closed line (RC-6): open, they put the first question below a 360 px screen. */}
