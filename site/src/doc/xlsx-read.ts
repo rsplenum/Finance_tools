@@ -121,7 +121,7 @@ async function readXlsx(bytes: Uint8Array): Promise<Book> {
     }
     sheets.push({ name, cells, ...(merges.length ? { merges } : {}) });
   }
-  if (hidden.length) notes.push(`Hidden sheet${hidden.length > 1 ? 's' : ''} left out: ${hidden.map((h) => `'${h}'`).join(', ')}. Unhide ${hidden.length > 1 ? 'them' : 'it'} in Excel to read ${hidden.length > 1 ? 'them' : 'it'} too.`);
+  if (hidden.length) notes.push(`Hidden sheet${hidden.length > 1 ? 's' : ''} left out: ${hidden.map((h) => `‘${h}’`).join(', ')}. Unhide ${hidden.length > 1 ? 'them' : 'it'} in Excel to read ${hidden.length > 1 ? 'them' : 'it'} too.`);
   return { sheets, notes };
 }
 

@@ -5,8 +5,9 @@
  * totals. A workbook is read on the phone alone, with no AI (D-BIZ-39 point 8): engine/read-sheet.ts matches each line's
  * words to a head and copies each figure from its cell, under the same checks. Each figure is shown with its page and line,
  * or its sheet and cell, and nothing enters the forms until the borrower ticks it. "Confirm all" for a year appears only
- * when every check of that year ties, so a figure in a check that fails is ticked on its own. A head the statement does not
- * print waits for the borrower to say it is nil; a line the reader does not know waits for the borrower to place it.
+ * when every check run that year ties, so a figure in a check that fails is ticked on its own. A head the statement does not
+ * print waits for the borrower to say it is nil, head by head; a statement the file does not hold at all is said so, its
+ * checks not run and none of its heads offered as nil. A line the reader does not know waits for the borrower to place it.
  * Every sheet with figures shows its units and they can be changed; a sheet that does not say them waits, as does a cell
  * not read (a formula with no figure saved), and nil is offered only once nothing waits (D-UX-405).
  */
@@ -41,12 +42,12 @@ const holdsText = (ws: string[]) => {
   const cells = new Map<string, { label: string; cell: string }[]>(), rest: string[] = [];
   for (const w of ws) {
     const m = /^(.*) \(([^()!]+)!([A-Z]+\d+)\)$/.exec(w);
-    if (m) cells.set(m[2], [...(cells.get(m[2]) ?? []), { label: m[1], cell: m[3] }]); else rest.push(w.replace(/'([^']+)'/g, '‘$1’'));
+    if (m) cells.set(m[2], [...(cells.get(m[2]) ?? []), { label: m[1], cell: m[3] }]); else rest.push(w);
   }
   return [...[...cells].map(([sheet, xs]) => xs.length === 1 ? `${xs[0].label} (sheet ‘${sheet}’, ${xs[0].cell})` : `${xs.length} lines of sheet ‘${sheet}’ (${xs.map((x) => x.cell).join(', ')})`), ...rest].join('; ');
 };
 /** The engine's notes the page already says beside their answer: a sheet's units, its Cr, a cell not read. Said once. */
-const SAID_BESIDE = /^Sheet '.*' (does not say its units|names two units|writes Cr after figures)|: a formula with no figure saved|: an error in place of a figure/;
+const SAID_BESIDE = /^Sheet ‘.*’ (does not say its units|names two units|writes Cr after figures)|: a formula with no figure saved|: an error in place of a figure/;
 /** Where a sheet's units came from, under its picker: its words, the borrower's choice, or nothing yet. */
 const unitHint = (u: SheetUnit) => u.waits ? (u.conflict ? `It names two units, ${u.conflict.join(' and ')}: say which.` : 'It does not say: choose to read its figures.')
   : u.from === 'chosen' ? `As you chose${u.conflict ? `; its header names ${u.conflict.join(' and ')}` : u.said?.length ? `; its header says ‘${u.said.join('’, ‘')}’` : ''}.`
@@ -60,6 +61,13 @@ const grouped = (raw: string) => raw.replace(/^(-?)(\d+)(?=\.|$)/, (_, m: string
 /** Where a figure was read: a PDF's page and line, or a workbook's sheet and cell with the line and the cell as shown. */
 const where = (a: ReadRef) => a.sheet === undefined ? `page ${a.page}, line ${a.line}: ${a.text}`
   : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${grouped(a.raw)}${a.mult && a.mult !== 1 ? ` ${WORD[a.mult] ?? ''}` : ''}${a.less ? ' (taken away)' : ''}`;
+/** A figure of a line not matched: its units as the sheet gives them, and the rupees they make (2.00 lakh, ₹2,00,000). */
+const amountOf = (v: Unplaced['values'][number]) => v.mult && v.mult !== 1 ? `${grouped(v.raw)} ${WORD[v.mult] ?? ''} (${rupees(v.value)})` : rupees(v.value);
+/** A few things in a sentence: "a", "a and b", "a, b and c". */
+const and = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+const STATEMENT = { bs: 'balance sheet', pl: 'profit and loss account' } as const;
+/** A head the borrower says is nil: a chip each, so no tap makes a run of heads nil at once (the walk of #344). */
+const CHIP = 'inline-flex min-h-11 items-center rounded-full border border-edge bg-field px-3.5 text-sm text-ink hover:border-ink';
 /** A line's place in its workbook, to keep the unplaced lines in the order the borrower sees them in Excel. */
 const order = (sheets: string[], u: Unplaced) => { const m = /^([A-Z]+)(\d+)$/.exec(u.cell); return [sheets.indexOf(u.sheet), m ? Number(m[2]) : 0, m ? m[1].length * 100 + m[1].charCodeAt(0) : 0]; };
 
@@ -129,18 +137,27 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
   const waiting = lines.filter((u) => !(u.key in placed)).length;
   /** A line not yet placed that holds a figure for the year: "Confirm all" waits for it, whatever the checks say. */
   const waitsIn = (y: string) => lines.some((u) => !(u.key in placed) && u.values.some((v) => v.year === y && v.value !== 0));
+  const found = r ? r.figures.filter((f) => !f.nil).length : 0;
+  // What figures still wait for before they are read: a sheet's units, or what its Cr means, each asked below.
+  const waitFor = !r ? [] : sr ? sr.sheets.flatMap((u) => [...(u.waits ? [`the units of sheet ‘${u.name}’`] : []), ...(u.crAsks && !u.cr ? [`what Cr means on sheet ‘${u.name}’`] : [])])
+    : r.unit ? [] : ['the statement’s units'];
 
   return <Section id="read" title={title}>
     <p class={HINT}>Your CA’s PDF, or the statements in Excel (.xlsx) or CSV. Each figure shows where it was found, and counts only once you tick it. An Excel or CSV file is read on this device alone; of a PDF, only its text leaves it.</p>
-    <label class={`mt-3 cursor-pointer ${BUTTON}`}>
+    <label class={`mt-3 cursor-pointer ${BUTTON} has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus`}>
       Read a statement (PDF or Excel)
       <input id="read-file" data-testid="read-file" type="file" accept={ACCEPT} class="sr-only"
         onChange={(e) => { const i = e.currentTarget as HTMLInputElement; void choose(i.files?.[0]); i.value = ''; }} />
     </label>
-    {stage.kind === 'busy' && <p data-testid="read-busy" class={HINT} role="status">{stage.what}</p>}
+    {/* One live region, there before anything is read, so what is being read and what was found are both announced. */}
+    <div role="status">
+      {stage.kind === 'busy' && <p data-testid="read-busy" class={HINT}>{stage.what}</p>}
+      {r && (got || book) && <p data-testid="read-found" class={HINT}>{(got ?? book)!.name}: {found
+        ? `${found} figure${found > 1 ? 's' : ''} found${waitFor.length ? `; more wait for ${and(waitFor)}, asked below` : ''}. None counts until ticked.`
+        : waitFor.length ? `its figures wait for ${and(waitFor)}, asked below.` : sr && lines.length ? 'no line matched to a head yet: say below where each goes.' : 'no figures found.'}</p>}
+    </div>
     {stage.kind === 'said' && <p data-testid="read-said" class="mt-2 text-sm font-medium text-warn" role="alert">{stage.text}</p>}
     {r && (got || book) && <div data-testid="read-result" class="mt-3">
-      <p class={HINT}>{(got ?? book)!.name}: {r.figures.filter((f) => !f.nil).length} figures found. None counts until ticked.</p>
       {unitAsk.length > 0 && <div data-testid="read-units" class="mt-2 grid max-w-2xl gap-3 sm:grid-cols-2">{unitAsk.map((u, i) => {
         const value = units[u.name] ?? u.mult;
         return <div key={u.name} data-testid={`read-unit-${i}`} data-waits={u.waits ? '' : undefined}>
@@ -159,37 +176,39 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
         const have = new Set(fs.map((f) => f.head));
         // Nil is offered only once nothing waits (the engine says 'missing' only then), and never for a cell not read.
         const notRead = new Set(unread.filter((x) => x.year === y.year && x.head).map((x) => x.head));
-        const absent = [...new Set(y.checks.filter((c) => c.state === 'missing').flatMap((c) => c.heads))].filter((h) => !have.has(h) && !notRead.has(h));
+        // A statement the file does not hold is said once, and none of its heads is offered as nil (the engine marks it `none`).
+        const absent = [...new Set(y.checks.filter((c) => c.state === 'missing' && !c.none).flatMap((c) => c.heads))].filter((h) => !have.has(h) && !notRead.has(h));
+        const none = (['bs', 'pl'] as const).map((k) => ({ k, n: y.checks.filter((c) => c.none === k).length })).filter((x) => x.n > 0);
         // Cells only Excel can give (a formula with no figure saved, an error); a Cr cell is answered beside its sheet's units.
         const unreadHere = unread.filter((x) => x.year === y.year && x.why !== 'cr');
-        const saidNil = nil.filter((k) => k.startsWith(`${y.year}:`));
         // A check waiting on heads the statement does not have counts them; the offer below names them once.
         const gone = new Set(absent.map((h) => LABEL[h]));
         const unseen = (c: { missing: string[] }) => {
           const k = c.missing.filter((m) => gone.has(m)).length, rest = c.missing.filter((m) => !gone.has(m));
           const heads = k ? `${k} of its heads ${k > 1 ? 'are' : 'is'} not in the statement` : '';
-          return `: not checked, as ${rest.length ? `${rest.join(', ')} ${rest.length > 1 ? 'were' : 'was'} not found${heads ? ', and ' : ''}` : ''}${heads}.`;
+          return `: not checked, as ${rest.length ? `${and(rest)} ${rest.length > 1 ? 'were' : 'was'} not found${heads ? ', and ' : ''}` : ''}${heads}.`;
         };
+        // A year with nothing read yet says once, in its heading, what it waits for; its checks then say no more (Orchestrator 20’s walk of #344).
+        const said = fs.length ? [] : [...new Set(y.checks.flatMap((c) => (c.state === 'waits' ? c.waits ?? [] : [])))];
         return <div key={y.year} data-testid={`read-year-${y.year}`} class="mt-4">
-          <h3 class="font-medium text-ink">{y.fy}: {fs.length} figures, {fs.length - open.length} ticked</h3>
-          <ul data-testid={`read-checks-${y.year}`} class={LIST}>{y.checks.map((c) => <li key={c.id} data-state={c.state}>
-            {c.state === 'ties' ? '✓ ' : c.state === 'waits' ? '… ' : '✗ '}{c.what}
+          <h3 class="font-medium text-ink">{y.fy}: {said.length ? `its figures wait for ${holdsText(said)}` : `${fs.length} figure${fs.length === 1 ? '' : 's'}, ${fs.length - open.length} ticked`}</h3>
+          <ul data-testid={`read-checks-${y.year}`} class={LIST}>{none.map(({ k, n }) => <li key={k} data-state="none" data-none={k}>
+            ○ No {STATEMENT[k]} for {y.fy} was found in the file, so {n > 1 ? `its ${n} checks are` : 'its check is'} not run. Type its figures yourself.
+          </li>)}{y.checks.filter((c) => !c.none).map((c) => <li key={c.id} data-state={c.state}>
+            {/* A check not run is marked apart from one that fails. */}
+            {c.state === 'ties' ? '✓ ' : c.state === 'waits' ? '… ' : c.state === 'missing' ? '○ ' : '✗ '}{c.what}
             {c.state === 'differs' && `: off by ${rupees(Math.abs(c.diff ?? 0))} (${rupees(c.sum ?? 0)} against ${rupees(c.printed ?? 0)} printed). Look at these figures before ticking.`}
             {c.state === 'missing' && unseen(c)}
-            {c.state === 'waits' && `: waits for ${holdsText(c.waits ?? [])}.`}
+            {c.state === 'waits' && (said.length ? ': not checked yet.' : `: waits for ${holdsText(c.waits ?? [])}.`)}
           </li>)}</ul>
-          {absent.length > 0 && <p class="mt-2 text-sm text-ink">
-            Not in the statement for {y.fy}: {absent.map((h) => LABEL[h]).join(', ')}.{' '}
-            <button type="button" data-testid={`read-nil-${y.year}`} class={LINK_BUTTON}
-              onClick={() => setNil((x) => [...x, ...absent.map((h) => `${y.year}:${h}`)])}>{absent.length > 1 ? 'They are' : 'It is'} nil in {y.fy}</button>
-          </p>}
-          {saidNil.length > 0 && <p class="mt-2 text-sm text-ink-muted">Nil, as you said: {saidNil.map((k) => LABEL[k.split(':')[1]]).join(', ')}.{' '}
-            <button type="button" data-testid={`read-nil-undo-${y.year}`} class={LINK_BUTTON}
-              onClick={() => { tick(fs.filter((f) => f.nil && ticked(f)), false); setNil((x) => x.filter((k) => !k.startsWith(`${y.year}:`))); }}>Undo</button>
-          </p>}
+          {absent.length > 0 && <div data-testid={`read-absent-${y.year}`} class="mt-2 text-sm text-ink">
+            <p>Not in the statement for {y.fy}. If one is nil, tap it:</p>
+            <div class="mt-1.5 flex flex-wrap gap-2">{absent.map((h) => <button key={h} type="button" data-testid={`read-nil-${y.year}-${h}`} class={CHIP}
+              onClick={() => setNil((x) => [...x, `${y.year}:${h}`])}>{LABEL[h]} is nil</button>)}</div>
+          </div>}
           {y.ties && !waitsIn(y.year) && open.length > 0 && <button type="button" data-testid={`read-all-${y.year}`} class={`mt-2 ${BUTTON}`} onClick={() => tick(open, true)}>Confirm all {open.length} for {y.fy}</button>}
-          <ul class="mt-2 divide-y divide-line">{fs.map((f) => <li key={f.head} class="py-1.5">
-            <label class="flex items-start gap-2 text-sm">
+          <ul class="mt-2 divide-y divide-line">{fs.map((f) => <li key={f.head} class={`flex justify-between gap-3 py-1.5 ${f.nil ? 'items-center' : 'items-start'}`}>
+            <label class="flex min-w-0 items-start gap-2 text-sm">
               <input id={`read-${f.year}-${f.head}`} data-testid={`read-${f.year}-${f.head}`} type="checkbox" class="mt-1" checked={ticked(f)}
                 onChange={(e) => tick([f], (e.currentTarget as HTMLInputElement).checked)} />
               <span class="min-w-0"><span class="font-medium text-ink">{LABEL[f.head]}: {rupees(f.value)}</span>
@@ -197,6 +216,9 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
                 {f.nil ? <span class="block text-ink-muted">Nil, as you said</span>
                   : f.at.map((a) => <span key={`${a.sheet ?? a.page}:${a.cell ?? a.line}:${a.n}`} class="block break-words text-ink-muted">{where(a)}</span>)}</span>
             </label>
+            {/* Undo beside its own nil, outside the tick's label, so it is one tap and never inside a line of text. */}
+            {f.nil && <button type="button" data-testid={`read-nil-undo-${f.year}-${f.head}`} class={`shrink-0 text-sm ${LINK_BUTTON}`} aria-label={`Undo ${LABEL[f.head]} is nil`}
+              onClick={() => { if (ticked(f)) tick([f], false); setNil((x) => x.filter((k) => k !== `${f.year}:${f.head}`)); }}>Undo</button>}
           </li>)}</ul>
           {unreadHere.length > 0 && <ul data-testid={`read-unread-${y.year}`} class="mt-1 divide-y divide-line">{unreadHere.map((x) => <li key={`${x.sheet}!${x.cell}`} class="py-1.5 text-sm">
             <span class="font-medium text-ink">{x.head ? LABEL[x.head] : x.label.trim()}: not read</span>
@@ -211,7 +233,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
         <p class={HINT}>Each counts nowhere until you say where it goes.</p>
         <ul class="mt-2 divide-y divide-line">{lines.map((u, i) => <li key={u.key} data-testid={`read-line-${i}`} class="py-2 text-sm">
           <span class="font-medium text-ink">{u.label}</span>
-          <span class="block break-words text-ink-muted">Sheet ‘{u.sheet}’, {u.cell}: {u.values.map((v) => `${v.fy} ${grouped(v.raw)}`).join('; ')}</span>
+          {u.values.map((v) => <span key={v.cell} class="block break-words text-ink-muted">Sheet ‘{u.sheet}’, {v.cell}: {v.fy}, {amountOf(v)}</span>)}
           {u.say && <span class="block text-ink-muted">This {u.say}</span>}
           <SelectField id={`read-as-${i}`} class="mt-1 max-w-xs" label="Count it as" placeholder="Not yet"
             value={placed[u.key] ? placed[u.key].head || '-' : ''} options={PLACES}

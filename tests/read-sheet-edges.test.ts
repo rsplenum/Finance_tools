@@ -60,8 +60,8 @@ describe('units: every sheet says its own, or waits', () => {
     expect(r.sheets[0]).toMatchObject({ conflict: ['lakh', 'crore'], waits: true });
     expect(r.sheets[0].mult).toBeUndefined();
     expect(r.figures.filter((f) => !f.nil)).toEqual([]);
-    expect(r.notes.join(' ')).toContain("Sheet 'Balance sheet' names two units (lakh and crore): say which its figures are in.");
-    expect(check(r, 'liabilities').waits).toContain("the units of sheet 'Balance sheet'");
+    expect(r.notes.join(' ')).toContain("Sheet ‘Balance sheet’ names two units (lakh and crore): say which its figures are in.");
+    expect(check(r, 'liabilities').waits).toContain("the units of sheet ‘Balance sheet’");
     const lakh = read(rows, { units: { 'Balance sheet': 100000 } });
     expect(lakh.sheets[0]).toMatchObject({ word: 'lakh', from: 'chosen' });
     expect(fig(lakh, 'capital')).toBe(2000000); // 20 L
@@ -75,7 +75,7 @@ describe('units: every sheet says its own, or waits', () => {
     expect(r.sheets[1]).toMatchObject({ name: 'Profit and loss', waits: true });
     expect(r.sheets[1].mult).toBeUndefined();
     expect(fig(r, 'sales')).toBeUndefined();
-    expect(r.notes.join(' ')).toContain("Sheet 'Profit and loss' does not say its units");
+    expect(r.notes.join(' ')).toContain("Sheet ‘Profit and loss’ does not say its units");
     const chosen = readSheets([sheet('Balance sheet', bs('(₹ in lakh)', L, [90, 84], A, [90, 84])), pl], { nil: NIL, units: { 'Profit and loss': 100000 } });
     expect(fig(chosen, 'sales')).toBe(120000000); // 1,200 × 1,00,000 = 12,00,00,000
     expect(fig(chosen, 'sales', 'a2')).toBe(100000000); // 1,000 L
@@ -86,7 +86,7 @@ describe('units: every sheet says its own, or waits', () => {
     expect(r.sheets[0].waits).toBe(true);
     for (const id of ['liabilities', 'assets']) {
       expect(check(r, id).state, id).not.toBe('ties');
-      expect(check(r, id).waits, id).toContain("the units of sheet 'Balance sheet'");
+      expect(check(r, id).waits, id).toContain("the units of sheet ‘Balance sheet’");
     }
     expect(r.notes.join(' ')).not.toMatch(/No line of a balance sheet/);
   });
@@ -115,7 +115,7 @@ describe('Dr and Cr after a figure', () => {
     expect(fig(r, 'capital')).toBeUndefined();
     expect(check(r, 'liabilities').state).toBe('waits');
     expect(check(r, 'liabilities', 'a2').state).toBe('ties'); // 2025 has no Cr: 84 against 84
-    expect(r.notes.join(' ')).toContain("Sheet 'Balance sheet' writes Cr after figures and Dr nowhere: say whether Cr there means credit or crore.");
+    expect(r.notes.join(' ')).toContain("Sheet ‘Balance sheet’ writes Cr after figures and Dr nowhere: say whether Cr there means credit or crore.");
   });
   it('reads the answer credit as the figures in lakh, and crore as crore, which the check then catches', () => {
     const credit = read(crRows, { cr: { 'Balance sheet': 'credit' } });
@@ -265,7 +265,7 @@ describe('cells Excel holds no figure for', () => {
     expect(r.unread).toEqual([expect.objectContaining({ sheet: 'Balance sheet', cell: 'B7', year: 'a3', head: 'reserves', why: 'formula' })]);
     expect(check(r, 'liabilities').state).toBe('waits');
     expect(check(r, 'liabilities', 'a2').state).toBe('ties'); // 2025's reserves 25 were saved: 84 against 84
-    expect(r.notes.join(' ')).toContain("Sheet 'Balance sheet', cell B7: a formula with no figure saved in the file, so not read (never taken as nil). Open the file in Excel, save it, and choose it again.");
+    expect(r.notes.join(' ')).toContain("Sheet ‘Balance sheet’, cell B7: a formula with no figure saved in the file, so not read (never taken as nil). Open the file in Excel, save it, and choose it again.");
   });
   it('an error in place of a figure is unread, with the error named', async () => {
     const r = await readBook(await book({ sheet: rowsXml(withCell(6, 1, (ref) => `<c r="${ref}" s="1" t="e"><f>1/0</f><v>#DIV/0!</v></c>`)) }));
@@ -383,11 +383,69 @@ describe('a .csv as programs write it', () => {
   it('"current year" with no year anywhere stops with a note; beside a sheet that names one, it takes that year, said', async () => {
     const lone = await csv([TITLE, 'Statement of profit and loss', '(₹ in lakh)', 'Particulars,Current year,Previous year', 'Revenue from operations,1200.00,1000.00'].join('\n'));
     expect(lone.figures).toEqual([]);
-    expect(lone.notes.join(' ')).toContain('say "current year" and "previous year" but not which years they are');
+    expect(lone.notes.join(' ')).toContain('say “current year” and “previous year” but not which years they are');
     const pl = sheet('Profit and loss', [[TITLE], ['Statement of profit and loss'], ['(₹ in lakh)'], ['Particulars', 'Current year', 'Previous year'], ['Revenue from operations', 1200, 1000]]);
     const r = readSheets([sheet('Balance sheet', bs('(₹ in lakh)', L, [90, 84], A, [90, 84])), pl], { nil: NIL });
     expect(fig(r, 'sales')).toBe(120000000);
     expect(fig(r, 'sales', 'a2')).toBe(100000000);
-    expect(r.notes.join(' ')).toContain("Sheet 'Profit and loss' says \"current year\" and \"previous year\" without naming them: read as the years ended March 2026 and March 2025");
+    expect(r.notes.join(' ')).toContain("Sheet ‘Profit and loss’ says “current year” and “previous year” without naming them: read as the years ended March 2026 and March 2025");
+  });
+});
+
+describe('a statement the file does not hold (Orchestrator 20’s walk of #344)', () => {
+  it('never takes a head of the missing statement as nil, and runs none of its checks', () => {
+    const r = read(bs('(₹ in lakh)', L, [90, 84], A, [90, 84]), { nil: [...NIL, 'a3:sales', 'a3:otherIncome', 'a3:tax'] });
+    expect(r.figures.filter((f) => ['sales', 'otherIncome', 'tax'].includes(f.head))).toEqual([]);
+    expect(check(r, 'profit')).toMatchObject({ state: 'missing', none: 'pl' });
+    // A head of the statement the file holds is still nil, head by head: the promoters' loans, as the borrower said.
+    expect(r.figures.find((f) => f.head === 'promoterLoans' && f.year === 'a3')).toMatchObject({ value: 0, nil: true });
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', sum: 9000000 }); // 20 + 30 + 15 + 12 + 8 + 5 = 90 L
+    expect(check(r, 'liabilities').none).toBeUndefined();
+    // The checks run all tie, so the year ties, and "Confirm all" may show; the profit's check is not run.
+    expect(r.years.find((y) => y.year === 'a3')!.ties).toBe(true);
+  });
+  it('a .csv of a balance sheet alone, figures quoted with Indian commas, offers no nil for the sales', async () => {
+    // Liabilities 1,00,000 + 50,000 = 1,50,000 and 1,00,000 + 40,000 = 1,40,000; assets 90,000 + 60,000 and 80,000 + 60,000, the same.
+    const text = [TITLE, 'Balance sheet as at 31 March 2026', '(Amount in ₹)', 'Particulars,31-03-2026,31-03-2025', 'Equity and liabilities',
+      'Share capital,"1,00,000","1,00,000"', 'Trade payables,"50,000","40,000"', 'Total equity and liabilities,"1,50,000","1,40,000"',
+      'Assets', 'Inventories,"90,000","80,000"', 'Cash and cash equivalents,"60,000","60,000"', 'Total assets,"1,50,000","1,40,000"'].join('\n');
+    const r = readSheets((await bookOf('bs.csv', new TextEncoder().encode(text))).sheets, { nil: ['a3:sales', 'a3:reserves'] });
+    expect(fig(r, 'capital')).toBe(100000);
+    expect(r.figures.some((f) => f.head === 'sales')).toBe(false);
+    expect(r.figures.find((f) => f.head === 'reserves' && f.year === 'a3')).toMatchObject({ value: 0, nil: true });
+    expect(check(r, 'profit')).toMatchObject({ state: 'missing', none: 'pl' });
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'missing' }); // the loans are neither printed nor said nil
+    expect(check(r, 'liabilities').none).toBeUndefined();
+    expect(check(r, 'balance')).toMatchObject({ state: 'ties', sum: 150000, printed: 150000 });
+  });
+  it('a profit and loss account alone runs no balance sheet check and takes no balance sheet head as nil', () => {
+    const r = readSheets([sheet('Profit and loss', [[TITLE], ['Statement of profit and loss for the year ended 31 March 2026'], ['(₹ in lakh)'],
+      ['Particulars', '31-03-2026', '31-03-2025'], ['Revenue from operations', 120, 100]])], { nil: ['a3:capital', 'a3:cash', 'a3:tax'] });
+    expect(fig(r, 'sales')).toBe(12000000); // 120 lakh
+    for (const id of ['liabilities', 'assets', 'balance']) expect(check(r, id).none, id).toBe('bs');
+    expect(r.figures.filter((f) => f.nil).map((f) => f.head)).toEqual(['tax']);
+    expect(check(r, 'profit').none).toBeUndefined();
+  });
+  it('a balance sheet whose units wait is never called absent', () => {
+    const r = read(bs(null, L, [90, 84], A, [90, 84]));
+    for (const id of ['liabilities', 'assets', 'balance']) expect(check(r, id).none, id).toBeUndefined();
+    expect(check(r, 'liabilities').state).toBe('waits');
+    // Its printed totals wait with the units too: they are in the file, not missing.
+    expect(check(r, 'balance').state).toBe('waits');
+    expect(check(r, 'balance').waits).toEqual(['the units of sheet ‘Balance sheet’']);
+  });
+  it('a line not yet placed never holds up the printed totals', () => {
+    const rows = bs('(₹ in lakh)', [...L, ['Widget fund', 2, 1.5]], [92, 85.5], A, [90, 84]).filter((row) => !String(row[0]).startsWith('Total'));
+    const r = read(rows);
+    expect(check(r, 'liabilities').state).toBe('waits');
+    expect(check(r, 'balance').state).toBe('missing');
+    expect(check(r, 'balance').missing).toEqual(['the printed total of liabilities', 'the printed total of assets']);
+  });
+  it('a line not matched gives each figure its own cell and units', () => {
+    const r = read(bs('(₹ in lakh)', [...L, ['Widget fund', 2, 1.5]], [92, 85.5], A, [90, 84]));
+    expect(r.unplaced.map((u) => u.values)).toEqual([[
+      { year: 'a3', fy: '2025-26', value: 200000, raw: '2.00', cell: 'B12', mult: 100000 }, // 2 lakh = Rs. 2,00,000
+      { year: 'a2', fy: '2024-25', value: 150000, raw: '1.50', cell: 'C12', mult: 100000 }, // 1.5 lakh = Rs. 1,50,000
+    ]]);
   });
 });

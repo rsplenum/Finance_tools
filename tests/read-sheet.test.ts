@@ -95,7 +95,7 @@ describe('statement K, as our Excel copy writes it', () => {
     const asked = readSheets(book.sheets);
     expect(asked.sheets.map((s) => [s.name, s.word, s.from, s.waits])).toEqual([['Balance sheet', 'lakh', 'sheet', undefined], ['Profit and loss', undefined, undefined, true], ['Notes', undefined, undefined, true]]);
     // A check waits while a sheet's units are asked: no head is offered as nil while a sheet could still give it.
-    expect(asked.years[0].checks.find((c) => c.id === 'profit')).toMatchObject({ state: 'waits', waits: ["the units of sheet 'Profit and loss'", "the units of sheet 'Notes'"] });
+    expect(asked.years[0].checks.find((c) => c.id === 'profit')).toMatchObject({ state: 'waits', waits: ["the units of sheet ‘Profit and loss’", "the units of sheet ‘Notes’"] });
     const r = readSheets(book.sheets, { units: { 'Profit and loss': L, Notes: L } });
     expect(r.notes).toEqual([]);
     expect(r.unplaced).toEqual([]);
@@ -147,14 +147,14 @@ describe('statement K, as our Excel copy writes it', () => {
     const sheets = (await bookOf('k.xlsx', await workbook(specs))).sheets;
     const r = readSheets(sheets);
     expect(r.notes).toEqual([
-      "Sheet 'Notes' does not say its units: say whether its figures are in rupees, thousand, lakh, million or crore.",
-      "Short-term borrowings (sheet 'Balance sheet', A9) is taken as bank borrowing for working capital; where its note is in the file, its parts are read instead.",
-      "Finance costs (sheet 'Profit and loss', A12) is taken as interest on term loans; split out the interest on working capital, from its note.",
+      "Sheet ‘Notes’ does not say its units: say whether its figures are in rupees, thousand, lakh, million or crore.",
+      "Short-term borrowings (sheet ‘Balance sheet’, A9) is taken as bank borrowing for working capital; where its note is in the file, its parts are read instead.",
+      "Finance costs (sheet ‘Profit and loss’, A12) is taken as interest on term loans; split out the interest on working capital, from its note.",
     ]);
     // Without its notes the face counts as printed: long-term borrowings 27 L as term loans, short-term 66 L as bank borrowing.
     expect(r.figures.find((f) => f.head === 'termLoans' && f.year === 'a3')?.value).toBe(2700000);
     expect(r.figures.some((f) => f.head === 'promoterLoans')).toBe(false);
-    expect(r.years[0].checks[0]).toMatchObject({ id: 'liabilities', state: 'waits', missing: ['Unsecured loans from promoters'], waits: ["the units of sheet 'Notes'"] });
+    expect(r.years[0].checks[0]).toMatchObject({ id: 'liabilities', state: 'waits', missing: ['Unsecured loans from promoters'], waits: ["the units of sheet ‘Notes’"] });
     const chosen = readSheets(sheets, { units: { Notes: L } });
     expect(chosen.notes).toEqual([]);
     expect(chosen.figures).toHaveLength(50);
@@ -274,7 +274,7 @@ describe('the extremes', () => {
     const v = (head: string, year: string) => r.figures.find((f) => f.head === head && f.year === year)?.value;
     expect([v('reserves', 'a3'), v('reserves', 'a2'), v('tlInterest', 'a3')]).toEqual([-300000, 500000, 400000]);
     expect(r.years.map((y) => [y.year, y.ties, y.checks.find((c) => c.id === 'profit')!.printed])).toEqual([['a3', true, -800000], ['a2', true, 700000]]);
-    expect(r.notes).toEqual(["Finance costs (sheet 'PL', A7) is taken as interest on term loans; split out the interest on working capital, from its note."]);
+    expect(r.notes).toEqual(["Finance costs (sheet ‘PL’, A7) is taken as interest on term loans; split out the interest on working capital, from its note."]);
   });
 
   it('totals that do not tie: the check says by how much, and the figure stays as printed', async () => {
@@ -295,7 +295,7 @@ describe('the extremes', () => {
     const as = readSheets((await bookOf('s.xlsx', await workbook(sheets))).sheets, { as: { 'Stock list!A4': 'stock', 'Stock list!A5': 'stock' } });
     expect(as.figures.map((f) => [f.year, f.head, f.value])).toEqual([['a3', 'stock', 143000]]);
     const none = readSheets((await bookOf('n.xlsx', await workbook([{ name: 'Sheet1', rows: [['Item', 'Qty'], ['Hinges', 40]] }]))).sheets);
-    expect(none.notes).toEqual(['The years the statements are for were not found: name them in a header row, such as "31 March 2026", and try again.']);
+    expect(none.notes).toEqual(['The years the statements are for were not found: name them in a header row, such as “31 March 2026”, and try again.']);
   });
 
   it('a 2 MB file with a long ledger beside the statements reads in time, and an oversized one is refused by name', async () => {

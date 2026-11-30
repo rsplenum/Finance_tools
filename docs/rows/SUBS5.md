@@ -37,6 +37,21 @@ Each point answered with a test in `tests/read-sheet-edges.test.ts`, its figure 
 7. **Zip.** A part that says it unpacks past 50 MB is refused unopened; one that lies is stopped while it inflates; the parts together are held to 100 MB; shared strings are counted before they are split.
 - **Minor:** the privacy test now scans `engine/read.ts` and `engine/read-sheet.ts` too, for `sendBeacon`, `WebSocket` and `track(` as well. The rest is the next row below.
 
+## The preview walk of #344 (Orchestrator 20, at a63ac6b)
+
+Answered after the code review's push (9346b76), as the walk came in after it; tests in `tests/read-sheet-edges.test.ts` and `tests/read.test.ts`.
+
+1. **MUST: no nil over a missing statement.** A file holding only a balance sheet no longer turns the profit and loss into nils. The engine marks a statement the file does not hold for a year (not one head of it read from a line) and its checks `none`, for the PDF and the workbook alike (`statementOf`, `tiesOf` in `engine/read.ts`); the screen says once "No profit and loss account for 2025-26 was found in the file, so its check is not run. Type its figures yourself." and offers none of its heads as nil. Nil is now one chip a head ("Debtors is nil"), never one tap for all, and sales can be nil only by its own chip with the profit and loss in the file. A balance sheet whose units wait is never called absent. Tested: a balance sheet alone (sales, other income and tax said nil are refused; promoters' loans nil kept; liabilities 90 L tie), the same as a CSV with "1,00,000" in quotes (balance 1,50,000 against 1,50,000), a profit and loss alone (sales ₹1,20,00,000; the three balance checks `none`), and statement K's PDF with only its balance sheet placed.
+2. **Waiting, not "0 found".** One live line says "nounits.csv: its figures wait for the units of sheet ‘nounits’, asked below."; each year's heading says the same once ("2025-26: its figures wait for …") and its checks "not checked yet". The balance check waits with the units too (it said "the printed totals were not found"); a line not yet placed never holds it, as it gives no total.
+3. **An unmatched line's figures.** Each shows its cell, units and rupees: "Sheet ‘widget’, B7: 2025-26, 2.00 lakh (₹2,00,000)" (2 × 1,00,000).
+4. **Focus ring** on "Read a statement (PDF or Excel)": the label shows the focus colour when its input has keyboard focus.
+5. **Undo** sits beside its nil row, not inside the line (44 px high against a 42 px label, at 390 and 1440).
+6. **A check not run** gets ○, apart from ✗ for one that differs and … for one that waits.
+7. **Quotes:** every note says ‘sheet’ and “current year”, curled.
+8. **Announced:** what is being read and what was found sit in one `role="status"` region, there before anything is read.
+
+Walked at 390 light and dark and 1440 light and dark on a fresh dev server: a balance sheet alone as CSV, a sheet with no units (then lakh chosen: "3 figures, 0 ticked"), a lakh sheet with an unknown 2 L line; no sideways scroll, no page error. Found on that walk and fixed: "the printed totals was not found" (now each total named, "were"), the balance check calling waiting totals missing, "1 figures".
+
 ## Next row (SUBS5b, S)
 
 - A debit balance in the profit and loss on the assets side (the old layout's loss shown as an asset), read as a minus of reserves.
@@ -57,7 +72,7 @@ Fixed on the first walk: placing the first unknown line closed the fold under th
 ## For Rahul
 
 - **What it does:** choose the statements' Excel file (or a .csv) where the PDF was chosen before. Each figure shows the sheet and cell it came from and counts only once you tick it; a year whose totals all tie has one "Confirm all". Nothing of the file leaves the phone or computer, and no AI reads it.
-- **What it asks of you:** each sheet's unit is shown and can be changed; a sheet that does not say its unit, or names two, waits for your choice, and a sheet writing "Cr" after figures where that could be credit or crore asks which. A cell Excel saved no figure for is "not read": open the file in Excel, save it, and choose it again. A head the statement does not have (no term loan, no tax) is nil only when you say so, with one tap a year. A line it does not know waits for you to say where it goes.
+- **What it asks of you:** each sheet's unit is shown and can be changed; a sheet that does not say its unit, or names two, waits for your choice, and a sheet writing "Cr" after figures where that could be credit or crore asks which. A cell Excel saved no figure for is "not read": open the file in Excel, save it, and choose it again. A head the statement does not have (no term loan, no tax) is nil only when you say so, one tap a head. A statement the file does not hold (a balance sheet with no profit and loss) is said once, its checks are not run, and none of its heads can be made nil: type them. A line it does not know waits for you to say where it goes.
 - **Not yet:** the next row above (a loss on the assets side, Dr and Cr in a PDF, a .csv's rounded text, choosing the year of a "current year" sheet). A line the reader put under a head can be unticked and typed, not moved to another head (only the lines it did not know take a head from you). An old .xls is asked for as .xlsx.
 - **Waiting on #340 (SUBS4):** the site check's own walk with an Excel file and the map's entries for the new files (`docs/twins.json`), both in files SUBS4 holds; they follow once #340 merges.
 - No question for you.

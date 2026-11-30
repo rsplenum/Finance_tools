@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { cma, type CmaInput } from '../engine/cma';
-import { looksScanned, numbersOf, place, promptLines, valueOf, yearEndsOf, type Answer, type Column, type Line } from '../engine/read';
+import { looksScanned, numbersOf, place, promptLines, statementOf, valueOf, yearEndsOf, type Answer, type Column, type Line } from '../engine/read';
 import { EXAMPLE } from '../site/src/cma/example';
 import { linesOfPdf } from '../site/src/cma/pdf-lines';
 import { POINTS_K, TOTALS_K, statementK } from './fixtures/statement-k';
@@ -115,5 +115,19 @@ describe('a misread is caught, never placed silently', () => {
     const r = place(lines, answerK(), 2028); // audited 2025-26 to 2027-28: 2025-26 is the oldest, 2024-25 is not there
     expect(r.years.map((y) => y.year)).toEqual(['a1']);
     expect(r.notes).toEqual(['The year before, ended March 2025, is not one of the audited years here (2025-26, 2026-27, 2027-28).']);
+  });
+});
+
+describe('a statement the file does not hold (Orchestrator 20’s walk of #344)', () => {
+  it('a PDF read for its balance sheet alone takes no profit and loss head as nil, and runs no profit check', () => {
+    const a = answerK();
+    a.placements = a.placements.filter((p) => statementOf(p.head) === 'bs');
+    a.totals = a.totals.filter((t) => t.total !== 'profit');
+    const r = place(lines, a, 2026, undefined, ['a3:sales', 'a3:tax']);
+    expect(r.figures.some((f) => f.nil || f.head === 'sales')).toBe(false);
+    expect(r.years[0].checks.find((c) => c.id === 'profit')).toMatchObject({ state: 'missing', none: 'pl' });
+    // Case K's balance sheet ties on both sides, as the full read above shows, so the year ties on the checks run.
+    expect(r.years[0].checks.filter((c) => c.id !== 'profit').map((c) => c.state)).toEqual(['ties', 'ties', 'ties']);
+    expect(r.years[0].ties).toBe(true);
   });
 });

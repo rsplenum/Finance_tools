@@ -87,7 +87,13 @@ export interface CheckResult {
   sum?: number; printed?: number; diff?: number; missing: string[]; heads: HeadId[];
   /** `waits`: the lines not yet placed, or cells not read, that hold this check until the borrower answers them. */
   waits?: string[];
+  /**
+   * `none`: no line of this check's statement was read for the year (the file holds a balance sheet alone, or a profit
+   * and loss account alone), so the check is not run, and none of the statement's heads is offered or taken as nil.
+   */
+  none?: Statement;
 }
+/** `ties`: every check run ties; a check of a statement the file does not hold (`none`) is not run, so it does not count. */
 /** `column`: the PDF's column the year was read from; a workbook's years have none. */
 export interface ReadYear { year: YearId; fy: string; column?: Column; checks: CheckResult[]; ties: boolean }
 export interface Read {
@@ -100,6 +106,17 @@ export interface Read {
 
 const LABEL = Object.fromEntries(HEADS.map((h) => [h.id, h.label])) as Record<HeadId, string>;
 const isHead = (h: string): h is HeadId => h in LABEL;
+/** The two statements: the balance sheet and the profit and loss account. */
+export type Statement = 'bs' | 'pl';
+const BS_HEADS = new Set<string>([...DATA.checks.filter((c) => c.id !== 'profit').flatMap((c) => c.plus), 'tlDue12']);
+const PL_HEADS = new Set<string>(DATA.checks.filter((c) => c.id === 'profit').flatMap((c) => [...c.plus, ...((c as { minus?: string[] }).minus ?? [])]));
+/**
+ * The statement a head is printed in: the balance sheet's two sides (with the term loan due within a year), or the heads of
+ * the profit worked out. A head in neither (drawings) belongs to no statement here.
+ */
+export const statementOf = (h: string): Statement | undefined => (BS_HEADS.has(h) ? 'bs' : PL_HEADS.has(h) ? 'pl' : undefined);
+/** A statement is in the file for a year when at least one of its heads was read from a line there (a nil is no line). */
+const holds = (year: YearId, k: Statement, read: ReadFigure[]) => read.some((f) => f.year === year && !f.nil && statementOf(f.head) === k);
 
 /**
  * The figures the answer points to, for the page's audited years from `startYear` (the year now running). `chosen` is
@@ -122,7 +139,7 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
     if (k === 1 && end !== ends[0] - 1) { notes.push(`The second column is for the year ended March ${end}, not the year before; it is left out.`); return; }
     const id = audited[end - (startYear - audited.length + 1)];
     if (id) yearOf[c] = id;
-    else notes.push(`The ${c === 'current' ? "statement's year" : 'year before'}, ended March ${end}, is not one of the audited years here (${audited.map((a) => fy[a]).join(', ')}).`);
+    else notes.push(`The ${c === 'current' ? 'statement’s year' : 'year before'}, ended March ${end}, is not one of the audited years here (${audited.map((a) => fy[a]).join(', ')}).`);
   });
 
   // The units: the borrower's choice, else the words on the line pointed to.
@@ -142,7 +159,7 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
   const figures: ReadFigure[] = [], seen = new Set<string>();
   for (const pl of answer.placements) {
     const year = yearOf[pl.column];
-    if (!isHead(pl.head) || !year || !unit) { if (!isHead(pl.head)) notes.push(`"${pl.head}" is not a head here; left out.`); continue; }
+    if (!isHead(pl.head) || !year || !unit) { if (!isHead(pl.head)) notes.push(`“${pl.head}” is not a head here; left out.`); continue; }
     const key = `${year}:${pl.head}`;
     if (seen.has(key)) { notes.push(`${LABEL[pl.head]}, ${fy[year]}: pointed to twice; the first kept.`); continue; }
     const at = pl.at.filter((p, i) => pl.at.findIndex((q) => q.page === p.page && q.line === p.line && q.n === p.n) === i)
@@ -172,7 +189,7 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
       if (r) printed.set(t.total, { value: valueOf(num(r), unit.mult), slack: tol([r]) });
     }
     const checks = checksOf(got, printed);
-    years.push({ year, fy: fy[year], column, checks, ties: checks.every((c) => c.state === 'ties') });
+    years.push({ year, fy: fy[year], column, checks, ties: tiesOf(checks) });
   }
   return { years, figures, unit, notes };
 }
@@ -188,26 +205,36 @@ export const slack = (n: Num, mult: number) => (0.5 * mult) / 10 ** n.frac;
  * when it is within the rounding its parts can leave. Shared by the PDF read and the workbook read, so both check alike.
  */
 export function checksOf(got: Map<HeadId, Checked>, printed: Map<string, Checked>): CheckResult[] {
+  // A statement none of whose heads was read is not in the file: its checks are not run (a nil is never taken for it).
+  const none = (k: Statement) => ([...got.keys()].some((h) => statementOf(h) === k) ? {} : { none: k });
   const checks: CheckResult[] = DATA.checks.map((c) => {
     const plus = c.plus as HeadId[], minus = ('minus' in c ? c.minus : []) as HeadId[], heads = [...plus, ...minus];
     const total = printed.get(c.total);
     const missing = [...heads.filter((h) => !got.has(h)).map((h) => LABEL[h]), ...(total ? [] : [`the printed ${DATA.totals[c.total as TotalId].toLowerCase()}`])];
-    if (missing.length || !total) return { id: c.id, what: c.what, state: 'missing', missing, heads };
+    if (missing.length || !total) return { id: c.id, what: c.what, state: 'missing', missing, heads, ...none(statementOf(plus[0])!) };
     const sum = round2(plus.reduce((s, h) => s + got.get(h)!.value, 0) - minus.reduce((s, h) => s + got.get(h)!.value, 0));
     const diff = round2(sum - total.value), room = heads.reduce((s, h) => s + got.get(h)!.slack, total.slack);
     return { id: c.id, what: c.what, state: Math.abs(diff) <= room ? 'ties' : 'differs', sum, printed: total.value, diff, missing: [], heads };
   });
   const l = printed.get('liabilities'), a = printed.get('assets'), what = 'The balance sheet’s two printed totals are equal';
-  if (!l || !a) return [...checks, { id: 'balance', what, state: 'missing', missing: ['the printed totals'], heads: [] }];
+  if (!l || !a) return [...checks, { id: 'balance', what, state: 'missing', missing: [...(l ? [] : ['the printed total of liabilities']), ...(a ? [] : ['the printed total of assets'])], heads: [], ...none('bs') }];
   const diff = round2(l.value - a.value);
   return [...checks, { id: 'balance', what, state: Math.abs(diff) <= (l.slack + a.slack) / 2 ? 'ties' : 'differs', sum: l.value, printed: a.value, diff, missing: [], heads: [] }];
 }
 
-/** The heads said nil for a year, as figures of 0 with no line, where nothing was read for them. Keys are "a3:tax". */
+/** Whether a year's checks all tie, leaving out those of a statement the file does not hold. */
+export const tiesOf = (checks: CheckResult[]) => checks.every((c) => c.state === 'ties' || !!c.none);
+
+/**
+ * The heads said nil for a year, as figures of 0 with no line, where nothing was read for them. Keys are "a3:tax". A head
+ * is taken as nil only where its statement is in the file for that year: a balance sheet alone never makes the sales nil
+ * (Orchestrator 20's walk of #344, D-UX-405).
+ */
 export function nilFigures(year: YearId, nil: string[], read: ReadFigure[]): ReadFigure[] {
   return nil.flatMap((k) => {
-    const [y, h] = k.split(':');
-    return y === year && isHead(h) && !read.some((f) => f.year === year && f.head === h) ? [{ year, head: h, value: 0, at: [], nil: true as const }] : [];
+    const [y, h] = k.split(':'), st = statementOf(h);
+    return y === year && isHead(h) && !read.some((f) => f.year === year && f.head === h) && (!st || holds(year, st, read))
+      ? [{ year, head: h, value: 0, at: [], nil: true as const }] : [];
   });
 }
 
