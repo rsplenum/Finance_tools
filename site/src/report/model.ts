@@ -1607,14 +1607,18 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     // The average its verdict is on: with a last part year, the lower of the two (D-POL-25).
     const wLow = !!r.without && r.average !== undefined && r.without.average < r.average;
     const av = wLow ? r.without!.average : r.average;
-    const missed = [...r.misses.map((m) => SHORT_BENCHMARK[m] ?? m), ...(r.cashShort ? [`cash runs short in ${r.cashShort}`] : [])];
+    // The benchmarks named and counted alone, the cash said apart, as What if says them (O21's walk of 3765fd9, W2: all three
+    // at once read "Misses 3 benchmarks; cash runs short" there and "the lowest year and 2 more" here, the cash counted in).
+    const named = r.misses.map((m) => SHORT_BENCHMARK[m] ?? m);
+    const missed = [...(named.length ? [named.length > 2 ? `${named.slice(0, 2).join(', ')} and ${named.length - 2} more` : named.join(', ')] : []),
+      ...(r.cashShort ? [`cash runs short in ${r.cashShort}`] : [])];
     return {
       id, name, changes, needs: [],
       lowest: { n: r.lowest, text: minus(ratioText(r.lowest, low)), ...(r.lowestFy ? { fy: r.lowestFy } : {}) },
       ...(av !== undefined ? { average: minus(ratioText(av, avg)), ...(wLow ? { without: r.without!.fy } : {}) } : {}),
       dscrMeets: !r.misses.some((m) => m === 'dscrAverage' || m === 'dscrLowest'), lowMeets: !r.misses.includes('dscrLowest'),
       // Two named at most, so the ladder's line stays a line on a phone; the rest counted.
-      meets: !missed.length, ...(missed.length ? { misses: missed.length > 2 ? `${missed.slice(0, 2).join(', ')} and ${missed.length - 2} more` : missed.join(', ') } : {}),
+      meets: !missed.length, ...(missed.length ? { misses: missed.join('; ') } : {}),
       ...(r.instalment ? { instalment: instalmentText(y, r.instalment) } : {}), ...(r.interest !== undefined ? { interest: `₹${inr(r.interest)}` } : {}),
     };
   };

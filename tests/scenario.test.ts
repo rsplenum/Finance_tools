@@ -756,4 +756,25 @@ describe('O21\'s walk of 3765fd9 (30-11-2026)', () => {
     const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'a', name: 'A', salesPct: '-10', costsPct: '10' }] })!.rows[0];
     expect(r.changes.filter((c) => c.key !== 'wcLimit').map((c) => [c.key, c.was])).toEqual([['salesPct', ''], ['costsPct', '']]);
   });
+
+  it('W2: What if and a scenario on the same levers are one engine path; the limit worked again is the one difference, and both count the same', () => {
+    const s = reportExample(), all = whatIf(inputOf(s))!.find((x) => x.id === 'all')!;
+    // What if's all three at once: three benchmarks missed, and the cash runs short.
+    expect([all.misses, !!all.cashShort]).toEqual([['dscrAverage', 'dscrLowest', 'interestCover'], true]);
+    const sc = { id: 'a', name: 'All three', salesPct: '-10', costsPct: '10', ratePct: '11' };
+    // The limit held as typed: the scenario is What if's row to twelve places, and says the same three and the cash (it said
+    // "and 2 more", the cash counted in, beside What if's "Misses 3 benchmarks; cash runs short").
+    const held = reportScenariosOf({ ...s, wcBy: 'typed', wcLimit: String(limitOf(s)), scenarios: [sc] })!.rows[0];
+    expect(held.lowest!.n).toBeCloseTo(all.lowest as number, 12);
+    expect(held.misses).toBe(`the average DSCR, the lowest year and 1 more; cash runs short in ${all.cashShort}`);
+    // Worked again from the moved sales and costs, as retyping would: by hand, the first full year's 71,28,000 of sales at ₹198,
+    // 71,28,000 × 30/365 × (0.75 − 0.25 × 0.748) = 3,29,840.88, below the 3,77,556.16 planned: less interest on it, so a higher
+    // lowest year, with the same count.
+    const byHand = ((12 * 5_000 * 198 * 0.6 * 30) / 365) * (0.75 - 0.25 * 0.748);
+    expect(byHand.toFixed(2)).toBe('329840.88');
+    const w = reportScenariosOf({ ...s, scenarios: [sc] })!.rows[0];
+    expect(w.changes.find((c) => c.key === 'wcLimit')?.now).toBe(`₹${inIndia(byHand)}`);
+    expect(w.lowest!.n).toBeGreaterThan(all.lowest as number);
+    expect(w.misses).toBe(held.misses);
+  });
 });
