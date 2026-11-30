@@ -1,8 +1,8 @@
 {
   "title": "Loan eligibility from income: the norms a lender reads",
-  "date": "2026-11-28",
+  "date": "2026-11-30",
   "sure": "illustrative",
-  "reviewBy": "2027-11-28",
+  "reviewBy": "2027-11-30",
   "status": "ELIG1 (D-BIZ-32). The norms are Rahul's, given on 27-11-2026 as the common rules of Indian banking practice: in his words, \"general rules that every bank uses like the common rules in banking industry parlance\", not any one bank's. No bank is named and none of the material is from Rahul's employer bank (rules 19, 20; D-BIZ-02). ELIG2 (Rahul, 27-11-2026): eight loans, the profile, the purpose, the margin, the ways to repay, lease rental discounting and the no-cost EMI. The loans and their longest tenures, the ways each allows, the purposes and the rounding are Claude's planning levels for Rahul to confirm; RBI's housing-loan ceiling and the GST on credit card interest are public, read on 28-11-2026. Each lender sets its own and reads the documents behind each income: unverified against a published lender policy.",
   "source": "Rahul (the owner), common banking practice in India, 27-11-2026; the loans' longest tenures, ways and purposes and the rounding set by Claude for Rahul's review; RBI and the GST notifications as cited where used",
   "unverified": true,
@@ -135,7 +135,8 @@
   },
   "profiles": [
     { "id": "salaried", "label": "Salaried", "main": "salary", "own": ["salary", "commission", "director"] },
-    { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"] },
+    { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"],
+      "standIn": { "kinds": ["share", "remuneration", "capital", "director", "commission"], "sure": "illustrative", "why": "A partner's share of profit, remuneration and interest on capital, and a director's salary and commission, are a person's business income in their own right; with any of them, a business of the person's own is asked but optional, and the firm's or the company's profit is never the person's", "source": "D-UX-403, 30-11-2026 (SUBS2b, under Rahul's word of D-UX-402, 30-11-2026: \"Yes take it over to eligibility tool as well\"); lender practice, not a regulation" } },
     { "id": "professional", "label": "Professional", "main": "profession", "own": ["profession", "salary", "commission"] }
   ],
   "common": ["rent", "future", "pension", "farm", "interest", "other", "cash"],

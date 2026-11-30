@@ -16,6 +16,7 @@ import { AnswersRail, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
 import { ExampleBand, ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import type { Client } from '../clients/client';
 import { questionsLeft } from '../verdict';
 import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
 import { AmountBars } from '../worked/Example';
@@ -83,9 +84,11 @@ export function EligibilityTool() {
   const x = useExample(own, setOwn, { make: () => caseOf(pick.current), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
   const c = useStart('elig', own, setOwn, blank, view);
-  // For a client (SUBS2): a proprietor's latest year from the card as the business income; a firm's or a company's, nothing.
+  // For a client (SUBS2): a proprietor's latest year from the card as the business income; for a firm's partner or a
+  // company's director, their own income from it (SUBS2b), never the firm's or the company's profit.
   const cf = useClientFor<S>('eligibility', own, setOwn,
-    () => import('../clients/map-eligibility').then((m) => (cl, x) => ({ ...x, I: m.toEligibility(cl, x.I) })), blank);
+    () => import('../clients/map-eligibility').then((m) => Object.assign((cl: Client, x: S, who?: string) => ({ ...x, I: m.toEligibility(cl, x.I, who) }),
+      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), blank);
   const today = useMemo(() => todayIso(), []);
 
   const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today }) as EligInput, [s.I, today]);

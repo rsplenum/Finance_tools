@@ -28,6 +28,8 @@ export type ClientRecord = WorkRecord<Client>;
 export interface Project {
   tool: ToolId;
   name: string;
+  /** On the eligibility, the partner or director it is for, by their id in the card (SUBS2b). */
+  who?: string;
   /** The tool's answers, as the tool keeps them. */
   state: unknown;
   record?: ReportRecord;

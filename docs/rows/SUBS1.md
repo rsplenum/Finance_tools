@@ -64,6 +64,8 @@ Each row on its own branch `<row>-<word>`, with the money and the papers' checks
 
 Then PRO2 (bank formats) builds on SUBS6 and CMA4; it keeps D-BIZ-01 (point 10).
 
+Accounts database (D-TECH-128; 30-11-2026, at Rahul's word "We would need a database on cloudflare to save users info"): D1 `arthaganit-accounts`, id c3c663d3-d78d-45d1-96bc-e39bf30999a9, region APAC, empty. It is kept apart from `finance-tools` (events only). SUBS7 binds it to `finance-tools-api` as ACCOUNTS, with its own migrations. The sealed workspace records go in D1 as blobs while they are small. R2 is not needed yet, and the API token has no R2 access.
+
 ## Traps for the rows
 
 - **One store, one map**: the client's books are the CMA's heads; each tool reads them through one pure map with a test per tool. No tool gets its own client copy (TWINS; Rahul, 28-11-2026).

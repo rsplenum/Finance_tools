@@ -586,7 +586,8 @@
       "name": "A tool for a client",
       "what": "A client typed once on Your clients (its name, who runs it, its trade, its place, its books) fills any tool: a quiet For a client link or a link from the card opens the tool filled, under a band that says what came over, with Change, Undo and, on the CMA and the projections, Keep these books in the card. Each tool lays the client over its answers through its own map, loaded only when a client is picked. What is typed for the client in a tool is kept under it as a project, and each paper downloaded is a version of it, shown as a dot on the card (SUBS3).",
       "raised": [
-        "SUBS2 (Rahul: client information entered once, available for every module)"
+        "SUBS2 (Rahul: client information entered once, available for every module)",
+        "SUBS2b (Rahul: take it over to the eligibility as well, so that the same work is not done again)"
       ],
       "merge": "One part: `useClientFor`, `ClientLink` and `ClientBand` (site/src/clients/ForClient.tsx) over the store (site/src/clients/store.ts) and a map a tool (site/src/clients/map-<tool>.ts); what each brings over in `brought` (site/src/clients/books.ts).",
       "signatures": [
@@ -608,7 +609,7 @@
         {
           "file": "site/src/clients/Book.tsx",
           "kind": "shared",
-          "where": "your clients: each client card opens every tool for it, and holds its work"
+          "where": "your clients: each client card opens every tool for it, and holds its work; a firm’s partners or a company’s directors, each with their own income drawn, and the eligibility opened for each"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -633,7 +634,7 @@
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "eligibility: a proprietor’s business income only (map-eligibility.ts)"
+          "where": "eligibility: a proprietor’s business income, or a partner’s or a director’s own income from the firm or the company, never its profit; the band says what came over and from which year (map-eligibility.ts, told.ts)"
         },
         {
           "file": "site/src/clients/Work.tsx",

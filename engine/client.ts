@@ -71,3 +71,33 @@ export function bookBars(books: Record<number, YearHeads>): BookBar[] {
     return bar;
   });
 }
+
+/**
+ * A partner's or a director's own income from the business (SUBS2b): what the firm or the company pays the person, by
+ * kind, as the eligibility counts it (engine/data/eligibility.json `incomes`). A firm's or an LLP's partner: their share
+ * of its profit, their remuneration and the interest on their capital; a company's director: their salary as director and
+ * their commission. Never the firm's or the company's own profit, which is not a person's income.
+ */
+export type PersonKind = 'share' | 'remuneration' | 'capital' | 'director' | 'commission';
+/** The kinds each borrower pays its people, by `tax.json` `borrowers` id; a proprietor's income is the business's own. */
+export const PERSON_KINDS: Partial<Record<string, PersonKind[]>> = { firm: ['share', 'remuneration', 'capital'], company: ['director', 'commission'] };
+/** A person's year as numbers: a blank or unreadable box is absent, never 0. */
+export type PersonYear = Partial<Record<PersonKind, number>>;
+/** What comes over to the eligibility from a person's latest year that holds a figure. */
+export interface PersonIncome {
+  /** The year its April starts (2025 for 2025-26). */
+  year: number;
+  /** Each figure above nil, in the order of the kinds: each comes over as a line of its own. */
+  brings: { kind: PersonKind; amount: number }[];
+  /** Each figure at nil or below (a share of a loss): said, never brought, as no income to lend on. */
+  left: { kind: PersonKind; amount: number }[];
+  /** The figures brought, together, a year. */
+  total: number;
+}
+export function personIncomeOf(years: Record<number, PersonYear>, kinds: PersonKind[]): PersonIncome | undefined {
+  const year = Object.keys(years).map(Number).filter(Number.isFinite).sort((a, b) => b - a).find((y) => kinds.some((k) => isNum(years[y][k])));
+  if (year === undefined) return undefined;
+  const f = years[year], all = kinds.filter((k) => isNum(f[k])).map((kind) => ({ kind, amount: f[kind] as number }));
+  const brings = all.filter((x) => x.amount > 0);
+  return { year, brings, left: all.filter((x) => x.amount <= 0), total: brings.reduce((s, x) => s + x.amount, 0) };
+}
