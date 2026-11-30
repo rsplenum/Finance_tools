@@ -7,9 +7,10 @@ import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { cma, type CmaInput } from '../engine/cma';
-import { looksScanned, numbersOf, place, promptLines, valueOf, yearEndsOf, type Answer, type Column, type Line } from '../engine/read';
+import { looksScanned, numbersOf, place, promptLines, statementOf, valueOf, yearEndsOf, type Answer, type Column, type Line } from '../engine/read';
 import { EXAMPLE } from '../site/src/cma/example';
 import { linesOfPdf } from '../site/src/cma/pdf-lines';
+import { unchecked } from '../site/src/cma/gaps';
 import { POINTS_K, TOTALS_K, statementK } from './fixtures/statement-k';
 
 const L = 100000;
@@ -56,6 +57,15 @@ describe('the printed numbers', () => {
     expect(promptLines([find('Share capital')])).toBe('p1 l6: Share capital 1 30.00 30.00 | [1] 1 [2] 30.00 [3] 30.00');
     expect(looksScanned(lines)).toBe(false);
     expect(looksScanned([{ page: 1, line: 1, text: 'Scanned by CamScanner' }])).toBe(true);
+  });
+});
+
+describe('the PDF path asks what no check covers, as the Excel path does', () => {
+  it('statement K read without drawings and the instalments: both asked for each year, nothing else', () => {
+    // Orchestrator 22's walk of cb2725c: the same gap through the PDF; one panel and one engine check serve both files.
+    const a = answerK(), drop = new Set(['drawings', 'tlDue12']);
+    const r = place(lines, { ...a, placements: a.placements.filter((p) => !drop.has(p.head)) }, 2026);
+    for (const y of r.years) expect(unchecked(y.checks, new Set(r.figures.filter((f) => f.year === y.year).map((f) => f.head)))).toEqual(['drawings', 'tlDue12']);
   });
 });
 
@@ -108,12 +118,26 @@ describe('a misread is caught, never placed silently', () => {
     const r = place(lines, a, 2026);
     expect(r.unit).toBeUndefined();
     expect(r.figures).toEqual([]);
-    expect(r.notes).toEqual(['The units were not found: say whether the figures are in rupees, thousand, lakh or crore.']);
+    expect(r.notes).toEqual(['The units were not found: say whether the figures are in rupees, thousand, lakh, million or crore.']);
     expect(place(lines, a, 2026, L).figures).toHaveLength(50);
   });
   it('a year outside the page’s audited years is left out, by name', () => {
     const r = place(lines, answerK(), 2028); // audited 2025-26 to 2027-28: 2025-26 is the oldest, 2024-25 is not there
     expect(r.years.map((y) => y.year)).toEqual(['a1']);
     expect(r.notes).toEqual(['The year before, ended March 2025, is not one of the audited years here (2025-26, 2026-27, 2027-28).']);
+  });
+});
+
+describe('a statement the file does not hold (Orchestrator 20’s walk of #344)', () => {
+  it('a PDF read for its balance sheet alone takes no profit and loss head as nil, and runs no profit check', () => {
+    const a = answerK();
+    a.placements = a.placements.filter((p) => statementOf(p.head) === 'bs');
+    a.totals = a.totals.filter((t) => t.total !== 'profit');
+    const r = place(lines, a, 2026, undefined, ['a3:sales', 'a3:tax']);
+    expect(r.figures.some((f) => f.nil || f.head === 'sales')).toBe(false);
+    expect(r.years[0].checks.find((c) => c.id === 'profit')).toMatchObject({ state: 'missing', none: 'pl' });
+    // Case K's balance sheet ties on both sides, as the full read above shows, so the year ties on the checks run.
+    expect(r.years[0].checks.filter((c) => c.id !== 'profit').map((c) => c.state)).toEqual(['ties', 'ties', 'ties']);
+    expect(r.years[0].ties).toBe(true);
   });
 });

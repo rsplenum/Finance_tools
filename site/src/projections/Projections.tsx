@@ -83,7 +83,7 @@ export function ProjectionsPage() {
         </>}
         {/* Typed or read, one at a time as on the CMA's front (Front.tsx): the reader is its own #read, the grid shows again on "Type them". */}
         {reading ? <div class="mt-6">
-          <ReadStatement s={cmaFrom(s)} title={P.readTitle} update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x)));
+          <ReadStatement s={cmaFrom(s)} title={P.readTitle} asks update={(f) => update((x) => { const b = booksFromCma(f(cmaFrom(x)));
             // FLOW1: a year before that is not asked keeps what was typed there, so answering back brings it back.
             return b ? { ...x, books: ruledOut(x).has('before') ? { ...b, before: x.books.before } : b } : x; })} />
           <button type="button" data-testid="proj-type" class={LINK_BUTTON} onClick={() => setReading(false)}>{P.typeThem}</button>

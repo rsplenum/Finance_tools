@@ -19,6 +19,15 @@ describe('the privacy page against the code', () => {
       for (const f of s.src) expect(existsSync(f), `${s.h}: ${f}`).toBe(true);
     }
   });
+  it('reads an Excel or CSV statement on the device alone, with no AI (SUBS5)', () => {
+    expect(text).toContain('A statement read from an Excel or CSV file is read in your browser alone, with no AI: nothing of it leaves your device.');
+    for (const f of ['site/src/doc/xlsx-read.ts', 'site/src/doc/unzip.ts', 'engine/read-sheet.ts', 'engine/read.ts']) expect(read(f), f).not.toMatch(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\/api\/|\btrack\(/);
+    // The screen sends to the reader only in the PDF's branch, after the workbook's has returned.
+    const screen = read('site/src/cma/Read.tsx'), sheet = screen.indexOf('if (isSheet(file))'), pdf = screen.indexOf('await ask(lines)');
+    expect(sheet).toBeGreaterThan(0);
+    expect(screen.slice(sheet, screen.indexOf('linesOfFile(file)'))).not.toMatch(/\bask\(|fetch\(/);
+    expect(pdf).toBeGreaterThan(sheet);
+  });
   it('names each company whose AI the Worker can call, and Google only on its paid terms (READ1)', () => {
     const ai = read('worker/src/ai.ts');
     expect(ai).toContain('generativelanguage.googleapis.com');

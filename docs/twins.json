@@ -3040,6 +3040,12 @@
           "at": "round2"
         },
         {
+          "file": "engine/read-sheet.ts",
+          "kind": "shared",
+          "where": "figures read from a workbook (SUBS5)",
+          "at": "round2"
+        },
+        {
           "file": "engine/parse.ts",
           "kind": "shared",
           "where": "amounts typed in words, to the paisa",
@@ -3222,6 +3228,66 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "DSCR, report: the scenario sheet's name box, said under it (SUBS4)"
+        }
+      ]
+    },
+    {
+      "id": "read-statement",
+      "name": "Read a statement",
+      "what": "The audited statement read from the CA’s PDF, an Excel workbook or a .csv: each figure with the page and line or the sheet and cell it came from, counted only once ticked; each sheet’s units shown and changeable; the checks that tie; what the file did not give, asked beside it on a Simple read.",
+      "raised": [
+        "D-UX-48",
+        "SUBS5 (D-BIZ-39 point 8, D-UX-406)"
+      ],
+      "merge": "One part (SUBS5): cma/Read.tsx reads all three kinds of file, shown alike; the CMA, its Simple front and the projections hold it, never a copy.",
+      "signatures": [
+        "\\bReadStatement\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/cma/Read.tsx",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA, Professional"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA, Simple: the read, and the statement card"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections, Simple’s read"
+        }
+      ]
+    },
+    {
+      "id": "type-or-nil",
+      "name": "Type it or Nil",
+      "what": "A head the file or the books left blank, asked with a box in rupees (₹ before it, named “in rupees”) and a Nil beside it; a bare figure under one of the statement’s unit is said back in rupees, with how to type it in that unit.",
+      "raised": [
+        "Orchestrator 22’s walk of cb2725c",
+        "Orchestrator 24’s review of 48932ab (the MUST: 18 beside lakh stored ₹18)"
+      ],
+      "merge": "One part: TypeOrNil in cma/Read.tsx, its note from typedNote in cma/gaps.ts; the report’s gaps card passes no unit, so it shows ₹ and the name but no note.",
+      "signatures": [
+        "\\bTypeOrNil\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/cma/Read.tsx",
+          "kind": "part",
+          "where": "the part, and beside a Simple read"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA report: the books’ gaps card"
         }
       ]
     },
