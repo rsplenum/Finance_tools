@@ -74,6 +74,12 @@ From #344 (Orchestrator 24's review of 48932ab):
 
 From #340: Orchestrator 22's SHOULDs and MINORs on 7ad23e5 (W3 ✕ on failing lines, the minus sign at `dscr/model.ts` :1668-1675, `dscr/document.ts` :434, `lender.ts` :264), unless SUBS4 fixed them before Rahul's word.
 
+### SUBS6, done (#348, 30-11-2026)
+
+- **Merged:** the firm's name, address line, colour and logo on every paper of every tool (PDF and Word with the logo, Excel the name and address), from one record on the device, set on Your clients with a preview above the boxes. The form refuses "architect" and any PAN, GSTIN, Udyam or Aadhaar number. Each final clean PDF for a client's project is kept, and the client's card sends them all in one zip. The #344 MUSTs above came in by cherry-pick (146e29c).
+- **Carried** (the review's SHOULDs and MINORs, file:line at 92c299d): with a long address the paper's own header on the PDF band is cut to a word with no ellipsis (`doc/pdf.ts` :58); the form's preview text is too small to read at 390 px and always says "DSCR statement" (`clients/Firm.tsx` PaperTop); the hidden logo input takes focus (`Firm.tsx` :124, needs tabindex -1); focus drops to the page after Undo and stays on Keep after a refusal (`Firm.tsx` :66); the Word headers share picture id 9001 when a paper has a cover (`doc/docx.ts` :215); no site check drives the form, a branded download or the zip; WebP and SVG logos are taken though the hint says PNG or JPEG; a download tapped before the firm is read, or after it is changed in another tab, goes out without the change (`Downloads.tsx` useFirm). Still open from #340: W3 ✕, the minus sign at `dscr/model.ts` :1668-1675, `dscr/document.ts` :434, `lender.ts` :264.
+- **For Rahul:** add your firm on Your clients and download any paper to see it; say whether Pro keeps the small "Made with Arthaganit" line under your band.
+
 Accounts database (D-TECH-128; 30-11-2026, at Rahul's word "We would need a database on cloudflare to save users info"): D1 `arthaganit-accounts`, id c3c663d3-d78d-45d1-96bc-e39bf30999a9, region APAC, empty. It is kept apart from `finance-tools` (events only). SUBS7 binds it to `finance-tools-api` as ACCOUNTS, with its own migrations. The sealed workspace records go in D1 as blobs while they are small. R2 is not needed yet, and the API token has no R2 access.
 
 ## Traps for the rows
