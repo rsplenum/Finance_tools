@@ -18,6 +18,7 @@ Rahul, 29-11-2026, in Orchestrator 13's session: "yes to all here as well and do
 ## The rules
 
 - **Weekly limit first (D-TECH-129, Rahul, 30-11-2026):** one lane at a time (this overrides "two" below), new lanes at high effort (xhigh only for money maths), one combined review per PR round, check-ins every 60 minutes.
+- **No review loops (Rahul, 30-11-2026):** before reporting a PR, a lane reviews its own diff against `money-maths-checks`, `show-dont-tell` and `smooth-flow` and walks its own preview at 390 and 1440, light and dark. The orchestrator then runs two rounds at most and blocks only on MUSTs; SHOULDs and MINORs go to the next row (`docs/ORCHESTRATOR.md`, "No review loops"). Each report says "round N of 2".
 
 - **Two at a time** (Rahul, 27-11-2026: "Don't run more than 2 sessions at once"). A new lane starts only when fewer than two are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
 - **Order by what builds on what.** A film starts after its page has merged; a review of a PR before the row that builds on it; the roll-up last.
