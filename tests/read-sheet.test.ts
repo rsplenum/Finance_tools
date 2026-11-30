@@ -64,7 +64,7 @@ async function workbook(specs: Spec[], store = false): Promise<Uint8Array> {
 
 /** Statement K's three parts as sheets of numbers (not text), each part scaled from lakh by `scale` and headed by `unit`. */
 type Part = 'Balance sheet' | 'Profit and loss' | 'Notes';
-function kSpecs(scale: Partial<Record<Part, number>> = {}, unit: Partial<Record<Part, string>> = { 'Balance sheet': 'All amounts in ₹ lakh unless stated otherwise' }, edit?: (part: Part, label: string, v: number[]) => number[]): Spec[] {
+function kSpecs(scale: Partial<Record<Part, number>> = {}, unit: Partial<Record<Part, string>> = { 'Balance sheet': 'All amounts in ₹ lakh unless stated otherwise', 'Profit and loss': '(₹ in lakh)', Notes: '(₹ in lakh)' }, edit?: (part: Part, label: string, v: number[]) => number[]): Spec[] {
   return STATEMENT_K.parts.map((p) => {
     const part = p.name as Part, rows: Value[][] = [];
     for (const b of p.blocks) {
@@ -91,11 +91,17 @@ describe('statement K, as our Excel copy writes it', () => {
   it('gives back case K for 2025-26 and 2024-25, every head, each figure from its sheet and cell', async () => {
     const book = await bookOf('statement-k.xlsx', xlsxOf(STATEMENT_K, MADE));
     expect(book.sheets.map((s) => s.name)).toEqual(['Balance sheet', 'Profit and loss', 'Notes']);
-    const r = readSheets(book.sheets);
+    // Statement K says its units once, on the balance sheet: the other two sheets are asked, never taken from it (D-UX-405).
+    const asked = readSheets(book.sheets);
+    expect(asked.sheets.map((s) => [s.name, s.word, s.from, s.waits])).toEqual([['Balance sheet', 'lakh', 'sheet', undefined], ['Profit and loss', undefined, undefined, true], ['Notes', undefined, undefined, true]]);
+    // A check waits while a sheet's units are asked: no head is offered as nil while a sheet could still give it.
+    expect(asked.years[0].checks.find((c) => c.id === 'profit')).toMatchObject({ state: 'waits', waits: ["the units of sheet 'Profit and loss'", "the units of sheet 'Notes'"] });
+    const r = readSheets(book.sheets, { units: { 'Profit and loss': L, Notes: L } });
     expect(r.notes).toEqual([]);
     expect(r.unplaced).toEqual([]);
+    expect(r.unread).toEqual([]);
     expect(r.unit).toEqual({ mult: L, word: 'lakh', from: 'statement' });
-    expect(r.sheets.map((s) => [s.name, s.word, s.from])).toEqual([['Balance sheet', 'lakh', 'sheet'], ['Profit and loss', 'lakh', 'workbook'], ['Notes', 'lakh', 'workbook']]);
+    expect(r.sheets.map((s) => [s.name, s.word, s.from])).toEqual([['Balance sheet', 'lakh', 'sheet'], ['Profit and loss', 'lakh', 'chosen'], ['Notes', 'lakh', 'chosen']]);
     expect(r.years.map((y) => [y.year, y.fy])).toEqual([['a3', '2025-26'], ['a2', '2024-25']]);
     expect(r.figures).toHaveLength(50);
     for (const f of r.figures) {
@@ -141,14 +147,14 @@ describe('statement K, as our Excel copy writes it', () => {
     const sheets = (await bookOf('k.xlsx', await workbook(specs))).sheets;
     const r = readSheets(sheets);
     expect(r.notes).toEqual([
-      "Sheet 'Notes' does not say its units: say whether its figures are in rupees, thousand, lakh or crore.",
+      "Sheet 'Notes' does not say its units: say whether its figures are in rupees, thousand, lakh, million or crore.",
       "Short-term borrowings (sheet 'Balance sheet', A9) is taken as bank borrowing for working capital; where its note is in the file, its parts are read instead.",
       "Finance costs (sheet 'Profit and loss', A12) is taken as interest on term loans; split out the interest on working capital, from its note.",
     ]);
     // Without its notes the face counts as printed: long-term borrowings 27 L as term loans, short-term 66 L as bank borrowing.
     expect(r.figures.find((f) => f.head === 'termLoans' && f.year === 'a3')?.value).toBe(2700000);
     expect(r.figures.some((f) => f.head === 'promoterLoans')).toBe(false);
-    expect(r.years[0].checks[0]).toMatchObject({ id: 'liabilities', state: 'missing', missing: ['Unsecured loans from promoters'] });
+    expect(r.years[0].checks[0]).toMatchObject({ id: 'liabilities', state: 'waits', missing: ['Unsecured loans from promoters'], waits: ["the units of sheet 'Notes'"] });
     const chosen = readSheets(sheets, { units: { Notes: L } });
     expect(chosen.notes).toEqual([]);
     expect(chosen.figures).toHaveLength(50);
@@ -260,7 +266,7 @@ describe('the extremes', () => {
       { name: 'BS', rows: [['Balance sheet as at 31 March 2026'], ['(₹ in lakh)'], head, ['Equity and liabilities'], ['Share capital', 20, 20], ['Reserves and surplus', -3, 5],
         ['Long-term borrowings', 25, 30], ['Trade payables', 18, 15], ['Total', 60, 70], ['Assets'], ['Property, plant and equipment', 30, 33], ['Inventories', 15, 17],
         ['Trade receivables', 12, 15], ['Cash and cash equivalents', 3, 5], ['Total', 60, 70]] },
-      { name: 'PL', rows: [['Statement of profit and loss for the year ended 31 March 2026'], head, ['Revenue from operations', 100, 120], ['Cost of materials consumed', 80, 85],
+      { name: 'PL', rows: [['Statement of profit and loss for the year ended 31 March 2026'], ['(₹ in lakh)'], head, ['Revenue from operations', 100, 120], ['Cost of materials consumed', 80, 85],
         ['Employee benefits expense', 15, 14], ['Finance costs', 4, 3], ['Depreciation and amortisation expense', 3, 3], ['Other expenses', 6, 8], ['Profit/(loss) for the year', -8, 7]] },
     ];
     const nil = ['a3', 'a2'].flatMap((y) => ['otherIncome', 'otherDirect', 'promoterLoans', 'bankWc', 'otherCl', 'nonCurrent', 'otherCa', 'wcInterest', 'tax'].map((h) => `${y}:${h}`));
@@ -268,7 +274,7 @@ describe('the extremes', () => {
     const v = (head: string, year: string) => r.figures.find((f) => f.head === head && f.year === year)?.value;
     expect([v('reserves', 'a3'), v('reserves', 'a2'), v('tlInterest', 'a3')]).toEqual([-300000, 500000, 400000]);
     expect(r.years.map((y) => [y.year, y.ties, y.checks.find((c) => c.id === 'profit')!.printed])).toEqual([['a3', true, -800000], ['a2', true, 700000]]);
-    expect(r.notes).toEqual(["Finance costs (sheet 'PL', A6) is taken as interest on term loans; split out the interest on working capital, from its note."]);
+    expect(r.notes).toEqual(["Finance costs (sheet 'PL', A7) is taken as interest on term loans; split out the interest on working capital, from its note."]);
   });
 
   it('totals that do not tie: the check says by how much, and the figure stays as printed', async () => {

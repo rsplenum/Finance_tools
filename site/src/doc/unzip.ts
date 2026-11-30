@@ -1,10 +1,13 @@
 /**
  * Opening a zip (the container of an .xlsx), the reading twin of zip.ts: its directory, then each file asked for, stored
  * (method 0) or deflated (method 8) through the browser's own DecompressionStream, so no library is added. Pure apart from
- * that stream, which Node 18 and every current browser have.
+ * that stream, which Node 18 and every current browser have. A file is never unpacked past the limit it is given: the size
+ * the directory declares is checked first, and the inflating stream is stopped at the limit, since a zip can lie about it.
  */
 
 export interface ZipEntry { name: string; method: number; size: number; packed: number; at: number }
+/** A file that unpacks past the limit given: the zip is refused, never unpacked whole. */
+export class ZipTooBig extends Error {}
 
 /** The files a zip holds, by name, from its central directory; undefined when the bytes are not a zip. */
 export function entriesOf(bytes: Uint8Array): Map<string, ZipEntry> | undefined {
@@ -24,14 +27,28 @@ export function entriesOf(bytes: Uint8Array): Map<string, ZipEntry> | undefined 
   return out;
 }
 
-/** One file's bytes, inflated when it was deflated. */
-export async function fileOf(bytes: Uint8Array, e: ZipEntry): Promise<Uint8Array> {
+/** One file's bytes, inflated when it was deflated; ZipTooBig past `limit` bytes, declared or met while inflating. */
+export async function fileOf(bytes: Uint8Array, e: ZipEntry, limit = Infinity): Promise<Uint8Array> {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (v.getUint32(e.at, true) !== 0x04034b50) throw new Error(`zip: ${e.name} is not where the directory says`);
+  if (e.at + 30 > bytes.length || v.getUint32(e.at, true) !== 0x04034b50) throw new Error(`zip: ${e.name} is not where the directory says`);
+  if (e.size > limit) throw new ZipTooBig(`zip: ${e.name} says it unpacks to ${e.size} bytes, more than ${limit}`);
   const start = e.at + 30 + v.getUint16(e.at + 26, true) + v.getUint16(e.at + 28, true);
   const data = bytes.subarray(start, start + e.packed);
-  if (e.method === 0) return data;
+  if (e.method === 0) { if (data.length > limit) throw new ZipTooBig(`zip: ${e.name} holds more than ${limit} bytes`); return data; }
   if (e.method !== 8) throw new Error(`zip: ${e.name} is packed in a way not read here (${e.method})`);
-  const stream = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) { await reader.cancel().catch(() => undefined); throw new ZipTooBig(`zip: ${e.name} unpacks to more than ${limit} bytes`); }
+    parts.push(value);
+  }
+  if (parts.length === 1) return parts[0];
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const x of parts) { out.set(x, at); at += x.length; }
+  return out;
 }

@@ -8,6 +8,9 @@
   "about": "Each pattern is matched to the whole label once it is put into plain words: lower case, & read as and, a/c as account, anything in brackets and a numbering such as (a), i. or 1.2 left out, a leading to, by, add or less taken off (less turns a line to minus in a sum), and anything but letters and digits read as a space. The first pattern that matches wins, the statement's own kind first (balance sheet lines on a balance sheet). A line given a head with sign -1 is taken away from that head. A line marked inside bs is also read on a balance sheet, where an accounting package prints it within another line (drawings within the capital account); it gives its head only from there.",
   "maxCells": 200000,
   "maxBytes": 8000000,
+  "maxUnpacked": 50000000,
+  "maxUnpackedAll": 100000000,
+  "limitsWhy": "A statement's sheets are small; the limits keep a file built to blow up (a zip that unpacks to gigabytes, a merge over a whole sheet) from freezing the phone: 8 MB packed, 50 MB unpacked for one part and 100 MB for the whole file, and 2,00,000 cells, merged or not.",
   "titles": [
     { "m": "(balance sheet|statement of (assets and liabilities|financial position)|b s)( .*)?", "section": "bs" },
     { "m": "((statement of )?(profit and loss|income and expenditure)|(manufacturing |trading )?(and )?(trading )?(and )?profit and loss|trading|manufacturing|p and l|income statement|statement of income)( .*)?", "section": "pl" },

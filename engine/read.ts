@@ -26,12 +26,13 @@ export interface Answer {
   totals: { total: string; column: Column; at: Pointer }[];
 }
 
-const NUM = /\(?-?\d[\d,]*(?:\.\d+)?\)?/g;
+/** A number as printed; a minus may be the hyphen or the true minus sign (U+2212) some sheets and PDFs print. */
+const NUM = /\(?[-\u2212]?\d[\d,]*(?:\.\d+)?\)?/g;
 export function numbersOf(text: string): Num[] {
   return [...text.matchAll(NUM)].map(([m]) => {
     const raw = m.replace(/,+$/, '');
-    const body = raw.replace(/[(),-]/g, ''), [whole, part = ''] = body.split('.');
-    return { raw, digits: whole + part, frac: part.length, negative: (raw.startsWith('(') && raw.endsWith(')')) || raw.startsWith('-') };
+    const body = raw.replace(/[(),\-\u2212]/g, ''), [whole, part = ''] = body.split('.');
+    return { raw, digits: whole + part, frac: part.length, negative: (raw.startsWith('(') && raw.endsWith(')')) || /^[-\u2212]/.test(raw) };
   });
 }
 /** Rupees from a printed number and the statement's units (1 for rupees, 100000 for lakh), in whole-number steps. */
@@ -41,10 +42,31 @@ export const valueOf = (n: Num, mult: number) => (n.negative ? -1 : 1) * round2(
 export const promptLines = (lines: Line[]) =>
   lines.map((l) => { const ns = numbersOf(l.text); return `p${l.page} l${l.line}: ${l.text}${ns.length ? ' | ' + ns.map((x, i) => `[${i + 1}] ${x.raw}`).join(' ') : ''}`; }).join('\n');
 
-/** The units the statement states, from the words on the line pointed to; undefined when none is named. */
-export function unitOf(text: string) {
-  return DATA.units.find((u) => new RegExp(`(^|[^a-z])(${u.match})`, 'i').test(text));
+export interface UnitWord { mult: number; word: string }
+/** What a lead word says before a short unit: 'in', ₹, Rs or INR, as in '(₹ in Cr.)', 'Rs. in 000s' or 'Amount in Rs. 000'. */
+const LEAD = String.raw`(?:\bin|₹|\brs\.?|\binr|\brupees?)\s*(?:in\s*)?`;
+const UNIT_RE = DATA.units.map((u) => ({
+  u, long: new RegExp(`(?:^|[^a-z0-9])(${u.match})(?![a-z])`, 'gi'),
+  // A short form counts only after a lead word and before the end or a closing mark, so 'in L&T' or 'in LIC' is no unit.
+  short: 'short' in u && u.short ? new RegExp(String.raw`${LEAD}(${u.short})(?=\s*(?:[)\].,;:]|$))`, 'gi') : undefined,
+}));
+/**
+ * The units a text names (D-UX-405): each long word anywhere, each short form after a lead word. A scale (thousand, lakh,
+ * million, crore) wins over a rupee sign; two different scales are a conflict, returned with the words and no unit, so the
+ * borrower is asked and nothing is chosen for them. `said` is the words as written.
+ */
+export function unitsIn(text: string | string[]): { unit?: UnitWord; said: string[]; conflict?: string[] } {
+  const hits: { u: (typeof DATA.units)[number]; w: string }[] = [];
+  for (const t of typeof text === 'string' ? [text] : text)
+    for (const { u, long, short } of UNIT_RE) for (const re of short ? [long, short] : [long]) for (const m of t.matchAll(re)) hits.push({ u, w: m[1] });
+  const said = [...new Set(hits.map((h) => h.w))];
+  const scales = [...new Set(hits.filter((h) => h.u.mult !== 1).map((h) => h.u))];
+  if (scales.length > 1) return { said, conflict: scales.map((u) => u.word) };
+  const u = scales[0] ?? hits[0]?.u;
+  return { unit: u && { mult: u.mult, word: u.word }, said };
 }
+/** The units the statement states, from the words on the line pointed to; undefined when none is named or two conflict. */
+export const unitOf = (text: string) => unitsIn(text).unit;
 /** The year ends a header line names, the statement's own year first: "31 March 2026 … 2025" or "2025-26 … 2024-25". */
 export function yearEndsOf(text: string): number[] {
   const spans = [...text.matchAll(/\b(20\d\d)\s*[-–]\s*(\d\d)\b/g)].map((m) => Number(m[1]) + 1);
@@ -61,8 +83,10 @@ export interface ReadRef extends Pointer { raw: string; text: string; sheet?: st
 /** `nil`: none was printed and the borrower said the head is nil in this statement; counted as 0, with no line. */
 export interface ReadFigure { year: YearId; head: HeadId; value: number; at: ReadRef[]; nil?: true }
 export interface CheckResult {
-  id: string; what: string; state: 'ties' | 'differs' | 'missing';
+  id: string; what: string; state: 'ties' | 'differs' | 'missing' | 'waits';
   sum?: number; printed?: number; diff?: number; missing: string[]; heads: HeadId[];
+  /** `waits`: the lines not yet placed, or cells not read, that hold this check until the borrower answers them. */
+  waits?: string[];
 }
 /** `column`: the PDF's column the year was read from; a workbook's years have none. */
 export interface ReadYear { year: YearId; fy: string; column?: Column; checks: CheckResult[]; ties: boolean }
@@ -105,7 +129,7 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
   const said = lineAt(answer.unitsAt), fromWords = said ? unitOf(said.text) : undefined;
   const choice = chosen !== undefined ? DATA.unitChoices.find((u) => u.mult === chosen) : undefined;
   const unit = choice ? { ...choice, from: 'chosen' as const } : fromWords ? { mult: fromWords.mult, word: fromWords.word, from: 'statement' as const } : undefined;
-  if (!unit) notes.push('The units were not found: say whether the figures are in rupees, thousand, lakh or crore.');
+  if (!unit) notes.push('The units were not found: say whether the figures are in rupees, thousand, lakh, million or crore.');
 
   // A pointer counts only when it lands on a number; its digits are copied from the line, never taken from the AI.
   const refOf = (p: Pointer, what: string): ReadRef | undefined => {

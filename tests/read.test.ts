@@ -108,7 +108,7 @@ describe('a misread is caught, never placed silently', () => {
     const r = place(lines, a, 2026);
     expect(r.unit).toBeUndefined();
     expect(r.figures).toEqual([]);
-    expect(r.notes).toEqual(['The units were not found: say whether the figures are in rupees, thousand, lakh or crore.']);
+    expect(r.notes).toEqual(['The units were not found: say whether the figures are in rupees, thousand, lakh, million or crore.']);
     expect(place(lines, a, 2026, L).figures).toHaveLength(50);
   });
   it('a year outside the page’s audited years is left out, by name', () => {
