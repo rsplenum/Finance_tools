@@ -33,6 +33,19 @@ D-TECH-129 (Rahul, 30-11-2026): one lane, one combined review (code and walk in 
 
 Lanes do not merge themselves; they report to the orchestrator, which merges.
 
+## No review loops (Rahul, 30-11-2026: "How to make sure this never happens again")
+
+On 30-11-2026 #340 was built by 06:43 and merged at 14:20: 11 review rounds from five orchestrators, most on SHOULDs and MINORs. These hold for every PR:
+
+1. **MUSTs only** block a merge (step 2 above). A finding is a MUST only if a customer would get a wrong money or law figure, a path breaks, or private data leaks; when in doubt it is a SHOULD.
+2. **Two rounds at most.** Round 1: one agent reviews the code and walks the preview together. Round 2: only the round-1 MUSTs are checked again, by tests and your own reading, with no fresh review. After round 2 the orchestrator merges, or asks Rahul in one line if a MUST still stands.
+3. **A new orchestrator never re-reviews.** It takes over the open findings from the hand-over and checks only those. A PR already reviewed by an earlier orchestrator gets no new full review.
+4. **Count the rounds.** Every lane report and hand-over line says "round N of 2" for its PR. A PR open more than 3 hours after its first green CI is told to Rahul at the next check-in, with the reason.
+5. **CI must start.** If no CI run has started 10 minutes after a push, check `mergeable_state` at once (step 5 above). Do not wait.
+6. **Get it right the first time.** A lane runs its own review against the skills (`money-maths-checks`, `show-dont-tell`, `smooth-flow`) and walks its own preview before it reports the PR, so round 1 finds MUSTs and little else.
+7. **Fewer hand-overs.** An orchestrator hands over only when its context is nearly full, and keeps its reads short (D-TECH-129) so that is rare.
+
+
 ## Closing sessions
 
 A session is closed (`archive_session`) only after checking it has nothing to lose: its PR merged, its branch has no commit missing from main (`git rev-list --count origin/main..<branch>`), its last `git status` clean, its check-ins removed. The `unpushed_work` flag is set by scratch files too: judge from its events. A paused lane with an open PR (#303, #302, #263 on 30-11-2026) stays open. Close the old orchestrator once all its work is merged or handed over.
