@@ -1,8 +1,9 @@
 ---
 import Base from '../Base.astro';
 import { ClientBook } from '../clients/Book';
+import ACCOUNTS from '../../../engine/data/accounts.json';
 ---
-<Base name="Your clients" description="Type a client once, its name, who runs it, its trade and its books, and open the DSCR, the project report, the CMA data, the projections or the loan eligibility already filled with them. Kept on this device only." look="new">
+<Base name="Your clients" description={`Type a client once, its name, who runs it, its trade and its books, and open the DSCR, the project report, the CMA data, the projections or the loan eligibility already filled with them. ${ACCOUNTS.live ? 'Kept on this device, or sealed on all your devices with an account.' : 'Kept on this device only.'}`} look="new">
   <div data-tool class="mx-auto max-w-3xl px-4 pt-4 pb-16 sm:px-8 sm:pt-8 lg:max-w-7xl">
   <ClientBook client:load />
   </div>

@@ -210,10 +210,11 @@ const field = (code: string) => `<w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldCha
  * line under it, the paper's own header at the right (none on a cover); a rule in its colour under both.
  */
 function firmBand(f: Firm, header: string, mark: string | undefined, cover: boolean): string {
+  const id = cover ? 9002 : 9001; // each header its own picture id: Word asks to repair a file where two share one
   const colour = hexOf(f.colour), tabs = `<w:tabs><w:tab w:val="right" w:pos="${TEXT_W}"/></w:tabs>`;
   const box = f.logo && logoBox(f.logo), pic = f.logo && box ? `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="114300"><wp:extent cx="${emu(box.w)}" cy="${emu(box.h)}"/>`
-    + '<wp:docPr id="9001" name="Logo" descr="The firm’s logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-    + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="logo.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>'
+    + `<wp:docPr id="${id}" name="Logo" descr="The firm’s logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">`
+    + `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="logo.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>`
     + `<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(box.w)}" cy="${emu(box.h)}"/></a:xfrm>`
     + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' : '';
   const top = `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/></w:pPr>${pic}${run(f.name.trim(), { bold: true, size: Math.floor(nameSize(f, mark, 0.92) * 2), color: colour })}${mark ? `${tab(15)}${run(mark, { bold: true, size: 15 })}` : ''}</w:p>`;

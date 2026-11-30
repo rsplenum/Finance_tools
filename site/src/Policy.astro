@@ -19,7 +19,7 @@ const { title, description, lead, sections, date = POLICY_DATE, policy = true } 
     {policy && LEGAL_DRAFT && <p data-draft class="mt-6 max-w-lg rounded-card border-l-4 border-dashed border-ink bg-surface px-4 py-3 text-sm text-ink"><strong class="font-semibold">Draft.</strong> It says what {SITE_NAME} does today; its words may still change.</p>}
     <p class="mt-4 text-sm text-ink-muted">Last changed {date}</p>
     {sections.map((s) => (
-      <section class="mt-10">
+      <section id={s.id} class="mt-10 scroll-mt-20">
         <h2 class="text-section text-ink">{s.h}</h2>
         {s.p.map((p) => Array.isArray(p)
           ? <ul class="mt-3 max-w-lg list-disc space-y-2 pl-5 text-ink">{p.map((li) => <li set:html={words(li)} />)}</ul>

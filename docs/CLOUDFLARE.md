@@ -45,4 +45,9 @@
 4. Both site addresses are in `READ_ORIGINS` (`worker/wrangler.jsonc`); `site` in `site/astro.config.mjs` is `https://arthaganit.com`.
 5. Left: **Rules** → **Redirect Rules** → the "Redirect from WWW to root" template, so search engines see one address; and `PUBLIC_API_URL` (§2 step 5) may become `https://api.arthaganit.com`, then **Retry deployment**. `noindex` (`site/public/_headers`) goes only on the lawyer's word (LEGAL2).
 
+## 4. Accounts (SUBS7, D-TECH-128, D-BIZ-41)
+1. The D1 database `arthaganit-accounts` (id in `worker/wrangler.jsonc`, binding `ACCOUNTS`) has its own migrations in `worker/migrations-accounts/`. Applied 30-11-2026 from a cloud session (the proxy adds the token): `CLOUDFLARE_API_TOKEN=dummy npx wrangler d1 migrations apply arthaganit-accounts --remote -c worker/wrangler.jsonc`. A new migration is applied the same way before its PR merges. Check: `npx wrangler d1 execute arthaganit-accounts --remote -c worker/wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type = 'table'"` lists accounts, challenges, passkeys, records and sessions.
+2. Nothing to set in the dashboard: no secret, no R2. The Worker opens `/api/account/*` to previews (`*.finance-tools-9if.pages.dev`) and localhost, and to the live site only when `engine/data/accounts.json` `live` is true.
+3. A local try: `npx wrangler dev -c worker/wrangler.jsonc --var READ_ORIGINS:http://localhost:<port>`, with the site served at `localhost` (a passkey cannot be made at 127.0.0.1).
+
 Secrets (Razorpay keys, later) go in the Worker's **Settings → Variables and Secrets**, never in the repo.

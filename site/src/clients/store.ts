@@ -97,9 +97,35 @@ function idbBackend(db: IDBDatabase): Backend {
   };
 }
 
-let opened: Promise<Backend> | undefined;
-/** The store, opened once a page: IndexedDB where the browser allows it, else memory. */
+/**
+ * Each write tells who listens which records changed (SUBS7): a signed-in device keeps them in step with its account. On a
+ * page where nothing listens yet, the first write of a signed-in device wakes the account's sync (loaded only then).
+ */
+type Wrote = (ids: string[]) => void;
+const listeners = new Set<Wrote>();
+export function onWrite(f: Wrote): () => void { listeners.add(f); return () => { listeners.delete(f); }; }
+function wrote(ids: string[]) {
+  if (listeners.size) { for (const f of listeners) f(ids); return; }
+  let signedIn = false;
+  try { signedIn = typeof localStorage !== 'undefined' && localStorage.getItem('arthaganit-account') === '1'; } catch { /* nothing kept */ }
+  if (signedIn) void import('../account/run').then((m) => m.wake(ids)).catch(() => undefined);
+}
+function noticed(b: Backend): Backend {
+  return {
+    ...b,
+    put: async (r) => { await b.put(r); wrote([r.id]); },
+    update: async (id, f) => { const r = await b.update(id, f); wrote([r.id]); return r; },
+    remove: async (id) => { await b.remove(id); wrote([id]); },
+  };
+}
+
+let opened: Promise<Backend> | undefined, told: Promise<Backend> | undefined;
+/** The store, opened once a page: IndexedDB where the browser allows it, else memory. Every write is told (`onWrite`). */
 export function backend(): Promise<Backend> {
+  return told ??= quietBackend().then(noticed);
+}
+/** The same store, its writes untold: the account's sync writes what it takes through it, so taking wakes no new sync. */
+export function quietBackend(): Promise<Backend> {
   return opened ??= (async () => {
     try {
       if (typeof indexedDB === 'undefined') return memoryBackend();
@@ -116,7 +142,7 @@ export function backend(): Promise<Backend> {
   })();
 }
 /** For tests: a store of one's own. */
-export const useBackend = (b: Backend) => { opened = Promise.resolve(b); };
+export const useBackend = (b: Backend) => { opened = Promise.resolve(b); told = undefined; };
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
 

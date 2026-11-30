@@ -450,6 +450,11 @@
           "where": "your clients: a client’s papers in one zip, saved through download()"
         },
         {
+          "file": "site/src/account/Account.tsx",
+          "kind": "shared",
+          "where": "your clients: the account’s recovery code as a file and everything in one zip, saved through download(); no gate, they are the user’s own"
+        },
+        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule page: no gate, a schedule has no benchmark"
@@ -681,6 +686,11 @@
           "file": "site/src/clients/Firm.tsx",
           "kind": "shared",
           "where": "your clients: the firm’s look, with the paper’s top beside the form"
+        },
+        {
+          "file": "site/src/account/Account.tsx",
+          "kind": "shared",
+          "where": "your clients: the account, in one sheet (make, sign in, the code once, devices, delete)"
         },
         {
           "file": "site/src/estimate/Worked.tsx",
@@ -1121,6 +1131,12 @@
           "file": "site/src/clients/Firm.tsx",
           "kind": "copy",
           "where": "your clients: Your firm on every paper",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/account/Account.tsx",
+          "kind": "copy",
+          "where": "your clients: the account sheet’s parts (space, devices, passkeys)",
           "at": "<h[23]\\b"
         },
         {
@@ -2046,6 +2062,11 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "the scenario sheet: its first box through focusBox"
+        },
+        {
+          "file": "site/src/clients/Firm.tsx",
+          "kind": "copy",
+          "where": "Your clients, the firm: Change takes the focus after Undo puts the firm back"
         }
       ]
     },
