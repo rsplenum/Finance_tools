@@ -3,11 +3,13 @@
  * by others: pdf.js, JSZip), the look kept as one record, and each project's latest PDF kept for the client's zip.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { contrastOnWhite, firmProblems, firmReady, logoBox, logoBytes, type Firm } from '../site/src/doc/firm';
+import { LOGO_GAP, NAME_SIZE, contrastOnWhite, firmProblems, firmReady, logoBox, logoBytes, nameSize, type Firm } from '../site/src/doc/firm';
+import { textWidth } from '../site/src/doc/face';
+import { WIDTH } from '../site/src/doc/layout';
 import { docText, type Doc } from '../site/src/doc/doc';
 import { pdfOf } from '../site/src/doc/pdf';
 import { docxOf } from '../site/src/doc/docx';
-import { xlsxOf } from '../site/src/doc/xlsx';
+import { headerOf, xlsxOf } from '../site/src/doc/xlsx';
 import { zip } from '../site/src/doc/zip';
 import { getFirm, listFiles, memoryBackend, removeClient, removeFirm, removeProject, putFile, restoreRecords, saveClient, saveFirm, saveProject, useBackend } from '../site/src/clients/store';
 import { EXAMPLE_CLIENT } from '../site/src/clients/client';
@@ -101,8 +103,30 @@ describe('the band on every paper', () => {
   });
   it('prints the name and address in the Excel copy’s header', async () => {
     const xml = (await zipPart(xlsxOf(paper(FIRM), MADE), 'xl/worksheets/sheet1.xml'))!;
-    expect(xml).toMatch(/<oddHeader>&amp;L&amp;"-,Bold"&amp;10&amp;K1C335CMehta &amp;&amp; Rao Consultants/);
+    expect(headerOf(paper(FIRM))).toMatch(/^&L&"-,Bold"&10&K1C335CMehta && Rao Consultants\n/);
+    expect(xml).toMatch(/<oddHeader>&amp;L&amp;&quot;-,Bold&quot;&amp;10&amp;K1C335CMehta &amp;&amp; Rao Consultants&#10;/);
     expect(xml).toMatch(/14 MG Road, Pune · 98200 00000/);
+  });
+  // The longest name and address the form takes, with a logo and the widest mark a paper carries (review of SUBS6).
+  const longest = (make: (n: number) => string, field: 'name' | 'address') => {
+    let n = 1;
+    while (!firmProblems({ ...FIRM, [field]: make(n + 1) })[field]) n++;
+    return make(n);
+  };
+  const WIDE = 'Preview · Worked example: fictional';
+  const LONG: Firm = { ...FIRM, name: longest((n) => 'M'.repeat(n), 'name'), address: longest((n) => 'W'.repeat(n), 'address') };
+  it('never lets the longest name run into the widest mark', () => {
+    const used = logoBox(LONG.logo!).w + LOGO_GAP, size = nameSize(LONG, WIDE);
+    expect(size).toBeLessThan(NAME_SIZE);
+    expect(used + textWidth(LONG.name, 'B', size) + 12 + textWidth(WIDE, 'B', 8)).toBeLessThanOrEqual(WIDTH + 1e-6);
+    expect(nameSize(FIRM, 'Provisional')).toBe(NAME_SIZE);
+  });
+  it('keeps the Excel header within the 255 characters Excel reads, the paper’s own header giving way', () => {
+    const h = headerOf({ ...paper(LONG), mark: WIDE, header: 'DSCR statement · ' + 'Shree Ganesh Traders and Allied Industries '.repeat(4) });
+    expect(h.length).toBeLessThanOrEqual(255);
+    expect(h).toMatch(/…$/);
+    expect(h).toContain(LONG.name);
+    expect(h).toContain(LONG.address);
   });
   it('reads as text with the firm first, for the tests that read a paper', () => {
     expect(docText(paper(FIRM)).split('\n').slice(0, 2)).toEqual(['Mehta & Rao Consultants', '14 MG Road, Pune · 98200 00000']);

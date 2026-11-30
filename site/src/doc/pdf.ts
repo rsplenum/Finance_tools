@@ -8,7 +8,7 @@ import { CHARS, GLYPHS, METRICS, ADVANCES, type Font } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
 import { textWidth, wrap } from './face';
 import { Layout, lay, LEFT, MUTED, PAGE_H, PAGE_W, TOP, WIDTH, num } from './layout';
-import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, NAME_SIZE, logoBox, rgbOf } from './firm';
+import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
   const c = ch.codePointAt(0) ?? 63;
@@ -60,7 +60,7 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     if (!firm || !rgb) return;
     const colour = `${rgb.map((x) => num(x)).join(' ')}`;
     if (logo) at.ops.push(`q ${num(logo.w)} 0 0 ${num(logo.h)} ${num(LEFT)} ${num(PAGE_H - 20 - LOGO_H + (LOGO_H - logo.h) / 2)} cm /Logo Do Q`);
-    at.text(textX, PAGE_H - 30, firm.name.trim(), 'B', NAME_SIZE, `${colour} rg`);
+    at.text(textX, PAGE_H - 30, firm.name.trim(), 'B', nameSize(firm, doc.mark), `${colour} rg`);
     if (firm.address.trim()) at.text(textX, PAGE_H - 42, firm.address.trim(), 'R', ADDRESS_SIZE, MUTED);
     if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 30, doc.mark, 'B', 8);
     if (!bare) at.right(LEFT + WIDTH, PAGE_H - 42, head, 'R', 8, MUTED);

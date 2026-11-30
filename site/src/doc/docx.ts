@@ -8,7 +8,7 @@ import { plainOf, type Block, type Chart, type Cover, type Doc, type Row, type T
 import { WIDTH, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
-import { hexOf, logoBox, logoBytes, type Firm } from './firm';
+import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
@@ -216,7 +216,7 @@ function firmBand(f: Firm, header: string, mark: string | undefined, cover: bool
     + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="logo.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>'
     + `<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(box.w)}" cy="${emu(box.h)}"/></a:xfrm>`
     + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' : '';
-  const top = `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/></w:pPr>${pic}${run(f.name.trim(), { bold: true, size: 21, color: colour })}${mark ? `${tab(15)}${run(mark, { bold: true, size: 15 })}` : ''}</w:p>`;
+  const top = `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/></w:pPr>${pic}${run(f.name.trim(), { bold: true, size: Math.floor(nameSize(f, mark, 0.92) * 2), color: colour })}${mark ? `${tab(15)}${run(mark, { bold: true, size: 15 })}` : ''}</w:p>`;
   const under = `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${colour}"/></w:pBdr>${tabs}</w:pPr>`
     + `${run(f.address.trim(), { size: 15, color: MUTED })}${cover ? '' : `${tab(15)}${run(header, { size: 15, color: MUTED })}`}</w:p>`;
   return `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}">${top}${under}</w:hdr>`;

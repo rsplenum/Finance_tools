@@ -29,6 +29,12 @@ const CARDS: Record<FileKind | 'print', [string, string, string]> = {
   docx: ['Word', 'To edit the words before you send it', 'DOC'], print: ['Print', 'The PDF, opened to print', '⎙'],
 };
 
+/** The firm's look (SUBS6), read once from the device's workspace: every download path lays it on its paper. */
+export function useFirm() {
+  const [firm, setFirm] = useState<Firm>();
+  useEffect(() => { import('./clients/store').then((s) => s.getFirm()).then((r) => setFirm(firmReady(r?.body) ? r.body : undefined), () => {}); }, []);
+  return firm;
+}
 /** A day as the site writes it: 27-12-2026. */
 const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const NO_NAME = "Add the borrower's name to the paper first: one payment opens one borrower's paper.";
@@ -46,8 +52,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   // the project report stamps its own, in its declaration as well (REC1).
   // The firm's look (SUBS6), read once from the device's workspace, goes on every paper, the preview and an example too:
   // after the stamp, so a new look is never a new version of the paper.
-  const [firm, setFirm] = useState<Firm>();
-  useEffect(() => { import('./clients/store').then((s) => s.getFirm()).then((r) => setFirm(firmReady(r?.body) ? r.body : undefined), () => {}); }, []);
+  const firm = useFirm();
   const doc = (today: string, preview?: boolean) => {
     const d = made(today, preview), x = !d ? d : example ? markExample(d) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
     return x && firm ? { ...x, firm } : x;

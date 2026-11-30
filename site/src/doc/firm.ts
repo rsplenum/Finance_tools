@@ -26,6 +26,16 @@ export const NAME_SIZE = 10.5, ADDRESS_SIZE = 7.5;
 /** The room left beside the name for the paper's mark ("Provisional"), and beside the address for the paper's own header. */
 export const NAME_W = WIDTH - LOGO_W - LOGO_GAP - 70, ADDRESS_W = 300;
 
+/**
+ * The name's size on a paper, in points: its own, or smaller where the paper's mark ("Preview · Worked example: fictional")
+ * leaves less room beside it than the form allows a name, so the two never run into each other. `room` below 1 keeps a
+ * margin where another program sets the type (the Word copy).
+ */
+export function nameSize(f: Firm, mark?: string, room = 1): number {
+  const used = (f.logo ? logoBox(f.logo).w + LOGO_GAP : 0) + (mark ? textWidth(mark, 'B', 8) + 12 : 0);
+  const w = textWidth(f.name.trim(), 'B', NAME_SIZE);
+  return w ? Math.min(NAME_SIZE, (NAME_SIZE * (WIDTH - used) * room) / w) : NAME_SIZE;
+}
 /** The logo's size on the paper, in points: its own shape, inside the box. */
 export function logoBox(l: Logo): { w: number; h: number } {
   const k = Math.min(LOGO_H / l.h, LOGO_W / l.w);

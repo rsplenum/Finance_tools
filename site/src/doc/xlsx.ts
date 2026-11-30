@@ -214,11 +214,25 @@ function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing
     // With the firm's look (SUBS6, firm.ts): its name in its colour and its address line at the left of the printed header,
     // the mark and the paper's header at the right. Excel prints no logo in a header without a drawing of its own; the PDF
     // and the Word copy carry it.
-    + `<headerFooter><oddHeader>${doc.firm ? `&amp;L&amp;"-,Bold"&amp;10&amp;K${hexOf(doc.firm.colour)}${hf(doc.firm.name.trim())}${doc.firm.address.trim() ? `&#10;&amp;"-,Regular"&amp;8&amp;K545454${hf(doc.firm.address.trim())}` : ''}`
-      + `&amp;R&amp;8${doc.mark ? `&amp;B${hf(doc.mark)}&amp;B&#10;` : ''}${hf(doc.header)}`
-      : `&amp;L&amp;8${hf(doc.header)}${doc.mark ? `&amp;R&amp;8&amp;B${hf(doc.mark)}` : ''}`}</oddHeader>`
+    + `<headerFooter><oddHeader>${xml(headerOf(doc)).replace(/\n/g, '&#10;')}</oddHeader>`
     + `<oddFooter>&amp;L&amp;8${hf(doc.footer)}&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>`
     + `${drawing ? `<drawing r:id="${drawing}"/>` : ''}</worksheet>`;
+}
+
+/**
+ * The printed header's codes, before XML: with the firm's look, its name and address at the left, the mark and the paper's
+ * header at the right. Excel takes at most 255 characters here and calls a longer one unreadable, so the paper's own header
+ * gives way first, cut with an ellipsis; the name, the address and the mark stay whole (the form keeps them short).
+ */
+export function headerOf(doc: Doc): string {
+  const amp = (t: string) => t.replace(/&/g, '&&'), f = doc.firm;
+  const left = f ? `&L&"-,Bold"&10&K${hexOf(f.colour)}${amp(f.name.trim())}${f.address.trim() ? `\n&"-,Regular"&8&K545454${amp(f.address.trim())}` : ''}` : '';
+  const before = f ? `${left}&R&8${doc.mark ? `&B${amp(doc.mark)}&B\n` : ''}` : '&L&8';
+  const after = f || !doc.mark ? '' : `&R&8&B${amp(doc.mark)}`;
+  const room = 255 - before.length - after.length;
+  let h = doc.header;
+  if (amp(h).length > room) { while (h && amp(h).length > room - 1) h = h.slice(0, -1); h = h ? `${h.trimEnd()}…` : ''; }
+  return before + amp(h) + after;
 }
 
 /** The document as an Excel workbook. */
