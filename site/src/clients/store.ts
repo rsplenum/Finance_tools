@@ -33,7 +33,6 @@ export interface Project {
   record?: ReportRecord;
 }
 export type ProjectRecord = WorkRecord<Project>;
-/** One version of a project's paper: the answers it was made from. Kept as it was; restoring one copies it back. */
 /** A version: the answers it was made from, and what its paper said (for Compare). */
 export interface Paper { project: string; tool: ToolId; no: string; v: number; date: string; state: unknown; said?: Digest }
 export type PaperRecord = WorkRecord<Paper>;
