@@ -101,12 +101,12 @@ function FirmForm({ form, set, fail, keep, off, close }: { form: { f: Firm; trie
   };
   const ce = said('colour');
   return <Sheet title="Your firm on every paper" testid="firm-form" onClose={close}>
-    <div class="grid gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-8">
-      <div class="lg:order-2">
+    <div class="grid gap-5">
+      <div>
         <PaperTop f={f} testid="firm-preview" />
         <p class={HINT}>The top of every page, as the PDF prints it. The Word copy carries the same; the Excel copy prints the name and address.</p>
       </div>
-      <div class="grid content-start gap-4 lg:order-1">
+      <div class="grid content-start gap-4">
         {box('name', 'Firm’s name', 'As the letterhead says it.')}
         {box('address', 'Address, in one line', 'Optional: city, phone or email.')}
         <div>
