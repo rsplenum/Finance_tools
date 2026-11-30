@@ -10,9 +10,10 @@ import type { ReportRecord, Stamp } from '../../../engine/report-record';
 import type { ToolId } from './books';
 import type { Client } from './client';
 import type { Digest } from '../doc/digest';
+import type { Firm } from '../doc/firm';
 import { withoutIds } from '../ids';
 
-export type RecordKind = 'client' | 'project' | 'paper';
+export type RecordKind = 'client' | 'project' | 'paper' | 'firm' | 'file';
 export interface WorkRecord<B = unknown> {
   id: string;
   kind: RecordKind;
@@ -41,6 +42,15 @@ export type ProjectRecord = WorkRecord<Project>;
 /** A version: the answers it was made from, and what its paper said (for Compare). */
 export interface Paper { project: string; tool: ToolId; no: string; v: number; date: string; state: unknown; said?: Digest }
 export type PaperRecord = WorkRecord<Paper>;
+/** The firm's look (SUBS6): one record for the whole workspace, under its own id; its `client` is none. */
+export type FirmRecord = WorkRecord<Firm>;
+/**
+ * A project's latest paper as its PDF (SUBS6), made at each final download, for a client's papers in one zip: one a project,
+ * under the project's own id, so the latest version replaces the last. The answers and the versions stay in the project and
+ * its papers; this is only the file the lender was given.
+ */
+export interface PaperFile { project: string; tool: ToolId; name: string; no: string; v: number; date: string; pdf: Uint8Array }
+export type FileRecord = WorkRecord<PaperFile>;
 
 /** Where the records live: IndexedDB, or memory when the browser keeps nothing. */
 export interface Backend {
@@ -126,10 +136,10 @@ export async function saveClient(body: Client, id?: string, now = new Date()): P
   await b.put(r);
   return r;
 }
-/** Removes a client with its projects and their papers; gives back all it removed, for Undo. */
+/** Removes a client with its projects, their papers and their files; gives back all it removed, for Undo. */
 export async function removeClient(id: string): Promise<WorkRecord[]> {
   const b = await backend(), r = await b.get(id);
-  const work = [...await b.all('project'), ...await b.all('paper')].filter((x) => x.client === id);
+  const work = [...await b.all('project'), ...await b.all('paper'), ...await b.all('file')].filter((x) => x.client === id);
   for (const x of [...work, ...(r ? [r] : [])]) await b.remove(x.id);
   return [...(r ? [r] : []), ...work];
 }
@@ -199,9 +209,9 @@ export async function addPaper(p: ProjectRecord, stamp: Stamp, record: ReportRec
   await (await backend()).put(paper);
   return r;
 }
-/** Removes a project and its papers; gives back all it removed, for Undo. */
+/** Removes a project, its papers and its file; gives back all it removed, for Undo. */
 export async function removeProject(id: string): Promise<WorkRecord[]> {
-  const b = await backend(), r = await b.get(id), papers = await listPapers(id);
+  const b = await backend(), r = await b.get(id), f = await b.get(fileId(id)), papers: WorkRecord[] = [...await listPapers(id), ...(f ? [f] : [])];
   for (const x of [...papers, ...(r ? [r] : [])]) await b.remove(x.id);
   return [...(r ? [r] : []), ...papers];
 }
@@ -209,4 +219,37 @@ export async function removeProject(id: string): Promise<WorkRecord[]> {
 export async function copyProject(p: ProjectRecord, name: string, now = new Date()): Promise<ProjectRecord> {
   const kept = (await getProject(p.id)) ?? p;
   return saveProject({ tool: kept.body.tool, name, state: structuredClone(kept.body.state) }, p.client, undefined, now);
+}
+
+/* ---------- The firm's look, and each project's latest PDF (SUBS6) ---------- */
+
+const FIRM = 'firm';
+export async function getFirm(): Promise<FirmRecord | undefined> {
+  const r = await (await backend()).get(FIRM);
+  return r?.kind === 'firm' ? (r as FirmRecord) : undefined;
+}
+/** Keeps the firm's look, one record, up a version at each change. */
+export async function saveFirm(body: Firm, now = new Date()): Promise<FirmRecord> {
+  return (await (await backend()).update(FIRM, (was) => ({ id: FIRM, kind: 'firm', client: '', updated: now.toISOString(), version: (was?.version ?? 0) + 1, body }))) as FirmRecord;
+}
+/** The firm's look taken off every paper; gives it back, for Undo. */
+export async function removeFirm(): Promise<FirmRecord | undefined> {
+  const b = await backend(), r = await getFirm();
+  if (r) await b.remove(FIRM);
+  return r;
+}
+
+const fileId = (project: string) => `file:${project}`;
+/** Keeps a project's latest paper as its PDF; none for a project gone (deleted, or its client removed). */
+export async function putFile(body: PaperFile, now = new Date()): Promise<FileRecord | undefined> {
+  const b = await backend(), p = await b.get(body.project);
+  if (p?.kind !== 'project') return undefined;
+  const r: FileRecord = { id: fileId(body.project), kind: 'file', client: p.client, updated: now.toISOString(), version: ((await b.get(fileId(body.project)))?.version ?? 0) + 1, body };
+  await b.put(r);
+  return r;
+}
+/** A client's papers as files, one a project, the latest made first. */
+export async function listFiles(client: string): Promise<FileRecord[]> {
+  const all = (await (await backend()).all('file')) as FileRecord[];
+  return all.filter((r) => r.client === client).sort((a, b) => b.updated.localeCompare(a.updated));
 }

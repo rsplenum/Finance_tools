@@ -1,4 +1,5 @@
 import { questionsLeft } from '../verdict';
+import type { Firm } from './firm';
 /**
  * A document to download, as plain blocks: built once from the page's words and the engine's figures, then written as a
  * PDF (pdf.ts), an Excel workbook (xlsx.ts) and a Word file (docx.ts). Nothing here computes a figure: a cell carries the
@@ -152,6 +153,8 @@ export interface Doc {
   watermark?: string;
   /** At the foot of every page, beside the page number. */
   footer: string;
+  /** The firm's look (SUBS6, firm.ts): its name, address line, colour and logo at the top of every page, in all three copies. */
+  firm?: Firm;
   /** Said once near the top of the Excel copy only, about its cells. */
   workbookNote?: string;
   author?: string;
@@ -186,7 +189,7 @@ export function plainOf(b: Block): Block[] {
 
 /** Every word and figure of the document as plain lines, in reading order: what the tests read. */
 export function docText(d: Doc): string {
-  const out: string[] = [d.header, d.mark ?? '', d.footer, d.workbookNote ?? ''];
+  const out: string[] = [d.firm?.name ?? '', d.firm?.address ?? '', d.header, d.mark ?? '', d.footer, d.workbookNote ?? ''];
   const cells = (r: Row) => r.cells.map((c) => c.text).join(' | ');
   for (const part of d.parts) for (const b of part.blocks) {
     if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));

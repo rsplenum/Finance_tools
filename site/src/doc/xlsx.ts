@@ -8,6 +8,7 @@
 import { plainOf, type Block, type Cell, type Chart, type Column, type Doc, type Row } from './doc';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
+import { hexOf } from './firm';
 
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -210,7 +211,12 @@ function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing
     + (links.length ? `<hyperlinks>${links.join('')}</hyperlinks>` : '')
     + '<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>'
     + `<pageSetup paperSize="9" orientation="${total > 120 ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>`
-    + `<headerFooter><oddHeader>&amp;L&amp;8${hf(doc.header)}${doc.mark ? `&amp;R&amp;8&amp;B${hf(doc.mark)}` : ''}</oddHeader>`
+    // With the firm's look (SUBS6, firm.ts): its name in its colour and its address line at the left of the printed header,
+    // the mark and the paper's header at the right. Excel prints no logo in a header without a drawing of its own; the PDF
+    // and the Word copy carry it.
+    + `<headerFooter><oddHeader>${doc.firm ? `&amp;L&amp;"-,Bold"&amp;10&amp;K${hexOf(doc.firm.colour)}${hf(doc.firm.name.trim())}${doc.firm.address.trim() ? `&#10;&amp;"-,Regular"&amp;8&amp;K545454${hf(doc.firm.address.trim())}` : ''}`
+      + `&amp;R&amp;8${doc.mark ? `&amp;B${hf(doc.mark)}&amp;B&#10;` : ''}${hf(doc.header)}`
+      : `&amp;L&amp;8${hf(doc.header)}${doc.mark ? `&amp;R&amp;8&amp;B${hf(doc.mark)}` : ''}`}</oddHeader>`
     + `<oddFooter>&amp;L&amp;8${hf(doc.footer)}&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>`
     + `${drawing ? `<drawing r:id="${drawing}"/>` : ''}</worksheet>`;
 }

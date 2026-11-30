@@ -13,7 +13,9 @@ import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
 import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
 import { exampleFile, markExample, useExampleOn } from './LoadExample';
-import { stamped } from './record';
+import { stamped, TOOL_OF, provisional } from './record';
+import { activeFor } from './clients/active';
+import { firmReady, type Firm } from './doc/firm';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -42,9 +44,20 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   const example = !!useExampleOn();
   // Every paper but the free preview and an example carries its number, version and date (SUBS3, site/src/record.ts);
   // the project report stamps its own, in its declaration as well (REC1).
+  // The firm's look (SUBS6), read once from the device's workspace, goes on every paper, the preview and an example too:
+  // after the stamp, so a new look is never a new version of the paper.
+  const [firm, setFirm] = useState<Firm>();
+  useEffect(() => { import('./clients/store').then((s) => s.getFirm()).then((r) => setFirm(firmReady(r?.body) ? r.body : undefined), () => {}); }, []);
   const doc = (today: string, preview?: boolean) => {
-    const d = made(today, preview);
-    return !d ? d : example ? markExample(d) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
+    const d = made(today, preview), x = !d ? d : example ? markExample(d) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
+    return x && firm ? { ...x, firm } : x;
+  };
+  /** A final paper for a client's project: its PDF kept as the project's latest, for the client's papers in one zip. */
+  const filed = (x: Doc | undefined) => {
+    const a = activeFor(TOOL_OF[pre] ?? pre), s = a?.last;
+    if (!a || !s) return;
+    a.last = undefined;
+    if (x && !example && !provisional(x)) a.filed?.(x, s);
   };
   const name = (kind: FileKind) => (example ? exampleFile(named(kind)) : named(kind));
   useEffect(() => void warm(), []);
@@ -77,7 +90,9 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   const take = (kind: FileKind | 'print') => () => {
     if (shut) return pay();
     const d = now();
-    if (kind === 'print') openPdf(doc(isoDate(d)), d); else save(doc(isoDate(d)), kind, name(kind), d);
+    const x = doc(isoDate(d));
+    if (kind === 'print') openPdf(x, d); else save(x, kind, name(kind), d);
+    filed(x);
   };
   const top = <>
     {shut && price && <Gate id={id('pay')} price={price} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
