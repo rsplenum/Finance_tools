@@ -35,6 +35,8 @@ export interface ClientFor {
   kept: boolean;
   /** The tool's map could not load (no network): nothing was filled, and the tool is as it was. */
   failed: boolean;
+  /** What the tool takes, as the engine finds the books (`told.ts`), once it has loaded; the light line until then. */
+  told?: (c: Client, tool: ToolId) => string;
   sheet: boolean;
   setSheet: (open: boolean) => void;
 }
@@ -54,6 +56,8 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   const before = useRef<{ s: S; client?: ClientRecord }>();
   const [undoable, setUndoable] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [told, setTold] = useState<(c: Client, tool: ToolId) => string>();
+  useEffect(() => { if (client && !told) import('./told').then((m) => setTold(() => m.told)).catch(() => { /* the light line stays */ }); }, [client]);
   /** Fills the tool; when its map cannot load, puts the pick back as it was and says so. */
   const fill = async (r: ClientRecord, was?: ClientRecord) => {
     let map: (c: Client, s: S) => S;
@@ -105,7 +109,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
     const r = await saveClient(withBooks(client.body, newBooks), client.id);
     setClient(r); setClients((all) => [r, ...(all ?? []).filter((x) => x.id !== r.id)]); setKept(true);
   };
-  return { tool, client, clients, pick, undoable, undo, newBooks, keepBooks, kept, failed, sheet, setSheet };
+  return { tool, client, clients, pick, undoable, undo, newBooks, keepBooks, kept, failed, told, sheet, setSheet };
 }
 
 /** Beside the tool's other ways in: "For a client", once there is one. */
@@ -122,10 +126,11 @@ export function ClientLink({ f }: { f: ClientFor }) {
 export function ClientBand({ f }: { f: ClientFor }) {
   const c = f.client;
   if (!c) return null;
+  const line = (f.told ?? brought)(c.body, f.tool);
   return <Band testid="client-band" label="For a client" tone="plain">
     <div class="min-w-0">
       <p class="text-base font-semibold [overflow-wrap:anywhere]">For: {c.body.name}{c.body.example ? ' (fictional)' : ''}</p>
-      <p class="text-sm text-ink-muted" data-testid="client-brought">{keepYears(f.undoable ? `Filled from the card: ${lower(brought(c.body, f.tool))}` : brought(c.body, f.tool))}</p>
+      <p class="text-sm text-ink-muted" data-testid="client-brought">{keepYears(f.undoable ? `Filled from the card: ${lower(line)}` : line)}</p>
     </div>
     <div class="flex flex-wrap items-center gap-x-3">
       {f.newBooks && <button type="button" data-testid="client-keep-books" class={BUTTON} onClick={f.keepBooks}>Keep these books in the card</button>}

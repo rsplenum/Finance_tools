@@ -14,7 +14,8 @@ export function toEligibility(c: Client, I: EligInput): EligInput {
   const y = bookYears(c)[0];
   if (y === undefined) return I;
   const l = pastLinesOf(headsOf(c, y)), p = pastLinesOf(headsOf(c, y - 1));
-  if (l.pbt === undefined) return I;
+  // A loss, or no profit, is no business income to lend on: nothing comes over, and the band says why (`told.ts`).
+  if (l.pbt === undefined || l.pbt <= 0) return I;
   // Only what the books hold: a blank depreciation or tax is left for the eligibility to ask, never 0 (CLAUDE.md 14); the
   // year before comes too when its books give its profit, for the eligibility to average when the profit rose.
   const line: IncomeLine = { kind: 'business', amount: l.pbt, ...(l.depreciation !== undefined ? { depreciation: l.depreciation } : {}), ...(l.tax !== undefined ? { tax: l.tax } : {}),

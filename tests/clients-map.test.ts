@@ -5,7 +5,8 @@ import { brought, toCma, toDscr, toEligibility, toProjections, toReport } from '
 import { emptyState as cmaEmpty } from '../site/src/cma/model';
 import { emptyState as projEmpty } from '../site/src/projections/model';
 import { EMPTY as REPORT_EMPTY } from '../site/src/report/model';
-import { blankCase, booksOf, booksProblems } from '../site/src/dscr/worked';
+import { blankCase, booksOf, booksProblems, writeBooks, writeFact } from '../site/src/dscr/worked';
+import { told } from '../site/src/clients/told';
 
 /*
  * The one map from a client to each tool (SUBS2). The example client is fictional case K (tests/cma.test.ts, C1), its
@@ -50,6 +51,14 @@ describe('the CMA', () => {
     expect(s.figures.a3.tlInterest).toBe('2,50,000');
     expect(s.figures.est.sales).toBe('');
   });
+  it('a head the client lacks keeps what the column holds: the client lays its heads one by one', () => {
+    const typed = cmaEmpty(2026);
+    typed.figures.a3 = { ...typed.figures.a3, capital: '40,00,000', sales: '99' };
+    const s = toCma({ ...K, books: { 2025: { sales: '3,90,00,000', tax: '10,10,000' } } }, typed);
+    expect(s.figures.a3.capital).toBe('40,00,000');
+    expect(s.figures.a3.sales).toBe('3,90,00,000');
+    expect(s.figures.a3.tax).toBe('10,10,000');
+  });
   it('a year the client lacks leaves the column as it was; a later start shifts the years', () => {
     const typed = cmaEmpty(2027);
     typed.figures.a3 = { ...typed.figures.a3, sales: '5,00,00,000' };
@@ -80,6 +89,13 @@ describe('the projections', () => {
     const one: Client = { ...K, books: { 2025: K.books['2025'] } };
     expect(toProjections(one, projEmpty(2026)).audited).toBe('yes');
     expect(toProjections(one, { ...projEmpty(2026), audited: 'no' }).audited).toBe('no');
+  });
+  it('a head the client lacks keeps what was typed in last year’s books', () => {
+    const typed = projEmpty(2026);
+    typed.books.last = { ...typed.books.last, capital: '40,00,000' };
+    const s = toProjections({ ...K, books: { 2025: { sales: '3,90,00,000', tax: '10,10,000' } } }, typed);
+    expect(s.books.last.capital).toBe('40,00,000');
+    expect(s.books.last.sales).toBe('3,90,00,000');
   });
   it('no books: the books stay blank, never 0', () => {
     const s = toProjections({ ...blankClient(), name: 'A' }, projEmpty(2026));
@@ -112,6 +128,33 @@ describe('the DSCR', () => {
     // Profit before tax worked by the engine (40.5 L, by hand in tests/client.test.ts); the rest as typed.
     expect(a.years[0]).toEqual({ pbt: '40,50,000', tax: '10,10,000', depreciation: '7,00,000', interestTL: '2,50,000', interestOther: '7,00,000', principalTL: '' });
     expect(booksProblems(a).map((p) => p.at)).toEqual(['principalTL-0']);
+    expect(told(K, 'dscr')).toBe(`${brought(K, 'dscr')} Left to type for 2025-26: the term-loan principal repaid.`);
+  });
+  // A case typed for another year and borrower: FY 2019-20, its principal 9,99,999 and its own profit and lines.
+  const typedCase = () => {
+    const x = blankCase('2026-11'), s = writeFact(x.s, 'fy', '2019-20'), a = booksOf(s);
+    a.years[0] = { pbt: '5,00,000', tax: '1,25,000', depreciation: '50,000', interestTL: '40,000', interestOther: '60,000', principalTL: '9,99,999' };
+    return { ...x, s: writeBooks(s, a) };
+  };
+  it('the case’s own principal never stays under the client’s year: it is blank and asked', () => {
+    const before = typedCase();
+    expect(booksOf(before.s).years[0].principalTL).toBe('9,99,999');
+    const x = toDscr(K, before);
+    const a = booksOf(x.s);
+    expect(x.s.latestFy).toBe('2025-26');
+    expect(a.years[0].pbt).toBe('40,50,000');
+    expect(a.years[0].principalTL).toBe('');
+    expect(booksProblems(a).map((p) => p.at)).toContain('principalTL-0');
+  });
+  it('a client year without tax: no line of the case’s own stays, the base year too, and the band says what is left', () => {
+    const { tax: _, ...rest } = K.books['2025'];
+    const noTax: Client = { ...K, books: { 2025: rest } };
+    const before = typedCase();
+    expect(before.s.cells.pbdit?.[0]).toBeTruthy();
+    const x = toDscr(noTax, before);
+    expect(booksOf(x.s).years[0]).toEqual({ pbt: '', tax: '', depreciation: '7,00,000', interestTL: '2,50,000', interestOther: '7,00,000', principalTL: '' });
+    expect(x.s.cells.pbdit?.[0] ?? '').toBe('');
+    expect(told(noTax, 'dscr')).toMatch(/Left to type for 2025-26: the profit before tax \(the card lacks its tax\) and the term-loan principal repaid\.$/);
   });
   it('a loss year comes over as a loss', () => {
     const loss: Client = { ...K, books: { ...K.books, 2025: { ...K.books['2025'], materials: '3,40,00,000' } } };
@@ -149,6 +192,12 @@ describe('the eligibility', () => {
       hasPrior: true, prior: { profit: 35 * L, depreciation: 6 * L, tax: 8_80_000 } }]);
     // The eligibility's own map of questions still runs over it.
     expect(questions(I).length).toBeGreaterThan(0);
+  });
+  it('a loss brings no business income, and the band says so', () => {
+    const loss: Client = { ...K, borrower: 'proprietor', books: { ...K.books, 2025: { ...K.books['2025'], materials: '3,40,00,000' } } };
+    expect(toEligibility(loss, base)).toBe(base);
+    expect(told(loss, 'eligibility')).toBe('Nothing: 2025-26 shows a loss before tax, so there is no business income to bring over.');
+    expect(told({ ...K, borrower: 'proprietor' }, 'eligibility')).toBe(brought({ ...K, borrower: 'proprietor' }, 'eligibility'));
   });
   it('a blank tax line is left for the eligibility to ask, never 0', () => {
     const { tax: _, ...rest } = K.books['2025'];

@@ -37,6 +37,7 @@ describe('a client’s books: profit before tax, worked twice', () => {
     const f = { ...year(2023), materials: 290 * L };
     // 302 − (290 + 30 + 20 + 15 + 6 + 5 + 3 = 369) = −67 L.
     expect(profitOf(f)).toEqual({ pbt: -67 * L });
+    expect(byPaise({ ...K[2023], materials: 290 })).toBe(-67 * L);
   });
 
   it('crores beside thousands: 125 crore of sales and 4,500 of other income, to the rupee', () => {
@@ -44,6 +45,7 @@ describe('a client’s books: profit before tax, worked twice', () => {
       depreciation: 1_50_00_000, wcInterest: 1_20_00_000, tlInterest: 80_00_000, tax: 2_50_00_000 };
     // 125,00,04,500 − (100 + 5 + 3 + 2 + 1.5 + 1.2 + 0.8 = 113.5 crore) = 11,50,04,500.
     expect(profitOf(f)).toEqual({ pbt: 11_50_04_500 });
+    expect(byPaise(Object.fromEntries(Object.entries(f).map(([h, v]) => [h, (v as number) / L])))).toBe(11_50_04_500);
   });
 
   it('a line not typed is never 0: the profit waits and names what it needs', () => {

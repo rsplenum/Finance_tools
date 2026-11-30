@@ -11,8 +11,9 @@ import { lakhCrore } from '../../../engine/util';
 import { BUTTON, Choice, FILLED, HINT, INPUT, LINK_BUTTON, TextField, keepYears } from '../fields';
 import { READY } from '../site';
 import { Sheet } from '../worked/Sheet';
-import { brought, type ToolId } from './books';
+import type { ToolId } from './books';
 import { BORROWER_CHOICES, EXAMPLE_CLIENT, barsOf, blankClient, borrowerName, clientProblems, type Client } from './client';
+import { told } from './told';
 import { backend, listClients, removeClient, restoreClient, saveClient, type ClientRecord } from './store';
 
 /** The tools a client opens in, in the order a case goes to a lender. */
@@ -166,7 +167,7 @@ function Card({ r, edit, remove, preview }: { r: ClientRecord; edit?: () => void
           <a data-testid={`client-open-${t.id}`} href={preview ? undefined : forClient(t.href, r.id)} tabIndex={preview ? -1 : undefined}
             class="flex h-full min-h-11 flex-col rounded-card border border-line bg-canvas px-4 py-3 hover:border-ink">
             <span class="font-medium text-link underline underline-offset-4">{nameOf(t.href)}</span>
-            <span class="mt-1 text-sm text-ink-muted">{keepYears(brought(c, t.id))}</span>
+            <span class="mt-1 text-sm text-ink-muted">{keepYears(told(c, t.id))}</span>
           </a>
         </li>)}
       </ul>
