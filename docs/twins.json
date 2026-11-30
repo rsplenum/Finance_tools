@@ -2988,6 +2988,12 @@
           "at": "round2"
         },
         {
+          "file": "engine/read-sheet.ts",
+          "kind": "shared",
+          "where": "figures read from a workbook (SUBS5)",
+          "at": "round2"
+        },
+        {
           "file": "engine/parse.ts",
           "kind": "shared",
           "where": "amounts typed in words, to the paisa",

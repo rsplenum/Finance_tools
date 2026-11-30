@@ -52,13 +52,20 @@ export function yearEndsOf(text: string): number[] {
   return ends.filter((y, i) => ends.indexOf(y) === i);
 }
 
-export interface ReadRef extends Pointer { raw: string; text: string }
-export interface ReadFigure { year: YearId; head: HeadId; value: number; at: ReadRef[] }
+/**
+ * Where a figure was read: a PDF's page, line and n-th number, the line's text and the number as printed. A figure read
+ * from a workbook (engine/read-sheet.ts) adds its sheet, its cell ("D14"), the units of its sheet and the line's label.
+ */
+/** A workbook cell: `sheet`, `cell`, its units (`mult`), its line (`label`), and `less` when it is taken away in its head. */
+export interface ReadRef extends Pointer { raw: string; text: string; sheet?: string; cell?: string; mult?: number; label?: string; less?: true }
+/** `nil`: none was printed and the borrower said the head is nil in this statement; counted as 0, with no line. */
+export interface ReadFigure { year: YearId; head: HeadId; value: number; at: ReadRef[]; nil?: true }
 export interface CheckResult {
   id: string; what: string; state: 'ties' | 'differs' | 'missing';
   sum?: number; printed?: number; diff?: number; missing: string[]; heads: HeadId[];
 }
-export interface ReadYear { year: YearId; fy: string; column: Column; checks: CheckResult[]; ties: boolean }
+/** `column`: the PDF's column the year was read from; a workbook's years have none. */
+export interface ReadYear { year: YearId; fy: string; column?: Column; checks: CheckResult[]; ties: boolean }
 export interface Read {
   years: ReadYear[]; figures: ReadFigure[];
   /** The units used: from the statement's words, or the borrower's choice; undefined until one of them gives it. */
@@ -74,7 +81,7 @@ const isHead = (h: string): h is HeadId => h in LABEL;
  * The figures the answer points to, for the page's audited years from `startYear` (the year now running). `chosen` is
  * the units the borrower picked, which wins over the statement's words.
  */
-export function place(lines: Line[], answer: Answer, startYear: number, chosen?: number): Read {
+export function place(lines: Line[], answer: Answer, startYear: number, chosen?: number, nil: string[] = []): Read {
   const notes: string[] = [];
   const byAt = new Map(lines.map((l) => [`${l.page}:${l.line}`, l]));
   const lineAt = (a: At) => (a.page > 0 ? byAt.get(`${a.page}:${a.line}`) : undefined);
@@ -122,40 +129,62 @@ export function place(lines: Line[], answer: Answer, startYear: number, chosen?:
     figures.push({ year, head: pl.head, value: round2(refs.reduce((s, r) => s + valueOf(num(r), unit.mult), 0)), at: refs });
   }
 
+  // A head the borrower says is nil in this statement counts as 0 where nothing was read for it.
+  for (const column of ['current', 'previous'] as Column[]) {
+    const year = yearOf[column];
+    if (year && unit) figures.push(...nilFigures(year, nil, figures));
+  }
+
   // The checks, year by year, against the totals the statement prints.
   const years: ReadYear[] = [];
+  const tol = (refs: ReadRef[]) => refs.reduce((s, r) => s + slack(num(r), unit?.mult ?? 1), 0);
   for (const column of ['current', 'previous'] as Column[]) {
     const year = yearOf[column];
     if (!year || !unit) continue;
-    const got = new Map(figures.filter((f) => f.year === year).map((f) => [f.head, f]));
-    const printed = new Map<string, ReadRef>();
+    const got = new Map(figures.filter((f) => f.year === year).map((f) => [f.head, { value: f.value, slack: tol(f.at) }]));
+    const printed = new Map<string, Checked>();
     for (const t of answer.totals) if (t.column === column && t.total in DATA.totals && !printed.has(t.total)) {
       const r = refOf(t.at, `${DATA.totals[t.total as TotalId]}, ${fy[year]}`);
-      if (r) printed.set(t.total, r);
+      if (r) printed.set(t.total, { value: valueOf(num(r), unit.mult), slack: tol([r]) });
     }
-    const checks: CheckResult[] = DATA.checks.map((c) => {
-      const plus = c.plus as HeadId[], minus = ('minus' in c ? c.minus : []) as HeadId[], heads = [...plus, ...minus];
-      const total = printed.get(c.total);
-      const missing = [...heads.filter((h) => !got.has(h)).map((h) => LABEL[h]), ...(total ? [] : [`the printed ${DATA.totals[c.total as TotalId].toLowerCase()}`])];
-      if (missing.length || !total) return { id: c.id, what: c.what, state: 'missing', missing, heads };
-      const sum = round2(plus.reduce((s, h) => s + got.get(h)!.value, 0) - minus.reduce((s, h) => s + got.get(h)!.value, 0));
-      const value = valueOf(num(total), unit.mult), diff = round2(sum - value);
-      const parts = heads.flatMap((h) => got.get(h)!.at).concat(total);
-      return { id: c.id, what: c.what, state: Math.abs(diff) <= tolerance(parts, num, unit.mult) ? 'ties' : 'differs', sum, printed: value, diff, missing: [], heads };
-    });
-    const l = printed.get('liabilities'), a = printed.get('assets');
-    checks.push(l && a
-      ? (() => { const lv = valueOf(num(l), unit.mult), av = valueOf(num(a), unit.mult), diff = round2(lv - av);
-        return { id: 'balance', what: 'The balance sheet’s two printed totals are equal', state: Math.abs(diff) <= tolerance([l, a], num, unit.mult) / 2 ? 'ties' : 'differs', sum: lv, printed: av, diff, missing: [], heads: [] } as CheckResult; })()
-      : { id: 'balance', what: 'The balance sheet’s two printed totals are equal', state: 'missing', missing: ['the printed totals'], heads: [] });
+    const checks = checksOf(got, printed);
     years.push({ year, fy: fy[year], column, checks, ties: checks.every((c) => c.state === 'ties') });
   }
   return { years, figures, unit, notes };
 }
 
-/** Half a printed unit for each figure in a sum: what rounding each to the units printed can leave. */
-function tolerance(refs: ReadRef[], num: (r: ReadRef) => Num, mult: number) {
-  return refs.reduce((s, r) => s + (0.5 * mult) / 10 ** num(r).frac, 0);
+/** A figure in a check: its value and what rounding its printed parts to the units printed can leave, both in rupees. */
+export interface Checked { value: number; slack: number }
+/** Half a printed unit for a number as printed: what rounding it to the units printed can leave. */
+export const slack = (n: Num, mult: number) => (0.5 * mult) / 10 ** n.frac;
+
+/**
+ * The statement's own checks for one year (U1, SUBS5): each side of the balance sheet against the total it prints, the
+ * profit worked from the heads against the profit it prints, and the two printed totals against each other. A sum ties
+ * when it is within the rounding its parts can leave. Shared by the PDF read and the workbook read, so both check alike.
+ */
+export function checksOf(got: Map<HeadId, Checked>, printed: Map<string, Checked>): CheckResult[] {
+  const checks: CheckResult[] = DATA.checks.map((c) => {
+    const plus = c.plus as HeadId[], minus = ('minus' in c ? c.minus : []) as HeadId[], heads = [...plus, ...minus];
+    const total = printed.get(c.total);
+    const missing = [...heads.filter((h) => !got.has(h)).map((h) => LABEL[h]), ...(total ? [] : [`the printed ${DATA.totals[c.total as TotalId].toLowerCase()}`])];
+    if (missing.length || !total) return { id: c.id, what: c.what, state: 'missing', missing, heads };
+    const sum = round2(plus.reduce((s, h) => s + got.get(h)!.value, 0) - minus.reduce((s, h) => s + got.get(h)!.value, 0));
+    const diff = round2(sum - total.value), room = heads.reduce((s, h) => s + got.get(h)!.slack, total.slack);
+    return { id: c.id, what: c.what, state: Math.abs(diff) <= room ? 'ties' : 'differs', sum, printed: total.value, diff, missing: [], heads };
+  });
+  const l = printed.get('liabilities'), a = printed.get('assets'), what = 'The balance sheet’s two printed totals are equal';
+  if (!l || !a) return [...checks, { id: 'balance', what, state: 'missing', missing: ['the printed totals'], heads: [] }];
+  const diff = round2(l.value - a.value);
+  return [...checks, { id: 'balance', what, state: Math.abs(diff) <= (l.slack + a.slack) / 2 ? 'ties' : 'differs', sum: l.value, printed: a.value, diff, missing: [], heads: [] }];
+}
+
+/** The heads said nil for a year, as figures of 0 with no line, where nothing was read for them. Keys are "a3:tax". */
+export function nilFigures(year: YearId, nil: string[], read: ReadFigure[]): ReadFigure[] {
+  return nil.flatMap((k) => {
+    const [y, h] = k.split(':');
+    return y === year && isHead(h) && !read.some((f) => f.year === year && f.head === h) ? [{ year, head: h, value: 0, at: [], nil: true as const }] : [];
+  });
 }
 
 /** A PDF page's text pieces (pdf.js: the string, where it starts, its width) into lines, top to bottom, numbered from 1. */

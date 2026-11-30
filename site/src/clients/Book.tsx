@@ -185,8 +185,8 @@ function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; 
     </dl>
     <section class="mt-8" aria-labelledby={`books-${r.id}`}>
       <h3 id={`books-${r.id}`} class="font-medium text-ink">Its books</h3>
-      {bars.length ? <BookChart bars={bars} /> : <p class={HINT}>No books yet. Type them once in the CMA data, then keep them in this card from there.</p>}
-      {!preview && <p class="mt-2 text-sm"><a class={LINK_BUTTON} data-testid="client-books-cma" href={forClient('/cma/', r.id)}>{bars.length ? 'Add or change its books in the CMA data' : 'Type its books in the CMA data'}</a></p>}
+      {bars.length ? <BookChart bars={bars} /> : <p class={HINT}>No books yet. Read them once from the CA’s PDF or an Excel file, or type them, in the CMA data; then keep them in this card from there.</p>}
+      {!preview && <p class="mt-2 text-sm"><a class={LINK_BUTTON} data-testid="client-books-cma" href={forClient('/cma/', r.id)}>{bars.length ? 'Add or change its books in the CMA data' : 'Read or type its books in the CMA data'}</a></p>}
     </section>
     {role && <People c={c} id={r.id} work={work} preview={preview} />}
     <section class="mt-8" aria-labelledby={`open-${r.id}`}>

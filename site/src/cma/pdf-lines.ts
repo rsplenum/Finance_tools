@@ -22,7 +22,7 @@ export async function linesOfFile(file: File): Promise<Line[] | string> {
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
   let lines: Line[];
   try { lines = await linesOfPdf(await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise); }
-  catch { return 'This file could not be opened as a PDF: type the figures, or upload the PDF your CA sends.'; }
+  catch { return 'This file could not be opened as a PDF or a workbook: choose the PDF your CA sends or the statements in Excel (.xlsx), or type the figures.'; }
   if (looksScanned(lines)) return 'This looks scanned: type the figures, or upload the text PDF your CA sends.';
   if (lines.length > READ.maxLines || lines.reduce((s, l) => s + l.text.length, 0) > READ.maxChars) return 'This PDF is too long to read: upload the audited statements alone, or type the figures.';
   return lines;
