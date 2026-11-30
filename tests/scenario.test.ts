@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profitMoved } from '../engine/scenario';
 import { whatIf } from '../engine/what-if';
 import { projectReport } from '../engine/report';
-import { LEVER_FIX, LEVER_REFUSED, NAME_MOST, plainNumber, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
+import { months, ScheduleRefused } from '../engine/loan';
+import { AMOUNT_RANGE, LEVER_FIX, LEVER_REFUSED, NAME_MOST, plainNumber, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
 import { frontDoor, scenariosOf, withBorrower, type State } from '../site/src/dscr/model';
 import { inputOf, limitOf, reportScenariosOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
@@ -198,11 +199,12 @@ describe('scenarios on the DSCR, case S', () => {
     expect(up.lowest!.n).toBeGreaterThan(w.typed.lowest!.n);
   });
 
-  it('a lakh-crore loan works and falls short; a lever that cannot be read is asked again', () => {
-    const w = scenariosOf(door({ scenarios: [{ id: 'e', name: 'Huge', amount: '1,00,000 Cr' }, { id: 'f', name: 'Bad', tenure: '7.5', ratePct: 'x' }] }))!;
+  it('the largest loan the page takes, ₹10,000 Cr, works and falls short; a lever that cannot be read is asked again', () => {
+    const w = scenariosOf(door({ scenarios: [{ id: 'e', name: 'Huge', amount: '10,000 Cr' }, { id: 'f', name: 'Bad', tenure: '7.5', ratePct: 'x' }] }))!;
     const [huge, bad] = w.rows;
-    expect(huge.instalment).toBe(`EMI ₹${inIndia(emiOf(1e12, 12, 60), 2)} a month`);
-    expect(huge.instalment).toBe('EMI ₹22,24,44,47,684.90 a month');
+    // Worked again: the closed form, and the balance run month by month to nil (₹0.0003 left), each ₹2,22,44,44,768.49.
+    expect(huge.instalment).toBe(`EMI ₹${inIndia(emiOf(1e11, 12, 60), 2)} a month`);
+    expect(huge.instalment).toBe('EMI ₹2,22,44,44,768.49 a month');
     expect([huge.meets, huge.needs]).toEqual([false, []]);
     expect(huge.lowest!.n).toBeLessThan(0.001);
     // Marked lever by lever in plain words, never worked around (O17's walk): nothing is read until they read.
@@ -422,5 +424,39 @@ describe('O19\'s review (30-11-2026)', () => {
     expect(v.levers[0].hint).toMatch(/the other new loans stay as typed$/);
     // One new loan: the plain labels.
     expect(scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', amount: '10 L' }] }))!.levers[0].label).toBe('Loan');
+  });
+});
+
+describe('O20\'s review (30-11-2026)', () => {
+  it('A: the card shows the rate worked, never the text typed; the field keeps the text', () => {
+    // "1,1" reads as 11 (the comma a lakh's), and is worked at 11%: the card said "12% → 1,1%" (O20).
+    const typed = ['1,1', 'Rs 11', '11.', '011.00'];
+    const d = scenariosOf(door({ scenarios: typed.map((ratePct, i) => ({ id: `s${i}`, name: `S${i}`, ratePct })) }))!.rows;
+    expect(d.map((r) => r.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`))).toEqual(typed.map(() => ['Rate: 12% → 11%']));
+    // Worked at 11%: EMI 12,00,000 × r ÷ (1 − (1 + r)^−60), r = 11 ÷ 1200, ₹26,090.91, as case S's rate scenario.
+    for (const r of d) expect(r.instalment).toBe(`EMI ₹${inIndia(emiOf(12_00_000, 11, 60), 2)} a month`);
+    expect(d[0].instalment).toBe('EMI ₹26,090.91 a month');
+    const r = reportScenariosOf({ ...reportExample(), scenarios: typed.map((ratePct, i) => ({ id: `s${i}`, name: `S${i}`, ratePct })) })!.rows;
+    expect(r.map((x) => x.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`))).toEqual(typed.map(() => ['Rate: 10% → 11%']));
+    // The report's at 11%: 18,00,000 over 60 EMIs after the holiday, ₹39,136.36.
+    for (const x of r) expect(x.instalment).toBe(`EMI ₹${inIndia(emiOf(18_00_000, 11, 60), 2)} a month`);
+    expect(r[0].instalment).toBe('EMI ₹39,136.36 a month');
+  });
+
+  it('B: a loan past the page\'s own ₹10,000 Cr is asked again, as the page\'s box asks it', () => {
+    expect(AMOUNT_RANGE).toEqual([1, 1e11]);
+    expect(['10,000 Cr', '10,000.01 Cr', '1,00,000 Cr'].map((amount) => leverOf({ id: 'a', name: 'A', amount }, 'amount'))).toEqual([1e11, NaN, NaN]);
+    expect(LEVER_FIX.amount).toBe('type an amount up to 10,000 Cr, as 40 L or 40,00,000');
+    const d = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', amount: '1,00,000 Cr' }] }))!.rows[0];
+    expect([d.bad, d.lowest, d.instalment]).toEqual([[{ key: 'amount', said: LEVER_FIX.amount }], undefined, undefined]);
+    const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'a', name: 'A', amount: '1,00,000 Cr' }] })!.rows[0];
+    expect([r.bad, r.lowest, r.instalment]).toEqual([[{ key: 'amount', said: LEVER_FIX.amount }], undefined, undefined]);
+  });
+
+  it('C: the schedule refuses terms past its bounds by its own error, which alone the scenarios read as a refusal', () => {
+    // Every other error goes through `tried` (dscr/model.ts) and `engine` (report/model.ts) as a fault, never a lever.
+    const terms = { amount: 10_00_000, ratePct: 70, disbursed: '2026-10', moratoriumMonths: 0, instalments: 60, frequency: 'monthly' as const, style: 'emi' as const };
+    expect(() => months(terms)).toThrow(ScheduleRefused);
+    expect(() => months({ ...terms, ratePct: 12 })).not.toThrow();
   });
 });

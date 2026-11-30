@@ -50,13 +50,16 @@ export const SIGNED_LEVERS: readonly LeverKey[] = ['profitPct', 'salesPct', 'cos
  * of 70% or 700 months threw in the schedule, and 0.0000001% was withheld by the engine's check). */
 export const RATE_RANGE = [0.01, 40] as const;
 export const TENURE_RANGE = [3, 360] as const;
+/** The loan a scenario takes, as the DSCR's amount box takes it (`MOST` in dscr/worked.ts reads this): ₹1 to ₹10,000 Cr
+ * (O20's review, 30-11-2026: a lakh crore was worked though the page refuses it). */
+export const AMOUNT_RANGE = [1, 1e11] as const;
 
 /** A lever as every tool reads it: undefined while blank, so it keeps the case as typed; NaN when it cannot be read (no
- * figure, a loan under ₹1, a rate or a tenure outside the page's own, part months, a share down by all of it or more). */
+ * figure, a loan outside the page's own, a rate or a tenure outside the page's own, part months, a share down by all of it or more). */
 export function leverOf(sc: ScenarioText, k: LeverKey): number | undefined {
   if (!(sc[k] ?? '').trim()) return undefined;
   const n = numberOfScenario(sc[k], k === 'amount') ?? NaN;
-  const ok = Number.isFinite(n) && (k !== 'amount' || n >= 1) && (k !== 'ratePct' || (n >= RATE_RANGE[0] && n <= RATE_RANGE[1]))
+  const ok = Number.isFinite(n) && (k !== 'amount' || (n >= AMOUNT_RANGE[0] && n <= AMOUNT_RANGE[1])) && (k !== 'ratePct' || (n >= RATE_RANGE[0] && n <= RATE_RANGE[1]))
     && (k !== 'tenure' || (Number.isInteger(n) && n >= TENURE_RANGE[0] && n <= TENURE_RANGE[1])) && (!SIGNED_LEVERS.includes(k) || n > -100);
   return ok ? n : NaN;
 }
@@ -64,7 +67,7 @@ export function leverOf(sc: ScenarioText, k: LeverKey): number | undefined {
 /** What to type when a lever cannot be read, in plain words (O17's walk, 30-11-2026): under its box, on its card after its
  * label ("Rate: type a rate from 0.01 to 40, as 11") and named on its line of the bars. */
 export const LEVER_FIX: Record<LeverKey, string> = {
-  amount: 'type an amount, as 40 L or 40,00,000',
+  amount: `type an amount up to ${(AMOUNT_RANGE[1] / 1e7).toLocaleString('en-IN')} Cr, as 40 L or 40,00,000`,
   ratePct: `type a rate from ${RATE_RANGE[0]} to ${RATE_RANGE[1]}, as 11`,
   tenure: `type whole months from ${TENURE_RANGE[0]} to ${TENURE_RANGE[1]}, as 84`,
   profitPct: 'type a % above −100, as 10 or −10',

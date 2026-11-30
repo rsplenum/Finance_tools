@@ -19,7 +19,7 @@ import {
 import { optionsOf, setupOf, termOf, termWords, writeTerms, type Least } from './rounds';
 import type { LinkTerms } from '../../../engine/dscr-linked';
 import { N, W } from './words';
-import { RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
+import { AMOUNT_RANGE, RATE_RANGE, TENURE_RANGE } from '../worked/scenarios';
 
 /**
  * The facts, in the order Simple mode asks them: who borrows, the business, the loans it already repays, then the new loan.
@@ -141,7 +141,7 @@ export function factText(s: State, id: FactId): string {
 const factKey = (s: State, id: FactId) => (id === 'years' ? [yearsText(s.loan), s.loan.moratoriumMonths, s.loan.holidayInterest ?? ''].join(' ') : factText(s, id));
 
 /** The largest figure a field takes: past it the figure is said back as not taken (twenty 9s, §4). */
-const MOST: Partial<Record<FactId, number>> = { profit: 1e11, amount: 1e11, interest: 1e11, depreciation: 1e11 };
+const MOST: Partial<Record<FactId, number>> = { profit: 1e11, amount: AMOUNT_RANGE[1], interest: 1e11, depreciation: 1e11 };
 const RANGE: Partial<Record<FactId, [number, number]>> = { years: [TENURE_RANGE[0] / 12, TENURE_RANGE[1] / 12], rate: [...RATE_RANGE], growth: [-50, 100] };
 
 /** What is wrong with a fact as typed, in words, or undefined when it is taken. Empty is taken for EMIs and depreciation (none). */
@@ -448,7 +448,7 @@ export function cardProblems(c: LoanCard, now: string): { at: CardField; text: s
   if (!c.amount.trim()) out.push({ at: 'amount', text: W.amount });
   else if (a === undefined) out.push({ at: 'amount', text: N.sheet.notMoney });
   else if (a <= 0) out.push({ at: 'amount', text: W.amountZero });
-  else if (a > 1e11) out.push({ at: 'amount', text: N.sheet.tooLarge });
+  else if (a > AMOUNT_RANGE[1]) out.push({ at: 'amount', text: N.sheet.tooLarge });
   if (!c.rate.trim()) out.push({ at: 'rate', text: W.rate });
   else if (r === undefined || r < RATE_RANGE[0] || r > RATE_RANGE[1]) out.push({ at: 'rate', text: N.sheet.range(...RATE_RANGE) });
   if (!c.taken) out.push({ at: 'taken', text: W.taken });

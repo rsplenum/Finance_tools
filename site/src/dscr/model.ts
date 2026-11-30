@@ -16,7 +16,7 @@ import {
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
-import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
 import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
@@ -1508,10 +1508,11 @@ export function scenariosOf(s: State): ScenariosView | undefined {
   const label = (k: LeverKey) => levers.find((x) => x.key === k)!.label;
   const hold = numberOf(s.loan.moratoriumMonths), every = frequencyOf(s.loan.repayment);
   // The case with a scenario's levers: the loan's as typed into its own fields (never a figure turned back to text, "1e-7",
-  // which the field cannot read), the profit through `profitMoved`. Terms the schedule cannot work (a rate above its
-  // bound) throw in the engine: refused, as the reading is live while the box is typed in.
+  // which the field cannot read), the profit through `profitMoved`. Terms the schedule cannot work throw its refusal:
+  // refused, as the reading is live while the box is typed in; any other error is a fault and goes through (O20's review).
   const tried = (patch: Partial<LoanText>, profitPct: number): Preview | undefined => {
-    try { return preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true }); } catch { return undefined; }
+    try { return preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true }); }
+    catch (e) { if (e instanceof ScheduleRefused) return undefined; throw e; }
   };
   const refused = (q: Preview | undefined) => !q || (!q.scenario && !q.blocked && !q.needs.length);
   const rows = (s.scenarios ?? []).map((sc, i) => {
@@ -1521,7 +1522,7 @@ export function scenariosOf(s: State): ScenariosView | undefined {
       const n = leverOf(sc, k);
       if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
       if (k === 'amount') { patch.amount = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.amount !== undefined ? rs(l.amount) : '', now: rs(n) }); }
-      if (k === 'ratePct') { patch.ratePct = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.ratePct !== undefined ? `${plainNumber(l.ratePct)}%` : '', now: `${patch.ratePct}%` }); }
+      if (k === 'ratePct') { patch.ratePct = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.ratePct !== undefined ? `${plainNumber(l.ratePct)}%` : '', now: `${plainNumber(n)}%` }); }
       if (k === 'tenure') {
         const each = hold !== undefined && every ? instalmentsIn(n, hold, every) : undefined;
         if (each !== undefined && !(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${every === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }

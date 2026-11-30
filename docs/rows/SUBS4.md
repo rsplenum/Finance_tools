@@ -31,7 +31,7 @@ DSCR, fictional case S (₹12,00,000 at 12% over 60 months, PBDIT ₹4,50,000, n
 | Rate 11% | 1.02 | 1.26 | ₹26,090.91 | ₹3,65,454 | no |
 | 94 months | 1.34 (2033-34) | 1.61 | ₹19,751.65 | ₹6,56,655 | yes: 1.5082 without the last four EMIs |
 | ₹11 L over 81 months | 1.33 (2032-33) | 1.64 | ₹19,878.97 | ₹5,10,197 | yes |
-| ₹1,00,000 Cr (a lakh crore) | — | — | ₹22,24,44,47,684.90 | — | no |
+| ₹10,000 Cr (the most the page takes; a lakh crore is asked again since O20's review) | — | — | ₹2,22,44,44,768.49 | — | no |
 
 The project report, its worked example (`reportExample`, ₹18,00,000 at 10%, 66 months with a 6-month holiday): EMI ₹38,244.68 as planned; ₹39,136.36 at 11%; ₹27,313.50 over 102 months; ₹31,870.57 for ₹15 L. Interest as planned ₹5,84,681 = 60 × 38,244.68 − 18,00,000 + 6 × 15,000 (the holiday's interest paid). The rate row agrees with What if's; sales 30% lower reads "Falls short".
 
@@ -115,10 +115,24 @@ The merge rule's review of 69261a8: two comments on #340. Each figure below is t
 
 The site check walks 1, 6, 7 and 8 on the report: costs 60 marked with no limit; the 40-letter name one line with its ellipsis at 390 and 1440; no inset shadow on the sheet; at 390 × 520, the sheet scrolled to its foot, × still in view.
 
-Found on the way, not this row's, reported to the orchestrator:
-- The project report's own rate box has no range: at 45% or 70% the schedule throws, uncaught, and the page breaks (from `Report.tsx` through the year by year to `engine/loan.ts`); at 0.0000001% its figures are withheld. The DSCR's box asks for 0.01 to 40, which the scenarios now share.
-- Both engines' checks withhold every figure near a nil rate (0.0000001%): their closed forms lose precision there.
-- The DSCR's years stop at 30 (`MAX_YEARS` in `dscr/model.ts`), and its tenure box takes 30 years: a 30-year loan drawn after April spans 31 years, and the page asks for a projection it has no year for ("Projections for 2056-57").
+Found on the way, not this row's: under "Next row" below.
+
+## O20's review (30-11-2026)
+
+O20's review of 563ea9a found O19's five money points fixed, and three more. Each is worked again in `tests/scenario.test.ts` ("O20's review").
+
+A. **The card's rate showed the text typed, not the rate worked.** "1,1" read "Rate: 12% → 1,1%" and was worked at 11%; "Rs 11", "11." and "011.00" the same. The card now shows the rate worked ("12% → 11%"), the field keeps the text. Worked again at 11%: EMI ₹26,090.91 on the DSCR, ₹39,136.36 on the report, by the closed form.
+B. **A scenario's loan had no top.** A lakh crore was worked though the DSCR's own box refuses more than ₹10,000 Cr. The scenarios now read the loan as that box does, ₹1 to ₹10,000 Cr (`AMOUNT_RANGE` in `worked/scenarios.ts`, which `dscr/worked.ts` reads for its amount and its loan cards). Past it: "Type an amount up to 10,000 Cr, as 40 L or 40,00,000." ₹10,000 Cr works: EMI ₹2,22,44,44,768.49, by the closed form and by the balance run month by month to nil.
+C. **Every error read as a lever's.** The scenarios now take only the schedule's own refusal (`ScheduleRefused`, `engine/loan.ts`) as one; any other error goes through as a fault, as it does for the case as typed, so a fault never reads as "type a lower rate".
+
+## Next row: what SUBS4 found on the way
+
+Not this row's, none fixed in #340. Size S to M.
+
+1. **The project report's own boxes have no range.** At 45% or 70% its rate throws in the schedule, uncaught (`Report.tsx` → the year by year → `engine/loan.ts`), and the page breaks; at 0.0000001% its figures are withheld; its loan takes any amount. Plan: read them through `RATE_RANGE` and `AMOUNT_RANGE` (`worked/scenarios.ts`), as the DSCR's boxes and the scenarios do, and catch `ScheduleRefused` where the page calls the engine.
+2. **Both engines withhold every figure near a nil rate** (0.0000001%): their checks' closed forms lose precision there. Plan: a nil-rate branch in each check's closed form (P ÷ n), worked again by hand.
+3. **The DSCR's years stop at 30** (`MAX_YEARS` in `dscr/model.ts`), and its tenure box takes 30 years: a 30-year loan drawn after April spans 31 years, and the page asks for a projection it has no year for ("Projections for 2056-57"). Plan: the years from the loans' own span, or a tenure box that stops where the years do; Rahul's call if it changes what the page asks.
+4. **The report with 360 months reads its lowest year as −1.88** (on the walk's case; −16.81 on O20's) **in 2056-57**, its last part year. Cause not looked into. First: work that year by hand, its profit and its debt service, and see which is cut wrongly.
 
 ## For Rahul
 

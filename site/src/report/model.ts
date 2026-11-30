@@ -20,7 +20,7 @@ import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way a
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
-import { PERIOD_MONTHS, STEPPED, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
@@ -1631,9 +1631,10 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     const limit = workedLimit(m)?.limit;
     return { y: { ...m, wcLimit: limit }, ...(limit !== undefined ? { limit } : {}) };
   };
-  // Terms the schedule cannot work (a rate above its bound) throw in the engine: refused, as the reading is live while the
-  // box is typed in. The engine's own check withholding the figures ('blocked') is said as it is, never put on a lever.
-  const engine = (y: ReportInput) => { try { return projectReport(y); } catch { return undefined; } };
+  // Terms the schedule cannot work throw its refusal: refused, as the reading is live while the box is typed in; any other
+  // error is a fault and goes through (O20's review). The engine's own check withholding the figures ('blocked') is said as
+  // it is, never put on a lever.
+  const engine = (y: ReportInput) => { try { return projectReport(y); } catch (e) { if (e instanceof ScheduleRefused) return undefined; throw e; } };
   const works = (v: Moves) => { const r = engine(plan(v).y); return !!r && !('needs' in r); };
   const rows = (s.scenarios ?? []).map((sc, i) => {
     const name = scenarioName(sc, i), bad: LeverBad[] = [], changes: ScenarioChange[] = [], v: Moves = {};
@@ -1641,8 +1642,9 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       const lever = REPORT_LEVERS.find((l) => l.key === k)!, n = leverOf(sc, k);
       if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
       if (k === 'amount') { v.amount = n; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? `₹${inr(was.amount)}` : '', now: `₹${inr(n)}` }); }
-      // The rate goes in as typed, never as a figure turned back to text ("1e-7"), which the plan's field cannot read.
-      if (k === 'ratePct') { v.ratePct = leverText(sc, k); changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${plainNumber(was.ratePct)}%` : '', now: `${v.ratePct}%` }); }
+      // The rate goes in as typed, never as a figure turned back to text ("1e-7"), which the plan's field cannot read; the card
+      // shows the rate worked, never the text (O20's review: "1,1" read "1,1%" and was worked at 11%).
+      if (k === 'ratePct') { v.ratePct = leverText(sc, k); changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${plainNumber(was.ratePct)}%` : '', now: `${plainNumber(n)}%` }); }
       if (k === 'tenure') {
         const hold = x.loan.moratoriumMonths ?? 0, f = x.loan.frequency ?? 'monthly', each = instalmentsIn(n, hold, f);
         if (!(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
