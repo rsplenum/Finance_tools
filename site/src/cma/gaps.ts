@@ -5,9 +5,12 @@
  * the heads no check covers that the file did not give (asked beside the reading), and the blank heads of every audited
  * year holding some figures but not all (named on the report, with a box each): the engine works the CMA only once each
  * year it holds is whole, so an older year's blanks stop the reading as surely as the latest's (walk of cb2725c, again).
+ * A figure typed bare beside a statement read in a larger unit is said back in rupees (Orchestrator 24's review of 48932ab).
  */
-import { statementOf, type CheckResult } from '../../../engine/read';
+import { READ, statementOf, type CheckResult } from '../../../engine/read';
 import type { HeadId, YearId } from '../../../engine/cma';
+import { parseAmount } from '../../../engine/parse';
+import { inr } from '../../../engine/util';
 import { HEADS, columnsOf, type CmaState } from './model';
 
 /** A few things in a sentence: "a", "a and b", "a, b and c". */
@@ -35,6 +38,24 @@ export function gapsOf(s: CmaState): Gap[] | undefined {
   const held = columnsOf(s.startYear).filter((c) => c.kind === 'audited' && HEADS.some((h) => s.figures[c.id][h.id]?.trim())).reverse();
   if (!held.length) return undefined;
   return held.map((c) => ({ year: c.id, fy: c.fy, heads: HEADS.filter((h) => !s.figures[c.id][h.id]?.trim()).map((h) => h.id as HeadId) })).filter((g) => g.heads.length);
+}
+
+const WORDS = Object.fromEntries(READ.unitChoices.map((u) => [u.mult, u.word])) as Record<number, string>;
+/** The short forms the boxes read (engine/parse.ts): 18 L is 18 lakh. */
+export const SHORT: Record<number, string> = { 1e3: 'K', 1e5: 'L', 1e7: 'Cr' };
+/** A statement's unit in words ("lakh"), none for rupees. */
+export const unitWord = (unit?: number) => (unit && unit > 1 ? WORDS[unit] : undefined);
+
+/**
+ * A figure typed bare beside a statement read in a larger unit, below one of that unit: said back in rupees, with how to
+ * type it in the statement's unit (Orchestrator 24's review of 48932ab: 18 typed beside a statement in lakh stored ₹18).
+ * Only the borrower's own figure, said back as typed; none for nil, a figure with its unit, or a statement in rupees.
+ */
+export function typedNote(text: string, unit?: number): string | undefined {
+  const v = parseAmount(text, false), word = unitWord(unit);
+  if (v === undefined || !word || !(v > 0 && v < unit!)) return undefined;
+  const t = text.trim();
+  return `₹${inr(v, Number.isInteger(v) ? 0 : 2)} as typed. The statement is in ${word}: for ${t} ${word}, type ${SHORT[unit!] ? `${t} ${SHORT[unit!]}` : `it in rupees`}.`;
 }
 
 /** The gaps in a few words: the heads named when every year lacks the same few, else how many. */

@@ -91,7 +91,7 @@ describe('statement K, as our Excel copy writes it', () => {
   it('gives back case K for 2025-26 and 2024-25, every head, each figure from its sheet and cell', async () => {
     const book = await bookOf('statement-k.xlsx', xlsxOf(STATEMENT_K, MADE));
     expect(book.sheets.map((s) => s.name)).toEqual(['Balance sheet', 'Profit and loss', 'Notes']);
-    // Statement K says its units once, on the balance sheet: the other two sheets are asked, never taken from it (D-UX-405).
+    // Statement K says its units once, on the balance sheet: the other two sheets are asked, never taken from it (D-UX-406).
     const asked = readSheets(book.sheets);
     expect(asked.sheets.map((s) => [s.name, s.word, s.from, s.waits])).toEqual([['Balance sheet', 'lakh', 'sheet', undefined], ['Profit and loss', undefined, undefined, true], ['Notes', undefined, undefined, true]]);
     // A check waits while a sheet's units are asked: no head is offered as nil while a sheet could still give it.
@@ -119,6 +119,16 @@ describe('statement K, as our Excel copy writes it', () => {
       expect(y.checks.map((c) => [c.id, c.state, c.diff])).toEqual([['liabilities', 'ties', 0], ['assets', 'ties', 0], ['profit', 'ties', 0], ['balance', 'ties', 0]]);
     }
     expect(r.years[0].checks[0].printed).toBe(18860000); // 188.60 L
+  });
+
+  it('without the dividend and the current maturities, the two heads are left to ask beside the read', async () => {
+    // The site check's Simple read (Orchestrator 24's MUST): 18 typed beside this statement, in lakh, is said back as ₹18.
+    const drop = /^(Less: dividend paid|Current maturities of long-term debt)$/, doc = structuredClone(STATEMENT_K);
+    for (const p of doc.parts ?? []) for (const b of p.blocks) if (b.kind === 'table') b.table.rows = b.table.rows.filter((row) => !drop.test('text' in row.cells[0] ? row.cells[0].text : ''));
+    const r = readSheets((await bookOf('k.xlsx', keep('sheet-k-gaps.xlsx', xlsxOf(doc, MADE)))).sheets, { units: { 'Profit and loss': L, Notes: L } });
+    expect(r.unit).toEqual({ mult: L, word: 'lakh', from: 'statement' });
+    expect(r.figures.filter((f) => f.head === 'drawings' || f.head === 'tlDue12')).toEqual([]);
+    expect(r.figures.find((f) => f.head === 'reserves' && f.year === 'a3')!.value).toBe(2360000); // 23.60 L, as in statement K
   });
 
   it('reads the same cells as read-excel-file, a reader by others', async () => {

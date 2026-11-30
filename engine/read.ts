@@ -51,7 +51,7 @@ const UNIT_RE = DATA.units.map((u) => ({
   short: 'short' in u && u.short ? new RegExp(String.raw`${LEAD}(${u.short})(?=\s*(?:[)\].,;:]|$))`, 'gi') : undefined,
 }));
 /**
- * The units a text names (D-UX-405): each long word anywhere, each short form after a lead word. A scale (thousand, lakh,
+ * The units a text names (D-UX-406): each long word anywhere, each short form after a lead word. A scale (thousand, lakh,
  * million, crore) wins over a rupee sign; two different scales are a conflict, returned with the words and no unit, so the
  * borrower is asked and nothing is chosen for them. `said` is the words as written.
  */
@@ -234,7 +234,7 @@ export const tiesOf = (checks: CheckResult[]) => checks.every((c) => c.state ===
 /**
  * The heads said nil for a year, as figures of 0 with no line, where nothing was read for them. Keys are "a3:tax". A head
  * is taken as nil only where its statement is in the file for that year: a balance sheet alone never makes the sales nil
- * (Orchestrator 20's walk of #344, D-UX-405).
+ * (Orchestrator 20's walk of #344, D-UX-406).
  */
 export function nilFigures(year: YearId, nil: string[], read: ReadFigure[]): ReadFigure[] {
   return nil.flatMap((k) => {

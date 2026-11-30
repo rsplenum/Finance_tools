@@ -9,7 +9,7 @@
  * print waits for the borrower to say it is nil, head by head; a statement the file does not hold at all is said so, its
  * checks not run and none of its heads offered as nil. A line the reader does not know waits for the borrower to place it.
  * Every sheet with figures shows its units and they can be changed; a sheet that does not say them waits, as does a cell
- * not read (a formula with no figure saved), and nil is offered only once nothing waits (D-UX-405). On a path that asks
+ * not read (a formula with no figure saved), and nil is offered only once nothing waits (D-UX-406). On a path that asks
  * nothing else (`asks`: the CMA's and the projections' Simple read), a head no check covers that the file did not give
  * (drawings, the instalments due within 12 months) is asked beside its year, a box and a Nil each: the limit by the books
  * needs every head, and a read and confirmed statement left the Simple path at the turnover method (Orchestrator 22's walk
@@ -24,7 +24,7 @@ import type { Book } from '../doc/xlsx-read';
 import { HEADS, tidyAmount, type CmaState } from './model';
 import { SAID_BESIDE } from './said';
 import { linesOfFile } from './pdf-lines';
-import { FULL, and, unchecked } from './gaps';
+import { FULL, SHORT, and, typedNote, unchecked, unitWord } from './gaps';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 type ReadSheets = typeof import('../../../engine/read-sheet').readSheets;
@@ -88,12 +88,21 @@ const CHIP = 'inline-flex min-h-11 items-center rounded-full border border-edge 
 /**
  * A head typed by the borrower, or nil on a tap (a box and a chip, 44 px each), where a read or the books leave it blank:
  * beside the read (`asks`) and on the CMA's report while the limit by the books waits for it (Orchestrator 22's walk).
+ * In rupees, said by the ₹ before it, whatever the statement's unit; a bare figure under one of that unit (`unit`) is said
+ * back in rupees with how to type it (Orchestrator 24's review of 48932ab: 18 typed beside a statement in lakh stored ₹18).
  */
-export function TypeOrNil({ id, label, fy, value, put }: { id: string; label: string; fy: string; value: string; put: (t: string) => void }) {
-  return <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
-    <label for={id} class="min-w-0 flex-1 basis-48 text-sm font-medium text-ink">{label}</label>
-    <div class="flex items-center gap-2"><div class="w-36"><CellInput id={id} name={`${label}, ${fy}`} value={value} onCommit={put} tidy={tidyAmount} decimal /></div>
-      <button type="button" data-testid={`${id}-nil`} class={CHIP} aria-label={`${label} is nil`} aria-pressed={value.trim() === '0'} onClick={() => put('0')}>Nil</button></div>
+export function TypeOrNil({ id, label, fy, value, put, unit }: { id: string; label: string; fy: string; value: string; put: (t: string) => void; unit?: number }) {
+  const note = typedNote(value, unit);
+  return <li class="py-2">
+    {/* The label on the box's line (baseline), whatever message runs under the box. */}
+    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+      <label for={id} class="min-w-0 flex-1 basis-48 text-sm font-medium text-ink">{label}</label>
+      {/* ₹, the box and Nil on one line; the box's own message (not understood) runs under all three. No `decimal`: "18 L" needs letters. */}
+      <div class="grid grid-cols-[auto_9rem_1fr] items-center gap-x-2 [&>p]:order-last [&>p]:col-span-3"><span aria-hidden="true" class="text-sm text-ink-muted">₹</span>
+        <CellInput id={id} name={`${label}, ${fy}, in rupees`} value={value} onCommit={put} tidy={tidyAmount} />
+        <button type="button" data-testid={`${id}-nil`} class={`${CHIP} justify-self-start`} aria-label={`${label} is nil`} aria-pressed={value.trim() === '0'} onClick={() => put('0')}>Nil</button></div>
+    </div>
+    {note && <p data-testid={`${id}-unit`} class="mt-1 text-sm text-warn text-pretty" role="status">{note}</p>}
   </li>;
 }
 const order = (sheets: string[], u: Unplaced) => { const m = /^([A-Z]+)(\d+)$/.exec(u.cell); return [sheets.indexOf(u.sheet), m ? Number(m[2]) : 0, m ? m[1].length * 100 + m[1].charCodeAt(0) : 0]; };
@@ -221,6 +230,9 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
         const said = fs.length ? [] : [...new Set(y.checks.flatMap((c) => (c.state === 'waits' ? c.waits ?? [] : [])))];
         // What no check covers and the file did not give, asked beside the year once anything of it is read (`asks`).
         const extra = asks && fs.length ? unchecked(y.checks, new Set([...have, ...notRead].filter((h): h is HeadId => !!h))) : [];
+        // The year's unit, where all its figures read share one: a bare 18 typed beside them is then said back as ₹18.
+        const mults = [...new Set(fs.flatMap((f) => f.at.filter((a) => !a.own).map((a) => (sr ? a.mult ?? 1 : r.unit?.mult ?? 1))))];
+        const unit = mults.length === 1 ? mults[0] : undefined;
         return <div key={y.year} data-testid={`read-year-${y.year}`} class="mt-4">
           <h3 class="font-medium text-ink">{y.fy}: {said.length ? `its figures wait for ${holdsText(said)}` : `${fs.length} figure${fs.length === 1 ? '' : 's'}, ${fs.length - open.length} ticked`}</h3>
           <ul data-testid={`read-checks-${y.year}`} class={LIST}>{none.map(({ k, n }) => <li key={k} data-state="none" data-none={k}>
@@ -238,9 +250,9 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
               onClick={() => setNil((x) => [...x, `${y.year}:${h}`])}>{LABEL[h]} is nil</button>)}</div>
           </div>}
           {extra.length > 0 && <div data-testid={`read-extra-${y.year}`} class="mt-3 text-sm text-ink">
-            <p>Also needed for {y.fy}, and not in the statement: type {extra.length > 1 ? 'each' : 'it'}, or tap Nil.</p>
+            <p>Also needed for {y.fy}, and not in the statement: type {extra.length > 1 ? 'each' : 'it'} in rupees{unitWord(unit) && SHORT[unit!] ? ` (1.5 ${SHORT[unit!]} for 1.5 ${unitWord(unit)})` : ''}, or tap Nil.</p>
             <ul class="mt-1 divide-y divide-line">{extra.map((h) => <TypeOrNil key={h} id={`read-type-${y.year}-${h}`} label={FULL[h]} fy={y.fy}
-              value={s.figures[y.year][h]} put={(t) => put(y.year, h, t)} />)}</ul>
+              value={s.figures[y.year][h]} put={(t) => put(y.year, h, t)} unit={unit} />)}</ul>
           </div>}
           {y.ties && !waitsIn(y.year) && open.length > 0 && <button type="button" data-testid={`read-all-${y.year}`} class={`mt-2 ${BUTTON}`} onClick={() => tick(open, true)}>Confirm all {open.length} for {y.fy}</button>}
           <ul class="mt-2 divide-y divide-line">{fs.map((f) => <li key={f.head} class={`flex justify-between gap-3 ${f.nil ? 'items-center' : 'items-start'}`}>

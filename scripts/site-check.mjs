@@ -3257,6 +3257,59 @@ if (touched('/cma/')) {
   await ctx.close();
 }
 
+// Reading statement K from Excel (SUBS5, D-UX-406): on the phone, by the page alone (nothing leaves it), each sheet in
+// its own units (the balance sheet in crore, the profit and loss in thousand, the notes in lakh), every check tied,
+// and nothing in the forms until ticked. The workbooks are kept by tests/read-sheet.test.ts.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'light' });
+  const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
+  let sent = 0;
+  await page.route('**/api/**', (r) => { sent++; return r.fulfill({ status: 404, body: '' }); });
+  const filled = () => page.locator('[id^="fld-cma-"]').evaluateAll((es) => es.filter((e) => /^fld-cma-(a\d|est|proj)-/.test(e.id) && e.value.trim() && !e.dataset.pencil).length);
+  await toPro(page);
+  await page.setInputFiles('#read-file', fixture('sheet-k-units.xlsx'));
+  if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('statement K\'s workbook was not read');
+  else {
+    const ties = await page.locator('[data-testid^="read-checks-"] li[data-state="ties"]').count();
+    if (ties !== 8) v(`${ties} of statement K's 8 checks tie, read from Excel`);
+    if (await filled()) v(`${await filled()} CMA cells were filled from Excel before any tick`);
+    await page.getByTestId('read-all-a3').click();
+    await page.getByTestId('read-all-a2').click();
+    if (await filled() !== 50) v(`confirming both years of the workbook filled ${await filled()} cells, want 50`);
+    await expectValue(page, v, 'field=Reserves and surplus, 2025-26', '23,60,000', 'the workbook\'s balance sheet, in crore'); // 0.236 Cr
+    await expectValue(page, v, 'field=Net sales (without GST), 2025-26', '3,90,00,000', 'the workbook\'s profit and loss, in thousand');
+    await layout(page, v, 'statement K from Excel, 390 px, light');
+  }
+  if (sent) v(`reading a workbook sent ${sent} request(s): it is read on the device alone`);
+  await ctx.close();
+}
+// Beside a Simple read, the heads the file did not give are typed in rupees (Orchestrator 24's MUST on #344): each box
+// says so, and a bare 18 beside a statement in lakh is said back as ₹18, with how to type 18 lakh.
+if (touched('/cma/')) {
+  const { ctx, page, v } = await open('/cma/', { scheme: 'dark' });
+  const fixture = (f) => fileURLToPath(new URL(`../tests/fixtures/${f}`, import.meta.url));
+  await page.route('**/api/**', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.getByTestId('start').click();
+  await page.getByTestId('cma-way-read').click();
+  if (!(await page.locator('#read-file').count()) && (await page.getByTestId('ask-next').count())) await page.getByTestId('ask-next').click();
+  await page.setInputFiles('#read-file', fixture('sheet-k-gaps.xlsx'));
+  if (!(await page.getByTestId('read-result').waitFor({ timeout: 15000 }).then(() => true, () => false))) v('statement K without its dividend was not read');
+  else {
+    for (const s of await page.locator('select[id^="read-unit"]').all()) await s.selectOption('100000'); // the two sheets that do not say
+    const box = page.locator('#read-type-a3-drawings');
+    if ((await box.getAttribute('aria-label').catch(() => null)) !== 'Drawings or dividend, 2025-26, in rupees') v('the drawings box beside the read is not named "in rupees"');
+    await box.fill('18');
+    await box.press('Enter');
+    await expectText(page, v, 'read-type-a3-drawings-unit', '₹18 as typed. The statement is in lakh: for 18 lakh, type 18 L.', 'a bare 18 beside a statement in lakh');
+    await box.fill('18 L');
+    await box.press('Enter');
+    await expectValue(page, v, '#read-type-a3-drawings', '18,00,000', '18 L typed beside the read');
+    if (await page.getByTestId('read-type-a3-drawings-unit').count()) v('the unit line stayed once 18 L was typed');
+    await layout(page, v, 'the boxes beside a Simple read, 390 px, dark');
+  }
+  await ctx.close();
+}
+
 // Review-by dates (Q2, D-DATA-19): nothing is flagged while in time; a year on, dscr.json's and tax.json's passed dates show beside their sources.
 if (touched('/dscr/')) {
   const { ctx, page, v } = await open('/dscr/', { scheme: 'light' });
