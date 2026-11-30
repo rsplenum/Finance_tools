@@ -134,7 +134,7 @@ function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: 
     ['Kept to sign you in', 'Your passkey’s public key, and each device’s kind (“Safari on Mac”) with when it was last used.'],
     ['Never asked', 'Your email, your name or your phone.'],
     ['Why', 'Only to keep your clients in step across your devices.'],
-    ['Delete it any time', 'Everything we hold goes at once; each device keeps its own copy.'],
+    ['Delete it any time', 'Everything we hold goes at once, and the sealed backups within 30 days; each device keeps its own copy.'],
   ];
   return <div class="grid gap-5">
     <InStep />
