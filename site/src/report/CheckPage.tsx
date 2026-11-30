@@ -348,7 +348,7 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
     const av = averageOf(r, avg, miss('dscrAverage'));
     // The large figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9: "Costs
     // 10% higher — Misses interest cover" drew 1.32, above its 1.25, red with ✕): a case missing only something else keeps
-    // them in ink with no mark, the line under its name in the warning colour naming what it misses.
+    // them in ink, with the ✕ and the line under its name in the warning colour naming what it misses (O22).
     const lowMisses = miss('dscrLowest');
     return {
       testid: `rep-whatif-${r.id}`, verdict: bad ? 'misses' : 'meets', label: r.label, own: r.id === 'typed', short: lowMisses,

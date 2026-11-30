@@ -508,15 +508,18 @@ function Reach({ p, head }: { p: Preview; head: 'h2' | 'h3' }) {
   </section>;
 }
 
-function Tiles({ p, c }: { p: Preview; c: Case }) {
+export function Tiles({ p, c }: { p: Preview; c: Case }) {
   if (p.blocked) return null;
   const t = c.s.target, emi = /^EMI (.+) a month$/.exec(p.loanLine?.instalment ?? '');
   const fails = !!p.lowestYear && p.verdict?.rows?.some((x) => x.id === 'minimum' && !x.ok) === true;
+  // The average the verdict is judged on, said under the whole one as Simple's Figures say it (D-POL-25; O22's walk of 7ad23e5).
+  const w = p.verdict?.rows?.find((x) => x.id === 'average')?.without;
   const tile = 'rounded-card bg-surface px-3.5 py-3';
   return <dl data-testid="tiles" class="mt-5 grid grid-cols-2 gap-2">
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.average}</dt>
       <dd><span data-testid="dscr-average" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.average ?? '—'}</span>
-        {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}</dd></div>
+        {t.average.trim() && <span class="text-sm text-ink-muted">{N.tiles.against(t.average)}</span>}
+        {w && <span data-testid="dscr-average-without" class="block text-sm text-ink-muted"><span class="sr-only">; </span>{keepYears(N.tiles.without(w.text, w.fy))}</span>}</dd></div>
     <div class={tile}><dt class="text-sm text-ink-muted">{N.tiles.lowest}</dt>
       <dd><span data-testid="dscr-lowest" class="block text-[1.75rem] leading-tight font-semibold text-ink tabular-nums">{p.lowest ?? '—'}</span>
         <span class="text-sm text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}
@@ -548,7 +551,7 @@ function Figures({ p, c }: { p: Preview; c: Case }) {
     <div data-settle data-whole style={{ '--i': 0 }}><dt class="text-base text-ink-muted">{N.tiles.average}</dt>
       <dd>{big('dscr-average', p.average, ok('average'))}
         {t.average.trim() && <span class="mt-1 block text-base text-ink-muted">{N.tiles.against(t.average)}</span>}
-        {w && <span data-testid="dscr-average-without" class="mt-1 block text-sm text-ink-muted">{N.tiles.without(w.text, w.fy)}</span>}</dd></div>
+        {w && <span data-testid="dscr-average-without" class="mt-1 block text-sm text-ink-muted"><span class="sr-only">; </span>{keepYears(N.tiles.without(w.text, w.fy))}</span>}</dd></div>
     <div data-settle data-whole style={{ '--i': 1 }}><dt class="text-base text-ink-muted">{N.tiles.lowest}</dt>
       <dd>{big('dscr-lowest', p.lowest, ok('minimum'))}
         <span class="mt-1 block text-base text-ink-muted">{fails && <span data-testid="dscr-lowest-year" class="whitespace-nowrap">{N.tiles.inYear(p.lowestYear!)}</span>}

@@ -773,7 +773,7 @@ if (touched('/dscr/')) {
   // No loss carried in from before (TAX1, D-POL-28), on every plan that pays tax: one more.
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
   await expectFigures(page, v, 'dscr-status', '9', 'case A with the examples');
-  await expectFigures(page, v, 'tiles', '1.45 1.50 1.16 2027-28 1.25 …', 'case A with the examples');
+  await expectFigures(page, v, 'tiles', '1.45 1.50 1.23 2029-30 1.16 2027-28 1.25 …', 'case A with the examples');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'short') v('case A with the examples: the reading does not say it falls short');
   // Room to move sits with the ways that work, said once: the most it carries and the year that sets it, a tap away;
   // the shortest repayment only where no way that works already offers a longer term.
@@ -813,7 +813,7 @@ if (touched('/dscr/')) {
   }));
   if (filled !== FIG.aLargest) v(`"Use ₹${FIG.aLargest}" shows "${filled}" in the loan amount until the next paint`);
   await expectFigures(page, v, 'amount-read', FIG.aLargest, 'after taking the largest loan');
-  await expectFigures(page, v, 'tiles', '1.77 1.50 1.42 1.25 …', 'after taking the largest loan');
+  await expectFigures(page, v, 'tiles', '1.77 1.50 1.50 2029-30 1.42 1.25 …', 'after taking the largest loan');
   if (await page.getByTestId('reading').getAttribute('data-state') !== 'carries') v('after taking the largest loan: the reading does not say it carries the loan');
   if (await page.getByTestId('use-amount').count()) v('the largest loan is still offered after it was taken');
 
@@ -2816,7 +2816,7 @@ if (touched('/project-report/')) {
   // with no limit worked (O19's review, point 1).
   await page.locator('#fld-sc-costsPct').fill('60');
   await page.locator('#fld-sc-name').focus();
-  await expectText(page, v, 'fld-sc-costsPct-said', 'Type a smaller rise, as 10: at this one materials and other variable costs reach the sales.', 'costs 60% higher in a scenario (O19)');
+  await expectText(page, v, 'fld-sc-costsPct-said', 'Type a smaller rise: at this one materials and other variable costs reach the sales.', 'costs 60% higher in a scenario (O19)');
   if (/limit/i.test(await page.getByTestId('scenario-reading').textContent())) v('a scenario the engine refuses still shows a limit (O19)');
   await page.locator('#fld-sc-costsPct').fill('');
   await page.setViewportSize({ width: 390, height: 844 });

@@ -53,7 +53,7 @@ export function lineOf(v: ScenarioView, own: boolean, labels: (b: LeverBad[]) =>
   if (!v.lowest || v.needs.length) return undefined;
   // The bar, the figure and the mark are the lowest year's, against its own line (O20's rule, review of d7c1cd9): red with
   // ✕ only when the lowest year misses; a case missing only something else (the average, the report's assets to loan)
-  // keeps its bar and figure in ink with no mark, the line under its name in the warning colour saying what it misses.
+  // keeps its bar and figure in ink, with the ✕ and the line under its name in the warning colour saying what it misses (O22).
   const short = v.lowMeets === false, other = v.meets === false && !short;
   return {
     testid: `scenario-line-${v.id}`, label: v.name, said: SC.said(v), n: v.lowest.n, text: v.lowest.text, short, own, ...(other ? { saidShort: true } : {}),
@@ -100,7 +100,7 @@ export function Scenarios({ list, view, onChange, head = 'h2' }: {
         <dd class="ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-1 text-right tabular-nums [overflow-wrap:anywhere]">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
       </div>)}</dl>}
       {fix ? <ul data-testid={`scenario-${r.id}-needs`} class="grid gap-1 text-sm text-ink">
-          {(r.bad ?? []).map((b) => <li key={b.key}><span class="font-medium">{labels([b])[0]}</span>: {b.said}</li>)}
+          {(r.bad ?? []).map((b) => <li key={b.key}><span class="font-medium">{labels([b])[0]}</span>: {b.said.replace(/^The /, 'the ')}</li>)}
           {r.needs.map((n) => <li key={n}>{n}</li>)}</ul>
         : r.instalment && <dl class="grid gap-1 border-t border-line/60 pt-3 text-sm">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.instalment}</dt><dd data-testid={`scenario-${r.id}-instalment`} class="ml-auto text-right tabular-nums text-ink">{r.instalment}

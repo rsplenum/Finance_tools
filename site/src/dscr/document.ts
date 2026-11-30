@@ -431,7 +431,7 @@ function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis:
     const below = lines.filter((l) => l.below).map((l) => l.label);
     blocks.push({ kind: 'heading', text: 'The DSCR under stress' }, { kind: 'table', table: {
       columns: [{ label: 'Test' }, { label: 'Average' }, { label: 'Lowest year' }, { label: 'In' }],
-      rows: lines.map((l) => ({ cells: [{ text: l.label }, ratio(l.average, l.n.average), ratio(l.lowest, l.n.lowest), { text: l.lowestYear }] })),
+      rows: lines.map((l) => ({ cells: [{ text: l.label }, l.without ? { text: `${l.without.average} without ${l.without.fy}` } : ratio(l.average, l.n.average), ratio(l.lowest, l.n.lowest), { text: l.lowestYear }] })),
     } });
     if (below.length) blocks.push({ kind: 'text', text: `In the lowest year the cash does not cover the debt service: ${below.join('; ')}.` });
   }

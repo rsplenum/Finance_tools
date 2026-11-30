@@ -1667,15 +1667,15 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
       v.audited = {
         fy: a.fy, ...(n ? { nextFy: n.fy } : {}), flags: a.flags,
         rows: [
-          { id: 'sales', label: 'Sales', audited: rs(a.sales), n: a.sales, ...(n ? { next: `${rs(sales[i] as number)} (${n.salesGrowth >= 0 ? '+' : ''}${pct1(n.salesGrowth)})`, nNext: sales[i] as number } : {}) },
-          { id: 'pbdit', label: PROJECTION_LABELS.pbdit, audited: rs(a.pbdit), n: a.pbdit, ...(n && f ? { next: rs(f.pbdit as number), nNext: f.pbdit as number } : {}) },
+          { id: 'sales', label: 'Sales', audited: rsm(a.sales), n: a.sales, ...(n ? { next: `${rs(sales[i] as number)} (${n.salesGrowth >= 0 ? '+' : ''}${pct1(n.salesGrowth)})`, nNext: sales[i] as number } : {}) },
+          { id: 'pbdit', label: PROJECTION_LABELS.pbdit, audited: rsm(a.pbdit), n: a.pbdit, ...(n && f ? { next: rsm(f.pbdit as number), nNext: f.pbdit as number } : {}) },
           { id: 'margin', label: 'Margin (that profit ÷ sales)', audited: pct1(a.margin), n: a.margin * 100, ...(n ? { next: pct1(n.margin), nNext: n.margin * 100 } : {}) },
-          { id: 'depreciation', label: 'Depreciation', audited: rs(a.depreciation), n: a.depreciation },
-          { id: 'interest', label: 'Interest', audited: rs(a.interest), n: a.interest },
-          { id: 'pbt', label: 'Profit before tax', audited: rs(a.pbt), n: a.pbt },
-          { id: 'tax', label: 'Tax', audited: rs(a.tax), n: a.tax },
-          { id: 'pat', label: 'Profit after tax', audited: rs(a.pat), n: a.pat },
-          { id: 'accrual', label: 'Cash accrual (profit after tax + depreciation)', audited: rs(a.accrual), n: a.accrual },
+          { id: 'depreciation', label: 'Depreciation', audited: rsm(a.depreciation), n: a.depreciation },
+          { id: 'interest', label: 'Interest', audited: rsm(a.interest), n: a.interest },
+          { id: 'pbt', label: 'Profit before tax', audited: rsm(a.pbt), n: a.pbt },
+          { id: 'tax', label: 'Tax', audited: rsm(a.tax), n: a.tax },
+          { id: 'pat', label: 'Profit after tax', audited: rsm(a.pat), n: a.pat },
+          { id: 'accrual', label: 'Cash accrual (profit after tax + depreciation)', audited: rsm(a.accrual), n: a.accrual },
         ],
       };
     }

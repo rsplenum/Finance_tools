@@ -81,7 +81,7 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
         </div>
         <span class="flex flex-col items-end leading-none">
           <span class="flex items-baseline gap-1.5 whitespace-nowrap">
-            {x.meets !== undefined && <span class={x.meets ? 'text-good' : 'text-bad'}><span class="sr-only">; </span><Mark ok={x.meets} small /><span class="sr-only">{verdictWords('benchmark', 1, x.meets ? 0 : 1)}</span></span>}
+            {(x.meets !== undefined || x.saidShort) && <span class={x.meets && !x.saidShort ? 'text-good' : 'text-bad'}><span class="sr-only">; </span><Mark ok={!!x.meets && !x.saidShort} small /><span class="sr-only">{verdictWords('benchmark', 1, x.meets && !x.saidShort ? 0 : 1)}</span></span>}
             {x.pending ? <span class="figure text-[1.75rem] text-ink-muted"><span aria-hidden="true">—</span><span class="sr-only">not worked out yet</span></span>
               : <span class={`figure text-[1.75rem] ${x.short ? 'text-bad' : 'text-ink'}`}><span class="sr-only">lowest </span>{x.text}</span>}
           </span>

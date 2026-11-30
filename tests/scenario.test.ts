@@ -23,6 +23,8 @@ import { inputOf, limitOf, preview as reportPreview, reportScenariosOf, type Rep
 import { reportExample } from '../site/src/report/example';
 import { SC, Scenarios, lineOf } from '../site/src/worked/Scenarios';
 import { WhatIf } from '../site/src/report/CheckPage';
+import { Tiles } from '../site/src/dscr/Worked';
+import { statementDoc } from '../site/src/dscr/document';
 import { h as el } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 
@@ -776,5 +778,72 @@ describe('O21\'s walk of 3765fd9 (30-11-2026)', () => {
     expect(w.changes.find((c) => c.key === 'wcLimit')?.now).toBe(`₹${inIndia(byHand)}`);
     expect(w.lowest!.n).toBeGreaterThan(all.lowest as number);
     expect(w.misses).toBe(held.misses);
+  });
+});
+
+describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
+  // O22's case: case S with ₹9,50,000 at 12% over 60 EMIs from October 2026 and sales ₹50 L. Worked month by month in the
+  // scratchpad (o22hand.ts) and again here by caseS: EMI ₹21,132.23; the average 1.5433 over all years, 1.4423 without
+  // 2031-32 (six EMIs). With ₹1,00,000 of owners' loans repaid in each of 2027-28 and 2028-29, added to those years' service:
+  // 1.3330 over all years, 1.2272 without 2031-32, the lowest 0.9437 in 2028-29.
+  const s = door({ loan: { ...door().loan, amount: '9,50,000' }, lender: { ...NO_LENDER, sales: ['50 L'] } });
+  const owners: State = { ...s, lender: { ...NO_LENDER, sales: ['50 L'], promoters: ['', '1,00,000', '1,00,000', ''] } };
+  const h = caseS(4_50_000, 9_50_000, 12, 60);
+  const lis = (html: string) => [...html.matchAll(/<li\b[\s\S]*?<\/li>/g)].map((m) => m[0]);
+  const ladder = (x: State) => renderToString(el(LenderLines, { v: preview(x).lender!, level: { n: 1.2, text: '1.20' } }));
+
+  it('W1: the figures as they stand say the average without 2031-32, 1.44, and miss, as the verdict does', () => {
+    expect([h.e.toFixed(2), h.average.toFixed(4), h.without?.average.toFixed(4), h.without?.fy]).toEqual(['21132.23', '1.5433', '1.4423', '2031-32']);
+    const own = preview(s).lender!.own!;
+    expect(own.n.average).toBeCloseTo(h.average, 9);
+    expect([own.meets, own.without, preview(s).verdict?.meets]).toEqual([false, { fy: '2031-32', average: '1.44' }, false]);
+    const li = lis(ladder(s)).find((x) => x.includes('data-testid="lender-own"'))!;
+    expect(li).toContain('average 1.44 without 2031-32');
+    expect(li).toContain('Misses the benchmark');
+  });
+
+  it('the Professional headline says the average without 2031-32 under the whole one', () => {
+    const html = renderToString(el(Tiles, { p: preview(s), c: { s, mine: [] } }));
+    expect(html).toContain('data-testid="dscr-average-without"');
+    expect(html.slice(html.indexOf('dscr-average-without'))).toMatch(/^[^]*?1\.44 without <span[^>]*>2031-32<\/span>/);
+  });
+
+  it('W3: every line that misses carries the ✕, a line missing only the average or interest cover too', () => {
+    const r = reportExample(), view = (l: ScenarioText[]) => reportScenariosOf({ ...r, scenarios: l });
+    const pages = {
+      dscr: ladder(owners),
+      whatIf: renderToString(el(WhatIf, { s: r, names: {} })),
+      scenarios: renderToString(el(Scenarios, { list: [{ id: 'a', name: 'Costs', costsPct: '10' }], view, onChange: () => {} })),
+    };
+    for (const [page, html] of Object.entries(pages)) {
+      const failing = lis(html).filter((x) => /\bmisses\b|falls short/i.test(x.replace(/<span class="sr-only">[^<]*<\/span>/g, '')));
+      expect(failing.length, page).toBeGreaterThan(0);
+      for (const x of failing) expect(x, page).toContain('Misses the benchmark');
+    }
+    // The ones O22 named: the report's costs 10% higher misses interest cover alone, on What if and on a scenario.
+    expect(lis(pages.whatIf).find((x) => /interest cover/i.test(x))).toContain('Misses the benchmark');
+    expect(view([{ id: 'a', name: 'Costs', costsPct: '10' }])!.rows[0].misses).toMatch(/interest cover/);
+  });
+
+  it('the owners\' loans line is worked twice with its average without 2031-32, and the paper says that one', () => {
+    const v = preview(owners).lender!, line = 'line' in v.promoters ? v.promoters.line : undefined;
+    expect(line?.n.average).toBeCloseTo(1.3330, 4);
+    expect([line?.without, line?.lowest, line?.lowestYear]).toEqual([{ fy: '2031-32', average: '1.23' }, '0.94', '2028-29']);
+    const doc = statementDoc(owners, preview(owners), '2026-11-30')!;
+    const rows = doc.parts.find((x) => x.name === 'Sensitivity')!.blocks.flatMap((b) => (b.kind === 'table' ? b.table.rows : []));
+    const all = [...v.stress, ...v.rate, ...(v.all ? [v.all] : []), line!];
+    for (const l of all.filter((x) => x.without)) {
+      expect(rows.find((x) => x.cells[0].text === l.label)?.cells[1].text, l.label).toBe(`${l.without!.average} without ${l.without!.fy}`);
+    }
+  });
+
+  it('C: an audited loss reads with a true minus, never "₹-"', () => {
+    // By hand: 1,00,000 − 1,50,000 − 50,000 = −1,00,000 before tax; nil tax; −1,00,000 after; accrual −1,00,000 + 1,50,000 = 50,000.
+    const loss: State = { ...s, lender: { ...NO_LENDER, sales: ['50 L'], audited: { sales: '22,00,000', pbdit: '1,00,000', depreciation: '1,50,000', interest: '50,000', tax: '0' } } };
+    const a = preview(loss).lender!.audited!;
+    expect('rows' in a).toBe(true);
+    const rows = 'rows' in a ? a.rows : [];
+    expect(Object.fromEntries(rows.filter((x) => ['pbt', 'pat', 'accrual'].includes(x.id)).map((x) => [x.id, x.audited]))).toEqual({ pbt: '−₹1,00,000', pat: '−₹1,00,000', accrual: '₹50,000' });
+    expect(JSON.stringify(rows)).not.toContain('₹-');
   });
 });

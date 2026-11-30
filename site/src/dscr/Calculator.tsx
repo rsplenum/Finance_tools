@@ -724,7 +724,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   ];
   const lv = level && Number.isFinite(level.n) ? level.n : undefined;
   // The figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9): a line missing
-  // only the average keeps them in ink with no mark, the line under its name in the warning colour saying so.
+  // only the average keeps its figure and bar in ink, with the ✕ and the line under its name in the warning colour saying so (O22).
   const short = (x: (typeof lines)[number]) => x.l.below || x.l.lowMeets === false;
   const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
   // Opened, the questions stay open after the sales go in, until closed.

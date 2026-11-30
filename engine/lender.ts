@@ -261,7 +261,7 @@ export function promotersRepaid(proj: ProjectionYear[], loan: LoanInput, def: De
   const r = planStatement(plus, loan, def, start);
   if ('needs' in r || 'blocked' in r) return r;
   const check = promotersCheck(rows, loan as LoanTerms, def, by as Map<string, number>), s = summary(r);
-  return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) ? s : blocked('the promoters\' loans line');
+  return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) && same(s.without?.average, check.without?.average) ? s : blocked('the promoters\' loans line');
 }
 
 /**

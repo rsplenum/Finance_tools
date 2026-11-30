@@ -51,10 +51,11 @@ export function promotersCheck(proj: ProjectionYear[], loan: LoanTerms, def: Def
   });
   const used = rows.filter((r) => r.counted);
   if (!used.length) return { rows };
-  const sum = (k: 'available' | 'service') => used.reduce((t, r) => t + r[k], 0);
-  const average = def.average === 'totals' ? sum('available') / sum('service') : used.reduce((t, r) => t + (r.dscr as number), 0) / used.length;
-  const minimum = Math.min(...used.map((r) => r.dscr as number));
-  return { rows, average, minimum: { dscr: minimum, fy: (used.find((r) => r.dscr === minimum) as { fy: string }).fy } };
+  const avg = (l: typeof used) => (def.average === 'totals' ? l.reduce((t, r) => t + r.available, 0) / l.reduce((t, r) => t + r.service, 0) : l.reduce((t, r) => t + (r.dscr as number), 0) / l.length);
+  const average = avg(used), minimum = Math.min(...used.map((r) => r.dscr as number));
+  // The average without the new loans' last part year (D-POL-25), over these rows less that year, when it counts.
+  const part = base.without?.fy, rest = part ? used.filter((r) => r.fy !== part) : used;
+  return { rows, average, minimum: { dscr: minimum, fy: (used.find((r) => r.dscr === minimum) as { fy: string }).fy }, ...(part && rest.length && rest.length < used.length ? { without: { fy: part, average: avg(rest) } } : {}) };
 }
 
 export function cashCheckTotal(p: Plan, extra: LenderYear[], wcPct: number, salesBefore: number): { left: number; rows: number[] } {

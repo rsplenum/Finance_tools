@@ -99,7 +99,7 @@ export const LEVER_REFUSED: Record<LeverKey, string> = {
   tenure: 'type another tenure, as 84: the loan cannot be repaid over this one',
   profitPct: 'type a smaller change: the case cannot be worked with this one',
   salesPct: 'type a smaller change, as −10: the plan cannot be worked with this one',
-  costsPct: 'type a smaller rise, as 10: at this one materials and other variable costs reach the sales',
+  costsPct: 'type a smaller rise: at this one materials and other variable costs reach the sales',
 };
 /** A lever that cannot be read, and what to type instead. */
 export interface LeverBad { key: LeverKey; said: string }
