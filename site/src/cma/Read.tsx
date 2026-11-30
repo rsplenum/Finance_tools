@@ -24,7 +24,7 @@ import type { Book } from '../doc/xlsx-read';
 import { HEADS, tidyAmount, type CmaState } from './model';
 import { SAID_BESIDE } from './said';
 import { linesOfFile } from './pdf-lines';
-import { FULL, SHORT, and, typedNote, unchecked, unitWord } from './gaps';
+import { FULL, SHORT, and, typedNote, unchecked, unitWord, whyOf, type Why } from './gaps';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 type ReadSheets = typeof import('../../../engine/read-sheet').readSheets;
@@ -89,17 +89,19 @@ const CHIP = 'inline-flex min-h-11 items-center rounded-full border border-edge 
  * A head typed by the borrower, or nil on a tap (a box and a chip, 44 px each), where a read or the books leave it blank:
  * beside the read (`asks`) and on the CMA's report while the limit by the books waits for it (Orchestrator 22's walk).
  * In rupees, said by the ₹ before it, whatever the statement's unit; a bare figure under one of that unit (`unit`) is said
- * back in rupees with how to type it (Orchestrator 24's review of 48932ab: 18 typed beside a statement in lakh stored ₹18).
+ * back in rupees with how to type it, and a figure the engine refuses says why at the box (Orchestrator 24's review).
  */
-export function TypeOrNil({ id, label, fy, value, put, unit }: { id: string; label: string; fy: string; value: string; put: (t: string) => void; unit?: number }) {
-  const note = typedNote(value, unit);
-  return <li class="py-2">
+/** Why a figure below nil is refused, at its box (the engine's `refuses`). */
+const BELOW = 'Not below nil: type it as a figure of 0 or more, without a minus or brackets.';
+export function TypeOrNil({ id, label, fy, value, put, why, unit }: { id: string; label: string; fy: string; value: string; put: (t: string) => void; why?: Why; unit?: number }) {
+  const note = why ? undefined : typedNote(value, unit);
+  return <li class="py-2" data-why={why}>
     {/* The label on the box's line (baseline), whatever message runs under the box. */}
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-2">
       <label for={id} class="min-w-0 flex-1 basis-48 text-sm font-medium text-ink">{label}</label>
-      {/* ₹, the box and Nil on one line; the box's own message (not understood) runs under all three. No `decimal`: "18 L" needs letters. */}
+      {/* ₹, the box and Nil on one line; the box's own message (not understood, or below nil) runs under all three. No `decimal`: "18 L" needs letters. */}
       <div class="grid grid-cols-[auto_9rem_1fr] items-center gap-x-2 [&>p]:order-last [&>p]:col-span-3"><span aria-hidden="true" class="text-sm text-ink-muted">₹</span>
-        <CellInput id={id} name={`${label}, ${fy}, in rupees`} value={value} onCommit={put} tidy={tidyAmount} />
+        <CellInput id={id} name={`${label}, ${fy}, in rupees`} value={value} onCommit={put} tidy={tidyAmount} invalid={!!why} wrong={why === 'below' ? BELOW : undefined} />
         <button type="button" data-testid={`${id}-nil`} class={`${CHIP} justify-self-start`} aria-label={`${label} is nil`} aria-pressed={value.trim() === '0'} onClick={() => put('0')}>Nil</button></div>
     </div>
     {note && <p data-testid={`${id}-unit`} class="mt-1 text-sm text-warn text-pretty" role="status">{note}</p>}
@@ -229,7 +231,8 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
         // A year with nothing read yet says once, in its heading, what it waits for; its checks then say no more (Orchestrator 20’s walk of #344).
         const said = fs.length ? [] : [...new Set(y.checks.flatMap((c) => (c.state === 'waits' ? c.waits ?? [] : [])))];
         // What no check covers and the file did not give, asked beside the year once anything of it is read (`asks`).
-        const extra = asks && fs.length ? unchecked(y.checks, new Set([...have, ...notRead].filter((h): h is HeadId => !!h))) : [];
+        // Asked only once every sheet's units are set, so no Nil is tapped for a head the file then gives (Orchestrator 24's review).
+        const extra = asks && fs.length && !waitFor.length ? unchecked(y.checks, new Set([...have, ...notRead].filter((h): h is HeadId => !!h))) : [];
         // The year's unit, where all its figures read share one: a bare 18 typed beside them is then said back as ₹18.
         const mults = [...new Set(fs.flatMap((f) => f.at.filter((a) => !a.own).map((a) => (sr ? a.mult ?? 1 : r.unit?.mult ?? 1))))];
         const unit = mults.length === 1 ? mults[0] : undefined;
@@ -252,7 +255,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           {extra.length > 0 && <div data-testid={`read-extra-${y.year}`} class="mt-3 text-sm text-ink">
             <p>Also needed for {y.fy}, and not in the statement: type {extra.length > 1 ? 'each' : 'it'} in rupees{unitWord(unit) && SHORT[unit!] ? ` (1.5 ${SHORT[unit!]} for 1.5 ${unitWord(unit)})` : ''}, or tap Nil.</p>
             <ul class="mt-1 divide-y divide-line">{extra.map((h) => <TypeOrNil key={h} id={`read-type-${y.year}-${h}`} label={FULL[h]} fy={y.fy}
-              value={s.figures[y.year][h]} put={(t) => put(y.year, h, t)} unit={unit} />)}</ul>
+              value={s.figures[y.year][h]} put={(t) => put(y.year, h, t)} why={whyOf(h, s.figures[y.year][h])} unit={unit} />)}</ul>
           </div>}
           {y.ties && !waitsIn(y.year) && open.length > 0 && <button type="button" data-testid={`read-all-${y.year}`} class={`mt-2 ${BUTTON}`} onClick={() => tick(open, true)}>Confirm all {open.length} for {y.fy}</button>}
           <ul class="mt-2 divide-y divide-line">{fs.map((f) => <li key={f.head} class={`flex justify-between gap-3 ${f.nil ? 'items-center' : 'items-start'}`}>

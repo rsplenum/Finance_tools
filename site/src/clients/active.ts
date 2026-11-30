@@ -5,6 +5,7 @@
  */
 import type { ReportRecord, Stamp } from '../../../engine/report-record';
 import type { Digest } from '../doc/digest';
+import type { Doc } from '../doc/doc';
 
 export interface Active {
   /** The project's id, once it is kept: its record is also kept on the device under it, for every tab (`site/src/record.ts`). */
@@ -13,6 +14,10 @@ export interface Active {
   record?: ReportRecord;
   /** A final paper was stamped with a new version: keep it with the answers it was made from. */
   kept: (stamp: Stamp, record: ReportRecord, said?: Digest) => void;
+  /** The stamp of the last final paper made, new or made again (`record.ts`), for its file; taken by the download. */
+  last?: Stamp;
+  /** A final paper as the lender is given it: keep its PDF as the project's latest, for the client's papers in one zip (SUBS6). */
+  filed?: (d: Doc, stamp: Stamp) => void;
 }
 const live = new Map<string, Active>();
 export const setActive = (tool: string, a?: Active) => void (a ? live.set(tool, a) : live.delete(tool));

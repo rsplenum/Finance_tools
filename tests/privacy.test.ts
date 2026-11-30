@@ -62,6 +62,8 @@ describe('the privacy page against the code', () => {
     expect(text).toMatch(/For each paper you download, from any tool, it also keeps the paper’s number and, for each version, its date and a short fingerprint of the answers/);
     // SUBS3: a client's work keeps its answers and each version's answers and paper in short, on the device; the page says so.
     expect(text).toMatch(/for each paper you download for it, a version: the answers it was made from and what the paper said.*Nothing of a client is sent to us\./);
+    // SUBS6: each project's latest PDF and the firm's look stay on the device too; the page says so.
+    expect(text).toMatch(/the latest clean PDF of each of its projects, so all its papers go out in one zip\. Your firm’s look, its name, address line, colour and logo, is kept on your device too/);
     // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
     expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
     // Answers stay on the device for two tools: the project report (D-UX-341) and the DSCR made new (NEW1,

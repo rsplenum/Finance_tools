@@ -27,6 +27,8 @@ export class Layout {
   tops = new Map<Part, { page: number; y: number }>();
   /** A document of numbered sections: an annex's (small) title in navy over a rule, kept with what follows. */
   sectioned = false;
+  /** The cover's accent: navy, or the firm's own colour when its look is on the paper (SUBS6), as fill and as stroke. */
+  accent = { fill: NAVY, line: NAVY_LINE };
   /** A new layout, or one that draws on pages already laid out. */
   constructor(pages?: string[][]) { if (pages) this.pages = pages; else this.newPage(); }
   newPage() { this.pages.push([]); this.y = TOP; }
@@ -72,11 +74,11 @@ const KEEP = (TOP - BOTTOM) * 0.6;
 /** The cover: the kind of document, the name large, what it is for, and its facts at the foot; then a new page. */
 function cover(L: Layout, c: Cover) {
   L.bare.add(L.pages.length - 1);
-  L.shade(0, PAGE_H, PAGE_W, 10, NAVY);
+  L.shade(0, PAGE_H, PAGE_W, 10, L.accent.fill);
   let y = PAGE_H - 170;
-  L.text(LEFT, y, c.kicker.toUpperCase(), 'B', 10, NAVY, 2);
+  L.text(LEFT, y, c.kicker.toUpperCase(), 'B', 10, L.accent.fill, 2);
   y -= 16;
-  L.ops.push(`${NAVY_LINE} 2 w ${num(LEFT)} ${num(y)} m ${num(LEFT + 46)} ${num(y)} l S`);
+  L.ops.push(`${L.accent.line} 2 w ${num(LEFT)} ${num(y)} m ${num(LEFT + 46)} ${num(y)} l S`);
   y -= 22;
   for (const line of wrap(c.title, 'B', 30, WIDTH)) { L.text(LEFT, y - 26, line, 'B', 30); y -= 37; }
   if (c.sub) for (const line of wrap(c.sub, 'R', 14, WIDTH)) { L.text(LEFT, y - 16, line, 'R', 14, MUTED); y -= 20; }
@@ -509,6 +511,9 @@ function table(L: Layout, t: Table) {
 export function lay(doc: Doc) {
   const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>();
   L.sectioned = sections.length > 0;
+  // The firm's colour, #rrggbb as firm.ts checks it (not imported: firm.ts reads this file's sizes).
+  const hex = doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1];
+  if (hex) { const c = [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' '); L.accent = { fill: `${c} rg`, line: `${c} RG` }; }
   parts.forEach((part, i) => {
     if (i && part.flow) { L.y -= 22; L.room(160); }
     else if (i && L.y < TOP) L.newPage();

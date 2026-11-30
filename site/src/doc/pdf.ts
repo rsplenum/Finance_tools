@@ -8,6 +8,7 @@ import { CHARS, GLYPHS, METRICS, ADVANCES, type Font } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
 import { textWidth, wrap } from './face';
 import { Layout, lay, LEFT, MUTED, PAGE_H, PAGE_W, TOP, WIDTH, num } from './layout';
+import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
   const c = ch.codePointAt(0) ?? 63;
@@ -50,14 +51,31 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number. A
   // cover carries the mark alone, so a sample or a provisional paper says so on its first page too (HOME2).
   const n = L.pages.length, foot = wrap(doc.footer, 'R', 7.5, WIDTH - 70).slice(0, 2);
-  const head = wrap(doc.header, 'R', 8, WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 8) + 20 : 0))[0];
+  const firm = doc.firm, rgb = firm && rgbOf(firm.colour), logo = firm?.logo && logoBox(firm.logo);
+  // With the firm's look (SUBS6, firm.ts), its band heads every page, the cover too: the logo, the name in its colour and
+  // the address line under it, over a rule in its colour; the paper's own header and mark sit at the right of the band.
+  const textX = LEFT + (logo ? logo.w + LOGO_GAP : 0), addrW = firm ? Math.max(textWidth(firm.address.trim(), 'R', ADDRESS_SIZE), 0) : 0;
+  const head = wrap(doc.header, 'R', 8, firm ? WIDTH - (textX - LEFT) - addrW - 16 : WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 8) + 20 : 0))[0] ?? '';
+  const band = (at: Layout, bare: boolean) => {
+    if (!firm || !rgb) return;
+    const colour = `${rgb.map((x) => num(x)).join(' ')}`;
+    if (logo) at.ops.push(`q ${num(logo.w)} 0 0 ${num(logo.h)} ${num(LEFT)} ${num(PAGE_H - 20 - LOGO_H + (LOGO_H - logo.h) / 2)} cm /Logo Do Q`);
+    at.text(textX, PAGE_H - 30, firm.name.trim(), 'B', nameSize(firm, doc.mark), `${colour} rg`);
+    if (firm.address.trim()) at.text(textX, PAGE_H - 42, firm.address.trim(), 'R', ADDRESS_SIZE, MUTED);
+    if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 30, doc.mark, 'B', 8);
+    if (!bare) at.right(LEFT + WIDTH, PAGE_H - 42, head, 'R', 8, MUTED);
+    at.ops.push(`${colour} RG 0.8 w ${num(LEFT)} ${num(PAGE_H - 49)} m ${num(LEFT + WIDTH)} ${num(PAGE_H - 49)} l S`);
+  };
   L.pages.forEach((ops, i) => {
     const at = new Layout([ops]);
     if (doc.watermark) at.watermark(doc.watermark);
-    if (L.bare.has(i)) { if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8); return; }
-    at.text(LEFT, PAGE_H - 36, head, 'R', 8, MUTED);
-    if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8);
-    at.rule(LEFT, LEFT + WIDTH, PAGE_H - 42, 0.5, 0.7);
+    if (L.bare.has(i)) { if (firm) band(at, true); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8); return; }
+    if (firm) band(at, false);
+    else {
+      at.text(LEFT, PAGE_H - 36, head, 'R', 8, MUTED);
+      if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8);
+      at.rule(LEFT, LEFT + WIDTH, PAGE_H - 42, 0.5, 0.7);
+    }
     at.rule(LEFT, LEFT + WIDTH, 44, 0.5, 0.7);
     foot.forEach((line, k) => at.text(LEFT, 34 - k * 9.5, line, 'R', 7.5, MUTED));
     at.right(LEFT + WIDTH, 34, `Page ${i + 1} of ${n}`, 'R', 7.5, MUTED);
@@ -76,13 +94,16 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const cmap = toUnicode(), unicode = put(take(), `<< /Length ${cmap.length} >>\nstream\n${cmap}\nendstream`);
     return put(take(), `<< /Type /Font /Subtype /Type0 /BaseFont ${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${unicode} 0 R >>`);
   });
+  // The firm's logo, a JPEG as it is (firm.ts): one image every page draws.
+  const image = firm?.logo && (() => { const l = firm.logo!, b = atob(l.jpeg);
+    return put(take(), `<< /Type /XObject /Subtype /Image /Width ${l.w} /Height ${l.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n${b}\nendstream`); })();
   const pageNos = L.pages.map(() => take());
   // A link's or a bookmark's target: the part's page, scrolled to a little above its first line.
   const dest = (t: { page: number; y: number }) => `[${pageNos[t.page]} 0 R /XYZ 0 ${num(Math.min(PAGE_H, t.y + (t.y >= TOP ? 36 : 14)))} null]`;
   L.pages.forEach((ops, i) => {
     const content = ops.join('\n'), stream = put(take(), `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const annots = (links.get(i) ?? []).map((l) => put(take(), `<< /Type /Annot /Subtype /Link /Rect [${l.rect.map(num).join(' ')}] /Border [0 0 0] /Dest ${dest(l)} >>`));
-    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R >>${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.1 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
+    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R >>${image ? ` /XObject << /Logo ${image} 0 R >>` : ''}${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.1 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
   });
   // Bookmarks: the first page's part (unless it is a section itself), then each section, in order.
   const marks: { title: string; page: number; y: number }[] = [];

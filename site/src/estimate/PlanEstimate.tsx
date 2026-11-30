@@ -21,7 +21,7 @@ import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '.
 import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
-import { Downloads } from '../Downloads';
+import { Downloads, useFirm } from '../Downloads';
 import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
@@ -743,10 +743,10 @@ const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-p
   ['Prepared by', 'fld-pl-preparedBy']]);
 export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const own = planDocNeeds(f);
+  const own = planDocNeeds(f), firm = useFirm();
   const bill = (kind: FileKind) => {
-    const now = new Date();
-    save(billDoc(s, p, isoDate(now)), kind, billFileName(s, kind), now);
+    const now = new Date(), d = billDoc(s, p, isoDate(now));
+    save(firm && d ? { ...d, firm } : d, kind, billFileName(s, kind), now);
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
     <TextField id={`fld-pl-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;

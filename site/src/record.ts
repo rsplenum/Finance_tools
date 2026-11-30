@@ -40,6 +40,7 @@ export function stampPaper(tool: string, name: string, answers: string, ed: stri
     const book = a.project ? readBook('project') : {}, was = longer(a.record, a.project ? book[a.project] : undefined);
     const { stamp, record } = stampFor(was, answers, ed, today, prefix);
     a.record = was;
+    if (keep) a.last = stamp;
     if (keep && record !== was) {
       a.record = record;
       if (a.project) putBook('project', { ...book, [a.project]: record });

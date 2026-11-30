@@ -5,7 +5,8 @@
  * them (sales and profit before tax a year, `barsOf`); nothing is worked out here (CLAUDE.md 12). No PAN, GSTIN, Udyam or
  * Aadhaar number is kept: a box holding one is refused (CLAUDE.md 19). Under the books, the client's work (SUBS3, `Work.tsx`):
  * what each tool kept for it, with a version for each paper downloaded. A firm's partners and a company's directors
- * (SUBS2b): each by name with their own income from it, drawn on the card, and the loan eligibility opened for each.
+ * (SUBS2b): each by name with their own income from it, drawn on the card, and the loan eligibility opened for each. Above
+ * them, the firm's look on every paper; under a client's work, its papers in one zip (SUBS6, `Firm.tsx`).
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { parseAmount } from '../../../engine/parse';
@@ -19,6 +20,7 @@ import { BORROWER_CHOICES, EXAMPLE_CLIENT, PERSON_LABELS, barsOf, blankClient, b
 import { told } from './told';
 import { Gone, backend, copyProject, listClients, listProjects, removeClient, removeProject, restoreRecords, saveClient, saveProject, type ClientRecord, type ProjectRecord, type WorkRecord } from './store';
 import { Work, type WorkActs } from './Work';
+import { Papers, YourFirm } from './Firm';
 
 /** The tools a client opens in, in the order a case goes to a lender. */
 const TOOLS: { id: ToolId; href: string }[] = [
@@ -108,6 +110,7 @@ export function ClientBook() {
       <h1 class="text-title text-ink text-balance">Your clients</h1>
       <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">Type a client once: its name, who runs it, its trade and its books. Every tool then opens already filled with them.</p>
       <p class={HINT}>Kept in this browser on this device only; nothing is sent to us.</p>
+      <YourFirm />
       {!kept && <p role="status" data-testid="clients-not-kept" class="mt-3 max-w-prose rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">This browser keeps nothing for this site, so these clients last only while this page is open.</p>}
     </header>
     {gone && <p role="status" data-testid="clients-removed" class="mt-4 flex flex-wrap items-center gap-x-3 text-sm text-ink">
@@ -205,6 +208,7 @@ function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; 
     {!preview && acts && <section class="mt-8" aria-labelledby={`work-${r.id}`}>
       <h3 id={`work-${r.id}`} class="font-medium text-ink">{work.length > 1 ? `Its work: ${work.length} kept` : 'Its work'}</h3>
       <Work client={r.id} projects={work} acts={acts} />
+      <Papers client={r.id} name={c.name} work={work} />
     </section>}
     {remove && <div class="mt-8 border-t border-line pt-4 text-sm">
       {!sure ? <button type="button" data-testid="client-remove" class={LINK_BUTTON} onClick={() => setSure(true)}>Remove this client</button>

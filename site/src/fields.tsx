@@ -123,10 +123,11 @@ export const keypad = (unit: string | undefined, mode?: 'decimal' | 'numeric' | 
 
 /** A figure in the yearly table: labelled by its year, named for screen readers by its row and year. `month`: a month, like 2028-03. */
 /** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. `decimal`: a rate or a
- * count, on the decimal pad; an amount cell takes none, since "1.5 L" needs the full keyboard (keypad, RC-1). */
-export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
+ * count, on the decimal pad; an amount cell takes none, since "1.5 L" needs the full keyboard (keypad, RC-1). `wrong`: why
+ * an invalid cell is refused when it was understood (below nil), in place of "Not understood". */
+export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; wrong?: string; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
-  const wrong = p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.';
+  const wrong = p.wrong ?? (p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.');
   // The error shows under the cell and is tied to it, not left in a tooltip (WCAG 3.3.1; docs/DESIGN.md, Field; UX1).
   return <>
     <input id={p.id} type={p.month ? 'month' : 'text'} inputMode={p.decimal ? 'decimal' : undefined} autocomplete="off" spellcheck={false} enterkeyhint="next"

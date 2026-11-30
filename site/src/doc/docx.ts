@@ -8,6 +8,7 @@ import { plainOf, type Block, type Chart, type Cover, type Doc, type Row, type T
 import { WIDTH, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
+import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
@@ -204,6 +205,22 @@ function band(kind: 'hdr' | 'ftr', text: string, right: string): string {
 }
 const field = (code: string) => `<w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:instrText xml:space="preserve"> ${code} </w:instrText></w:r>`
   + `<w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>`;
+/**
+ * The firm's band (SUBS6, firm.ts) as the header: the logo and the name in its colour, the mark at the right; the address
+ * line under it, the paper's own header at the right (none on a cover); a rule in its colour under both.
+ */
+function firmBand(f: Firm, header: string, mark: string | undefined, cover: boolean): string {
+  const colour = hexOf(f.colour), tabs = `<w:tabs><w:tab w:val="right" w:pos="${TEXT_W}"/></w:tabs>`;
+  const box = f.logo && logoBox(f.logo), pic = f.logo && box ? `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="114300"><wp:extent cx="${emu(box.w)}" cy="${emu(box.h)}"/>`
+    + '<wp:docPr id="9001" name="Logo" descr="The firm’s logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+    + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="logo.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>'
+    + `<pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(box.w)}" cy="${emu(box.h)}"/></a:xfrm>`
+    + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' : '';
+  const top = `<w:p><w:pPr>${tabs}<w:spacing w:after="0"/></w:pPr>${pic}${run(f.name.trim(), { bold: true, size: Math.floor(nameSize(f, mark, 0.92) * 2), color: colour })}${mark ? `${tab(15)}${run(mark, { bold: true, size: 15 })}` : ''}</w:p>`;
+  const under = `<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${colour}"/></w:pBdr>${tabs}</w:pPr>`
+    + `${run(f.address.trim(), { size: 15, color: MUTED })}${cover ? '' : `${tab(15)}${run(header, { size: 15, color: MUTED })}`}</w:p>`;
+  return `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}">${top}${under}</w:hdr>`;
+}
 const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab/></w:r>`;
 
 /** The document as a Word file. */
@@ -218,9 +235,11 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     + `<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1200" w:right="840" w:bottom="1200" w:left="840" w:header="600" w:footer="560" w:gutter="0"/>${covered ? '<w:titlePg/>' : ''}</w:sectPr>`;
   const blank = (kind: 'hdr' | 'ftr') => `${HEAD}<w:${kind} xmlns:w="${W}" xmlns:r="${R}"><w:p/></w:${kind}>`;
   const enc = (t: string) => new TextEncoder().encode(t);
+  const f = doc.firm, logo = f?.logo && logoBytes(f.logo);
   return zip([
     { name: '[Content_Types].xml', data: enc(`${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + (logo ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : '')
       + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
       + '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
       + '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'
@@ -243,9 +262,11 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
       + '</Relationships>') },
     { name: 'word/document.xml', data: enc(`${HEAD}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}"><w:body>${body}${sect}</w:body></w:document>`) },
     { name: 'word/styles.xml', data: enc(STYLES(entries.length > 0)) },
-    { name: 'word/header1.xml', data: enc(band('hdr', doc.header, doc.mark ? `${tab(15)}${run(doc.mark, { bold: true, size: 15 })}` : '')) },
+    { name: 'word/header1.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, false) : band('hdr', doc.header, doc.mark ? `${tab(15)}${run(doc.mark, { bold: true, size: 15 })}` : '')) },
     { name: 'word/footer1.xml', data: enc(band('ftr', doc.footer, `${tab(15)}${run('Page ', { size: 15, color: MUTED })}${field('PAGE')}${run(' of ', { size: 15, color: MUTED })}${field('NUMPAGES')}`)) },
-    ...(covered ? [{ name: 'word/header2.xml', data: enc(doc.mark ? `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${run(doc.mark, { bold: true, size: 15 })}</w:p></w:hdr>` : blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),
+    ...(covered ? [{ name: 'word/header2.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, true) : doc.mark ? `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${run(doc.mark, { bold: true, size: 15 })}</w:p></w:hdr>` : blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),
     ...charts.map((c, k) => ({ name: `word/charts/chart${k + 1}.xml`, data: enc(chartXml(c)) })),
+    ...(logo ? [{ name: 'word/media/logo.jpeg', data: logo }, ...['header1', ...(covered ? ['header2'] : [])].map((h) => ({ name: `word/_rels/${h}.xml.rels`,
+      data: enc(`${HEAD}<Relationships xmlns="${PKG}"><Relationship Id="rIdLogo" Type="${R}/image" Target="media/logo.jpeg"/></Relationships>`) }))] : []),
   ], made);
 }

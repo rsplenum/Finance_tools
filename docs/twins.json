@@ -445,6 +445,11 @@
       ],
       "places": [
         {
+          "file": "site/src/clients/Firm.tsx",
+          "kind": "shared",
+          "where": "your clients: a client’s papers in one zip, saved through download()"
+        },
+        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule page: no gate, a schedule has no benchmark"
@@ -602,6 +607,11 @@
       ],
       "places": [
         {
+          "file": "site/src/Downloads.tsx",
+          "kind": "shared",
+          "where": "every tool’s download: a clean paper’s PDF kept as its project’s latest, for the client’s zip"
+        },
+        {
           "file": "site/src/clients/ForClient.tsx",
           "kind": "part",
           "where": "the part: the link, the sheet of clients, the band, Undo, keep the books"
@@ -667,6 +677,11 @@
         "<dialog\\b"
       ],
       "places": [
+        {
+          "file": "site/src/clients/Firm.tsx",
+          "kind": "shared",
+          "where": "your clients: the firm’s look, with the paper’s top beside the form"
+        },
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
@@ -1102,6 +1117,12 @@
         "<h[23]\\b"
       ],
       "places": [
+        {
+          "file": "site/src/clients/Firm.tsx",
+          "kind": "copy",
+          "where": "your clients: Your firm on every paper",
+          "at": "<h[23]\\b"
+        },
         {
           "file": "site/src/worked/Ask.tsx",
           "kind": "shared",
@@ -3109,6 +3130,11 @@
         "\\[A-Z\\]\\{5\\}\\\\d\\{4\\}\\[A-Z\\]"
       ],
       "places": [
+        {
+          "file": "site/src/doc/firm.ts",
+          "kind": "shared",
+          "where": "the firm’s look: its name and address refuse one"
+        },
         {
           "file": "site/src/ids.ts",
           "kind": "part",

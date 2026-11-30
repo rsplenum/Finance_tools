@@ -27,7 +27,7 @@ import { Sheet } from '../worked/Sheet';
 import { setActive, type Active } from './active';
 import type { Client, YearBooks } from './client';
 import { ROLE, addsBooks, brought, withBooks, type ToolId } from './books';
-import { Gone, addPaper, getClient, getProject, keptOf as plain, listClients, listPapers, listProjects, longer, saveClient, saveProject, type ClientRecord, type ProjectRecord } from './store';
+import { Gone, addPaper, putFile, getClient, getProject, keptOf as plain, listClients, listPapers, listProjects, longer, saveClient, saveProject, type ClientRecord, type ProjectRecord } from './store';
 
 const KEY = (tool: ToolId) => `for:${tool}`;
 const PROJECT = (tool: ToolId) => `project:${tool}`;
@@ -147,6 +147,16 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
       if (!sl) return;
       keepNow(sl, st, true);
       save(sl, () => sl.p && addPaper(sl.p, stamp, record, plain(st), said));
+    },
+    // After the paper's own keep, in the same queue, so a project made at this first paper is there to hold its file.
+    filed: (d, stamp) => {
+      const sl = slot.current;
+      if (!sl) return;
+      run(async () => {
+        if (!sl.p) return;
+        const { pdfOf } = await import('../doc/pdf'), made = new Date();
+        await putFile({ project: sl.p.id, tool, name: sl.p.body.name, no: stamp.no, v: stamp.version, date: stamp.date, pdf: pdfOf(d, made) }, made);
+      });
     },
   }), []);
   useEffect(() => { setActive(tool, client ? act : undefined); }, [client]);
