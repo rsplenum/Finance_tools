@@ -29,6 +29,8 @@ export const SC = {
   now: (t: string) => `As typed: ${t}`,
   meets: 'Meets',
   misses: 'Falls short',
+  /** The card's verdict, naming what misses (O20's review of d7c1cd9: "Falls short" alone, when only assets to loan missed). */
+  missesWhat: (what?: string) => (what ? `Falls short: ${what}` : 'Falls short'),
   needs: 'To read it:',
   fix: 'Needs a fix',
   /** The line on the bars for a scenario with a box to fix: which, so the row reads alone. */
@@ -42,16 +44,17 @@ export const SC = {
   full: `Four is the most side by side: remove one to add another.`,
   // A need said in a sentence of its own (the engine's check withholding the figures) is read as it is, never "this..".
   reading: (v: ScenarioView) => (v.needs.length ? (v.needs.every((n) => /\.$/.test(n)) ? v.needs.join(' ') : `${'To read it:'} ${v.needs.join('; ')}.`) : v.lowest
-    ? `Lowest ${v.lowest.text}${v.lowest.fy ? ` in ${v.lowest.fy}` : ''}, average ${v.average}${v.without ? ` without ${v.without}` : ''}: ${v.meets ? 'meets the benchmark' : v.dscrMeets && v.misses ? `the DSCR meets the benchmark; misses: ${v.misses}` : 'falls short of the benchmark'}.` : ''),
+    ? `Lowest ${v.lowest.text}${v.lowest.fy ? ` in ${v.lowest.fy}` : ''}, average ${v.average}${v.without ? ` without ${v.without}` : ''}: ${v.meets ? 'meets the benchmark' : v.dscrMeets && v.misses ? `the DSCR meets the benchmark; misses: ${v.misses}` : `falls short of the benchmark${v.misses ? `; misses: ${v.misses}` : ''}`}.` : ''),
 };
 
 /** A scenario's line on the ladder; one with a box to fix keeps its place, with no bar and what to fix (O17's walk). */
 export function lineOf(v: ScenarioView, own: boolean, labels: (b: LeverBad[]) => string[]): CaseLine | undefined {
   if (v.bad?.length || (v.needs.length && !own)) return { testid: `scenario-line-${v.id}`, label: v.name, said: SC.fixLine(labels(v.bad ?? [])), n: NaN, text: '', short: false, own, pending: true };
   if (!v.lowest || v.needs.length) return undefined;
-  // The bar, the figure and the mark are the DSCR's: a case missing only another benchmark (the report's assets to loan)
-  // keeps its bar in ink and no mark, the line under its name in the warning colour saying what it misses (O20's walk).
-  const other = v.meets === false && v.dscrMeets === true, short = v.meets === false && !other;
+  // The bar, the figure and the mark are the lowest year's, against its own line (O20's rule, review of d7c1cd9): red with
+  // ✕ only when the lowest year misses; a case missing only something else (the average, the report's assets to loan)
+  // keeps its bar and figure in ink with no mark, the line under its name in the warning colour saying what it misses.
+  const short = v.lowMeets === false, other = v.meets === false && !short;
   return {
     testid: `scenario-line-${v.id}`, label: v.name, said: SC.said(v), n: v.lowest.n, text: v.lowest.text, short, own, ...(other ? { saidShort: true } : {}),
     ...(v.meets !== undefined ? { ...(other ? {} : { meets: v.meets }), verdict: v.meets ? 'meets' as const : 'misses' as const } : {}),
@@ -84,14 +87,17 @@ export function Scenarios({ list, view, onChange, head = 'h2' }: {
     const sc = list.find((x) => x.id === r.id)!, fix = !!r.bad?.length || r.needs.length > 0;
     return <article key={r.id} data-testid={`scenario-${r.id}`} aria-labelledby={`scenario-${r.id}-h`} data-verdict={r.meets === undefined ? undefined : r.meets ? 'meets' : 'misses'}
       class="grid w-[85%] max-w-sm min-w-0 shrink-0 snap-center grid-cols-1 content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
-      <h3 id={`scenario-${r.id}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">
+      <h3 id={`scenario-${r.id}-h`} class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-lg font-semibold text-ink">
         <span class="min-w-0 line-clamp-2 break-words" title={r.name}>{r.name}</span>
         {fix && <span data-testid={`scenario-${r.id}-fix`} class="shrink-0 text-sm font-medium text-bad">{SC.fix}</span>}
-        {r.meets !== undefined && <span class={`flex shrink-0 items-center gap-1 text-sm font-medium ${r.meets ? 'text-good' : 'text-bad'}`}><Mark ok={r.meets} small />{r.meets ? SC.meets : SC.misses}</span>}
+        {/* The verdict names what misses; past the room it takes its own line under the name and wraps there. */}
+        {r.meets !== undefined && <span data-testid={`scenario-${r.id}-verdict`} class={`flex min-w-0 items-start gap-1 text-sm font-medium ${r.meets ? 'text-good' : 'text-bad'}`}><span class="mt-0.5 flex"><Mark ok={r.meets} small /></span><span class="min-w-0">{r.meets ? SC.meets : SC.missesWhat(r.misses)}</span></span>}
       </h3>
       {r.changes.length > 0 && <dl class="grid gap-1.5 text-base">{r.changes.map((c) => <div key={c.key} data-testid={`scenario-${r.id}-${c.key}`} class="flex flex-wrap items-baseline justify-between gap-x-3">
         <dt class="text-ink-muted">{c.label}</dt>
-        <dd class="tabular-nums">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="px-1 text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
+        {/* Each value whole, the new one wrapping under the old past the card's room (O20's review of d7c1cd9: "₹25,00,000"
+            and "₹1,00,00,00,00,000" ran past the card's edge at 1440); a value wider than the card breaks as a last resort. */}
+        <dd class="ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-1 text-right tabular-nums [overflow-wrap:anywhere]">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
       </div>)}</dl>}
       {fix ? <ul data-testid={`scenario-${r.id}-needs`} class="grid gap-1 text-sm text-ink">
           {(r.bad ?? []).map((b) => <li key={b.key}><span class="font-medium">{labels([b])[0]}</span>: {b.said}</li>)}

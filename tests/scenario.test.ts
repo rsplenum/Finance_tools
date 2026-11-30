@@ -15,8 +15,8 @@ import { moved, whatIf } from '../engine/what-if';
 import { projectReport, workedLimit } from '../engine/report';
 import { coverageNeed, coverageYear } from '../engine/dscr';
 import { months, ScheduleRefused } from '../engine/loan';
-import { AMOUNT_RANGE, LEVER_FIX, LEVER_REFUSED, NAME_MOST, loanText, minus, plainNumber, signedPct, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
-import { frontDoor, scenariosOf, withBorrower, type State } from '../site/src/dscr/model';
+import { AMOUNT_RANGE, LEVER_FIX, LEVER_REFUSED, NAME_MOST, leverFix, loanText, minus, plainNumber, signedPct, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
+import { frontDoor, lenderLine, preview, scenariosOf, targetOf, withBorrower, type State } from '../site/src/dscr/model';
 import { inputOf, limitOf, reportScenariosOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
 import { SC, lineOf } from '../site/src/worked/Scenarios';
@@ -217,8 +217,9 @@ describe('scenarios on the DSCR, case S', () => {
     expect(huge.instalment).toBe('EMI ₹2,22,44,44,768.49 a month');
     expect([huge.meets, huge.needs]).toEqual([false, []]);
     expect(huge.lowest!.n).toBeLessThan(0.001);
-    // Marked lever by lever in plain words, never worked around (O17's walk): nothing is read until they read.
-    expect(bad.bad).toEqual([{ key: 'ratePct', said: 'type a rate from 0.01 to 40, as 11' }, { key: 'tenure', said: 'type whole months from 3 to 360, as 84' }]);
+    // Marked lever by lever in plain words, never worked around (O17's walk): nothing is read until they read. The tenure's
+    // most is 354 months: drawn in October 2026, the 30 years the page projects end in March 2056 (6 + 29 × 12).
+    expect(bad.bad).toEqual([{ key: 'ratePct', said: 'type a rate from 0.01 to 40, as 11' }, { key: 'tenure', said: 'type whole months from 3 to 354, as 84' }]);
     expect([bad.needs, bad.lowest, bad.instalment]).toEqual([[], undefined, undefined]);
     expect(huge.bad).toBeUndefined();
     const abc = scenariosOf(door({ scenarios: [{ id: 'g', name: 'Abc', ratePct: 'abc', amount: '30 L' }] }))!.rows[0];
@@ -386,8 +387,9 @@ describe('O19\'s review (30-11-2026)', () => {
       expect([w.bad, w.needs, w.lowest], ratePct).toEqual([[{ key: 'ratePct', said: LEVER_FIX.ratePct }], [], undefined]);
       expect(w.changes.map((c) => c.key), ratePct).toEqual(['amount']);
     }
+    // Drawn in October 2026, the page projects 30 years to March 2056: the most is 354 months (O20's review of d7c1cd9).
     const long = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', tenure: '700' }] }))!.rows[0];
-    expect(long.bad).toEqual([{ key: 'tenure', said: LEVER_FIX.tenure }]);
+    expect(long.bad).toEqual([{ key: 'tenure', said: 'type whole months from 3 to 354, as 84' }]);
     // 40% and 300 months are worked.
     for (const sc of [{ id: 'a', name: 'A', ratePct: '40' }, { id: 'b', name: 'B', tenure: '300' }]) {
       const r = scenariosOf(door({ scenarios: [sc] }))!.rows[0];
@@ -396,7 +398,7 @@ describe('O19\'s review (30-11-2026)', () => {
     // 360 months drawn in October 2026 run into 2056-57, past the 30 years the page projects: the tenure is marked with
     // what to type (O20's walk, 30-11-2026), never the engine's ask for a year the page cannot take.
     const page = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', tenure: '360' }] }))!.rows[0];
-    expect([page.bad, page.needs, page.lowest]).toEqual([[{ key: 'tenure', said: 'type a shorter tenure: the loan would run into 2056-57, past the 30 years the page projects' }], [], undefined]);
+    expect([page.bad, page.needs, page.lowest]).toEqual([[{ key: 'tenure', said: 'type a shorter tenure, at most 354 months: the loan would run into 2056-57, past the 30 years the page projects' }], [], undefined]);
   });
 
   it('point 3: a rate typed small shows as typed, never "1e-7"; below the page\'s 0.01 it is asked again', () => {
@@ -423,7 +425,7 @@ describe('O19\'s review (30-11-2026)', () => {
   it('point 4: a loan under ₹1 is asked again; ₹1 reads', () => {
     expect([leverOf({ id: 'a', name: 'A', amount: '0.4' }, 'amount'), leverOf({ id: 'a', name: 'A', amount: '1' }, 'amount')]).toEqual([NaN, 1]);
     const r = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', amount: '0.4' }] }))!.rows[0];
-    expect([r.bad, r.lowest]).toEqual([[{ key: 'amount', said: LEVER_FIX.amount }], undefined]);
+    expect([r.bad, r.lowest]).toEqual([[{ key: 'amount', said: 'type an amount of at least ₹1, as 40 L or 40,00,000' }], undefined]);
   });
 
   it('point 5: with more new loans than one, the card and the sheet say the levers move the first', () => {
@@ -502,7 +504,7 @@ describe('O20\'s walk (30-11-2026)', () => {
     // A scenario whose DSCR misses keeps the warning colour and its ✕.
     const low = reportScenariosOf({ ...s, scenarios: [{ id: 'c', name: 'Down', salesPct: '-30' }] })!.rows[0];
     expect([low.meets, low.dscrMeets]).toEqual([false, false]);
-    expect(SC.reading(low)).toMatch(/: falls short of the benchmark\.$/);
+    expect(SC.reading(low)).toMatch(/: falls short of the benchmark; misses: [^.]*the lowest year/);
     expect(lineOf(low, false, () => [])!.meets).toBe(false);
   });
 
@@ -511,7 +513,7 @@ describe('O20\'s walk (30-11-2026)', () => {
     expect(coverageYear('Projections for 2056-57')).toBeUndefined();
     // The last EMI of 360 from October 2026 falls in September 2056, in 2056-57: 30 years after 2026-27, the first.
     const r = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', tenure: '360' }, { id: 'b', name: 'B', tenure: '348' }] }))!.rows;
-    expect(r[0].bad).toEqual([{ key: 'tenure', said: 'type a shorter tenure: the loan would run into 2056-57, past the 30 years the page projects' }]);
+    expect(r[0].bad).toEqual([{ key: 'tenure', said: 'type a shorter tenure, at most 354 months: the loan would run into 2056-57, past the 30 years the page projects' }]);
     // 348 ends in September 2055, in 2055-56, the 30th year: worked.
     expect([r[1].bad, r[1].needs, r[1].lowest === undefined]).toEqual([undefined, [], false]);
   });
@@ -547,5 +549,61 @@ describe('O20\'s walk (30-11-2026)', () => {
     for (const [c, v] of [[0, 0.68], [15, 0.782], [47, 0.9996]]) expect(workedLimit(moved(x, { costsPct: c }))!.limit, String(c)).toBeCloseTo(need(v), 6);
     const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'a', name: 'A', ratePct: '13', costsPct: '15' }, { id: 'b', name: 'B', ratePct: '13', costsPct: '47' }] })!.rows;
     expect(r.map((x) => x.changes.find((c) => c.key === 'wcLimit')).map((c) => `${c?.was} → ${c?.now}`)).toEqual(['₹3,77,556 → ₹3,60,957', '₹3,77,556 → ₹3,25,545']);
+  });
+});
+
+describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
+  it('5: a scenario missing only the average keeps its lowest year, which meets its own line, in ink with no mark', () => {
+    // ₹8 L at 12% over 48 months on case S: by the closed forms the lowest year is 1.2610 against 1.2, the average the
+    // test judges 1.4726 against 1.5 (O20: "Loan 14 L … 1.28, passing its 1.25 line, red with ✕").
+    const h = caseS(4_50_000, 8_00_000, 12, 48);
+    expect([h.lowest.dscr.toFixed(4), (h.judged ?? h).average.toFixed(4)]).toEqual(['1.2610', '1.4726']);
+    const r = scenariosOf(door({ scenarios: [{ id: 'a', name: 'Less', amount: '8 L', tenure: '48' }] }))!.rows[0];
+    expect(r.lowest!.n).toBeCloseTo(h.lowest.dscr, 6);
+    expect([r.meets, r.lowMeets, r.misses]).toEqual([false, true, 'the average']);
+    const line = lineOf(r, false, () => [])!;
+    expect([line.short, line.saidShort, line.meets, line.verdict]).toEqual([false, true, undefined, 'misses']);
+    expect(SC.said(r)).toMatch(/misses: the average$/);
+    // The case as typed misses the lowest year too: red with ✕.
+    const typed = scenariosOf(door())!.typed, t = lineOf(typed, true, () => [])!;
+    expect([typed.lowMeets, t.short, t.meets]).toEqual([false, true, false]);
+    // The DSCR's bank tests ladder reads the same test (LenderLines): the case's line meets its lowest-year line alone.
+    const st = door({ loan: { ...door().loan, amount: '8,00,000', instalments: '48' } }), q = preview(st, { light: true });
+    const l = lenderLine('Promoters', q.scenario!, targetOf(st))!;
+    expect([l.meets, l.lowMeets, l.below]).toEqual([false, true, false]);
+  });
+
+  it('1: the report\'s What if rows that miss another ratio keep a lowest year that meets its own line', () => {
+    // The rows the ladder draws (CheckPage.tsx WhatIf): a row whose misses leave out the lowest year has a lowest DSCR at or
+    // above its benchmark, so its figure and bar stay in ink (O20: "Costs 10% higher — Misses interest cover", 1.32 red).
+    const rows = whatIf(inputOf(reportExample()))!;
+    const other = rows.filter((r) => r.misses.length && !r.misses.includes('dscrLowest'));
+    expect(other.length).toBeGreaterThan(0);
+    for (const r of other) expect(r.lowest!, r.id).toBeGreaterThanOrEqual(1.25);
+    for (const r of rows.filter((x) => x.misses.includes('dscrLowest'))) expect(r.lowest!, r.id).toBeLessThan(1.25);
+  });
+
+  it('4: the report\'s card names the ratio that falls short', () => {
+    expect([SC.missesWhat('assets to loan'), SC.missesWhat()]).toEqual(['Falls short: assets to loan', 'Falls short']);
+  });
+
+  it('7: each refusal says its own reason', () => {
+    // Below ₹1 is told the least, on both pages.
+    const tiny = { id: 'a', name: 'A', amount: '0.0000001 L' };
+    expect(leverFix(tiny, 'amount')).toBe('type an amount of at least ₹1, as 40 L or 40,00,000');
+    expect(scenariosOf(door({ scenarios: [tiny] }))!.rows[0].bad).toEqual([{ key: 'amount', said: leverFix(tiny, 'amount') }]);
+    expect(reportScenariosOf({ ...reportExample(), scenarios: [tiny] })!.rows[0].bad).toEqual([{ key: 'amount', said: leverFix(tiny, 'amount') }]);
+    // Past the top, the most; nonsense, the range.
+    expect([leverFix({ id: 'a', name: 'A', amount: '1,00,000 Cr' }, 'amount'), leverFix({ id: 'a', name: 'A', amount: 'x' }, 'amount')]).toEqual([LEVER_FIX.amount, LEVER_FIX.amount]);
+    // The report: ₹1,000 Cr is within the page's range, but the loan, subsidy and unsecured loans pass the project's cost.
+    const big = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'a', name: 'A', amount: '1000 Cr' }] })!.rows[0];
+    expect(big.bad).toEqual([{ key: 'amount', said: 'type a smaller amount: the term loan, subsidy and unsecured loans come to more than the cost of the project' }]);
+    // The DSCR's tenure: drawn in October 2026, 354 months end in March 2056, the last of the 30 years (2055-56); 355 run
+    // into 2056-57. A loan drawn in April takes the whole 360.
+    const d = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', tenure: '354' }, { id: 'b', name: 'B', tenure: '355' }] }))!.rows;
+    expect([d[0].bad, d[0].lowest === undefined]).toEqual([undefined, false]);
+    expect(d[1].bad).toEqual([{ key: 'tenure', said: 'type a shorter tenure, at most 354 months: the loan would run into 2056-57, past the 30 years the page projects' }]);
+    const a = scenariosOf(door({ loan: { ...door().loan, disbursed: '2026-04' }, scenarios: [{ id: 'a', name: 'A', tenure: '700' }, { id: 'b', name: 'B', tenure: '360' }] }))!.rows;
+    expect([a[0].bad, a[1].bad, a[1].lowest === undefined]).toEqual([[{ key: 'tenure', said: LEVER_FIX.tenure }], undefined, false]);
   });
 });

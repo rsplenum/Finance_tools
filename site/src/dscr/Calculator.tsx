@@ -28,6 +28,7 @@ import { Downloads } from '../Downloads';
 import { boxSaid } from '../ids';
 import { isoDate } from '../download';
 import { Cases } from '../worked/Cases';
+import { minus } from '../worked/scenarios';
 import { allNeeds, docNeeds, docStatus, fileName, statementDoc } from './document';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
@@ -714,13 +715,15 @@ export function WorkingNotes({ s, p }: { s: State; p: Preview }) {
  * are worked out here.
  */
 export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v: LenderView; openMore?: () => void; edit?: { s: State; update: Update }; base?: { average: string; lowest: string; lowestYear?: string }; level?: { n: number; text: string }; head?: 'h2' | 'h3' }) {
-  const lines: { id: string; l: LenderLine | { label: string; average: string; lowest: string; lowestYear?: string; below: boolean; meets?: boolean; low: number }; own?: boolean }[] = [
+  const lines: { id: string; l: LenderLine | { label: string; average: string; lowest: string; lowestYear?: string; below: boolean; meets?: boolean; lowMeets?: boolean; low: number }; own?: boolean }[] = [
     ...(base && (v.stress.length > 0 || 'line' in v.promoters) ? [{ id: 'own', own: true, l: { label: W.asExpected, average: base.average, lowest: base.lowest, lowestYear: base.lowestYear, below: Number(base.lowest) < 1, low: Number(base.lowest) } }] : []),
     ...v.stress.map((l, i) => ({ id: LENDER.stress[i]?.id ?? String(i), l })),
     ...('line' in v.promoters ? [{ id: 'promoters', l: v.promoters.line }] : []),
   ];
   const lv = level && Number.isFinite(level.n) ? level.n : undefined;
-  const short = (x: (typeof lines)[number]) => x.l.below || x.l.meets === false;
+  // The figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9): a line missing
+  // only the average keeps them in ink with no mark, the line under its name in the warning colour saying so.
+  const short = (x: (typeof lines)[number]) => x.l.below || x.l.lowMeets === false;
   const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
   // Opened, the questions stay open after the sales go in, until closed.
   const [here, setHere] = useState(false), [cleared, setCleared] = useState(false);
@@ -731,8 +734,9 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
     <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text) : undefined} lines={lines.map((x) => ({
-      testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: x.l.lowest, short: short(x), meets: x.l.meets,
-      said: `average ${x.l.average}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : ''}`,
+      testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: minus(x.l.lowest), short: short(x),
+      ...(x.l.meets === false && !short(x) ? { saidShort: true } : { meets: x.l.meets }),
+      said: `average ${minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
     }))} />
     {v.room && <p data-testid="lender-room" class="mt-2 max-w-xl text-base text-ink">{v.room}</p>}
     {(v.ask || (edit && (here || typed))) && <p data-testid="lender-ask" class="mt-1 flex max-w-xl flex-wrap items-center gap-x-4 text-base text-ink-muted"><span class={v.ask ? '' : 'sr-only'}>{v.ask}</span>

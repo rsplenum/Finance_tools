@@ -74,6 +74,15 @@ export const LEVER_FIX: Record<LeverKey, string> = {
   salesPct: 'type a % above −100, as 10 or −10',
   costsPct: 'type a % above −100, as 10 or −10',
 };
+/** What to type when a lever cannot be read, for the reason it cannot (O20's review of d7c1cd9): an amount below ₹1 is
+ * told the least, never the most ("0.0000001 L" was told "up to 10,000 Cr"); a tenure is told the most months the page
+ * can project when that is under the range's top (`most`: a loan drawn after April runs into a 31st year at 360). */
+export function leverFix(sc: ScenarioText, k: LeverKey, most?: number): string {
+  const n = numberOfScenario(sc[k], k === 'amount');
+  if (k === 'amount' && n !== undefined && n < AMOUNT_RANGE[0]) return `type an amount of at least ₹${AMOUNT_RANGE[0]}, as 40 L or 40,00,000`;
+  if (k === 'tenure' && most !== undefined && most < TENURE_RANGE[1]) return `type whole months from ${TENURE_RANGE[0]} to ${most}, as 84`;
+  return LEVER_FIX[k];
+}
 /** What to type when a lever reads but the tool's engine cannot work the case with it while it can without (O19's review,
  * 30-11-2026: costs 60% higher put the materials past the sales, and the plan was blamed): the lever is marked as one that
  * cannot be read, never the answers as typed. */
@@ -145,6 +154,9 @@ export interface ScenarioView {
    * report's assets to loan, its cover and its ratios (O20's walk: a scenario missing only assets to loan read "falls short
    * of the benchmark", a red ✗ beside a DSCR of 2.09 against 1.25). */
   dscrMeets?: boolean;
+  /** The lowest year against its own benchmark, the line the ladder draws: its figure and bar go red with ✕ only when this
+   * misses (O20's review of d7c1cd9: Loan 14 L missed only the average, yet its lowest year, 1.28 against 1.25, was red). */
+  lowMeets?: boolean;
   /** The loan's instalment and its interest over the loan. */
   instalment?: string; interest?: string;
   /** The levers that cannot be read as typed, each with what to type instead: marked under its box, on its card and on

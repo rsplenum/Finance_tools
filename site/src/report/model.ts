@@ -24,7 +24,7 @@ import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type Ho
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
-import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_REFUSED, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -1612,7 +1612,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       id, name, changes, needs: [],
       lowest: { n: r.lowest, text: minus(ratioText(r.lowest, low)), ...(r.lowestFy ? { fy: r.lowestFy } : {}) },
       ...(av !== undefined ? { average: minus(ratioText(av, avg)), ...(wLow ? { without: r.without!.fy } : {}) } : {}),
-      dscrMeets: !r.misses.some((m) => m === 'dscrAverage' || m === 'dscrLowest'),
+      dscrMeets: !r.misses.some((m) => m === 'dscrAverage' || m === 'dscrLowest'), lowMeets: !r.misses.includes('dscrLowest'),
       // Two named at most, so the ladder's line stays a line on a phone; the rest counted.
       meets: !missed.length, ...(missed.length ? { misses: missed.length > 2 ? `${missed.slice(0, 2).join(', ')} and ${missed.length - 2} more` : missed.join(', ') } : {}),
       ...(r.instalment ? { instalment: instalmentText(y, r.instalment) } : {}), ...(r.interest !== undefined ? { interest: `₹${inr(r.interest)}` } : {}),
@@ -1642,7 +1642,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     const name = scenarioName(sc, i), bad: LeverBad[] = [], changes: ScenarioChange[] = [], v: Moves = {};
     for (const k of leversSet(sc, REPORT_LEVERS.map((l) => l.key))) {
       const lever = REPORT_LEVERS.find((l) => l.key === k)!, n = leverOf(sc, k);
-      if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
+      if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: leverFix(sc, k) }); continue; }
       if (k === 'amount') { v.amount = n; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? loanText(was.amount) : '', now: loanText(n) }); }
       // The rate goes in as typed, never as a figure turned back to text ("1e-7"), which the plan's field cannot read; the card
       // shows the rate worked, never the text (O20's review: "1,1" read "1,1%" and was worked at 11%).
@@ -1665,7 +1665,14 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       // that fails on its own is marked, else all of them together; no limit is shown.
       const keys = (Object.keys(v) as (keyof Moves)[]);
       const alone = keys.filter((k) => !works({ [k]: v[k] }));
-      return read(sc.id, name, p.y, changes, (alone.length ? alone : keys).map((k) => ({ key: k, said: LEVER_REFUSED[k] })));
+      // A lever the engine refuses for a reason of its own names that reason (O20's review of d7c1cd9: ₹1,000 Cr was "cannot be
+      // worked" beside "up to 10,000 Cr", the loan, subsidy and unsecured loans having passed the project's cost).
+      const why = (k: keyof Moves) => { const e = engine(plan({ [k]: v[k] }).y); return e && 'needs' in e && e.needs.length ? e.needs.join('; ') : undefined; };
+      return read(sc.id, name, p.y, changes, (alone.length ? alone : keys).map((k) => {
+        // The loan alone: the other levers' words already say why (costs: "materials … reach the sales").
+        const w = alone.length && k === 'amount' ? why(k) : undefined;
+        return { key: k, said: w ? `${LEVER_REFUSED[k].split(':')[0]}: ${w.charAt(0).toLowerCase()}${w.slice(1)}` : LEVER_REFUSED[k] };
+      }));
     }
     if (p.limit !== undefined && x.wcLimit !== undefined && Math.round(p.limit) !== Math.round(x.wcLimit)) {
       changes.push({ key: 'wcLimit', label: 'Working-capital limit', was: `₹${inr(x.wcLimit)}`, now: `₹${inr(p.limit)}` });

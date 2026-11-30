@@ -63,8 +63,11 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
   if (!lines.length) return null;
   const { at, mark } = scaleOf(level, lines.filter((x) => !x.pending && Number.isFinite(x.n)).map((x) => x.n));
   return <>
-    <ul data-testid={testid} data-settle data-grow class={`${large ? 'mt-6' : 'mt-3'} max-w-2xl divide-y divide-line/60`}>
-      {lines.map((x, i) => <li key={x.testid} data-testid={x.testid} data-verdict={x.verdict} data-pending={x.pending ? '' : undefined} style={{ '--i': i }} class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
+    {/* One figure column for every row (O20's review of d7c1cd9: each row sized its own, so the track and the benchmark's
+        line moved from row to row, x=257, 265, 253 at 1440): the rows share the list's columns (subgrid), the widest figure
+        sets the column, and the bars compare. */}
+    <ul data-testid={testid} data-settle data-grow class={`${large ? 'mt-6' : 'mt-3'} grid max-w-2xl grid-cols-[minmax(0,1fr)_auto] gap-x-4 divide-y divide-line/60`}>
+      {lines.map((x, i) => <li key={x.testid} data-testid={x.testid} data-verdict={x.verdict} data-pending={x.pending ? '' : undefined} style={{ '--i': i }} class="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3 supports-[grid-template-columns:subgrid]:grid-cols-subgrid">
         <div class="min-w-0">
           {/* The name on one line, an ellipsis past the room and the whole name on hover (O19's walk, 30-11-2026: a 40-letter
               name took three lines at 390); the line under it wraps. */}

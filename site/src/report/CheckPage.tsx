@@ -8,6 +8,7 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
 import { Cases, type CaseLine } from '../worked/Cases';
+import { minus } from '../worked/scenarios';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keepYears, keypad, useDraft } from '../fields';
 import { SHARED } from '../words';
@@ -290,11 +291,12 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
 
 // ——— What if ———
 
-/** A DSCR to two places, or four when two would read as meeting a level it misses (board-model's ratioAt, for the DSCR). */
+/** A DSCR to two places, or four when two would read as meeting a level it misses (board-model's ratioAt, for the DSCR);
+ * a loss with a true minus, as the scenarios print it (O20's walk of 563ea9a). */
 const dscr = (x: number | undefined, level: number, misses: boolean) => {
   if (x === undefined) return '—';
   const two = x.toFixed(2);
-  return misses && Number(two) >= level ? x.toFixed(4) : two;
+  return minus(misses && Number(two) >= level ? x.toFixed(4) : two);
 };
 /** The average DSCR, the figure its verdict is on (with a last part year, D-POL-25, the lower of the two), and the other
  * in words for the line under the case, as the ratio table reads (board-model's rowOf): "without 2032-33; 1.48 with it". */
@@ -337,9 +339,14 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
     const n = r.misses.length, said = bad ? [n === 1 ? `Misses ${lowerFirst(names[r.misses[0]] ?? SHORT[r.misses[0]] ?? r.misses[0])}` : n ? `Misses ${n} benchmarks` : '', r.cashShort ? 'cash runs short' : '']
       .filter(Boolean).join('; ').replace(/^c/, 'C') : 'Meets every benchmark';
     const av = averageOf(r, avg, miss('dscrAverage'));
+    // The large figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9: "Costs
+    // 10% higher — Misses interest cover" drew 1.32, above its 1.25, red with ✕): a case missing only something else keeps
+    // them in ink with no mark, the line under its name in the warning colour naming what it misses.
+    const lowMisses = miss('dscrLowest');
     return {
-      testid: `rep-whatif-${r.id}`, verdict: bad ? 'misses' : 'meets', label: r.label, own: r.id === 'typed', meets: !bad, short: bad,
-      n: r.lowest ?? 0, text: dscr(r.lowest, low, miss('dscrLowest')),
+      testid: `rep-whatif-${r.id}`, verdict: bad ? 'misses' : 'meets', label: r.label, own: r.id === 'typed', short: lowMisses,
+      ...(!bad || lowMisses ? { meets: !bad } : { saidShort: true }),
+      n: r.lowest ?? 0, text: dscr(r.lowest, low, lowMisses),
       said: <>{said}{av.other && <span class="block text-xs">{av.other}</span>}</>,
       side: <span class={miss('dscrAverage') ? 'text-bad' : ''}>average {av.text}</span>,
       more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
