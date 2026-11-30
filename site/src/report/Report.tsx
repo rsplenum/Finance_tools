@@ -44,6 +44,7 @@ import { FixIt } from './FixIt';
 import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
 import type { CheckState } from '../CheckStep';
 import { reportExample, withoutPencil } from './example';
+import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
@@ -242,6 +243,8 @@ export function ReportCalculator() {
   const ownBlank = { ...EMPTY, mode: own.mode };
   // Only the borrower's own case is kept: nothing done in the example is written to the draft.
   useKept('report', own, setOwn, ownBlank, true, withoutPencil);
+  // For a client (SUBS2): the name, trade, place and who runs it, from the card, over the borrower's own case.
+  const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => ownBlank);
   const toMode = (m: Mode) => { if (!ex.on) saveMode(m); update((x) => withMode(x, m)); };
   // The mode sits in More options (UXR5b, S12): open while expert, and never shut under the hand that picks Simple.
   const [more, setMore] = useState(!simple);
@@ -423,7 +426,7 @@ export function ReportCalculator() {
   return <ExampleScope c={EXAMPLE} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
-      {ex.on ? <ExampleBand onClear={ex.clear} /> : <><StartLine c={c} /><ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" /></>}
+      {ex.on ? <ExampleBand onClear={ex.clear} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" /></>}
       <nav aria-label="Steps" data-steps class="mt-4">
         <ol class="steps" style={{ '--n': STEPS.length, '--i': at }}>{STEPS.map(([id, , name], i) => {
           const open = figures || p.needs.length ? left[id] : 0, done = id === 'check' ? ok : id === 'words' ? wordsTrue(s.words) && !left.words : typed && !p.blocked && !left[id];

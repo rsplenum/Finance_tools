@@ -1,0 +1,224 @@
+/**
+ * The client book (SUBS2, `/clients/`): each client typed once, kept on this device (`store.ts`), and opened in any tool
+ * already filled with its name, who runs it, its trade and place and its books (`map.ts`, `ForClient.tsx`). A phone shows
+ * the list, then one client; a desktop shows the list beside the open client. The card draws the books as the engine reads
+ * them (sales and profit before tax a year, `barsOf`); nothing is worked out here (CLAUDE.md 12). No PAN, GSTIN, Udyam or
+ * Aadhaar number is kept: a box holding one is refused (CLAUDE.md 19).
+ */
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { fyOf } from '../../../engine/loan';
+import { lakhCrore } from '../../../engine/util';
+import { BUTTON, Choice, FILLED, HINT, INPUT, LINK_BUTTON, TextField, keepYears } from '../fields';
+import { READY } from '../site';
+import { Sheet } from '../worked/Sheet';
+import type { ToolId } from './books';
+import { BORROWER_CHOICES, EXAMPLE_CLIENT, barsOf, blankClient, borrowerName, clientProblems, type Client } from './client';
+import { told } from './told';
+import { backend, listClients, removeClient, restoreClient, saveClient, type ClientRecord } from './store';
+
+/** The tools a client opens in, in the order a case goes to a lender. */
+const TOOLS: { id: ToolId; href: string }[] = [
+  { id: 'dscr', href: '/dscr/' }, { id: 'report', href: '/project-report/' }, { id: 'cma', href: '/cma/' },
+  { id: 'projections', href: '/projections/' }, { id: 'eligibility', href: '/eligibility/' },
+];
+const nameOf = (href: string) => READY.find((t) => t.href === href)?.name ?? href;
+const forClient = (href: string, id: string) => `${href}?for=${encodeURIComponent(id)}`;
+const changedOn = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+const fictional = (c: Client) => (c.example ? ' (fictional)' : '');
+
+export function ClientBook() {
+  const [all, setAll] = useState<ClientRecord[]>();
+  const [kept, setKept] = useState(true);
+  const [open, setOpen] = useState<string>();
+  const [form, setForm] = useState<{ id?: string; c: Client; tried: boolean }>();
+  const [gone, setGone] = useState<ClientRecord>();
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    let live = true;
+    const hash = () => setOpen(decodeURIComponent(location.hash.slice(1)) || undefined);
+    (async () => {
+      const b = await backend(), list = await listClients().catch(() => [] as ClientRecord[]);
+      if (!live) return;
+      setKept(b.kept); setAll(list); hash();
+    })();
+    addEventListener('popstate', hash);
+    return () => { live = false; removeEventListener('popstate', hash); };
+  }, []);
+  const show = (id?: string) => {
+    if (id === open) return;
+    history.pushState(history.state, '', id ? `#${encodeURIComponent(id)}` : location.pathname + location.search);
+    setOpen(id);
+  };
+  const keep = async () => {
+    if (!form) return;
+    if (Object.keys(clientProblems(form.c)).length) { setForm({ ...form, tried: true }); return; }
+    const c = { ...form.c, name: form.c.name.trim(), trade: form.c.trade.trim(), place: form.c.place.trim() };
+    const r = await saveClient(c, form.id);
+    setAll((xs) => [r, ...(xs ?? []).filter((x) => x.id !== r.id)]);
+    setForm(undefined); setGone(undefined); show(r.id);
+  };
+  const tryExample = async () => {
+    const r = await saveClient(EXAMPLE_CLIENT);
+    setAll((xs) => [r, ...(xs ?? [])]); show(r.id);
+  };
+  const remove = async (r: ClientRecord) => {
+    await removeClient(r.id);
+    setAll((xs) => (xs ?? []).filter((x) => x.id !== r.id)); setGone(r);
+    history.replaceState(history.state, '', location.pathname + location.search); setOpen(undefined);
+  };
+  const undo = async () => {
+    if (!gone) return;
+    await restoreClient(gone);
+    setAll((xs) => [...(xs ?? []), gone].sort((a, b) => b.updated.localeCompare(a.updated))); setGone(undefined);
+  };
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return !all ? [] : t ? all.filter((r) => `${r.body.name} ${r.body.trade} ${r.body.place}`.toLowerCase().includes(t)) : all;
+  }, [all, q]);
+  const picked = all?.find((r) => r.id === open), card = picked ?? all?.[0];
+
+  return <div>
+    <header class={picked ? 'hidden lg:block' : ''}>
+      <h1 class="text-title text-ink text-balance">Your clients</h1>
+      <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">Type a client once: its name, who runs it, its trade and its books. Every tool then opens already filled with them.</p>
+      <p class={HINT}>Kept in this browser on this device only; nothing is sent to us.</p>
+      {!kept && <p role="status" data-testid="clients-not-kept" class="mt-3 max-w-prose rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">This browser keeps nothing for this site, so these clients last only while this page is open.</p>}
+    </header>
+    {gone && <p role="status" data-testid="clients-removed" class="mt-4 flex flex-wrap items-center gap-x-3 text-sm text-ink">
+      <span class="[overflow-wrap:anywhere]">Removed {gone.body.name}.</span>
+      <button type="button" data-testid="clients-undo" class={LINK_BUTTON} onClick={undo}>Undo</button></p>}
+    {all && !all.length && <Empty add={() => setForm({ c: blankClient(), tried: false })} example={tryExample} />}
+    {all && all.length > 0 && <div class="mt-6 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-12">
+      <section aria-labelledby="clients-list-h" class={picked ? 'hidden lg:block' : ''}>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="clients-list-h" class="font-heading text-xl font-semibold text-ink">{all.length === 1 ? 'One client' : `${all.length} clients`}</h2>
+          <button type="button" data-testid="clients-add" class={FILLED} onClick={() => setForm({ c: blankClient(), tried: false })}>Add a client</button>
+        </div>
+        {all.length > 10 && <label class="mt-4 block"><span class="sr-only">Find a client</span>
+          <input type="search" data-testid="clients-find" class={INPUT} placeholder="Find a client" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} /></label>}
+        <ul data-testid="clients-list" class="mt-4 divide-y divide-line border-y border-line lg:max-h-[70vh] lg:overflow-y-auto">
+          {shown.map((r) => <li key={r.id}>
+            <a href={`#${encodeURIComponent(r.id)}`} aria-current={card?.id === r.id ? 'true' : undefined}
+              onClick={(e) => { e.preventDefault(); show(r.id); }}
+              class="flex min-h-11 flex-col py-3 pr-2 text-left hover:bg-ink/6 aria-[current]:lg:bg-ink/6 lg:pl-3">
+              <span class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{fictional(r.body)}</span>
+              <span class="text-sm text-ink-muted [overflow-wrap:anywhere]">{[r.body.trade, r.body.place].filter(Boolean).join(' · ') || 'No trade or place yet'}</span>
+              <span class="text-sm text-ink-muted">Changed {changedOn(r.updated)}</span>
+            </a>
+          </li>)}
+          {!shown.length && <li class="py-3 text-ink-muted">No client by that name.</li>}
+        </ul>
+      </section>
+      {card && <section aria-label={card.body.name} class={`min-w-0 ${picked ? '' : 'hidden lg:block'}`}>
+        {picked && <button type="button" data-testid="clients-back" class={`${LINK_BUTTON} lg:hidden`} onClick={() => history.back()}>All clients</button>}
+        <Card r={card} edit={() => setForm({ id: card.id, c: { ...card.body }, tried: false })} remove={() => remove(card)} />
+      </section>}
+    </div>}
+    {form && <ClientForm f={form} set={(c) => setForm({ ...form, c })} keep={keep} close={() => setForm(undefined)} />}
+  </div>;
+}
+
+/** No client yet: the one thing to do, and the worked example's client drawn as its card would be. */
+function Empty({ add, example }: { add: () => void; example: () => void }) {
+  return <div data-testid="clients-empty" class="mt-8 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-12">
+    <div>
+      <p class="text-lg text-ink">No clients yet.</p>
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="button" data-testid="clients-add" class={FILLED} onClick={add}>Add a client</button>
+        <button type="button" data-testid="clients-example" class={LINK_BUTTON} onClick={example}>Try the worked example’s client</button>
+      </div>
+    </div>
+    <figure class="mt-8 lg:mt-0" aria-label="The worked example’s client, as its card shows">
+      <div class="rounded-card bg-surface p-4 sm:p-6" inert>
+        <Card r={{ id: 'example', kind: 'client', client: 'example', updated: '', version: 0, body: EXAMPLE_CLIENT }} preview />
+      </div>
+      <figcaption class={HINT}>The worked example’s client, fictional: what a client’s card holds.</figcaption>
+    </figure>
+  </div>;
+}
+
+/** One client: its facts, its books drawn, and the tools it opens in. */
+function Card({ r, edit, remove, preview }: { r: ClientRecord; edit?: () => void; remove?: () => void; preview?: boolean }) {
+  const c = r.body, bars = barsOf(c);
+  const [sure, setSure] = useState(false);
+  useEffect(() => setSure(false), [r.id]);
+  const tools = TOOLS.filter((t) => t.id !== 'eligibility' || c.borrower === 'proprietor');
+  const facts: [string, string | undefined][] = [['Who runs it', borrowerName(c.borrower)], ['What it does', c.trade], ['Where', c.place]];
+  return <article data-testid={preview ? 'clients-preview' : 'client-card'}>
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <h2 class="min-w-0 font-heading text-2xl font-semibold text-ink [overflow-wrap:anywhere]">{c.name}{fictional(c)}</h2>
+      {edit && <button type="button" data-testid="client-edit" class={BUTTON} onClick={edit}>Change<span class="sr-only"> {c.name}</span></button>}
+    </div>
+    <dl class="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-3">
+      {facts.map(([k, v]) => <div key={k} class="min-w-0">
+        <dt class="text-sm text-ink-muted">{k}</dt>
+        <dd class={`[overflow-wrap:anywhere] ${v ? 'text-ink' : 'text-ink-muted'}`}>{v || 'Not given yet'}</dd>
+      </div>)}
+    </dl>
+    <section class="mt-8" aria-labelledby={`books-${r.id}`}>
+      <h3 id={`books-${r.id}`} class="font-medium text-ink">Its books</h3>
+      {bars.length ? <BookChart bars={bars} /> : <p class={HINT}>No books yet. Type them once in the CMA data, then keep them in this card from there.</p>}
+      {!preview && <p class="mt-2 text-sm"><a class={LINK_BUTTON} data-testid="client-books-cma" href={forClient('/cma/', r.id)}>{bars.length ? 'Add or change its books in the CMA data' : 'Type its books in the CMA data'}</a></p>}
+    </section>
+    <section class="mt-8" aria-labelledby={`open-${r.id}`}>
+      <h3 id={`open-${r.id}`} class="font-medium text-ink">Open it in</h3>
+      <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+        {tools.map((t) => <li key={t.id}>
+          <a data-testid={`client-open-${t.id}`} href={preview ? undefined : forClient(t.href, r.id)} tabIndex={preview ? -1 : undefined}
+            class="flex h-full min-h-11 flex-col rounded-card border border-line bg-canvas px-4 py-3 hover:border-ink">
+            <span class="font-medium text-link underline underline-offset-4">{nameOf(t.href)}</span>
+            <span class="mt-1 text-sm text-ink-muted">{keepYears(told(c, t.id))}</span>
+          </a>
+        </li>)}
+      </ul>
+      {c.borrower !== 'proprietor' && <p class={HINT}>The loan eligibility works a person’s income, so it opens for a proprietor’s business only.</p>}
+    </section>
+    {remove && <div class="mt-8 border-t border-line pt-4 text-sm">
+      {!sure ? <button type="button" data-testid="client-remove" class={LINK_BUTTON} onClick={() => setSure(true)}>Remove this client</button>
+        : <p class="flex flex-wrap items-center gap-x-4 gap-y-2 text-ink">
+          <span class="[overflow-wrap:anywhere]">Remove {c.name} and its books from this device?</span>
+          <button type="button" data-testid="client-remove-yes" class={BUTTON} onClick={remove}>Remove</button>
+          <button type="button" class={LINK_BUTTON} onClick={() => setSure(false)}>Keep it</button></p>}
+    </div>}
+  </article>;
+}
+
+/** Sales and profit before tax a year, on one scale: a loss runs in the warning colour; a figure the books cannot give says so. */
+function BookChart({ bars }: { bars: ReturnType<typeof barsOf> }) {
+  const top = Math.max(1, ...bars.flatMap((b) => [b.sales ?? 0, Math.abs(b.pbt ?? 0)]));
+  const row = (label: string, n: number | undefined, main: boolean, missing: string) => <div class="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+    <span class="text-sm text-ink-muted">{label}</span>
+    {n === undefined ? <span class="text-sm text-ink-muted">{missing}</span>
+      : <span class="flex min-w-0 items-center gap-2">
+        <span aria-hidden="true" class={`h-2.5 shrink rounded-full ${n < 0 ? 'bg-bad/70' : main ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: `${Math.max(2, (Math.abs(n) / top) * 70).toFixed(1)}%` }} />
+        <span class={`figure whitespace-nowrap text-sm ${n < 0 ? 'text-bad' : 'text-ink'}`}>{lakhCrore(n)}</span>
+      </span>}
+  </div>;
+  return <ul data-testid="client-books" class="mt-3 space-y-4">
+    {bars.map((b) => <li key={b.year}>
+      <p class="text-sm font-medium text-ink whitespace-nowrap">{fyOf(b.year, 4)}</p>
+      <div class="mt-1 space-y-1">
+        {row('Sales', b.sales, false, 'Not typed')}
+        {row(b.pbt !== undefined && b.pbt < 0 ? 'Loss before tax' : 'Profit before tax', b.pbt, true, 'Needs more of its books')}
+      </div>
+    </li>)}
+  </ul>;
+}
+
+/** Add or change a client: four boxes, the name needed, in one sheet. */
+function ClientForm({ f, set, keep, close }: { f: { id?: string; c: Client; tried: boolean }; set: (c: Client) => void; keep: () => void; close: () => void }) {
+  const bad = f.tried ? clientProblems(f.c) : {};
+  return <Sheet title={f.id ? 'Change the client' : 'Add a client'} testid="client-form" onClose={close}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); keep(); }} class="grid gap-y-4">
+      <TextField id="cl-name" label="Business’s name" value={f.c.name} onCommit={(name) => set({ ...f.c, name })} autoComplete="organization"
+        said={bad.name} invalid={!!bad.name} hint="As on its papers." />
+      <Choice name="cl-borrower" legend="Who runs it" options={BORROWER_CHOICES} value={f.c.borrower || undefined} columns onChange={(borrower) => set({ ...f.c, borrower })} />
+      <TextField id="cl-trade" label="What it does" value={f.c.trade} onCommit={(trade) => set({ ...f.c, trade })} said={bad.trade} invalid={!!bad.trade} hint="In a few words: makes steel furniture." />
+      <TextField id="cl-place" label="Where it works" value={f.c.place} onCommit={(place) => set({ ...f.c, place })} said={bad.place} invalid={!!bad.place} hint="A town, or the address on its papers." />
+      <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="submit" data-testid="client-keep" class={FILLED}>{f.id ? 'Keep the change' : 'Keep this client'}</button>
+        <button type="button" class={LINK_BUTTON} onClick={close}>Cancel</button>
+      </div>
+    </form>
+  </Sheet>;
+}

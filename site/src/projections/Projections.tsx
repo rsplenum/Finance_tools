@@ -32,6 +32,8 @@ import {
   type ProjFacts, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
+import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { booksOfProjections } from '../clients/books';
 import { ruledOut } from './choices';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
@@ -50,6 +52,8 @@ export function ProjectionsPage() {
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   const c = useStart('proj', s, setS, blank);
+  // For a client (SUBS2): its name, who runs it and its last two years' books from the card; the books typed here go back on a tap.
+  const cf = useClientFor<ProjState>('projections', s, setS, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections);
   const [brought, setBrought] = useState(false);
   const [reading, setReading] = useState(false);
   // The CMA typed in this tab: its latest audited years come over on a tap, never by themselves (smooth-flow 1). Read after
@@ -64,7 +68,8 @@ export function ProjectionsPage() {
     <div>
       <h1 class="text-title text-ink text-balance">{P.title}</h1>
       <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">{P.lead}</p>
-      <StartLine c={c}>{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>
+      <ClientBand f={cf} />
+      <StartLine c={c}><ClientLink f={cf} />{fromCma && <button type="button" data-testid="proj-from-cma" class={LINK_BUTTON} onClick={bring}>{P.fromCma}</button>}</StartLine>
       {brought && <p role="status" class={HINT}>{P.fromCmaDone}</p>}
       <Section id="books" title={P.books}>
         <Choice name="fld-proj-audited" legend={P.auditedQ} options={P.audited.map((o) => ({ ...o }))} value={s.audited || undefined} columns
