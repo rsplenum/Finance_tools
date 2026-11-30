@@ -64,7 +64,7 @@ Before about 150k tokens of context (`get_session`, `context_usage`), or when Ra
 ## Known refusals and their way round
 
 - `archive_session` and `delete_trigger` are sometimes refused by the auto mode check; on Rahul's own word in the session ("close all sessions whose work is done") they go through. Otherwise list them for Rahul.
-- `create_session` for a successor orchestrator: refused; Rahul starts it (above). Lanes start fine.
+- `create_session` for a successor orchestrator: refused (30-11-2026). The auto mode check reads Rahul's words in the conversation, not the orders in this repo, so the outgoing orchestrator first asks Rahul for one line in its own session ("start Orchestrator N+1 yourself") and then tries; refused even then, Rahul starts it with the prompt above. Lanes start fine.
 - A tool refused once is not retried as it was; take the allowed route or list it for Rahul.
 
 ## What Rahul hears
