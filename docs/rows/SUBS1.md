@@ -64,6 +64,16 @@ Each row on its own branch `<row>-<word>`, with the money and the papers' checks
 
 Then PRO2 (bank formats) builds on SUBS6 and CMA4; it keeps D-BIZ-01 (point 10).
 
+### Carried to SUBS6 (MUSTs only, Rahul 30-11-2026)
+
+From #344 (Orchestrator 24's review of 48932ab):
+- `site/src/cma/Read.tsx` about :223: "Also needed … not in the statement" asks for drawings and the 12-month instalments while the Notes sheet that holds both still waits for its unit; a Nil tapped then sits under the real figure.
+- `site/src/cma/gaps.ts` :35-37, `Front.tsx` :348: any text counts as filled; a refused figure ("(5.00)", "-600000") makes its gap row vanish, and the −6,00,000 is carried into the next year as pencil. Treat it as a gap and say why at the box.
+- `gaps.ts` :35: an audited year wholly empty between two filled years is not listed, yet the engine (yearsGiven) blocks on it.
+- The CMA report prints "₹45,76,304.75 more than the limit" with paise.
+
+From #340: Orchestrator 22's SHOULDs and MINORs on 7ad23e5 (W3 ✕ on failing lines, the minus sign at `dscr/model.ts` :1668-1675, `dscr/document.ts` :434, `lender.ts` :264), unless SUBS4 fixed them before Rahul's word.
+
 Accounts database (D-TECH-128; 30-11-2026, at Rahul's word "We would need a database on cloudflare to save users info"): D1 `arthaganit-accounts`, id c3c663d3-d78d-45d1-96bc-e39bf30999a9, region APAC, empty. It is kept apart from `finance-tools` (events only). SUBS7 binds it to `finance-tools-api` as ACCOUNTS, with its own migrations. The sealed workspace records go in D1 as blobs while they are small. R2 is not needed yet, and the API token has no R2 access.
 
 ## Traps for the rows
