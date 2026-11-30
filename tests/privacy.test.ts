@@ -46,11 +46,13 @@ describe('the privacy page against the code', () => {
   it('sets no cookie and keeps in the browser only the three choices, the tab’s answers and the report’s answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/report/Report.tsx', 'site/src/report/record.ts', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
     expect(text).toMatch(/The clients you keep under Your clients stay on your device too.*Nothing of a client is sent to us\./);
-    // REC1: the report's record keeps its number and each version's fingerprint, never the answers; the page says so.
-    expect(text).toMatch(/keeps the report’s number and, for each version, its date and a short fingerprint of the answers/);
+    // REC1, every tool's paper since SUBS3: the record keeps its number and each version's fingerprint, never the answers; the page says so.
+    expect(text).toMatch(/For each paper you download, from any tool, it also keeps the paper’s number and, for each version, its date and a short fingerprint of the answers/);
+    // SUBS3: a client's work keeps its answers and each version's answers and paper in short, on the device; the page says so.
+    expect(text).toMatch(/for each paper you download for it, a version: the answers it was made from and what the paper said.*Nothing of a client is sent to us\./);
     // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
     expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
     // Answers stay on the device for two tools: the project report (D-UX-341) and the DSCR made new (NEW1,

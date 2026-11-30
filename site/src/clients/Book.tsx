@@ -3,7 +3,8 @@
  * already filled with its name, who runs it, its trade and place and its books (`map.ts`, `ForClient.tsx`). A phone shows
  * the list, then one client; a desktop shows the list beside the open client. The card draws the books as the engine reads
  * them (sales and profit before tax a year, `barsOf`); nothing is worked out here (CLAUDE.md 12). No PAN, GSTIN, Udyam or
- * Aadhaar number is kept: a box holding one is refused (CLAUDE.md 19).
+ * Aadhaar number is kept: a box holding one is refused (CLAUDE.md 19). Under the books, the client's work (SUBS3, `Work.tsx`):
+ * what each tool kept for it, with a version for each paper downloaded.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { fyOf } from '../../../engine/loan';
@@ -14,7 +15,8 @@ import { Sheet } from '../worked/Sheet';
 import type { ToolId } from './books';
 import { BORROWER_CHOICES, EXAMPLE_CLIENT, barsOf, blankClient, borrowerName, clientProblems, type Client } from './client';
 import { told } from './told';
-import { backend, listClients, removeClient, restoreClient, saveClient, type ClientRecord } from './store';
+import { backend, copyProject, listClients, listProjects, removeClient, removeProject, restoreRecords, saveClient, saveProject, type ClientRecord, type ProjectRecord, type WorkRecord } from './store';
+import { Work, type WorkActs } from './Work';
 
 /** The tools a client opens in, in the order a case goes to a lender. */
 const TOOLS: { id: ToolId; href: string }[] = [
@@ -23,6 +25,8 @@ const TOOLS: { id: ToolId; href: string }[] = [
 ];
 const nameOf = (href: string) => READY.find((t) => t.href === href)?.name ?? href;
 const forClient = (href: string, id: string) => `${href}?for=${encodeURIComponent(id)}`;
+const hrefOf = (tool: ToolId) => TOOLS.find((t) => t.id === tool)?.href ?? '/';
+const newest = (a: WorkRecord, b: WorkRecord) => b.updated.localeCompare(a.updated);
 const changedOn = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const fictional = (c: Client) => (c.example ? ' (fictional)' : '');
 
@@ -31,15 +35,17 @@ export function ClientBook() {
   const [kept, setKept] = useState(true);
   const [open, setOpen] = useState<string>();
   const [form, setForm] = useState<{ id?: string; c: Client; tried: boolean }>();
-  const [gone, setGone] = useState<ClientRecord>();
+  const [work, setWork] = useState<ProjectRecord[]>([]);
+  /** What was removed last (a client and its work, or one project), for Undo. */
+  const [gone, setGone] = useState<{ name: string; rs: WorkRecord[] }>();
   const [q, setQ] = useState('');
   useEffect(() => {
     let live = true;
     const hash = () => setOpen(decodeURIComponent(location.hash.slice(1)) || undefined);
     (async () => {
-      const b = await backend(), list = await listClients().catch(() => [] as ClientRecord[]);
+      const b = await backend(), [list, ps] = await Promise.all([listClients().catch(() => [] as ClientRecord[]), listProjects().catch(() => [] as ProjectRecord[])]);
       if (!live) return;
-      setKept(b.kept); setAll(list); hash();
+      setKept(b.kept); setAll(list); setWork(ps); hash();
     })();
     addEventListener('popstate', hash);
     return () => { live = false; removeEventListener('popstate', hash); };
@@ -62,14 +68,23 @@ export function ClientBook() {
     setAll((xs) => [r, ...(xs ?? [])]); show(r.id);
   };
   const remove = async (r: ClientRecord) => {
-    await removeClient(r.id);
-    setAll((xs) => (xs ?? []).filter((x) => x.id !== r.id)); setGone(r);
+    const rs = await removeClient(r.id);
+    setAll((xs) => (xs ?? []).filter((x) => x.id !== r.id)); setWork((ps) => ps.filter((p) => p.client !== r.id));
+    setGone({ name: r.body.name, rs });
     history.replaceState(history.state, '', location.pathname + location.search); setOpen(undefined);
   };
   const undo = async () => {
     if (!gone) return;
-    await restoreClient(gone);
-    setAll((xs) => [...(xs ?? []), gone].sort((a, b) => b.updated.localeCompare(a.updated))); setGone(undefined);
+    await restoreRecords(gone.rs);
+    const cs = gone.rs.filter((x) => x.kind === 'client') as ClientRecord[], ps = gone.rs.filter((x) => x.kind === 'project') as ProjectRecord[];
+    if (cs.length) setAll((xs) => [...(xs ?? []), ...cs].sort(newest));
+    setWork((xs) => [...xs, ...ps].sort(newest)); setGone(undefined);
+  };
+  const acts: WorkActs = {
+    href: hrefOf,
+    rename: async (p, name) => { const r = await saveProject({ ...p.body, name }, p.client, p.id); setWork((xs) => xs.map((x) => (x.id === r.id ? r : x))); },
+    copy: async (p) => { const r = await copyProject(p, `${p.body.name}, a copy`); setWork((xs) => [r, ...xs]); },
+    remove: async (p) => { const rs = await removeProject(p.id); setWork((xs) => xs.filter((x) => x.id !== p.id)); setGone({ name: p.body.name, rs }); },
   };
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -85,7 +100,7 @@ export function ClientBook() {
       {!kept && <p role="status" data-testid="clients-not-kept" class="mt-3 max-w-prose rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">This browser keeps nothing for this site, so these clients last only while this page is open.</p>}
     </header>
     {gone && <p role="status" data-testid="clients-removed" class="mt-4 flex flex-wrap items-center gap-x-3 text-sm text-ink">
-      <span class="[overflow-wrap:anywhere]">Removed {gone.body.name}.</span>
+      <span class="[overflow-wrap:anywhere]">Removed {gone.name}.</span>
       <button type="button" data-testid="clients-undo" class={LINK_BUTTON} onClick={undo}>Undo</button></p>}
     {all && !all.length && <Empty add={() => setForm({ c: blankClient(), tried: false })} example={tryExample} />}
     {all && all.length > 0 && <div class="mt-6 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-12">
@@ -111,7 +126,7 @@ export function ClientBook() {
       </section>
       {card && <section aria-label={card.body.name} class={`min-w-0 ${picked ? '' : 'hidden lg:block'}`}>
         {picked && <button type="button" data-testid="clients-back" class={`${LINK_BUTTON} lg:hidden`} onClick={() => history.back()}>All clients</button>}
-        <Card r={card} edit={() => setForm({ id: card.id, c: { ...card.body }, tried: false })} remove={() => remove(card)} />
+        <Card r={card} work={work.filter((p) => p.client === card.id)} acts={acts} edit={() => setForm({ id: card.id, c: { ...card.body }, tried: false })} remove={() => remove(card)} />
       </section>}
     </div>}
     {form && <ClientForm f={form} set={(c) => setForm({ ...form, c })} keep={keep} close={() => setForm(undefined)} />}
@@ -138,7 +153,7 @@ function Empty({ add, example }: { add: () => void; example: () => void }) {
 }
 
 /** One client: its facts, its books drawn, and the tools it opens in. */
-function Card({ r, edit, remove, preview }: { r: ClientRecord; edit?: () => void; remove?: () => void; preview?: boolean }) {
+function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; work?: ProjectRecord[]; acts?: WorkActs; edit?: () => void; remove?: () => void; preview?: boolean }) {
   const c = r.body, bars = barsOf(c);
   const [sure, setSure] = useState(false);
   useEffect(() => setSure(false), [r.id]);
@@ -168,20 +183,28 @@ function Card({ r, edit, remove, preview }: { r: ClientRecord; edit?: () => void
             class="flex h-full min-h-11 flex-col rounded-card border border-line bg-canvas px-4 py-3 hover:border-ink">
             <span class="font-medium text-link underline underline-offset-4">{nameOf(t.href)}</span>
             <span class="mt-1 text-sm text-ink-muted">{keepYears(told(c, t.id))}</span>
+            {latest(work, t.id) && <span data-testid={`client-carries-${t.id}`} class="mt-1 text-sm text-ink [overflow-wrap:anywhere]">Carries on {latest(work, t.id)?.body.name}</span>}
           </a>
         </li>)}
       </ul>
       {c.borrower !== 'proprietor' && <p class={HINT}>The loan eligibility works a person’s income, so it opens for a proprietor’s business only.</p>}
     </section>
+    {!preview && acts && <section class="mt-8" aria-labelledby={`work-${r.id}`}>
+      <h3 id={`work-${r.id}`} class="font-medium text-ink">{work.length > 1 ? `Its work: ${work.length} kept` : 'Its work'}</h3>
+      <Work client={r.id} projects={work} acts={acts} />
+    </section>}
     {remove && <div class="mt-8 border-t border-line pt-4 text-sm">
       {!sure ? <button type="button" data-testid="client-remove" class={LINK_BUTTON} onClick={() => setSure(true)}>Remove this client</button>
         : <p class="flex flex-wrap items-center gap-x-4 gap-y-2 text-ink">
-          <span class="[overflow-wrap:anywhere]">Remove {c.name} and its books from this device?</span>
+          <span class="[overflow-wrap:anywhere]">Remove {c.name}, its books{work.length ? ' and the work kept for it' : ''} from this device?</span>
           <button type="button" data-testid="client-remove-yes" class={BUTTON} onClick={remove}>Remove</button>
           <button type="button" class={LINK_BUTTON} onClick={() => setSure(false)}>Keep it</button></p>}
     </div>}
   </article>;
 }
+
+/** The client's latest project in a tool, the one the tool carries on. */
+const latest = (work: ProjectRecord[], tool: ToolId) => work.filter((p) => p.body.tool === tool).sort(newest)[0];
 
 /** Sales and profit before tax a year, on one scale: a loss runs in the warning colour; a figure the books cannot give says so. */
 function BookChart({ bars }: { bars: ReturnType<typeof barsOf> }) {

@@ -38,8 +38,14 @@ export type ClientField = 'name' | 'trade' | 'place';
 export function clientProblems(c: Client): Partial<Record<ClientField, string>> {
   const out: Partial<Record<ClientField, string>> = {};
   if (!c.name.trim()) out.name = 'Give the business’s name.';
-  for (const k of ['name', 'trade', 'place'] as const) { const w = whyNot(c[k]); if (w) out[k] = w.replace('in the report', 'here').replace('printed in the report', 'kept here'); }
+  for (const k of ['name', 'trade', 'place'] as const) { const w = whyNot(c[k]); if (w) out[k] = w.replace('printed in the report', 'kept here').replace('in the report', 'here'); }
   return out;
+}
+
+/** What stops a project's name being kept: it is needed, and holds no ID number (CLAUDE.md 19). */
+export function projectNameProblem(name: string): string | undefined {
+  if (!name.trim()) return 'Give it a name.';
+  return whyNot(name)?.replace('printed in the report', 'kept here').replace('in the report', 'here');
 }
 
 export { bookYears } from './books';

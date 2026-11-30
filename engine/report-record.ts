@@ -72,14 +72,15 @@ export interface ReportRecord { no: string; versions: RecordVersion[] }
 export interface Stamp { no: string; version: number; date: string; answers: string; edition: string }
 
 /**
- * The report's number: FS, the year of its first version, and six letters from the first version's fingerprint
- * (no 0, 1, I or O, so it reads aloud without doubt). Made once, then kept.
+ * The paper's number: the tool's two letters (FS for the project report; SUBS3 gives every tool's paper its own), the
+ * year of its first version, and six letters from the first version's fingerprint (no 0, 1, I or O, so it reads aloud
+ * without doubt). Made once, then kept.
  */
-export function numberOf(year: string, answers: string, edition: string): string {
+export function numberOf(year: string, answers: string, edition: string, prefix = 'FS'): string {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', h = sha256(`${answers}|${edition}`);
   let s = '';
   for (let i = 0; i < 6; i++) s += abc[parseInt(h.slice(i * 2, i * 2 + 2), 16) % abc.length];
-  return `FS-${year}-${s}`;
+  return `${prefix}-${year}-${s}`;
 }
 
 /**
@@ -87,10 +88,10 @@ export function numberOf(year: string, answers: string, edition: string): string
  * own date, so the paper is remade as it was. Anything new: the next version, today; the old ones are kept as they were.
  * `today` is an ISO date (yyyy-mm-dd).
  */
-export function stampFor(rec: ReportRecord | undefined, answers: string, ed: string, today: string): { stamp: Stamp; record: ReportRecord } {
+export function stampFor(rec: ReportRecord | undefined, answers: string, ed: string, today: string, prefix = 'FS'): { stamp: Stamp; record: ReportRecord } {
   const same = rec?.versions.find((x) => x.answers === answers && x.edition === ed);
   if (rec && same) return { stamp: { no: rec.no, version: same.v, date: same.date, answers, edition: ed }, record: rec };
-  const no = rec?.no ?? numberOf(today.slice(0, 4), answers, ed);
+  const no = rec?.no ?? numberOf(today.slice(0, 4), answers, ed, prefix);
   const v = Math.max(0, ...(rec?.versions ?? []).map((x) => x.v)) + 1;
   const next: RecordVersion = { v, date: today, answers, edition: ed };
   return { stamp: { no, version: v, date: today, answers, edition: ed }, record: { no, versions: [...(rec?.versions ?? []), next] } };

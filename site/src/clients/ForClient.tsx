@@ -6,18 +6,41 @@
  * client book (`/<tool>/?for=<id>`) does the same on opening, once: the pick is remembered for the visit, so a reload
  * keeps the band and never fills again over what was typed since. The figures are worked by the engine each time from
  * what the tool then holds (CLAUDE.md 12).
+ *
+ * Projects (SUBS3): while a tool is for a client, its answers are kept under that client as a project, from the first
+ * change, and each final paper downloaded is a version of it (`active.ts`, `site/src/record.ts`). Picking the client again,
+ * here or from its card, carries on its latest project in this tool; "New from the card" starts another. A link from the
+ * card can open a project (`&project=<id>`) or put back one version's answers (`&v=<n>`): the versions stay as they were.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { ReportRecord } from '../../../engine/report-record';
 import { BAND_BUTTON, Band } from '../LoadExample';
 import { BUTTON, INPUT, LINK_BUTTON, keepYears } from '../fields';
+import { READY } from '../site';
+import { over } from '../worked/kept';
 import { Sheet } from '../worked/Sheet';
+import { setActive, type Active } from './active';
 import type { Client, YearBooks } from './client';
 import { addsBooks, brought, withBooks, type ToolId } from './books';
-import { getClient, listClients, saveClient, type ClientRecord } from './store';
+import { addPaper, getClient, getProject, listClients, listPapers, listProjects, saveClient, saveProject, type ClientRecord, type ProjectRecord } from './store';
 
 const KEY = (tool: ToolId) => `for:${tool}`;
+const PROJECT = (tool: ToolId) => `project:${tool}`;
 const read = (k: string) => { try { return sessionStorage.getItem(k) ?? undefined; } catch { return undefined; } };
 const write = (k: string, v?: string) => { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch { /* kept for this view only */ } };
+const HREF: Record<ToolId, string> = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', projections: '/projections/', eligibility: '/eligibility/' };
+/** The tool's short name, as the site's list of tools gives it. */
+export const toolName = (tool: ToolId) => READY.find((t) => t.href === HREF[tool])?.short ?? tool;
+/** The answers as plain data, as the tool's own draft keeps them. */
+const plain = (s: unknown) => JSON.parse(JSON.stringify(s ?? null)) as unknown;
+/** The first name "<tool> <n>" the client's projects in this tool do not hold. */
+export function nameFor(tool: ToolId, taken: string[]) {
+  let n = 1;
+  while (taken.includes(`${toolName(tool)} ${n}`)) n++;
+  return `${toolName(tool)} ${n}`;
+}
+/** The work the tool holds for its client: the project its answers keep to, none until the first change or paper. */
+interface Slot { client: ClientRecord; p?: ProjectRecord; record?: ReportRecord }
 
 export interface ClientFor {
   tool: ToolId;
@@ -26,6 +49,14 @@ export interface ClientFor {
   /** Every client, the last changed first; undefined while the store opens. */
   clients?: ClientRecord[];
   pick: (r?: ClientRecord) => void;
+  /** A new project for the same client, from its card. */
+  fresh: () => void;
+  /** The project the answers keep to, once there is one, and this tool's projects for every client, the last changed first. */
+  project?: ProjectRecord;
+  projects: ProjectRecord[];
+  /** The answers came from a project kept (not from the card), and the version put back, until an answer changes. */
+  opened: boolean;
+  at?: number;
   /** The answers as they were before the last fill, while it can be undone. */
   undoable: boolean;
   undo: () => void;
@@ -44,60 +75,131 @@ export interface ClientFor {
 /**
  * `set` is the tool's own setter (never the worked example's), `load` brings the map that lays a client over its state
  * (a chunk of its own, fetched only when a client is picked, so the band adds little to the page), and `blank` is the
- * state a different client's case starts from, so one client's loan never rides into another's. `books` reads the
- * tool's books, on the tools that hold them.
+ * state a different client's case starts from, so one client's loan never rides into another's; a project's answers are
+ * laid over it, so answers kept before a tool grew a field still open. `books` reads the tool's books, on the tools that hold them.
  */
 export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => void, load: () => Promise<(c: Client, s: S) => S>, blank: () => S,
   books?: (s: S) => Record<string, YearBooks>): ClientFor {
   const [clients, setClients] = useState<ClientRecord[]>();
   const [client, setClient] = useState<ClientRecord>();
+  const [project, setProject] = useState<ProjectRecord>();
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [at, setAt] = useState<number>();
+  const [opened, setOpened] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [kept, setKept] = useState(false);
-  const before = useRef<{ s: S; client?: ClientRecord }>();
+  const before = useRef<{ s: S; client?: ClientRecord; slot?: Slot }>();
   const [undoable, setUndoable] = useState(false);
   const [failed, setFailed] = useState(false);
   const [told, setTold] = useState<(c: Client, tool: ToolId) => string>();
+  const slot = useRef<Slot>(), sNow = useRef(s), base = useRef<S>(), all = useRef<ProjectRecord[]>([]);
+  sNow.current = s;
+  // One write at a time, in order, so a project is made once however fast the answers change.
+  const queue = useRef(Promise.resolve()), timer = useRef<ReturnType<typeof setTimeout>>(), dirty = useRef(false);
+  const run = (f: () => Promise<void>) => (queue.current = queue.current.then(f).catch(() => { /* not kept: the tool's own draft still holds the answers */ }));
+  const shown = (p: ProjectRecord) => { all.current = [p, ...all.current.filter((x) => x.id !== p.id)]; setProjects(all.current); };
+  const landed = (sl: Slot, p: ProjectRecord) => { sl.p = p; shown(p); if (slot.current === sl) { setProject(p); write(PROJECT(tool), p.id); } };
+  /** Keeps a change not yet kept (or, at a paper, the answers as they are) in the slot's project, made at the first keep. */
+  const keepNow = (sl = slot.current, st: unknown = sNow.current, paper = false) => {
+    clearTimeout(timer.current);
+    if (!sl || (!dirty.current && !paper)) return;
+    dirty.current = false;
+    const state = plain(st);
+    run(async () => {
+      const name = sl.p?.body.name ?? nameFor(tool, all.current.filter((x) => x.client === sl.client.id).map((x) => x.body.name));
+      landed(sl, await saveProject({ tool, name, state, ...(sl.record ? { record: sl.record } : {}) }, sl.client.id, sl.p?.id));
+    });
+  };
+  // The paper's record is the project's while the tool is for a client (record.ts reads it at download).
+  const act = useMemo<Active>(() => ({
+    get record() { return slot.current?.record; },
+    set record(r) { if (slot.current) slot.current.record = r; },
+    kept: (stamp, record, said) => {
+      const sl = slot.current, st = sNow.current;
+      if (!sl) return;
+      keepNow(sl, st, true);
+      run(async () => { if (sl.p) landed(sl, await addPaper(sl.p, stamp, record, plain(st), said)); });
+    },
+  }), []);
+  useEffect(() => { setActive(tool, client ? act : undefined); }, [client]);
+  useEffect(() => () => { clearTimeout(timer.current); setActive(tool); }, []);
+  // A changed answer is kept in the project a moment later; the answers as opened or filled are not a change.
+  useEffect(() => {
+    const sl = slot.current;
+    if (!sl || s === base.current) return;
+    setAt(undefined);
+    clearTimeout(timer.current);
+    dirty.current = true;
+    timer.current = setTimeout(() => keepNow(sl), 600);
+  }, [s]);
   useEffect(() => { if (client && !told) import('./told').then((m) => setTold(() => m.told)).catch(() => { /* the light line stays */ }); }, [client]);
-  /** Fills the tool; when its map cannot load, puts the pick back as it was and says so. */
-  const fill = async (r: ClientRecord, was?: ClientRecord) => {
+  const hold = (sl?: Slot) => { setOpened(false); slot.current = sl; write(KEY(tool), sl?.client.id); write(PROJECT(tool), sl?.p?.id); setClient(sl?.client); setProject(sl?.p); setAt(undefined); };
+  /** Fills the tool from the card; when its map cannot load, puts the pick back as it was and says so. */
+  const fill = async (r: ClientRecord, was: Slot | undefined, fresh: boolean) => {
     let map: (c: Client, s: S) => S;
-    try { map = await load(); } catch { write(KEY(tool), was?.id); setClient(was); setFailed(true); return; }
+    try { map = await load(); } catch { hold(was); setFailed(true); return; }
     setFailed(false);
-    set((p) => { before.current = { s: p, client: was }; return map(r.body, was && was.id !== r.id ? blank() : p); });
+    set((p) => { before.current = { s: p, client: was?.client, slot: was }; const n = map(r.body, fresh || (was && was.client.id !== r.id) ? blank() : p); base.current = n; return n; });
     setUndoable(true);
+  };
+  /** Opens a project's answers, or one version's; the versions stay as they were. */
+  const open = async (r: ClientRecord, p: ProjectRecord, v?: number) => {
+    const paper = v ? (await listPapers(p.id).catch(() => [])).find((x) => x.body.v === v) : undefined;
+    const was = slot.current;
+    keepNow();
+    hold({ client: r, p, record: p.body.record });
+    setOpened(true); if (paper) setAt(v);
+    set((prev) => { before.current = { s: prev, client: was?.client, slot: was }; const n = over(blank(), paper?.body.state ?? p.body.state) as S; base.current = n; return n; });
+    setUndoable(true);
+  };
+  /** A client picked: its latest project in this tool carried on, else a new one filled from its card. */
+  const start = (r: ClientRecord, fresh = false) => {
+    const was = slot.current, latest = fresh ? undefined : all.current.find((x) => x.client === r.id);
+    if (latest) return void open(r, latest);
+    keepNow();
+    hold({ client: r });
+    fill(r, was, fresh);
   };
   // After the tool's kept answers are back (its own mount effect runs first; the store answers later still).
   useEffect(() => {
     let live = true;
     (async () => {
-      const all = await listClients().catch(() => [] as ClientRecord[]);
+      const [cs, ps] = await Promise.all([listClients().catch(() => [] as ClientRecord[]), listProjects().catch(() => [] as ProjectRecord[])]);
       if (!live) return;
-      setClients(all);
+      setClients(cs);
+      all.current = ps.filter((p) => p.body.tool === tool); setProjects(all.current);
       const url = new URL(location.href), asked = url.searchParams.get('for') ?? undefined;
       if (asked) {
-        url.searchParams.delete('for');
+        const pid = url.searchParams.get('project'), v = Number(url.searchParams.get('v')) || undefined, fresh = url.searchParams.has('new');
+        for (const k of ['for', 'project', 'v', 'new']) url.searchParams.delete(k);
         history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-        const r = all.find((x) => x.id === asked) ?? (await getClient(asked));
+        const r = cs.find((x) => x.id === asked) ?? (await getClient(asked));
         if (!r || !live) return;
-        const was = all.find((x) => x.id === read(KEY(tool)));
-        write(KEY(tool), r.id); setClient(r); await fill(r, was);
+        const id = read(KEY(tool)), wasClient = cs.find((x) => x.id === id), wasP = all.current.find((x) => x.id === read(PROJECT(tool)));
+        slot.current = wasClient ? { client: wasClient, p: wasP, record: wasP?.body.record } : undefined;
+        const p = pid ? all.current.find((x) => x.id === pid) ?? (await getProject(pid)) : undefined;
+        if (p && p.client === r.id && p.body.tool === tool) await open(r, p, v); else start(r, fresh);
         return;
       }
-      const id = read(KEY(tool)), r = id ? all.find((x) => x.id === id) : undefined;
-      if (r) setClient(r); else if (id) write(KEY(tool));
+      const id = read(KEY(tool)), r = id ? cs.find((x) => x.id === id) : undefined;
+      if (!r) { if (id) write(KEY(tool)); return; }
+      const p = all.current.find((x) => x.id === read(PROJECT(tool)) && x.client === r.id);
+      base.current = sNow.current;
+      hold({ client: r, p, record: p?.body.record });
     })();
     return () => { live = false; };
   }, []);
   const pick = (r?: ClientRecord) => {
     setSheet(false); setKept(false); setFailed(false);
-    if (!r) { write(KEY(tool)); setClient(undefined); setUndoable(false); return; }
-    const was = client;
-    write(KEY(tool), r.id); setClient(r); fill(r, was);
+    if (!r) { keepNow(); hold(undefined); setUndoable(false); return; }
+    start(r);
   };
+  const fresh = () => { if (client) { setSheet(false); setKept(false); start(client, true); } };
   const undo = () => {
     const b = before.current;
     if (!b) return;
-    set(() => b.s); setClient(b.client); write(KEY(tool), b.client?.id); setUndoable(false);
+    clearTimeout(timer.current); dirty.current = false;
+    hold(b.slot); base.current = b.s; set(() => b.s); setUndoable(false);
   };
   const newBooks = useMemo(() => {
     if (!client || !books) return undefined;
@@ -107,9 +209,10 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   const keepBooks = async () => {
     if (!client || !newBooks) return;
     const r = await saveClient(withBooks(client.body, newBooks), client.id);
-    setClient(r); setClients((all) => [r, ...(all ?? []).filter((x) => x.id !== r.id)]); setKept(true);
+    if (slot.current?.client.id === r.id) slot.current.client = r;
+    setClient(r); setClients((cs) => [r, ...(cs ?? []).filter((x) => x.id !== r.id)]); setKept(true);
   };
-  return { tool, client, clients, pick, undoable, undo, newBooks, keepBooks, kept, failed, told, sheet, setSheet };
+  return { tool, client, clients, pick, fresh, project, projects, opened, at, undoable, undo, newBooks, keepBooks, kept, failed, told, sheet, setSheet };
 }
 
 /** Beside the tool's other ways in: "For a client", once there is one. */
@@ -126,16 +229,20 @@ export function ClientLink({ f }: { f: ClientFor }) {
 export function ClientBand({ f }: { f: ClientFor }) {
   const c = f.client;
   if (!c) return null;
-  const line = (f.told ?? brought)(c.body, f.tool);
+  const line = (f.told ?? brought)(c.body, f.tool), p = f.project, n = p?.body.record?.versions.length ?? 0;
+  const what = !f.opened ? keepYears(f.undoable ? `Filled from the card: ${lower(line)}` : line)
+    : f.at ? `Version ${f.at}'s answers put back; the versions made stay as they were.` : 'Carried on from where it was kept.';
   return <Band testid="client-band" label="For a client" tone="plain">
     <div class="min-w-0">
       <p class="text-base font-semibold [overflow-wrap:anywhere]">For: {c.body.name}{c.body.example ? ' (fictional)' : ''}</p>
-      <p class="text-sm text-ink-muted" data-testid="client-brought">{keepYears(f.undoable ? `Filled from the card: ${lower(line)}` : line)}</p>
+      <p class="text-sm text-ink-muted" data-testid="client-brought">{what}</p>
+      {p && <p class="text-sm text-ink-muted [overflow-wrap:anywhere]" data-testid="client-project">Kept in the card as {p.body.name}{n ? `, ${n} version${n > 1 ? 's' : ''} so far` : ''}.</p>}
     </div>
     <div class="flex flex-wrap items-center gap-x-3">
       {f.newBooks && <button type="button" data-testid="client-keep-books" class={BUTTON} onClick={f.keepBooks}>Keep these books in the card</button>}
       {f.kept && !f.newBooks && <p role="status" class="text-sm text-ink">Kept in the card.</p>}
       {f.undoable && <button type="button" data-testid="client-undo" class={BAND_BUTTON} onClick={f.undo}>Undo</button>}
+      {p && <button type="button" data-testid="client-new" class={BAND_BUTTON} onClick={f.fresh}>New from the card</button>}
       <button type="button" data-testid="client-change" class={BAND_BUTTON} onClick={() => f.setSheet(true)}>Change</button>
     </div>
     {f.failed && <Failed />}
@@ -153,12 +260,13 @@ function ClientSheet({ f }: { f: ClientFor }) {
     {all.length > 10 && <label class="mb-3 block"><span class="sr-only">Find a client</span>
       <input type="search" data-testid="client-find" class={INPUT} placeholder="Find a client" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} /></label>}
     <ul class="max-h-[50vh] divide-y divide-line overflow-y-auto" data-testid="client-list">
-      {shown.map((r) => <li key={r.id}>
+      {shown.map((r) => { const latest = f.projects.find((p) => p.client === r.id); return <li key={r.id}>
         <button type="button" class="flex min-h-11 w-full flex-col items-start py-2 text-left hover:bg-ink/6" onClick={() => f.pick(r)} aria-current={f.client?.id === r.id || undefined}>
           <span class="font-medium text-ink [overflow-wrap:anywhere]">{r.body.name}{r.body.example ? ' (fictional)' : ''}{f.client?.id === r.id ? ' · now' : ''}</span>
           {(r.body.trade || r.body.place) && <span class="text-sm text-ink-muted">{[r.body.trade, r.body.place].filter(Boolean).join(' · ')}</span>}
+          {latest && <span class="text-sm text-ink-muted [overflow-wrap:anywhere]" data-testid="client-carries">Carries on {latest.body.name}</span>}
         </button>
-      </li>)}
+      </li>; })}
       {!shown.length && <li class="py-2 text-ink-muted">No client by that name.</li>}
     </ul>
     <div class="mt-3 flex flex-wrap gap-x-5 text-sm">
