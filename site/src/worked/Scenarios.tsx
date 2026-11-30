@@ -16,7 +16,7 @@ import { MAIN, QUIET } from './parts';
 import { Sheet } from './Sheet';
 import { useCentred, useSwipe } from './swipe';
 import { ID_SAID, idIn } from '../ids';
-import { SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, nameKept, newScenario, putScenario, scenarioName, type ScenarioText, type ScenarioView, type ScenariosView } from './scenarios';
+import { NAME_MOST, SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, nameKept, newScenario, putScenario, scenarioName, type LeverBad, type LeverKey, type ScenarioText, type ScenarioView, type ScenariosView } from './scenarios';
 
 export const SC = {
   title: 'Scenarios',
@@ -30,6 +30,10 @@ export const SC = {
   meets: 'Meets',
   misses: 'Falls short',
   needs: 'To read it:',
+  fix: 'Needs a fix',
+  /** The line on the bars for a scenario with a box to fix: which, so the row reads alone. */
+  fixLine: (labels: string[]) => `Needs a fix${labels.length ? `: ${labels.join(', ')}` : ''}`,
+  fixRead: (labels: string[]) => `Fix ${labels.join(' and ')} to read it.`,
   instalment: 'Instalment',
   interest: 'Interest over the loan',
   typedWas: (t: string) => `as typed ${t}`,
@@ -40,8 +44,9 @@ export const SC = {
     ? `Lowest ${v.lowest.text}${v.lowest.fy ? ` in ${v.lowest.fy}` : ''}, average ${v.average}: ${v.meets ? 'meets' : 'falls short of'} the benchmark.` : ''),
 };
 
-/** A scenario's line on the ladder; none while it cannot be read. */
-function lineOf(v: ScenarioView, own: boolean): CaseLine | undefined {
+/** A scenario's line on the ladder; one with a box to fix keeps its place, with no bar and what to fix (O17's walk). */
+function lineOf(v: ScenarioView, own: boolean, labels: (b: LeverBad[]) => string[]): CaseLine | undefined {
+  if (v.bad?.length || (v.needs.length && !own)) return { testid: `scenario-line-${v.id}`, label: v.name, said: SC.fixLine(labels(v.bad ?? [])), n: NaN, text: '', short: false, own, pending: true };
   if (!v.lowest || v.needs.length) return undefined;
   const short = v.meets === false;
   return {
@@ -70,20 +75,24 @@ export function Scenarios({ list, view, onChange, head = 'h2' }: {
   const swipe = useSwipe((by) => toCard(Math.max(0, Math.min(list.length, centred + by))), true);
   if (!v) return null;
   const H = head, big = head === 'h2';
-  const lines = [lineOf(v.typed, true), ...v.rows.map((r) => lineOf(r, false))].filter((x): x is CaseLine => !!x);
+  const labels = (b: LeverBad[]) => b.map((x) => v.levers.find((l) => l.key === x.key)?.label ?? x.key);
+  const lines = [lineOf(v.typed, true, labels), ...v.rows.map((r) => lineOf(r, false, labels))].filter((x): x is CaseLine => !!x);
   const card = (r: ScenarioView) => {
-    const sc = list.find((x) => x.id === r.id)!;
+    const sc = list.find((x) => x.id === r.id)!, fix = !!r.bad?.length || r.needs.length > 0;
     return <article key={r.id} data-testid={`scenario-${r.id}`} aria-labelledby={`scenario-${r.id}-h`} data-verdict={r.meets === undefined ? undefined : r.meets ? 'meets' : 'misses'}
-      class="grid w-[85%] max-w-sm shrink-0 snap-center content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
+      class="grid w-[85%] max-w-sm min-w-0 shrink-0 snap-center grid-cols-1 content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
       <h3 id={`scenario-${r.id}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">
-        <span class="min-w-0 break-words">{r.name}</span>
+        <span class="min-w-0 [overflow-wrap:anywhere]">{r.name}</span>
+        {fix && <span data-testid={`scenario-${r.id}-fix`} class="shrink-0 text-sm font-medium text-bad">{SC.fix}</span>}
         {r.meets !== undefined && <span class={`flex shrink-0 items-center gap-1 text-sm font-medium ${r.meets ? 'text-good' : 'text-bad'}`}><Mark ok={r.meets} small />{r.meets ? SC.meets : SC.misses}</span>}
       </h3>
       {r.changes.length > 0 && <dl class="grid gap-1.5 text-base">{r.changes.map((c) => <div key={c.key} data-testid={`scenario-${r.id}-${c.key}`} class="flex flex-wrap items-baseline justify-between gap-x-3">
         <dt class="text-ink-muted">{c.label}</dt>
         <dd class="tabular-nums">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="px-1 text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
       </div>)}</dl>}
-      {r.needs.length > 0 ? <p data-testid={`scenario-${r.id}-needs`} class="text-sm text-bad">{SC.needs} {r.needs.join('; ')}.</p>
+      {fix ? <ul data-testid={`scenario-${r.id}-needs`} class="grid gap-1 text-sm text-ink">
+          {(r.bad ?? []).map((b) => <li key={b.key}><span class="font-medium">{labels([b])[0]}</span>: {b.said}</li>)}
+          {r.needs.map((n) => <li key={n}>{n}</li>)}</ul>
         : r.instalment && <dl class="grid gap-1 border-t border-line/60 pt-3 text-sm">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.instalment}</dt><dd data-testid={`scenario-${r.id}-instalment`} class="ml-auto text-right tabular-nums text-ink">{r.instalment}
             {v.typed.instalment && v.typed.instalment !== r.instalment && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.instalment)}</span>}</dd></div>
@@ -114,6 +123,8 @@ export function Scenarios({ list, view, onChange, head = 'h2' }: {
   </section>;
 }
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** One scenario in a sheet: its name and each lever, the case as typed beside each box, and its reading as it is typed. */
 function Edit({ sc, list, view, v, onClose, onRemove }: {
   sc: ScenarioText; list: ScenarioText[]; view: (list: ScenarioText[]) => ScenariosView | undefined; v: ScenariosView;
@@ -128,8 +139,24 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
   useLayoutEffect(() => { focusBox(first.current); }, []);
   const read = useMemo(() => view(putScenario(list, d))?.rows.find((r) => r.id === d.id), [d, list, view]);
   const set = v.levers.some((l) => (d[l.key] ?? '').trim());
-  // Closing keeps what was typed: a new scenario only once one lever is set; an old one always.
+  // A box that cannot be read is marked once left, or on Done, or at once on a scenario kept with one; never while it
+  // is first typed in, so a minus on its way to −10 is not called wrong (O17's walk, smooth-flow).
+  const [left, setLeft] = useState<LeverKey[]>([]), [tried, setTried] = useState(() => !!v.rows.find((r) => r.id === sc.id)?.bad?.length);
+  const badOf = (k: LeverKey) => read?.bad?.find((b) => b.key === k);
+  const marked = (read?.bad ?? []).filter((b) => tried || left.includes(b.key));
+  const saidOf = (k: LeverKey) => marked.find((b) => b.key === k);
+  // Closing keeps what was typed: a new scenario only once one lever is set; an old one always; one with a box to fix is
+  // kept marked on its card.
   const close = () => onClose(set || known ? { ...d, name: nameKept(d.name, sc, at) } : undefined);
+  // Done waits for every box to read: it marks them and goes to the first.
+  const done = () => {
+    const b = read?.bad?.[0];
+    if (!b) return close();
+    setTried(true);
+    focusBox(document.getElementById(`fld-sc-${b.key}`) as HTMLInputElement | null);
+  };
+  const fixLabels = marked.map((b) => v.levers.find((l) => l.key === b.key)?.label ?? b.key);
+  const reading = !set || !read ? '' : read.bad?.length ? (fixLabels.length ? SC.fixRead(fixLabels) : '') : SC.reading(read);
   return <Sheet title={scenarioName(d, at)} onClose={close} testid="scenario-sheet">
     <div class="grid gap-4">
       {v.levers.map((l, i) => <div key={l.key}>
@@ -138,22 +165,25 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
         <div class="relative mt-1">
           {l.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg text-ink-muted">₹</span>}
           <input id={`fld-sc-${l.key}`} data-testid={`sc-in-${l.key}`} ref={i === 0 ? first : undefined} type="text" inputMode={keypad(l.unit, SIGNED_LEVERS.includes(l.key) ? 'text' : 'decimal')} autoComplete="off"
-            value={d[l.key] ?? ''} aria-describedby={`fld-sc-${l.key}-hint`} onInput={(e) => setD({ ...d, [l.key]: (e.currentTarget as HTMLInputElement).value })}
-            class={`min-h-12 w-full rounded-control border border-edge bg-field ${l.unit === '₹' ? 'pl-8' : 'pl-3'} ${l.unit && l.unit !== '₹' ? 'pr-20' : 'pr-3'} text-lg text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
+            value={d[l.key] ?? ''} aria-invalid={saidOf(l.key) ? true : undefined} aria-describedby={`fld-sc-${l.key}-hint${saidOf(l.key) ? ` fld-sc-${l.key}-said` : ''}`}
+            onInput={(e) => setD({ ...d, [l.key]: (e.currentTarget as HTMLInputElement).value })}
+            onBlur={() => { if (!left.includes(l.key) && (d[l.key] ?? '').trim()) setLeft([...left, l.key]); }}
+            class={`min-h-12 w-full rounded-control border ${saidOf(l.key) ? 'border-bad' : 'border-edge'} bg-field ${l.unit === '₹' ? 'pl-8' : 'pl-3'} ${l.unit && l.unit !== '₹' ? 'pr-20' : 'pr-3'} text-lg text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
           {l.unit && l.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-ink-muted">{l.unit}</span>}
         </div>
+        {saidOf(l.key) && <p id={`fld-sc-${l.key}-said`} data-testid={`fld-sc-${l.key}-said`} class="mt-1 text-sm text-bad">{cap(saidOf(l.key)!.said)}.</p>}
       </div>)}
       <div>
         <label for="fld-sc-name" class="block text-base font-medium text-ink">{SC.name}</label>
-        <input id="fld-sc-name" data-testid="sc-in-name" type="text" autoComplete="off" value={d.name} onInput={(e) => setD({ ...d, name: (e.currentTarget as HTMLInputElement).value })}
+        <input id="fld-sc-name" data-testid="sc-in-name" type="text" autoComplete="off" maxLength={NAME_MOST} value={d.name} onInput={(e) => setD({ ...d, name: (e.currentTarget as HTMLInputElement).value })}
           aria-invalid={nameSaid ? true : undefined} aria-describedby={nameSaid ? 'fld-sc-name-said' : undefined}
           class={`mt-1 min-h-12 w-full rounded-control border ${nameSaid ? 'border-bad' : 'border-edge'} bg-field px-3 text-lg text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
         {nameSaid && <p id="fld-sc-name-said" data-testid="fld-sc-name-said" aria-live="polite" class="mt-1 text-sm break-words text-bad">{nameSaid}</p>}
       </div>
-      <p data-testid="scenario-reading" aria-live="polite" class={`min-h-6 text-base ${read?.needs.length ? 'text-bad' : read?.meets === false ? 'font-medium text-bad' : 'font-medium text-ink'}`}>
-        {set && read ? SC.reading(read) : ''}</p>
+      <p data-testid="scenario-reading" aria-live="polite" class={`min-h-6 text-base ${read?.needs.length || read?.bad?.length ? 'text-bad' : read?.meets === false ? 'font-medium text-bad' : 'font-medium text-ink'}`}>
+        {reading}</p>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" data-testid="scenario-done" class={MAIN} onClick={close}>{SC.done}</button>
+        <button type="button" data-testid="scenario-done" class={MAIN} onClick={done}>{SC.done}</button>
         {known && <button type="button" data-testid="scenario-sheet-remove" class={QUIET} onClick={onRemove}>{SC.remove}</button>}
       </div>
     </div>

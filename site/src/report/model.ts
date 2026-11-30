@@ -24,7 +24,7 @@ import { PERIOD_MONTHS, STEPPED, instalmentsIn, stepOf, type HolidayInterest, ty
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
-import { leversSet, numberOfScenario, scenarioName, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_FIX, leverOf, leversSet, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -1599,14 +1599,16 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
   if (base.lowest === undefined) return undefined;
   const instalmentText = (y: ReportInput, n: number) => (y.loan.style === 'emi' ? `EMI ₹${inr(n, 2)} a month`
     : y.loan.style === 'stepped' ? `₹${inr(n, 2)} a month in the first year, then rising` : `First instalment ₹${inr(n, 2)}, then less as the balance falls`);
-  const read = (id: string, name: string, y: ReportInput, changes: ScenarioChange[], needs: string[]): ScenarioView => {
-    const r = needs.length ? undefined : id === 'typed' ? base : caseRow(id, name, y, lv, true);
-    if (!r || r.lowest === undefined) return { id, name, changes, needs: needs.length ? needs : [projectNeeds(y)] };
+  const read = (id: string, name: string, y: ReportInput, changes: ScenarioChange[], bad: LeverBad[] = []): ScenarioView => {
+    // A lever that cannot be read is marked, never worked around: nothing is worked until it reads.
+    if (bad.length) return { id, name, changes, needs: [], bad };
+    const r = id === 'typed' ? base : caseRow(id, name, y, lv, true);
+    if (r.lowest === undefined) return { id, name, changes, needs: [projectNeeds(y)] };
     // The average its verdict is on: with a last part year, the lower of the two (D-POL-25).
     const av = r.without && r.average !== undefined ? Math.min(r.without.average, r.average) : r.average;
     const missed = [...r.misses.map((m) => SHORT_BENCHMARK[m] ?? m), ...(r.cashShort ? [`cash runs short in ${r.cashShort}`] : [])];
     return {
-      id, name, changes, needs,
+      id, name, changes, needs: [],
       lowest: { n: r.lowest, text: ratioText(r.lowest, low), ...(r.lowestFy ? { fy: r.lowestFy } : {}) },
       ...(av !== undefined ? { average: ratioText(av, avg) } : {}),
       // Two named at most, so the ladder's line stays a line on a phone; the rest counted.
@@ -1616,14 +1618,11 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
   };
   const was = { amount: x.loan.amount, ratePct: x.loan.ratePct, tenure: tenureOf(x.loan) };
   const rows = (s.scenarios ?? []).map((sc, i) => {
-    const needs: string[] = [], changes: ScenarioChange[] = [], c: { salesPct?: number; costsPct?: number } = {};
+    const bad: LeverBad[] = [], changes: ScenarioChange[] = [], c: { salesPct?: number; costsPct?: number } = {};
     let t = s, amount: number | undefined, tenure: number | undefined;
     for (const k of leversSet(sc, REPORT_LEVERS.map((v) => v.key))) {
-      const lever = REPORT_LEVERS.find((v) => v.key === k)!, n = numberOfScenario(sc[k], k === 'amount');
-      const bad = n === undefined || !Number.isFinite(n) || (k === 'amount' && n <= 0) || (k === 'ratePct' && (n < 0 || n >= 100))
-        || (k === 'tenure' && (!Number.isInteger(n) || n < 1)) || ((k === 'salesPct' || k === 'costsPct') && n <= -100);
-      if (bad) { needs.push(`${lever.label}: ${lever.hint.charAt(0).toLowerCase()}${lever.hint.slice(1)}`); continue; }
-      const v = n as number;
+      const lever = REPORT_LEVERS.find((v) => v.key === k)!, v = leverOf(sc, k);
+      if (v === undefined || Number.isNaN(v)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
       if (k === 'amount') { amount = v; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? `₹${inr(was.amount)}` : '', now: `₹${inr(v)}` }); }
       if (k === 'ratePct') { t = { ...t, loan: { ...t.loan, ratePct: String(v) } }; changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${was.ratePct}%` : '', now: `${v}%` }); }
       if (k === 'tenure') { tenure = v; changes.push({ key: k, label: lever.label, was: was.tenure !== undefined ? `${was.tenure} months` : '', now: `${v} months` }); }
@@ -1634,7 +1633,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     if (amount !== undefined) y = { ...y, loan: { ...y.loan, amount } };
     if (tenure !== undefined) {
       const hold = y.loan.moratoriumMonths ?? 0, f = y.loan.frequency ?? 'monthly', each = instalmentsIn(tenure, hold, f);
-      if (!(each >= 1 && Number.isInteger(each))) needs.push(`Tenure: longer than the holiday of ${hold} months${f === 'quarterly' ? ', and the months after it a whole number of quarters' : ''}`);
+      if (!(each >= 1 && Number.isInteger(each))) bad.push({ key: 'tenure', said: `type more months than the holiday of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` });
       else y = { ...y, loan: { ...y.loan, instalments: each } };
     }
     let m = moved(y, c);
@@ -1645,10 +1644,10 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       m = { ...m, wcLimit: w };
       if (w !== undefined && x.wcLimit !== undefined && Math.round(w) !== Math.round(x.wcLimit)) changes.push({ key: 'wcLimit', label: 'Working-capital limit', was: `₹${inr(x.wcLimit)}`, now: `₹${inr(w)}` });
     }
-    return read(sc.id, scenarioName(sc, i), m, changes, needs);
+    return read(sc.id, scenarioName(sc, i), m, changes, bad);
   });
   return {
-    typed: read('typed', 'As planned', x, [], []), rows, level: low, levelText: targetText(low),
+    typed: read('typed', 'As planned', x, []), rows, level: low, levelText: targetText(low),
     levers: REPORT_LEVERS.map((v) => {
       const now = v.key === 'amount' && was.amount !== undefined ? `₹${inr(was.amount)}` : v.key === 'ratePct' && was.ratePct !== undefined ? `${was.ratePct}%`
         : v.key === 'tenure' && was.tenure !== undefined ? `${was.tenure} months` : undefined;

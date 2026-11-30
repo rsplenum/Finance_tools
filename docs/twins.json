@@ -675,7 +675,7 @@
         {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
-          "where": "the part"
+          "where": "the part: its title wraps a long word, the close button always in view"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -2332,7 +2332,7 @@
         {
           "file": "site/src/worked/Cases.tsx",
           "kind": "part",
-          "where": "the part: one ladder of cases, each a bar of its lowest DSCR against the benchmark",
+          "where": "the part: one ladder of cases, each a bar of its lowest DSCR against the benchmark; a label wraps a long word, and a case not yet worked is a line saying what to fix, with no bar and a dash for its figure",
           "at": "Cases"
         },
         {
@@ -3249,7 +3249,7 @@
         {
           "file": "site/src/worked/scenarios.ts",
           "kind": "part",
-          "where": "the scenarios as typed, and how a card reads"
+          "where": "the scenarios as typed, how a lever reads (leverOf, and LEVER_FIX for what to type instead), a name's 40 letters, and how a card reads"
         },
         {
           "file": "engine/scenario.ts",

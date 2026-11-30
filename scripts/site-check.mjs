@@ -2761,6 +2761,37 @@ if (touched('/project-report/')) {
   if ((await page.getByTestId('scenario-sheet').textContent())?.includes('ABCDE1234F')) v("a scenario's sheet shows a PAN typed as its name (IDS1)");
   await page.getByTestId('scenario-done').click();
   if (await page.locator('[data-testid="scenario-sc1"]').count()) v('a scenario with no lever set was kept (SUBS4)');
+  // O17's walk (30-11-2026): a rate that cannot be read is marked under its box once left, and Done waits for it; closed,
+  // the scenario stays, its card and its line on the bars saying what to fix. A name of 80 letters with no space keeps 40
+  // and stays inside its card, its line and the sheet, at 390 and 1440.
+  await page.getByTestId('scenario-add').first().click();
+  await page.locator('#fld-sc-ratePct').fill('abc');
+  await page.locator('#fld-sc-name').focus();
+  await expectText(page, v, 'fld-sc-ratePct-said', 'Type a rate under 100, as 11.', 'a rate of "abc" in a scenario (O17)');
+  if (await page.locator('#fld-sc-ratePct').getAttribute('aria-invalid') !== 'true') v('a scenario\'s rate of "abc" is not marked invalid (O17)');
+  await page.getByTestId('scenario-done').click();
+  if (!(await page.getByTestId('scenario-sheet').isVisible()) || await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct') v('Done kept a scenario whose rate cannot be read, or did not go to the rate (O17)');
+  await page.getByTestId('scenario-sheet-close').click();
+  await expectText(page, v, 'scenario-sc1-fix', 'Needs a fix', 'a scenario kept with a rate of "abc" (O17)');
+  const fixLine = page.getByTestId('scenario-line-sc1');
+  if (!(await fixLine.count()) || (await fixLine.getAttribute('data-pending')) === null || !(await fixLine.textContent())?.includes('Needs a fix: Rate')) v('a scenario with a rate to fix dropped from the bars, or its line does not say what to fix (O17)');
+  await page.getByTestId('scenario-change-sc1').click();
+  await page.locator('#fld-sc-ratePct').fill('11');
+  await page.locator('#fld-sc-name').fill('W'.repeat(80));
+  if ((await page.locator('#fld-sc-name').inputValue()).length !== 40) v("a scenario's name takes more than 40 letters (O17)");
+  const shut = await page.getByTestId('scenario-sheet-close').boundingBox();
+  if (!shut || shut.x + shut.width > 390) v("a long scenario name pushes the sheet's close button off a phone (O17)");
+  await page.getByTestId('scenario-done').click();
+  const spill = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="scenario-sc1"], [data-testid="scenario-line-sc1"]')]
+    .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.dataset.testid} ${el.scrollWidth}/${el.clientWidth}`));
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const out = await spill();
+    if (out.length) v(`a scenario named with 80 letters runs out of its card at ${width} px (O17): ${out.join(', ')}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  if (await page.getByTestId('scenario-sc1-fix').count()) v('a scenario still says it needs a fix once its rate reads (O17)');
+  await page.getByTestId('scenario-remove-sc1').click();
   await confirmReport(page, v, 'NEW2 review, home');
   if (await page.getByTestId('rep-get').textContent() !== 'Download') v('the bar\'s button does not read "Download" once confirmed');
   if (await page.getByTestId('rep-pl').count()) v('NEW2 review: the statements show on the screen while the pages are locked');

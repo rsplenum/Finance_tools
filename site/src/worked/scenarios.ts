@@ -35,13 +35,36 @@ export function numberOfScenario(t?: string, units = false): number | undefined 
   return parseAmount(x, units) ?? NaN;
 }
 
-/** The levers set in a scenario, in the order the tool asks them. */
 /** The levers that may go down as well as up: a minus asks for the full keyboard, the number pad having none. */
 export const SIGNED_LEVERS: readonly LeverKey[] = ['profitPct', 'salesPct', 'costsPct'];
+
+/** A lever as every tool reads it: undefined while blank, so it keeps the case as typed; NaN when it cannot be read (no
+ * figure, a loan of nil, a rate of 100% or more, part months, a share down by all of it or more). */
+export function leverOf(sc: ScenarioText, k: LeverKey): number | undefined {
+  if (!(sc[k] ?? '').trim()) return undefined;
+  const n = numberOfScenario(sc[k], k === 'amount') ?? NaN;
+  const ok = Number.isFinite(n) && (k !== 'amount' || n > 0) && (k !== 'ratePct' || (n >= 0 && n < 100))
+    && (k !== 'tenure' || (Number.isInteger(n) && n >= 1)) && (!SIGNED_LEVERS.includes(k) || n > -100);
+  return ok ? n : NaN;
+}
+
+/** What to type when a lever cannot be read, in plain words (O17's walk, 30-11-2026): under its box, on its card after its
+ * label ("Rate: type a rate under 100, as 11") and named on its line of the bars. */
+export const LEVER_FIX: Record<LeverKey, string> = {
+  amount: 'type an amount, as 40 L or 40,00,000',
+  ratePct: 'type a rate under 100, as 11',
+  tenure: 'type whole months, as 84',
+  profitPct: 'type a % above −100, as 10 or −10',
+  salesPct: 'type a % above −100, as 10 or −10',
+  costsPct: 'type a % above −100, as 10 or −10',
+};
+/** A lever that cannot be read, and what to type instead. */
+export interface LeverBad { key: LeverKey; said: string }
 
 /** A share moved, as the card says it: +10%, −5%. */
 export const signedPct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${+Math.abs(n).toFixed(2)}%`;
 
+/** The levers set in a scenario, in the order the tool asks them. */
 export const leversSet = (sc: ScenarioText, keys: readonly LeverKey[]) => keys.filter((k) => (sc[k] ?? '').trim());
 
 /** A new scenario's id, unused among `list`, and its name: "Scenario 2" for the second. */
@@ -58,13 +81,16 @@ export function putScenario(list: ScenarioText[] | undefined, sc: ScenarioText):
   return l.length < SCENARIOS_MOST ? [...l, sc] : l;
 }
 
+/** The most letters a scenario's name takes: room for words, never a card's width of one word (O17's walk, 30-11-2026). */
+export const NAME_MOST = 40;
+
 /** A scenario's name as the page shows it: as typed, or its place ("Scenario 2") while blank or while it holds an ID
  * number (IDS1, D-BIZ-39 point 7: the box refuses one, and the card and the ladder never show it). */
 export const scenarioName = (sc: ScenarioText, i: number) => (sc.name.trim() && !idIn(sc.name) ? sc.name.trim() : `Scenario ${i + 1}`);
 
 /** A name as it is kept on Done: without any ID number, label and all, so none rides in the draft or the project; the
  * name it had, or its place, when nothing is left. */
-export const nameKept = (typed: string, was: ScenarioText, i: number) => withoutId(typed).trim() || scenarioName(was, i);
+export const nameKept = (typed: string, was: ScenarioText, i: number) => withoutId(typed).trim().slice(0, NAME_MOST).trim() || scenarioName(was, i);
 
 export const dropScenario = (list: ScenarioText[] | undefined, id: string) => (list ?? []).filter((x) => x.id !== id);
 
@@ -81,7 +107,10 @@ export interface ScenarioView {
   meets?: boolean; misses?: string;
   /** The loan's instalment and its interest over the loan. */
   instalment?: string; interest?: string;
-  /** What must be typed again before it reads: a lever that cannot be read, or what the tool still needs. */
+  /** The levers that cannot be read as typed, each with what to type instead: marked under its box, on its card and on
+   * its line of the bars, and Done waits for them. */
+  bad?: LeverBad[];
+  /** What the tool still needs before it reads, beyond a lever: from the case as typed. */
   needs: string[];
 }
 export interface ScenariosView {

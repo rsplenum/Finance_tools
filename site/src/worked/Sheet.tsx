@@ -67,7 +67,7 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
     onClick={(e) => { if (e.target === d.current) onClose(); }}>
     <div class="ask-sheet-grip" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span /></div>
     <div class="flex items-start justify-between gap-3 px-5 sm:px-6">
-      <h2 class="pt-1 text-lg font-semibold text-ink text-balance">{title}</h2>
+      <h2 class="min-w-0 pt-1 text-lg font-semibold text-ink text-balance [overflow-wrap:anywhere]">{title}</h2>
       <button type="button" data-testid={`${testid}-close`} aria-label="Close" class="-mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink-muted hover:bg-ink/10" onClick={onClose}>
         <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
     </div>

@@ -33,6 +33,9 @@ export interface CaseLine {
   more?: ComponentChildren;
   /** `data-verdict` for the checks: 'meets' or 'misses'. */
   verdict?: 'meets' | 'misses';
+  /** Not worked out yet (a scenario with a box to fix, O17's walk): the row stays in its place, with no bar, a dash for
+   * the figure and `said` naming what to fix. */
+  pending?: boolean;
 }
 
 /** One bar scale for every row: the level scale when a benchmark is set, else straight from 0 to a little past the highest. */
@@ -56,15 +59,15 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
   testid?: string;
 }) {
   if (!lines.length) return null;
-  const { at, mark } = scaleOf(level, lines.map((x) => x.n));
+  const { at, mark } = scaleOf(level, lines.filter((x) => !x.pending && Number.isFinite(x.n)).map((x) => x.n));
   return <>
     <ul data-testid={testid} data-settle data-grow class={`${large ? 'mt-6' : 'mt-3'} max-w-2xl divide-y divide-line/60`}>
-      {lines.map((x, i) => <li key={x.testid} data-testid={x.testid} data-verdict={x.verdict} style={{ '--i': i }} class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
+      {lines.map((x, i) => <li key={x.testid} data-testid={x.testid} data-verdict={x.verdict} data-pending={x.pending ? '' : undefined} style={{ '--i': i }} class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
         <div class="min-w-0">
-          <p class={`text-base leading-tight ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}><span data-case-label>{x.label}</span><span class="sr-only">: </span>
-            <span class={`mt-0.5 block text-sm tabular-nums ${x.short ? 'text-bad' : 'text-ink-muted'}`}>{x.said}</span></p>
+          <p class={`text-base leading-tight [overflow-wrap:anywhere] ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}><span data-case-label>{x.label}</span><span class="sr-only">: </span>
+            <span class={`mt-0.5 block text-sm tabular-nums ${x.short || x.pending ? 'text-bad' : 'text-ink-muted'}`}>{x.said}</span></p>
           <div aria-hidden="true" class="relative mt-2 h-2.5 rounded-full bg-ink/6">
-            <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${x.short ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.n), '--i': i }} />
+            {!x.pending && <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${x.short ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.n), '--i': i }} />}
             {level !== undefined && Number.isFinite(level) && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: mark ?? at(level), '--i': lines.length + 2 }} />}
           </div>
           {x.more}
@@ -72,7 +75,8 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
         <span class="flex flex-col items-end leading-none">
           <span class="flex items-baseline gap-1.5 whitespace-nowrap">
             {x.meets !== undefined && <span class={x.meets ? 'text-good' : 'text-bad'}><span class="sr-only">; </span><Mark ok={x.meets} small /><span class="sr-only">{verdictWords('benchmark', 1, x.meets ? 0 : 1)}</span></span>}
-            <span class={`figure text-[1.75rem] ${x.short ? 'text-bad' : 'text-ink'}`}><span class="sr-only">lowest </span>{x.text}</span>
+            {x.pending ? <span class="figure text-[1.75rem] text-ink-muted"><span aria-hidden="true">—</span><span class="sr-only">not worked out yet</span></span>
+              : <span class={`figure text-[1.75rem] ${x.short ? 'text-bad' : 'text-ink'}`}><span class="sr-only">lowest </span>{x.text}</span>}
           </span>
           {x.side && <span class="mt-1 text-xs whitespace-nowrap text-ink-muted tabular-nums">{x.side}</span>}
         </span>

@@ -19,7 +19,7 @@ import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRe
 import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
-import { leversSet, numberOfScenario, scenarioName, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_FIX, leverOf, leversSet, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
@@ -1492,31 +1492,30 @@ export function scenariosOf(s: State): ScenariosView | undefined {
   const t = targetOf(s), base = preview(s, { light: true });
   if (!base.verdict || !base.scenario) return undefined;
   const l = loanInput(s);
-  const read = (id: string, name: string, q: Preview, changes: ScenarioChange[], needs: string[]): ScenarioView => {
-    const line = !needs.length && q.scenario ? lenderLine(name, q.scenario, t) : undefined;
+  const read = (id: string, name: string, q: Preview | undefined, changes: ScenarioChange[], needs: string[], bad: LeverBad[] = []): ScenarioView => {
+    const line = !needs.length && !bad.length && q?.scenario ? lenderLine(name, q.scenario, t) : undefined;
     return {
-      id, name, changes, needs,
-      ...(line ? { lowest: { n: line.low, text: line.lowest, fy: line.lowestYear }, average: line.average, meets: q.verdict?.meets } : {}),
-      ...(line && !q.verdict?.meets && q.verdict ? { misses: q.verdict.rows?.filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'lowest year' : 'average')).join(', ') } : {}),
-      ...(line && q.loanLine ? { instalment: q.loanLine.instalment, interest: q.loanLine.totalInterest } : {}),
+      id, name, changes, needs, ...(bad.length ? { bad } : {}),
+      ...(line ? { lowest: { n: line.low, text: line.lowest, fy: line.lowestYear }, average: line.average, meets: q?.verdict?.meets } : {}),
+      ...(line && !q?.verdict?.meets && q?.verdict ? { misses: q.verdict.rows?.filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'lowest year' : 'average')).join(', ') } : {}),
+      ...(line && q?.loanLine ? { instalment: q.loanLine.instalment, interest: q.loanLine.totalInterest } : {}),
     };
   };
   const rows = (s.scenarios ?? []).map((sc, i) => {
-    const set = leversSet(sc, DSCR_LEVERS.map((x) => x.key)), needs: string[] = [], changes: ScenarioChange[] = [], patch: Partial<LoanText> = {};
+    const set = leversSet(sc, DSCR_LEVERS.map((x) => x.key)), needs: string[] = [], bad: LeverBad[] = [], changes: ScenarioChange[] = [], patch: Partial<LoanText> = {};
     let profitPct = 0;
     for (const k of set) {
-      const lever = DSCR_LEVERS.find((x) => x.key === k)!, n = numberOfScenario(sc[k], k === 'amount');
-      const bad = n === undefined || !Number.isFinite(n) || (k === 'amount' && n <= 0) || (k === 'ratePct' && (n < 0 || n >= 100))
-        || (k === 'tenure' && (!Number.isInteger(n) || n < 1)) || (k === 'profitPct' && n <= -100);
-      if (bad) { needs.push(`${lever.label}: ${lever.hint.charAt(0).toLowerCase()}${lever.hint.slice(1)}`); continue; }
+      const lever = DSCR_LEVERS.find((x) => x.key === k)!, n = leverOf(sc, k);
+      if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
       if (k === 'amount') { patch.amount = String(n); changes.push({ key: k, label: lever.label, was: l.amount !== undefined ? rs(l.amount) : '', now: rs(n!) }); }
       if (k === 'ratePct') { patch.ratePct = String(n); changes.push({ key: k, label: lever.label, was: l.ratePct !== undefined ? `${l.ratePct}%` : '', now: `${n}%` }); }
       if (k === 'tenure') { patch.tenure = String(n); changes.push({ key: k, label: lever.label, was: tenureText(s.loan) ? `${tenureText(s.loan)} months` : '', now: `${n} months` }); }
       if (k === 'profitPct') { profitPct = n!; changes.push({ key: k, label: lever.label, was: 'as typed', now: signedPct(n!) }); }
     }
-    const q = preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true });
-    if (!needs.length && !q.scenario) needs.push(...(q.needs.length ? q.needs : q.blocked ? [q.blocked] : []));
-    return read(sc.id, scenarioName(sc, i), q, changes, needs);
+    // A lever that cannot be read is marked, never worked around: nothing is worked until it reads.
+    const q = bad.length ? undefined : preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true });
+    if (q && !q.scenario) needs.push(...(q.needs.length ? q.needs : q.blocked ? [q.blocked] : []));
+    return read(sc.id, scenarioName(sc, i), q, changes, needs, bad);
   });
   return { typed: read('typed', 'As typed', base, [], []), rows, ...(t.minimum !== undefined ? { level: t.minimum, levelText: targetText(t.minimum) } : {}),
     levers: DSCR_LEVERS.map((x) => {

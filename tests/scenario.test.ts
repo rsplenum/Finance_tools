@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profitMoved } from '../engine/scenario';
 import { whatIf } from '../engine/what-if';
 import { projectReport } from '../engine/report';
-import { dropScenario, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
+import { LEVER_FIX, NAME_MOST, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
 import { frontDoor, scenariosOf, withBorrower, type State } from '../site/src/dscr/model';
 import { inputOf, limitOf, reportScenariosOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
@@ -85,6 +85,23 @@ describe('the scenario helpers', () => {
     // −1,00,000 less 10% of 1,00,000 is −1,10,000 (a loss times 0.9 would be −90,000, kinder than as typed).
     expect([down.pbdit, down.assetIncome]).toEqual([-1_10_000, -22_000]);
     expect([up.pbdit, up.assetIncome]).toEqual([-90_000, -18_000]);
+  });
+
+  it('a lever reads as every tool takes it; one that cannot be read is NaN, a blank one keeps the case as typed (O17)', () => {
+    const sc: ScenarioText = { id: 'a', name: 'A', amount: '40 L', ratePct: 'abc', tenure: '84.5', profitPct: '−10', salesPct: '-100', costsPct: '%' };
+    expect([leverOf(sc, 'amount'), leverOf(sc, 'ratePct'), leverOf(sc, 'tenure'), leverOf(sc, 'profitPct'), leverOf(sc, 'salesPct'), leverOf(sc, 'costsPct')])
+      .toEqual([40_00_000, NaN, NaN, -10, NaN, NaN]);
+    const edge: ScenarioText = { id: 'b', name: 'B', amount: '0', ratePct: '100', tenure: '0', profitPct: '-99.5', salesPct: '+5%' };
+    expect([leverOf(edge, 'amount'), leverOf(edge, 'ratePct'), leverOf(edge, 'tenure'), leverOf(edge, 'profitPct'), leverOf(edge, 'salesPct'), leverOf(edge, 'costsPct')])
+      .toEqual([NaN, NaN, NaN, -99.5, 5, undefined]);
+    expect([leverOf({ ...edge, ratePct: '99.99' }, 'ratePct'), leverOf({ ...edge, ratePct: '0' }, 'ratePct'), leverOf({ ...edge, tenure: ' 84 ' }, 'tenure')]).toEqual([99.99, 0, 84]);
+  });
+
+  it('a name keeps at most 40 letters, so 80 with no space never runs out of its card (O17)', () => {
+    const long = 'A'.repeat(80), sc = { id: 'sc1', name: 'Scenario 1' };
+    expect(NAME_MOST).toBe(40);
+    expect(nameKept(long, sc, 0)).toBe('A'.repeat(40));
+    expect(nameKept(` ${'B'.repeat(39)} C`, sc, 0)).toBe(`${'B'.repeat(39)}`);
   });
 
   it('a name holding an ID number shows as its place and is kept without it (IDS1, D-BIZ-39 point 7)', () => {
@@ -185,8 +202,12 @@ describe('scenarios on the DSCR, case S', () => {
     expect(huge.instalment).toBe('EMI ₹22,24,44,47,684.90 a month');
     expect([huge.meets, huge.needs]).toEqual([false, []]);
     expect(huge.lowest!.n).toBeLessThan(0.001);
-    expect(bad.needs).toEqual(['Rate: % a year', 'Tenure: whole tenure in months, the holiday inside it']);
-    expect(bad.lowest).toBeUndefined();
+    // Marked lever by lever in plain words, never worked around (O17's walk): nothing is read until they read.
+    expect(bad.bad).toEqual([{ key: 'ratePct', said: 'type a rate under 100, as 11' }, { key: 'tenure', said: 'type whole months, as 84' }]);
+    expect([bad.needs, bad.lowest, bad.instalment]).toEqual([[], undefined, undefined]);
+    expect(huge.bad).toBeUndefined();
+    const abc = scenariosOf(door({ scenarios: [{ id: 'g', name: 'Abc', ratePct: 'abc', amount: '30 L' }] }))!.rows[0];
+    expect([abc.bad, abc.changes.map((c) => c.key)]).toEqual([[{ key: 'ratePct', said: LEVER_FIX.ratePct }], ['amount']]);
   });
 });
 
@@ -279,8 +300,11 @@ describe('scenarios on the project report, its worked example', () => {
     expect(down.misses).toBeTruthy();
     // Two named at most; the rest counted, so the ladder's line stays short on a phone.
     expect(down.misses).toMatch(/^[^,]+(, [^,]+)?( and \d+ more)?$/);
-    expect(short.needs).toEqual(['Tenure: longer than the holiday of 6 months']);
-    expect(bad.needs).toEqual(['Sales: every year: % higher, or a minus for lower']);
+    expect([short.bad, short.needs, short.lowest]).toEqual([[{ key: 'tenure', said: 'type more months than the holiday of 6' }], [], undefined]);
+    expect([bad.bad, bad.needs, bad.lowest]).toEqual([[{ key: 'salesPct', said: 'type a % above −100, as 10 or −10' }], [], undefined]);
+    expect(down.bad).toBeUndefined();
+    const abc = reportScenariosOf({ ...s, scenarios: [{ id: 'd', name: 'Abc', ratePct: 'abc' }] })!.rows[0];
+    expect([abc.bad, abc.lowest]).toEqual([[{ key: 'ratePct', said: 'type a rate under 100, as 11' }], undefined]);
     expect(v.levers.map((l) => [l.key, l.now])).toEqual([['amount', '₹18,00,000'], ['ratePct', '10%'], ['tenure', '66 months'], ['salesPct', undefined], ['costsPct', undefined]]);
   });
 });

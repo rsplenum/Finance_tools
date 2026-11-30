@@ -80,6 +80,18 @@ Before the fix, 20% higher multiplied the loss by 1.2 and read −0.75, 20% lowe
 
 Set aside: the English-letters check on boxes that print (IDS1) is not applied to a name: scenarios are on the page only, never on a paper.
 
+## O17's walk (30-11-2026)
+
+1. **An 80-letter name with no space broke its card** (blocker): a name keeps at most 40 letters (`NAME_MOST`, the box stops there and Done keeps 40); the card, the ladder's label and the sheet's title wrap any long word.
+2. **At 390 a long name pushed the sheet's title and close button off screen**: the title wraps; the close button's right edge stays at 370 of 390.
+3. **A scenario that could not be read** (rate "abc"): each tool reads a lever one way (`leverOf`); the box is marked once the user leaves it, with what to type ("Type a rate under 100, as 11."); Done goes back to the box instead of closing; closed another way, the card says "Needs a fix" and names the box, and its line on the ladder stays, "Needs a fix: Rate", with a dash for its figure and no bar. The report's tenure inside the holiday says the same way ("type more months than the holiday of 6").
+4. **The DSCR's ladder cut a long name at 390**: the label wraps, here and on the two ladders that share the part (the DSCR's bank tests, the report's What if).
+5. **A yellow left edge on the sheet at 390**: kept. It is the sheets' look from Rahul's sixth review (D-UX-383); in dark it shares the focus colour, never the shape (an edge down the side, against a ring round a box).
+
+Where else it applied: the sheet's title on every sheet (`worked/Sheet.tsx`, five tools); the ladder's label on the DSCR's bank tests and the report's What if (`worked/Cases.tsx`).
+
+Walked on the built site, /dscr/ and /project-report/, 390 and 1440 px, light and dark: rate "abc" marked after leaving it, never while typing; Done kept the sheet and went back to the box; the card's badge and the ladder's line said what to fix; then rate 11 and 80 Ws typed: 40 kept, nothing wider than its box, no sideways scroll, the badge gone. The site check now walks the same on the report at 390 and 1440.
+
 ## For Rahul
 
 Nothing needs your answer. To try: on the DSCR, finish the default path, then under the answer "Add a scenario": change the rate, the tenure or the profit; the sheet shows the result as you type, Done keeps it beside the case as typed. Up to four.
