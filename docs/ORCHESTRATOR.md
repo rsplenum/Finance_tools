@@ -16,6 +16,8 @@ One session that runs the lanes. It writes no feature code. It starts lanes, rea
 
 ## The loop, every check-in
 
+D-TECH-129 (Rahul, 30-11-2026): one lane, one combined review (code and walk in one agent) per PR round, check-ins every 60 minutes.
+
 - **Each lane:** its `status_bucket` and summary (`list_sessions`, limit 2 to 5, never the whole list); `git ls-remote` for its branch. Idle with work left and no progress: read its last events, give it what it lacks, or restart it clean (LANES.md).
 - **A lane's PR is ready** when its report names the PR, the head SHA, the preview link and its walk. Then the merge rule below.
 - **After a merge:** close the lane, start the next row (two lanes at most, never two on the same files), update the HANDOFF state line in the next PR that carries notes.
