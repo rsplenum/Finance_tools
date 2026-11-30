@@ -11,6 +11,7 @@ import { NARRATIVE, NOTES, SECTIONS, fillBlank, piecesOf, type Draft, type Narra
 import { BUTTON, HINT, INPUT, LABEL } from '../fields';
 import type { ReportState, ReportWords } from './model';
 import { drafted, narrativeOf, openBlanks, wordsNeeds, wordsOf, wordsTrue } from './words';
+import { ID_SAID, idIn } from '../ids';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const API = `${(import.meta.env.PUBLIC_API_URL ?? '').replace(/\/+$/, '')}/api/draft`;
@@ -29,15 +30,18 @@ async function ask(sent: NarrativeInput): Promise<{ draft: unknown } | string> {
 /** A box of several lines that keeps what is typed to itself and hands it on when left (as fields.tsx's useDraft). */
 function Area(p: { id: string; label: string; hint?: string; value: string; max: number; rows: number; onCommit: (t: string) => void }) {
   const [text, setText] = useState(p.value);
+  // An ID number is refused here as in every box of words (ids.ts, D-BIZ-39 point 7).
+  const id = idIn(p.value) ? ID_SAID : undefined, described = [p.hint && `${p.id}-hint`, id && `${p.id}-id`].filter(Boolean).join(' ') || undefined;
   const ref = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => { if (document.activeElement !== ref.current) setText(p.value); }, [p.value]);
   return <div class="mt-4">
     <label for={p.id} class={LABEL}>{p.label}</label>
     {p.hint && <p id={`${p.id}-hint`} class={HINT}>{p.hint}</p>}
-    <textarea ref={ref} id={p.id} rows={p.rows} maxLength={p.max} value={text} aria-describedby={p.hint ? `${p.id}-hint` : undefined}
+    <textarea ref={ref} id={p.id} rows={p.rows} maxLength={p.max} value={text} aria-describedby={described} aria-invalid={id ? true : undefined}
       onInput={(e) => setText((e.currentTarget as HTMLTextAreaElement).value)}
       onBlur={() => { const t = ref.current?.value ?? text; if (t !== p.value) p.onCommit(t); }}
-      class={`${INPUT} mt-1 border-edge`} />
+      class={`${INPUT} mt-1 ${id ? 'border-bad' : 'border-edge'}`} />
+    {id && <p id={`${p.id}-id`} aria-live="polite" class="mt-1 text-sm text-bad">{id}</p>}
   </div>;
 }
 

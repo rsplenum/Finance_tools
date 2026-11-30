@@ -981,16 +981,18 @@ if (touched('/dscr/')) {
   await expectText(page, v, page.getByTestId('doc-needs').locator('li').first(), "The borrower's name, in English letters", 'a name in Devanagari');
   await leave(page, '#fld-borrower', 'Asha Traders');
   await leave(page, '#fld-lender', 'Example Bank, Pune branch');
-  // The address, the purpose and a GSTIN sit under one closed line (D2); a GSTIN without its shape is flagged.
-  if (await page.locator('#doc-more').getAttribute('open') !== null) v('the address, purpose and GSTIN line is open by default');
+  // The address and the purpose sit under one closed line (D2). No box takes an ID number (IDS1, D-BIZ-39 point 7): there
+  // is no GSTIN box, and a PAN typed into the address is refused, said under the box and listed as still needed.
+  if (await page.locator('#doc-more').getAttribute('open') !== null) v('the address and purpose line is open by default');
+  if (await page.locator('#fld-gstin, #fld-pan, #fld-udyam, #fld-aadhaar').count()) v('the DSCR still has a box for an ID number (D-BIZ-39 point 7)');
   await page.locator('#doc-more summary').click();
-  await leave(page, '#fld-gstin', '27ABCDE1234');
-  await expectFigures(page, v, 'fld-gstin-said', '15', 'a short GSTIN');
+  await leave(page, '#fld-address', '12 MIDC Road, Pune, PAN ABCDE1234F');
+  await expectText(page, v, 'fld-address-said', 'A PAN, GSTIN, Udyam or Aadhaar number is not kept or printed here. Leave the number out.', 'a PAN in the address');
   // Its need links to its box, opening the closed line on the way (UXR7, as on the CMA and the report).
   await page.locator('#doc-more summary').click();
-  await page.getByTestId('doc-needs').getByRole('link', { name: /^The GSTIN/ }).click();
-  await page.waitForFunction(() => document.activeElement?.id === 'fld-gstin', null, { timeout: 3000 }).catch(() => v('the statement\'s "The GSTIN" does not open its line and land on its box'));
-  await leave(page, '#fld-gstin', '');
+  await page.getByTestId('doc-needs').getByRole('link', { name: /^The address, without the ID number/ }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'fld-address', null, { timeout: 3000 }).catch(() => v('the statement\'s "The address, without the ID number" does not open its line and land on its box'));
+  await leave(page, '#fld-address', '');
   await expectText(page, v, 'doc-status', 'All questions answered', 'the download with its facts');
   if (await page.getByTestId('doc-needs').count()) v('the download still lists needs once its facts are in');
   pdf = await save('download-pdf');

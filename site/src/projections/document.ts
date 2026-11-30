@@ -8,7 +8,7 @@
 import type { Block, Doc, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
-import { printable } from '../doc/face';
+import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import { sureLower, type Marked } from '../../../engine/sure';
 import CMA_FILE from '../../../engine/data/cma.json';
@@ -20,10 +20,10 @@ import { PROJ_DATA } from '../../../engine/projections';
 
 export function docNeeds(f: ProjFacts): string[] {
   const needs: string[] = [];
-  if (!f.name.trim()) needs.push('The business’s name');
-  else if (!printable(f.name)) needs.push('The business’s name, in English letters');
-  if (f.lender.trim() && !printable(f.lender)) needs.push('The lender, in English letters');
-  if (f.preparedBy.trim() && !printable(f.preparedBy)) needs.push('Prepared by, in English letters');
+  // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
+  for (const [t, what, wanted] of [[f.name, 'The business’s name', true], [f.lender ?? '', 'The lender', false], [f.preparedBy, 'Prepared by', false]] as const) {
+    const n = textNeed(t, what, wanted); if (n) needs.push(n);
+  }
   return needs;
 }
 export const allNeeds = (s: ProjState, p: ProjPreview) => [...p.needs, ...docNeeds(s.doc)];
@@ -37,7 +37,7 @@ export function fileName(s: ProjState, p: ProjPreview, ext: string): string {
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
-const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
+const ok = onPaper;
 const READ = { meets: 'Meets', misses: 'Falls short', wait: 'Not read yet', na: 'Not counted' } as const;
 // The limit's chart names only what stands beside it: a lower borrowing picked, the limit today (PROJ1b).
 const AGAINST: Record<string, string> = { proposed: 'the borrowing projected', today: 'the limit today' };

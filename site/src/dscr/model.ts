@@ -228,10 +228,11 @@ export const wcByOf = (l: LenderText): 'books' | 'pct' => l.wcBy ?? (l.wcPct.tri
 export const NO_LENDER: LenderText = { sales: [], promoters: [], wcPct: '', capex: '', audited: { sales: '', pbdit: '', depreciation: '', interest: '', tax: '' } };
 
 /**
- * The document's own facts. The borrower's name and the lender are needed; who prepared it, the address, the loan's purpose
- * and a GSTIN are given only if wanted (D-DOC-10), the last three under one closed line.
+ * The document's own facts. The borrower's name and the lender are needed; who prepared it, what the business does, the
+ * address and the loan's purpose are given only if wanted (D-DOC-10), the last three under one closed line. No GSTIN or
+ * other ID number (D-BIZ-39 point 7, D-DOC-34): a draft that kept one loses it as it is read (ids.ts).
  */
-export interface DocFacts { borrower: string; lender: string; preparedBy: string; activity?: string; address?: string; purpose?: string; gstin?: string }
+export interface DocFacts { borrower: string; lender: string; preparedBy: string; activity?: string; address?: string; purpose?: string }
 
 /** Nothing answered: what the tests start from. */
 export const START: State = {

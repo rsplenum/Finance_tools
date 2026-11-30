@@ -22,7 +22,7 @@ import { levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf } from '../board-model';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
-import { printable } from '../doc/face';
+import { onPaper, textNeed } from '../ids';
 import { monthText } from '../dscr/model';
 import { breakFigures, forLender } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
@@ -60,8 +60,8 @@ const sureRules = (s0: ReportState) => {
 export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
   const needs: string[] = [];
   const ask = (t: string, what: string, wanted = true) => {
-    if (!t.trim()) { if (wanted) needs.push(what); }
-    else if (!printable(t)) needs.push(`${what}, in English letters`);
+    // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
+    const n = textNeed(t, what, wanted); if (n) needs.push(n);
   };
   ask(f.name, 'The business’s name');
   ask(f.activity, 'What the business does');
@@ -127,7 +127,7 @@ export function fileName(s: ReportState, p: ReportPreview, ext: string): string 
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
-const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
+const ok = onPaper;
 
 /** What a table's figures are in, said above it. */
 const UNITS: Record<string, string> = {

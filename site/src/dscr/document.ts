@@ -18,7 +18,7 @@ import { levelFor } from '../../../engine/ratios';
 import { lossesMethod } from '../../../engine/tax';
 import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Limits, Part, Table, Test } from '../doc/doc';
 import { forDocument } from '../doc/doc';
-import { printable } from '../doc/face';
+import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
@@ -32,24 +32,15 @@ import { rs } from '../../../engine/util';
 /** What the document needs that the page does not ask: the borrower's name and the lender, in letters the PDF prints. */
 export function docNeeds(f: DocFacts): string[] {
   const needs: string[] = [];
-  const ask = (t: string, what: string) => {
-    if (!t.trim()) needs.push(what);
-    else if (!printable(t)) needs.push(`${what}, in English letters`);
-  };
+  // Each in letters the PDF prints and with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
+  const ask = (t: string | undefined, what: string, wanted = true) => { const n = textNeed(t ?? '', what, wanted); if (n) needs.push(n); };
   ask(f.borrower, "The borrower's name");
   ask(f.lender, 'The lender');
-  if (f.preparedBy.trim() && !printable(f.preparedBy)) needs.push('Prepared by, in English letters');
-  if (f.activity?.trim() && !printable(f.activity)) needs.push("The business's work, in English letters");
-  if (f.address?.trim() && !printable(f.address)) needs.push('The address, in English letters');
-  if (f.purpose?.trim() && !printable(f.purpose)) needs.push("The loan's purpose, in English letters");
-  if (f.gstin?.trim() && !gstinOf(f.gstin)) needs.push('The GSTIN, as its 15 letters and digits');
+  ask(f.preparedBy, 'Prepared by', false);
+  ask(f.activity, "The business's work", false);
+  ask(f.address, 'The address', false);
+  ask(f.purpose, "The loan's purpose", false);
   return needs;
-}
-
-/** A GSTIN as typed, in capitals without spaces, when it has a GSTIN's shape (2 digits, a PAN, 1, Z, 1); else undefined. */
-export function gstinOf(t: string): string | undefined {
-  const g = t.replace(/[\s-]/g, '').toUpperCase();
-  return /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g) ? g : undefined;
 }
 
 /**
@@ -76,7 +67,7 @@ export function fileName(s: State, p: Preview, ext: 'pdf' | 'xlsx' | 'docx'): st
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const lower = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
-const given = (t: string) => (t.trim() && printable(t) ? t.trim() : 'Still needed');
+const given = (t: string) => onPaper(t) || 'Still needed';
 
 /** A cell showing the view's words, with the engine's figure beside them for the Excel copy. */
 function cell(text: string, value: number | undefined, kind: Figure['kind']): Cell {
@@ -567,16 +558,14 @@ export function statementDoc(s: State, p: Preview, today: string): Doc | undefin
   const st = p.statement, def = definitionOf(s) as Definition | undefined;
   if (!st || p.blocked || !def) return undefined;
   const f = s.doc, needs = allNeeds(s, p), y = yearsOf(s), years = st.years;
-  const borrower = f.borrower.trim() && printable(f.borrower) ? f.borrower.trim() : '';
-  const by = f.preparedBy.trim() && printable(f.preparedBy) ? f.preparedBy.trim() : '';
+  const borrower = onPaper(f.borrower), by = onPaper(f.preparedBy);
   const facts: [string, string][][] = [[['Lender', given(f.lender)], ['Prepared on', dmy(today)]]];
-  const ok = (t?: string) => (t?.trim() && printable(t) ? t.trim().replace(/\s+/g, ' ') : ''), gstin = f.gstin && gstinOf(f.gstin);
-  // What the business does and the address each on a line of their own (they are long); the purpose and the GSTIN two
-  // to a line (DSCR8d, D-12 point 34: the business's activity, as the borrower typed it).
-  const two = ([['Purpose', ok(f.purpose)], ['GSTIN', gstin ?? '']] as [string, string][]).filter((x) => x[1]);
+  const ok = (t?: string) => onPaper(t).replace(/\s+/g, ' ');
+  // What the business does, the address and the purpose each on a line of their own (DSCR8d, D-12 point 34: the
+  // business's activity, as the borrower typed it). No GSTIN: the site has no box for an ID number (D-BIZ-39 point 7).
   if (ok(f.activity)) facts.push([['Business', ok(f.activity)]]);
   if (ok(f.address)) facts.push([['Address', ok(f.address)]]);
-  if (two.length) facts.push(two);
+  if (ok(f.purpose)) facts.push([['Purpose', ok(f.purpose)]]);
   if (by) facts.push([['Prepared by', by]]);
 
   const lender = p.lender && hasFigures(p.lender) ? p.lender : undefined;

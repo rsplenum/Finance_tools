@@ -7,7 +7,7 @@
 import type { Block, Cell, Chart, Doc, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
-import { printable } from '../doc/face';
+import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import { sureLower, type Marked } from '../../../engine/sure';
 import CMA_FILE from '../../../engine/data/cma.json';
@@ -24,10 +24,10 @@ const FRAMEWORK = `${F.what}: ${F.text}.`;
 
 export function docNeeds(f: CmaFacts): string[] {
   const needs: string[] = [];
-  if (!f.name.trim()) needs.push('The business’s name');
-  else if (!printable(f.name)) needs.push('The business’s name, in English letters');
-  if (f.lender?.trim() && !printable(f.lender)) needs.push('The lender, in English letters');
-  if (f.preparedBy.trim() && !printable(f.preparedBy)) needs.push('Prepared by, in English letters');
+  // In letters the PDF prints, with no PAN, GSTIN, Udyam or Aadhaar number in it (ids.ts, D-BIZ-39 point 7).
+  for (const [t, what, wanted] of [[f.name, 'The business’s name', true], [f.lender ?? '', 'The lender', false], [f.preparedBy, 'Prepared by', false]] as const) {
+    const n = textNeed(t, what, wanted); if (n) needs.push(n);
+  }
   return needs;
 }
 export const allNeeds = (s: CmaState, p: CmaPreview) => [...p.needs, ...docNeeds(s.doc)];
@@ -41,7 +41,7 @@ export function fileName(s: CmaState, p: CmaPreview, ext: string): string {
 }
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
-const ok = (t: string) => (t.trim() && printable(t) ? t.trim() : '');
+const ok = onPaper;
 
 /** A table of the page as a table of the document: the engine's figures beside the words, and the engine's numbers for the Excel copy. */
 export function tableOf(v: ViewTable): Block[] {

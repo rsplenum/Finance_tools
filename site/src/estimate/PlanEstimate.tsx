@@ -18,7 +18,7 @@ import { Drawn } from './Drawn';
 import { W } from './words';
 import { plain, SHARED, beyond } from '../words';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
-import { printable } from '../doc/face';
+import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
 import { Downloads } from '../Downloads';
@@ -743,14 +743,13 @@ const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-p
   ['Prepared by', 'fld-pl-preparedBy']]);
 export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   const own = planDocNeeds(f);
   const bill = (kind: FileKind) => {
     const now = new Date();
     save(billDoc(s, p, isoDate(now)), kind, billFileName(s, kind), now);
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>
-    <TextField id={`fld-pl-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    <TextField id={`fld-pl-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
   const body = <>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">

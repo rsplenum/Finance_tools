@@ -26,7 +26,7 @@ import { Schedule } from '../dscr/Schedule';
 import { fitted, ruledOut } from './choices';
 import { PlanLever, WayCard, Ways as WayList, type WayPart } from '../MakeItWork';
 import { inSentence, listed } from '../board-model';
-import { printable } from '../doc/face';
+import { boxSaid } from '../ids';
 import { sectionPages } from '../doc/layout';
 import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
@@ -1155,11 +1155,10 @@ function Shape({ r, top }: { r: RepayRow; top: number }) {
  * change no figure, so a change to one does not ask for the check again (`checkKey`). */
 function Facts({ s, update }: { s: ReportState; update: Update }) {
   const f = s.doc, set = (patch: Partial<ReportFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const english = (t: string) => (t.trim() && !printable(t) ? 'The document is in English: type this in English letters.' : undefined);
   // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const ex = useExampleOn();
   const field = (id: keyof ReportFacts, label: string, hint?: string) => {
-    const box = <TextField id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={english(f[id])} invalid={!!english(f[id])} onCommit={(t) => set({ [id]: t })} />;
+    const box = <TextField id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
     return ex?.hints[`fld-rep-${id}`] ? <div>{box}<ExampleHint id={`fld-rep-${id}`} /></div> : box;
   };
   return <Group id="facts">
