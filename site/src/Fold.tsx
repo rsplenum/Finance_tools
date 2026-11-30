@@ -182,7 +182,8 @@ export function AnswersSheet({ pre, open, onClose, children }: { pre: string; op
     class="answers-sheet mx-2 mt-auto mb-[max(0.5rem,env(safe-area-inset-bottom))] max-h-sheet w-auto max-w-none overflow-y-auto overscroll-contain p-0">
     {/* The padding is inside, so a tap on the dialog itself is a tap on the scrim. */}
     {open && <div class="px-5 pt-5 pb-5 sm:px-8">
-      <div class="flex items-center justify-between gap-2">
+      {/* The head stays at the top while the answers scroll under it, so Done is always on screen (O19's walk, 30-11-2026). */}
+      <div class="sheet-head -mx-5 -mt-5 flex items-center justify-between gap-2 px-5 pt-5 pb-2 sm:-mx-8 sm:px-8">
         <h2 id={`${pre}-sheet-h`} class="text-title text-ink">Your answers</h2>
         <button type="button" data-testid={`${pre}-sheet-done`} class={FILLED} onClick={onClose}>Done</button>
       </div>

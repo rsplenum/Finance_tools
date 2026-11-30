@@ -57,12 +57,6 @@
           "where": "DSCR: the page model's line"
         },
         {
-          "file": "site/src/dscr/Calculator.tsx",
-          "kind": "shared",
-          "where": "DSCR Expert: the lender's lines, met or missed",
-          "at": "LenderLines"
-        },
-        {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
           "where": "project report, both modes"
@@ -96,6 +90,12 @@
           "file": "site/src/projections/model.ts",
           "kind": "shared",
           "where": "projections: the page model's line"
+        },
+        {
+          "file": "site/src/worked/Cases.tsx",
+          "kind": "shared",
+          "where": "every tool: each case's ✓ or ✗ in the words of the line",
+          "at": "Cases"
         }
       ]
     },
@@ -675,7 +675,7 @@
         {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
-          "where": "the part"
+          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; no marigold edge (D-UX-405)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -691,7 +691,7 @@
         {
           "file": "site/src/Fold.tsx",
           "kind": "copy",
-          "where": "the running summary's sheet: CMA, estimate",
+          "where": "the running summary's sheet: CMA, estimate; its head pinned and no marigold edge, as the part (D-UX-405)",
           "at": "AnswersSheet"
         },
         {
@@ -703,6 +703,11 @@
           "file": "site/src/clients/ForClient.tsx",
           "kind": "shared",
           "where": "every tool: For which client?"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "every tool's scenarios: a scenario's levers"
         }
       ]
     },
@@ -1299,6 +1304,11 @@
           "kind": "copy",
           "where": "your clients: the page head, the list and the card",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "copy",
+          "where": "the scenarios: the section's heading and a card's"
         }
       ]
     },
@@ -1386,11 +1396,6 @@
           "where": "DSCR, both modes"
         },
         {
-          "file": "site/src/dscr/Calculator.tsx",
-          "kind": "copy",
-          "where": "DSCR Expert"
-        },
-        {
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "copy",
           "where": "DSCR Simple: the loan question"
@@ -1440,6 +1445,17 @@
           "file": "site/src/home/fan.ts",
           "kind": "copy",
           "where": "home: the fan's turns, only with motion allowed, held by its Pause button"
+        },
+        {
+          "file": "site/src/worked/Cases.tsx",
+          "kind": "shared",
+          "where": "every tool: the ladder settles and its bars grow once in view",
+          "at": "Cases"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "copy",
+          "where": "the scenarios' deck: its scroll, still under reduced motion"
         }
       ]
     },
@@ -1531,6 +1547,12 @@
           "file": "site/src/cma/Cma.tsx",
           "kind": "copy",
           "where": "CMA"
+        },
+        {
+          "file": "site/src/worked/Cases.tsx",
+          "kind": "shared",
+          "where": "every tool: If things go worse and the scenarios, a bar a case on the level scale",
+          "at": "Cases"
         }
       ]
     },
@@ -1998,6 +2020,11 @@
           "file": "site/src/cma/Front.tsx",
           "kind": "copy",
           "where": "CMA, Simple: the heading after a change of view, the first box of the typed year (CMA2)"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "the scenario sheet: its first box through focusBox"
         }
       ]
     },
@@ -2174,6 +2201,11 @@
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "copy",
           "where": "the DSCR's loan: whole months on the number pad, years on the decimal pad; no amounts here"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "the scenario sheet's levers, through keypad; a lever that may go down the full keyboard"
         }
       ]
     },
@@ -2204,6 +2236,11 @@
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "shared",
           "where": "DSCR Simple: the loan question"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "the scenarios' deck on a phone"
         }
       ]
     },
@@ -2281,19 +2318,27 @@
         "D-6 6",
         "PR-5 18"
       ],
-      "merge": "The DSCR's \"If things go worse\" and the project report's \"What if\" are one block said two ways: one part.",
+      "merge": "Done in SUBS4: the DSCR's \"If things go worse\" and the project report's \"What if\" draw through one ladder, worked/Cases.tsx, each case a bar of its lowest DSCR on the level scale; the scenarios use it too. The engine's cases stay with each tool's model (engine/lender.ts, engine/what-if.ts).",
       "signatures": [
         "If things go worse",
         "What if",
         "\\bwhatIf\\b",
         "\\bstress",
-        "\\bp\\.reach\\b"
+        "\\bp\\.reach\\b",
+        "<Cases\\b",
+        "function Cases\\b"
       ],
       "places": [
         {
+          "file": "site/src/worked/Cases.tsx",
+          "kind": "part",
+          "where": "the part: one ladder of cases, each a bar of its lowest DSCR against the benchmark; a label keeps one line, an ellipsis past its room and the whole name on hover, and a case not yet worked is a line saying what to fix, with no bar and a dash for its figure",
+          "at": "Cases"
+        },
+        {
           "file": "site/src/dscr/Calculator.tsx",
-          "kind": "copy",
-          "where": "DSCR, both modes",
+          "kind": "shared",
+          "where": "DSCR, both modes: the bank's tests drawn through the ladder",
           "at": "LenderLines"
         },
         {
@@ -2329,8 +2374,15 @@
         },
         {
           "file": "site/src/report/CheckPage.tsx",
-          "kind": "copy",
-          "where": "project report: the result"
+          "kind": "shared",
+          "where": "project report: What if drawn through the ladder, the room under each case",
+          "at": "WhatIf"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "the scenarios: each a bar on the level scale beside the case as typed",
+          "at": "Scenarios"
         }
       ]
     },
@@ -3160,6 +3212,71 @@
           "file": "site/src/site.ts",
           "kind": "copy",
           "where": "the owner's own GSTIN for invoices (gstinOk, P1d): not a user's box, kept apart on purpose"
+        },
+        {
+          "file": "site/src/worked/scenarios.ts",
+          "kind": "shared",
+          "where": "DSCR, report: a scenario's name, shown as \"Scenario N\" while it holds one, kept without it (SUBS4)"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "DSCR, report: the scenario sheet's name box, said under it (SUBS4)"
+        }
+      ]
+    },
+    {
+      "id": "scenarios",
+      "name": "Scenarios side by side",
+      "what": "Up to four scenarios, each a few levers over the answers as typed (never a copy), worked again in full by the tool's own engine: a card each and a bar each on the ladder beside the case as typed, changed in one sheet.",
+      "raised": [
+        "Rahul, SUBS1 feature 5 (\"scenario modelling\")"
+      ],
+      "merge": "One part from the start (SUBS4): worked/Scenarios.tsx draws them and worked/scenarios.ts holds them as typed; each tool's model works them (scenariosOf, reportScenariosOf). The CMA has none yet.",
+      "signatures": [
+        "<Scenarios\\b",
+        "function Scenarios\\b",
+        "\\b(?:scenariosOf|reportScenariosOf)\\b",
+        "\\bSCENARIOS_MOST\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "part",
+          "where": "the part: the ladder, a card a scenario and the sheet",
+          "at": "Scenarios"
+        },
+        {
+          "file": "site/src/worked/scenarios.ts",
+          "kind": "part",
+          "where": "the scenarios as typed, how a lever reads (leverOf, and LEVER_FIX for what to type instead), a name's 40 letters, and how a card reads"
+        },
+        {
+          "file": "engine/scenario.ts",
+          "kind": "part",
+          "where": "the engine: at most four, and the profit moved"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: the scenarios worked through the page's own loan and profit",
+          "at": "scenariosOf"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR, both modes: after the bank's other checks"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: the scenarios worked as What if moves its cases",
+          "at": "reportScenariosOf"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: after What if"
         }
       ]
     }
