@@ -38,14 +38,51 @@ export function refOf(ref: string): { r: number; c: number } | undefined {
 const PCT_IDS = new Set([9, 10]);
 const DATE_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 const FRAC_IDS: Record<number, number> = { 1: 0, 2: 2, 3: 0, 4: 2, 9: 0, 10: 2, 11: 2, 37: 0, 38: 0, 39: 2, 40: 2, 48: 1 };
+/**
+ * One section of a number format (positive; negative; zero): its condition ("[>=100000]"), how many thousands it divides
+ * by (each comma after the last digit, as "#,##0," shows 20,000 as 20, Orchestrator 21's review of #344), and the Dr or
+ * Cr it writes after the figure ('0.00" Dr";0.00" Cr"').
+ */
+interface Sec { cond?: { op: string; n: number }; scale: number; word?: 'dr' | 'cr' }
+interface Look { date?: true; frac?: number; pct?: true; secs?: Sec[] }
+const clean = (s: string) => s.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, '');
 /** What a custom format shows: a date when it has day, month or year codes outside quotes and brackets; else its decimals. */
-function formatOf(code: string): { date?: true; frac?: number; pct?: true } {
-  const first = code.split(/(?<!\\);/)[0].replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, '');
+function formatOf(code: string): Look {
+  const raw = code.split(/(?<!\\);/), first = clean(raw[0]);
   if (/general/i.test(first)) return {};
   if (/[dmyhs]/i.test(first.replace(/[eE][+-]/g, ''))) return { date: true };
   const dec = /\.([0#?]+)/.exec(first);
   if (first.includes('%')) return { pct: true, frac: dec ? dec[1].length : 0 };
-  return /[0#?]/.test(first) ? { frac: dec ? dec[1].length : 0 } : {};
+  if (!/[0#?]/.test(first)) return {};
+  const secs = raw.slice(0, 3).map((x): Sec => {
+    const c = /\[([<>=]{1,2})\s*(-?[\d.]+)\]/.exec(x), scale = [...clean(x).matchAll(/[0#?](,+)(?=[^0#?,]|$)/g)].pop()?.[1].length ?? 0;
+    const lit = [...x.matchAll(/"([^"]*)"|\\(.)/g)].map((m) => m[1] ?? m[2]).join('').toLowerCase().replace(/[\s().]/g, '');
+    return { ...(c ? { cond: { op: c[1], n: Number(c[2]) } } : {}), scale, ...(lit === 'dr' || lit === 'cr' ? { word: lit } : {}) };
+  });
+  return { frac: dec ? dec[1].length : 0, ...(secs.some((x) => x.scale || x.word) ? { secs } : {}) };
+}
+const holds = (c: { op: string; n: number }, v: number) => c.op === '>' ? v > c.n : c.op === '>=' ? v >= c.n : c.op === '<' ? v < c.n : c.op === '<=' ? v <= c.n : c.op === '<>' ? v !== c.n : v === c.n;
+/** The section a value is shown by, as Excel picks it: by the conditions where there are any, else by its sign. */
+function secOf(secs: Sec[], v: number): { sec: Sec; at: number } {
+  if (secs.some((x) => x.cond)) {
+    const at = secs.findIndex((x) => x.cond && holds(x.cond, v)), rest = secs.findIndex((x) => !x.cond);
+    const k = at >= 0 ? at : rest >= 0 ? rest : 0;
+    return { sec: secs[k], at: k };
+  }
+  const k = v < 0 && secs.length > 1 ? 1 : v === 0 && secs.length > 2 ? 2 : 0;
+  return { sec: secs[k], at: k };
+}
+/**
+ * A number cell's value as its format shows it: divided by its thousands, and with the Dr or Cr its format writes. Dr is
+ * a debit; Cr is a credit where the format writes Dr in another section, or writes Cr only for what is below nil; else
+ * Cr may be crore, asked as for text.
+ */
+function shown(v: number, look: Look): { v: number; mark?: 'dr' | 'cr'; crWord?: true } {
+  if (!look.secs) return { v };
+  const { sec, at } = secOf(look.secs, v), scaled = sec.scale ? Number((v / 1000 ** sec.scale).toPrecision(15)) : v;
+  // A negative section shows the value without its minus: its Dr or Cr is its sign.
+  if (sec.word === 'dr' || (sec.word === 'cr' && (look.secs.some((x) => x.word === 'dr') || (at === 1 && !look.secs[0].word)))) return { v: Math.abs(scaled), mark: sec.word };
+  return sec.word === 'cr' ? { v: scaled, crWord: true } : { v: scaled };
 }
 
 const tooMany = () => new BookError(`This workbook holds more than ${READ_SHEET.maxCells.toLocaleString('en-IN')} cells: keep only the statements' sheets and try again.`);
@@ -75,7 +112,7 @@ async function readXlsx(bytes: Uint8Array): Promise<Book> {
   const xfBlock = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? '';
   const looks = [...xfBlock.matchAll(/<xf\b([^>]*?)\/?>/g)].map((m) => {
     const id = Number(attr(m[1], 'numFmtId') ?? 0);
-    return custom.has(id) ? formatOf(custom.get(id)!) : DATE_IDS.has(id) ? { date: true as const } : id in FRAC_IDS ? { frac: FRAC_IDS[id], ...(PCT_IDS.has(id) ? { pct: true as const } : {}) } : {};
+    return (custom.has(id) ? formatOf(custom.get(id)!) : DATE_IDS.has(id) ? { date: true as const } : id in FRAC_IDS ? { frac: FRAC_IDS[id], ...(PCT_IDS.has(id) ? { pct: true as const } : {}) } : {}) as Look;
   });
   const sheets: Sheet[] = [], notes: string[] = [], hidden: string[] = [];
   let count = 0;
@@ -110,7 +147,9 @@ async function readXlsx(bytes: Uint8Array): Promise<Book> {
         else if (t === 'n' && v !== undefined && v.trim() !== '' && Number.isFinite(Number(v))) value = Number(v);
         if (value === undefined || value === '') continue;
         if (++count > READ_SHEET.maxCells) throw tooMany();
-        cells.push({ r: pos?.r ?? row, c: col, v: value, ...(typeof value === 'number' && look.date ? { date: true } : {}), ...(typeof value === 'number' && look.frac !== undefined ? { frac: look.frac } : {}), ...(typeof value === 'number' && look.pct ? { pct: true } : {}) });
+        if (typeof value === 'string') { cells.push({ r: pos?.r ?? row, c: col, v: value }); continue; }
+        const seen = look.date || look.pct ? { v: value } : shown(value, look);
+        cells.push({ r: pos?.r ?? row, c: col, ...seen, ...(look.date ? { date: true } : {}), ...(look.frac !== undefined ? { frac: look.frac } : {}), ...(look.pct ? { pct: true } : {}) });
       }
     }
     for (const mm of xml.matchAll(/<mergeCell\b[^>]*ref="([A-Z]+\d+):([A-Z]+\d+)"/g)) {
@@ -126,12 +165,13 @@ async function readXlsx(bytes: Uint8Array): Promise<Book> {
 }
 
 /**
- * A .csv's rows: fields split by its commas, quotes kept together; by tabs or semicolons instead when one of them is on every
- * line of the first five. Counting is no guide: "Sales;12,34,567.00;11,00,000.00" has more commas than semicolons.
+ * A .csv's rows: fields split by its commas, quotes kept together; by tabs or semicolons instead when one of them is on at
+ * least half the lines of the first twenty that hold any of the three. Counting is no guide: "Sales;12,34,567.00;11,00,000.00"
+ * has more commas than semicolons; and a title line holds none ("Share capital\t20,00,000" under it is read by its tab).
  */
 function readCsv(s: string, name: string): Book {
-  const lines = s.split(/\r?\n/, 5).map((l) => l.replace(/"[^"]*"/g, '')).filter((l) => l.trim());
-  const sep = ['\t', ';'].find((d) => lines.length > 0 && lines.every((l) => l.includes(d))) ?? ',';
+  const lines = s.split(/\r?\n/, 20).map((l) => l.replace(/"[^"]*"/g, '')).filter((l) => /[\t;,]/.test(l));
+  const sep = ['\t', ';'].find((d) => lines.length > 0 && lines.filter((l) => l.includes(d)).length * 2 >= lines.length) ?? ',';
   const cells: SheetCell[] = [];
   let r = 0, c = 0, field = '', quoted = false, i = 0;
   const end = () => { const v = field.trim(); if (v) { if (cells.length >= READ_SHEET.maxCells) throw new BookError(`This file holds more than ${READ_SHEET.maxCells.toLocaleString('en-IN')} cells: keep only the statements and try again.`); cells.push({ r, c, v: field.replace(/\s+$/, '') }); } field = ''; };

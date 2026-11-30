@@ -10,10 +10,11 @@
  */
 import JSZip from 'jszip';
 import { afterEach, describe, expect, it } from 'vitest';
-import { READ_SHEET, readSheets, type SheetRead, type Sheet, type SheetCell, type SheetOptions } from '../engine/read-sheet';
+import { READ_SHEET, readSheets, unitAsked, type SheetRead, type Sheet, type SheetCell, type SheetOptions } from '../engine/read-sheet';
 import { numbersOf, unitsIn } from '../engine/read';
 import { entriesOf, fileOf, ZipTooBig } from '../site/src/doc/unzip';
 import { bookOf, BookError } from '../site/src/doc/xlsx-read';
+import { SAID_BESIDE } from '../site/src/cma/said';
 
 type V = string | number | null;
 const TITLE = 'R Rollers Private Limited (fictional, made for a test)';
@@ -137,7 +138,9 @@ describe('Dr and Cr after a figure', () => {
 
 describe('a line the reader does not know holds its check', () => {
   // An unknown 2 L line on the liabilities side, totals 92 and 84, other current assets 7 so the assets are 92 too.
-  // Every figure whole lakh (no decimals), so half a printed unit is Rs. 50,000: far less than the 2 L line.
+  // Printed in whole lakh, the room is half a lakh a figure: six heads and the total give 7 × Rs. 50,000 = Rs. 3,50,000,
+  // more than the 2 L line, so only the holding keeps it from tying. Printed to two decimals, the room is 7 × Rs. 500 =
+  // Rs. 3,500, far less than the line.
   const rows = bs('(₹ in lakh)', [...L, ['Qwerty zxcv account', 2, 0]], [92, 84], [...A.slice(0, 4), ['Other current assets', 7, 5]], [92, 84]);
   it('waits while the line is unplaced, never tying on rounding room', () => {
     const r = read(rows, {}, 0);
@@ -146,23 +149,33 @@ describe('a line the reader does not know holds its check', () => {
     expect(check(r, 'assets').state).toBe('ties'); // 40 + 20 + 18 + 7 + 7 = 92: a liabilities line does not hold it
   });
   it('differs by the line once it is left out, and ties once it is placed', () => {
-    const out = read(rows, { as: { 'Balance sheet!A12': '' } }, 0);
+    const out = read(rows, { as: { 'Balance sheet!A12': '' } });
     expect(check(out, 'liabilities')).toMatchObject({ state: 'differs', diff: -200000 }); // 90 − 92 = −2 L
-    const placed = read(rows, { as: { 'Balance sheet!A12': 'otherCl' } }, 0);
+    const placed = read(rows, { as: { 'Balance sheet!A12': 'otherCl' } });
     expect(fig(placed, 'otherCl')).toBe(700000); // 5 + 2 = 7 L
     expect(check(placed, 'liabilities').state).toBe('ties');
   });
-  it('allows only half a unit of the total as printed: 0.49 L ties against whole lakh, 0.51 L does not', () => {
+  it('allows half a printed unit of each figure and of the total, and no more', () => {
     const at = (extra: number) => {
       const s = sheet('Balance sheet', bs('(₹ in lakh)', [L[0], ['Reserves and surplus', 30 + extra, 25], ...L.slice(2)], [90, 84], [...A.slice(0, 4), ['Other current assets', 5 + extra, 5]], [90, 84]));
       for (const c of s.cells) if (typeof c.v === 'number' && s.cells.some((x) => x.r === c.r && x.c === 0 && /^Total/.test(String(x.v)))) c.frac = 0;
       return readSheets([s], { nil: NIL });
     };
-    // Totals print whole lakh: room is half a lakh, Rs. 50,000. The parts add to 90.49 L and 90.51 L.
-    expect(check(at(0.49), 'liabilities')).toMatchObject({ state: 'ties', diff: 49000 });
-    expect(check(at(0.49), 'assets')).toMatchObject({ state: 'ties', diff: 49000 });
-    expect(check(at(0.51), 'liabilities')).toMatchObject({ state: 'differs', diff: 51000 });
-    expect(check(at(0.51), 'assets')).toMatchObject({ state: 'differs', diff: 51000 });
+    // Totals print whole lakh, Rs. 50,000 of room; each figure two decimals, Rs. 500. Liabilities: six heads, 6 × 500 +
+    // 50,000 = Rs. 53,000. Assets: five heads read (the non-current ones said nil add none), 5 × 500 + 50,000 = Rs. 52,500.
+    // The parts add to 90.52 L and 90.54 L: Rs. 52,000 ties both, Rs. 54,000 neither.
+    expect(check(at(0.52), 'liabilities')).toMatchObject({ state: 'ties', diff: 52000 });
+    expect(check(at(0.52), 'assets')).toMatchObject({ state: 'ties', diff: 52000 });
+    expect(check(at(0.54), 'liabilities')).toMatchObject({ state: 'differs', diff: 54000 });
+    expect(check(at(0.54), 'assets')).toMatchObject({ state: 'differs', diff: 54000 });
+  });
+  it('ties three lakh lines against a total printed a thousand off (Orchestrator 21: S3)', () => {
+    // 10.00 + 20.00 + 30.00 = 60.00 L against 60.01 L printed: Rs. 1,000 short. Room: three figures and the total, each
+    // half of 0.01 L, 4 × Rs. 500 = Rs. 2,000, so it ties. The rest of the liabilities are said nil.
+    const rows = bs('(₹ in lakh)', [['Share capital', 10, 10], ['Reserves and surplus', 20, 20], ['Long-term borrowings', 30, 30]], [60.01, 60], [['Property, plant and equipment', 60.01, 60]], [60.01, 60]);
+    const nil = ['bankWc', 'creditors', 'otherCl', 'promoterLoans', 'stock', 'debtors', 'cash', 'otherCa', 'nonCurrent'].flatMap((h) => [`a3:${h}`, `a2:${h}`]);
+    const r = readSheets([sheet('Balance sheet', rows)], { nil });
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: -1000 });
   });
 });
 
@@ -447,5 +460,205 @@ describe('a statement the file does not hold (Orchestrator 20’s walk of #344)'
       { year: 'a3', fy: '2025-26', value: 200000, raw: '2.00', cell: 'B12', mult: 100000 }, // 2 lakh = Rs. 2,00,000
       { year: 'a2', fy: '2024-25', value: 150000, raw: '1.50', cell: 'C12', mult: 100000 }, // 1.5 lakh = Rs. 1,50,000
     ]]);
+  });
+});
+
+// ---- Orchestrator 21's code review of 0bb392d: each point a test, each figure worked by hand ----
+describe('Orchestrator 21 on 0bb392d: Excel shows a cell divided by its thousands (M1)', () => {
+  // Formats: 2 is #,##0, (thousands), 3 is #,##0.00,, (millions), 4 writes Dr or Cr in place of the sign.
+  const styles = `<styleSheet ${NS}><numFmts count="3"><numFmt numFmtId="167" formatCode="#,##0,"/><numFmt numFmtId="168" formatCode="#,##0.00,,"/><numFmt numFmtId="169" formatCode="0.00&quot; Dr&quot;;0.00&quot; Cr&quot;"/></numFmts>`
+    + '<cellXfs count="5"><xf numFmtId="0"/><xf numFmtId="4" applyNumberFormat="1"/><xf numFmtId="167" applyNumberFormat="1"/><xf numFmtId="168" applyNumberFormat="1"/><xf numFmtId="169" applyNumberFormat="1"/></cellXfs></styleSheet>';
+  const scaled = (unit: string, s: number, by: number) => bs<X>(unit, L, [90, 84], A, [90, 84]).map((row) => row.map((v) => typeof v === 'number' ? { s, v: v * by } : v));
+  it("reads 20000 shown as 20 under ‘(₹ in '000)’ as ₹20,000, not ₹2,00,00,000", async () => {
+    // Share capital holds 20,000 and shows 20 (#,##0, divides by 1,000); 20 × ₹1,000 = ₹20,000. Total 90 shown: 90,000.
+    const bytes = await book({ sheet: rowsXml(scaled("(₹ in '000)", 2, 1000)), styles });
+    expect((await bookOf('statements.xlsx', bytes)).sheets[0].cells.find((c) => c.r === 5 && c.c === 1)).toMatchObject({ v: 20, frac: 0 });
+    const r = await readBook(bytes);
+    expect(fig(r, 'capital')).toBe(20000);
+    expect(fig(r, 'reserves')).toBe(30000); // 30 × 1,000
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 }); // 20 + 30 + 15 + 12 + 8 + 5 = 90 thousand
+  });
+  it('reads 2,00,00,000 shown as 20.00 under ‘(₹ in million)’ as 20 million', async () => {
+    // #,##0.00,, divides by 10,00,000: 2,00,00,000 shows 20.00; 20 × ₹10,00,000 = ₹2,00,00,000.
+    const r = await readBook(await book({ sheet: rowsXml(scaled('(₹ in million)', 3, 1_000_000)), styles }));
+    expect(fig(r, 'capital')).toBe(20000000);
+    expect(check(r, 'assets')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('reads Dr and Cr written by a cell’s format as its sign (m2)', async () => {
+    // Reserves 35 L, and the profit and loss account 5.00 shown "5.00 Dr" (a debit balance on the liabilities side):
+    // 35 − 5 = 30 L. Liabilities 20 + 30 + 15 + 12 + 8 + 5 = 90.
+    const rows = bs<X>('(₹ in lakh)', [L[0], ['Reserves and surplus', 35, 25], ['Profit and loss account', { s: 4, v: 5 }, '-'], ...L.slice(2)], [90, 84], A, [90, 84]);
+    const r = await readBook(await book({ sheet: rowsXml(rows), styles }));
+    expect(fig(r, 'reserves')).toBe(3000000);
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: a statement split over sheets (M2)', () => {
+  const pl = (name: string, title: string, lines: V[][]) => sheet(name, [[TITLE], [title], ['(₹ in lakh)'], ['Particulars', '31-03-2026'], ...lines]);
+  const NIL_PL = ['otherIncome', 'otherDirect', 'depreciation', 'wcInterest', 'tlInterest', 'tax'].map((h) => `a3:${h}`);
+  it('reads a trading account and a profit and loss account as one statement', () => {
+    // Sales 100 − purchases 60 − salaries 10 − rent 5 = 25 L, the net profit printed on the second sheet.
+    const r = readSheets([
+      pl('Trading account', 'Trading account for the year ended 31 March 2026', [['Sales', 100], ['Purchases', 60], ['Gross profit', 40]]),
+      pl('Profit and loss account', 'Profit and loss account for the year ended 31 March 2026', [['Gross profit', 40], ['Salaries', 10], ['Rent', 5], ['Net profit', 25]]),
+    ], { nil: NIL_PL });
+    expect(r.notes.some((n) => /repeats/.test(n))).toBe(false);
+    expect(fig(r, 'sales')).toBe(10000000);
+    expect(fig(r, 'employees')).toBe(1000000);
+    expect(check(r, 'profit')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('leaves out a sheet that repeats one, holds its checks while it alone gives a head, and never says that head nil', () => {
+    // The second sheet prints the same totals and adds loans from directors 3 L: a copy, not a part. Promoters' loans are
+    // given only by the copy, so they are never nil, and the liabilities wait for the borrower to keep one sheet.
+    const copy = sheet('Balance sheet (2)', bs('(₹ in lakh)', [...L, ['Unsecured loans from directors', 3, 3]], [93, 87], A, [93, 87]));
+    const r = readSheets([sheet('Balance sheet', BASE as V[][]), copy], { nil: NIL });
+    expect(r.notes).toContain('Sheet ‘Balance sheet (2)’ repeats sheet ‘Balance sheet’ for the same statement and year, so its figures for them are left out.');
+    expect(fig(r, 'capital')).toBe(2000000); // read once: 20 L
+    expect(r.figures.some((f) => f.head === 'promoterLoans' && f.year === 'a3')).toBe(false);
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'waits', waits: ['sheet ‘Balance sheet (2)’ (it repeats ‘Balance sheet’: keep one of them in the file)'] });
+  });
+  it('lets the checks stand when the copy adds only a head outside them, and still never says that head nil', () => {
+    // The copy repeats the profit and loss account and adds drawings 2 L, which no check sums: the profit still ties at
+    // 100 − 60 − 10 − 5 = 25 L, and drawings, given only by the copy, are not taken as nil though the borrower ticked nil.
+    const lines: V[][] = [['Sales', 100], ['Purchases', 60], ['Salaries', 10], ['Rent', 5], ['Net profit', 25]];
+    const title = 'Profit and loss account for the year ended 31 March 2026';
+    const r = readSheets([pl('Profit and loss account', title, lines), pl('P&L (2)', title, [...lines, ['Drawings', 2]])], { nil: [...NIL_PL, 'a3:drawings'] });
+    expect(r.notes.some((n) => /‘P&L \(2\)’ repeats/.test(n))).toBe(true);
+    expect(check(r, 'profit')).toMatchObject({ state: 'ties', diff: 0 });
+    expect(r.figures.some((f) => f.head === 'drawings' && f.year === 'a3')).toBe(false);
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: merges cost no more than the cells read (M3)', () => {
+  // 100 × 100 text cells and a statement's few figures: the merges below took 4 s and, at the limits, nearly an hour.
+  const text: SheetCell[] = Array.from({ length: 10000 }, (_, i) => ({ r: 20 + Math.floor(i / 100), c: Math.floor(i % 100), v: 'x' }));
+  const base = sheet('Balance sheet', BASE as V[][]);
+  it('5,000 copies of one merge over the text', () => {
+    const merges = Array.from({ length: 5000 }, () => ({ r0: 20, c0: 0, r1: 119, c1: 99 }));
+    const t = Date.now();
+    const r = readSheets([{ ...base, cells: [...base.cells, ...text], merges }], { nil: NIL });
+    expect(Date.now() - t).toBeLessThan(1500);
+    expect(fig(r, 'capital')).toBe(2000000);
+  });
+  it('5,000 different merges over the text', () => {
+    const merges = Array.from({ length: 5000 }, (_, i) => ({ r0: 20, c0: 0, r1: 119 - (i % 90), c1: 99 - Math.floor(i / 90) }));
+    const t = Date.now();
+    readSheets([{ ...base, cells: [...base.cells, ...text], merges }], { nil: NIL });
+    expect(Date.now() - t).toBeLessThan(1500);
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: a deduction in brackets is still taken off (S1)', () => {
+  it('debtors less a provision printed in brackets', () => {
+    // 18.50 − 0.50 = 18.00 L; 17.50 − 0.50 = 17.00 L. Assets 40 + 20 + 18 + 7 + 5 = 90.
+    const r = read(bs('(₹ in lakh)', L, [90, 84], [A[0], A[1], ['Sundry debtors', 18.5, 17.5], ['Less: Provision', -0.5, -0.5], A[3], A[4]], [90, 84]));
+    expect(fig(r, 'debtors')).toBe(1800000);
+    expect(check(r, 'assets')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('the gross block less its depreciation in brackets', () => {
+    // 60.00 − 20.00 = 40.00 L of net block; assets 40 + 20 + 18 + 7 + 5 = 90.
+    const r = read(bs('(₹ in lakh)', L, [90, 84], [['Gross block', 60, 55], ['Less: Acc. dep.', -20, -17], ...A.slice(1)], [90, 84]));
+    expect(fig(r, 'netBlock')).toBe(4000000);
+    expect(check(r, 'assets')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('closing stock in brackets in a trading account', () => {
+    // Purchases 70 − closing stock 20 = 50 L of materials; 100 − 50 − 10 − 5 = 35 L of net profit.
+    const s = sheet('Profit and loss', [[TITLE], ['Profit and loss account for the year ended 31 March 2026'], ['(₹ in lakh)'], ['Particulars', '31-03-2026'],
+      ['Sales', 100], ['Purchases', 70], ['Closing stock', -20], ['Salaries', 10], ['Rent', 5], ['Net profit', 35]]);
+    const r = readSheets([s], { nil: ['otherIncome', 'otherDirect', 'depreciation', 'wcInterest', 'tlInterest', 'tax'].map((h) => `a3:${h}`) });
+    expect(fig(r, 'materials')).toBe(5000000);
+    expect(check(r, 'profit')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: a figure as text is read, or held, never nil (S2, m1)', () => {
+  // Reserves 35 L and a debit balance of 5 L in the profit and loss account: 35 − 5 = 30 L; liabilities 90.
+  const withPl = (pl: V, tail: V[] = []) => bs('(₹ in lakh)', [L[0], ['Reserves and surplus', 35, 25], ['Profit and loss account', pl, ...tail], ...L.slice(2)], [90, 84], A, [90, 84]);
+  it.each(['−₹5.00', '-Rs. 5', '- 5.00', '(₹ 5.00)', 'Dr 5', '(Dr) 5', 'Dr. 5.00', '5.00/-  Dr'])('reads ‘%s’ as minus 5 L', (t) => {
+    const r = read(withPl(t, ['-']));
+    expect(fig(r, 'reserves')).toBe(3000000);
+    expect(check(r, 'liabilities').state).toBe('ties');
+  });
+  it('reads Dr in its own cell after the figure (m1)', () => {
+    const rows = withPl(5, ['Dr', '-']).map((row) => row.length === 3 && row[0] === 'Particulars' ? ['Particulars', '31-03-2026', '', '31-03-2025'] : row.length === 3 && typeof row[0] === 'string' && row[0] !== 'Particulars' ? [row[0], row[1], '', row[2]] : row);
+    const r = read(rows);
+    expect(fig(r, 'reserves')).toBe(3000000);
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('holds a figure written as text it cannot read, and refuses nil for it', () => {
+    const r = read(bs('(₹ in lakh)', [L[0], ['Reserves and surplus', '30..00', 25], ...L.slice(2)], [90, 84], A, [90, 84]), { nil: [...NIL, 'a3:reserves'] });
+    expect(r.unread).toContainEqual(expect.objectContaining({ cell: 'B7', head: 'reserves', why: 'text' }));
+    expect(r.figures.some((f) => f.head === 'reserves' && f.year === 'a3')).toBe(false);
+    expect(check(r, 'liabilities').state).toBe('waits');
+    expect(r.notes.some((n) => /B7: a figure written as text that could not be read/.test(n))).toBe(true);
+  });
+  it('holds a line with two figures for one year, and refuses nil for it', () => {
+    // No year over the columns: the sheet's one year, 2026, is every figure's, and share capital prints two.
+    const s = sheet('Balance sheet', [[TITLE], ['Balance sheet as at 31 March 2026'], ['(₹ in lakh)'], ['Equity and liabilities'], ['Share capital', 10, 20], ['Reserves and surplus', 30], ['Total', 50]]);
+    const r = readSheets([s], { nil: ['a3:capital'] });
+    expect(r.unread).toContainEqual(expect.objectContaining({ head: 'capital', why: 'twice' }));
+    expect(r.figures.some((f) => f.head === 'capital' && f.year === 'a3')).toBe(false);
+    expect(check(r, 'liabilities').state).toBe('waits');
+  });
+  it('says each cell not read once on the page: under its year, never again among the notes', () => {
+    // The page leaves out of its notes each one it says under a year (site/src/cma/said.ts). Every note on a cell not read
+    // must match it, whatever the reason, or the borrower reads the same cell twice (found on the walk).
+    const text = read(bs('(₹ in lakh)', [L[0], ['Reserves and surplus', '30..00', 25], ...L.slice(2)], [90, 84], A, [90, 84]));
+    const twice = readSheets([sheet('Balance sheet', [[TITLE], ['Balance sheet as at 31 March 2026'], ['(₹ in lakh)'], ['Equity and liabilities'], ['Share capital', 10, 20], ['Reserves and surplus', 30], ['Total', 50]])]);
+    const notes = [...text.notes, ...twice.notes].filter((n) => /not read/.test(n));
+    expect(notes).toHaveLength(2);
+    for (const n of notes) expect(n).toMatch(SAID_BESIDE);
+  });
+  it('keeps a numbering beside a heading as words', () => {
+    const r = read(bs('(₹ in lakh)', [['1.', "Shareholders' funds"], ...L], [90, 84], A, [90, 84]));
+    expect(r.unread).toEqual([]);
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: a group whose parts do not add up counts once (S4)', () => {
+  it('current liabilities 13 over creditors 8 and duties 4 stay 13 of other current liabilities', () => {
+    // 8 + 4 = 12, not 13: the line counts as printed. Liabilities 20 + 30 + 15 + 12 + 13 = 90, creditors said nil.
+    const r = read(bs('(₹ in lakh)', [...L.slice(0, 4), ['Current liabilities', 13, 11], ['   Sundry creditors', 8, 7], ['   Duties and taxes', 4, 4]], [90, 84], A, [90, 84]), { nil: [...NIL, 'a3:creditors', 'a2:creditors'] });
+    expect(fig(r, 'otherCl')).toBe(1300000);
+    expect(r.figures.find((f) => f.head === 'creditors' && f.year === 'a3')).toMatchObject({ value: 0, nil: true }); // as the borrower said, never 8
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: Cr asked wherever it is written (S5)', () => {
+  it('a lakh sheet whose figures all say Cr is asked what Cr means', () => {
+    const cr = (rows: V[][]) => rows.map(([l, a, b]) => [l, `${a} Cr`, `${b} Cr`]);
+    const r = read(bs('(₹ in lakh)', cr(L), ['90 Cr', '84 Cr'], cr(A), ['90 Cr', '84 Cr']));
+    expect(r.sheets[0]).toMatchObject({ crAsks: true, used: false, asked: true });
+    expect(unitAsked(r.sheets[0])).toBe(true);
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: a provision for doubtful debts is the debtors’ (S6)', () => {
+  it('under a Less: of its own row', () => {
+    // 18.50 − 0.50 = 18.00 L; 17.50 − 0.50 = 17.00 L. Assets 40 + 20 + 18 + 7 + 5 = 90.
+    const r = read(bs('(₹ in lakh)', L, [90, 84], [A[0], A[1], ['Sundry debtors', 18.5, 17.5], ['Less:'], ['Provision for doubtful debts', 0.5, 0.5], A[3], A[4]], [90, 84]));
+    expect(fig(r, 'debtors')).toBe(1800000);
+    expect(fig(r, 'otherCl')).toBe(500000); // the liabilities' own 5 L, nothing added
+    expect(check(r, 'assets')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('on the assets side with no Less', () => {
+    const r = read(bs('(₹ in lakh)', L, [90, 84], [A[0], A[1], ['Sundry debtors', 18.5, 17.5], ['Provision for doubtful debts', 0.5, 0.5], A[3], A[4]], [90, 84]));
+    expect(fig(r, 'debtors')).toBe(1800000);
+    expect(check(r, 'assets')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+});
+
+describe('Orchestrator 21 on 0bb392d: a tab-separated file whose title has no tab (m3)', () => {
+  it('reads 20,00,000 as twenty lakh, not as three cells', async () => {
+    // Rupees, tab-separated; share capital 20,00,000 and reserves 30,00,000: 50,00,000 of liabilities.
+    const txt = [TITLE, 'Balance sheet as at 31 March 2026', '(Amount in ₹)', 'Particulars\t31-03-2026', 'Equity and liabilities', 'Share capital\t20,00,000', 'Reserves and surplus\t30,00,000', 'Total\t50,00,000'].join('\n');
+    const b = await bookOf('statements.txt', new TextEncoder().encode(txt));
+    expect(b.sheets[0].cells.find((c) => c.v === 'Share capital')).toBeDefined();
+    const r = readSheets(b.sheets, { units: { [b.sheets[0].name]: 1 } });
+    expect(fig(r, 'capital')).toBe(2000000);
+    expect(fig(r, 'reserves')).toBe(3000000);
   });
 });

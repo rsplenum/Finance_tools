@@ -18,6 +18,7 @@ import type { CrMeans, SheetRead, SheetUnit, Unplaced } from '../../../engine/re
 import type { HeadId } from '../../../engine/cma';
 import type { Book } from '../doc/xlsx-read';
 import { HEADS, tidyAmount, type CmaState } from './model';
+import { SAID_BESIDE } from './said';
 import { linesOfFile } from './pdf-lines';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
@@ -46,8 +47,6 @@ const holdsText = (ws: string[]) => {
   }
   return [...[...cells].map(([sheet, xs]) => xs.length === 1 ? `${xs[0].label} (sheet ‘${sheet}’, ${xs[0].cell})` : `${xs.length} lines of sheet ‘${sheet}’ (${xs.map((x) => x.cell).join(', ')})`), ...rest].join('; ');
 };
-/** The engine's notes the page already says beside their answer: a sheet's units, its Cr, a cell not read. Said once. */
-const SAID_BESIDE = /^Sheet ‘.*’ (does not say its units|names two units|writes Cr after figures)|: a formula with no figure saved|: an error in place of a figure/;
 /** Where a sheet's units came from, under its picker: its words, the borrower's choice, or nothing yet. */
 const unitHint = (u: SheetUnit) => u.waits ? (u.conflict ? `It names two units, ${u.conflict.join(' and ')}: say which.` : 'It does not say: choose to read its figures.')
   : u.from === 'chosen' ? `As you chose${u.conflict ? `; its header names ${u.conflict.join(' and ')}` : u.said?.length ? `; its header says ‘${u.said.join('’, ‘')}’` : ''}.`
@@ -126,7 +125,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
     return { ...x, figures };
   });
   // Every sheet with figures shows its units and can change them; a sheet whose figures each say their own units has none.
-  const unitAsk: SheetUnit[] = !r ? [] : sr ? sr.sheets.filter((u) => u.waits || (u.used && u.mult !== undefined))
+  const unitAsk: SheetUnit[] = !r ? [] : sr ? sr.sheets.filter((u) => u.asked)
     : [{ name: '', used: true, mult: r.unit?.mult, from: r.unit?.from === 'chosen' ? 'chosen' : r.unit ? 'sheet' : undefined, ...(r.unit ? {} : { waits: true as const }) }];
   const setUnit = (name: string, v: string) => setUnits((x) => { const n = { ...x }; if (v) n[name] = Number(v); else delete n[name]; return n; });
   const unread = sr ? sr.unread : [];
@@ -223,6 +222,8 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           {unreadHere.length > 0 && <ul data-testid={`read-unread-${y.year}`} class="mt-1 divide-y divide-line">{unreadHere.map((x) => <li key={`${x.sheet}!${x.cell}`} class="py-1.5 text-sm">
             <span class="font-medium text-ink">{x.head ? LABEL[x.head] : x.label.trim()}: not read</span>
             <span class="block break-words text-ink-muted">Sheet ‘{x.sheet}’, {x.cell}: {x.why === 'formula' ? 'a formula with no figure saved. Open the file in Excel, save it, and choose it again.'
+              : x.why === 'text' ? 'a figure written as text that could not be read. Type it as a number in Excel, save the file, and choose it again.'
+              : x.why === 'twice' ? 'two figures for one year on this line. Keep one, save the file, and choose it again.'
               : `${x.error ?? 'an error'} in place of a figure. Correct it in Excel, save the file, and choose it again.`}</span>
           </li>)}</ul>}
         </div>;

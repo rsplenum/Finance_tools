@@ -19,7 +19,7 @@ export const READ_SHEET = DATA;
  * whether its format is a percent, and `unread` for a formula the file holds with no figure saved (a file made by a
  * program that does not work its formulas out): never taken as nil.
  */
-export interface SheetCell { r: number; c: number; v: number | string; date?: boolean; frac?: number; pct?: true; unread?: true; error?: string }
+export interface SheetCell { r: number; c: number; v: number | string; date?: boolean; frac?: number; pct?: true; unread?: true; error?: string; mark?: 'dr' | 'cr'; crWord?: true }
 export interface SheetRange { r0: number; c0: number; r1: number; c1: number }
 export interface Sheet { name: string; cells: SheetCell[]; merges?: SheetRange[] }
 /**
@@ -35,14 +35,23 @@ export type CrMeans = 'credit' | 'crore';
  * header holds; `conflict`: two different scales named, so it is asked. `waits`: it has figures but no units yet.
  * `crAsks`: it writes Cr after figures with no Dr anywhere, so whether Cr is credit or crore is asked.
  */
-export interface SheetUnit { name: string; mult?: number; word?: string; from?: 'sheet' | 'chosen'; said?: string[]; conflict?: string[]; used: boolean; waits?: true; cr?: CrMeans; crAsks?: true }
+/** `asked`: the page shows its units (`unitAsked`). */
+export interface SheetUnit { name: string; mult?: number; word?: string; from?: 'sheet' | 'chosen'; said?: string[]; conflict?: string[]; used: boolean; waits?: true; cr?: CrMeans; crAsks?: true; asked?: true }
+/**
+ * Whether the page shows a sheet's units: when they wait, when its Cr is asked (a lakh sheet whose figures all say Cr reads
+ * none until it is answered: Orchestrator 21's review of #344), or when any of its figures were read with them.
+ */
+export const unitAsked = (u: SheetUnit) => !!(u.waits || u.crAsks || (u.used && u.mult !== undefined));
 /**
  * A line with figures that goes to no head: shown with its cells, for the borrower to say where it goes. `waits`: it holds
  * a figure and the borrower has not answered it, so its statement's checks wait (a sum never ties around a line left out).
  */
 export interface Unplaced { key: string; sheet: string; cell: string; label: string; say?: string; waits?: true; values: { year: YearId; fy: string; value: number; raw: string; cell: string; mult?: number }[] }
-/** A cell not read: a formula with no figure saved, or a figure with Cr whose meaning is asked. Its head is never offered as nil. */
-export interface Unread { sheet: string; cell: string; label: string; year?: YearId; head?: HeadId; why: 'formula' | 'error' | 'cr'; error?: string }
+/**
+ * A cell not read: a formula with no figure saved, an error, a figure with Cr whose meaning is asked, a figure written as
+ * text that cannot be read ("12,34,567.00.00"), or a line with two figures for one year. Its head is never offered as nil.
+ */
+export interface Unread { sheet: string; cell: string; label: string; year?: YearId; head?: HeadId; why: 'formula' | 'error' | 'cr' | 'text' | 'twice'; error?: string }
 export interface SheetRead extends Read { sheets: SheetUnit[]; unplaced: Unplaced[]; unread: Unread[]; ends: number[]; startYear?: number }
 
 type Kind = 'bs' | 'pl';
@@ -124,7 +133,7 @@ function plain(v: number): string | undefined {
  * or in a scale word ("12.50 lakh", its own \`mult\`). 'skip' for a percent, which is no amount. \`unread\`: a formula with no
  * figure saved.
  */
-interface Got { num: Num; shown: number; nil?: true; mark?: Mark; crWord?: true; mult?: number; unread?: true; error?: string }
+interface Got { num: Num; shown: number; nil?: true; mark?: Mark; crWord?: true; mult?: number; unread?: true; error?: string; looks?: true }
 const ZERO: Num = { raw: '', digits: '0', frac: 0, negative: false };
 function figureOf(cell: SheetCell): Got | 'skip' | undefined {
   if (cell.unread) return { num: ZERO, shown: 0, unread: true, ...(cell.error ? { error: cell.error } : {}) };
@@ -132,29 +141,44 @@ function figureOf(cell: SheetCell): Got | 'skip' | undefined {
   if (typeof cell.v === 'number') {
     if (cell.pct) return 'skip';
     const s = plain(cell.v), num = s === undefined ? undefined : numbersOf(s)[0];
-    return num && { num: { ...num, raw: cell.frac !== undefined ? cell.v.toFixed(cell.frac) : s! }, shown: cell.frac ?? num.frac };
+    return num && { num: { ...num, raw: cell.frac !== undefined ? cell.v.toFixed(cell.frac) : s! }, shown: cell.frac ?? num.frac, ...(cell.mark ? { mark: cell.mark } : {}), ...(cell.crWord ? { crWord: true as const } : {}) };
   }
   const t = cell.v.trim();
   if (NIL.has(t.toLowerCase())) return { num: { raw: t, digits: '0', frac: 0, negative: false }, shown: 99, nil: true };
   if (/\d\s*%$/.test(t)) return 'skip';
-  let bare = t.replace(/^(?:₹|rs\.?|inr)\s*/i, '').replace(/^[–−](?=\d)/, '-');
+  // A sign or a bracket before the rupee ("−₹3.00", "-Rs. 5", "(₹ 3.00)"), a minus set apart ("- 5.00"), and "/-" after
+  // the figure, as Indian accounts write them.
+  let bare = t.replace(/\s*\/-(?=\s*(?:[a-z]+\.?)?$)/i, '').replace(/^(\(?)\s*([-–−]?)\s*(?:₹|rs\.?|inr)\s*/i, '$1$2').replace(/^(\(?)[–−]/, '$1-').replace(/^(\(?)-\s+(?=\d)/, '$1-').replace(/^\(\s+/, '(').replace(/\s+\)$/, ')');
   const out: Omit<Got, 'num' | 'shown'> = {};
-  const tail = /^(.*?\d\)?)\s*([a-z'’]+\.?)$/i.exec(bare);
+  // Dr or Cr before the figure ("Dr 100", "(Dr) 5"); Cr may be crore, as after it.
+  const lead = /^\(?(dr|cr)\.?\)?\s*(?=[-(\d])/i.exec(bare);
+  if (lead) { if (lead[1].toLowerCase() === 'dr') out.mark = 'dr'; else out.crWord = true; bare = bare.slice(lead[0].length); }
+  const tail = lead ? null : /^(.*?\d\)?)\s*([a-z'’]+\.?)$/i.exec(bare);
   if (tail) {
     const w = tail[2].toLowerCase().replace(/\.$/, ''), u = unitsIn(tail[2]).unit;
     if (w === 'dr') out.mark = 'dr';
     else if (w === 'cr') out.crWord = true;
     else if (u && u.mult !== 1) out.mult = u.mult;
-    else return undefined;
+    else return looks(cell, t);
     bare = tail[1];
   }
-  if (!/^\(?-?\d[\d,]*(?:\.\d+)?\)?$/.test(bare) || (bare.startsWith('(') !== bare.endsWith(')'))) return undefined;
+  if (!/^\(?-?\d[\d,]*(?:\.\d+)?\)?$/.test(bare) || (bare.startsWith('(') !== bare.endsWith(')'))) return looks(cell, t);
   const num = numbersOf(bare)[0];
-  return num && { num: { ...num, raw: t }, shown: num.frac, ...out };
+  return num ? { num: { ...num, raw: t }, shown: num.frac, ...out } : looks(cell, t);
+}
+/**
+ * Text that is a figure but cannot be read ("12,34,567.00.00", "5,000 -"): digits, and no letters but a rupee, Dr, Cr,
+ * "only" or a scale word; never a year or a date. Unread, so its head is never offered as nil (Orchestrator 21's review of
+ * #344); words to its left make it a line's, else it is words (a numbering such as "1.").
+ */
+function looks(cell: SheetCell, t: string): Got | undefined {
+  if (!/\d/.test(t) || endsOf(cell).length || /^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}$/.test(t)) return undefined;
+  const rest = t.toLowerCase().replace(/\b(?:rs|inr|dr|cr|crs|only|lakhs?|lacs?|crores?|mn|millions?|thousands?|k|l)\b\.?/g, '');
+  return /[a-z]/.test(rest) ? undefined : { num: { ...ZERO, raw: t }, shown: 0, unread: true, looks: true };
 }
 
 interface ColState { end?: number; back?: number; note?: boolean }
-interface Fig { col: number; cell: string; num: Num; shown: number; nil?: true; mark?: Mark; crWord?: true; mult?: number; unread?: true; error?: string; end?: number; back?: number }
+interface Fig { col: number; cell: string; num: Num; shown: number; nil?: true; mark?: Mark; crWord?: true; mult?: number; unread?: true; error?: string; looks?: true; end?: number; back?: number }
 interface Span { label: string; col: number; depth: number; cell: string; figs: Fig[]; noteRef?: string; twice?: boolean }
 interface Row { r: number; texts: { c: number; text: string }[]; spans: Span[]; header: boolean }
 interface Parsed { sheet: Sheet; rows: Row[]; unit?: UnitWord; said: string[]; conflict?: string[]; ends: number[]; sheetEnd?: number; relative: boolean }
@@ -169,10 +193,14 @@ function parse(sheet: Sheet): Parsed {
   }
   const rowKeys = [...byRow.keys()].sort((a, b) => a - b);
   // A merged header (a year over two columns) repeats its words in each cell it covers; only within the rows and columns
-  // that hold cells, and no more of them than the cells read, so a merge over the whole sheet costs nothing.
-  const ghosts = new Map<number, SheetCell[]>(), ghosted = new Set<string>();
-  let made = 0;
-  for (const m of sheet.merges ?? []) {
+  // that hold cells, each merge once, and no more cells walked than the cells read, so a merge over the whole sheet, or
+  // thousands of copies of one, cost nothing (Orchestrator 21's review of #344: 5,000 copies of A1:CV100 took 4 s).
+  const ghosts = new Map<number, SheetCell[]>(), ghosted = new Set<string>(), once = new Set<string>();
+  let walked = 0;
+  merges: for (const m of sheet.merges ?? []) {
+    const id = `${m.r0}:${m.c0}:${m.r1}:${m.c1}`;
+    if (once.has(id)) continue;
+    once.add(id);
     const top = at.get(`${m.r0}:${m.c0}`);
     if (!top || (typeof top.v === 'number' && !top.date)) continue;
     const c1 = Math.min(m.c1, maxC);
@@ -181,10 +209,12 @@ function parse(sheet: Sheet): Parsed {
     while (lo < hi) { const mid = (lo + hi) >> 1; if (rowKeys[mid] < m.r0) lo = mid + 1; else hi = mid; }
     for (let i = lo; i < rowKeys.length; i++) {
       const r = rowKeys[i];
-      if (r > m.r1 || made > DATA.maxCells) break;
+      if (r > m.r1) break;
+      if (++walked > DATA.maxCells) break merges;
       // Only where the sheet holds no cell of its own and no other merge reached: merges never overlap in Excel.
-      for (let c = m.c0; c <= c1 && made <= DATA.maxCells; c++) if ((r !== m.r0 || c !== m.c0) && !at.has(`${r}:${c}`) && !ghosted.has(`${r}:${c}`)) {
-        const g = ghosts.get(r) ?? []; g.push({ ...top, r, c }); ghosts.set(r, g); ghosted.add(`${r}:${c}`); made++;
+      for (let c = m.c0; c <= c1; c++) {
+        if (++walked > DATA.maxCells) break merges;
+        if ((r !== m.r0 || c !== m.c0) && !at.has(`${r}:${c}`) && !ghosted.has(`${r}:${c}`)) { const g = ghosts.get(r) ?? []; g.push({ ...top, r, c }); ghosts.set(r, g); ghosted.add(`${r}:${c}`); }
       }
     }
   }
@@ -194,7 +224,8 @@ function parse(sheet: Sheet): Parsed {
     const cells = byRow.get(r)!.sort((a, b) => a.c - b.c);
     const figs = cells.map((x) => ({ x, f: figureOf(x) }));
     const texts = figs.filter((z) => !z.f && typeof z.x.v === 'string' && z.x.v.trim()).map((z) => ({ c: z.x.c, text: String(z.x.v) }));
-    const numbers = figs.filter((z) => z.f && z.f !== 'skip' && (z.f.unread || !z.f.nil));
+    // Text that only looks like a figure never makes a row a line: a numbering ("1.") beside a side's heading.
+    const numbers = figs.filter((z) => z.f && z.f !== 'skip' && !z.f.looks && (z.f.unread || !z.f.nil));
     // A header row: no figures, or only years (2026, or "2026" in a CSV) beside words a header uses; once figures have
     // begun, only with such a word, so a line of sums that happen to be 2026 and 2025 stays a line.
     const headerish = (t: { text: string }) => { const n = normLabel(t.text).norm; return HEADERISH.test(n) || NOTE_HEADER.test(n); };
@@ -225,10 +256,14 @@ function parse(sheet: Sheet): Parsed {
     const spans: Span[] = [];
     if (!header) {
       let cur: Span | undefined, lastText = -2;
-      for (const { x, f } of figs) {
+      for (const z of figs) {
+        const x = z.x, f = z.f && z.f !== 'skip' && z.f.looks && !cur ? undefined : z.f;
         if (f === 'skip') continue;
         if (!f) {
           if (typeof x.v !== 'string' || !x.v.trim() || x.date) continue;
+          // Dr or Cr in its own cell after a figure ("P&L account | 5.00 | Dr") is that figure's, as if written after it.
+          const own = /^\(?(dr|cr)\.?\)?$/i.exec(x.v.trim()), last = cur?.figs[cur.figs.length - 1];
+          if (own && last && !last.mark && !last.crWord && !last.nil && !last.unread) { if (own[1].toLowerCase() === 'dr') last.mark = 'dr'; else last.crWord = true; continue; }
           if (cur && lastText === x.c - 1 && !cur.figs.length) cur.label += ' ' + x.v.trim();
           else {
             const lead = /^\s*/.exec(x.v)![0].length;
@@ -241,7 +276,7 @@ function parse(sheet: Sheet): Parsed {
         const st = cols.get(x.c);
         if (!cur) continue; // figures with no words to their left: a sum printed alone
         if (st?.note) { if (!f.nil && !f.unread && f.num.frac === 0) cur.noteRef = f.num.digits; continue; }
-        cur.figs.push({ col: x.c, cell: cellName(r, x.c), num: f.num, shown: f.shown, nil: f.nil, mark: f.mark, crWord: f.crWord, mult: f.mult, unread: f.unread, error: f.error, end: st?.end, back: st?.back });
+        cur.figs.push({ col: x.c, cell: cellName(r, x.c), num: f.num, shown: f.shown, nil: f.nil, mark: f.mark, crWord: f.crWord, mult: f.mult, unread: f.unread, error: f.error, looks: f.looks, end: st?.end, back: st?.back });
       }
       for (const s of spans) {
         const ref = /\b(?:note|sch(?:edule)?\.?)\s*(?:no\.?\s*)?([0-9]+[a-z]?|[a-z])\s*\)?\s*$/i.exec(s.label);
@@ -250,8 +285,8 @@ function parse(sheet: Sheet): Parsed {
     }
     rows.push({ r, texts, spans, header });
   }
-  const once = [...new Set(ends)], u = unitsIn(heads);
-  return { sheet, rows, unit: u.unit, said: u.said, conflict: u.conflict, ends: once, sheetEnd: once.length === 1 ? once[0] : undefined, relative };
+  const each = [...new Set(ends)], u = unitsIn(heads);
+  return { sheet, rows, unit: u.unit, said: u.said, conflict: u.conflict, ends: each, sheetEnd: each.length === 1 ? each[0] : undefined, relative };
 }
 
 /** What a line is: a printed total, a line to leave out, a line of a head, or one it does not know. */
@@ -281,13 +316,15 @@ interface L {
   kids: L[]; parent?: L; block?: Block;
   fate?: 'count' | 'replaced' | 'inner';
 }
-interface Block { sheet: string; num?: string; stem?: string; lines: L[]; kind?: Kind }
+interface Block { sheet: string; num?: string; stem?: string; lines: L[]; kind?: Kind; face?: L }
 interface Total { total: string; year: YearId; value: number; tol: number; sheet: string }
 /** What holds a year's checks until the borrower answers it: a line not placed, a cell not read, a sheet with no units. */
 /** What a year's checks wait for; on one side of the balance sheet when `side` is known, else on both. */
 // `line`: a line not yet placed, which gives a head but never a printed total.
 interface Held { year: YearId; kind?: Kind; side?: 'l' | 'a'; what: string; line?: true }
 const CRORE = READ.unitChoices.find((u) => u.word === 'crore')!.mult;
+/** The heads a check adds up; a line within another, whose parts do not add up to it, never gives one of them. */
+const SUMMED = new Set<string>(READ.checks.flatMap((c) => [...c.plus, ...((c as { minus?: string[] }).minus ?? [])]));
 
 /** The workbook's figures for the CMA heads, each from its cell, with the statement's own checks, year by year. */
 export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead {
@@ -359,12 +396,15 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     const faceOf = (lane: string) => { let f = faces.find((x) => x.lane === lane); if (!f) { f = { sheet: name, lane, items: [] }; faces.push(f); } return f; };
     const brk = (lane: string | undefined, depth: number) => { for (const f of faces) if (f.sheet === name && (!lane || f.lane === lane)) f.items.push({ brk: depth }); };
     let block: Block | undefined;
+    // "Less:" on a row of its own takes away the line under it, in its lane (Orchestrator 21's review of #344).
+    const lessNext = new Set<string>();
     for (const row of p.rows) {
       if (!row.spans.length) {
         for (const t of row.texts) {
-          const { norm } = normLabel(t.text);
+          const { norm, less: alone } = normLabel(t.text);
+          if (!norm && alone) { lessNext.add(laneOf(t.c)); continue; }
           const title = TITLES.find((x) => x.re.test(norm));
-          if (title && t === row.texts[0]) { section = title.section; sides.clear(); block = undefined; brk(undefined, -1); break; }
+          if (title && t === row.texts[0]) { section = title.section; sides.clear(); lessNext.clear(); block = undefined; brk(undefined, -1); break; }
           const side = SIDES.find((x) => x.re.test(norm));
           if (side) { sides.set(laneOf(t.c), side.side); if (!section) section = 'bs'; brk(laneOf(t.c), -1); continue; }
           const head = section === 'notes' || !section ? noteHead(t.text) : undefined;
@@ -380,24 +420,26 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
           const head = noteHead(s.label);
           if (head) { block = { sheet: name, ...head, lines: [] }; blocks.push(block); continue; }
         }
-        const { norm, less } = normLabel(s.label);
+        const { norm, less: lessWord } = normLabel(s.label);
+        const less = lessNext.delete(lane) || lessWord;
         const key = `${name}!${s.cell}`;
         const user = opts.as?.[key];
         const kinds: Kind[] = section === 'pl' ? ['pl'] : section === 'bs' ? ['bs'] : ['bs', 'pl'];
         const cls: Cls = user !== undefined ? { t: 'none' } : classify(norm, section, side, kinds);
         const named = user || (cls.t === 'line' ? cls.e.head : '');
         const kindHere: Kind | undefined = section === 'bs' || section === 'pl' ? section : named && isHead(named) ? kindOfHead(named) : cls.t === 'total' ? (cls.total === 'profit' ? 'pl' : 'bs') : undefined;
-        // The figures, a year each: a column's year, else the sheet's one year; two in one year and the line is left out.
-        const parts = new Map<YearId, Part>(), seen = new Set<YearId>();
-        let twice = false;
+        // The figures, a year each: a column's year, else the sheet's one year (not beside a figure under its own year:
+        // a note's number in a column with no heading). Two in one year and the line is not read, and holds its checks.
+        const parts = new Map<YearId, Part>(), seen = new Map<YearId, Fig>(), twice = new Set<YearId>();
+        const dated = s.figs.some((f) => f.end !== undefined || f.back !== undefined);
         for (const f of s.figs) {
-          const end = f.end ?? (f.back !== undefined ? (p.ends[0] ?? latest) - f.back : p.sheetEnd);
+          const end = f.end ?? (f.back !== undefined ? (p.ends[0] ?? latest) - f.back : dated ? undefined : p.sheetEnd);
           const year = end !== undefined ? yearOfEnd(end) : undefined;
           if (!year) continue;
-          if (seen.has(year)) { twice = true; continue; }
-          seen.add(year);
+          if (seen.has(year)) { twice.add(year); continue; }
+          seen.set(year, f);
           if (f.unread || (f.crWord && !unit.cr)) {
-            unread.push({ sheet: name, cell: f.cell, label: s.label, year, ...(named && isHead(named) ? { head: named } : {}), why: f.unread ? (f.error ? 'error' : 'formula') : 'cr', ...(f.error ? { error: f.error } : {}) });
+            unread.push({ sheet: name, cell: f.cell, label: s.label, year, ...(named && isHead(named) ? { head: named } : {}), why: f.unread ? (f.error ? 'error' : f.looks ? 'text' : 'formula') : 'cr', ...(f.error ? { error: f.error } : {}) });
             if (section) held.push({ year, kind: kindHere, ...(side ? { side } : {}), what: `${s.label.trim()} (${name}!${f.cell})` });
             continue;
           }
@@ -406,7 +448,15 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
           const mark: Mark | undefined = f.mark ?? (f.crWord && unit.cr === 'credit' ? 'cr' : undefined);
           parts.set(year, { year, value: valueOf(f.num, mult), tol: f.nil ? 0 : (0.5 * mult) / 10 ** f.shown, ...(mark ? { mark } : {}), ref: { page: 0, line: row.r + 1, n: f.col + 1, raw: f.num.raw, text: s.label, sheet: name, cell: f.cell, mult, label: s.label } });
         }
-        if (twice) { skipped.set(name, [...(skipped.get(name) ?? []), row.r + 1]); continue; }
+        if (twice.size) {
+          skipped.set(name, [...(skipped.get(name) ?? []), row.r + 1]);
+          // Its head is never offered as nil, and its statement's checks wait (Orchestrator 21's review of #344).
+          for (const [year, f] of seen) if (!unread.some((x) => x.sheet === name && x.cell === f.cell)) {
+            unread.push({ sheet: name, cell: f.cell, label: s.label, year, ...(named && isHead(named) ? { head: named } : {}), why: 'twice' });
+            if (section) held.push({ year, kind: kindHere, ...(side ? { side } : {}), what: `${s.label.trim()} (${name}!${f.cell})` });
+          }
+          continue;
+        }
         if (!parts.size) continue;
         unit.used = true;
         if (cls.t === 'total') {
@@ -431,7 +481,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
       }
     }
   });
-  for (const [sheet, rs] of skipped) notes.push(`Sheet ‘${sheet}’, row${rs.length > 1 ? 's' : ''} ${rs.join(', ')}: two figures for the same year on one line, so ${rs.length > 1 ? 'they are' : 'it is'} left out.`);
+  for (const [sheet, rs] of skipped) notes.push(`Sheet ‘${sheet}’, row${rs.length > 1 ? 's' : ''} ${rs.join(', ')}: two figures for the same year on one line, so not read (never taken as nil). Keep one figure a year on ${rs.length > 1 ? 'each' : 'it'}, save the file, and choose it again.`);
   // A sheet waits for its units only when a figure needs them: not one with its own scale word, unread, or Cr read as crore.
   for (const u of units) if (u.mult === undefined && parsed.find((p) => p.sheet.name === u.name)!.rows.some((r) => r.spans.some((s) => s.figs.some((f) => !f.nil && !f.unread && !f.mult && !(f.crWord && u.cr === 'crore'))))) {
     u.waits = true;
@@ -445,17 +495,24 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   for (const [sheet, cells] of formulas) notes.push(`Sheet ‘${sheet}’, cell${cells.length > 1 ? 's' : ''} ${cells.join(', ')}: a formula with no figure saved in the file, so not read (never taken as nil). Open the file in Excel, save it, and choose it again.`);
   const errors = new Map<string, string[]>();
   for (const x of unread) if (x.why === 'error') errors.set(x.sheet, [...(errors.get(x.sheet) ?? []), `${x.cell} (${x.error})`]);
+  const texts = new Map<string, string[]>();
+  for (const x of unread) if (x.why === 'text') texts.set(x.sheet, [...(texts.get(x.sheet) ?? []), x.cell]);
+  for (const [sheet, cells] of texts) notes.push(`Sheet ‘${sheet}’, cell${cells.length > 1 ? 's' : ''} ${cells.join(', ')}: a figure written as text that could not be read, so not read (never taken as nil). Type it as a number in Excel, save the file, and choose it again.`);
   for (const [sheet, cells] of errors) notes.push(`Sheet ‘${sheet}’, cell${cells.length > 1 ? 's' : ''} ${cells.join(', ')}: an error in place of a figure, so not read (never taken as nil). Correct it in Excel, save the file, and choose it again.`);
 
   // How a figure counts. Dr or Cr printed beside it says its sign against what is normal for its head (a credit for the
-  // liabilities and incomes, a debit for the rest) or, with no head, its side; else a Less line is taken off, and a line
-  // whose own entry is a deduction (closing stock) or within another (drawings) counts by its entry's sign.
+  // liabilities and incomes, a debit for the rest) or, with no head, its side; else a Less line is taken off, a line whose
+  // own entry is a deduction (closing stock) is taken off, and one within another (drawings) counts as it is. A deduction
+  // printed in brackets as well ("Less: Provision (0.50)", "Closing stock (20.00)") is still taken off, never added
+  // (Orchestrator 21's review of #344).
+  const off = (v: number) => -Math.abs(v);
   const byMark = (pt: Part, ref?: Mark) => (ref && pt.mark !== ref ? -pt.value : pt.value);
   const normal = (l: L, h: HeadId | '' | undefined = l.head) => normalMark(h || undefined, l.side);
-  const wholeVal = (w: L, pt: Part) => (pt.mark ? byMark(pt, normal(w)) : pt.value * w.sign);
-  const partOf = (k: L, pt: Part, w: L) => (pt.mark ? byMark(pt, normal(w) ?? normal(k)) : k.less ? -pt.value : pt.value * k.sign);
+  const wholeVal = (w: L, pt: Part) => (pt.mark ? byMark(pt, normal(w)) : w.sign < 0 ? off(pt.value) : pt.value);
+  const partOf = (k: L, pt: Part, w: L) => (pt.mark ? byMark(pt, normal(w) ?? normal(k)) : k.less || k.sign < 0 ? off(pt.value) : pt.value);
   const counts = (l: L, pt: Part, h: HeadId | '' | undefined = l.head) => pt.mark ? byMark(pt, normal(l, h))
-    : l.e && !l.user && (l.e.sign === -1 || l.e.inside) ? pt.value * l.sign : l.less ? -pt.value : pt.value;
+    : l.e && !l.user && l.e.inside ? Math.abs(pt.value) * l.sign
+    : l.less || (l.e && !l.user && l.e.sign === -1) ? off(pt.value) : pt.value;
 
   /**
    * A "Less:" line takes the head of the line it is taken from (the nearest above it, at its depth or shallower) and
@@ -529,7 +586,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     const face = b.num !== undefined ? faceLines.filter((l) => l.noteRef === b.num) : [];
     const byStem = b.stem && !face.length ? faceLines.filter((l) => l.norm === b.stem) : [];
     const tied = face.length === 1 ? face[0] : byStem.length === 1 ? byStem[0] : undefined;
-    b.kind = tied?.kind;
+    b.kind = tied?.kind; b.face = tied;
     const order: Kind[] = b.kind === 'pl' ? ['pl', 'bs'] : ['bs', 'pl'];
     const side = tied ? (tied.e?.side as 'l' | 'a' | undefined) ?? tied.side ?? sideOfHead(tied.head) : undefined;
     for (const l of b.lines) if (!l.user) {
@@ -557,23 +614,54 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     } else for (const l of top) mark(l, 'inner');
   }
 
-  // The counted lines: each line whose figures stand, the first sheet of each statement and year winning.
+  // The counted lines: each line whose figures stand. A statement split over sheets (a trading account and a profit and
+  // loss account, the liabilities and the assets) is read whole: a later sheet joins the statement's year when it gives
+  // other heads and other printed totals. One that prints a total already read, or gives mostly heads already read, repeats
+  // it and is left out; a head only it gives is never offered as nil, and the checks wait (Orchestrator 21's review of #344).
   const counted = all.filter((l) => l.fate === undefined || l.fate === 'count');
   const kindOf = (l: L) => l.kind ?? (l.head ? kindOfHead(l.head) : 'bs');
-  const owner = new Map<string, string>();
-  for (const l of counted) for (const y of l.parts.keys()) { const k = `${kindOf(l)}:${y}`; if (!owner.has(k)) owner.set(k, l.home ?? l.sheet); }
-  const owns = (l: L, y: YearId) => owner.get(`${kindOf(l)}:${y}`) === (l.home ?? l.sheet);
-  const add = new Map<string, { value: number; at: ReadRef[] }>();
+  const homeOf = (l: L) => l.home ?? l.sheet;
+  const order = new Map(sheets.map((x, i) => [x.name, i]));
+  const given = new Map<string, Map<string, { heads: Set<string>; totals: Set<string> }>>();
+  for (const l of counted) for (const y of l.parts.keys()) {
+    const k = `${kindOf(l)}:${y}`, m = given.get(k) ?? new Map(), g = m.get(homeOf(l)) ?? { heads: new Set(), totals: new Set() };
+    if (l.head) g.heads.add(l.head);
+    if (l.also) g.heads.add(l.also);
+    m.set(homeOf(l), g); given.set(k, m);
+  }
+  for (const t of totals) given.get(`${t.total === 'profit' ? 'pl' : 'bs'}:${t.year}`)?.get(t.sheet)?.totals.add(t.total);
+  const group = new Map<string, Set<string>>(), repeats = new Map<string, { of: string; years: Set<YearId> }>(), blocked = new Set<string>();
+  for (const [k, m] of given) {
+    const [kind, year] = k.split(':') as [Kind, YearId];
+    const keep = new Set<string>(), heads = new Set<string>(), tots = new Set<string>();
+    for (const sh of [...m.keys()].sort((a, b) => order.get(a)! - order.get(b)!)) {
+      const g = m.get(sh)!, same = [...g.heads].filter((h) => heads.has(h)).length;
+      if (keep.size && ([...g.totals].some((t) => tots.has(t)) || same * 2 > g.heads.size)) {
+        const of = [...keep].find((x) => [...m.get(x)!.heads].some((h) => g.heads.has(h)) || [...m.get(x)!.totals].some((t) => g.totals.has(t))) ?? [...keep][0];
+        const r = repeats.get(sh) ?? { of, years: new Set() }; r.years.add(year); repeats.set(sh, r);
+        const lacks = [...g.heads].filter((h) => !heads.has(h));
+        // Each head only the copy gives is never nil; the checks wait only when one of them counts in a check.
+        if (lacks.some((h) => SUMMED.has(h))) held.push({ year, kind, what: `sheet ‘${sh}’ (it repeats ‘${of}’: keep one of them in the file)` });
+        for (const h of lacks) blocked.add(`${year}:${h}`);
+        continue;
+      }
+      keep.add(sh); for (const h of g.heads) heads.add(h); for (const t of g.totals) tots.add(t);
+    }
+    group.set(k, keep);
+  }
+  const owns = (l: L, y: YearId) => !!group.get(`${kindOf(l)}:${y}`)?.has(homeOf(l));
+  // Each head's room: half a printed unit for each figure in it, as the PDF read allows (engine/read.ts).
+  const add = new Map<string, { value: number; at: ReadRef[]; slack: number }>();
   const put = (y: YearId, h: HeadId, value: number, pt: Part) => {
-    const k = `${y}:${h}`, a = add.get(k) ?? { value: 0, at: [] };
-    a.value += value; a.at.push(value !== 0 && Math.sign(value) !== Math.sign(pt.value) ? { ...pt.ref, less: true } : pt.ref); add.set(k, a);
+    const k = `${y}:${h}`, a = add.get(k) ?? { value: 0, at: [], slack: 0 };
+    a.value += value; a.slack += pt.tol; a.at.push(value !== 0 && Math.sign(value) !== Math.sign(pt.value) ? { ...pt.ref, less: true } : pt.ref); add.set(k, a);
   };
-  const said = new Set<string>(), unplaced: Unplaced[] = [], dropped = new Set<string>();
+  const said = new Set<string>(), unplaced: Unplaced[] = [];
   for (const l of counted) {
     const values: Unplaced['values'] = [];
     for (const [y, pt] of l.parts) {
-      if (!owns(l, y)) { dropped.add(l.sheet); continue; }
-      if (!l.head) { values.push({ year: y, fy: fy[y], value: (l.less && !pt.mark ? -pt.value : pt.value) || 0, raw: pt.ref.raw, cell: pt.ref.cell!, ...(pt.ref.mult ? { mult: pt.ref.mult } : {}) }); continue; }
+      if (!owns(l, y)) continue;
+      if (!l.head) { values.push({ year: y, fy: fy[y], value: (l.less && !pt.mark ? off(pt.value) : pt.value) || 0, raw: pt.ref.raw, cell: pt.ref.cell!, ...(pt.ref.mult ? { mult: pt.ref.mult } : {}) }); continue; }
       put(y, l.head, counts(l, pt), pt);
       if (l.also) { const v = counts(l, pt, l.also); if (v > 0) put(y, l.also, v, pt); }
     }
@@ -586,37 +674,44 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
       if (waits) for (const v of values) if (v.value !== 0) held.push({ year: v.year, kind: l.kind, ...(l.side ? { side: l.side } : {}), what: `${l.label.trim()} (${l.key})`, line: true });
     } else if (l.say && l.head && !said.has(l.key)) { said.add(l.key); notes.push(`${l.label} (sheet ‘${l.sheet}’, ${cell}) ${l.say}`); }
   }
-  // Lines inside a line or a note give only heads the statement has nowhere else, one place each.
+  // Lines inside a line or a note give only heads no check adds up (drawings, the instalments due within a year) and the
+  // statement has nowhere else, one place each: a part of a line that counts as printed would count twice (Orchestrator
+  // 21's review of #344: "Current liabilities 13" over creditors 8 and duties 4 is 13 of other current liabilities, not 21).
+  // Never from a sheet that repeats a statement.
   const faceHeads = new Set(add.keys()), extra = new Map<string, L>();
+  const anchor = (l: L): L | undefined => { let a = l; while (a.parent) a = a.parent; return a.block ? a.block.face : a; };
   for (const l of all) {
     if (l.fate !== 'inner' || !l.head) continue;
-    const src = l.block ?? l.parent;
+    const src = l.block ?? l.parent, a = anchor(l);
     for (const [y, pt] of l.parts) {
+      const g = a && group.get(`${kindOf(a)}:${y}`);
+      if (a && g && !g.has(homeOf(a))) continue;
       const hs: [HeadId, number][] = [[l.head, counts(l, pt)]];
       if (l.also) { const v = counts(l, pt, l.also); if (v > 0) hs.push([l.also, v]); }
       for (const [h, v] of hs) {
         const k = `${y}:${h}`;
-        if (faceHeads.has(k) || (extra.has(k) && (extra.get(k)!.block ?? extra.get(k)!.parent) !== src)) continue;
+        if (SUMMED.has(h) || faceHeads.has(k) || (extra.has(k) && (extra.get(k)!.block ?? extra.get(k)!.parent) !== src)) continue;
         extra.set(k, l); put(y, h, v, pt);
       }
     }
   }
-  for (const s of dropped) notes.push(`Sheet ‘${s}’ repeats a statement and year already read from an earlier sheet, so its figures for them are left out.`);
+  for (const [sh, r] of repeats) notes.push(`Sheet ‘${sh}’ repeats sheet ‘${r.of}’ for the same statement and year, so its figures for ${r.years.size > 1 ? 'them' : 'it'} are left out.`);
 
   const figures: ReadFigure[] = [...add].map(([k, a]) => { const [year, head] = k.split(':') as [YearId, HeadId]; return { year, head, value: round2(a.value), at: a.at }; })
     .sort((a, b) => audited.indexOf(b.year) - audited.indexOf(a.year) || HEADS.findIndex((h) => h.id === a.head) - HEADS.findIndex((h) => h.id === b.head));
-  // A head whose cell was not read is never said nil.
-  const notNil = new Set(unread.filter((x) => x.head && x.year).map((x) => `${x.year}:${x.head}`));
+  // A head whose cell was not read, or that only a repeating sheet gives, is never said nil.
+  const notNil = new Set([...unread.filter((x) => x.head && x.year).map((x) => `${x.year}:${x.head}`), ...blocked]);
   const nil = (opts.nil ?? []).filter((k) => !notNil.has(k));
   const years: ReadYear[] = [];
   for (const year of [...audited].reverse()) {
     const printed = new Map<string, Checked>();
-    for (const t of totals) if (t.year === year && !printed.has(t.total) && owner.get(`${t.total === 'profit' ? 'pl' : 'bs'}:${year}`) === t.sheet) printed.set(t.total, { value: t.value, slack: t.tol });
+    for (const t of totals) if (t.year === year && !printed.has(t.total) && group.get(`${t.total === 'profit' ? 'pl' : 'bs'}:${year}`)?.has(t.sheet)) printed.set(t.total, { value: t.value, slack: t.tol });
     const hold = held.filter((h) => h.year === year);
     if (!figures.some((f) => f.year === year) && !printed.size && !hold.length) continue;
     figures.push(...nilFigures(year, nil, figures));
-    // Each sum ties only within half a unit of its printed total: the heads add no room of their own.
-    const got = new Map(figures.filter((f) => f.year === year).map((f) => [f.head, { value: f.value, slack: 0 }]));
+    // Each sum ties within half a printed unit of each figure in it and of its total: a line not placed holds the checks,
+    // so the room never hides one (Orchestrator 21's review of #344: 10.00 + 20.00 + 30.00 lakh against 60.01 ties).
+    const got = new Map(figures.filter((f) => f.year === year).map((f) => [f.head, { value: f.value, slack: add.get(`${year}:${f.head}`)?.slack ?? 0 }]));
     const checks = checksOf(got, printed).map((c): CheckResult => {
       const kind: Kind = c.id === 'profit' ? 'pl' : 'bs';
       // While anything of its statement waits, the statement is not called absent.
@@ -637,7 +732,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   if (!figures.length && !unplaced.length && !unread.length && !units.some((u) => u.waits || u.crAsks)) notes.push('No line of a balance sheet or a profit and loss account was found: check that the sheets hold the statements, with their years in a header row.');
   const used = units.filter((u) => u.used && u.mult !== undefined), mults = [...new Set(used.map((u) => u.mult))];
   const unit = mults.length === 1 ? { mult: used[0].mult!, word: used[0].word!, from: used.every((u) => u.from === 'chosen') ? 'chosen' as const : 'statement' as const } : undefined;
-  return { years, figures, unit, notes, sheets: units, unplaced, unread, ends, startYear };
+  return { years, figures, unit, notes, sheets: units.map((u) => (unitAsked(u) ? { ...u, asked: true as const } : u)), unplaced, unread, ends, startYear };
 }
 
 /** A note's heading: "Note 3", "Schedule A: Sundry creditors" or "3 Long-term borrowings", its number and its words. */
