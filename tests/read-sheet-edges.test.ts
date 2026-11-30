@@ -748,3 +748,69 @@ describe('Orchestrator 21’s walk of 0bb392d', () => {
     expect(read(bs(null, L, [90, 84], A, [90, 84])).sheets[0].header).toBeUndefined();
   });
 });
+
+// ---- Orchestrator 22's code review of cb2725c: each point a test, each figure worked by hand ----
+describe('Orchestrator 22 on cb2725c', () => {
+  // Reserves 35 L and a debit balance of 5 L in the profit and loss account: 35 − 5 = 30 L, never 35 + 5 = 40 L.
+  // Liabilities 20 + 30 + 15 + 12 + 8 + 5 = 90.
+  const withPl = (pl: V, tail: V[] = []) => bs('(₹ in lakh)', [L[0], ['Reserves and surplus', 35, 25], ['Profit and loss account', pl, ...tail], ...L.slice(2)], [90, 84], A, [90, 84]);
+  it.each(['(5.00) Dr', 'Dr (5.00)', '-5.00 Dr', '(5.00) Dr.'])('N1: reads ‘%s’ as a debit of 5 L, the minus and the Dr one sign', (t) => {
+    const r = read(withPl(t, ['-']));
+    expect(fig(r, 'reserves')).toBe(3000000);
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('N1: reads −5 with Dr in the next cell as a debit of 5 L', () => {
+    const rows = withPl(-5, ['Dr', '-']).map((row) => row.length === 3 && row[0] === 'Particulars' ? ['Particulars', '31-03-2026', '', '31-03-2025'] : row.length === 3 && typeof row[0] === 'string' && row[0] !== 'Particulars' ? [row[0], row[1], '', row[2]] : row);
+    const r = read(rows);
+    expect(fig(r, 'reserves')).toBe(3000000);
+    expect(check(r, 'liabilities')).toMatchObject({ state: 'ties', diff: 0 });
+  });
+
+  it('N3: an indented Less: Provision for doubtful debts is taken off the debtors above it', () => {
+    // 18.50 − 0.50 = 18.00 L and 17.50 − 0.50 = 17.00 L. Assets 40 + 20 + 18 + 7 + 5 = 90 and 38 + 18 + 17 + 6 + 5 = 84.
+    const r = read(bs('(₹ in lakh)', L, [90, 84], [A[0], A[1], ['Trade receivables', 18.5, 17.5], ['    Less: Provision for doubtful debts', 0.5, 0.5], A[3], A[4]], [90, 84]));
+    expect(fig(r, 'debtors')).toBe(1800000);
+    expect(fig(r, 'debtors', 'a2')).toBe(1700000);
+    for (const y of ['a3', 'a2']) expect(check(r, 'assets', y), y).toMatchObject({ state: 'ties', diff: 0 });
+  });
+  it('N3: an indented Less: Accumulated depreciation is taken off the gross block above it', () => {
+    // 60 − 20 = 40 L and 56 − 18 = 38 L of net block; assets 90 and 84 as in the base.
+    const r = read(bs('(₹ in lakh)', L, [90, 84], [['Gross block', 60, 56], ['    Less: Accumulated depreciation', 20, 18], ...A.slice(1)], [90, 84]));
+    expect(fig(r, 'netBlock')).toBe(4000000);
+    expect(fig(r, 'netBlock', 'a2')).toBe(3800000);
+    for (const y of ['a3', 'a2']) expect(check(r, 'assets', y), y).toMatchObject({ state: 'ties', diff: 0 });
+  });
+
+  it('N2: a details sheet sharing half its heads with the balance sheet is a repeat, never counted twice', () => {
+    // Trade payables 8 L on both sheets: 8 L once, not 8 + 8 = 16 L. The loans from directors only the details give.
+    const details = sheet('Details', [[TITLE], ['Balance sheet as at 31 March 2026'], ['(₹ in lakh)'], ['Particulars', '31-03-2026', '31-03-2025'], ['Trade payables', 8, 7], ['Unsecured loans from directors', 6, 5]]);
+    const r = readSheets([sheet('Balance sheet', bs('(₹ in lakh)', L, [90, 84], A, [90, 84])), details], { nil: NIL });
+    expect(fig(r, 'creditors')).toBe(800000);
+    expect(JSON.stringify(r)).toContain('it repeats ‘Balance sheet’');
+  });
+
+  it('N4: a format writing Dr above nil and nothing below shows a credit without its minus', async () => {
+    // 0.00" Dr";0.00: the liabilities held as credits (below nil) show 20.00, the assets as debits "40.00 Dr".
+    // Share capital 20 L; liabilities 90 and assets 90 as in the base.
+    const styles = `<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="170" formatCode="0.00&quot; Dr&quot;;0.00"/></numFmts>`
+      + '<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="170" applyNumberFormat="1"/></cellXfs></styleSheet>';
+    const as = (rows: V[][], by: number): X[][] => rows.map(([l, ...v]) => [l, ...v.map((n) => ({ s: 1, v: by * (n as number) }))]);
+    const r = await readBook(await book({ sheet: rowsXml(bs<X>('(₹ in lakh)', as(L, -1), [90, 84], as(A, 1), [90, 84])), styles }));
+    expect(fig(r, 'capital')).toBe(2000000);
+    expect(fig(r, 'netBlock')).toBe(4000000);
+    for (const id of ['liabilities', 'assets']) expect(check(r, id), id).toMatchObject({ state: 'ties', diff: 0 });
+  });
+
+  it('N5: merges past the cells read here are said, not passed over', () => {
+    const keep = READ_SHEET.maxCells;
+    try {
+      // 48 cells, under 100; each merge from A1 walks 16 rows × 4 cells = 64, so two walk 128, past 100.
+      Object.assign(READ_SHEET, { maxCells: 100 });
+      const base = sheet('Balance sheet', bs('(₹ in lakh)', L, [90, 84], A, [90, 84]));
+      const one = readSheets([{ ...base, merges: [{ r0: 0, c0: 0, r1: 200, c1: 2 }] }], { nil: NIL });
+      expect(one.notes.join(' ')).not.toContain('more merged cells');
+      const two = readSheets([{ ...base, merges: [{ r0: 0, c0: 0, r1: 200, c1: 2 }, { r0: 0, c0: 0, r1: 201, c1: 2 }] }], { nil: NIL });
+      expect(two.notes).toContain('Sheet ‘Balance sheet’ has more merged cells than are read here, so a heading over merged cells may be read in its first cell only. Unmerge them in Excel, save the file, and choose it again.');
+    } finally { Object.assign(READ_SHEET, { maxCells: keep }); }
+  });
+});

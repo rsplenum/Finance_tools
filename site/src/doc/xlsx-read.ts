@@ -82,6 +82,9 @@ function shown(v: number, look: Look): { v: number; mark?: 'dr' | 'cr'; crWord?:
   const { sec, at } = secOf(look.secs, v), scaled = sec.scale ? Number((v / 1000 ** sec.scale).toPrecision(15)) : v;
   // A negative section shows the value without its minus: its Dr or Cr is its sign.
   if (sec.word === 'dr' || (sec.word === 'cr' && (look.secs.some((x) => x.word === 'dr') || (at === 1 && !look.secs[0].word)))) return { v: Math.abs(scaled), mark: sec.word };
+  // A format writing Dr above nil and no word below it ("0.00 Dr";0.00) shows a credit with no minus: unmarked is the
+  // credit (Orchestrator 22's review of cb2725c, N4).
+  if (!sec.word && at === 1 && v < 0 && !look.secs.some((x) => x.cond) && look.secs[0].word === 'dr') return { v: Math.abs(scaled), mark: 'cr' };
   return sec.word === 'cr' ? { v: scaled, crWord: true } : { v: scaled };
 }
 

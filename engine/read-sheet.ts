@@ -189,7 +189,7 @@ interface ColState { end?: number; back?: number; note?: boolean }
 interface Fig { col: number; cell: string; num: Num; shown: number; nil?: true; mark?: Mark; crWord?: true; mult?: number; unread?: true; error?: string; looks?: true; end?: number; back?: number }
 interface Span { label: string; col: number; depth: number; cell: string; figs: Fig[]; noteRef?: string; twice?: boolean }
 interface Row { r: number; texts: { c: number; text: string }[]; spans: Span[]; header: boolean }
-interface Parsed { sheet: Sheet; rows: Row[]; unit?: UnitWord; said: string[]; conflict?: string[]; ends: number[]; sheetEnd?: number; relative: boolean }
+interface Parsed { sheet: Sheet; rows: Row[]; cut?: true; unit?: UnitWord; said: string[]; conflict?: string[]; ends: number[]; sheetEnd?: number; relative: boolean }
 
 /** One sheet's rows: which columns hold which year (from the header rows), its units, and each line's label and figures. */
 function parse(sheet: Sheet): Parsed {
@@ -204,7 +204,7 @@ function parse(sheet: Sheet): Parsed {
   // that hold cells, each merge once, and no more cells walked than the cells read, so a merge over the whole sheet, or
   // thousands of copies of one, cost nothing (Orchestrator 21's review of #344: 5,000 copies of A1:CV100 took 4 s).
   const ghosts = new Map<number, SheetCell[]>(), ghosted = new Set<string>(), once = new Set<string>();
-  let walked = 0;
+  let walked = 0, cut = false;
   merges: for (const m of sheet.merges ?? []) {
     const id = `${m.r0}:${m.c0}:${m.r1}:${m.c1}`;
     if (once.has(id)) continue;
@@ -218,10 +218,10 @@ function parse(sheet: Sheet): Parsed {
     for (let i = lo; i < rowKeys.length; i++) {
       const r = rowKeys[i];
       if (r > m.r1) break;
-      if (++walked > DATA.maxCells) break merges;
+      if (++walked > DATA.maxCells) { cut = true; break merges; }
       // Only where the sheet holds no cell of its own and no other merge reached: merges never overlap in Excel.
       for (let c = m.c0; c <= c1; c++) {
-        if (++walked > DATA.maxCells) break merges;
+        if (++walked > DATA.maxCells) { cut = true; break merges; }
         if ((r !== m.r0 || c !== m.c0) && !at.has(`${r}:${c}`) && !ghosted.has(`${r}:${c}`)) { const g = ghosts.get(r) ?? []; g.push({ ...top, r, c }); ghosts.set(r, g); ghosted.add(`${r}:${c}`); }
       }
     }
@@ -294,7 +294,7 @@ function parse(sheet: Sheet): Parsed {
     rows.push({ r, texts, spans, header });
   }
   const each = [...new Set(ends)], u = unitsIn(heads);
-  return { sheet, rows, unit: u.unit, said: u.said, conflict: u.conflict, ends: each, sheetEnd: each.length === 1 ? each[0] : undefined, relative };
+  return { sheet, rows, ...(cut ? { cut: true as const } : {}), unit: u.unit, said: u.said, conflict: u.conflict, ends: each, sheetEnd: each.length === 1 ? each[0] : undefined, relative };
 }
 
 /** What a line is: a printed total, a line to leave out, a line of a head, or one it does not know. */
@@ -341,6 +341,8 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   const cellCount = sheets.reduce((s, x) => s + x.cells.length, 0);
   if (cellCount > DATA.maxCells) { notes.push(`The workbook holds ${cellCount.toLocaleString('en-IN')} cells, more than the ${DATA.maxCells.toLocaleString('en-IN')} read here: keep only the statements' sheets and try again.`); return empty(); }
   const parsed = sheets.map(parse);
+  // Merges past the cells read here are not spread: say so, never pass over it (Orchestrator 22's review of cb2725c, N5).
+  for (const p of parsed) if (p.cut) notes.push(`Sheet ‘${p.sheet.name}’ has more merged cells than are read here, so a heading over merged cells may be read in its first cell only. Unmerge them in Excel, save the file, and choose it again.`);
 
   // The years: each year end found. None anywhere and the reading stops: a year is never assumed.
   const ends = [...new Set(parsed.flatMap((p) => p.ends))].sort((a, b) => b - a);
@@ -515,9 +517,10 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   // liabilities and incomes, a debit for the rest) or, with no head, its side; else a Less line is taken off, a line whose
   // own entry is a deduction (closing stock) is taken off, and one within another (drawings) counts as it is. A deduction
   // printed in brackets as well ("Less: Provision (0.50)", "Closing stock (20.00)") is still taken off, never added
-  // (Orchestrator 21's review of #344).
+  // (Orchestrator 21's review of #344). With Dr or Cr, the mark alone gives the sign: a minus or brackets printed with it
+  // ("(5.00) Dr", "-5.00 Dr") say the same debit, never turn it back (Orchestrator 22's review of cb2725c, N1).
   const off = (v: number) => -Math.abs(v);
-  const byMark = (pt: Part, ref?: Mark) => (ref && pt.mark !== ref ? -pt.value : pt.value);
+  const byMark = (pt: Part, ref?: Mark) => (!ref ? pt.value : pt.mark !== ref ? -Math.abs(pt.value) : Math.abs(pt.value));
   const normal = (l: L, h: HeadId | '' | undefined = l.head) => normalMark(h || undefined, l.side);
   const wholeVal = (w: L, pt: Part) => (pt.mark ? byMark(pt, normal(w)) : w.sign < 0 ? off(pt.value) : pt.value);
   const partOf = (k: L, pt: Part, w: L) => (pt.mark ? byMark(pt, normal(w) ?? normal(k)) : k.less || k.sign < 0 ? off(pt.value) : pt.value);
@@ -528,16 +531,18 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   /**
    * A "Less:" line takes the head of the line it is taken from (the nearest above it, at its depth or shallower) and
    * counts against it: "Sundry debtors 10.50, Less: Provision 0.50" is 10.00 of debtors, "Provision for tax 10, Less:
-   * Advance tax 8" is 2 of other current liabilities. Not a line the borrower placed, nor one whose entry already takes it
-   * off (accumulated depreciation, closing stock) or sits within another (drawings).
+   * Advance tax 8" is 2 of other current liabilities. Not a line the borrower placed, nor one within another (drawings).
+   * One whose entry already takes it off (accumulated depreciation, a provision for doubtful debts) keeps its head, but
+   * stands beside the line it is taken from, never as a part of it, however far it is indented (Orchestrator 22, N3).
    */
   const lessRule = (items: (L | { brk: number })[]) => items.forEach((it, k) => {
-    if ('brk' in it || !it.less || it.user || (it.e && (it.e.sign === -1 || it.e.inside))) return;
+    if ('brk' in it || !it.less || it.user || it.e?.inside) return;
     for (let j = k - 1; j >= 0; j--) {
       const x = items[j];
       if ('brk' in x) { if (x.brk <= it.depth) return; continue; }
       if (x.less || x.depth > it.depth) continue;
-      Object.assign(it, { head: x.head, kind: x.kind, side: x.side, e: undefined, also: undefined, say: undefined, sign: 1, depth: Math.min(it.depth, x.depth) });
+      if (it.e?.sign === -1) it.depth = Math.min(it.depth, x.depth);
+      else Object.assign(it, { head: x.head, kind: x.kind, side: x.side, e: undefined, also: undefined, say: undefined, sign: 1, depth: Math.min(it.depth, x.depth) });
       return;
     }
   });
@@ -647,7 +652,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     const keep = new Set<string>(), heads = new Set<string>(), tots = new Set<string>();
     for (const sh of [...m.keys()].sort((a, b) => order.get(a)! - order.get(b)!)) {
       const g = m.get(sh)!, same = [...g.heads].filter((h) => heads.has(h)).length;
-      if (keep.size && ([...g.totals].some((t) => tots.has(t)) || same * 2 > g.heads.size)) {
+      if (keep.size && ([...g.totals].some((t) => tots.has(t)) || same > 0 && same * 2 >= g.heads.size)) {
         const of = [...keep].find((x) => [...m.get(x)!.heads].some((h) => g.heads.has(h)) || [...m.get(x)!.totals].some((t) => g.totals.has(t))) ?? [...keep][0];
         const r = repeats.get(sh) ?? { of, years: new Set() }; r.years.add(year); repeats.set(sh, r);
         const lacks = [...g.heads].filter((h) => !heads.has(h));

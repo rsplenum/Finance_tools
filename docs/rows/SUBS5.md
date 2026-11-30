@@ -83,6 +83,16 @@ Each point a test in `tests/read-sheet-edges.test.ts` (describe "Orchestrator 21
 
 Walked at 390 and 1440, light and dark, on the dev server. unplaced.csv: the Widget fund line offers 15 heads (the balance sheet's, the liabilities first, drawings last) and "Leave it out"; both years say once that no profit and loss account was found, and no head of it is offered as nil; 2025-26's liabilities wait for A12; the fold opens by itself; "Its header says lakh."; Undo 44 × 44 px; the short-term borrowings note on one line. allcr.csv with Cr as crore: "Share capital, 20 Cr", no unit added. pbt.csv: the check before tax names its six heads; each said nil, it ties; "No balance sheet … was found" said once. No sideways scroll, no page error.
 
+## The code review of cb2725c (Orchestrator 22)
+
+Each point a test in `tests/read-sheet-edges.test.ts` (describe "Orchestrator 22 on cb2725c"); each of the ten fails without its fix.
+
+- **N1 (MUST)** With Dr or Cr, the mark alone gives the sign: "(5.00) Dr", "Dr (5.00)", "-5.00 Dr" and −5 with Dr in the next cell are each a 5 L debit, reserves 35 − 5 = 30 L, never 40 (`byMark` takes the figure whole).
+- **N3 (MUST)** A Less line whose own entry takes it off (a provision for doubtful debts, accumulated depreciation) keeps its head and stands beside the line it is taken from, however far it is indented: debtors 18.50 − 0.50 = 18.00 L, net block 60 − 20 = 40 L. It was dropped as a part of the line above.
+- **N2** A sheet sharing half or more of its heads with a sheet already read is a repeat: a details sheet with trade payables 8 and directors' loans 6 beside the balance sheet gives creditors 8 L, not 16, and says it repeats.
+- **N4** A cell format writing Dr above nil and nothing below (`0.00" Dr";0.00`) shows a credit with no minus: read as a credit, share capital 20 L, not −20.
+- **N5** Merges past the cells read here are said by sheet, never passed over.
+
 ## Next row (SUBS5b, S)
 
 - A debit balance in the profit and loss on the assets side (the old layout's loss shown as an asset), read as a minus of reserves.
