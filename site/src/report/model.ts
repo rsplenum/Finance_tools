@@ -20,10 +20,11 @@ import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way a
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
-import { STEPPED, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, STEPPED, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
-import { breaksView, lenderLine, runningOf, type LenderLine, type ReachView } from '../dscr/model';
-import { lenderReadings } from '../../../engine/what-if';
+import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
+import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
+import { leversSet, numberOfScenario, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -105,6 +106,9 @@ export interface ReportState {
   /** The level of report the files are made at (TIERS, engine/data/report/rules/levels.json): Advanced when not chosen.
    *  A choice of form, never an answer: it changes no figure, so it lapses no check (`checkKey`). */
   level?: LevelId;
+  /** SUBS4: up to four scenarios, each a few of these answers changed (the term loan's amount, rate and tenure, the sales,
+   * the costs), worked again in full beside the report as planned. Not an input of the report. */
+  scenarios?: ScenarioText[];
 }
 type Pairs = [string, string][];
 /** The story as typed (WRITE1): every field optional, so a draft kept before it still opens (fields.tsx's useKept). */
@@ -1566,3 +1570,90 @@ const facts = (f: ReportFacts): CheckLine[] => [
 /** The check's key (OR8): the engine's input and the benchmarks; a change to either asks for the check again. The
  * document's own facts and words are not in it. */
 export const checkKey = (s: ReportState) => JSON.stringify([inputOf(s), s.benchmarks ?? null]);
+
+// ---- Scenarios (SUBS4) ----
+
+/** The levers the project report offers a scenario: the term loan's amount, rate and whole tenure, and the sales and the
+ * costs, moved as What if moves them (`moved`, engine/what-if.ts). */
+export const REPORT_LEVERS: ScenariosView['levers'] = [
+  { key: 'amount', label: 'Loan', hint: 'The term loan asked, as 40 L or 40,00,000', unit: '₹' },
+  { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
+  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the holiday inside it', unit: 'months' },
+  { key: 'salesPct', label: 'Sales', hint: 'Every year: % higher, or a minus for lower', unit: '%' },
+  { key: 'costsPct', label: 'Costs', hint: 'What it costs to run, every year: % higher, or a minus for lower', unit: '%' },
+];
+/** The whole tenure in months, the holiday inside it, as the engine's input holds the loan. */
+const tenureOf = (l: ReportInput['loan']) => (l.instalments === undefined || l.moratoriumMonths === undefined ? undefined
+  : l.moratoriumMonths + l.instalments * PERIOD_MONTHS[l.frequency ?? 'monthly']);
+
+/**
+ * The report as planned and each scenario, the whole report worked again by the engine (SUBS4): the rate goes in as the
+ * borrower would retype it (a blank limit's rate follows it, as in simple mode), the amount and the whole tenure into the
+ * loan (the instalments from the tenure less the holiday, `instalmentsIn`), the sales and the costs through What if's own
+ * `moved`; each read by the same benchmarks (`caseRow`). Undefined until the report as planned can be worked.
+ */
+export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
+  const x = inputOf(s), lv = levelsOf(s.benchmarks);
+  const low = levelFor('dscrLowest', 'fresh', lv), avg = levelFor('dscrAverage', 'fresh', lv);
+  const base = caseRow('typed', 'As planned', x, lv, true);
+  if (base.lowest === undefined) return undefined;
+  const instalmentText = (y: ReportInput, n: number) => (y.loan.style === 'emi' ? `EMI ₹${inr(n, 2)} a month`
+    : y.loan.style === 'stepped' ? `₹${inr(n, 2)} a month in the first year, then rising` : `First instalment ₹${inr(n, 2)}, then less as the balance falls`);
+  const read = (id: string, name: string, y: ReportInput, changes: ScenarioChange[], needs: string[]): ScenarioView => {
+    const r = needs.length ? undefined : id === 'typed' ? base : caseRow(id, name, y, lv, true);
+    if (!r || r.lowest === undefined) return { id, name, changes, needs: needs.length ? needs : [projectNeeds(y)] };
+    // The average its verdict is on: with a last part year, the lower of the two (D-POL-25).
+    const av = r.without && r.average !== undefined ? Math.min(r.without.average, r.average) : r.average;
+    const missed = [...r.misses.map((m) => SHORT_BENCHMARK[m] ?? m), ...(r.cashShort ? [`cash runs short in ${r.cashShort}`] : [])];
+    return {
+      id, name, changes, needs,
+      lowest: { n: r.lowest, text: ratioText(r.lowest, low), ...(r.lowestFy ? { fy: r.lowestFy } : {}) },
+      ...(av !== undefined ? { average: ratioText(av, avg) } : {}),
+      // Two named at most, so the ladder's line stays a line on a phone; the rest counted.
+      meets: !missed.length, ...(missed.length ? { misses: missed.length > 2 ? `${missed.slice(0, 2).join(', ')} and ${missed.length - 2} more` : missed.join(', ') } : {}),
+      ...(r.instalment ? { instalment: instalmentText(y, r.instalment) } : {}), ...(r.interest !== undefined ? { interest: `₹${inr(r.interest)}` } : {}),
+    };
+  };
+  const was = { amount: x.loan.amount, ratePct: x.loan.ratePct, tenure: tenureOf(x.loan) };
+  const rows = (s.scenarios ?? []).map((sc) => {
+    const needs: string[] = [], changes: ScenarioChange[] = [], c: { salesPct?: number; costsPct?: number } = {};
+    let t = s, amount: number | undefined, tenure: number | undefined;
+    for (const k of leversSet(sc, REPORT_LEVERS.map((v) => v.key))) {
+      const lever = REPORT_LEVERS.find((v) => v.key === k)!, n = numberOfScenario(sc[k], k === 'amount');
+      const bad = n === undefined || !Number.isFinite(n) || (k === 'amount' && n <= 0) || (k === 'ratePct' && (n < 0 || n >= 100))
+        || (k === 'tenure' && (!Number.isInteger(n) || n < 1)) || ((k === 'salesPct' || k === 'costsPct') && n <= -100);
+      if (bad) { needs.push(`${lever.label}: ${lever.hint.charAt(0).toLowerCase()}${lever.hint.slice(1)}`); continue; }
+      const v = n as number;
+      if (k === 'amount') { amount = v; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? `₹${inr(was.amount)}` : '', now: `₹${inr(v)}` }); }
+      if (k === 'ratePct') { t = { ...t, loan: { ...t.loan, ratePct: String(v) } }; changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${was.ratePct}%` : '', now: `${v}%` }); }
+      if (k === 'tenure') { tenure = v; changes.push({ key: k, label: lever.label, was: was.tenure !== undefined ? `${was.tenure} months` : '', now: `${v} months` }); }
+      if (k === 'salesPct') { c.salesPct = v; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(v) }); }
+      if (k === 'costsPct') { c.costsPct = v; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(v) }); }
+    }
+    let y = inputOf(t);
+    if (amount !== undefined) y = { ...y, loan: { ...y.loan, amount } };
+    if (tenure !== undefined) {
+      const hold = y.loan.moratoriumMonths ?? 0, f = y.loan.frequency ?? 'monthly', each = instalmentsIn(tenure, hold, f);
+      if (!(each >= 1 && Number.isInteger(each))) needs.push(`Tenure: longer than the holiday of ${hold} months${f === 'quarterly' ? ', and the months after it a whole number of quarters' : ''}`);
+      else y = { ...y, loan: { ...y.loan, instalments: each } };
+    }
+    return read(sc.id, sc.name, moved(y, c), changes, needs);
+  });
+  return {
+    typed: read('typed', 'As planned', x, [], []), rows, level: low, levelText: targetText(low),
+    levers: REPORT_LEVERS.map((v) => {
+      const now = v.key === 'amount' && was.amount !== undefined ? `₹${inr(was.amount)}` : v.key === 'ratePct' && was.ratePct !== undefined ? `${was.ratePct}%`
+        : v.key === 'tenure' && was.tenure !== undefined ? `${was.tenure} months` : undefined;
+      return now ? { ...v, now } : v;
+    }),
+  };
+}
+/** What the report still needs, in a line, when a scenario cannot be worked. */
+function projectNeeds(y: ReportInput): string {
+  const r = projectReport(y);
+  return 'needs' in r ? r.needs.join('; ') : 'blocked' in r ? r.blocked : 'It cannot be worked';
+}
+const SHORT_BENCHMARK: Partial<Record<RatioId, string>> = {
+  dscrAverage: 'the average DSCR', dscrLowest: 'the lowest year', interestCover: 'interest cover', tolTnw: 'all debts to net worth',
+  debtEquity: 'debt to equity', facr: 'assets to loan', currentRatio: 'the current ratio', securityCover: 'security cover',
+};

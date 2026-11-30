@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { parseMonth } from '../../../engine/parse';
 import { levelFor, type RatioId } from '../../../engine/ratios';
 import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
+import { Cases, type CaseLine } from '../worked/Cases';
 import { benchmarkFields, levelsOf, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { AssumedList, BUTTON, HINT, TextField, Tick, assumedOf, focusBox, keepYears, keypad, useDraft } from '../fields';
 import { SHARED } from '../words';
@@ -295,18 +296,19 @@ const dscr = (x: number | undefined, level: number, misses: boolean) => {
   const two = x.toFixed(2);
   return misses && Number(two) >= level ? x.toFixed(4) : two;
 };
-/** The average DSCR's cell: the figure its verdict is on first, and with a last part year (D-POL-25) the other under it,
- * as the ratio table reads (board-model's rowOf): "1.41 / without 2032-33; 1.48 with it", or "1.48 / 1.52 without 2032-33". */
-function averageCell(r: WhatIfRow, level: number, misses: boolean) {
+/** The average DSCR, the figure its verdict is on (with a last part year, D-POL-25, the lower of the two), and the other
+ * in words for the line under the case, as the ratio table reads (board-model's rowOf): "without 2032-33; 1.48 with it". */
+function averageOf(r: WhatIfRow, level: number, misses: boolean): { text: string; other?: preact.ComponentChildren } {
   const w = r.without;
-  if (!w || r.average === undefined) return dscr(r.average, level, misses);
+  if (!w || r.average === undefined) return { text: dscr(r.average, level, misses) };
   const own = (x: number) => dscr(x, level, x < level - 1e-9), lower = w.average < r.average;
-  return <>{dscr(lower ? w.average : r.average, level, misses)}<span class={`block text-xs font-normal ${MUTED}`}>{keepYears(lower ? `without ${w.fy}; ${own(r.average)} with it` : `${own(w.average)} without ${w.fy}`)}</span></>;
+  return { text: dscr(lower ? w.average : r.average, level, misses), other: keepYears(lower ? `average without ${w.fy}; ${own(r.average)} with it` : `average ${own(w.average)} without ${w.fy}`) };
 }
 /** What if (Rahul, 15-11-2026: "Sensitivity Analysis — Sales / Cost / ROI", ROI the rate of interest): the report run
  * again with sales lower, costs higher and the rate higher, each alone and all three at once, against the same benchmarks.
- * Set as the ratio table is (Rahul's second note, 15-11-2026): the case and what it misses in a line under it, the two
- * DSCRs, ✓ or ✗; every row two lines, nothing wider than a phone, no note under it. */
+ * Each case keeps what Rahul's second note asked (15-11-2026): the case and what it misses in a line under it, the two
+ * DSCRs, ✓ or ✗, nothing wider than a phone; since SUBS4 drawn as the DSCR's "If things go worse" is (worked/Cases.tsx),
+ * a bar of the lowest year's DSCR against its benchmark. */
 /** "Average DSCR" reads "average DSCR" inside a line; "DSCR in the lowest year" stays. */
 const lowerFirst = (x: string) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x);
 /** How far each can go before a benchmark misses (D-UX-50), in What if (Rahul's review of the check, 16-11-2026, point 3:
@@ -322,40 +324,31 @@ function Room({ l, by }: { l: ViableLine; by?: number }) {
   </span>;
 }
 export function WhatIf({ s, names, room }: { s: ReportState; names: Record<string, string>; room?: ViableView }) {
-  const on = JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: '', words: '' });
+  const on = JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: '', words: '', scenarios: '' });
   const t = useMemo(() => whatIfTable(inputOf(s), levelsOf(s.benchmarks)), [on]);
   if (!t) return null;
   const lv = levelsOf(s.benchmarks), low = levelFor('dscrLowest', 'fresh', lv), avg = levelFor('dscrAverage', 'fresh', lv);
   const lineOf = (id: string) => room?.lines.find((l) => l.id === id && ROOM[id]);
   const spans = room?.lines.filter((l) => ROOM[l.id]).flatMap((l) => l.span ?? []) ?? [], own = benchmarkFields('fresh', s.benchmarks).some((f) => f.value.trim());
-  const row = (r: WhatIfRow) => {
-    const bad = r.misses.length > 0 || !!r.cashShort, ink = bad ? 'text-bad' : 'text-good';
+  const line = (r: WhatIfRow): CaseLine => {
+    const bad = r.misses.length > 0 || !!r.cashShort;
     const miss = (id: string) => r.misses.includes(id as RatioId);
-    // In a line, so every row is two: one benchmark by name, more by their count; the ratio table above names them.
+    // In a line: one benchmark by name, more by their count; the ratio table above names them.
     const n = r.misses.length, said = bad ? [n === 1 ? `Misses ${lowerFirst(names[r.misses[0]] ?? SHORT[r.misses[0]] ?? r.misses[0])}` : n ? `Misses ${n} benchmarks` : '', r.cashShort ? 'cash runs short' : '']
       .filter(Boolean).join('; ').replace(/^c/, 'C') : 'Meets every benchmark';
-    return <tr key={r.id} data-testid={`rep-whatif-${r.id}`} data-verdict={bad ? 'misses' : 'meets'}>
-      <th scope="row" class="text-left font-normal"><span class="block text-ink">{r.label}</span><span class={`block text-xs ${bad ? 'text-bad' : MUTED}`}>{said}</span>
-        {lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />}</th>
-      <td class={`text-right tabular-nums ${miss('dscrLowest') ? 'text-bad' : 'text-ink'}`}>{dscr(r.lowest, low, miss('dscrLowest'))}</td>
-      <td class={`text-right tabular-nums ${miss('dscrAverage') ? 'text-bad' : 'text-ink'}`}>{averageCell(r, avg, miss('dscrAverage'))}</td>
-      <td class={`text-center text-base font-semibold ${ink}`}><span aria-hidden="true">{bad ? '✗' : '✓'}</span><span class="sr-only">{bad ? 'Misses' : 'Meets'}</span></td>
-    </tr>;
+    const av = averageOf(r, avg, miss('dscrAverage'));
+    return {
+      testid: `rep-whatif-${r.id}`, verdict: bad ? 'misses' : 'meets', label: r.label, own: r.id === 'typed', meets: !bad, short: bad,
+      n: r.lowest ?? 0, text: dscr(r.lowest, low, miss('dscrLowest')),
+      said: <>{said}{av.other && <span class="block text-xs">{av.other}</span>}</>,
+      side: <span class={miss('dscrAverage') ? 'text-bad' : ''}>average {av.text}</span>,
+      more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
+    };
   };
   return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class="dim-able mt-10">
     <h3 id="what-if-h" class="text-title text-ink">What if</h3>
     <p class={`max-w-prose ${HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
-    <div class="paper mt-3 overflow-hidden rounded-card">
-      <table class="ratio-table whatif-table w-full border-collapse text-sm">
-        <thead><tr>
-          <th scope="col" class="text-left">If</th>
-          <th scope="col" class="text-right">Lowest DSCR<span class="block font-normal">{low.toFixed(2)}+</span></th>
-          <th scope="col" class="text-right">Average DSCR<span class="block font-normal">{avg.toFixed(2)}+</span></th>
-          <th scope="col" class="w-8"><span class="sr-only">Meets or misses</span></th>
-        </tr></thead>
-        <tbody>{[t.typed, ...t.rows].map(row)}</tbody>
-      </table>
-    </div>
+    <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it, against ${avg.toFixed(2)}.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small
         table, each figure now and how far it holds, the same words once in a line under it. */}
     {room && spans.length > 0 && <details data-testid="rep-room-more" class="mt-2">

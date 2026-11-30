@@ -1,0 +1,154 @@
+/**
+ * Scenarios side by side (SUBS4; docs/rows/SUBS1.md feature 5, Rahul's "scenario modelling"), one part for every tool: up
+ * to four ways to take the loan, each a few levers over the answers as typed, worked again in full by the tool's engine.
+ * On top the one ladder of "If things go worse" (`Cases`): the case as typed and each scenario, its lowest year against the
+ * benchmark, the one falling short in the warning colour. Under it a card a scenario with only what the ladder does not
+ * say: what it changed (as typed, struck, then the scenario's), the instalment and the interest over the loan, Change and
+ * Remove. Four columns on a desktop; on a phone a deck that swipes (docs/TWINS.md "Year strips that swipe"). Change opens
+ * one sheet (`Sheet`), its reading live under the boxes, so the effect shows before it is kept. Every figure is the
+ * engine's, handed in as words by the tool (`ScenariosView`).
+ */
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Mark } from '../dscr/Pictures';
+import { focusBox, keypad } from '../fields';
+import { Cases, type CaseLine } from './Cases';
+import { MAIN, QUIET } from './parts';
+import { Sheet } from './Sheet';
+import { useCentred, useSwipe } from './swipe';
+import { SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, newScenario, putScenario, type ScenarioText, type ScenarioView, type ScenariosView } from './scenarios';
+
+export const SC = {
+  title: 'Scenarios',
+  lead: `Try the loan another way, up to ${SCENARIOS_MOST} side by side, each worked again in full. Your answers stay as typed.`,
+  add: 'Add a scenario',
+  change: 'Change',
+  remove: 'Remove',
+  done: 'Done',
+  name: 'Name',
+  now: (t: string) => `As typed: ${t}`,
+  meets: 'Meets',
+  misses: 'Falls short',
+  needs: 'To read it:',
+  instalment: 'Instalment',
+  interest: 'Interest over the loan',
+  typedWas: (t: string) => `as typed ${t}`,
+  said: (v: ScenarioView) => `average ${v.average}${v.lowest?.fy ? `, lowest in ${v.lowest.fy}` : ''}${v.misses ? `; misses: ${v.misses}` : ''}`,
+  key: (level: string) => `The line: ${level} for the lowest year. The large figure is each one's lowest year.`,
+  full: `Four is the most side by side: remove one to add another.`,
+  reading: (v: ScenarioView) => (v.needs.length ? `${'To read it:'} ${v.needs.join('; ')}.` : v.lowest
+    ? `Lowest ${v.lowest.text}${v.lowest.fy ? ` in ${v.lowest.fy}` : ''}, average ${v.average}: ${v.meets ? 'meets' : 'falls short of'} the benchmark.` : ''),
+};
+
+/** A scenario's line on the ladder; none while it cannot be read. */
+function lineOf(v: ScenarioView, own: boolean): CaseLine | undefined {
+  if (!v.lowest || v.needs.length) return undefined;
+  const short = v.meets === false;
+  return {
+    testid: `scenario-line-${v.id}`, label: v.name, said: SC.said(v), n: v.lowest.n, text: v.lowest.text, short, own,
+    ...(v.meets !== undefined ? { meets: v.meets, verdict: v.meets ? 'meets' as const : 'misses' as const } : {}),
+  };
+}
+
+export function Scenarios({ list, view, onChange, head = 'h2' }: {
+  list: ScenarioText[];
+  /** The tool's reading of a list of scenarios: the case as typed and each one; undefined until the case has a verdict. */
+  view: (list: ScenarioText[]) => ScenariosView | undefined;
+  onChange: (next: ScenarioText[]) => void;
+  head?: 'h2' | 'h3';
+}) {
+  const v = useMemo(() => view(list), [list, view]);
+  const [open, setOpen] = useState<ScenarioText>();
+  const deck = useRef<HTMLDivElement>(null);
+  const [centred] = useCentred(deck, list.length + 1);
+  const toCard = (i: number) => {
+    const el = deck.current, c = el?.children[i] as HTMLElement | undefined;
+    if (!el || !c || el.scrollWidth <= el.clientWidth + 2) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - el.clientWidth / 2, behavior: still ? 'auto' : 'smooth' });
+  };
+  const swipe = useSwipe((by) => toCard(Math.max(0, Math.min(list.length, centred + by))), true);
+  if (!v) return null;
+  const H = head, big = head === 'h2';
+  const lines = [lineOf(v.typed, true), ...v.rows.map((r) => lineOf(r, false))].filter((x): x is CaseLine => !!x);
+  const card = (r: ScenarioView) => {
+    const sc = list.find((x) => x.id === r.id)!;
+    return <article key={r.id} data-testid={`scenario-${r.id}`} aria-labelledby={`scenario-${r.id}-h`} data-verdict={r.meets === undefined ? undefined : r.meets ? 'meets' : 'misses'}
+      class="grid w-[85%] max-w-sm shrink-0 snap-center content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
+      <h3 id={`scenario-${r.id}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">
+        <span class="min-w-0 break-words">{r.name}</span>
+        {r.meets !== undefined && <span class={`flex shrink-0 items-center gap-1 text-sm font-medium ${r.meets ? 'text-good' : 'text-bad'}`}><Mark ok={r.meets} small />{r.meets ? SC.meets : SC.misses}</span>}
+      </h3>
+      {r.changes.length > 0 && <dl class="grid gap-1.5 text-base">{r.changes.map((c) => <div key={c.key} data-testid={`scenario-${r.id}-${c.key}`} class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <dt class="text-ink-muted">{c.label}</dt>
+        <dd class="tabular-nums">{c.was && <><span class="text-ink-muted line-through">{c.was}</span><span aria-hidden="true" class="px-1 text-ink-muted">→</span><span class="sr-only"> to </span></>}<span class="font-semibold text-ink">{c.now}</span></dd>
+      </div>)}</dl>}
+      {r.needs.length > 0 ? <p data-testid={`scenario-${r.id}-needs`} class="text-sm text-bad">{SC.needs} {r.needs.join('; ')}.</p>
+        : r.instalment && <dl class="grid gap-1 border-t border-line/60 pt-3 text-sm">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.instalment}</dt><dd data-testid={`scenario-${r.id}-instalment`} class="ml-auto text-right tabular-nums text-ink">{r.instalment}
+            {v.typed.instalment && v.typed.instalment !== r.instalment && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.instalment)}</span>}</dd></div>
+          {r.interest && <div class="flex flex-wrap items-baseline justify-between gap-x-3"><dt class="text-ink-muted">{SC.interest}</dt><dd data-testid={`scenario-${r.id}-interest`} class="ml-auto text-right tabular-nums text-ink">{r.interest}
+            {v.typed.interest && v.typed.interest !== r.interest && <span class="block text-xs text-ink-muted">{SC.typedWas(v.typed.interest)}</span>}</dd></div>}
+        </dl>}
+      <div class="-ml-3 flex flex-wrap gap-1">
+        <button type="button" data-testid={`scenario-change-${r.id}`} class={QUIET} onClick={() => setOpen(sc)}>{SC.change}<span class="sr-only"> {r.name}</span></button>
+        <button type="button" data-testid={`scenario-remove-${r.id}`} class={QUIET} onClick={() => onChange(dropScenario(list, r.id))}>{SC.remove}<span class="sr-only"> {r.name}</span></button>
+      </div>
+    </article>;
+  };
+  return <section data-testid="scenarios" aria-labelledby="scenarios-title" class={big ? 'mt-14 sm:mt-20' : 'mt-8'}>
+    <H id="scenarios-title" data-settle data-whole class={big ? 'text-section text-ink' : 'text-base font-semibold text-ink'}>{SC.title}</H>
+    <p class="mt-2 max-w-2xl text-base text-ink-muted">{SC.lead}</p>
+    {v.rows.length > 0 && <Cases testid="scenario-ladder" large={big} level={v.level} lines={lines} keyText={v.levelText ? SC.key(v.levelText) : undefined} />}
+    {v.rows.length > 0 && <div ref={deck} data-testid="scenario-deck" data-at={centred} {...swipe}
+      class="relative -mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+      {v.rows.map(card)}
+    </div>}
+    {list.length < SCENARIOS_MOST
+      ? <button type="button" data-testid="scenario-add" class={`${MAIN} mt-4`} onClick={() => setOpen(newScenario(list))}>{SC.add}</button>
+      : <p class="mt-4 text-sm text-ink-muted">{SC.full}</p>}
+    {open && <Edit key={open.id} sc={open} list={list} view={view} v={v} onClose={(kept) => {
+      setOpen(undefined);
+      if (kept) onChange(putScenario(list, kept));
+    }} onRemove={() => { setOpen(undefined); onChange(dropScenario(list, open.id)); }} />}
+  </section>;
+}
+
+/** One scenario in a sheet: its name and each lever, the case as typed beside each box, and its reading as it is typed. */
+function Edit({ sc, list, view, v, onClose, onRemove }: {
+  sc: ScenarioText; list: ScenarioText[]; view: (list: ScenarioText[]) => ScenariosView | undefined; v: ScenariosView;
+  onClose: (kept?: ScenarioText) => void; onRemove: () => void;
+}) {
+  const [d, setD] = useState(sc), first = useRef<HTMLInputElement>(null);
+  const known = list.some((x) => x.id === sc.id);
+  useLayoutEffect(() => { focusBox(first.current); }, []);
+  const read = useMemo(() => view(putScenario(list, d))?.rows.find((r) => r.id === d.id), [d, list, view]);
+  const set = v.levers.some((l) => (d[l.key] ?? '').trim());
+  // Closing keeps what was typed: a new scenario only once one lever is set; an old one always.
+  const close = () => onClose(set || known ? { ...d, name: d.name.trim() || sc.name } : undefined);
+  return <Sheet title={d.name.trim() || sc.name} onClose={close} testid="scenario-sheet">
+    <div class="grid gap-4">
+      {v.levers.map((l, i) => <div key={l.key}>
+        <label for={`fld-sc-${l.key}`} class="block text-base font-medium text-ink">{l.label}</label>
+        <p id={`fld-sc-${l.key}-hint`} class="text-sm text-ink-muted">{l.hint}{l.now ? `. ${SC.now(l.now)}` : ''}</p>
+        <div class="relative mt-1">
+          {l.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg text-ink-muted">₹</span>}
+          <input id={`fld-sc-${l.key}`} data-testid={`sc-in-${l.key}`} ref={i === 0 ? first : undefined} type="text" inputMode={keypad(l.unit, SIGNED_LEVERS.includes(l.key) ? 'text' : 'decimal')} autoComplete="off"
+            value={d[l.key] ?? ''} aria-describedby={`fld-sc-${l.key}-hint`} onInput={(e) => setD({ ...d, [l.key]: (e.currentTarget as HTMLInputElement).value })}
+            class={`min-h-12 w-full rounded-control border border-edge bg-field ${l.unit === '₹' ? 'pl-8' : 'pl-3'} ${l.unit && l.unit !== '₹' ? 'pr-20' : 'pr-3'} text-lg text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
+          {l.unit && l.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-ink-muted">{l.unit}</span>}
+        </div>
+      </div>)}
+      <div>
+        <label for="fld-sc-name" class="block text-base font-medium text-ink">{SC.name}</label>
+        <input id="fld-sc-name" data-testid="sc-in-name" type="text" autoComplete="off" value={d.name} onInput={(e) => setD({ ...d, name: (e.currentTarget as HTMLInputElement).value })}
+          class="mt-1 min-h-12 w-full rounded-control border border-edge bg-field px-3 text-lg text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus" />
+      </div>
+      <p data-testid="scenario-reading" aria-live="polite" class={`min-h-6 text-base ${read?.needs.length ? 'text-bad' : read?.meets === false ? 'font-medium text-bad' : 'font-medium text-ink'}`}>
+        {set && read ? SC.reading(read) : ''}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-testid="scenario-done" class={MAIN} onClick={close}>{SC.done}</button>
+        {known && <button type="button" data-testid="scenario-sheet-remove" class={QUIET} onClick={onRemove}>{SC.remove}</button>}
+      </div>
+    </div>
+  </Sheet>;
+}

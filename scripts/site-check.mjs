@@ -2751,7 +2751,7 @@ if (touched('/project-report/')) {
   // by the download before it and the download after; What if reads the plan "as planned"; the sliders are always there.
   await page.getByTestId('rep-get').click();
   if (await page.evaluate(() => document.activeElement?.dataset.testid) !== 'rep-confirm') v('the bar\'s "Get the report" does not lead to the confirm (Rahul, 15-11-2026)');
-  if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('th').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
+  if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('[data-case-label]').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
   if (!(await page.getByTestId('rep-sliders').count())) v('Fine-tune it yourself is missing (Rahul, 15-11-2026: always there)');
   await confirmReport(page, v, 'NEW2 review, home');
   if (await page.getByTestId('rep-get').textContent() !== 'Download') v('the bar\'s button does not read "Download" once confirmed');

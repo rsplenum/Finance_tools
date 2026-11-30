@@ -27,7 +27,7 @@ import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, S
 import { Downloads } from '../Downloads';
 import { boxSaid } from '../ids';
 import { isoDate } from '../download';
-import { verdictWords} from '../verdict';
+import { Cases } from '../worked/Cases';
 import { allNeeds, docNeeds, docStatus, fileName, statementDoc } from './document';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, EXAMPLE_TARGETS, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_LOAN, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, loanRead, modeOf, monthText, numberOf,
@@ -36,7 +36,6 @@ import {
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
-import { Mark } from './Pictures';
 import { N, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
@@ -721,8 +720,6 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
     ...('line' in v.promoters ? [{ id: 'promoters', l: v.promoters.line }] : []),
   ];
   const lv = level && Number.isFinite(level.n) ? level.n : undefined;
-  const top = Math.max(1, lv ?? 0, ...lines.map((x) => (Number.isFinite(x.l.low) ? x.l.low : 0))) * 1.12;
-  const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
   const short = (x: (typeof lines)[number]) => x.l.below || x.l.meets === false;
   const H = head, c = v.cash, a = v.audited, td = 'px-2 py-1 text-right tabular-nums';
   // Opened, the questions stay open after the sales go in, until closed.
@@ -733,23 +730,10 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
     <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
     {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
-    {lines.length > 0 && <ul data-settle data-grow class={`${head === 'h2' ? 'mt-6' : 'mt-3'} max-w-2xl divide-y divide-line/60`}>
-      {lines.map((x, i) => <li key={x.id} data-testid={`lender-${x.id}`} style={{ '--i': i }} class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
-        <div class="min-w-0">
-          <p class={`text-base leading-tight ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}>{x.l.label}<span class="sr-only">: </span>
-            <span class={`mt-0.5 block text-sm tabular-nums ${short(x) ? 'text-bad' : 'text-ink-muted'}`}>average {x.l.average}, lowest{x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}{x.l.below ? `; ${W.notCovered}` : ''}</span></p>
-          <div aria-hidden="true" class="relative mt-2 h-2.5 rounded-full bg-ink/6">
-            <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${short(x) ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.l.low), '--i': i }} />
-            {lv !== undefined && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: at(lv), '--i': lines.length + 2 }} />}
-          </div>
-        </div>
-        <span class="flex items-baseline gap-1.5 leading-none whitespace-nowrap">
-          {x.l.meets !== undefined && <span class={x.l.meets ? 'text-good' : 'text-bad'}><span class="sr-only">; </span><Mark ok={x.l.meets} small /><span class="sr-only">{verdictWords('benchmark', 1, x.l.meets ? 0 : 1)}</span></span>}
-          <span class={`figure text-[1.75rem] ${short(x) ? 'text-bad' : 'text-ink'}`}><span class="sr-only">lowest </span>{x.l.lowest}</span>
-        </span>
-      </li>)}
-    </ul>}
-    {lv !== undefined && lines.length > 0 && <p class="mt-2 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="h-3.5 w-[3px] rounded-full bg-marigold" />{W.worseKey(level!.text)}</p>}
+    <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text) : undefined} lines={lines.map((x) => ({
+      testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: x.l.lowest, short: short(x), meets: x.l.meets,
+      said: `average ${x.l.average}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : ''}`,
+    }))} />
     {v.room && <p data-testid="lender-room" class="mt-2 max-w-xl text-base text-ink">{v.room}</p>}
     {(v.ask || (edit && (here || typed))) && <p data-testid="lender-ask" class="mt-1 flex max-w-xl flex-wrap items-center gap-x-4 text-base text-ink-muted"><span class={v.ask ? '' : 'sr-only'}>{v.ask}</span>
       {edit ? <button type="button" data-testid="lender-change" aria-expanded={here} aria-controls="lender-here" onClick={() => setHere((x) => !x)}

@@ -6,7 +6,7 @@
  */
 import { PartnersBoxes } from '../Partners';
 import { Fragment, type ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
 import { verdictWords, workWords } from '../verdict';
@@ -42,6 +42,8 @@ import { Words } from './Words';
 import { RunningLoans } from './Running';
 import { FixIt } from './FixIt';
 import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
+import { Scenarios } from '../worked/Scenarios';
+import type { ScenarioText } from '../worked/scenarios';
 import type { CheckState } from '../CheckStep';
 import { reportExample, withoutPencil } from './example';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
@@ -50,7 +52,7 @@ import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
   COST_HEADS, MODE_CHOICES, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
-  checkKey, carryView, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
+  checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
 } from './model';
 
@@ -265,7 +267,7 @@ export function ReportCalculator() {
   const useFix = (c: FixCard) => { const a = applySolution(s, c); setS(a.s); setUsed(a.changes); setFixNote({ on: a.changes, text: c.counts }); focusNext('#report-h'); };
   // What the business can carry (CAP1): the whole report run a few dozen times, so worked once the figures rest, shown only
   // on the figures it was worked on; a closer's Use this goes under the same undo.
-  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
+  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined, story: undefined, read: undefined, scenarios: undefined }), [s]);
   const [carried, setCarried] = useState<{ on: string; v: CarryView | undefined }>();
   const live = !!p.view && !p.blocked;
   useEffect(() => {
@@ -813,7 +815,9 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
   }, [wbase, ask]);
   const w = ask && work?.on === wbase ? work.w : undefined;
   // The ways to repay compared (OR5): three runs of the report, worked with the figures.
-  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined, story: undefined, read: undefined }), [s]);
+  const base = useMemo(() => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined, story: undefined, read: undefined, scenarios: undefined }), [s]);
+  // Scenarios (SUBS4): the report taken other ways beside the report as planned, each worked again in full.
+  const scView = useCallback((l: ScenarioText[]) => reportScenariosOf({ ...s, scenarios: l }), [base]);
   const ways = useMemo(() => (p.view ? repaymentView(s) : undefined), [base, !!p.view]);
   // One of them stands among the ways to make it work only when the whole report then works: the engine's own run says so.
   const repay = useMemo(() => {
@@ -862,6 +866,7 @@ function Result({ s, p, cv, update, use, useWay, useRepay, useFix, toField, toCo
         live={<Live cv={cv} work={verdict?.work} />} scheme={schemeNotes} toStep={toField} />}
       {figures && verdict && p.checks && <Ratios s={s} p={p} update={update} head={verdict.head} w={w} emphasis={bm} setEmphasis={setBm} collateral={collateral} />}
       {figures && p.checks && <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} />}
+      {figures && p.checks && <Scenarios list={s.scenarios ?? []} view={scView} head="h3" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} />}
       {ask && <Work s={s} p={p} w={w} waiting={work?.on !== wbase} repay={repay} useWay={useWay} useRepay={useRepay} useFix={useFix} toField={toField} />}
       {figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} toBenchmarks={toBenchmarks} />}
       {/* The loan's life (O2), as the DSCR draws it: what it costs, the balance falling, each payment's split, the years. */}

@@ -42,22 +42,27 @@ export function moved(x: ReportInput, c: { salesPct?: number; costsPct?: number;
   return y;
 }
 
+/** One case, the whole report worked again on `y` and read by the same benchmarks; the loan's first instalment and its
+ * interest over the loan with it when `loanToo`, for a scenario's card (SUBS4). Only the label when it cannot be worked. */
+export function caseRow(id: string, label: string, y: ReportInput, lv?: Levels, loanToo = false): WhatIfRow & { instalment?: number; interest?: number } {
+  const r = projectReport(y);
+  if ('needs' in r || 'blocked' in r) return { id, label, misses: [] };
+  const d = diagnose(r, y, 'fresh', lv);
+  return {
+    id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,
+    ...(r.without ? { without: { fy: r.without.fy, average: r.without.average } } : {}),
+    ...(r.withoutFirst ? { withoutFirst: { fy: r.withoutFirst.fy, average: r.withoutFirst.average } } : {}),
+    ...(r.cashShort ? { cashShort: r.cashShort.first } : {}),
+    ...(loanToo ? { instalment: r.firstInstalment, interest: r.loanInterest } : {}),
+  };
+}
+
 /** The report as typed, then each case: the lowest and average DSCR and the benchmarks missed. Undefined when the report
  * as typed cannot be worked. */
 export function whatIfTable(x: ReportInput, lv?: Levels): { typed: WhatIfRow; rows: WhatIfRow[] } | undefined {
   const base = projectReport(x);
   if ('needs' in base || 'blocked' in base) return undefined;
-  const row = (id: string, label: string, y: ReportInput): WhatIfRow => {
-    const r = projectReport(y);
-    if ('needs' in r || 'blocked' in r) return { id, label, misses: [] };
-    const d = diagnose(r, y, 'fresh', lv);
-    return {
-      id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,
-      ...(r.without ? { without: { fy: r.without.fy, average: r.without.average } } : {}),
-      ...(r.withoutFirst ? { withoutFirst: { fy: r.withoutFirst.fy, average: r.withoutFirst.average } } : {}),
-      ...(r.cashShort ? { cashShort: r.cashShort.first } : {}),
-    };
-  };
+  const row = (id: string, label: string, y: ReportInput) => caseRow(id, label, y, lv);
   const one = (c: Case) => { const m = [c.salesPct, c.costsPct, c.ratePoints].filter((n) => n); return m.length === 1 ? { by: Math.abs(m[0] as number) } : {}; };
   return { typed: row('typed', 'As planned', x), rows: (WHAT_IF.cases as Case[]).map((c) => ({ ...row(c.id, c.label, moved(x, c)), ...one(c) })) };
 }

@@ -18,6 +18,8 @@ import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
+import { profitMoved } from '../../../engine/scenario';
+import { leversSet, numberOfScenario, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
@@ -138,6 +140,9 @@ export interface State {
   /** T13 (LAW1b), under More options, for a firm taxed by who it is: its partners' pay and interest a year, and the rate
    * the deed pays (`site/src/Partners.tsx`). Absent or blank: within the limits (engine/data/defaults.json `taxedAsBooked`). */
   partners?: PartnersText;
+  /** SUBS4: up to four scenarios, each a few of these answers changed (the loan's amount, rate and tenure, the profit), worked
+   * beside the case as typed (`site/src/worked/Scenarios.tsx`). Levers, never a copy: change the case and they move with it. */
+  scenarios?: ScenarioText[];
   /** No audited accounts yet (REV7): a new business, its figures this year's estimate from its plan. */
   newBusiness?: boolean;
   /** The years ahead (REV7), for a business with audited accounts: this year's estimate of profit before interest,
@@ -808,6 +813,8 @@ export interface Preview {
   /** `missed`: how many of the targets fall short, for the plain head (OR3); `rows`, each target against its figure, for
    * the picture (`Pictures.tsx`), and `head`, the verdict's words before its colon. */
   verdict?: { meets: boolean; text: string; missed: number; head?: string; rows?: TargetRow[] };
+  /** A scenario's own reading (SUBS4): the statement, only on the light path a scenario takes. */
+  scenario?: Statement;
   /** Largest loan on these terms; `amount` when it differs from the one entered, to offer it; `most`, `asked` and
    * `limit` for the picture. */
   largest?: { text: string; amount?: number; most?: number; asked?: number; limit?: string };
@@ -1210,7 +1217,7 @@ function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, pa
 
 const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
 
-export function preview(state: State): Preview {
+export function preview(state: State, opt: { profitPct?: number; light?: boolean } = {}): Preview {
   // FLOW1: what the early choices rule out is neither counted nor printed (site/src/dscr/choices.ts).
   const s = fitted(state);
   const p: Preview = { started: false, needs: startNeeds(s), assumed: [], notes: [] };
@@ -1274,7 +1281,8 @@ export function preview(state: State): Preview {
   const tax = rows.find((r) => r.key === 'taxPct'), taxBy = tax && modeOf(s, tax) === 'borrower' ? taxByOf(s) : undefined;
   // Losses carried in (TAX1) ride on the first year, as the engine reads them (lossesBeforeOf).
   const before = lossesBeforeIn(s), partners = partnersOfState(s, taxBy);
-  const proj = y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear);
+  // A scenario's profit lever (SUBS4) moves every year's profit before interest, depreciation and tax; the rest is worked again.
+  const proj = profitMoved(y.years.map((fy, i) => ({ fy, ...figures(i), ...(taxBy ? { taxBy } : {}), ...(partners ? { partners } : {}), ...(i === 0 && before ? { lossesBefore: before } : {}) }) as ProjectionYear), opt.profitPct ?? 0);
   const r = planStatement(proj, loan, def, y.start), pageNeeds = runningPageNeeds(s);
   // A first year with interest only may come before the operations the figures describe: which year the figures start in
   // decides what the first year's figure means: it is asked, unless the loan's first year is assumed (D-UX-08).
@@ -1286,6 +1294,8 @@ export function preview(state: State): Preview {
   else if (!y.startNeeded) {
     fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses, owedOf(s));
     if (!tNeeds.length) p.verdict = verdictOf(r.statement, target);
+    // A scenario reads only the statement, the verdict and the loan's line (SUBS4): none of the page's other readings.
+    if (opt.light) { p.scenario = r.statement; return p; }
     // TAX1 (D-POL-28): a loss carried on rests on each return filed in time; and none is carried in unless entered, which
     // matters only while some year is taxed.
     if (r.losses) p.assumed.push(assumedLine('losses'));
@@ -1307,6 +1317,7 @@ export function preview(state: State): Preview {
     if (typeof reach === 'string') p.blocked ??= reach;
     else p.reach = reach;
   }
+  if (opt.light) return p;
   // The past years read on their own too (DSCR7, point 1): from the latest audited year, before the loan's years are in.
   if (!y.startNeeded && (y.years.length || booksRun(s))) pastInto(p, s, def, target, y.years, 'statement' in r ? r.split[0] : undefined);
   if (y.years.length && !y.startNeeded && s.sizing?.on) sizingInto(p, s, def, y.years);
@@ -1459,6 +1470,60 @@ export function lenderLine(label: string, x: Summary, target?: Target): LenderLi
     label, average: ratioText(x.average, target?.average ?? floor), lowest: ratioText(x.minimum.dscr, target?.minimum ?? floor), lowestYear: x.minimum.fy,
     below: x.minimum.dscr < floor, low: x.minimum.dscr, n: { average: x.average, lowest: x.minimum.dscr }, ...(target ? { meets: !shortfall({ ...x, notes: [] }, target) } : {}),
   };
+}
+
+// ---- Scenarios (SUBS4) ----
+
+/** The levers the DSCR offers a scenario: the loan's amount, rate and whole tenure, and the profit. */
+export const DSCR_LEVERS: ScenariosView['levers'] = [
+  { key: 'amount', label: 'Loan', hint: 'The amount asked, as 40 L or 40,00,000', unit: '₹' },
+  { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
+  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the holiday inside it', unit: 'months' },
+  { key: 'profitPct', label: 'Profit', hint: 'Profit before interest, depreciation and tax, every year: % higher, or a minus for lower', unit: '%' },
+];
+
+/**
+ * The case as typed and each scenario, worked by the page's own engine (SUBS4): the loan's levers go in through the loan's
+ * own fields (`changeLoan`, so the engine works the instalments from the tenure), the profit through `profitMoved`; each
+ * read by the same statement and verdict as the page. Undefined until the case as typed has a verdict on the loan's terms.
+ */
+export function scenariosOf(s: State): ScenariosView | undefined {
+  if (s.source !== 'plan') return undefined;
+  const t = targetOf(s), base = preview(s, { light: true });
+  if (!base.verdict || !base.scenario) return undefined;
+  const l = loanInput(s);
+  const read = (id: string, name: string, q: Preview, changes: ScenarioChange[], needs: string[]): ScenarioView => {
+    const line = !needs.length && q.scenario ? lenderLine(name, q.scenario, t) : undefined;
+    return {
+      id, name, changes, needs,
+      ...(line ? { lowest: { n: line.low, text: line.lowest, fy: line.lowestYear }, average: line.average, meets: q.verdict?.meets } : {}),
+      ...(line && !q.verdict?.meets && q.verdict ? { misses: q.verdict.rows?.filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'lowest year' : 'average')).join(', ') } : {}),
+      ...(line && q.loanLine ? { instalment: q.loanLine.instalment, interest: q.loanLine.totalInterest } : {}),
+    };
+  };
+  const rows = (s.scenarios ?? []).map((sc) => {
+    const set = leversSet(sc, DSCR_LEVERS.map((x) => x.key)), needs: string[] = [], changes: ScenarioChange[] = [], patch: Partial<LoanText> = {};
+    let profitPct = 0;
+    for (const k of set) {
+      const lever = DSCR_LEVERS.find((x) => x.key === k)!, n = numberOfScenario(sc[k], k === 'amount');
+      const bad = n === undefined || !Number.isFinite(n) || (k === 'amount' && n <= 0) || (k === 'ratePct' && (n < 0 || n >= 100))
+        || (k === 'tenure' && (!Number.isInteger(n) || n < 1)) || (k === 'profitPct' && n <= -100);
+      if (bad) { needs.push(`${lever.label}: ${lever.hint.charAt(0).toLowerCase()}${lever.hint.slice(1)}`); continue; }
+      if (k === 'amount') { patch.amount = String(n); changes.push({ key: k, label: lever.label, was: l.amount !== undefined ? rs(l.amount) : '', now: rs(n!) }); }
+      if (k === 'ratePct') { patch.ratePct = String(n); changes.push({ key: k, label: lever.label, was: l.ratePct !== undefined ? `${l.ratePct}%` : '', now: `${n}%` }); }
+      if (k === 'tenure') { patch.tenure = String(n); changes.push({ key: k, label: lever.label, was: tenureText(s.loan) ? `${tenureText(s.loan)} months` : '', now: `${n} months` }); }
+      if (k === 'profitPct') { profitPct = n!; changes.push({ key: k, label: lever.label, was: 'as typed', now: signedPct(n!) }); }
+    }
+    const q = preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true });
+    if (!needs.length && !q.scenario) needs.push(...(q.needs.length ? q.needs : q.blocked ? [q.blocked] : []));
+    return read(sc.id, sc.name, q, changes, needs);
+  });
+  return { typed: read('typed', 'As typed', base, [], []), rows, ...(t.minimum !== undefined ? { level: t.minimum, levelText: targetText(t.minimum) } : {}),
+    levers: DSCR_LEVERS.map((x) => {
+      const now = x.key === 'amount' ? (l.amount !== undefined ? rs(l.amount) : undefined) : x.key === 'ratePct' ? (l.ratePct !== undefined ? `${l.ratePct}%` : undefined)
+        : x.key === 'tenure' ? (tenureText(s.loan) ? `${tenureText(s.loan)} months` : undefined) : undefined;
+      return now ? { ...x, now } : x;
+    }) };
 }
 
 /** The lines beside the borrower's DSCR, each from the engine; none of them changes the verdict. */
