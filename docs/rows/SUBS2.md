@@ -32,6 +32,8 @@ None moved. New figures only, each worked twice in the tests: case K's profit be
 
 ## For Rahul
 
+Answered, 30-11-2026 (D-UX-402): the name stays ("1. Yes it is fine"); a partner's or a director's own income comes over too ("2. Yes take it over to eligibility tool as well"), built as SUBS2b.
+
 - The worked example's client is named "Kiran Steel Furniture", made up for fictional case K; change the name if you would like another.
 - The loan eligibility takes a client only when a proprietor runs it: a firm's or a company's profit is not a person's income. Say if a partner's or a director's own income should come over too (SUBS4 or later).
 
