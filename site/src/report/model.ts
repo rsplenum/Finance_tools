@@ -24,7 +24,7 @@ import { PERIOD_MONTHS, STEPPED, instalmentsIn, stepOf, type HolidayInterest, ty
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
-import { LEVER_FIX, leverOf, leversSet, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -1599,10 +1599,10 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
   if (base.lowest === undefined) return undefined;
   const instalmentText = (y: ReportInput, n: number) => (y.loan.style === 'emi' ? `EMI ₹${inr(n, 2)} a month`
     : y.loan.style === 'stepped' ? `₹${inr(n, 2)} a month in the first year, then rising` : `First instalment ₹${inr(n, 2)}, then less as the balance falls`);
-  const read = (id: string, name: string, y: ReportInput, changes: ScenarioChange[], bad: LeverBad[] = []): ScenarioView => {
+  const read = (id: string, name: string, y: ReportInput, changes: ScenarioChange[], bad: LeverBad[] = [], row?: ReturnType<typeof caseRow>): ScenarioView => {
     // A lever that cannot be read is marked, never worked around: nothing is worked until it reads.
     if (bad.length) return { id, name, changes, needs: [], bad };
-    const r = id === 'typed' ? base : caseRow(id, name, y, lv, true);
+    const r = row ?? (id === 'typed' ? base : caseRow(id, name, y, lv, true));
     if (r.lowest === undefined) return { id, name, changes, needs: [projectNeeds(y)] };
     // The average its verdict is on: with a last part year, the lower of the two (D-POL-25).
     const av = r.without && r.average !== undefined ? Math.min(r.without.average, r.average) : r.average;
@@ -1617,39 +1617,61 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     };
   };
   const was = { amount: x.loan.amount, ratePct: x.loan.ratePct, tenure: tenureOf(x.loan) };
+  type Moves = { amount?: number; ratePct?: string; tenure?: number; salesPct?: number; costsPct?: number };
+  // The plan with a scenario's levers, as the borrower would retype them: the rate as typed (a blank limit's rate follows
+  // it), the amount and the instalments into the loan, the sales and the costs through What if's own `moved`. The limit
+  // worked out from the plan's sales and costs is worked again from the moved ones, as retyping them would (What if keeps
+  // it: a stress on the plan as asked); a typed limit stays as typed.
+  const plan = (v: Moves): { y: ReportInput; limit?: number } => {
+    let y = v.ratePct !== undefined ? inputOf({ ...s, loan: { ...s.loan, ratePct: v.ratePct } }) : x;
+    if (v.amount !== undefined) y = { ...y, loan: { ...y.loan, amount: v.amount } };
+    if (v.tenure !== undefined) y = { ...y, loan: { ...y.loan, instalments: instalmentsIn(v.tenure, y.loan.moratoriumMonths ?? 0, y.loan.frequency ?? 'monthly') } };
+    const m = moved(y, { ...(v.salesPct !== undefined ? { salesPct: v.salesPct } : {}), ...(v.costsPct !== undefined ? { costsPct: v.costsPct } : {}) });
+    if (!(v.salesPct || v.costsPct) || wcByOf(s) !== 'worked') return { y: m };
+    const limit = workedLimit(m)?.limit;
+    return { y: { ...m, wcLimit: limit }, ...(limit !== undefined ? { limit } : {}) };
+  };
+  // Terms the schedule cannot work (a rate above its bound) throw in the engine: refused, as the reading is live while the
+  // box is typed in. The engine's own check withholding the figures ('blocked') is said as it is, never put on a lever.
+  const engine = (y: ReportInput) => { try { return projectReport(y); } catch { return undefined; } };
+  const works = (v: Moves) => { const r = engine(plan(v).y); return !!r && !('needs' in r); };
   const rows = (s.scenarios ?? []).map((sc, i) => {
-    const bad: LeverBad[] = [], changes: ScenarioChange[] = [], c: { salesPct?: number; costsPct?: number } = {};
-    let t = s, amount: number | undefined, tenure: number | undefined;
-    for (const k of leversSet(sc, REPORT_LEVERS.map((v) => v.key))) {
-      const lever = REPORT_LEVERS.find((v) => v.key === k)!, v = leverOf(sc, k);
-      if (v === undefined || Number.isNaN(v)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
-      if (k === 'amount') { amount = v; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? `₹${inr(was.amount)}` : '', now: `₹${inr(v)}` }); }
-      if (k === 'ratePct') { t = { ...t, loan: { ...t.loan, ratePct: String(v) } }; changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${was.ratePct}%` : '', now: `${v}%` }); }
-      if (k === 'tenure') { tenure = v; changes.push({ key: k, label: lever.label, was: was.tenure !== undefined ? `${was.tenure} months` : '', now: `${v} months` }); }
-      if (k === 'salesPct') { c.salesPct = v; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(v) }); }
-      if (k === 'costsPct') { c.costsPct = v; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(v) }); }
+    const name = scenarioName(sc, i), bad: LeverBad[] = [], changes: ScenarioChange[] = [], v: Moves = {};
+    for (const k of leversSet(sc, REPORT_LEVERS.map((l) => l.key))) {
+      const lever = REPORT_LEVERS.find((l) => l.key === k)!, n = leverOf(sc, k);
+      if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
+      if (k === 'amount') { v.amount = n; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? `₹${inr(was.amount)}` : '', now: `₹${inr(n)}` }); }
+      // The rate goes in as typed, never as a figure turned back to text ("1e-7"), which the plan's field cannot read.
+      if (k === 'ratePct') { v.ratePct = leverText(sc, k); changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${plainNumber(was.ratePct)}%` : '', now: `${v.ratePct}%` }); }
+      if (k === 'tenure') {
+        const hold = x.loan.moratoriumMonths ?? 0, f = x.loan.frequency ?? 'monthly', each = instalmentsIn(n, hold, f);
+        if (!(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
+        v.tenure = n; changes.push({ key: k, label: lever.label, was: was.tenure !== undefined ? `${was.tenure} months` : '', now: `${plainNumber(n)} months` });
+      }
+      if (k === 'salesPct') { v.salesPct = n; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(n) }); }
+      if (k === 'costsPct') { v.costsPct = n; changes.push({ key: k, label: lever.label, was: 'as planned', now: signedPct(n) }); }
     }
-    let y = inputOf(t);
-    if (amount !== undefined) y = { ...y, loan: { ...y.loan, amount } };
-    if (tenure !== undefined) {
-      const hold = y.loan.moratoriumMonths ?? 0, f = y.loan.frequency ?? 'monthly', each = instalmentsIn(tenure, hold, f);
-      if (!(each >= 1 && Number.isInteger(each))) bad.push({ key: 'tenure', said: `type more months than the holiday of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` });
-      else y = { ...y, loan: { ...y.loan, instalments: each } };
+    if (bad.length) return read(sc.id, name, x, changes, bad);
+    const p = plan(v), e = engine(p.y);
+    if (e && 'blocked' in e) return { id: sc.id, name, changes, needs: [e.blocked] };
+    const r = e ? caseRow(sc.id, name, p.y, lv, true) : { id: sc.id, label: name, misses: [] };
+    if (r.lowest === undefined) {
+      // The plan as typed works, so the scenario's levers are why it cannot (O19's review, 30-11-2026: costs 60% higher
+      // put the materials past the sales, and the plan's field was blamed, with a limit that was never worked): each lever
+      // that fails on its own is marked, else all of them together; no limit is shown.
+      const keys = (Object.keys(v) as (keyof Moves)[]);
+      const alone = keys.filter((k) => !works({ [k]: v[k] }));
+      return read(sc.id, name, p.y, changes, (alone.length ? alone : keys).map((k) => ({ key: k, said: LEVER_REFUSED[k] })));
     }
-    let m = moved(y, c);
-    // The limit worked out from the plan's sales and costs is worked again from the moved ones, as retyping them would
-    // (What if keeps it: a stress on the plan as asked). A typed limit stays as typed.
-    if ((c.salesPct || c.costsPct) && wcByOf(s) === 'worked') {
-      const w = workedLimit(m)?.limit;
-      m = { ...m, wcLimit: w };
-      if (w !== undefined && x.wcLimit !== undefined && Math.round(w) !== Math.round(x.wcLimit)) changes.push({ key: 'wcLimit', label: 'Working-capital limit', was: `₹${inr(x.wcLimit)}`, now: `₹${inr(w)}` });
+    if (p.limit !== undefined && x.wcLimit !== undefined && Math.round(p.limit) !== Math.round(x.wcLimit)) {
+      changes.push({ key: 'wcLimit', label: 'Working-capital limit', was: `₹${inr(x.wcLimit)}`, now: `₹${inr(p.limit)}` });
     }
-    return read(sc.id, scenarioName(sc, i), m, changes, bad);
+    return read(sc.id, name, p.y, changes, [], r);
   });
   return {
     typed: read('typed', 'As planned', x, []), rows, level: low, levelText: targetText(low),
     levers: REPORT_LEVERS.map((v) => {
-      const now = v.key === 'amount' && was.amount !== undefined ? `₹${inr(was.amount)}` : v.key === 'ratePct' && was.ratePct !== undefined ? `${was.ratePct}%`
+      const now = v.key === 'amount' && was.amount !== undefined ? `₹${inr(was.amount)}` : v.key === 'ratePct' && was.ratePct !== undefined ? `${plainNumber(was.ratePct)}%`
         : v.key === 'tenure' && was.tenure !== undefined ? `${was.tenure} months` : undefined;
       return now ? { ...v, now } : v;
     }),

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profitMoved } from '../engine/scenario';
 import { whatIf } from '../engine/what-if';
 import { projectReport } from '../engine/report';
-import { LEVER_FIX, NAME_MOST, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
+import { LEVER_FIX, LEVER_REFUSED, NAME_MOST, plainNumber, dropScenario, leverOf, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
 import { frontDoor, scenariosOf, withBorrower, type State } from '../site/src/dscr/model';
 import { inputOf, limitOf, reportScenariosOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
@@ -94,7 +94,10 @@ describe('the scenario helpers', () => {
     const edge: ScenarioText = { id: 'b', name: 'B', amount: '0', ratePct: '100', tenure: '0', profitPct: '-99.5', salesPct: '+5%' };
     expect([leverOf(edge, 'amount'), leverOf(edge, 'ratePct'), leverOf(edge, 'tenure'), leverOf(edge, 'profitPct'), leverOf(edge, 'salesPct'), leverOf(edge, 'costsPct')])
       .toEqual([NaN, NaN, NaN, -99.5, 5, undefined]);
-    expect([leverOf({ ...edge, ratePct: '99.99' }, 'ratePct'), leverOf({ ...edge, ratePct: '0' }, 'ratePct'), leverOf({ ...edge, tenure: ' 84 ' }, 'tenure')]).toEqual([99.99, 0, 84]);
+    expect([leverOf({ ...edge, ratePct: '40' }, 'ratePct'), leverOf({ ...edge, ratePct: '0.01' }, 'ratePct'), leverOf({ ...edge, tenure: ' 84 ' }, 'tenure')]).toEqual([40, 0.01, 84]);
+    // The page's own ranges (O19's review): a rate from 0.01 to 40, a tenure from 3 to 360 months.
+    expect(['40.01', '0.009', '0', '99.99'].map((ratePct) => leverOf({ ...edge, ratePct }, 'ratePct'))).toEqual([NaN, NaN, NaN, NaN]);
+    expect(['2', '3', '360', '361', '700'].map((tenure) => leverOf({ ...edge, tenure }, 'tenure'))).toEqual([NaN, 3, 360, NaN, NaN]);
   });
 
   it('a name keeps at most 40 letters, so 80 with no space never runs out of its card (O17)', () => {
@@ -203,7 +206,7 @@ describe('scenarios on the DSCR, case S', () => {
     expect([huge.meets, huge.needs]).toEqual([false, []]);
     expect(huge.lowest!.n).toBeLessThan(0.001);
     // Marked lever by lever in plain words, never worked around (O17's walk): nothing is read until they read.
-    expect(bad.bad).toEqual([{ key: 'ratePct', said: 'type a rate under 100, as 11' }, { key: 'tenure', said: 'type whole months, as 84' }]);
+    expect(bad.bad).toEqual([{ key: 'ratePct', said: 'type a rate from 0.01 to 40, as 11' }, { key: 'tenure', said: 'type whole months from 3 to 360, as 84' }]);
     expect([bad.needs, bad.lowest, bad.instalment]).toEqual([[], undefined, undefined]);
     expect(huge.bad).toBeUndefined();
     const abc = scenariosOf(door({ scenarios: [{ id: 'g', name: 'Abc', ratePct: 'abc', amount: '30 L' }] }))!.rows[0];
@@ -304,7 +307,120 @@ describe('scenarios on the project report, its worked example', () => {
     expect([bad.bad, bad.needs, bad.lowest]).toEqual([[{ key: 'salesPct', said: 'type a % above −100, as 10 or −10' }], [], undefined]);
     expect(down.bad).toBeUndefined();
     const abc = reportScenariosOf({ ...s, scenarios: [{ id: 'd', name: 'Abc', ratePct: 'abc' }] })!.rows[0];
-    expect([abc.bad, abc.lowest]).toEqual([[{ key: 'ratePct', said: 'type a rate under 100, as 11' }], undefined]);
+    expect([abc.bad, abc.lowest]).toEqual([[{ key: 'ratePct', said: 'type a rate from 0.01 to 40, as 11' }], undefined]);
     expect(v.levers.map((l) => [l.key, l.now])).toEqual([['amount', '₹18,00,000'], ['ratePct', '10%'], ['tenure', '66 months'], ['salesPct', undefined], ['costsPct', undefined]]);
+  });
+});
+
+describe('O19\'s review (30-11-2026)', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-15T12:00:00')); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** The report example's first year, 2027-28, by hand apart from the engine: sales 5,000 kg a month × 12 × 60% at the
+   * price; variable 68%, fixed ₹12,00,000; depreciation 15% of ₹20,00,000 and 10% of ₹6,00,000; the holiday's six months
+   * of interest spread over five years (the preliminary write-off); the EMI over 60 months and the year's interest month
+   * by month; the working-capital limit (D-UX-112) at the loan's rate; tax 31.2%. Cash available adds back depreciation,
+   * the write-off and the term loan's interest, against twelve EMIs. */
+  const firstYear = (price: number, rate: number) => {
+    const sales = 5_000 * 12 * 0.6 * price, variable = sales * 0.68, ebitda = sales - variable - 12_00_000;
+    const r = rate / 1200, emi = (18_00_000 * r) / (1 - (1 + r) ** -60);
+    let left = 18_00_000, interest = 0;
+    for (let m = 0; m < 12; m++) { const i = left * r; interest += i; left -= emi - i; }
+    const dep = 0.15 * 20_00_000 + 0.1 * 6_00_000, writeOff = (((18_00_000 * rate) / 100) * 6) / 12 / 5;
+    const limit = 0.75 * ((sales * 30) / 365 + (variable * 30) / 365) - (variable * 30) / 365;
+    const pbt = ebitda - dep - writeOff - interest - (limit * rate) / 100;
+    return (pbt * (1 - 0.312) + dep + writeOff + interest) / (12 * emi);
+  };
+
+  it('point 2: the report\'s rate and sales scenarios equal their first year worked by hand', () => {
+    // Worked: as planned 2.3142; rate 11%, EMI ₹39,136.36, interest ₹1,83,878, limit interest ₹41,531, 2.2685;
+    // sales 10% lower (₹198), EBITDA ₹10,80,960, limit ₹3,39,801, 1.9400.
+    expect([firstYear(220, 10), firstYear(220, 11), firstYear(198, 10)].map((x) => x.toFixed(4))).toEqual(['2.3142', '2.2685', '1.9400']);
+    const v = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'b', name: 'Rate 11', ratePct: '11' }, { id: 'a', name: 'Sales down', salesPct: '-10' }] })!;
+    const [rate, sales] = v.rows;
+    expect([v.typed.lowest?.fy, rate.lowest?.fy, sales.lowest?.fy]).toEqual(['2027-28', '2027-28', '2027-28']);
+    expect(v.typed.lowest?.n).toBeCloseTo(firstYear(220, 10), 6);
+    expect(rate.lowest?.n).toBeCloseTo(firstYear(220, 11), 6);
+    expect(sales.lowest?.n).toBeCloseTo(firstYear(198, 10), 6);
+  });
+
+  it('point 1: costs the engine refuses mark the Costs box, never the plan, and show no limit', () => {
+    // 68% up 60% is 108.8% of sales: the engine refuses a variable cost of 100% or more.
+    const s = reportExample();
+    const v = reportScenariosOf({ ...s, scenarios: [{ id: 'a', name: 'Costs', costsPct: '60' }, { id: 'b', name: 'Both', amount: '15 L', costsPct: '+60%' }] })!;
+    for (const r of v.rows) {
+      expect(r.bad, r.id).toEqual([{ key: 'costsPct', said: LEVER_REFUSED.costsPct }]);
+      expect([r.needs, r.lowest, r.instalment], r.id).toEqual([[], undefined, undefined]);
+      expect(r.changes.map((c) => c.key), r.id).not.toContain('wcLimit');
+    }
+    // A rate or a tenure the schedule cannot work (70% threw, and 700 months) is asked again, never worked or thrown: the
+    // page's own ranges (RATE_RANGE, TENURE_RANGE).
+    const high = reportScenariosOf({ ...s, scenarios: [{ id: 'd', name: 'High', ratePct: '70', amount: '15 L' }, { id: 'e', name: 'Long', tenure: '700' }] })!.rows;
+    expect(high.map((r) => [r.bad, r.needs, r.lowest])).toEqual([[[{ key: 'ratePct', said: LEVER_FIX.ratePct }], [], undefined], [[{ key: 'tenure', said: LEVER_FIX.tenure }], [], undefined]]);
+    // The top of each works: 40% and 360 months.
+    const top = reportScenariosOf({ ...s, scenarios: [{ id: 'f', name: 'Top rate', ratePct: '40' }, { id: 'g', name: 'Top tenure', tenure: '360' }] })!.rows;
+    expect(top.map((r) => [r.bad, r.needs, r.lowest === undefined])).toEqual([[undefined, [], false], [undefined, [], false]]);
+    // 47% up is 99.96%: the engine still works it, and it falls short.
+    const near = reportScenariosOf({ ...s, scenarios: [{ id: 'c', name: 'Near', costsPct: '47' }] })!.rows[0];
+    expect(near.bad).toBeUndefined();
+    expect(near.meets).toBe(false);
+  });
+
+  it('point 1 on the DSCR: a lever past the page\'s own range is asked again, the others kept, and nothing throws', () => {
+    // The schedule works rates to 60% only (engine/schedule.ts) and threw at 70, live as the rate was typed. The rate is
+    // read as the page's own box reads it, 0.01 to 40: past it the rate is marked, and the loan of ₹11 L is kept.
+    for (const ratePct of ['99.99', '70', '40.01']) {
+      const w = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', ratePct, amount: '11 L' }] }))!.rows[0];
+      expect([w.bad, w.needs, w.lowest], ratePct).toEqual([[{ key: 'ratePct', said: LEVER_FIX.ratePct }], [], undefined]);
+      expect(w.changes.map((c) => c.key), ratePct).toEqual(['amount']);
+    }
+    const long = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', tenure: '700' }] }))!.rows[0];
+    expect(long.bad).toEqual([{ key: 'tenure', said: LEVER_FIX.tenure }]);
+    // 40% and 300 months are worked.
+    for (const sc of [{ id: 'a', name: 'A', ratePct: '40' }, { id: 'b', name: 'B', tenure: '300' }]) {
+      const r = scenariosOf(door({ scenarios: [sc] }))!.rows[0];
+      expect([r.bad, r.needs, r.lowest === undefined], sc.id).toEqual([undefined, [], false]);
+    }
+    // 360 months drawn in October 2026 run into 2056-57, past the page's projections: the engine's own words show, as
+    // they would with 360 typed into the page, and the tenure is not blamed.
+    const page = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', tenure: '360' }] }))!.rows[0];
+    expect([page.bad, page.needs, page.lowest]).toEqual([undefined, ['Projections for 2056-57: the loan is still running then'], undefined]);
+  });
+
+  it('point 3: a rate typed small shows as typed, never "1e-7"; below the page\'s 0.01 it is asked again', () => {
+    // At 0.0000001% the engine's own check withheld the figures (its closed form loses precision near nil), as the page's
+    // box never lets it: the scenario reads the rate as the box does, from 0.01.
+    const d = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', ratePct: '0.0000001' }, { id: 'b', name: 'B', ratePct: '0.01' }] }))!.rows;
+    expect([d[0].bad, d[0].needs, d[0].lowest]).toEqual([[{ key: 'ratePct', said: LEVER_FIX.ratePct }], [], undefined]);
+    expect(d[1].changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Rate: 12% → 0.01%']);
+    // 0.01% works. Worked again: EMI ≈ (P ÷ n)(1 + r(n + 1) ÷ 2) = 20,000 × (1 + 0.01 ÷ 1200 × 30.5) = 20,005.08.
+    expect([d[1].bad, d[1].needs]).toEqual([undefined, []]);
+    expect(d[1].instalment).toBe(`EMI ₹${inIndia(emiOf(12_00_000, 0.01, 60), 2)} a month`);
+    expect(d[1].instalment).toBe('EMI ₹20,005.08 a month');
+    // The report the same. Worked again: 18,00,000 ÷ 60 × (1 + 0.01 ÷ 1200 × 30.5) = 30,007.63.
+    const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'b', name: 'B', ratePct: '0.0000001' }, { id: 'c', name: 'C', ratePct: '0.01' }] })!.rows;
+    expect([r[0].bad, r[0].needs, r[0].lowest]).toEqual([[{ key: 'ratePct', said: LEVER_FIX.ratePct }], [], undefined]);
+    expect(r[1].changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Rate: 10% → 0.01%']);
+    expect([r[1].bad, r[1].needs]).toEqual([undefined, []]);
+    expect(r[1].instalment).toBe(`EMI ₹${inIndia(emiOf(18_00_000, 0.01, 60), 2)} a month`);
+    expect(r[1].instalment).toBe('EMI ₹30,007.63 a month');
+    // Plain digits, whatever the figure: never e-notation.
+    expect([plainNumber(1e-7), plainNumber(0.01), plainNumber(1e21)]).toEqual(['0.0000001', '0.01', '1000000000000000000000']);
+  });
+
+  it('point 4: a loan under ₹1 is asked again; ₹1 reads', () => {
+    expect([leverOf({ id: 'a', name: 'A', amount: '0.4' }, 'amount'), leverOf({ id: 'a', name: 'A', amount: '1' }, 'amount')]).toEqual([NaN, 1]);
+    const r = scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', amount: '0.4' }] }))!.rows[0];
+    expect([r.bad, r.lowest]).toEqual([[{ key: 'amount', said: LEVER_FIX.amount }], undefined]);
+  });
+
+  it('point 5: with more new loans than one, the card and the sheet say the levers move the first', () => {
+    const s = door();
+    const v = scenariosOf(door({ newLoans: [{ ...s.loan, amount: '5 L' }], scenarios: [{ id: 'a', name: 'A', amount: '10 L', ratePct: '11' }] }))!;
+    expect(v.rows[0].changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['New term loan 1: amount: ₹12,00,000 → ₹10,00,000', 'New term loan 1: rate: 12% → 11%']);
+    expect(v.levers.slice(0, 3).map((l) => l.label)).toEqual(['New term loan 1: amount', 'New term loan 1: rate', 'New term loan 1: tenure']);
+    expect(v.levers[0].hint).toMatch(/the other new loans stay as typed$/);
+    // One new loan: the plain labels.
+    expect(scenariosOf(door({ scenarios: [{ id: 'a', name: 'A', amount: '10 L' }] }))!.levers[0].label).toBe('Loan');
   });
 });

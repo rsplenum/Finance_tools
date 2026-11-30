@@ -675,7 +675,7 @@
         {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
-          "where": "the part: its title wraps a long word, the close button always in view"
+          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; no marigold edge (D-UX-405)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -691,7 +691,7 @@
         {
           "file": "site/src/Fold.tsx",
           "kind": "copy",
-          "where": "the running summary's sheet: CMA, estimate",
+          "where": "the running summary's sheet: CMA, estimate; its head pinned and no marigold edge, as the part (D-UX-405)",
           "at": "AnswersSheet"
         },
         {
@@ -2332,7 +2332,7 @@
         {
           "file": "site/src/worked/Cases.tsx",
           "kind": "part",
-          "where": "the part: one ladder of cases, each a bar of its lowest DSCR against the benchmark; a label wraps a long word, and a case not yet worked is a line saying what to fix, with no bar and a dash for its figure",
+          "where": "the part: one ladder of cases, each a bar of its lowest DSCR against the benchmark; a label keeps one line, an ellipsis past its room and the whole name on hover, and a case not yet worked is a line saying what to fix, with no bar and a dash for its figure",
           "at": "Cases"
         },
         {

@@ -65,12 +65,15 @@ export function Sheet({ title, onClose, children, testid = 'sheet', fact }: { ti
   return <dialog ref={d} data-testid={testid} data-fact={fact} aria-label={title} class="ask-sheet"
     onCancel={(e) => { e.preventDefault(); onClose(); }}
     onClick={(e) => { if (e.target === d.current) onClose(); }}>
-    <div class="ask-sheet-grip" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span /></div>
-    <div class="flex items-start justify-between gap-3 px-5 sm:px-6">
-      <h2 class="min-w-0 pt-1 text-lg font-semibold text-ink text-balance [overflow-wrap:anywhere]">{title}</h2>
-      <button type="button" data-testid={`${testid}-close`} aria-label="Close" class="-mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink-muted hover:bg-ink/10" onClick={onClose}>
-        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+    {/* The head stays at the top while the sheet scrolls under it, so × is always on screen (O19's walk, 30-11-2026). */}
+    <div data-testid={`${testid}-head`} class="sheet-head pb-1">
+      <div class="ask-sheet-grip" aria-hidden="true" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span /></div>
+      <div class="flex items-start justify-between gap-3 px-5 sm:px-6">
+        <h2 class="min-w-0 pt-1 text-lg font-semibold text-ink text-balance [overflow-wrap:anywhere]">{title}</h2>
+        <button type="button" data-testid={`${testid}-close`} aria-label="Close" class="-mt-1 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-ink/6 text-ink-muted hover:bg-ink/10" onClick={onClose}>
+          <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+      </div>
     </div>
-    <div class="px-5 pt-2 pb-5 sm:px-6 sm:pb-6">{children}</div>
+    <div class="px-5 pt-1 pb-5 sm:px-6 sm:pb-6">{children}</div>
   </dialog>;
 }

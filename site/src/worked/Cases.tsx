@@ -64,7 +64,9 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
     <ul data-testid={testid} data-settle data-grow class={`${large ? 'mt-6' : 'mt-3'} max-w-2xl divide-y divide-line/60`}>
       {lines.map((x, i) => <li key={x.testid} data-testid={x.testid} data-verdict={x.verdict} data-pending={x.pending ? '' : undefined} style={{ '--i': i }} class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 py-3">
         <div class="min-w-0">
-          <p class={`text-base leading-tight [overflow-wrap:anywhere] ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}><span data-case-label>{x.label}</span><span class="sr-only">: </span>
+          {/* The name on one line, an ellipsis past the room and the whole name on hover (O19's walk, 30-11-2026: a 40-letter
+              name took three lines at 390); the line under it wraps. */}
+          <p class={`text-base leading-tight [overflow-wrap:anywhere] ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}><span data-case-label class="block truncate" title={x.label}>{x.label}</span><span class="sr-only">: </span>
             <span class={`mt-0.5 block text-sm tabular-nums ${x.short || x.pending ? 'text-bad' : 'text-ink-muted'}`}>{x.said}</span></p>
           <div aria-hidden="true" class="relative mt-2 h-2.5 rounded-full bg-ink/6">
             {!x.pending && <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${x.short ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.n), '--i': i }} />}

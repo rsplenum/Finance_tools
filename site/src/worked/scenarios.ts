@@ -35,28 +35,52 @@ export function numberOfScenario(t?: string, units = false): number | undefined 
   return parseAmount(x, units) ?? NaN;
 }
 
+/** A lever's text as the tool's own field takes it (O19's review, 30-11-2026: a rate of 0.0000001 went in as "1e-7", which
+ * the field cannot read): as typed, a plus and a % at the end dropped, a typed minus sign read as one. */
+export const leverText = (sc: ScenarioText, k: LeverKey) => (sc[k] ?? '').trim().replace(/^\+/, '').replace(/^[−–]/, '-').replace(/%\s*$/, '').trim();
+
+/** A figure in plain digits, never e-notation ("0.0000001", not "1e-7"): a rate or months as the card shows them. */
+export const plainNumber = (n: number) => n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+
 /** The levers that may go down as well as up: a minus asks for the full keyboard, the number pad having none. */
 export const SIGNED_LEVERS: readonly LeverKey[] = ['profitPct', 'salesPct', 'costsPct'];
 
+/** The rate and the whole tenure a scenario takes, as the DSCR's own boxes take them (`RANGE` in dscr/worked.ts reads these):
+ * 0.01% to 40% a year, 3 months to 30 years. A scenario never works what the page refuses (O19's review, 30-11-2026: a rate
+ * of 70% or 700 months threw in the schedule, and 0.0000001% was withheld by the engine's check). */
+export const RATE_RANGE = [0.01, 40] as const;
+export const TENURE_RANGE = [3, 360] as const;
+
 /** A lever as every tool reads it: undefined while blank, so it keeps the case as typed; NaN when it cannot be read (no
- * figure, a loan of nil, a rate of 100% or more, part months, a share down by all of it or more). */
+ * figure, a loan under ₹1, a rate or a tenure outside the page's own, part months, a share down by all of it or more). */
 export function leverOf(sc: ScenarioText, k: LeverKey): number | undefined {
   if (!(sc[k] ?? '').trim()) return undefined;
   const n = numberOfScenario(sc[k], k === 'amount') ?? NaN;
-  const ok = Number.isFinite(n) && (k !== 'amount' || n > 0) && (k !== 'ratePct' || (n >= 0 && n < 100))
-    && (k !== 'tenure' || (Number.isInteger(n) && n >= 1)) && (!SIGNED_LEVERS.includes(k) || n > -100);
+  const ok = Number.isFinite(n) && (k !== 'amount' || n >= 1) && (k !== 'ratePct' || (n >= RATE_RANGE[0] && n <= RATE_RANGE[1]))
+    && (k !== 'tenure' || (Number.isInteger(n) && n >= TENURE_RANGE[0] && n <= TENURE_RANGE[1])) && (!SIGNED_LEVERS.includes(k) || n > -100);
   return ok ? n : NaN;
 }
 
 /** What to type when a lever cannot be read, in plain words (O17's walk, 30-11-2026): under its box, on its card after its
- * label ("Rate: type a rate under 100, as 11") and named on its line of the bars. */
+ * label ("Rate: type a rate from 0.01 to 40, as 11") and named on its line of the bars. */
 export const LEVER_FIX: Record<LeverKey, string> = {
   amount: 'type an amount, as 40 L or 40,00,000',
-  ratePct: 'type a rate under 100, as 11',
-  tenure: 'type whole months, as 84',
+  ratePct: `type a rate from ${RATE_RANGE[0]} to ${RATE_RANGE[1]}, as 11`,
+  tenure: `type whole months from ${TENURE_RANGE[0]} to ${TENURE_RANGE[1]}, as 84`,
   profitPct: 'type a % above −100, as 10 or −10',
   salesPct: 'type a % above −100, as 10 or −10',
   costsPct: 'type a % above −100, as 10 or −10',
+};
+/** What to type when a lever reads but the tool's engine cannot work the case with it while it can without (O19's review,
+ * 30-11-2026: costs 60% higher put the materials past the sales, and the plan was blamed): the lever is marked as one that
+ * cannot be read, never the answers as typed. */
+export const LEVER_REFUSED: Record<LeverKey, string> = {
+  amount: 'type a smaller amount: the case cannot be worked with this one',
+  ratePct: 'type a lower rate: the case cannot be worked at this one',
+  tenure: 'type another tenure, as 84: the loan cannot be repaid over this one',
+  profitPct: 'type a smaller change: the case cannot be worked with this one',
+  salesPct: 'type a smaller change, as −10: the plan cannot be worked with this one',
+  costsPct: 'type a smaller rise, as 10: at this one materials and other variable costs reach the sales',
 };
 /** A lever that cannot be read, and what to type instead. */
 export interface LeverBad { key: LeverKey; said: string }

@@ -19,7 +19,7 @@ import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRe
 import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
-import { LEVER_FIX, leverOf, leversSet, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
@@ -1501,29 +1501,59 @@ export function scenariosOf(s: State): ScenariosView | undefined {
       ...(line && q?.loanLine ? { instalment: q.loanLine.instalment, interest: q.loanLine.totalInterest } : {}),
     };
   };
+  // With more new loans than one, the levers move the first only (the loan the page solves for): the card and the sheet
+  // say which (O19's review, 30-11-2026).
+  const several = (s.newLoans ?? []).length > 0;
+  const levers = DSCR_LEVERS.map((x) => (several && LOAN_ONE[x.key] ? { ...x, label: LOAN_ONE[x.key]!, hint: `${x.hint}; the other new loans stay as typed` } : x));
+  const label = (k: LeverKey) => levers.find((x) => x.key === k)!.label;
+  const hold = numberOf(s.loan.moratoriumMonths), every = frequencyOf(s.loan.repayment);
+  // The case with a scenario's levers: the loan's as typed into its own fields (never a figure turned back to text, "1e-7",
+  // which the field cannot read), the profit through `profitMoved`. Terms the schedule cannot work (a rate above its
+  // bound) throw in the engine: refused, as the reading is live while the box is typed in.
+  const tried = (patch: Partial<LoanText>, profitPct: number): Preview | undefined => {
+    try { return preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true }); } catch { return undefined; }
+  };
+  const refused = (q: Preview | undefined) => !q || (!q.scenario && !q.blocked && !q.needs.length);
   const rows = (s.scenarios ?? []).map((sc, i) => {
     const set = leversSet(sc, DSCR_LEVERS.map((x) => x.key)), needs: string[] = [], bad: LeverBad[] = [], changes: ScenarioChange[] = [], patch: Partial<LoanText> = {};
-    let profitPct = 0;
+    let profitPct: number | undefined;
     for (const k of set) {
-      const lever = DSCR_LEVERS.find((x) => x.key === k)!, n = leverOf(sc, k);
+      const n = leverOf(sc, k);
       if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
-      if (k === 'amount') { patch.amount = String(n); changes.push({ key: k, label: lever.label, was: l.amount !== undefined ? rs(l.amount) : '', now: rs(n!) }); }
-      if (k === 'ratePct') { patch.ratePct = String(n); changes.push({ key: k, label: lever.label, was: l.ratePct !== undefined ? `${l.ratePct}%` : '', now: `${n}%` }); }
-      if (k === 'tenure') { patch.tenure = String(n); changes.push({ key: k, label: lever.label, was: tenureText(s.loan) ? `${tenureText(s.loan)} months` : '', now: `${n} months` }); }
-      if (k === 'profitPct') { profitPct = n!; changes.push({ key: k, label: lever.label, was: 'as typed', now: signedPct(n!) }); }
+      if (k === 'amount') { patch.amount = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.amount !== undefined ? rs(l.amount) : '', now: rs(n) }); }
+      if (k === 'ratePct') { patch.ratePct = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.ratePct !== undefined ? `${plainNumber(l.ratePct)}%` : '', now: `${patch.ratePct}%` }); }
+      if (k === 'tenure') {
+        const each = hold !== undefined && every ? instalmentsIn(n, hold, every) : undefined;
+        if (each !== undefined && !(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${every === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
+        patch.tenure = leverText(sc, k); changes.push({ key: k, label: label(k), was: tenureText(s.loan) ? `${tenureText(s.loan)} months` : '', now: `${plainNumber(n)} months` });
+      }
+      if (k === 'profitPct') { profitPct = n; changes.push({ key: k, label: label(k), was: 'as typed', now: signedPct(n) }); }
     }
     // A lever that cannot be read is marked, never worked around: nothing is worked until it reads.
-    const q = bad.length ? undefined : preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true });
-    if (q && !q.scenario) needs.push(...(q.needs.length ? q.needs : q.blocked ? [q.blocked] : []));
-    return read(sc.id, scenarioName(sc, i), q, changes, needs, bad);
+    const q = bad.length ? undefined : tried(patch, profitPct ?? 0);
+    // The engine's own words are said as they are, never put on a lever: its check withholding the figures, or a fact
+    // the scenario needs that the page asks for too (a 30-year loan drawn in October runs past the projections' years,
+    // as it would typed into the page).
+    if (q && !q.scenario && q.needs.length) needs.push(...q.needs);
+    else if (q && !q.scenario && q.blocked) needs.push(q.blocked);
+    else if (!bad.length && refused(q)) {
+      // The case as typed reads, so the scenario's levers are why this cannot (O19's review, 30-11-2026: never the
+      // answers' fields): each lever that fails on its own is marked, else all of them together.
+      const keys = [...(Object.keys(patch) as LeverKey[]), ...(profitPct !== undefined ? ['profitPct' as const] : [])];
+      const alone = keys.filter((k) => refused(tried(k === 'profitPct' ? {} : { [k]: patch[k as keyof LoanText] }, k === 'profitPct' ? profitPct! : 0)));
+      bad.push(...(alone.length ? alone : keys).map((k) => ({ key: k, said: LEVER_REFUSED[k] })));
+    }
+    return read(sc.id, scenarioName(sc, i), bad.length || !q?.scenario ? undefined : q, changes, needs, bad);
   });
   return { typed: read('typed', 'As typed', base, [], []), rows, ...(t.minimum !== undefined ? { level: t.minimum, levelText: targetText(t.minimum) } : {}),
-    levers: DSCR_LEVERS.map((x) => {
-      const now = x.key === 'amount' ? (l.amount !== undefined ? rs(l.amount) : undefined) : x.key === 'ratePct' ? (l.ratePct !== undefined ? `${l.ratePct}%` : undefined)
+    levers: levers.map((x) => {
+      const now = x.key === 'amount' ? (l.amount !== undefined ? rs(l.amount) : undefined) : x.key === 'ratePct' ? (l.ratePct !== undefined ? `${plainNumber(l.ratePct)}%` : undefined)
         : x.key === 'tenure' ? (tenureText(s.loan) ? `${tenureText(s.loan)} months` : undefined) : undefined;
       return now ? { ...x, now } : x;
     }) };
 }
+/** The loan's levers named for the first new loan when there are more (the page calls the others "New term loan 2", …). */
+const LOAN_ONE: Partial<Record<LeverKey, string>> = { amount: 'New term loan 1: amount', ratePct: 'New term loan 1: rate', tenure: 'New term loan 1: tenure' };
 
 /** The lines beside the borrower's DSCR, each from the engine; none of them changes the verdict. */
 function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Definition, y: Years, plan: Plan, target: Target): LenderView {

@@ -82,19 +82,49 @@ Set aside: the English-letters check on boxes that print (IDS1) is not applied t
 
 ## O17's walk (30-11-2026)
 
-1. **An 80-letter name with no space broke its card** (blocker): a name keeps at most 40 letters (`NAME_MOST`, the box stops there and Done keeps 40); the card, the ladder's label and the sheet's title wrap any long word.
+1. **An 80-letter name with no space broke its card** (blocker): a name keeps at most 40 letters (`NAME_MOST`, the box stops there and Done keeps 40); the card and the sheet's title wrap any long word; the ladder's label keeps one line since O19 (below).
 2. **At 390 a long name pushed the sheet's title and close button off screen**: the title wraps; the close button's right edge stays at 370 of 390.
-3. **A scenario that could not be read** (rate "abc"): each tool reads a lever one way (`leverOf`); the box is marked once the user leaves it, with what to type ("Type a rate under 100, as 11."); Done goes back to the box instead of closing; closed another way, the card says "Needs a fix" and names the box, and its line on the ladder stays, "Needs a fix: Rate", with a dash for its figure and no bar. The report's tenure inside the holiday says the same way ("type more months than the holiday of 6").
-4. **The DSCR's ladder cut a long name at 390**: the label wraps, here and on the two ladders that share the part (the DSCR's bank tests, the report's What if).
-5. **A yellow left edge on the sheet at 390**: kept. It is the sheets' look from Rahul's sixth review (D-UX-383); in dark it shares the focus colour, never the shape (an edge down the side, against a ring round a box).
+3. **A scenario that could not be read** (rate "abc"): each tool reads a lever one way (`leverOf`); the box is marked once the user leaves it, with what to type ("Type a rate under 100, as 11.", since O19's review "Type a rate from 0.01 to 40, as 11."); Done goes back to the box instead of closing; closed another way, the card says "Needs a fix" and names the box, and its line on the ladder stays, "Needs a fix: Rate", with a dash for its figure and no bar. The report's tenure inside the holiday says the same way ("type more months than the holiday of 6").
+4. **The DSCR's ladder cut a long name at 390**: the label wrapped, here and on the two ladders that share the part (the DSCR's bank tests, the report's What if). Since O19's walk it keeps one line with an ellipsis, the whole name on hover.
+5. **A yellow left edge on the sheet at 390**: kept then (D-UX-383); removed on O19's walk (D-UX-405, below).
 
 Where else it applied: the sheet's title on every sheet (`worked/Sheet.tsx`, five tools); the ladder's label on the DSCR's bank tests and the report's What if (`worked/Cases.tsx`).
 
 Walked on the built site, /dscr/ and /project-report/, 390 and 1440 px, light and dark: rate "abc" marked after leaving it, never while typing; Done kept the sheet and went back to the box; the card's badge and the ladder's line said what to fix; then rate 11 and 80 Ws typed: 40 kept, nothing wider than its box, no sideways scroll, the badge gone. The site check now walks the same on the report at 390 and 1440.
 
+## O19's review (30-11-2026)
+
+The merge rule's review of 69261a8: two comments on #340. Each figure below is the engine's, worked again by hand in `tests/scenario.test.ts` ("O19's review").
+
+1. **A costs scenario the engine refuses showed a limit and blamed the plan** (money). Costs 60% higher put the variable costs at 0.68 × 1.6 = 1.088 of the sales, past them: the engine cannot work the case. The scenario now works the case first; when the engine refuses, the lever that fails alone is marked ("type a smaller rise, as 10: at this one materials and other variable costs reach the sales"), no limit is worked and nothing blames the plan. 47% higher (0.68 × 1.47 = 0.9996) still works and falls short. The same on the DSCR. A rate or a tenure the schedule refuses (above 60%, past 600 months: `engine/schedule.ts`) threw, which would have broken the page as the box was typed in: a scenario's rate and tenure are now read as the DSCR page's own boxes read them, 0.01% to 40% and 3 to 360 months (`RATE_RANGE`, `TENURE_RANGE` in `worked/scenarios.ts`, which `dscr/worked.ts` reads too), and past them the box is marked with the range; anything the engine still refuses is caught and the lever marked. A 360-month loan drawn in October 2026 runs into 2056-57, past the DSCR's projections: the scenario shows the engine's own sentence ("Projections for 2056-57: the loan is still running then"), as the page does with 360 typed, and blames no box.
+2. **Rule 15: a hand second computation of the report's scenario DSCRs.** The report's example worked by hand for its year 2027-28 (the lowest), apart from the engine: sales = 5,000 × 12 × 60% × the price, variable 68% of it, EBITDA less ₹12,00,000 fixed; the EMI and twelve months of interest from the closed form; depreciation 15% of ₹20,00,000 and 10% of ₹6,00,000; the holiday's interest spread over five years; the limit 0.75 × (sales + variable) × 30/365 less variable × 30/365 at the rate; tax at 31.2%.
+
+   | Case, 2027-28 | DSCR | EMI |
+   |---|---|---|
+   | As planned | 2.3142 | ₹38,244.68 |
+   | Rate 11% | 2.2685 | ₹39,136.36 (interest ₹1,83,878 in the year, the limit's ₹41,531) |
+   | Sales 10% lower | 1.9400 | ₹38,244.68 (EBITDA ₹10,80,960, limit ₹3,39,801) |
+
+   Each agrees with the engine to six places.
+3. **Rates in e-notation.** A rate of 0.0000001 read "1e-7%"; every change now reads as typed, never a figure turned back to text (`plainNumber`). Below 0.01% the rate is asked again, as the DSCR page's own box asks (at 0.0000001% the engines' own checks withheld every figure: their closed forms lose precision near a nil rate). At 0.01% both work: the DSCR's EMI ₹20,005.08 ("Rate: 12% → 0.01%") and the report's ₹30,007.63 ("Rate: 10% → 0.01%"), each = P ÷ n × (1 + r × (n + 1) ÷ 2), the small-rate form, and each equal to the closed-form EMI to the paisa.
+4. **Amounts under ₹1.** A loan of 0.4 is refused as one that cannot be read ("type an amount, as 40 L or 40,00,000"); ₹1 reads.
+5. **Which loan when there are several.** With more than one new loan, the scenario moves the first: its boxes read "New term loan 1: amount", "… rate", "… tenure", the hint ends "the other new loans stay as typed", and each change says it ("New term loan 1: amount: ₹12,00,000 → ₹10,00,000"). With one loan they read "Loan" as before.
+6. **The ladder's long names on /dscr/.** The label keeps one line, an ellipsis past its room, the whole name on hover (`worked/Cases.tsx`, so also the DSCR's bank tests and the report's What if).
+7. **The sheet's yellow left edge**: removed from every sheet (D-UX-405, amending D-UX-383's edge; Rahul can overrule).
+8. **The sheet's header pinned**: the grip, the title and × stay at the top while the boxes scroll, on every sheet (`worked/Sheet.tsx`; the running summary's in `Fold.tsx`).
+
+The site check walks 1, 6, 7 and 8 on the report: costs 60 marked with no limit; the 40-letter name one line with its ellipsis at 390 and 1440; no inset shadow on the sheet; at 390 × 520, the sheet scrolled to its foot, × still in view.
+
+Found on the way, not this row's, reported to the orchestrator:
+- The project report's own rate box has no range: at 45% or 70% the schedule throws, uncaught, and the page breaks (from `Report.tsx` through the year by year to `engine/loan.ts`); at 0.0000001% its figures are withheld. The DSCR's box asks for 0.01 to 40, which the scenarios now share.
+- Both engines' checks withhold every figure near a nil rate (0.0000001%): their closed forms lose precision there.
+- The DSCR's years stop at 30 (`MAX_YEARS` in `dscr/model.ts`), and its tenure box takes 30 years: a 30-year loan drawn after April spans 31 years, and the page asks for a projection it has no year for ("Projections for 2056-57").
+
 ## For Rahul
 
-Nothing needs your answer. To try: on the DSCR, finish the default path, then under the answer "Add a scenario": change the rate, the tenure or the profit; the sheet shows the result as you type, Done keeps it beside the case as typed. Up to four.
+D-UX-405: the yellow edge down the side of every sheet is gone, on O19's walk; the rest of the sheet's look stays. Say if you want it back.
+
+Nothing else needs your answer. To try: on the DSCR, finish the default path, then under the answer "Add a scenario": change the rate, the tenure or the profit; the sheet shows the result as you type, Done keeps it beside the case as typed. Up to four.
 
 ## Notes
 

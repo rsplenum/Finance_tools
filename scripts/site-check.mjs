@@ -2767,7 +2767,7 @@ if (touched('/project-report/')) {
   await page.getByTestId('scenario-add').first().click();
   await page.locator('#fld-sc-ratePct').fill('abc');
   await page.locator('#fld-sc-name').focus();
-  await expectText(page, v, 'fld-sc-ratePct-said', 'Type a rate under 100, as 11.', 'a rate of "abc" in a scenario (O17)');
+  await expectText(page, v, 'fld-sc-ratePct-said', 'Type a rate from 0.01 to 40, as 11.', 'a rate of "abc" in a scenario (O17)');
   if (await page.locator('#fld-sc-ratePct').getAttribute('aria-invalid') !== 'true') v('a scenario\'s rate of "abc" is not marked invalid (O17)');
   await page.getByTestId('scenario-done').click();
   if (!(await page.getByTestId('scenario-sheet').isVisible()) || await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct') v('Done kept a scenario whose rate cannot be read, or did not go to the rate (O17)');
@@ -2781,6 +2781,33 @@ if (touched('/project-report/')) {
   if ((await page.locator('#fld-sc-name').inputValue()).length !== 40) v("a scenario's name takes more than 40 letters (O17)");
   const shut = await page.getByTestId('scenario-sheet-close').boundingBox();
   if (!shut || shut.x + shut.width > 390) v("a long scenario name pushes the sheet's close button off a phone (O17)");
+  // O19's walk (30-11-2026): no marigold edge down the sheet's side (D-UX-405), and its head pinned: on a short phone,
+  // the sheet scrolled to its foot to type in the lowest box, × stays on screen.
+  if ((await page.getByTestId('scenario-sheet').evaluate((el) => getComputedStyle(el).boxShadow)).includes('inset')) v('the sheet keeps an edge down its side (O19, D-UX-405)');
+  await page.setViewportSize({ width: 390, height: 520 });
+  await page.locator('#fld-sc-costsPct').focus();
+  // The sheet glides to the new height (820 to 496 px tall here, a few hundred ms): measured mid-glide, × read -45 though
+  // it settles at 39. Wait for the sheet to fit the screen; one that never fits is said.
+  const fits = await page.waitForFunction(() => {
+    const r = document.querySelector('[data-testid="scenario-sheet"]').getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight + 1;
+  }, null, { timeout: 3000 }).then(() => true, () => false);
+  if (!fits) v('the sheet runs off a 390 × 520 phone (O19)');
+  await page.getByTestId('scenario-sheet').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const [pinned, sheetTop, scrolled] = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="scenario-sheet"]');
+    return [document.querySelector('[data-testid="scenario-sheet-close"]').getBoundingClientRect().top, d.getBoundingClientRect().top, d.scrollTop];
+  });
+  if (!scrolled) v('the sheet did not scroll on a 390 × 520 phone, so its pinned head was not tried (O19)');
+  else if (pinned < sheetTop || pinned < 0) v(`the sheet's × scrolls away with the boxes (O19): its top at ${Math.round(pinned)}, the sheet's at ${Math.round(sheetTop)}`);
+  // Costs 60% higher put the materials past the sales: the engine refuses, and the Costs box is marked, never the plan,
+  // with no limit worked (O19's review, point 1).
+  await page.locator('#fld-sc-costsPct').fill('60');
+  await page.locator('#fld-sc-name').focus();
+  await expectText(page, v, 'fld-sc-costsPct-said', 'Type a smaller rise, as 10: at this one materials and other variable costs reach the sales.', 'costs 60% higher in a scenario (O19)');
+  if (/limit/i.test(await page.getByTestId('scenario-reading').textContent())) v('a scenario the engine refuses still shows a limit (O19)');
+  await page.locator('#fld-sc-costsPct').fill('');
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByTestId('scenario-done').click();
   const spill = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="scenario-sc1"], [data-testid="scenario-line-sc1"]')]
     .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.dataset.testid} ${el.scrollWidth}/${el.clientWidth}`));
@@ -2788,6 +2815,12 @@ if (touched('/project-report/')) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     const out = await spill();
     if (out.length) v(`a scenario named with 80 letters runs out of its card at ${width} px (O17): ${out.join(', ')}`);
+    // The name on the bars keeps one line, an ellipsis past its room, the whole name on hover (O19's walk).
+    const [style, lines, title] = await page.locator('[data-testid="scenario-line-sc1"] [data-case-label]').evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [`${c.whiteSpace} ${c.textOverflow}`, Math.round(el.getBoundingClientRect().height / parseFloat(c.lineHeight)), el.getAttribute('title')];
+    });
+    if (style !== 'nowrap ellipsis' || lines > 1 || title !== 'W'.repeat(40)) v(`a long name on the bars at ${width} px is not one line with an ellipsis and its whole name on hover (O19): ${style}, ${lines} lines`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   if (await page.getByTestId('scenario-sc1-fix').count()) v('a scenario still says it needs a fix once its rate reads (O17)');
