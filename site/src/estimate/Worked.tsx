@@ -188,7 +188,7 @@ export function EstimateWorked() {
     <h1 id="est-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{E.title}</h1>
     <div role="tablist" aria-label="How to see it" class="inline-flex rounded-full bg-ink/6 p-1">
       {(['report', 'pro'] as const).map((at) => <button key={at} type="button" role="tab" aria-selected={view.at === at} data-testid={`mode-${at}`}
-        class={`min-h-10 rounded-full px-4 text-base ${view.at === at ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}
+        class={`min-h-11 rounded-full px-4 text-base ${view.at === at ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}
         onClick={() => (at === 'report' && p.needs.length ? begin(false) : setView({ at }))}>{at === 'report' ? E.simple : E.pro}</button>)}
     </div>
   </div>;

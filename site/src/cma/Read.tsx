@@ -9,17 +9,22 @@
  * print waits for the borrower to say it is nil, head by head; a statement the file does not hold at all is said so, its
  * checks not run and none of its heads offered as nil. A line the reader does not know waits for the borrower to place it.
  * Every sheet with figures shows its units and they can be changed; a sheet that does not say them waits, as does a cell
- * not read (a formula with no figure saved), and nil is offered only once nothing waits (D-UX-405).
+ * not read (a formula with no figure saved), and nil is offered only once nothing waits (D-UX-405). On a path that asks
+ * nothing else (`asks`: the CMA's and the projections' Simple read), a head no check covers that the file did not give
+ * (drawings, the instalments due within 12 months) is asked beside its year, a box and a Nil each: the limit by the books
+ * needs every head, and a read and confirmed statement left the Simple path at the turnover method (Orchestrator 22's walk
+ * of cb2725c).
  */
 import { useMemo, useState } from 'preact/hooks';
-import { BUTTON, HINT, LINK_BUTTON, Section, SelectField } from '../fields';
-import { READ, place, type Answer, type Line, type Read, type ReadFigure, type ReadRef } from '../../../engine/read';
+import { BUTTON, CellInput, HINT, LINK_BUTTON, Section, SelectField } from '../fields';
+import { READ, numbersOf, place, type Answer, type Line, type Read, type ReadFigure, type ReadRef } from '../../../engine/read';
 import type { CrMeans, SheetRead, SheetUnit, Unplaced } from '../../../engine/read-sheet';
-import type { HeadId } from '../../../engine/cma';
+import type { HeadId, YearId } from '../../../engine/cma';
 import type { Book } from '../doc/xlsx-read';
 import { HEADS, tidyAmount, type CmaState } from './model';
 import { SAID_BESIDE } from './said';
 import { linesOfFile } from './pdf-lines';
+import { FULL, and, unchecked } from './gaps';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 type ReadSheets = typeof import('../../../engine/read-sheet').readSheets;
@@ -59,22 +64,38 @@ const ACCEPT = 'application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv,text/csv,application/
 /** A cell's digits grouped as the borrower writes them (3,50,000.00); the digits themselves unchanged. */
 const grouped = (raw: string) => raw.replace(/^(-?)(\d+)(?=\.|$)/, (_, m: string, d: string) => m + (d.length > 3 ? `${d.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',')},${d.slice(-3)}` : d));
 /**
- * A cell as written, with its sheet's unit after the figure: "2.00 lakh", "5.00 lakh Dr"; none added where the cell's own
- * words give it ("20.00 Cr" read as crore, not "20.00 Cr crore": Orchestrator 21's walk of 0bb392d).
+ * A cell as written, then its sheet's unit, never inside it: "2.00 lakh", "(5.00) lakh", "5.00/- Dr in lakh" (Orchestrator
+ * 22's walk of cb2725c); none added where the cell's own words give it ("20.00 Cr" read as crore, not "20.00 Cr crore":
+ * Orchestrator 21's walk of 0bb392d).
  */
-const written = (raw: string, mult?: number, own?: true) => !mult || mult === 1 || own || !WORD[mult] ? grouped(raw)
-  : grouped(raw).replace(/([\d)](?:\/-)?)(?!.*[\d)])/, `$1 ${WORD[mult]}`);
-/** Where a figure was read: a PDF's page and line, or a workbook's sheet and cell with the line and the cell as shown. */
+const written = (raw: string, mult?: number, own?: true) => {
+  const g = grouped(raw);
+  return !mult || mult === 1 || own || !WORD[mult] ? g : /[\d)]$/.test(g.trim()) ? `${g} ${WORD[mult]}` : `${g} in ${WORD[mult]}`;
+};
+/**
+ * Where a figure was read: a PDF's page and line, or a workbook's sheet and cell with the line and the cell as shown, and
+ * "(taken away)" whenever the cell lowers its head: written as a minus and kept, or written plain and turned (`less`, a Dr
+ * among credits, a Less line), so "(5.00)" and "5.00 Dr" read alike (Orchestrator 22's walk of cb2725c).
+ */
 const where = (a: ReadRef) => a.sheet === undefined ? `page ${a.page}, line ${a.line}: ${a.text}`
-  : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${written(a.raw, a.mult, a.own)}${a.less ? ' (taken away)' : ''}`;
+  : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${written(a.raw, a.mult, a.own)}${!!a.less !== !!numbersOf(a.raw)[0]?.negative ? ' (taken away)' : ''}`;
 /** A figure of a line not matched: its units as the sheet gives them, and the rupees they make (2.00 lakh, ₹2,00,000). */
 const amountOf = (v: Unplaced['values'][number]) => v.mult && v.mult !== 1 ? `${written(v.raw, v.mult, v.own)} (${rupees(v.value)})` : rupees(v.value);
-/** A few things in a sentence: "a", "a and b", "a, b and c". */
-const and = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 const STATEMENT = { bs: 'balance sheet', pl: 'profit and loss account' } as const;
 /** A head the borrower says is nil: a chip each, so no tap makes a run of heads nil at once (the walk of #344). */
 const CHIP = 'inline-flex min-h-11 items-center rounded-full border border-edge bg-field px-3.5 text-sm text-ink hover:border-ink';
 /** A line's place in its workbook, to keep the unplaced lines in the order the borrower sees them in Excel. */
+/**
+ * A head typed by the borrower, or nil on a tap (a box and a chip, 44 px each), where a read or the books leave it blank:
+ * beside the read (`asks`) and on the CMA's report while the limit by the books waits for it (Orchestrator 22's walk).
+ */
+export function TypeOrNil({ id, label, fy, value, put }: { id: string; label: string; fy: string; value: string; put: (t: string) => void }) {
+  return <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+    <label for={id} class="min-w-0 flex-1 basis-48 text-sm font-medium text-ink">{label}</label>
+    <div class="flex items-center gap-2"><div class="w-36"><CellInput id={id} name={`${label}, ${fy}`} value={value} onCommit={put} tidy={tidyAmount} decimal /></div>
+      <button type="button" data-testid={`${id}-nil`} class={CHIP} aria-label={`${label} is nil`} aria-pressed={value.trim() === '0'} onClick={() => put('0')}>Nil</button></div>
+  </li>;
+}
 const order = (sheets: string[], u: Unplaced) => { const m = /^([A-Z]+)(\d+)$/.exec(u.cell); return [sheets.indexOf(u.sheet), m ? Number(m[2]) : 0, m ? m[1].length * 100 + m[1].charCodeAt(0) : 0]; };
 
 async function ask(lines: Line[]): Promise<Answer | string> {
@@ -87,7 +108,7 @@ async function ask(lines: Line[]): Promise<Answer | string> {
   } catch { return 'The reader could not be reached: type the figures, or try again.'; }
 }
 
-export function ReadStatement({ s, update, title = 'Or read your audited statement' }: { s: CmaState; update: Update; title?: string }) {
+export function ReadStatement({ s, update, title = 'Or read your audited statement', asks }: { s: CmaState; update: Update; title?: string; asks?: boolean }) {
   const [stage, setStage] = useState<Stage>({ kind: 'idle' });
   // What the borrower said about this file: the units of a sheet ('' for a PDF), where an unknown line goes, which heads are nil.
   const [units, setUnits] = useState<Record<string, number>>({});
@@ -132,6 +153,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
     for (const f of fs) figures[f.year] = { ...figures[f.year], [f.head]: on ? textOf(f) : '' };
     return { ...x, figures };
   });
+  const put = (year: YearId, h: HeadId, t: string) => update((x) => ({ ...x, figures: { ...x.figures, [year]: { ...x.figures[year], [h]: t } } }));
   // Every sheet with figures shows its units and can change them; a sheet whose figures each say their own units has none.
   const unitAsk: SheetUnit[] = !r ? [] : sr ? sr.sheets.filter((u) => u.asked)
     : [{ name: '', used: true, mult: r.unit?.mult, from: r.unit?.from === 'chosen' ? 'chosen' : r.unit ? 'sheet' : undefined, ...(r.unit ? {} : { waits: true as const }) }];
@@ -197,6 +219,8 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
         };
         // A year with nothing read yet says once, in its heading, what it waits for; its checks then say no more (Orchestrator 20’s walk of #344).
         const said = fs.length ? [] : [...new Set(y.checks.flatMap((c) => (c.state === 'waits' ? c.waits ?? [] : [])))];
+        // What no check covers and the file did not give, asked beside the year once anything of it is read (`asks`).
+        const extra = asks && fs.length ? unchecked(y.checks, new Set([...have, ...notRead].filter((h): h is HeadId => !!h))) : [];
         return <div key={y.year} data-testid={`read-year-${y.year}`} class="mt-4">
           <h3 class="font-medium text-ink">{y.fy}: {said.length ? `its figures wait for ${holdsText(said)}` : `${fs.length} figure${fs.length === 1 ? '' : 's'}, ${fs.length - open.length} ticked`}</h3>
           <ul data-testid={`read-checks-${y.year}`} class={LIST}>{none.map(({ k, n }) => <li key={k} data-state="none" data-none={k}>
@@ -213,9 +237,14 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
             <div class="mt-1.5 flex flex-wrap gap-2">{absent.map((h) => <button key={h} type="button" data-testid={`read-nil-${y.year}-${h}`} class={CHIP}
               onClick={() => setNil((x) => [...x, `${y.year}:${h}`])}>{LABEL[h]} is nil</button>)}</div>
           </div>}
+          {extra.length > 0 && <div data-testid={`read-extra-${y.year}`} class="mt-3 text-sm text-ink">
+            <p>Also needed for {y.fy}, and not in the statement: type {extra.length > 1 ? 'each' : 'it'}, or tap Nil.</p>
+            <ul class="mt-1 divide-y divide-line">{extra.map((h) => <TypeOrNil key={h} id={`read-type-${y.year}-${h}`} label={FULL[h]} fy={y.fy}
+              value={s.figures[y.year][h]} put={(t) => put(y.year, h, t)} />)}</ul>
+          </div>}
           {y.ties && !waitsIn(y.year) && open.length > 0 && <button type="button" data-testid={`read-all-${y.year}`} class={`mt-2 ${BUTTON}`} onClick={() => tick(open, true)}>Confirm all {open.length} for {y.fy}</button>}
-          <ul class="mt-2 divide-y divide-line">{fs.map((f) => <li key={f.head} class={`flex justify-between gap-3 py-1.5 ${f.nil ? 'items-center' : 'items-start'}`}>
-            <label class="flex min-w-0 items-start gap-2 text-sm">
+          <ul class="mt-2 divide-y divide-line">{fs.map((f) => <li key={f.head} class={`flex justify-between gap-3 ${f.nil ? 'items-center' : 'items-start'}`}>
+            <label class="flex min-h-11 min-w-0 flex-1 items-start gap-2 py-2 text-sm">
               <input id={`read-${f.year}-${f.head}`} data-testid={`read-${f.year}-${f.head}`} type="checkbox" class="mt-1" checked={ticked(f)}
                 onChange={(e) => tick([f], (e.currentTarget as HTMLInputElement).checked)} />
               <span class="min-w-0"><span class="font-medium text-ink">{LABEL[f.head]}: {rupees(f.value)}</span>
@@ -236,9 +265,9 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           </li>)}</ul>}
         </div>;
       })}
-      {sr && lines.length > 0 && <details data-testid="read-unplaced" class="mt-4 rounded-control border border-line p-3" open={fold ?? (!r.figures.length || lines.some((u) => u.waits && !(u.key in placed)))}
+      {sr && lines.length > 0 && <details data-testid="read-unplaced" class="mt-4 rounded-control border border-line px-3 open:pb-3" open={fold ?? (!r.figures.length || lines.some((u) => u.waits && !(u.key in placed)))}
         onToggle={(e) => setFold((e.currentTarget as HTMLDetailsElement).open)}>
-        <summary class="cursor-pointer text-sm font-medium text-ink">{lines.length} line{lines.length > 1 ? 's' : ''} not matched to a head{lines.length > waiting ? `, ${lines.length - waiting} placed by you` : ''}{waiting ? `, ${waiting} waiting for you` : ''}</summary>
+        <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink">{lines.length} line{lines.length > 1 ? 's' : ''} not matched to a head{lines.length > waiting ? `, ${lines.length - waiting} placed by you` : ''}{waiting ? `, ${waiting} waiting for you` : ''}</summary>
         <p class={HINT}>Each counts nowhere until you say where it goes.</p>
         <ul class="mt-2 divide-y divide-line">{lines.map((u, i) => <li key={u.key} data-testid={`read-line-${i}`} class="py-2 text-sm">
           <span class="font-medium text-ink">{u.label}</span>

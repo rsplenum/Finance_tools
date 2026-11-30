@@ -8,7 +8,7 @@
  * tests/clients-people.test.ts.
  */
 import { pastLinesOf } from '../../../engine/client';
-import { bookYears, headsOf } from './books';
+import { bookYears, headsOf, lowerFirst } from './books';
 import { incomeRule, incomesFor, type Applicant, type EligInput, type IncomeKind, type IncomeLine } from '../../../engine/eligibility';
 import { PERSON_LABELS, peopleOf, personIncome, type Client } from './client';
 
@@ -24,7 +24,7 @@ export function toEligibility(c: Client, I: EligInput, who?: string): EligInput 
 export function gaveWay(c: Client, I: EligInput, who?: string): string | undefined {
   const gone = laid(c, I, who)?.gone;
   if (!gone?.length) return undefined;
-  const w = gone.map((k) => `the ${(k in PERSON_LABELS ? PERSON_LABELS[k as keyof typeof PERSON_LABELS] : incomeRule(k).label.replace(/ \(.*\)$/, '')).toLowerCase()}`);
+  const w = gone.map((k) => `the ${lowerFirst(k in PERSON_LABELS ? PERSON_LABELS[k as keyof typeof PERSON_LABELS] : incomeRule(k).label.replace(/ \(.*\)$/, ''))}`);
   const all = w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0];
   return `${all.charAt(0).toUpperCase()}${all.slice(1)} typed before ${w.length > 1 ? 'are' : 'is'} cleared.`;
 }

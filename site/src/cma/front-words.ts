@@ -74,6 +74,12 @@ export const F = {
   firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
   firstBanker: (need: string, margin: string) => `By the turnover method: a quarter of your sales is needed, ${need}; you bring 5%, ${margin}; the bank the rest.`,
   firstLeaves: 'This leaves out the working capital already in your books, which can only lower it. Give us the audited statement to see it whole.',
+  /** What the books still lack for the limit by them, named (Orchestrator 22's walk of cb2725c: the words say what is missing). */
+  firstGaps: (fy: string, what: string) => `This leaves out the working capital already in your books, which can only lower it. To see it whole, your books for ${fy} still need ${what}.`,
+  firstOff: (need: string) => `This leaves out the working capital already in your books, which can only lower it. To see it whole: ${need.charAt(0).toLowerCase()}${need.slice(1)}.`,
+  nFigures: (n: number) => `${n} more figures`,
+  gapsTitle: (fy?: string) => `Still needed from your books${fy ? ` for ${fy}` : ''}`,
+  gapsLine: (read: boolean, n: number) => `${read ? 'Not in the statement. ' : ''}Type ${n > 1 ? 'each' : 'it'}, or tap Nil: the limit is then worked from your books.`,
   /** FLOW1: no audited books yet, so nothing is in books to leave out: what the first figure takes instead. */
   firstLeavesNone: 'Your own share is taken at the least a lender asks, 5% of sales: bring more of your own and the bank’s part is lower by as much.',
   above: 'This page works out the turnover method only; the CMA’s forms give the lender every figure for the gap method.',

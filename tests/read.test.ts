@@ -10,6 +10,7 @@ import { cma, type CmaInput } from '../engine/cma';
 import { looksScanned, numbersOf, place, promptLines, statementOf, valueOf, yearEndsOf, type Answer, type Column, type Line } from '../engine/read';
 import { EXAMPLE } from '../site/src/cma/example';
 import { linesOfPdf } from '../site/src/cma/pdf-lines';
+import { unchecked } from '../site/src/cma/gaps';
 import { POINTS_K, TOTALS_K, statementK } from './fixtures/statement-k';
 
 const L = 100000;
@@ -56,6 +57,15 @@ describe('the printed numbers', () => {
     expect(promptLines([find('Share capital')])).toBe('p1 l6: Share capital 1 30.00 30.00 | [1] 1 [2] 30.00 [3] 30.00');
     expect(looksScanned(lines)).toBe(false);
     expect(looksScanned([{ page: 1, line: 1, text: 'Scanned by CamScanner' }])).toBe(true);
+  });
+});
+
+describe('the PDF path asks what no check covers, as the Excel path does', () => {
+  it('statement K read without drawings and the instalments: both asked for each year, nothing else', () => {
+    // Orchestrator 22's walk of cb2725c: the same gap through the PDF; one panel and one engine check serve both files.
+    const a = answerK(), drop = new Set(['drawings', 'tlDue12']);
+    const r = place(lines, { ...a, placements: a.placements.filter((p) => !drop.has(p.head)) }, 2026);
+    for (const y of r.years) expect(unchecked(y.checks, new Set(r.figures.filter((f) => f.year === y.year).map((f) => f.head)))).toEqual(['drawings', 'tlDue12']);
   });
 });
 

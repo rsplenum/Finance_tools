@@ -10,14 +10,14 @@ import { HEADS } from '../../../engine/cma';
 import { pastLinesOf, profitOf } from '../../../engine/client';
 import { PERSON_LABELS, peopleOf, personIncome } from './client';
 import { fyOf } from '../../../engine/loan';
-import { ROLE, bookYears, brought, headsOf, type ToolId } from './books';
+import { ROLE, bookYears, brought, headsOf, lowerFirst, type ToolId } from './books';
 import type { Client } from './client';
 
 const and = (w: string[]) => (w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0]);
 /** The heads a year's profit waits for, in the books' own words. */
 const lacks = (c: Client, y: number) => {
   const p = profitOf(headsOf(c, y));
-  return 'needs' in p ? and(p.needs.map((h) => (HEADS.find((x) => x.id === h)?.label ?? h).toLowerCase())) : 'a line that reads as money';
+  return 'needs' in p ? and(p.needs.map((h) => lowerFirst(HEADS.find((x) => x.id === h)?.label ?? h))) : 'a line that reads as money';
 };
 
 export function told(c: Client, tool: ToolId, who?: string): string {
@@ -40,7 +40,7 @@ function person(c: Client, said: string, who?: string): string {
   if (!p) return said;
   const got = personIncome(c, p), name = p.name.trim(), of = ROLE[c.borrower]?.of;
   if (!got) return `Nothing yet: no income from the ${of} is typed for ${name} in the card.`;
-  const fy = fyOf(got.year, 4), words = (xs: typeof got.brings) => and(xs.map((x) => PERSON_LABELS[x.kind].toLowerCase()));
+  const fy = fyOf(got.year, 4), words = (xs: typeof got.brings) => and(xs.map((x) => lowerFirst(PERSON_LABELS[x.kind])));
   const why = got.left.every((x) => x.amount < 0) ? 'a loss' : got.left.every((x) => x.amount === 0) ? 'nil' : 'a loss or nil';
   if (!got.brings.length) return `Nothing: for ${fy}, ${name}’s ${words(got.left)} ${got.left.length > 1 ? 'are' : 'is'} ${why}, so no income comes over.`;
   const what = words(got.brings);

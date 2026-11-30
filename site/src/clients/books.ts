@@ -33,6 +33,8 @@ export const say = (n: number | undefined) => (n === undefined ? '' : inr(n, Num
 
 /** What a tool took from the client, for the line under the band: the facts and the years. */
 /** What the business calls the people whose own income the eligibility counts (SUBS2b); none for a proprietor. */
+/** A label inside a sentence: its first letter small, unless it opens with a short form kept in capitals ("GST", "PAT"). */
+export const lowerFirst = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 export const ROLE: Partial<Record<string, { one: string; of: string }>> = { firm: { one: 'partner', of: 'firm' }, company: { one: 'director', of: 'company' } };
 /** `who`: on the eligibility, the partner or director the loan is for, by their id in the card. */
 export function brought(c: Client, tool: ToolId, who?: string): string {

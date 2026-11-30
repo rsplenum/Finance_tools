@@ -10,19 +10,20 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { inr } from '../../../engine/util';
-import { type HeadId } from '../../../engine/cma';
+import { yearName, type HeadId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { CellInput, HINT, afterDraw, fine, useKept } from '../fields';
 import { Ask, type AskParts, type AskQuestion } from '../worked/Ask';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
 import { CmaCalculator } from './Cma';
-import { ReadStatement } from './Read';
+import { ReadStatement, TypeOrNil } from './Read';
+import { FULL, gapWords, gapsOf } from './gaps';
 import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
 import { HEADS, amountOf, columnsOf, emptyState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
-import { booksOfCma } from '../clients/books';
+import { booksOfCma, lowerFirst } from '../clients/books';
 import { F } from './front-words';
 
 const rs = (n: number) => `₹${inr(n)}`;
@@ -141,7 +142,7 @@ export function CmaPage() {
         if (view.single) { const gap = nw.findIndex((x) => x !== 'way' && (x === 'books' ? !typed(s) : x === 'sales' ? !salesText(fitted(s, w, pencil)).trim() : x === 'today' && !s.existingLimit.trim())); setView(gap < 0 ? { at: 'report' } : { at: 'ask', i: gap, single: true }); }
         else setView({ at: 'ask', i: 1 }); }} />
       : id === 'books' ? (label: string) => <div>
-        {way === 'read' ? <ReadStatement s={s} update={update} title={F.readTitle} /> : <div id="read"><BooksCard s={s} update={update} fy={fy} /></div>}
+        {way === 'read' ? <ReadStatement s={s} update={update} title={F.readTitle} asks /> : <div id="read"><BooksCard s={s} update={update} fy={fy} /></div>}
         <button type="button" data-testid="ask-next" class={`${MAIN} mt-6`} onClick={() => {
           if (off) {
             setBooksSaid(true); afterDraw(() => document.querySelector<HTMLElement>('[data-testid="cma-books-balance"]')?.focus()); return; }
@@ -183,7 +184,7 @@ export function CmaPage() {
     <h1 id="cma-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{F.question}</h1>
     <div role="tablist" aria-label={F.modes} class="inline-flex rounded-full bg-ink/6 p-1">
       {(['report', 'pro'] as const).map((at) => <button key={at} type="button" role="tab" aria-selected={view.at === at} data-testid={`mode-${at}`}
-        class={`min-h-10 rounded-full px-4 text-base ${view.at === at ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}
+        class={`min-h-11 rounded-full px-4 text-base ${view.at === at ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}
         onClick={() => (at === 'report' ? begin(false) : setView({ at }))}>{at === 'report' ? F.simple : F.pro}</button>)}
     </div>
   </div>;
@@ -202,7 +203,7 @@ export function CmaPage() {
   }
 
   return <div data-testid="report">{bar}{nav}<ClientBand f={cf} />{!cf.client && <div class="-mt-1 text-sm"><ClientLink f={cf} /></div>}
-    <Report s={fit} pencil={ink} p={p} noToday={noToday} books={books} way={way || 'none'} rules={rulesFor(way, shown.ahead)} gst={gstParts}
+    <Report s={fit} update={update} left={shown.needs ?? []} pencil={ink} p={p} noToday={noToday} books={books} way={way || 'none'} rules={rulesFor(way, shown.ahead)} gst={gstParts}
       ask={(id) => setView({ at: 'ask', i: Math.max(0, walk.indexOf(id as Id)), single: true })}
       toWay={(w) => { setWay(w); setView({ at: 'ask', i: 1 }); }} toPro={() => setView({ at: 'pro' })} />
   </div>;
@@ -325,8 +326,8 @@ function CmaPicture({ s }: { s: CmaState }) {
   </figure>;
 }
 
-function Report({ s, pencil, p, noToday, books, way, rules, gst, ask, toWay, toPro }: {
-  s: CmaState; pencil: Pencil; p: ReturnType<typeof preview>; noToday: boolean; books: boolean; way: Way; rules: ReturnType<typeof rulesFor>; gst?: string[];
+function Report({ s, update, left: why, pencil, p, noToday, books, way, rules, gst, ask, toWay, toPro }: {
+  s: CmaState; update: (f: (s: CmaState) => CmaState) => void; left: string[]; pencil: Pencil; p: ReturnType<typeof preview>; noToday: boolean; books: boolean; way: Way; rules: ReturnType<typeof rulesFor>; gst?: string[];
   ask: (id: string) => void; toWay: (w: Way) => void; toPro: () => void;
 }) {
   const v = p.view, one = first(s, pencil), left = pencilCount(s, pencil), last = v?.limits.find((l) => l.key === 'limit');
@@ -341,7 +342,17 @@ function Report({ s, pencil, p, noToday, books, way, rules, gst, ask, toWay, toP
     ...(books && today !== undefined ? [{ id: 'today', kind: 'ink' as const, text: rs(today), before: ', and a limit today of ', spoken: `Limit today, ${rs(today)}. Change` }] : []),
   ];
   facts[facts.length - 1] = { ...facts[facts.length - 1], after: `${facts[facts.length - 1].after ?? ''}.` };
-  const needs = books ? [...(noToday ? [F.todayNeed] : []), ...p.needs] : [];
+  // Before the limit by the books: what the books still lack, in every audited year holding figures (the engine works
+  // the CMA only once each is whole), named and asked here, a box and a Nil each, up to six, so a statement read and
+  // confirmed finishes on this page; else what the engine says it waits for (Orchestrator 22's walk of cb2725c).
+  const gaps = way !== 'none' && !(books && v && last) ? gapsOf(s) : undefined;
+  const said = gaps?.length ? gapWords(gaps, (h) => lowerFirst(FULL[h]), F.nFigures) : undefined;
+  const asked = said && said.n <= 6 ? gaps : undefined;
+  // A year asked in the card is not named again in the list beside it (said once).
+  const inCard = (n: string) => !!asked?.some((g) => n.startsWith(`${yearName(g.fy, 'audited')}:`));
+  const needs = books ? [...(noToday ? [F.todayNeed] : []), ...p.needs.filter((n) => !inCard(n))] : [];
+  const off = books ? p.needs[0] : why[0];
+  const leaves = way === 'none' ? F.firstLeavesNone : !gaps ? F.firstLeaves : said ? F.firstGaps(said.years, said.what) : off ? F.firstOff(off) : F.firstLeaves;
   return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
     <div class="mt-6" aria-live="polite">
       {v && last && books ? <Reading state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={left > 0}
@@ -351,7 +362,7 @@ function Report({ s, pencil, p, noToday, books, way, rules, gst, ask, toWay, toP
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
       </Reading>
       : one ? <Reading state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
-        <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{way === 'none' ? F.firstLeavesNone : F.firstLeaves}</p>
+        <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{leaves}</p>
         {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
         <div class="mt-6 max-w-xl"><AmountBars unit={F.sampleNote} rows={[
           { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
@@ -370,7 +381,16 @@ function Report({ s, pencil, p, noToday, books, way, rules, gst, ask, toWay, toP
           {needs.length > 6 && <li class="px-1 py-1.5 text-sm text-ink-muted">{F.andMore(needs.length - 6)}</li>}</ul>
         <button type="button" data-testid="cma-fill-pro" class={`${QUIET} -ml-3 mt-2`} onClick={toPro}>{F.fillIn}</button>
       </div>}
-      {!books && <div data-testid="cma-books-next" class="mt-8 rounded-card bg-surface p-5">
+      {asked && <div data-testid="cma-books-gaps" class="mt-8 rounded-card bg-surface p-5">
+        <h2 class="font-heading text-lg font-semibold text-ink">{F.gapsTitle(asked.length === 1 ? asked[0].fy : undefined)}</h2>
+        <p class="mt-1 text-base text-ink-muted text-pretty">{F.gapsLine(way === 'read', said!.n)}</p>
+        {asked.map((g) => <div key={g.year} data-testid={`cma-gaps-${g.year}`}>
+          {asked.length > 1 && <h3 class="mt-4 text-sm font-semibold text-ink">{g.fy}</h3>}
+          <ul class="mt-1 divide-y divide-line">{g.heads.map((h) => <TypeOrNil key={h} id={`cma-gap-${g.year}-${h}`} label={FULL[h]} fy={g.fy} value={s.figures[g.year][h]}
+            put={(t) => update((x) => ({ ...x, figures: { ...x.figures, [g.year]: { ...x.figures[g.year], [h]: t } } }))} />)}</ul>
+        </div>)}
+      </div>}
+      {!books && !asked && <div data-testid="cma-books-next" class="mt-8 rounded-card bg-surface p-5">
         <h2 class="font-heading text-lg font-semibold text-ink">{F.books}</h2>
         <p class="mt-1 text-base text-ink-muted text-pretty">{F.booksLine}</p>
         <div class="mt-3 -ml-3 flex flex-wrap gap-1">
