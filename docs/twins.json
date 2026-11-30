@@ -2202,8 +2202,8 @@
         },
         {
           "file": "site/src/dscr/Worked.tsx",
-          "kind": "copy",
-          "where": "DSCR, both modes: how far it reaches (the break points), the page twin of the paper’s breakFigures over the same W.reach words",
+          "kind": "shared",
+          "where": "DSCR, both modes: how far it reaches (the break points), the same tiles as the paper's breakFigures, both from reachItems in the page model (DSCR8e)",
           "at": "Reach"
         },
         {
@@ -2714,7 +2714,7 @@
         {
           "file": "engine/lender.ts",
           "kind": "shared",
-          "where": "DSCR: the lowest year's break points (profit, rate, tax rate)",
+          "where": "DSCR: the lowest year's break points (profit, rate, tax rate, and the depreciation when asked, DSCR8e)",
           "at": "breakPoints"
         },
         {

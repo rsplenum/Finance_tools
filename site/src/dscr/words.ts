@@ -193,6 +193,12 @@ export const W = {
     // Short in the lowest year, the tax rate that meets the benchmark is below the one entered.
     tax: (short: boolean) => (short ? 'Tax rate must fall to' : 'Tax rate may rise to'),
     taxNote: (fy: string, bench: string) => `${fy} reaches ${bench} first`,
+    // DSCR8e (D-12 point 18): less depreciation, more tax. Cut by one share in every year: the rupees when every year's
+    // depreciation is the same, else the share and the year that binds first (review of #335); or none at all.
+    dep: (nil: boolean) => (nil ? 'Depreciation may fall to' : 'Depreciation may fall by'),
+    nil: 'nil',
+    depNote: (d: { nil: string; fy: string } | { pct: string; fy: string; varies: boolean }, bench: string) =>
+      ('nil' in d ? `${d.fy} still ${d.nil}` : d.varies ? `of each year’s; ${d.fy} reaches ${bench} first` : `${d.pct} of it, every year`),
     averages: 'The average, with and without the last part year',
     avg: { all: 'Every year counted', last: 'Without the last part year' } as Record<'all' | 'last', string>,
     avgNote: (id: 'all' | 'last', fy?: string) => ({
@@ -235,7 +241,7 @@ export const N = {
   /** Answers kept from a last visit, on the start (point 1). */
   resume: {
     title: 'Where you left off', loan: (amount: string) => `a loan of ${amount}`, some: 'Your answers so far',
-    carries: 'Carries up to', count: (n: number, of: number) => `${n} of ${of} questions answered`,
+    carries: 'Carries', count: (n: number, of: number) => `${n} of ${of} questions answered`,
     go: 'Carry on', see: 'See the answer', fresh: 'Start fresh',
   },
   who: { proprietor: 'A proprietor', firm: 'A firm', company: 'A company', none: 'A business' },

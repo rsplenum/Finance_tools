@@ -19,7 +19,7 @@ import { Sheet } from '../worked/Sheet';
 import { changedInPlace, DownloadSection, InPlace, LenderLines, needLinks, PastTable, Professionals, Schedule, StatementTable, type Update } from './Calculator';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
-import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, latestChoices, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
+import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, latestChoices, reachItems, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
   applyOption, barsOf, pastBarsOf, blankCase, exampleLoaded, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
@@ -483,17 +483,12 @@ function readBack(c: Case, id: FactId, t: string): string | undefined {
 function Reach({ p, head }: { p: Preview; head: 'h2' | 'h3' }) {
   const b = p.reach?.breaks, l = p.reach?.loan, R = W.reach;
   if (p.blocked || (!b && !l)) return null;
-  const items: { id: string; label: string; value: string; note: string; bad?: boolean }[] = b ? [
-    { id: 'headroom', label: R.headroom(b.fy, b.short), value: b.headroom, note: R.headroomNote(b.bench, b.short), bad: b.short },
-    ...(b.pbdit ? [{ id: 'pbdit', label: R.pbdit(b.pbdit.way), value: b.pbdit.by, note: R.pbditNote(b.pbdit.pct, b.fy, b.pbdit.way), bad: b.pbdit.way === 'rise' }] : []),
-    ...(b.rate ? [{ id: 'rate', label: R.rate, value: 'points' in b.rate ? b.rate.points : R.beyond(b.rate.beyond), note: R.rateNote(b.bench) }] : []),
-    ...(b.tax ? [{ id: 'tax', label: R.tax(b.short), value: b.tax.pct, note: R.taxNote(b.tax.fy, b.bench), bad: b.short }] : []),
-  ] : [];
+  const items = b ? reachItems(b) : [];
   const H = head;
   return <section data-testid="dscr-reach" aria-label={R.title} class={head === 'h2' ? 'mt-14 sm:mt-20' : 'mt-8'}>
     <H class={head === 'h2' ? 'text-section text-ink' : 'font-semibold text-ink'}>{b ? R.title : R.loanLabel}</H>
-    {items.length > 0 && <dl class={`${head === 'h2' ? 'mt-6 sm:grid-cols-4' : 'mt-3'} grid max-w-3xl grid-cols-2 gap-2`}>
-      {items.map((x) => <div key={x.id} data-testid={`reach-${x.id}`} class="rounded-card bg-surface px-3.5 py-3">
+    {items.length > 0 && <dl class={`${head === 'h2' ? `mt-6 ${items.length > 4 ? 'sm:grid-cols-3 lg:grid-cols-5 lg:max-w-5xl' : 'sm:grid-cols-4'}` : 'mt-3'} grid max-w-3xl grid-cols-2 gap-2`}>
+      {items.map((x, i) => <div key={x.id} data-testid={`reach-${x.id}`} class={`rounded-card bg-surface px-3.5 py-3${items.length % 2 && i === items.length - 1 ? (head === 'h2' ? ' col-span-2 sm:col-span-1' : ' col-span-2') : ''}`}>
         <dt class="text-sm text-ink-muted">{keepYears(x.label)}</dt>
         <dd><span class={`block text-xl leading-tight font-semibold tabular-nums ${x.bad ? 'text-bad' : 'text-ink'}`}>{x.value}</span>
           <span class="text-sm text-ink-muted">{keepYears(x.note)}</span></dd></div>)}

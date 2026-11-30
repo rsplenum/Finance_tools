@@ -2,7 +2,7 @@
 
 Rahul's list to follow up (29-11-2026). One line per point; the full point and its answer are in `docs/REVIEW-LEDGER.md` under the same review and number.
 Tick `[x]` when the fix is merged and you have seen it on the paper. Rows: DSCR8a the engine, DSCR8b the paper, DSCR8c More options (`docs/rows/DSCR8.md`).
-Today (29-11-2026): 48 points; 4 need no change, 33 fixed (#309, #311, DSCR8b, DSCR8c, DSCR8d), 11 open. Each open line names the row that closes it; the row's PR lists the numbers it ticks, and that fix is carried to the project report, CMA and projections in the same PR.
+Today (29-11-2026): 48 points; 4 need no change, 43 fixed (#309, #311, DSCR8b, DSCR8c, DSCR8d, DSCR8e), 1 open (AUDIT1’s). Each open line names the row that closes it; the row's PR lists the numbers it ticks, and that fix is carried to the project report, CMA and projections in the same PR.
 
 Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 
@@ -22,15 +22,15 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 - [x] 12. (P) "Tax = PBT × 25.168% … assumes book profit equals taxable profit": tax depreciation, disallowances, losses, … → done in DSCR8b: chapter 3 says the depreciation entered stands for the tax law’s and the CA confirms the tax
 - [x] 13. (R) "The model deducts capitalised moratorium interest … obtains a tax benefit … cannot be accepted without … → done in #309 (the purpose ground, T4, done in DSCR8c: a loan buying an asset first used after its holiday puts that interest into the asset, claimed only through depreciation, `beforeUse` in `engine/dscr.ts`, worked again in `engine/dscr-check.ts` `beforeUseCheck`)
 - [x] 14. (R) Tax sensitivity: 26% 1.2436, 27.82% 1.2291, 31.20% 1.2021 (4.4) → done in #311: the engine's tax-rate break point (A4; the paper's table → DSCR8b)
-- [ ] 15. (P) "Establish whether Tripadi Enterprises is actually a company … CIN, PAN, constitution, registered office" … → DSCR8b
-- [ ] 16. (P) "No accounting framework or accounting policies … Ind AS applicability … ₹250 crore and ₹500 crore" (5, 5.2, … → DSCR8b
+- [x] 15. (P) "Establish whether Tripadi Enterprises is actually a company … CIN, PAN, constitution, registered office" … → DSCR8b; done in DSCR8e: chapter 3 says who the borrower is (the constitution entered sets the tax, or the rate entered stands for it), and that its PAN, CIN or registration and registered office are the borrower’s to give the lender; this site keeps none (CLAUDE.md 19). Page 1 already names the borrower when one is entered
+- [x] 16. (P) "No accounting framework or accounting policies … Ind AS applicability … ₹250 crore and ₹500 crore" (5, 5.2, … → DSCR8b; done in DSCR8e: chapter 3 names the framework (the books’, Ind AS or the Accounting Standards as the CA applies them) and says the cash available is worked as lenders work it, not as a cash-flow statement; the CMA’s paper names the framework too
 - [x] 17. (P) "Borrowing costs: Ind AS 23 / AS 16 … the most important accounting issue … the bank capitalising unpaid … → DSCR8a, DSCR8b; done in DSCR8d (B5): chapter 4 tables the interest added in the holiday by year, added, repaid and still owed, and marks each holiday month
-- [ ] 18. (P) "Depreciation ₹10 lakh every year … unsupported … could materially overstate projected profit. It could also … → DSCR8b
+- [x] 18. (P) "Depreciation ₹10 lakh every year … unsupported … could materially overstate projected profit. It could also … → DSCR8b; done in DSCR8e: the engine’s depreciation break point (`breakPoints` in `engine/lender.ts`, put back through `planCheck`): page 1’s fifth tile, on the page and both papers, says how far it may fall, nil when even none leaves the lowest year above the benchmark (Tripadi: 1.31 in 2028-29 against 1.25); chapter 3 says it moves the DSCR only through the tax
 - [x] 19. (W) "Ind AS 12 / AS 22 … current tax, deferred tax asset, deferred tax liability" (5.5) → nothing to change
 - [x] 20. (P) "A DSCR statement should be supported by a cash-flow forecast … Ind AS 7 / AS 3" (5.6, 10.8) → done in DSCR8b: chapter 3 names what a DSCR leaves out and where a lender reads it (the cash-flow forecast)
 - [x] 21. (R) "The statement also describes this as sales growth … sales growth is not EBITDA growth" (6.1) → DSCR8b; done in DSCR8d (B3): chapter 3 says the profit grows at the sales growth given, the margin held as in the first year
-- [ ] 22. (P) "Prepare a revenue and operating-cost projection, with EBITDA emerging as the result"; "no detailed operating … → DSCR8b
-- [ ] 23. (P) "Working capital interest grows 10% annually … no information about inventory … drawing power … peak working … → DSCR8b
+- [x] 22. (P) "Prepare a revenue and operating-cost projection, with EBITDA emerging as the result"; "no detailed operating … → DSCR8b; done in DSCR8e: chapter 3 says the PBDIT is the borrower’s own figure, not built from sales and each cost as a project report does, and the five-schedules table points to the project report for it
+- [x] 23. (P) "Working capital interest grows 10% annually … no information about inventory … drawing power … peak working … → DSCR8b; done in DSCR8e: chapter 3 says the stock, debtors, drawing power and peak use behind the working-capital limit are a CMA’s, not this statement’s
 - [x] 24. (R) "'Loans already running: None' … the same page provides for interest on other borrowings (working capital) of … → DSCR8b; done in DSCR8d (B3): "Term loans already running", with working capital set apart as not a term loan
 - [x] 25. (P) "No maintenance capital expenditure … all depreciation … treated as available cash" (6.5) → DSCR8b, DSCR8c; C3 handed on from DSCR8c with point 6, see `docs/rows/DSCR8.md`; done in DSCR8d with point 6: on page 1 and under the answer
 - [x] 26. (R) "Is 1.25 the legally prescribed minimum? No … the report does not identify the relevant the bank credit … → done in DSCR8b: chapter 3 says the benchmarks are commonly quoted, not from a published source, and each lender sets its own
@@ -47,11 +47,11 @@ Mark: R right, P partly right, W wrong (the reviewer's point, as we judged it).
 - [x] 37. (P) "Authorised signatory section blank: incomplete execution" (8 page 4, 10.18) → done in DSCR8b: the block says the figures are the borrower’s, for the borrower to sign
 - [x] 38. (R) "Loan schedule does not separately identify capitalised interest as a distinct component of debt" (8 pages 6 … → DSCR8b; done in DSCR8d (B5): the added interest a table of its own in chapter 4, beside the schedule
 - [x] 39. (R) "The report does correctly state that it is not a CA's certificate. That disclaimer should remain" (8) → done in DSCR8b: the line kept, and a test holds it
-- [ ] 40. (P) Five schedules: operating projections, statements, working capital and cash flow, debt schedules, DSCR (9) → DSCR8b
+- [x] 40. (P) Five schedules: operating projections, statements, working capital and cash flow, debt schedules, DSCR (9) → DSCR8b; done in DSCR8e: chapter 3 tables the five schedules and where each is: chapter 4 and chapter 1 here, the project report and the CMA for the rest
 - [x] 41. (P) "Base case, downside case, severe downside"; "Stress-case DSCR" (9) → done in #311: the engine's stress cases with the rate (A3; base, downside and severe on the paper → DSCR8b)
 - [x] 42. (P) "What is the actual moratorium arrangement? Capitalised … serviced monthly … quarterly … accrued but payable … → DSCR8a, DSCR8c; done in DSCR8c: paid each month, added to the loan, or owed and paid in one sum at the holiday's end (`lump`); quarterly service left out on Rahul's Q6
 - [x] 43. (R) "I would not recommend changing the financial assumptions merely to make the DSCR pass 1.25 … reducing the … → nothing to change
-- [ ] 44. (P) "Not yet suitable for unconditional reliance" (11) → DSCR8b
+- [x] 44. (P) "Not yet suitable for unconditional reliance" (11) → DSCR8b; done in DSCR8e: chapter 3 says what the statement takes as given, each with its basis, and page 1 how far each figure may move before the lowest year reaches the benchmark
 
 ## D-11: the added interest (28-11-2026)
 

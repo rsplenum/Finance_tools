@@ -25,6 +25,14 @@ describe('CMA document, case K', () => {
     expect(docStatus(t, preview(t))).toBe('1 question left, for the document');
   });
   it('has the four parts, and no Check sheet', () => expect(d.parts.map((p) => p.name)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']));
+  it('says its accounting framework under the ratios, from the DSCR paper\'s words, and carries no DSCR (DSCR8e point 16; MV4)', async () => {
+    const ratios = d.parts.find((p) => p.name === 'Ratios')!.blocks, last = ratios.slice(-2);
+    expect(last[0]).toEqual({ kind: 'heading', text: 'Taken as given' });
+    expect(last[1]).toEqual({ kind: 'list', items: ['Accounting framework: That of the borrower’s books, Ind AS or the Accounting Standards as its CA applies them.'] });
+    const text = (await pdfPages(pdfOf(d, new Date('2026-10-11T10:00:00Z')))).join('\n');
+    expect(text).toContain('Accounting framework: That of the borrower’s books');
+    expect(text).not.toMatch(/DSCR|benchmark|viable/i);
+  });
   it('gives the limit by the turnover method for the estimate and the projection (Form V)', () => {
     const limit = rowsOf(d, 'Forms IV to VI').find((r) => r.cells[0].text === 'The limit: the lower of the two')!;
     expect(limit.cells.slice(1).map((c) => c.figure?.value)).toEqual([8900000, 10400000]);

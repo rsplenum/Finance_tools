@@ -109,8 +109,11 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     case 'contents': {
       // Whole, a page of its own after a cover; compact, a short list on page 1. Each line links to its part.
-      const [head, size, gap] = b.compact ? [12, SIZE, 16] : [17, 11, 24];
-      if (b.compact) { L.y -= 9; L.room(head + 12 + entries.length * gap); }
+      // Compact, its lines close up as far as the body's line height before the list leaves page 1 for a page of its own.
+      const [head, size, wide] = b.compact ? [12, SIZE, 16] : [17, 11, 24];
+      if (b.compact) L.y -= 9;
+      const gap = b.compact ? Math.max(LH, Math.min(wide, (L.y - BOTTOM - head - 12) / Math.max(1, entries.length))) : wide;
+      if (b.compact) L.room(head + 12 + entries.length * gap);
       L.text(LEFT, L.y - head, b.title, 'B', head);
       L.y -= head * (b.compact ? 1.8 : 2.35);
       L.contents = { page: L.pages.length - 1, ys: entries.map((_, i) => L.y - size - i * gap), size };
