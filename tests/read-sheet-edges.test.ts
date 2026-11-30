@@ -10,7 +10,7 @@
  */
 import JSZip from 'jszip';
 import { afterEach, describe, expect, it } from 'vitest';
-import { READ_SHEET, readSheets, unitAsked, type SheetRead, type Sheet, type SheetCell, type SheetOptions } from '../engine/read-sheet';
+import { READ_SHEET, readSheets, unitAsked, type SheetRead, type Sheet, type SheetCell, type SheetOptions, type CrMeans } from '../engine/read-sheet';
 import { numbersOf, unitsIn } from '../engine/read';
 import { entriesOf, fileOf, ZipTooBig } from '../site/src/doc/unzip';
 import { bookOf, BookError } from '../site/src/doc/xlsx-read';
@@ -660,5 +660,91 @@ describe('Orchestrator 21 on 0bb392d: a tab-separated file whose title has no ta
     const r = readSheets(b.sheets, { units: { [b.sheets[0].name]: 1 } });
     expect(fig(r, 'capital')).toBe(2000000);
     expect(fig(r, 'reserves')).toBe(3000000);
+  });
+});
+
+// ---- Orchestrator 21's preview walk of 0bb392d: each point a test, each figure worked by hand ----
+describe('Orchestrator 21’s walk of 0bb392d', () => {
+  // unplaced.csv, rebuilt from the walk's words: the base balance sheet in lakh with a 2 L line the reader does not know
+  // among the liabilities, 2025-26 2 L and 2024-25 nil. Liabilities 20 + 30 + 15 + 12 + 8 + 5 + 2 = 92 and
+  // 20 + 25 + 18 + 10 + 7 + 4 + 0 = 84; assets 40 + 20 + 18 + 7 + 7 = 92 and 38 + 18 + 17 + 6 + 5 = 84.
+  const text = [TITLE, 'Balance sheet as at 31 March 2026', '(₹ in lakh)', 'Particulars,31-03-2026,31-03-2025', 'Equity and liabilities',
+    'Share capital,20,20', 'Reserves and surplus,30,25', 'Long-term borrowings,15,18', 'Short-term borrowings,12,10', 'Trade payables,8,7',
+    'Other current liabilities,5,4', 'Widget fund,2,0', 'Total equity and liabilities,92,84', 'Assets', '"Property, plant and equipment",40,38',
+    'Inventories,20,18', 'Trade receivables,18,17', 'Cash and cash equivalents,7,6', 'Other current assets,7,5', 'Total assets,92,84'].join('\n');
+  const PL = ['sales', 'otherIncome', 'tax'];
+  const csv = async (opts: SheetOptions = {}) =>
+    readSheets((await bookOf('unplaced.csv', new TextEncoder().encode(text))).sheets, { ...opts, nil: [...NIL, ...PL.flatMap((h) => [`a3:${h}`, `a2:${h}`]), ...(opts.nil ?? [])] });
+  const widget = (r: SheetRead) => r.unplaced.find((u) => u.label === 'Widget fund')!;
+
+  it('W1: a line among the liabilities placed under a profit and loss head is refused, and the account stays absent', async () => {
+    const key = widget(await csv()).key;
+    for (const head of ['sales', 'otherIncome'] as const) {
+      const r = await csv({ as: { [key]: head } });
+      for (const y of ['a3', 'a2']) expect(check(r, 'profit', y), `${head} ${y}`).toMatchObject({ state: 'missing', none: 'pl' });
+      expect(r.figures.filter((f) => (PL as string[]).includes(f.head)), head).toEqual([]);
+      expect(widget(r).waits, head).toBe(true);
+      expect(check(r, 'liabilities').state, head).toBe('waits');
+    }
+    // Placed where it belongs, the liabilities tie: other current liabilities 5 + 2 = 7 L, the sum 92 L.
+    const placed = await csv({ as: { [key]: 'otherCl' } });
+    expect(fig(placed, 'otherCl')).toBe(700000);
+    expect(check(placed, 'liabilities')).toMatchObject({ state: 'ties', sum: 9200000 });
+  });
+  it('W1: offers a line among the liabilities the balance sheet’s heads alone, the liabilities first, drawings last', async () => {
+    expect(widget(await csv())).toMatchObject({ kind: 'bs', side: 'l', heads: [
+      'capital', 'reserves', 'promoterLoans', 'termLoans', 'tlDue12', 'bankWc', 'creditors', 'otherCl',
+      'netBlock', 'nonCurrent', 'stock', 'debtors', 'cash', 'otherCa', 'drawings'] });
+  });
+  it('W1: a line from a sheet of neither statement, placed as sales, does not make a profit and loss account', async () => {
+    // A stock list in lakh beside the balance sheet, a sheet of neither statement: its one line, 2 L, placed as sales by
+    // the borrower. The sales figure stands as placed (2 × 1,00,000), but no other profit and loss head is taken as nil
+    // and its check is not run.
+    const book = (await bookOf('unplaced.csv', new TextEncoder().encode(text))).sheets;
+    const list = sheet('Stock list', [['(₹ in lakh)'], ['Particulars', '31-03-2026', '31-03-2025'], ['Widgets on hand', 2, 1]]);
+    const first = readSheets([...book, list], { nil: NIL });
+    const line = first.unplaced.find((u) => u.label === 'Widgets on hand')!;
+    expect(line.kind).toBeUndefined();
+    expect(line.heads).toHaveLength(25);
+    expect(line.heads).toContain('sales');
+    const r = readSheets([...book, list], { nil: [...NIL, 'a3:otherIncome', 'a3:tax'], as: { [line.key]: 'sales', [widget(first).key]: 'otherCl' } });
+    expect(fig(r, 'sales')).toBe(200000);
+    expect(r.figures.filter((f) => f.nil && (f.head === 'otherIncome' || f.head === 'tax'))).toEqual([]);
+    expect(check(r, 'profit')).toMatchObject({ state: 'missing', none: 'pl' });
+  });
+
+  // A profit and loss account in lakh that prints its profit before tax: sales 100, materials 40, employees 20, tax 10.
+  // Worked: 100 − 40 − 20 = 40 before tax; 40 − 10 = 30 after it.
+  const pl = (lines: V[][]) => readSheets([sheet('Profit and loss', [[TITLE], ['Statement of profit and loss for the year ended 31 March 2026'], ['(₹ in lakh)'],
+    ['Particulars', '31-03-2026'], ['Revenue from operations', 100], ['Cost of materials consumed', 40], ['Employee benefits expense', 20], ...lines])],
+  { nil: ['otherIncome', 'otherDirect', 'sga', 'depreciation', 'wcInterest', 'tlInterest'].map((h) => `a3:${h}`) });
+  it('W4: a printed profit before tax is checked when no profit after tax is printed', () => {
+    const r = pl([['Profit before tax', 40], ['Tax expense', 10]]);
+    expect(check(r, 'profit')).toMatchObject({ state: 'ties', sum: 4000000, printed: 4000000, diff: 0, what: 'The profit before tax worked from the heads ties to the one printed' });
+    expect(fig(r, 'tax')).toBe(1000000); // read, and left out of the check before tax
+    // Printed 41 against 40 worked: 1 L short, more than the room (four figures and the total, each half a paisa of
+    // a lakh written to two decimals, 5 × Rs. 500 = Rs. 2,500).
+    expect(check(pl([['Profit before tax', 41], ['Tax expense', 10]]), 'profit')).toMatchObject({ state: 'differs', diff: -100000 });
+    // "Profit/(Loss) before tax" reads the same.
+    expect(check(pl([['Profit/(Loss) before tax', 40], ['Tax expense', 10]]), 'profit').state).toBe('ties');
+  });
+  it('W4: the profit after tax is checked where both are printed, and its words say "for the year"', () => {
+    const r = pl([['Profit before tax', 40], ['Tax expense', 10], ['Profit for the year', 30]]);
+    expect(check(r, 'profit')).toMatchObject({ state: 'ties', sum: 3000000, printed: 3000000, what: 'The profit worked from the heads ties to the profit printed' });
+    expect(check(pl([['Tax expense', 10]]), 'profit').missing).toEqual(['the printed profit (or loss) for the year']);
+  });
+  it('W3: a cell that names its own unit says so, and the page adds none', () => {
+    // "20.00 Cr" on a lakh sheet with Cr taken as crore: the cell says crore itself. As credit, it says lakh by its sheet.
+    const crRows = bs('(₹ in lakh)', [['Share capital', '20.00 Cr', 20], ...L.slice(1)], [90, 84], A, [90, 84]);
+    const ref = (cr: CrMeans) => read(crRows, { cr: { 'Balance sheet': cr } }).figures.find((f) => f.head === 'capital' && f.year === 'a3')!.at[0];
+    expect(ref('crore')).toMatchObject({ raw: '20.00 Cr', mult: 10000000, own: true });
+    expect(ref('credit').own).toBeUndefined();
+    expect(fig(read(rows())!, 'capital')).toBe(2000000);
+  });
+  const rows = () => bs('(₹ in lakh)', L, [90, 84], A, [90, 84]);
+  it('W5: a sheet’s units say the one word its header names', () => {
+    expect(read(rows()).sheets[0]).toMatchObject({ from: 'sheet', word: 'lakh', header: 'lakh' });
+    expect(read(bs('(Rs. in lacs)', L, [90, 84], A, [90, 84])).sheets[0].header).toBe('lakh');
+    expect(read(bs(null, L, [90, 84], A, [90, 84])).sheets[0].header).toBeUndefined();
   });
 });

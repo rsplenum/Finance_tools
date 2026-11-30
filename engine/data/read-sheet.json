@@ -36,7 +36,9 @@
     { "m": "total (equity and liabilities|liabilities and equity|liabilities( and capital)?|capital and liabilities|sources? of funds?|funds employed)", "total": "liabilities", "kind": "bs" },
     { "m": "total (assets|property and assets|application of funds?)", "total": "assets", "kind": "bs" },
     { "m": "(net |nett )?profit( loss)? (for|of) the (year|period)( after tax(ation)?)?( from continuing operations)?|profit after tax(ation)?|net profit( after tax(ation)?)?|nett profit|pat|excess of income over expenditure|(net )?profit (carried|transferred) to .*|balance (being )?(net )?profit( .*)?", "total": "profit", "kind": "pl" },
-    { "m": "(net |nett )?loss (for|of) the (year|period)( after tax(ation)?)?|net loss( after tax(ation)?)?|loss after tax(ation)?|excess of expenditure over income|(net )?loss (carried|transferred) to .*|balance (being )?(net )?loss( .*)?", "total": "profit", "kind": "pl", "loss": true }
+    { "m": "(net |nett )?loss (for|of) the (year|period)( after tax(ation)?)?|net loss( after tax(ation)?)?|loss after tax(ation)?|excess of expenditure over income|(net )?loss (carried|transferred) to .*|balance (being )?(net )?loss( .*)?", "total": "profit", "kind": "pl", "loss": true },
+    { "m": "(net |nett )?profit( loss)? before tax(ation)?( for the (year|period))?|pbt", "total": "pbt", "kind": "pl" },
+    { "m": "(net |nett )?loss before tax(ation)?( for the (year|period))?", "total": "pbt", "kind": "pl", "loss": true }
   ],
   "ignore": [
     "(grand )?total( [a-z])?",
@@ -48,7 +50,7 @@
     "profit( loss)? before (tax|taxation|exceptional .*|extraordinary .*|interest .*|depreciation .*)( .*)?",
     "loss before (tax|taxation)( .*)?",
     "(gross|operating) (profit|loss)( .*)?",
-    "ebitda|ebit|pbt|pbdit|pbit",
+    "ebitda|ebit|pbdit|pbit",
     "(shareholders|share holders|partners|proprietors|owners) funds?",
     "closing balance( .*)?",
     "balance (as at|at the) end of the (year|period)",
@@ -70,7 +72,7 @@
     { "m": "current maturities of (long term )?(debts?|borrowings?|loans?|term loans?)( .*)?|current maturit(y|ies)( .*)?|current portion of( .*)?|(term loan )?instal(l)?ments (due|payable) within (one|1|twelve|12) (year|months)( .*)?", "head": "termLoans", "also": "tlDue12", "kind": "bs" },
     { "m": "interest accrued( and| but not)? due( .*)?", "head": "otherCl", "kind": "bs" },
     { "m": "(bank )?(cash credit|overdraft|od|cc|working capital( demand)? loans?|wcdl|packing credit( .*)?|pcfc|export packing credit|bills? (discounted|purchased)|bill discounting|loans? repayable on demand)( .*)?", "head": "bankWc", "kind": "bs" },
-    { "m": "short term borrowings?( .*)?|short term loans?( from banks?)?", "head": "bankWc", "kind": "bs", "say": "is taken as bank borrowing for working capital; where its note is in the file, its parts are read instead." },
+    { "m": "short term borrowings?( .*)?|short term loans?( from banks?)?", "head": "bankWc", "kind": "bs", "say": "is counted as bank borrowing for working capital, unless its note in the file splits it." },
     { "m": "long term borrowings?( .*)?|term loans?( .*)?|secured loans?( .*)?|vehicle loans?( .*)?|car loans?( .*)?|machinery loans?( .*)?|loans? from (banks?|financial institutions?|nbfcs?|others)( .*)?|(rupee|foreign currency) term loans?( .*)?|debentures?( .*)?|loans? (liability|liabilities)|borrowings?", "head": "termLoans", "kind": "bs" },
     { "m": "loans?", "head": "termLoans", "kind": "bs", "side": "l" },
     { "m": "creditors for (expenses|capital goods|capital expenditure|others?|services)( .*)?|other creditors|other payables?( .*)?|expenses payable|outstanding (expenses|liabilities)|provision for expenses|accrued expenses|liabilities for expenses", "head": "otherCl", "kind": "bs" },

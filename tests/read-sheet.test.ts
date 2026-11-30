@@ -148,7 +148,7 @@ describe('statement K, as our Excel copy writes it', () => {
     const r = readSheets(sheets);
     expect(r.notes).toEqual([
       "Sheet ‘Notes’ does not say its units: say whether its figures are in rupees, thousand, lakh, million or crore.",
-      "Short-term borrowings (sheet ‘Balance sheet’, A9) is taken as bank borrowing for working capital; where its note is in the file, its parts are read instead.",
+      "Short-term borrowings (sheet ‘Balance sheet’, A9) is counted as bank borrowing for working capital, unless its note in the file splits it.",
       "Finance costs (sheet ‘Profit and loss’, A12) is taken as interest on term loans; split out the interest on working capital, from its note.",
     ]);
     // Without its notes the face counts as printed: long-term borrowings 27 L as term loans, short-term 66 L as bank borrowing.

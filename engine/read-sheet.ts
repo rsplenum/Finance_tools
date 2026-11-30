@@ -35,8 +35,8 @@ export type CrMeans = 'credit' | 'crore';
  * header holds; `conflict`: two different scales named, so it is asked. `waits`: it has figures but no units yet.
  * `crAsks`: it writes Cr after figures with no Dr anywhere, so whether Cr is credit or crore is asked.
  */
-/** `asked`: the page shows its units (`unitAsked`). */
-export interface SheetUnit { name: string; mult?: number; word?: string; from?: 'sheet' | 'chosen'; said?: string[]; conflict?: string[]; used: boolean; waits?: true; cr?: CrMeans; crAsks?: true; asked?: true }
+/** `asked`: the page shows its units (`unitAsked`). `header`: the one unit its header names ("lakh"), if it names one. */
+export interface SheetUnit { name: string; mult?: number; word?: string; from?: 'sheet' | 'chosen'; said?: string[]; conflict?: string[]; header?: string; used: boolean; waits?: true; cr?: CrMeans; crAsks?: true; asked?: true }
 /**
  * Whether the page shows a sheet's units: when they wait, when its Cr is asked (a lakh sheet whose figures all say Cr reads
  * none until it is answered: Orchestrator 21's review of #344), or when any of its figures were read with them.
@@ -45,8 +45,13 @@ export const unitAsked = (u: SheetUnit) => !!(u.waits || u.crAsks || (u.used && 
 /**
  * A line with figures that goes to no head: shown with its cells, for the borrower to say where it goes. `waits`: it holds
  * a figure and the borrower has not answered it, so its statement's checks wait (a sum never ties around a line left out).
+ * `kind` and `side`: where it is printed; `heads`: the heads it may go to, that statement's alone, its side's first
+ * (Orchestrator 21's walk of 0bb392d: a line among the liabilities is never offered as sales).
  */
-export interface Unplaced { key: string; sheet: string; cell: string; label: string; say?: string; waits?: true; values: { year: YearId; fy: string; value: number; raw: string; cell: string; mult?: number }[] }
+export interface Unplaced {
+  key: string; sheet: string; cell: string; label: string; say?: string; waits?: true; kind?: 'bs' | 'pl'; side?: 'l' | 'a'; heads: HeadId[];
+  values: { year: YearId; fy: string; value: number; raw: string; cell: string; mult?: number; own?: true }[];
+}
 /**
  * A cell not read: a formula with no figure saved, an error, a figure with Cr whose meaning is asked, a figure written as
  * text that cannot be read ("12,34,567.00.00"), or a line with two figures for one year. Its head is never offered as nil.
@@ -70,6 +75,9 @@ const HEADERISH = whole(DATA.headerish), NOTE_HEADER = whole(DATA.noteHeader);
 const RELATIVE = DATA.relative.map((x) => ({ re: whole(x.m), back: x.back }));
 const NIL = new Set(DATA.nil);
 const TOTALS = DATA.totals.map((t) => ({ re: whole(t.m), total: t.total, kind: t.kind as Kind, loss: 'loss' in t && !!t.loss }));
+/** The statement a printed total closes: the profit, before or after tax, the profit and loss account's; the rest the balance sheet's. */
+const TOTAL_KIND = new Map(TOTALS.map((t) => [t.total, t.kind]));
+const kindOfTotal = (t: string): Kind => TOTAL_KIND.get(t) ?? 'bs';
 const IGNORE = DATA.ignore.map(whole);
 const BARE_TOTAL = /^(?:grand )?total(?: [a-z])?$/;
 const LINES = (DATA.lines as Entry[]).map((e, i) => ({ ...e, i, re: whole(e.m) }));
@@ -351,7 +359,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
 
   // The units, sheet by sheet: the borrower's choice, else the sheet's own words; never another sheet's (D-UX-405).
   const units: SheetUnit[] = parsed.map((p) => {
-    const base: SheetUnit = { name: p.sheet.name, used: false, ...(p.said.length ? { said: p.said } : {}), ...(p.conflict ? { conflict: p.conflict } : {}) };
+    const base: SheetUnit = { name: p.sheet.name, used: false, ...(p.said.length ? { said: p.said } : {}), ...(p.conflict ? { conflict: p.conflict } : {}), ...(p.unit ? { header: p.unit.word } : {}) };
     const chosen = opts.units?.[p.sheet.name], pick = chosen !== undefined ? READ.unitChoices.find((u) => u.mult === chosen) : undefined;
     if (pick) return { ...base, mult: pick.mult, word: pick.word, from: 'chosen' };
     if (p.unit) return { ...base, mult: p.unit.mult, word: p.unit.word, from: 'sheet' };
@@ -423,11 +431,14 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
         const { norm, less: lessWord } = normLabel(s.label);
         const less = lessNext.delete(lane) || lessWord;
         const key = `${name}!${s.cell}`;
-        const user = opts.as?.[key];
+        // A line printed in one statement goes only to a head of that statement: a line among the liabilities placed as sales
+        // is refused and still waits (Orchestrator 21's walk of 0bb392d). Drawings belong to neither and go anywhere.
+        const asked = opts.as?.[key], st = asked && isHead(asked) ? statementOf(asked) : undefined;
+        const user = (section === 'bs' || section === 'pl') && st && st !== section ? undefined : asked;
         const kinds: Kind[] = section === 'pl' ? ['pl'] : section === 'bs' ? ['bs'] : ['bs', 'pl'];
         const cls: Cls = user !== undefined ? { t: 'none' } : classify(norm, section, side, kinds);
         const named = user || (cls.t === 'line' ? cls.e.head : '');
-        const kindHere: Kind | undefined = section === 'bs' || section === 'pl' ? section : named && isHead(named) ? kindOfHead(named) : cls.t === 'total' ? (cls.total === 'profit' ? 'pl' : 'bs') : undefined;
+        const kindHere: Kind | undefined = section === 'bs' || section === 'pl' ? section : named && isHead(named) ? kindOfHead(named) : cls.t === 'total' ? kindOfTotal(cls.total) : undefined;
         // The figures, a year each: a column's year, else the sheet's one year (not beside a figure under its own year:
         // a note's number in a column with no heading). Two in one year and the line is not read, and holds its checks.
         const parts = new Map<YearId, Part>(), seen = new Map<YearId, Fig>(), twice = new Set<YearId>();
@@ -446,7 +457,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
           const mult = f.mult ?? (f.crWord && unit.cr === 'crore' ? CRORE : unit.mult);
           if (mult === undefined) { if (!f.nil && section) held.push({ year, kind: kindHere, what: `the units of sheet ‘${name}’` }); continue; }
           const mark: Mark | undefined = f.mark ?? (f.crWord && unit.cr === 'credit' ? 'cr' : undefined);
-          parts.set(year, { year, value: valueOf(f.num, mult), tol: f.nil ? 0 : (0.5 * mult) / 10 ** f.shown, ...(mark ? { mark } : {}), ref: { page: 0, line: row.r + 1, n: f.col + 1, raw: f.num.raw, text: s.label, sheet: name, cell: f.cell, mult, label: s.label } });
+          parts.set(year, { year, value: valueOf(f.num, mult), tol: f.nil ? 0 : (0.5 * mult) / 10 ** f.shown, ...(mark ? { mark } : {}), ref: { page: 0, line: row.r + 1, n: f.col + 1, raw: f.num.raw, text: s.label, sheet: name, cell: f.cell, mult, label: s.label, ...(f.mult !== undefined || (f.crWord && unit.cr === 'crore' && /cr/i.test(f.num.raw)) ? { own: true as const } : {}) } });
         }
         if (twice.size) {
           skipped.set(name, [...(skipped.get(name) ?? []), row.r + 1]);
@@ -461,8 +472,8 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
         unit.used = true;
         if (cls.t === 'total') {
           if (section === 'notes') continue;
-          // A printed total is as printed; a loss, or a profit marked Dr, is taken off.
-          for (const pt of parts.values()) totals.push({ total: cls.total, year: pt.year, value: cls.loss || (cls.total === 'profit' && pt.mark === 'dr') ? -Math.abs(pt.value) : pt.value, tol: pt.tol, sheet: name });
+          // A printed total is as printed; a loss, or a profit (before tax or after) marked Dr, is taken off.
+          for (const pt of parts.values()) totals.push({ total: cls.total, year: pt.year, value: cls.loss || (kindOfTotal(cls.total) === 'pl' && pt.mark === 'dr') ? -Math.abs(pt.value) : pt.value, tol: pt.tol, sheet: name });
           brk(lane, -1);
           continue;
         }
@@ -629,7 +640,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     if (l.also) g.heads.add(l.also);
     m.set(homeOf(l), g); given.set(k, m);
   }
-  for (const t of totals) given.get(`${t.total === 'profit' ? 'pl' : 'bs'}:${t.year}`)?.get(t.sheet)?.totals.add(t.total);
+  for (const t of totals) given.get(`${kindOfTotal(t.total)}:${t.year}`)?.get(t.sheet)?.totals.add(t.total);
   const group = new Map<string, Set<string>>(), repeats = new Map<string, { of: string; years: Set<YearId> }>(), blocked = new Set<string>();
   for (const [k, m] of given) {
     const [kind, year] = k.split(':') as [Kind, YearId];
@@ -661,7 +672,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     const values: Unplaced['values'] = [];
     for (const [y, pt] of l.parts) {
       if (!owns(l, y)) continue;
-      if (!l.head) { values.push({ year: y, fy: fy[y], value: (l.less && !pt.mark ? off(pt.value) : pt.value) || 0, raw: pt.ref.raw, cell: pt.ref.cell!, ...(pt.ref.mult ? { mult: pt.ref.mult } : {}) }); continue; }
+      if (!l.head) { values.push({ year: y, fy: fy[y], value: (l.less && !pt.mark ? off(pt.value) : pt.value) || 0, raw: pt.ref.raw, cell: pt.ref.cell!, ...(pt.ref.mult ? { mult: pt.ref.mult } : {}), ...(pt.ref.own ? { own: true as const } : {}) }); continue; }
       put(y, l.head, counts(l, pt), pt);
       if (l.also) { const v = counts(l, pt, l.also); if (v > 0) put(y, l.also, v, pt); }
     }
@@ -669,8 +680,10 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     if (values.length) {
       // A statement's line with a figure that the borrower has not answered holds its checks: a sum never ties around it.
       // A sheet that is no statement (a day book beside them) holds none.
-      const waits = !!l.section && opts.as?.[l.key] === undefined && values.some((v) => v.value !== 0);
-      unplaced.push({ key: l.key, sheet: l.sheet, cell, label: l.label, say: l.head === '' ? l.say : undefined, ...(waits ? { waits: true as const } : {}), values });
+      // An answer refused (a head of the other statement) is no answer: the line still waits.
+      const waits = !!l.section && !l.user && values.some((v) => v.value !== 0);
+      unplaced.push({ key: l.key, sheet: l.sheet, cell, label: l.label, say: l.head === '' ? l.say : undefined, ...(waits ? { waits: true as const } : {}),
+        ...(l.kind ? { kind: l.kind } : {}), ...(l.side ? { side: l.side } : {}), heads: placesOf(l.kind, l.side), values });
       if (waits) for (const v of values) if (v.value !== 0) held.push({ year: v.year, kind: l.kind, ...(l.side ? { side: l.side } : {}), what: `${l.label.trim()} (${l.key})`, line: true });
     } else if (l.say && l.head && !said.has(l.key)) { said.add(l.key); notes.push(`${l.label} (sheet ‘${l.sheet}’, ${cell}) ${l.say}`); }
   }
@@ -705,15 +718,20 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   const years: ReadYear[] = [];
   for (const year of [...audited].reverse()) {
     const printed = new Map<string, Checked>();
-    for (const t of totals) if (t.year === year && !printed.has(t.total) && group.get(`${t.total === 'profit' ? 'pl' : 'bs'}:${year}`)?.has(t.sheet)) printed.set(t.total, { value: t.value, slack: t.tol });
+    for (const t of totals) if (t.year === year && !printed.has(t.total) && group.get(`${kindOfTotal(t.total)}:${year}`)?.has(t.sheet)) printed.set(t.total, { value: t.value, slack: t.tol });
     const hold = held.filter((h) => h.year === year);
     if (!figures.some((f) => f.year === year) && !printed.size && !hold.length) continue;
-    figures.push(...nilFigures(year, nil, figures));
+    // A statement is in the file for the year by its own lines or its printed totals, never by a line the borrower placed
+    // from a sheet of neither (Orchestrator 21's walk of 0bb392d: a stock list placed as sales makes no profit and loss account).
+    const fromFile = (l: L): Kind | undefined => l.section === 'bs' || l.section === 'pl' ? l.section : !l.user && l.head ? statementOf(l.head) : undefined;
+    const inFile = new Set<Kind>([...counted.flatMap((l) => (l.parts.has(year) && owns(l, year) && fromFile(l) ? [fromFile(l)!] : [])), ...[...printed.keys()].map(kindOfTotal)]);
+    figures.push(...nilFigures(year, nil.filter((k) => { const st = statementOf(k.split(':')[1]); return !st || inFile.has(st); }), figures));
     // Each sum ties within half a printed unit of each figure in it and of its total: a line not placed holds the checks,
     // so the room never hides one (Orchestrator 21's review of #344: 10.00 + 20.00 + 30.00 lakh against 60.01 ties).
     const got = new Map(figures.filter((f) => f.year === year).map((f) => [f.head, { value: f.value, slack: add.get(`${year}:${f.head}`)?.slack ?? 0 }]));
-    const checks = checksOf(got, printed).map((c): CheckResult => {
-      const kind: Kind = c.id === 'profit' ? 'pl' : 'bs';
+    const checks = checksOf(got, printed).map((run): CheckResult => {
+      const kind: Kind = run.id === 'profit' ? 'pl' : 'bs';
+      const c = run.state === 'missing' && !run.none && !inFile.has(kind) ? { ...run, none: kind } : run;
       // While anything of its statement waits, the statement is not called absent.
       if (c.id === 'balance') {
         // Its printed totals wait with the units or an unread cell, never with a line not yet placed (Orchestrator 20’s walk of #344).
@@ -745,3 +763,11 @@ function noteHead(text: string): { num: string; stem?: string } | undefined {
 }
 const sideOfHead = (h: HeadId | '' | undefined): 'l' | 'a' | undefined =>
   !h ? undefined : READ.checks.find((c) => c.id === 'liabilities')!.plus.includes(h) || h === 'tlDue12' ? 'l' : statementOf(h) === 'bs' ? 'a' : undefined;
+/**
+ * The heads a line not matched may go to: those of the statement it is printed in, its own side's first, then drawings,
+ * which belong to neither statement; every head for a line on a sheet of neither.
+ */
+const placesOf = (kind?: Kind, side?: 'l' | 'a'): HeadId[] => {
+  const rank = (h: HeadId) => (!statementOf(h) ? 2 : side && sideOfHead(h) !== side ? 1 : 0);
+  return HEADS.map((h) => h.id as HeadId).filter((h) => !kind || (statementOf(h) ?? kind) === kind).sort((a, b) => rank(a) - rank(b));
+};

@@ -49,19 +49,26 @@ const holdsText = (ws: string[]) => {
 };
 /** Where a sheet's units came from, under its picker: its words, the borrower's choice, or nothing yet. */
 const unitHint = (u: SheetUnit) => u.waits ? (u.conflict ? `It names two units, ${u.conflict.join(' and ')}: say which.` : 'It does not say: choose to read its figures.')
-  : u.from === 'chosen' ? `As you chose${u.conflict ? `; its header names ${u.conflict.join(' and ')}` : u.said?.length ? `; its header says ‘${u.said.join('’, ‘')}’` : ''}.`
-  : `As its header says (‘${(u.said ?? []).join('’, ‘')}’). Change it if that is wrong.`;
-const PLACES = [...HEADS.map((h) => ({ value: h.id, label: h.label })), { value: '-', label: 'Leave it out' }];
+  : u.from === 'chosen' ? `As you chose${u.conflict ? `; its header names ${u.conflict.join(' and ')}` : u.header ? `; its header says ${u.header}` : ''}.`
+  : `Its header says ${u.header ?? u.word}.`;
+/** Where a line not matched may go: the heads of the statement it is printed in (the engine's list), or left out. */
+const placesOf = (u: Unplaced) => [...u.heads.map((h) => ({ value: h, label: LABEL[h] })), { value: '-', label: 'Leave it out' }];
 /** A workbook or a .csv, by its name or type; an old .xls or an .ods is opened too, to be asked for as .xlsx. */
 const isSheet = (f: File) => /\.(xlsx|xlsm|xls|csv|ods|numbers)$/i.test(f.name) || /spreadsheet|excel|csv/i.test(f.type);
 const ACCEPT = 'application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.ms-excel';
 /** A cell's digits grouped as the borrower writes them (3,50,000.00); the digits themselves unchanged. */
 const grouped = (raw: string) => raw.replace(/^(-?)(\d+)(?=\.|$)/, (_, m: string, d: string) => m + (d.length > 3 ? `${d.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',')},${d.slice(-3)}` : d));
+/**
+ * A cell as written, with its sheet's unit after the figure: "2.00 lakh", "5.00 lakh Dr"; none added where the cell's own
+ * words give it ("20.00 Cr" read as crore, not "20.00 Cr crore": Orchestrator 21's walk of 0bb392d).
+ */
+const written = (raw: string, mult?: number, own?: true) => !mult || mult === 1 || own || !WORD[mult] ? grouped(raw)
+  : grouped(raw).replace(/([\d)](?:\/-)?)(?!.*[\d)])/, `$1 ${WORD[mult]}`);
 /** Where a figure was read: a PDF's page and line, or a workbook's sheet and cell with the line and the cell as shown. */
 const where = (a: ReadRef) => a.sheet === undefined ? `page ${a.page}, line ${a.line}: ${a.text}`
-  : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${grouped(a.raw)}${a.mult && a.mult !== 1 ? ` ${WORD[a.mult] ?? ''}` : ''}${a.less ? ' (taken away)' : ''}`;
+  : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${written(a.raw, a.mult, a.own)}${a.less ? ' (taken away)' : ''}`;
 /** A figure of a line not matched: its units as the sheet gives them, and the rupees they make (2.00 lakh, ₹2,00,000). */
-const amountOf = (v: Unplaced['values'][number]) => v.mult && v.mult !== 1 ? `${grouped(v.raw)} ${WORD[v.mult] ?? ''} (${rupees(v.value)})` : rupees(v.value);
+const amountOf = (v: Unplaced['values'][number]) => v.mult && v.mult !== 1 ? `${written(v.raw, v.mult, v.own)} (${rupees(v.value)})` : rupees(v.value);
 /** A few things in a sentence: "a", "a and b", "a, b and c". */
 const and = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 const STATEMENT = { bs: 'balance sheet', pl: 'profit and loss account' } as const;
@@ -88,7 +95,8 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
   const [nil, setNil] = useState<string[]>([]);
   // What "Cr" after a figure means on a sheet that writes no Dr: credit or crore, by sheet, as the borrower says.
   const [crs, setCrs] = useState<Record<string, CrMeans>>({});
-  // The fold of unknown lines opens by itself only when nothing else was found, and stays as the borrower leaves it.
+  // The fold of unknown lines opens by itself when nothing else was found or a line in it holds a check (Orchestrator 21's
+  // walk of 0bb392d), and stays as the borrower leaves it.
   const [fold, setFold] = useState<boolean>();
   const got = stage.kind === 'read' ? stage : undefined, book = stage.kind === 'sheet' ? stage : undefined;
   const as = useMemo(() => Object.fromEntries(Object.entries(placed).map(([k, p]) => [k, p.head])), [placed]);
@@ -228,7 +236,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           </li>)}</ul>}
         </div>;
       })}
-      {sr && lines.length > 0 && <details data-testid="read-unplaced" class="mt-4 rounded-control border border-line p-3" open={fold ?? !r.figures.length}
+      {sr && lines.length > 0 && <details data-testid="read-unplaced" class="mt-4 rounded-control border border-line p-3" open={fold ?? (!r.figures.length || lines.some((u) => u.waits && !(u.key in placed)))}
         onToggle={(e) => setFold((e.currentTarget as HTMLDetailsElement).open)}>
         <summary class="cursor-pointer text-sm font-medium text-ink">{lines.length} line{lines.length > 1 ? 's' : ''} not matched to a head{lines.length > waiting ? `, ${lines.length - waiting} placed by you` : ''}{waiting ? `, ${waiting} waiting for you` : ''}</summary>
         <p class={HINT}>Each counts nowhere until you say where it goes.</p>
@@ -237,7 +245,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           {u.values.map((v) => <span key={v.cell} class="block break-words text-ink-muted">Sheet ‘{u.sheet}’, {v.cell}: {v.fy}, {amountOf(v)}</span>)}
           {u.say && <span class="block text-ink-muted">This {u.say}</span>}
           <SelectField id={`read-as-${i}`} class="mt-1 max-w-xs" label="Count it as" placeholder="Not yet"
-            value={placed[u.key] ? placed[u.key].head || '-' : ''} options={PLACES}
+            value={placed[u.key] ? placed[u.key].head || '-' : ''} options={placesOf(u)}
             onChange={(v) => { setFold(true); setPlaced((x) => { const n = { ...x }; if (v) n[u.key] = { line: u, head: v === '-' ? '' : v as HeadId }; else delete n[u.key]; return n; }); }} />
         </li>)}</ul>
       </details>}

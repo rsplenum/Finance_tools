@@ -78,8 +78,11 @@ export function yearEndsOf(text: string): number[] {
  * Where a figure was read: a PDF's page, line and n-th number, the line's text and the number as printed. A figure read
  * from a workbook (engine/read-sheet.ts) adds its sheet, its cell ("D14"), the units of its sheet and the line's label.
  */
-/** A workbook cell: `sheet`, `cell`, its units (`mult`), its line (`label`), and `less` when it is taken away in its head. */
-export interface ReadRef extends Pointer { raw: string; text: string; sheet?: string; cell?: string; mult?: number; label?: string; less?: true }
+/**
+ * A workbook cell: `sheet`, `cell`, its units (`mult`), its line (`label`), `less` when it is taken away in its head,
+ * and `own` when the cell's own words give its units ("20.00 Cr" read as crore), so the page adds none.
+ */
+export interface ReadRef extends Pointer { raw: string; text: string; sheet?: string; cell?: string; mult?: number; label?: string; less?: true; own?: true }
 /** `nil`: none was printed and the borrower said the head is nil in this statement; counted as 0, with no line. */
 export interface ReadFigure { year: YearId; head: HeadId; value: number; at: ReadRef[]; nil?: true }
 export interface CheckResult {
@@ -208,13 +211,16 @@ export function checksOf(got: Map<HeadId, Checked>, printed: Map<string, Checked
   // A statement none of whose heads was read is not in the file: its checks are not run (a nil is never taken for it).
   const none = (k: Statement) => ([...got.keys()].some((h) => statementOf(h) === k) ? {} : { none: k });
   const checks: CheckResult[] = DATA.checks.map((c) => {
-    const plus = c.plus as HeadId[], minus = ('minus' in c ? c.minus : []) as HeadId[], heads = [...plus, ...minus];
-    const total = printed.get(c.total);
+    // A statement that prints its profit before tax and none after it is checked before tax, the tax left out (Orchestrator
+    // 21's walk of 0bb392d): sales 100 less costs 60 ties to a printed profit before tax of 40.
+    const pbt = 'before' in c ? c.before : undefined, before = pbt && !printed.has(c.total) && printed.has(pbt.total) ? pbt : undefined;
+    const plus = c.plus as HeadId[], minus = (('minus' in c ? c.minus : []) as HeadId[]).filter((h) => !before?.leaves.includes(h)), heads = [...plus, ...minus];
+    const total = printed.get(before?.total ?? c.total), what = before?.what ?? c.what;
     const missing = [...heads.filter((h) => !got.has(h)).map((h) => LABEL[h]), ...(total ? [] : [`the printed ${DATA.totals[c.total as TotalId].toLowerCase()}`])];
-    if (missing.length || !total) return { id: c.id, what: c.what, state: 'missing', missing, heads, ...none(statementOf(plus[0])!) };
+    if (missing.length || !total) return { id: c.id, what, state: 'missing', missing, heads, ...none(statementOf(plus[0])!) };
     const sum = round2(plus.reduce((s, h) => s + got.get(h)!.value, 0) - minus.reduce((s, h) => s + got.get(h)!.value, 0));
     const diff = round2(sum - total.value), room = heads.reduce((s, h) => s + got.get(h)!.slack, total.slack);
-    return { id: c.id, what: c.what, state: Math.abs(diff) <= room ? 'ties' : 'differs', sum, printed: total.value, diff, missing: [], heads };
+    return { id: c.id, what, state: Math.abs(diff) <= room ? 'ties' : 'differs', sum, printed: total.value, diff, missing: [], heads };
   });
   const l = printed.get('liabilities'), a = printed.get('assets'), what = 'The balance sheet’s two printed totals are equal';
   if (!l || !a) return [...checks, { id: 'balance', what, state: 'missing', missing: [...(l ? [] : ['the printed total of liabilities']), ...(a ? [] : ['the printed total of assets'])], heads: [], ...none('bs') }];

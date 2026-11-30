@@ -1,6 +1,6 @@
 {
   "title": "Reading an audited statement into the CMA heads",
-  "date": "2026-10-11",
+  "date": "2026-11-30",
   "sure": "illustrative",
   "reviewBy": "2027-10-11",
   "status": "Set by Claude at the owner's request (U1, D-UX-48): an AI only points to the line and the number on it where the statement prints each head; the program copies the digits, adds a head printed on several lines, applies the units and checks the sums against the totals the statement prints. Nothing counts until the borrower ticks it. Text PDFs only; a scanned one is asked to be typed.",
@@ -25,7 +25,7 @@
   "checks": [
     { "id": "liabilities", "what": "Liabilities add up to the total printed", "total": "liabilities", "plus": ["capital", "reserves", "promoterLoans", "termLoans", "bankWc", "creditors", "otherCl"] },
     { "id": "assets", "what": "Assets add up to the total printed", "total": "assets", "plus": ["netBlock", "nonCurrent", "stock", "debtors", "cash", "otherCa"] },
-    { "id": "profit", "what": "The profit worked from the heads ties to the profit printed", "total": "profit", "plus": ["sales", "otherIncome"], "minus": ["materials", "otherDirect", "employees", "sga", "depreciation", "wcInterest", "tlInterest", "tax"] }
+    { "id": "profit", "what": "The profit worked from the heads ties to the profit printed", "total": "profit", "plus": ["sales", "otherIncome"], "minus": ["materials", "otherDirect", "employees", "sga", "depreciation", "wcInterest", "tlInterest", "tax"], "before": { "total": "pbt", "leaves": ["tax"], "what": "The profit before tax worked from the heads ties to the one printed" } }
   ],
   "rounding": "In a PDF, a sum may differ from the printed total by half a printed unit for each figure added (a statement in lakh with two decimals rounds each figure to Rs. 500), and still tie: the difference is shown. A workbook holds each figure whole, so its sums tie only within half a unit of the total as it is shown",
   "where": {
@@ -58,6 +58,7 @@
   "totals": {
     "liabilities": "Total equity and liabilities (or total of the liabilities side)",
     "assets": "Total assets",
-    "profit": "Profit (or loss) for the year, after tax"
+    "profit": "Profit (or loss) for the year",
+    "pbt": "Profit (or loss) before tax"
   }
 }

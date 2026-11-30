@@ -616,7 +616,7 @@ export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () =>
 }
 export type Start = ReturnType<typeof useStart>;
 /** A text link that is a button, 44 px tall (a tool's other way in): one filled button a screen stays. */
-export const LINK_BUTTON = 'inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4';
+export const LINK_BUTTON = 'inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-link underline underline-offset-4';
 
 /** Under the tool's lead (S16): the tool's other way in (`children`), and Clear all or its Undo. */
 export function StartLine({ c, children }: { c: Start; children?: ComponentChildren }) {
