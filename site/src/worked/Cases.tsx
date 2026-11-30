@@ -23,6 +23,8 @@ export interface CaseLine {
   text: string;
   /** Falls short: the bar, the line under the label and the figure in the warning colour. */
   short: boolean;
+  /** The line under the label alone in the warning colour: a case whose bar meets but which misses another benchmark. */
+  saidShort?: boolean;
   /** ✓ or ✗ beside the figure, when the case has a verdict of its own. */
   meets?: boolean;
   /** The case as it stands (the first row), in heavier ink. */
@@ -67,7 +69,7 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
           {/* The name on one line, an ellipsis past the room and the whole name on hover (O19's walk, 30-11-2026: a 40-letter
               name took three lines at 390); the line under it wraps. */}
           <p class={`text-base leading-tight [overflow-wrap:anywhere] ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}><span data-case-label class="block truncate" title={x.label}>{x.label}</span><span class="sr-only">: </span>
-            <span class={`mt-0.5 block text-sm tabular-nums ${x.short || x.pending ? 'text-bad' : 'text-ink-muted'}`}>{x.said}</span></p>
+            <span class={`mt-0.5 block text-sm tabular-nums ${x.short || x.saidShort || x.pending ? 'text-bad' : 'text-ink-muted'}`}>{x.said}</span></p>
           <div aria-hidden="true" class="relative mt-2 h-2.5 rounded-full bg-ink/6">
             {!x.pending && <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${x.short ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.n), '--i': i }} />}
             {level !== undefined && Number.isFinite(level) && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: mark ?? at(level), '--i': lines.length + 2 }} />}

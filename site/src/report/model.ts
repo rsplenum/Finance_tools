@@ -24,7 +24,7 @@ import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type Ho
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
-import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -1605,12 +1605,14 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     const r = row ?? (id === 'typed' ? base : caseRow(id, name, y, lv, true));
     if (r.lowest === undefined) return { id, name, changes, needs: [projectNeeds(y)] };
     // The average its verdict is on: with a last part year, the lower of the two (D-POL-25).
-    const av = r.without && r.average !== undefined ? Math.min(r.without.average, r.average) : r.average;
+    const wLow = !!r.without && r.average !== undefined && r.without.average < r.average;
+    const av = wLow ? r.without!.average : r.average;
     const missed = [...r.misses.map((m) => SHORT_BENCHMARK[m] ?? m), ...(r.cashShort ? [`cash runs short in ${r.cashShort}`] : [])];
     return {
       id, name, changes, needs: [],
-      lowest: { n: r.lowest, text: ratioText(r.lowest, low), ...(r.lowestFy ? { fy: r.lowestFy } : {}) },
-      ...(av !== undefined ? { average: ratioText(av, avg) } : {}),
+      lowest: { n: r.lowest, text: minus(ratioText(r.lowest, low)), ...(r.lowestFy ? { fy: r.lowestFy } : {}) },
+      ...(av !== undefined ? { average: minus(ratioText(av, avg)), ...(wLow ? { without: r.without!.fy } : {}) } : {}),
+      dscrMeets: !r.misses.some((m) => m === 'dscrAverage' || m === 'dscrLowest'),
       // Two named at most, so the ladder's line stays a line on a phone; the rest counted.
       meets: !missed.length, ...(missed.length ? { misses: missed.length > 2 ? `${missed.slice(0, 2).join(', ')} and ${missed.length - 2} more` : missed.join(', ') } : {}),
       ...(r.instalment ? { instalment: instalmentText(y, r.instalment) } : {}), ...(r.interest !== undefined ? { interest: `₹${inr(r.interest)}` } : {}),
@@ -1641,7 +1643,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     for (const k of leversSet(sc, REPORT_LEVERS.map((l) => l.key))) {
       const lever = REPORT_LEVERS.find((l) => l.key === k)!, n = leverOf(sc, k);
       if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
-      if (k === 'amount') { v.amount = n; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? `₹${inr(was.amount)}` : '', now: `₹${inr(n)}` }); }
+      if (k === 'amount') { v.amount = n; changes.push({ key: k, label: lever.label, was: was.amount !== undefined ? loanText(was.amount) : '', now: loanText(n) }); }
       // The rate goes in as typed, never as a figure turned back to text ("1e-7"), which the plan's field cannot read; the card
       // shows the rate worked, never the text (O20's review: "1,1" read "1,1%" and was worked at 11%).
       if (k === 'ratePct') { v.ratePct = leverText(sc, k); changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${plainNumber(was.ratePct)}%` : '', now: `${plainNumber(n)}%` }); }

@@ -37,22 +37,24 @@ export const SC = {
   instalment: 'Instalment',
   interest: 'Interest over the loan',
   typedWas: (t: string) => `as typed ${t}`,
-  said: (v: ScenarioView) => `average ${v.average}${v.lowest?.fy ? `, lowest in ${v.lowest.fy}` : ''}${v.misses ? `; misses: ${v.misses}` : ''}`,
+  said: (v: ScenarioView) => `average ${v.average}${v.without ? ` without ${v.without}` : ''}${v.lowest?.fy ? `, lowest in ${v.lowest.fy}` : ''}${v.misses ? `; misses: ${v.misses}` : ''}`,
   key: (level: string) => `The line: ${level} for the lowest year. The large figure is each one's lowest year.`,
   full: `Four is the most side by side: remove one to add another.`,
   // A need said in a sentence of its own (the engine's check withholding the figures) is read as it is, never "this..".
   reading: (v: ScenarioView) => (v.needs.length ? (v.needs.every((n) => /\.$/.test(n)) ? v.needs.join(' ') : `${'To read it:'} ${v.needs.join('; ')}.`) : v.lowest
-    ? `Lowest ${v.lowest.text}${v.lowest.fy ? ` in ${v.lowest.fy}` : ''}, average ${v.average}: ${v.meets ? 'meets' : 'falls short of'} the benchmark.` : ''),
+    ? `Lowest ${v.lowest.text}${v.lowest.fy ? ` in ${v.lowest.fy}` : ''}, average ${v.average}${v.without ? ` without ${v.without}` : ''}: ${v.meets ? 'meets the benchmark' : v.dscrMeets && v.misses ? `the DSCR meets the benchmark; misses: ${v.misses}` : 'falls short of the benchmark'}.` : ''),
 };
 
 /** A scenario's line on the ladder; one with a box to fix keeps its place, with no bar and what to fix (O17's walk). */
-function lineOf(v: ScenarioView, own: boolean, labels: (b: LeverBad[]) => string[]): CaseLine | undefined {
+export function lineOf(v: ScenarioView, own: boolean, labels: (b: LeverBad[]) => string[]): CaseLine | undefined {
   if (v.bad?.length || (v.needs.length && !own)) return { testid: `scenario-line-${v.id}`, label: v.name, said: SC.fixLine(labels(v.bad ?? [])), n: NaN, text: '', short: false, own, pending: true };
   if (!v.lowest || v.needs.length) return undefined;
-  const short = v.meets === false;
+  // The bar, the figure and the mark are the DSCR's: a case missing only another benchmark (the report's assets to loan)
+  // keeps its bar in ink and no mark, the line under its name in the warning colour saying what it misses (O20's walk).
+  const other = v.meets === false && v.dscrMeets === true, short = v.meets === false && !other;
   return {
-    testid: `scenario-line-${v.id}`, label: v.name, said: SC.said(v), n: v.lowest.n, text: v.lowest.text, short, own,
-    ...(v.meets !== undefined ? { meets: v.meets, verdict: v.meets ? 'meets' as const : 'misses' as const } : {}),
+    testid: `scenario-line-${v.id}`, label: v.name, said: SC.said(v), n: v.lowest.n, text: v.lowest.text, short, own, ...(other ? { saidShort: true } : {}),
+    ...(v.meets !== undefined ? { ...(other ? {} : { meets: v.meets }), verdict: v.meets ? 'meets' as const : 'misses' as const } : {}),
   };
 }
 
@@ -83,7 +85,7 @@ export function Scenarios({ list, view, onChange, head = 'h2' }: {
     return <article key={r.id} data-testid={`scenario-${r.id}`} aria-labelledby={`scenario-${r.id}-h`} data-verdict={r.meets === undefined ? undefined : r.meets ? 'meets' : 'misses'}
       class="grid w-[85%] max-w-sm min-w-0 shrink-0 snap-center grid-cols-1 content-start gap-3 rounded-card border border-line bg-surface p-4 lg:w-auto lg:max-w-none">
       <h3 id={`scenario-${r.id}-h`} class="flex items-baseline justify-between gap-2 text-lg font-semibold text-ink">
-        <span class="min-w-0 [overflow-wrap:anywhere]">{r.name}</span>
+        <span class="min-w-0 line-clamp-2 break-words" title={r.name}>{r.name}</span>
         {fix && <span data-testid={`scenario-${r.id}-fix`} class="shrink-0 text-sm font-medium text-bad">{SC.fix}</span>}
         {r.meets !== undefined && <span class={`flex shrink-0 items-center gap-1 text-sm font-medium ${r.meets ? 'text-good' : 'text-bad'}`}><Mark ok={r.meets} small />{r.meets ? SC.meets : SC.misses}</span>}
       </h3>
@@ -154,8 +156,19 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
     const b = read?.bad?.[0];
     if (!b) return close();
     setTried(true);
-    focusBox(document.getElementById(`fld-sc-${b.key}`) as HTMLInputElement | null);
+    // Once its words are under it, the first box to fix comes into view and takes the focus (O20's walk, 30-11-2026: the
+    // sheet stayed at Done, the box out of sight, at 390×520 and 390×844).
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`fld-sc-${b.key}`) as HTMLInputElement | null;
+      const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el?.closest('div')?.parentElement?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+      focusBox(el, { preventScroll: true });
+    });
   };
+  // A press on Done or Remove keeps the focus in the box being typed in: leaving it would mark it, the words under it
+  // would push the button down between press and release, and the click would land beside it (the report at 390×844:
+  // Done refused, the first press did nothing). Done then marks and moves the focus itself.
+  const keep = (e: MouseEvent) => { const a = document.activeElement; if (a instanceof HTMLInputElement && a.id.startsWith('fld-sc-')) e.preventDefault(); };
   const fixLabels = marked.map((b) => v.levers.find((l) => l.key === b.key)?.label ?? b.key);
   const reading = !set || !read ? '' : read.bad?.length ? (fixLabels.length ? SC.fixRead(fixLabels) : '') : SC.reading(read);
   return <Sheet title={scenarioName(d, at)} onClose={close} testid="scenario-sheet">
@@ -184,8 +197,8 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
       <p data-testid="scenario-reading" aria-live="polite" class={`min-h-6 text-base ${read?.needs.length || read?.bad?.length ? 'text-bad' : read?.meets === false ? 'font-medium text-bad' : 'font-medium text-ink'}`}>
         {reading}</p>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" data-testid="scenario-done" class={MAIN} onClick={done}>{SC.done}</button>
-        {known && <button type="button" data-testid="scenario-sheet-remove" class={QUIET} onClick={onRemove}>{SC.remove}</button>}
+        <button type="button" data-testid="scenario-done" class={MAIN} onMouseDown={keep} onClick={done}>{SC.done}</button>
+        {known && <button type="button" data-testid="scenario-sheet-remove" class={QUIET} onMouseDown={keep} onClick={onRemove}>{SC.remove}</button>}
       </div>
     </div>
   </Sheet>;

@@ -2761,6 +2761,16 @@ if (touched('/project-report/')) {
   if ((await page.getByTestId('scenario-sheet').textContent())?.includes('ABCDE1234F')) v("a scenario's sheet shows a PAN typed as its name (IDS1)");
   await page.getByTestId('scenario-done').click();
   if (await page.locator('[data-testid="scenario-sc1"]').count()) v('a scenario with no lever set was kept (SUBS4)');
+  // O20's walk (30-11-2026): Done pressed straight from a box that cannot be read, at 390×844. Leaving the box marked it,
+  // the words pushed Done down between press and release, and the press did nothing.
+  await page.getByTestId('scenario-add').first().click();
+  await page.locator('#fld-sc-ratePct').fill('abc');
+  await page.getByTestId('scenario-done').click();
+  for (let i = 0; i < 10 && await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct'; i++) await page.waitForTimeout(100);
+  if (await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct' || !(await page.getByTestId('fld-sc-ratePct-said').count())) v('Done pressed from a rate of "abc" did not mark it and go to it (O20, 30-11-2026)');
+  await page.locator('#fld-sc-ratePct').fill('');
+  await page.getByTestId('scenario-done').click();
+  if (await page.locator('[data-testid="scenario-sc1"]').count()) v('a scenario with its one bad box cleared was kept (O20, 30-11-2026)');
   // O17's walk (30-11-2026): a rate that cannot be read is marked under its box once left, and Done waits for it; closed,
   // the scenario stays, its card and its line on the bars saying what to fix. A name of 80 letters with no space keeps 40
   // and stays inside its card, its line and the sheet, at 390 and 1440.
@@ -2770,6 +2780,8 @@ if (touched('/project-report/')) {
   await expectText(page, v, 'fld-sc-ratePct-said', 'Type a rate from 0.01 to 40, as 11.', 'a rate of "abc" in a scenario (O17)');
   if (await page.locator('#fld-sc-ratePct').getAttribute('aria-invalid') !== 'true') v('a scenario\'s rate of "abc" is not marked invalid (O17)');
   await page.getByTestId('scenario-done').click();
+  // The box takes the focus a frame on, once its words are drawn (O20's walk, 30-11-2026).
+  for (let i = 0; i < 10 && await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct'; i++) await page.waitForTimeout(100);
   if (!(await page.getByTestId('scenario-sheet').isVisible()) || await page.evaluate(() => document.activeElement?.id) !== 'fld-sc-ratePct') v('Done kept a scenario whose rate cannot be read, or did not go to the rate (O17)');
   await page.getByTestId('scenario-sheet-close').click();
   await expectText(page, v, 'scenario-sc1-fix', 'Needs a fix', 'a scenario kept with a rate of "abc" (O17)');

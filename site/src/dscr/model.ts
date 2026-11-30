@@ -12,14 +12,14 @@ import {
   BENCHMARKS, COMPONENTS, LOAN_LABELS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, PRESETS, PROJECTION_LABELS, amortization, componentsOf, dscrStatement, fyRange,
   isFy, limitText, loanTimeline, maxLoanAmount, PAST_LABELS, PAST_MOST, pastStatement, planStatement, shortestRepayment, shortfall, targetNeeds,
   type Amortization, type PastYear, type Component, type Definition, type Limit, type LoanInput, type ProfitTotals, type ProfitYear, type ProjectionYear, type Statement,
-  type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds,
+  type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds, coverageYear,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
-import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { LEVER_FIX, LEVER_REFUSED, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
@@ -1494,10 +1494,12 @@ export function scenariosOf(s: State): ScenariosView | undefined {
   const l = loanInput(s);
   const read = (id: string, name: string, q: Preview | undefined, changes: ScenarioChange[], needs: string[], bad: LeverBad[] = []): ScenarioView => {
     const line = !needs.length && !bad.length && q?.scenario ? lenderLine(name, q.scenario, t) : undefined;
+    // The average the verdict judges (D-POL-25, `testedAverage`): without the last part year when that is the lower.
+    const w = q?.scenario?.without, wLow = !!w && q?.scenario?.average !== undefined && w.average < q.scenario.average;
     return {
       id, name, changes, needs, ...(bad.length ? { bad } : {}),
-      ...(line ? { lowest: { n: line.low, text: line.lowest, fy: line.lowestYear }, average: line.average, meets: q?.verdict?.meets } : {}),
-      ...(line && !q?.verdict?.meets && q?.verdict ? { misses: q.verdict.rows?.filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'lowest year' : 'average')).join(', ') } : {}),
+      ...(line ? { lowest: { n: line.low, text: minus(line.lowest), fy: line.lowestYear }, average: minus(wLow ? ratioText(w!.average, t?.average ?? LENDER.floor.value) : line.average), ...(wLow ? { without: w!.fy } : {}), meets: q?.verdict?.meets } : {}),
+      ...(line && !q?.verdict?.meets && q?.verdict ? { misses: q.verdict.rows?.filter((r) => !r.ok).map((r) => (r.id === 'minimum' ? 'the lowest year' : 'the average')).join(', ') } : {}),
       ...(line && q?.loanLine ? { instalment: q.loanLine.instalment, interest: q.loanLine.totalInterest } : {}),
     };
   };
@@ -1515,13 +1517,18 @@ export function scenariosOf(s: State): ScenariosView | undefined {
     catch (e) { if (e instanceof ScheduleRefused) return undefined; throw e; }
   };
   const refused = (q: Preview | undefined) => !q || (!q.scenario && !q.blocked && !q.needs.length);
+  // The years the page projects run from the year the loan is drawn, 30 at most (MAX_YEARS): a tenure that runs the loan
+  // past them is marked, one that runs it past the years typed says both ways to read it (O20's walk, 30-11-2026: 360
+  // months read "Projections for 2056-57: the loan is still running then", not what to type).
+  const drawn = (() => { const x = loanTimeline(l); return 'needs' in x ? undefined : x.years[0]; })();
+  const past = (fy: string) => drawn !== undefined && Number(fy.slice(0, 4)) - Number(drawn.slice(0, 4)) >= MAX_YEARS;
   const rows = (s.scenarios ?? []).map((sc, i) => {
     const set = leversSet(sc, DSCR_LEVERS.map((x) => x.key)), needs: string[] = [], bad: LeverBad[] = [], changes: ScenarioChange[] = [], patch: Partial<LoanText> = {};
     let profitPct: number | undefined;
     for (const k of set) {
       const n = leverOf(sc, k);
       if (n === undefined || Number.isNaN(n)) { bad.push({ key: k, said: LEVER_FIX[k] }); continue; }
-      if (k === 'amount') { patch.amount = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.amount !== undefined ? rs(l.amount) : '', now: rs(n) }); }
+      if (k === 'amount') { patch.amount = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.amount !== undefined ? loanText(l.amount) : '', now: loanText(n) }); }
       if (k === 'ratePct') { patch.ratePct = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.ratePct !== undefined ? `${plainNumber(l.ratePct)}%` : '', now: `${plainNumber(n)}%` }); }
       if (k === 'tenure') {
         const each = hold !== undefined && every ? instalmentsIn(n, hold, every) : undefined;
@@ -1535,7 +1542,11 @@ export function scenariosOf(s: State): ScenariosView | undefined {
     // The engine's own words are said as they are, never put on a lever: its check withholding the figures, or a fact
     // the scenario needs that the page asks for too (a 30-year loan drawn in October runs past the projections' years,
     // as it would typed into the page).
-    if (q && !q.scenario && q.needs.length) needs.push(...q.needs);
+    const runs = q && !q.scenario && patch.tenure !== undefined ? q.needs.map(coverageYear).filter((x): x is string => !!x) : [];
+    if (runs.length && past(runs[0])) bad.push({ key: 'tenure', said: `type a shorter tenure: the loan would run into ${runs[0]}, past the ${MAX_YEARS} years the page projects` });
+    else if (q && !q.scenario && q.needs.length) {
+      needs.push(...(runs.length ? [`The loan runs into ${runs.join(', ')}: type a shorter tenure, or the projections for ${runs.length > 1 ? 'those years' : 'it'} on the page.`, ...q.needs.filter((n) => !coverageYear(n))] : q.needs));
+    }
     else if (q && !q.scenario && q.blocked) needs.push(q.blocked);
     else if (!bad.length && refused(q)) {
       // The case as typed reads, so the scenario's levers are why this cannot (O19's review, 30-11-2026: never the

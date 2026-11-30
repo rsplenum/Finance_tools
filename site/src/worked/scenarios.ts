@@ -88,8 +88,14 @@ export const LEVER_REFUSED: Record<LeverKey, string> = {
 /** A lever that cannot be read, and what to type instead. */
 export interface LeverBad { key: LeverKey; said: string }
 
-/** A share moved, as the card says it: +10%, −5%. */
-export const signedPct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${+Math.abs(n).toFixed(2)}%`;
+/** A share moved, as the card says it: +10%, −5%; as worked, never rounded to none (O20's walk, 30-11-2026: 0.0000001
+ * read "+0%"). */
+export const signedPct = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${plainNumber(Math.abs(n))}%`;
+/** A loan as the card says it: to the rupee, or to the paisa when it has paise (O20's walk: 18.0000001 L read
+ * "₹18,00,000 → ₹18,00,000"). */
+export const loanText = (n: number) => { const p = Number.isInteger(n) ? 0 : 2; return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: p, maximumFractionDigits: p })}`; };
+/** A ratio as the scenarios say it, with a true minus (O20's walk: "-14.42"). */
+export const minus = (t: string) => t.replace(/^-/, '−');
 
 /** The levers set in a scenario, in the order the tool asks them. */
 export const leversSet = (sc: ScenarioText, keys: readonly LeverKey[]) => keys.filter((k) => (sc[k] ?? '').trim());
@@ -129,9 +135,16 @@ export interface ScenarioView {
   id: string; name: string; changes: ScenarioChange[];
   /** The lowest year's DSCR (`n` the engine's, for the bar) and the average, against the benchmark. */
   lowest?: { n: number; text: string; fy?: string };
-  average?: string;
+  /** The average the verdict judges: with a last part year, the lower of the average with it and without it (D-POL-25),
+   * and `without` the part year when it is the one left out (O20's walk, 30-11-2026: the ladder said "average 1.59 …
+   * misses: average", the test being on the average without 2031-32). */
+  average?: string; without?: string;
   /** Meets every benchmark the tool reads; and what it misses, in a few words, when it does not. */
   meets?: boolean; misses?: string;
+  /** The DSCR's own benchmarks (its lowest year and its average), where the tool reads others beside them: the project
+   * report's assets to loan, its cover and its ratios (O20's walk: a scenario missing only assets to loan read "falls short
+   * of the benchmark", a red ✗ beside a DSCR of 2.09 against 1.25). */
+  dscrMeets?: boolean;
   /** The loan's instalment and its interest over the loan. */
   instalment?: string; interest?: string;
   /** The levers that cannot be read as typed, each with what to type instead: marked under its box, on its card and on
