@@ -113,7 +113,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'bonusAll3': return choice('Did it come in each of the last three years?', 'Bonus each of three years', yn, () => lineOf(I, q).bonus?.all3,
       (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, all3: v as boolean }; }, 'Only then does a lender count it', true);
     case 'bonus': return money('Last year’s bonus', 'Last year’s bonus', () => lineOf(I, q).bonus?.amount, (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, amount: v as number }; }, 'a year');
-    case 'profit': x = line('amount'); return money(q.kind === 'profession' ? 'Last year’s profit from the profession, before tax' : 'Last year’s net profit, before tax', 'Net profit before tax', x.get, x.set, 'a year', 'From the profit and loss account');
+    // Beside a partner's or a director's own income (SUBS2b): a business of their own, never the firm's or the company's.
+    case 'profit': x = line('amount'); if (q.optional) return { ...money('A business of your own as well? Its net profit before tax', 'Own business: net profit', x.get, x.set, 'a year', 'Never the firm’s or the company’s profit'), skip: 'None of my own' };
+      return money(q.kind === 'profession' ? 'Last year’s profit from the profession, before tax' : 'Last year’s net profit, before tax', 'Net profit before tax', x.get, x.set, 'a year', 'From the profit and loss account');
     case 'depreciation': x = line('depreciation'); return money('Last year’s depreciation', 'Depreciation', x.get, x.set, 'a year', '0 if none');
     case 'tax': x = line('tax'); return money('Last year’s tax on it', 'Tax', x.get, x.set, 'a year', '0 if none');
     case 'hasPrior': x = line('hasPrior'); return choice('The year before’s figures too?', 'The year before', [{ v: true, label: 'Yes' }, { v: false, label: 'Last year only' }], x.get, x.set, 'When the profit rose, a lender averages the two years', true);

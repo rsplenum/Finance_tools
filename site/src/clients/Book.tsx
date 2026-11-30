@@ -4,16 +4,18 @@
  * the list, then one client; a desktop shows the list beside the open client. The card draws the books as the engine reads
  * them (sales and profit before tax a year, `barsOf`); nothing is worked out here (CLAUDE.md 12). No PAN, GSTIN, Udyam or
  * Aadhaar number is kept: a box holding one is refused (CLAUDE.md 19). Under the books, the client's work (SUBS3, `Work.tsx`):
- * what each tool kept for it, with a version for each paper downloaded.
+ * what each tool kept for it, with a version for each paper downloaded. A firm's partners and a company's directors
+ * (SUBS2b): each by name with their own income from it, drawn on the card, and the loan eligibility opened for each.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { parseAmount } from '../../../engine/parse';
 import { fyOf } from '../../../engine/loan';
 import { lakhCrore } from '../../../engine/util';
 import { BUTTON, Choice, FILLED, HINT, INPUT, LINK_BUTTON, TextField, keepYears } from '../fields';
 import { READY } from '../site';
 import { Sheet } from '../worked/Sheet';
-import type { ToolId } from './books';
-import { BORROWER_CHOICES, EXAMPLE_CLIENT, barsOf, blankClient, borrowerName, clientProblems, type Client } from './client';
+import { ROLE, type ToolId } from './books';
+import { BORROWER_CHOICES, EXAMPLE_CLIENT, PERSON_LABELS, barsOf, blankClient, borrowerName, clientProblems, keptPeople, kindsOf, newPersonId, peopleOf, personIncome, personYear, type Client, type Person } from './client';
 import { told } from './told';
 import { Gone, backend, copyProject, listClients, listProjects, removeClient, removeProject, restoreRecords, saveClient, saveProject, type ClientRecord, type ProjectRecord, type WorkRecord } from './store';
 import { Work, type WorkActs } from './Work';
@@ -24,7 +26,7 @@ const TOOLS: { id: ToolId; href: string }[] = [
   { id: 'projections', href: '/projections/' }, { id: 'eligibility', href: '/eligibility/' },
 ];
 const nameOf = (href: string) => READY.find((t) => t.href === href)?.name ?? href;
-const forClient = (href: string, id: string) => `${href}?for=${encodeURIComponent(id)}`;
+const forClient = (href: string, id: string, who?: string) => `${href}?for=${encodeURIComponent(id)}${who ? `&who=${encodeURIComponent(who)}` : ''}`;
 const hrefOf = (tool: ToolId) => TOOLS.find((t) => t.id === tool)?.href ?? '/';
 const newest = (a: WorkRecord, b: WorkRecord) => b.updated.localeCompare(a.updated);
 const changedOn = (iso: string) => { const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -62,7 +64,8 @@ export function ClientBook() {
   const keep = async () => {
     if (!form) return;
     if (Object.keys(clientProblems(form.c)).length) { setForm({ ...form, tried: true }); return; }
-    const c = { ...form.c, name: form.c.name.trim(), trade: form.c.trade.trim(), place: form.c.place.trim() };
+    const { people: _, ...rest } = form.c, people = keptPeople(form.c);
+    const c: Client = { ...rest, name: form.c.name.trim(), trade: form.c.trade.trim(), place: form.c.place.trim(), ...(people ? { people } : {}) };
     const r = await saveClient(c, form.id);
     setAll((xs) => [r, ...(xs ?? []).filter((x) => x.id !== r.id)]);
     setForm(undefined); setGone(undefined); show(r.id);
@@ -165,7 +168,9 @@ function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; 
   const c = r.body, bars = barsOf(c);
   const [sure, setSure] = useState(false);
   useEffect(() => setSure(false), [r.id]);
-  const tools = TOOLS.filter((t) => t.id !== 'eligibility' || c.borrower === 'proprietor');
+  // The eligibility works a person's income: a proprietor's own, or a partner's or a director's, opened from their row (SUBS2b).
+  const role = ROLE[c.borrower], people = peopleOf(c).length > 0;
+  const said = (t: ToolId) => (t === 'eligibility' && role && people ? `For one ${role.one} at a time: open it from their name above.` : keepYears(told(c, t)));
   const facts: [string, string | undefined][] = [['Who runs it', borrowerName(c.borrower)], ['What it does', c.trade], ['Where', c.place]];
   return <article data-testid={preview ? 'clients-preview' : 'client-card'}>
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -183,19 +188,19 @@ function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; 
       {bars.length ? <BookChart bars={bars} /> : <p class={HINT}>No books yet. Type them once in the CMA data, then keep them in this card from there.</p>}
       {!preview && <p class="mt-2 text-sm"><a class={LINK_BUTTON} data-testid="client-books-cma" href={forClient('/cma/', r.id)}>{bars.length ? 'Add or change its books in the CMA data' : 'Type its books in the CMA data'}</a></p>}
     </section>
+    {role && <People c={c} id={r.id} work={work} preview={preview} />}
     <section class="mt-8" aria-labelledby={`open-${r.id}`}>
       <h3 id={`open-${r.id}`} class="font-medium text-ink">Open it in</h3>
       <ul class="mt-3 grid gap-3 sm:grid-cols-2">
-        {tools.map((t) => <li key={t.id}>
+        {TOOLS.map((t) => { const go = latest(work, t.id); return <li key={t.id}>
           <a data-testid={`client-open-${t.id}`} href={preview ? undefined : forClient(t.href, r.id)} tabIndex={preview ? -1 : undefined}
             class="flex h-full min-h-11 flex-col rounded-card border border-line bg-canvas px-4 py-3 hover:border-ink">
             <span class="font-medium text-link underline underline-offset-4">{nameOf(t.href)}</span>
-            <span class="mt-1 text-sm text-ink-muted">{keepYears(told(c, t.id))}</span>
-            {latest(work, t.id) && <span data-testid={`client-carries-${t.id}`} class="mt-1 text-sm text-ink [overflow-wrap:anywhere]">Carries on {latest(work, t.id)?.body.name}</span>}
+            <span class="mt-1 text-sm text-ink-muted">{said(t.id)}</span>
+            {go && <span data-testid={`client-carries-${t.id}`} class="mt-1 text-sm text-ink [overflow-wrap:anywhere]">Carries on {go.body.name}</span>}
           </a>
-        </li>)}
+        </li>; })}
       </ul>
-      {c.borrower !== 'proprietor' && <p class={HINT}>The loan eligibility works a person’s income, so it opens for a proprietor’s business only.</p>}
     </section>
     {!preview && acts && <section class="mt-8" aria-labelledby={`work-${r.id}`}>
       <h3 id={`work-${r.id}`} class="font-medium text-ink">{work.length > 1 ? `Its work: ${work.length} kept` : 'Its work'}</h3>
@@ -211,8 +216,42 @@ function Card({ r, work = [], acts, edit, remove, preview }: { r: ClientRecord; 
   </article>;
 }
 
-/** The client's latest project in a tool, the one the tool carries on. */
-const latest = (work: ProjectRecord[], tool: ToolId) => work.filter((p) => p.body.tool === tool).sort(newest)[0];
+/** The client's latest project in a tool (on the eligibility, for one person), the one the tool carries on. */
+const latest = (work: ProjectRecord[], tool: ToolId, who?: string) => work.filter((p) => p.body.tool === tool && p.body.who === who).sort(newest)[0];
+
+/**
+ * A firm's partners or a company's directors, each with what comes over to the eligibility from their latest year in the
+ * card: a bar on one scale for them all, read by the engine (`personIncomeOf`), and each figure beside it; a share of a
+ * loss runs in the warning colour and stays behind. Nothing is added up here (CLAUDE.md 12). Each opens the loan eligibility
+ * for them, where it is used: the figures it brings sit right above the link.
+ */
+function People({ c, id, work, preview }: { c: Client; id: string; work: ProjectRecord[]; preview?: boolean }) {
+  const role = ROLE[c.borrower]!, ps = peopleOf(c).map((p) => ({ p, got: personIncome(c, p) }));
+  const top = Math.max(1, ...ps.map((x) => x.got?.total ?? 0));
+  return <section class="mt-8" aria-labelledby={`people-${id}`}>
+    <h3 id={`people-${id}`} class="font-medium text-ink">{role.one === 'partner' ? 'Its partners' : 'Its directors'}</h3>
+    {!ps.length ? <p class={HINT}>None yet. Add each {role.one} and their own income from the {role.of} with Change: the loan eligibility counts it for them, never the {role.of}’s profit.</p>
+      : <ul data-testid="client-people" class="mt-3 space-y-4">
+        {ps.map(({ p, got }) => <li key={p.id} class="min-w-0">
+          <p class="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+            <span class="font-medium text-ink [overflow-wrap:anywhere]">{p.name.trim()}{got && <span class="font-normal text-ink-muted">, {fyOf(got.year, 4)}</span>}</span>
+            {got && got.total > 0 && <span class="figure whitespace-nowrap text-ink">{lakhCrore(got.total)} a year</span>}</p>
+          {!got ? <p class="mt-1 text-sm text-ink-muted">No income typed yet.</p> : <>
+            {got.total > 0 && <span aria-hidden="true" class="mt-1 block h-2.5 rounded-full bg-ink" style={{ width: `${Math.max(2, (got.total / top) * 70).toFixed(1)}%` }} />}
+            <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {[...got.brings, ...got.left].map((x) => <span key={x.kind} class="whitespace-nowrap">
+                <span class="text-ink-muted">{x.amount < 0 && x.kind === 'share' ? 'Share of loss' : PERSON_LABELS[x.kind]} </span>
+                <span class={`figure ${x.amount < 0 ? 'text-bad' : 'text-ink'}`}>{lakhCrore(Math.abs(x.amount))}</span></span>)}
+            </p>
+          </>}
+          {(() => { const go = latest(work, 'eligibility', p.id); return <p class="mt-1 flex flex-wrap items-baseline gap-x-3 text-sm">
+            <a data-testid="client-open-person" href={preview ? undefined : forClient('/eligibility/', id, p.id)} tabIndex={preview ? -1 : undefined}
+              class="inline-flex min-h-11 items-center text-link underline underline-offset-4 [overflow-wrap:anywhere]">Loan eligibility for {p.name.trim()}</a>
+            {go && <span data-testid="client-carries-eligibility" class="text-ink-muted [overflow-wrap:anywhere]">carries on {go.body.name}</span>}</p>; })()}
+        </li>)}
+      </ul>}
+  </section>;
+}
 
 /** Sales and profit before tax a year, on one scale: a loss runs in the warning colour; a figure the books cannot give says so. */
 function BookChart({ bars }: { bars: ReturnType<typeof barsOf> }) {
@@ -244,6 +283,7 @@ function ClientForm({ f, set, keep, close }: { f: { id?: string; c: Client; trie
       <TextField id="cl-name" label="Business’s name" value={f.c.name} onCommit={(name) => set({ ...f.c, name })} autoComplete="organization"
         said={bad.name} invalid={!!bad.name} hint="As on its papers." />
       <Choice name="cl-borrower" legend="Who runs it" options={BORROWER_CHOICES} value={f.c.borrower || undefined} columns onChange={(borrower) => set({ ...f.c, borrower })} />
+      {ROLE[f.c.borrower] && <PeopleForm c={f.c} set={set} bad={bad} />}
       <TextField id="cl-trade" label="What it does" value={f.c.trade} onCommit={(trade) => set({ ...f.c, trade })} said={bad.trade} invalid={!!bad.trade} hint="In a few words: makes steel furniture." />
       <TextField id="cl-place" label="Where it works" value={f.c.place} onCommit={(place) => set({ ...f.c, place })} said={bad.place} invalid={!!bad.place} hint="A town, or the address on its papers." />
       <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -252,4 +292,33 @@ function ClientForm({ f, set, keep, close }: { f: { id?: string; c: Client; trie
       </div>
     </form>
   </Sheet>;
+}
+
+/**
+ * A firm's partners or a company's directors, each optional: a name and their own income from the business in the last
+ * year ended, the kinds the eligibility counts for them. No PAN, date of birth or other ID: the name box refuses one.
+ */
+function PeopleForm({ c, set, bad }: { c: Client; set: (c: Client) => void; bad: ReturnType<typeof clientProblems> }) {
+  const role = ROLE[c.borrower]!, kinds = kindsOf(c.borrower), y = String(personYear());
+  // One blank row to start, kept once something is typed in it.
+  const [spare] = useState(newPersonId);
+  const rows: Person[] = c.people?.length ? c.people : [{ id: spare, name: '', income: {} }];
+  const put = (p: Person) => set({ ...c, people: rows.some((x) => x.id === p.id) ? rows.map((x) => (x.id === p.id ? p : x)) : [...rows, p] });
+  const Role = role.one.charAt(0).toUpperCase() + role.one.slice(1);
+  return <fieldset class="grid gap-y-3" data-testid="client-people-form">
+    <legend class="font-medium text-ink">{role.one === 'partner' ? 'Its partners' : 'Its directors'}, and each one’s own income in {fyOf(Number(y), 4)}</legend>
+    <p class={HINT}>Optional. What the {role.of} pays each {role.one} comes over to the loan eligibility for them; the {role.of}’s own profit never does.</p>
+    {rows.map((p, k) => <div key={p.id} class="grid gap-y-3 border-l-2 border-line pl-3 sm:grid-cols-2 sm:gap-x-4">
+      <TextField id={`cl-p${k}-name`} class="sm:col-span-2" label={`${Role}’s name`} value={p.name} onCommit={(name) => put({ ...p, name })} autoComplete="off"
+        said={bad[`p:${p.id}:name`]} invalid={!!bad[`p:${p.id}:name`]} />
+      {kinds.map((kd) => { const t = p.income[y]?.[kd] ?? '', n = parseAmount(t), e = bad[`p:${p.id}:${kd}`];
+        return <TextField key={kd} id={`cl-p${k}-${kd}`} label={kd === 'commission' ? 'Commission or share of profit' : PERSON_LABELS[kd]} unit="₹" value={t} invalid={!!e}
+          said={e ?? (n !== undefined && t.trim() ? `${n < 0 ? 'A loss of ' : ''}${lakhCrore(Math.abs(n))} a year` : undefined)}
+          hint={kd === 'share' ? 'A year; a share of a loss with a minus' : 'A year'}
+          onCommit={(v) => put({ ...p, income: { ...p.income, [y]: { ...p.income[y], [kd]: v } } })} />; })}
+      {(c.people?.length ?? 0) > 0 && <button type="button" class={`${LINK_BUTTON} justify-self-start sm:col-span-2`} data-testid="client-person-remove"
+        onClick={() => set({ ...c, people: rows.filter((x) => x.id !== p.id) })}>Remove {p.name.trim() || `this ${role.one}`}</button>}
+    </div>)}
+    <button type="button" data-testid="client-person-add" class={`${BUTTON} justify-self-start`} onClick={() => set({ ...c, people: [...rows, { id: newPersonId(), name: '', income: {} }] })}>Add a {role.one}</button>
+  </fieldset>;
 }

@@ -135,7 +135,8 @@
   },
   "profiles": [
     { "id": "salaried", "label": "Salaried", "main": "salary", "own": ["salary", "commission", "director"] },
-    { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"] },
+    { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"],
+      "standIn": { "kinds": ["share", "remuneration", "capital", "director", "commission"], "why": "A partner's share of profit, remuneration and interest on capital, and a director's salary and commission, are a person's business income in their own right; with any of them, a business of the person's own is asked but optional, and the firm's or the company's profit is never the person's" } },
     { "id": "professional", "label": "Professional", "main": "profession", "own": ["profession", "salary", "commission"] }
   ],
   "common": ["rent", "future", "pension", "farm", "interest", "other", "cash"],

@@ -62,7 +62,11 @@ export interface LoanRule {
   ways: WayId[];
 }
 export interface PurposeRule { id: PurposeId; label: string; cost: 'value' | 'plot-build'; costLabel: string; build?: 'possession' | 'finish'; ltv?: boolean }
-export interface ProfileRule { id: Profile; label: string; main: IncomeKind; own: IncomeKind[] }
+export interface ProfileRule {
+  id: Profile; label: string; main: IncomeKind; own: IncomeKind[];
+  /** Incomes that stand in for the main one (SUBS2b): with any of them above nil, the main income is asked but optional. */
+  standIn?: { kinds: IncomeKind[]; why: string };
+}
 export interface WayRule { id: WayId; label: string; asks: WayFact | null }
 
 export const INCOMES = DATA.incomes as IncomeRule[];
@@ -1154,9 +1158,15 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   if (main === 'salary') salary(lineOf('salary'));
   else {
     const k = lineOf(main), l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: main };
-    ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'tax', amt(l?.tax), q);
-    ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });
-    if (l?.hasPrior) { ask(s, 'priorProfit', ok(l.prior?.profit), q); ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); ask(s, 'priorTax', amt(l.prior?.tax), q); }
+    // A partner's or a director's own income stands in for a business of their own (SUBS2b): that business's profit is
+    // then asked but optional, and its depreciation, tax and year before only once a profit is typed.
+    const instead = profileRule(a.profile).standIn?.kinds ?? [];
+    if (!ok(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', false, { ...q, optional: true });
+    else {
+      ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'tax', amt(l?.tax), q);
+      ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });
+      if (l?.hasPrior) { ask(s, 'priorProfit', ok(l.prior?.profit), q); ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); ask(s, 'priorTax', amt(l.prior?.tax), q); }
+    }
   }
   const more = MORE[a.profile];
   if (more) {

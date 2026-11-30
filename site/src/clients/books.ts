@@ -32,11 +32,20 @@ export const headsOf = (c: Pick<Client, 'books'>, y: number): YearHeads => {
 export const say = (n: number | undefined) => (n === undefined ? '' : inr(n, Number.isInteger(n) ? 0 : 2));
 
 /** What a tool took from the client, for the line under the band: the facts and the years. */
-export function brought(c: Client, tool: ToolId): string {
+/** What the business calls the people whose own income the eligibility counts (SUBS2b); none for a proprietor. */
+export const ROLE: Partial<Record<string, { one: string; of: string }>> = { firm: { one: 'partner', of: 'firm' }, company: { one: 'director', of: 'company' } };
+/** `who`: on the eligibility, the partner or director the loan is for, by their id in the card. */
+export function brought(c: Client, tool: ToolId, who?: string): string {
   const years = bookYears(c), n = years.length;
   const books = n ? `its books for ${years.slice().reverse().map((y) => fyOf(y, 4)).join(', ')}` : '';
-  if (tool === 'eligibility') return c.borrower !== 'proprietor' ? 'Nothing: the eligibility works a person’s income, not a firm’s or a company’s.'
-    : n ? `The proprietor’s business income from ${fyOf(years[0], 4)}.` : 'Nothing yet: its books bring the proprietor’s business income.';
+  if (tool === 'eligibility') {
+    if (c.borrower === 'proprietor') return n ? `The proprietor’s business income from ${fyOf(years[0], 4)}.` : 'Nothing yet: its books bring the proprietor’s business income.';
+    // A firm's or a company's profit is not a person's income: only the person's own income from it comes over.
+    const r = ROLE[c.borrower], p = c.people?.find((x) => x.id === who && x.name.trim());
+    if (!r) return 'Nothing yet: say who runs the business in the card.';
+    if (p) return `${p.name.trim()}’s own income from the ${r.of}, never its profit.`;
+    return c.people?.some((x) => x.name.trim()) ? `Nothing yet: pick the ${r.one} the loan is for, with Change.` : `Nothing yet: add each ${r.one} and their own income to the card.`;
+  }
   // Only the facts the card holds, as each tool takes them: the DSCR and the report put the trade and the place on the paper.
   const paper = tool === 'report' || tool === 'dscr';
   const facts = ['its name', paper && c.trade && 'what it does', paper && c.place && 'where it works', c.borrower && 'who runs it'].filter(Boolean) as string[];
