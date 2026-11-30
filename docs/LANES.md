@@ -17,6 +17,8 @@ Rahul, 29-11-2026, in Orchestrator 13's session: "yes to all here as well and do
 
 ## The rules
 
+- **Weekly limit first (D-TECH-129, Rahul, 30-11-2026):** one lane at a time (this overrides "two" below), new lanes at high effort (xhigh only for money maths), one combined review per PR round, check-ins every 60 minutes.
+
 - **Two at a time** (Rahul, 27-11-2026: "Don't run more than 2 sessions at once"). A new lane starts only when fewer than two are working (running, or idle with work left). Starting many at once hits the five-hour limit and halts them all.
 - **Order by what builds on what.** A film starts after its page has merged; a review of a PR before the row that builds on it; the roll-up last.
 - **Never two lanes on the same files** (MERGE1). Before a lane starts, list the code files its plan changes (engine, page, test, script) beside each running lane's; when they share one, the new lane waits for that one to merge. On 28 and 29-11-2026, 15 of 58 merges of main into a branch stopped on a conflict, and the 7 that touched code were pairs of lanes on the same files: TAX1b and PROJ1b on `engine/tax.ts`, PROJ1b and FLOW1 on the projections, TAX1 and PROJ1 on the report's tests. The notes' conflicts git now merges itself (`.gitattributes`).
