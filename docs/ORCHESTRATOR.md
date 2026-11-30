@@ -23,14 +23,28 @@ D-TECH-129 (Rahul, 30-11-2026): one lane, one combined review (code and walk in 
 - **After a merge:** close the lane, start the next row (two lanes at most, never two on the same files), update the HANDOFF state line in the next PR that carries notes.
 - **Set the next check-in** before the turn ends. Never sleep or poll.
 
-## The merge rule (Orchestrator 16, 30-11-2026; every review that day found real defects)
+## The merge rule (Orchestrator 16, 30-11-2026; MUSTs only since Orchestrator 24, same day)
 
 1. CI's `check` green on the PR's head commit, no conflict.
-2. The diff's money, law and privacy parts reviewed by a general-purpose agent given the code, not your conclusion; verify each finding yourself; real ones go back to the lane, and its fix is reviewed again.
+2. The diff's money, law and privacy parts reviewed by a general-purpose agent given the code, not your conclusion; verify each finding yourself. **MUSTs only** (Rahul, 30-11-2026, after a day of review rounds): only a MUST blocks the merge (a wrong money or law figure, a broken path, a privacy leak); it goes back to the lane, and only its fix is checked again. Every SHOULD and MINOR goes to the carry-over list of the next row (`docs/rows/SUBS1.md`), never another round on the same PR.
 3. A Playwright walk of `https://<branch>.finance-tools-9if.pages.dev` at 390 and 1440 px, light and dark, over the pages the PR touches (for a change to every tool: /, /clients/, /dscr/, /cma/, /project-report/, /projections/, /eligibility/, /repayment-schedule/, /estimate/), extreme cases first.
 4. Merge with a merge commit, the full head SHA as `expectedHeadSha`.
+5. A PR that conflicts with main gets no CI run at all (GitHub ignores the union merge rule on `docs/DECISIONS.md`): when CI has not started a few minutes after a push, check `mergeable_state` and have the lane merge main.
 
 Lanes do not merge themselves; they report to the orchestrator, which merges.
+
+## No review loops (Rahul, 30-11-2026: "How to make sure this never happens again")
+
+On 30-11-2026 #340 was built by 06:43 and merged at 14:20: 11 review rounds from five orchestrators, most on SHOULDs and MINORs. These hold for every PR:
+
+1. **MUSTs only** block a merge (step 2 above). A finding is a MUST only if a customer would get a wrong money or law figure, a path breaks, or private data leaks; when in doubt it is a SHOULD.
+2. **Two rounds at most.** Round 1: one agent reviews the code and walks the preview together. Round 2: only the round-1 MUSTs are checked again, by tests and your own reading, with no fresh review. After round 2 the orchestrator merges, or asks Rahul in one line if a MUST still stands.
+3. **A new orchestrator never re-reviews.** It takes over the open findings from the hand-over and checks only those. A PR already reviewed by an earlier orchestrator gets no new full review.
+4. **Count the rounds.** Every lane report and hand-over line says "round N of 2" for its PR. A PR open more than 3 hours after its first green CI is told to Rahul at the next check-in, with the reason.
+5. **CI must start.** If no CI run has started 10 minutes after a push, check `mergeable_state` at once (step 5 above). Do not wait.
+6. **Get it right the first time.** A lane runs its own review against the skills (`money-maths-checks`, `show-dont-tell`, `smooth-flow`) and walks its own preview before it reports the PR, so round 1 finds MUSTs and little else.
+7. **Fewer hand-overs.** An orchestrator hands over only when its context is nearly full, and keeps its reads short (D-TECH-129) so that is rare.
+
 
 ## Closing sessions
 
