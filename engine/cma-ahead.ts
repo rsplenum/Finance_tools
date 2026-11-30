@@ -10,7 +10,7 @@
  * returned unless both agree.
  */
 import DATA from './data/cma.json';
-import { HEADS, TURNOVER, YEARS, fyLabels, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
+import { HEADS, TURNOVER, YEARS, fyLabels, refuses, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import type { Blocked, Needs } from './dscr';
 import { lossesCheck, partnersCheck } from './dscr-check';
 import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type LossInput, type SetOffYear } from './tax';
@@ -46,7 +46,8 @@ export function firstLimit(sales: number): FirstLimit | Needs | Blocked {
 
 const AUDITED: YearId[] = YEARS.filter((y) => y.kind === 'audited').map((y) => y.id as YearId);
 const AHEAD_IDS: YearId[] = YEARS.filter((y) => y.kind !== 'audited').map((y) => y.id as YearId);
-const whole = (f: Partial<Record<HeadId, number>> | undefined): f is Figures => !!f && HEADS.every((h) => isNum(f[h.id]));
+/** A year every head of which holds a figure the engine takes: one refused (below nil where it may not be) is never carried ahead. */
+const whole = (f: Partial<Record<HeadId, number>> | undefined): f is Figures => !!f && HEADS.every((h) => isNum(f[h.id]) && !refuses(h, f[h.id]));
 const share = (a: number, b: number) => (b > 0 ? a / b : 0);
 
 export interface Ahead {

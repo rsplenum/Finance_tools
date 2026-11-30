@@ -133,12 +133,19 @@ export function cmaNeeds(x: CmaInput): string[] {
   return needs;
 }
 
+/**
+ * A figure typed that the engine refuses: not read as a number, or below nil for a head that is never below nil. The year's
+ * needs ask it again, the years ahead never carry it, and the page keeps asking it where it was typed (Orchestrator 24's
+ * review of #344: "-600000" typed for drawings left the gaps and was carried into 2026-27 in pencil).
+ */
+export const refuses = (h: (typeof HEADS)[number], v: number | undefined) => v !== undefined && !(isNum(v) && (h.negative || v >= 0));
+
 /** What one year's figures still need or cannot be right in, named by the year (the CMA's and PROJ1's alike). */
 export function yearNeeds(name: string, f: Partial<Record<HeadId, number>>, quasi: boolean): string[] {
   const needs: string[] = [];
   // A figure typed but not read is named first, before the blanks of its year (design review 5, UX4).
   const missing = HEADS.filter((h) => f[h.id] === undefined).map((h) => h.label);
-  const wrong = HEADS.filter((h) => f[h.id] !== undefined && !(isNum(f[h.id]) && (h.negative || (f[h.id] as number) >= 0))).map((h) => h.label);
+  const wrong = HEADS.filter((h) => refuses(h, f[h.id])).map((h) => h.label);
   if (wrong.length) needs.push(`${name}: ${wrong.join(', ')} as a figure of 0 or more`);
   if (missing.length) needs.push(`${name}: ${missing.length === 1 ? missing[0] : `${missing.length} figures, the first ${missing[0]}`}`);
   if (wrong.length || missing.length) return needs;
@@ -245,7 +252,8 @@ function flowOf(y: CmaYear<string, string>, b: CmaYear<string, string>): FlowYea
  *  limit (engine/data/cma.json, turnover.status). One text for the CMA's flag and the first figure. */
 export const aboveLineText = (need: string) => `This business needs ${need} of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method`;
 
-const rsText = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
+/** A rupee figure in a flag: whole rupees, as the limits beside it (Orchestrator 24: "₹45,76,304.75 more than the limit"); paise only under a rupee, so none reads ₹0. */
+const rsText = (n: number) => `₹${inr(n, Math.abs(n) < 1 && !Number.isInteger(n) ? 2 : 0)}`;
 
 function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed: number, need: number): Flag[] {
   const flags: Flag[] = [], audited = years.filter((y) => y.kind === 'audited'), ahead = years.filter((y) => y.kind !== 'audited');

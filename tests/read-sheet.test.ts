@@ -91,7 +91,7 @@ describe('statement K, as our Excel copy writes it', () => {
   it('gives back case K for 2025-26 and 2024-25, every head, each figure from its sheet and cell', async () => {
     const book = await bookOf('statement-k.xlsx', xlsxOf(STATEMENT_K, MADE));
     expect(book.sheets.map((s) => s.name)).toEqual(['Balance sheet', 'Profit and loss', 'Notes']);
-    // Statement K says its units once, on the balance sheet: the other two sheets are asked, never taken from it (D-UX-405).
+    // Statement K says its units once, on the balance sheet: the other two sheets are asked, never taken from it (D-UX-406).
     const asked = readSheets(book.sheets);
     expect(asked.sheets.map((s) => [s.name, s.word, s.from, s.waits])).toEqual([['Balance sheet', 'lakh', 'sheet', undefined], ['Profit and loss', undefined, undefined, true], ['Notes', undefined, undefined, true]]);
     // A check waits while a sheet's units are asked: no head is offered as nil while a sheet could still give it.

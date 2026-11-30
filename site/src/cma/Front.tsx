@@ -383,10 +383,10 @@ function Report({ s, update, left: why, pencil, p, noToday, books, way, rules, g
       </div>}
       {asked && <div data-testid="cma-books-gaps" class="mt-8 rounded-card bg-surface p-5">
         <h2 class="font-heading text-lg font-semibold text-ink">{F.gapsTitle(asked.length === 1 ? asked[0].fy : undefined)}</h2>
-        <p class="mt-1 text-base text-ink-muted text-pretty">{F.gapsLine(way === 'read', said!.n)}</p>
+        <p class="mt-1 text-base text-ink-muted text-pretty">{F.gapsLine(way === 'read' && !asked.some((g) => Object.keys(g.why).length), said!.n)}</p>
         {asked.map((g) => <div key={g.year} data-testid={`cma-gaps-${g.year}`}>
           {asked.length > 1 && <h3 class="mt-4 text-sm font-semibold text-ink">{g.fy}</h3>}
-          <ul class="mt-1 divide-y divide-line">{g.heads.map((h) => <TypeOrNil key={h} id={`cma-gap-${g.year}-${h}`} label={FULL[h]} fy={g.fy} value={s.figures[g.year][h]}
+          <ul class="mt-1 divide-y divide-line">{g.heads.map((h) => <TypeOrNil key={h} id={`cma-gap-${g.year}-${h}`} label={FULL[h]} fy={g.fy} value={s.figures[g.year][h]} why={g.why[h]}
             put={(t) => update((x) => ({ ...x, figures: { ...x.figures, [g.year]: { ...x.figures[g.year], [h]: t } } }))} />)}</ul>
         </div>)}
       </div>}

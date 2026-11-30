@@ -31,7 +31,7 @@ export interface SheetOptions { startYear?: number; units?: Record<string, numbe
 /** What "Cr" after a figure means on a sheet: credit (against Dr), or crore. */
 export type CrMeans = 'credit' | 'crore';
 /**
- * A sheet's units: its own words or the borrower's choice; never another sheet's (D-UX-405). `said`: the unit words its
+ * A sheet's units: its own words or the borrower's choice; never another sheet's (D-UX-406). `said`: the unit words its
  * header holds; `conflict`: two different scales named, so it is asked. `waits`: it has figures but no units yet.
  * `crAsks`: it writes Cr after figures with no Dr anywhere, so whether Cr is credit or crore is asked.
  */
@@ -359,7 +359,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
   const left = ends.filter((e) => !yearOfEnd(e));
   if (left.length) notes.push(`The year${left.length > 1 ? 's' : ''} ended March ${left.join(', March ')} ${left.length > 1 ? 'are' : 'is'} not among the audited years here (${audited.map((a) => fy[a]).join(', ')}), so left out.`);
 
-  // The units, sheet by sheet: the borrower's choice, else the sheet's own words; never another sheet's (D-UX-405).
+  // The units, sheet by sheet: the borrower's choice, else the sheet's own words; never another sheet's (D-UX-406).
   const units: SheetUnit[] = parsed.map((p) => {
     const base: SheetUnit = { name: p.sheet.name, used: false, ...(p.said.length ? { said: p.said } : {}), ...(p.conflict ? { conflict: p.conflict } : {}), ...(p.unit ? { header: p.unit.word } : {}) };
     const chosen = opts.units?.[p.sheet.name], pick = chosen !== undefined ? READ.unitChoices.find((u) => u.mult === chosen) : undefined;
@@ -384,7 +384,7 @@ export function readSheets(sheets: Sheet[], opts: SheetOptions = {}): SheetRead 
     }
     if (p.relative && !p.ends.length) notes.push(`Sheet ‘${name}’ says “current year” and “previous year” without naming them: read as the years ended March ${latest} and March ${latest - 1}, the latest the workbook names. If not, add its year end to its header.`);
     // "Cr" after a figure: credit where the sheet also writes Dr; crore where the sheet is in crore and every figure says
-    // Cr; else the borrower says which (D-UX-405).
+    // Cr; else the borrower says which (D-UX-406).
     const figsAll = p.rows.flatMap((row) => row.spans.flatMap((s) => s.figs)).filter((f) => !f.nil && !f.unread);
     if (figsAll.some((f) => f.crWord)) {
       const auto: CrMeans | undefined = figsAll.some((f) => f.mark === 'dr') ? 'credit' : unit.mult === CRORE && figsAll.every((f) => f.crWord) ? 'crore' : undefined;
