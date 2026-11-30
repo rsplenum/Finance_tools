@@ -24,7 +24,7 @@ import { PERIOD_MONTHS, STEPPED, instalmentsIn, stepOf, type HolidayInterest, ty
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
-import { leversSet, numberOfScenario, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { leversSet, numberOfScenario, scenarioName, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { inr } from '../../../engine/util';
@@ -1615,7 +1615,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
     };
   };
   const was = { amount: x.loan.amount, ratePct: x.loan.ratePct, tenure: tenureOf(x.loan) };
-  const rows = (s.scenarios ?? []).map((sc) => {
+  const rows = (s.scenarios ?? []).map((sc, i) => {
     const needs: string[] = [], changes: ScenarioChange[] = [], c: { salesPct?: number; costsPct?: number } = {};
     let t = s, amount: number | undefined, tenure: number | undefined;
     for (const k of leversSet(sc, REPORT_LEVERS.map((v) => v.key))) {
@@ -1637,7 +1637,15 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       if (!(each >= 1 && Number.isInteger(each))) needs.push(`Tenure: longer than the holiday of ${hold} months${f === 'quarterly' ? ', and the months after it a whole number of quarters' : ''}`);
       else y = { ...y, loan: { ...y.loan, instalments: each } };
     }
-    return read(sc.id, sc.name, moved(y, c), changes, needs);
+    let m = moved(y, c);
+    // The limit worked out from the plan's sales and costs is worked again from the moved ones, as retyping them would
+    // (What if keeps it: a stress on the plan as asked). A typed limit stays as typed.
+    if ((c.salesPct || c.costsPct) && wcByOf(s) === 'worked') {
+      const w = workedLimit(m)?.limit;
+      m = { ...m, wcLimit: w };
+      if (w !== undefined && x.wcLimit !== undefined && Math.round(w) !== Math.round(x.wcLimit)) changes.push({ key: 'wcLimit', label: 'Working-capital limit', was: `₹${inr(x.wcLimit)}`, now: `₹${inr(w)}` });
+    }
+    return read(sc.id, scenarioName(sc, i), m, changes, needs);
   });
   return {
     typed: read('typed', 'As planned', x, [], []), rows, level: low, levelText: targetText(low),

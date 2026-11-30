@@ -2753,6 +2753,14 @@ if (touched('/project-report/')) {
   if (await page.evaluate(() => document.activeElement?.dataset.testid) !== 'rep-confirm') v('the bar\'s "Get the report" does not lead to the confirm (Rahul, 15-11-2026)');
   if (!/^As planned/.test(await page.getByTestId('rep-whatif-typed').locator('[data-case-label]').textContent())) v('What if: the first row is not the plan "as planned" (Rahul, 15-11-2026)');
   if (!(await page.getByTestId('rep-sliders').count())) v('Fine-tune it yourself is missing (Rahul, 15-11-2026: always there)');
+  // A scenario's name refuses an ID number as every box of words does (IDS1, D-BIZ-39 point 7): said under the box, never
+  // the sheet's title; Done with no lever set keeps nothing (SUBS4).
+  await page.getByTestId('scenario-add').first().click();
+  await page.locator('#fld-sc-name').fill('PAN ABCDE1234F');
+  await expectText(page, v, 'fld-sc-name-said', 'A PAN, GSTIN, Udyam or Aadhaar number is not kept or printed here. Leave the number out.', "a PAN in a scenario's name");
+  if ((await page.getByTestId('scenario-sheet').textContent())?.includes('ABCDE1234F')) v("a scenario's sheet shows a PAN typed as its name (IDS1)");
+  await page.getByTestId('scenario-done').click();
+  if (await page.locator('[data-testid="scenario-sc1"]').count()) v('a scenario with no lever set was kept (SUBS4)');
   await confirmReport(page, v, 'NEW2 review, home');
   if (await page.getByTestId('rep-get').textContent() !== 'Download') v('the bar\'s button does not read "Download" once confirmed');
   if (await page.getByTestId('rep-pl').count()) v('NEW2 review: the statements show on the screen while the pages are locked');

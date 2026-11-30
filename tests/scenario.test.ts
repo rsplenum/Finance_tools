@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profitMoved } from '../engine/scenario';
 import { whatIf } from '../engine/what-if';
 import { projectReport } from '../engine/report';
-import { dropScenario, newScenario, numberOfScenario, putScenario, type ScenarioText } from '../site/src/worked/scenarios';
+import { dropScenario, nameKept, newScenario, numberOfScenario, putScenario, scenarioName, type ScenarioText } from '../site/src/worked/scenarios';
 import { frontDoor, scenariosOf, withBorrower, type State } from '../site/src/dscr/model';
 import { inputOf, limitOf, reportScenariosOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
@@ -78,6 +78,24 @@ describe('the scenario helpers', () => {
     expect(m.assetIncome).toBeCloseTo(22_000, 6);
     expect(profitMoved(proj as never, 0)).toEqual(proj);
   });
+
+  it('lower is worse in every year: a loss moves by its own size, never kinder', () => {
+    const loss = [{ fy: '2026-27', pbdit: -1_00_000, assetIncome: -20_000 }];
+    const [down] = profitMoved(loss as never, -10), [up] = profitMoved(loss as never, 10);
+    // −1,00,000 less 10% of 1,00,000 is −1,10,000 (a loss times 0.9 would be −90,000, kinder than as typed).
+    expect([down.pbdit, down.assetIncome]).toEqual([-1_10_000, -22_000]);
+    expect([up.pbdit, up.assetIncome]).toEqual([-90_000, -18_000]);
+  });
+
+  it('a name holding an ID number shows as its place and is kept without it (IDS1, D-BIZ-39 point 7)', () => {
+    const sc = { id: 'sc2', name: 'Plan PAN ABCDE1234F' };
+    expect([scenarioName(sc, 1), scenarioName({ ...sc, name: '  ' }, 1), scenarioName({ ...sc, name: 'Longer' }, 1)]).toEqual(['Scenario 2', 'Scenario 2', 'Longer']);
+    expect([nameKept('Plan PAN ABCDE1234F', sc, 1), nameKept('ABCDE1234F', sc, 1), nameKept(' Longer ', sc, 1)]).toEqual(['Plan', 'Scenario 2', 'Longer']);
+    const v = scenariosOf(door({ scenarios: [{ id: 'a', name: 'PAN ABCDE1234F', ratePct: '11' }] }))!;
+    expect(v.rows[0].name).toBe('Scenario 1');
+    const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'a', name: 'ABCDE1234F', ratePct: '11' }] })!;
+    expect(r.rows[0].name).toBe('Scenario 1');
+  });
 });
 
 describe('scenarios on the DSCR, case S', () => {
@@ -139,6 +157,27 @@ describe('scenarios on the DSCR, case S', () => {
     expect(scenariosOf(door())!.typed).toEqual(v.typed);
   });
 
+  it('with a loss every year, profit lower reads worse and higher reads better, by hand', () => {
+    // No tax on a loss and no depreciation, so a year's cash available is its PBDIT (the interest added back is the
+    // interest paid); its debt service the EMIs in it. The part years (6 EMIs) are the lowest, the cash being negative.
+    const e = emiOf(12_00_000, 12, 60), byHand = (p: number) => ({ lowest: p / (6 * e), average: (6 * p) / (60 * e) });
+    const w = scenariosOf(door({ cells: { ...door().cells, pbdit: ['-1,00,000'] }, scenarios: [
+      { id: 'up', name: 'Up', profitPct: '+20' }, { id: 'down', name: 'Down', profitPct: '-20' },
+    ] }))!;
+    const [up, down] = w.rows;
+    for (const [r, p] of [[w.typed, -1_00_000], [up, -80_000], [down, -1_20_000]] as const) {
+      expect(r.lowest?.n).toBeCloseTo(byHand(p).lowest, 9);
+      expect(['2026-27', '2031-32']).toContain(r.lowest?.fy);
+      expect(r.average).toBe(byHand(p).average.toFixed(2));
+    }
+    // Worked: as typed −0.6244 and −0.3746; profit 20% higher −0.4995 and −0.2997; 20% lower −0.7493 and −0.4496.
+    expect([-1_00_000, -80_000, -1_20_000].map((p) => [byHand(p).lowest.toFixed(4), byHand(p).average.toFixed(4)])).toEqual([
+      ['-0.6244', '-0.3746'], ['-0.4995', '-0.2997'], ['-0.7493', '-0.4496'],
+    ]);
+    expect(down.lowest!.n).toBeLessThan(w.typed.lowest!.n);
+    expect(up.lowest!.n).toBeGreaterThan(w.typed.lowest!.n);
+  });
+
   it('a lakh-crore loan works and falls short; a lever that cannot be read is asked again', () => {
     const w = scenariosOf(door({ scenarios: [{ id: 'e', name: 'Huge', amount: '1,00,000 Cr' }, { id: 'f', name: 'Bad', tenure: '7.5', ratePct: 'x' }] }))!;
     const [huge, bad] = w.rows;
@@ -157,6 +196,13 @@ describe('scenarios on the project report, its worked example', () => {
 
   const worked = (s: ReportState) => { const r = projectReport(inputOf(s)); if ('needs' in r || 'blocked' in r) throw new Error('not worked'); return r; };
   const lower = (r: ReturnType<typeof worked>) => (r.without ? Math.min(r.without.average, r.average as number) : (r.average as number));
+  /** The limit by hand (D-UX-112): the first year's sales, 5,000 kg a month at 60% of capacity, at the price; stock at
+   * the variable cost, debtors and creditors 30 days each; 75% of stock and debtors less the creditors, below the
+   * turnover method's 20% of sales. */
+  const limit = (price: number, v: number) => {
+    const run = 5_000 * 12 * price * 0.6, need = 0.75 * ((run * v * 30) / 365 + (run * 30) / 365) - (run * v * 30) / 365;
+    return Math.min(need, 0.2 * run);
+  };
 
   it('equals the example retyped by hand with each scenario\'s figures', () => {
     const s = reportExample();
@@ -166,15 +212,13 @@ describe('scenarios on the project report, its worked example', () => {
       { id: 'a', name: 'Sales down', salesPct: '-10' }, { id: 'b', name: 'Rate 11', ratePct: '11' },
       { id: 'c', name: 'Longer', tenure: '102' }, { id: 'd', name: 'Smaller', amount: '15 L', costsPct: '+10%' },
     ] })!;
-    // The limit asked stays as worked for the plan (the facilities stand; the business does better or worse), so the hand
-    // retype types it.
-    const h: ReportState = { ...s, wcBy: 'typed', wcLimit: String(limitOf(s)) };
+    // Each retyped as a borrower would, the limit worked out from the sales and costs retyped (the example works it out).
     const hand: [string, ReportState][] = [
       ['typed', s],
-      ['a', { ...h, products: s.products.map((p) => ({ ...p, price: '198' })) }], // 220 less 10%
-      ['b', { ...h, loan: { ...s.loan, ratePct: '11' } }],
-      ['c', { ...h, years: '8' }], // 102 months: the 6-month holiday and 96 EMIs
-      ['d', { ...h, loan: { ...s.loan, amount: '15 L' }, variablePct: '74.8', fixedMonth: '1,10,000' }], // 68 and 1 L up 10%
+      ['a', { ...s, products: s.products.map((p) => ({ ...p, price: '198' })) }], // 220 less 10%
+      ['b', { ...s, loan: { ...s.loan, ratePct: '11' } }],
+      ['c', { ...s, years: '8' }], // 102 months: the 6-month holiday and 96 EMIs
+      ['d', { ...s, loan: { ...s.loan, amount: '15 L' }, variablePct: '74.8', fixedMonth: '1,10,000' }], // 68 and 1 L up 10%
     ];
     for (const [id, t] of hand) {
       const r = worked(t), row = id === 'typed' ? v.typed : v.rows.find((x) => x.id === id)!;
@@ -192,14 +236,33 @@ describe('scenarios on the project report, its worked example', () => {
     ]);
     expect(v.typed.interest).toBe('₹5,84,681'); // 60 × 38,244.68 − 18,00,000 + 6 × 15,000
     expect(v.rows.map((r) => r.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`))).toEqual([
-      ['Sales: as planned → −10%'], ['Rate: 10% → 11%'], ['Tenure: 66 months → 102 months'], ['Loan: ₹18,00,000 → ₹15,00,000', 'Costs: as planned → +10%'],
+      ['Sales: as planned → −10%', `Working-capital limit: ₹${inIndia(limit(220, 0.68))} → ₹${inIndia(limit(198, 0.68))}`],
+      ['Rate: 10% → 11%'], ['Tenure: 66 months → 102 months'],
+      ['Loan: ₹18,00,000 → ₹15,00,000', 'Costs: as planned → +10%', `Working-capital limit: ₹${inIndia(limit(220, 0.68))} → ₹${inIndia(limit(220, 0.748))}`],
     ]);
   });
 
-  it('sales 10% lower and the rate a point higher read as What if does', () => {
+  it('a sales or costs scenario works the limit again from them, as retyping would; What if keeps it', () => {
+    // Worked: 79,20,000 × 30/365 × (0.75 × 1.68 − 0.68) = 3,77,556.16 as planned; at ₹198, 71,28,000 × 30/365 × 0.58 =
+    // 3,39,800.55; costs up 10%, 79,20,000 × 30/365 × (0.75 × 1.748 − 0.748) = 3,66,489.86.
+    expect([limit(220, 0.68), limit(198, 0.68), limit(220, 0.748)].map((x) => x.toFixed(2))).toEqual(['377556.16', '339800.55', '366489.86']);
+    const s = reportExample();
+    expect(limitOf(s)).toBeCloseTo(limit(220, 0.68), 6);
+    expect(limitOf({ ...s, products: s.products.map((p) => ({ ...p, price: '198' })) })).toBeCloseTo(limit(198, 0.68), 6);
+    // A typed limit stays as typed: the scenario then reads as What if's row, the facilities as asked.
+    const h: ReportState = { ...s, wcBy: 'typed', wcLimit: String(limitOf(s)) };
+    const t = reportScenariosOf({ ...h, scenarios: [{ id: 'a', name: 'Sales', salesPct: '-10' }] })!, what = whatIf(inputOf(h))!.find((x) => x.id === 'sales')!;
+    expect(t.rows[0].lowest?.n).toBeCloseTo(what.lowest as number, 12);
+    expect(t.rows[0].changes.map((c) => c.key)).toEqual(['salesPct']);
+    // Worked out, the smaller limit costs less interest, so the scenario reads above What if's stress on the same sales.
+    const w = reportScenariosOf({ ...s, scenarios: [{ id: 'a', name: 'Sales', salesPct: '-10' }] })!, stress = whatIf(inputOf(s))!.find((x) => x.id === 'sales')!;
+    expect(w.rows[0].lowest!.n).toBeGreaterThan(stress.lowest as number);
+  });
+
+  it('the rate a point higher reads as What if does', () => {
     const s = reportExample(), rows = whatIf(inputOf(s))!;
-    const v = reportScenariosOf({ ...s, scenarios: [{ id: 'a', name: 'Sales', salesPct: '-10' }, { id: 'b', name: 'Rate', ratePct: '11' }] })!;
-    for (const [id, w] of [['a', 'sales'], ['b', 'rate']]) {
+    const v = reportScenariosOf({ ...s, scenarios: [{ id: 'b', name: 'Rate', ratePct: '11' }] })!;
+    for (const [id, w] of [['b', 'rate']]) {
       const row = v.rows.find((x) => x.id === id)!, what = rows.find((x) => x.id === w)!;
       expect(row.lowest?.n, id).toBeCloseTo(what.lowest as number, 12);
       expect(row.lowest?.fy, id).toBe(what.lowestFy);
@@ -210,7 +273,7 @@ describe('scenarios on the project report, its worked example', () => {
     const s = reportExample();
     const v = reportScenariosOf({ ...s, scenarios: [{ id: 'a', name: 'Sales down', salesPct: '-30' }, { id: 'b', name: 'Short', tenure: '6' }, { id: 'c', name: 'Bad', salesPct: '-100' }] })!;
     const [down, short, bad] = v.rows;
-    const r = worked({ ...s, wcBy: 'typed', wcLimit: String(limitOf(s)), products: s.products.map((p) => ({ ...p, price: '154' })) }); // 220 less 30%
+    const r = worked({ ...s, products: s.products.map((p) => ({ ...p, price: '154' })) }); // 220 less 30%, the limit worked from it
     expect(down.lowest?.n).toBeCloseTo(r.lowest?.dscr as number, 9);
     expect(down.meets).toBe(false);
     expect(down.misses).toBeTruthy();

@@ -6,6 +6,7 @@
  */
 import { parseAmount } from '../../../engine/parse';
 import { SCENARIOS_MOST } from '../../../engine/scenario';
+import { idIn, withoutId } from '../ids';
 
 export { SCENARIOS_MOST };
 
@@ -57,10 +58,19 @@ export function putScenario(list: ScenarioText[] | undefined, sc: ScenarioText):
   return l.length < SCENARIOS_MOST ? [...l, sc] : l;
 }
 
+/** A scenario's name as the page shows it: as typed, or its place ("Scenario 2") while blank or while it holds an ID
+ * number (IDS1, D-BIZ-39 point 7: the box refuses one, and the card and the ladder never show it). */
+export const scenarioName = (sc: ScenarioText, i: number) => (sc.name.trim() && !idIn(sc.name) ? sc.name.trim() : `Scenario ${i + 1}`);
+
+/** A name as it is kept on Done: without any ID number, label and all, so none rides in the draft or the project; the
+ * name it had, or its place, when nothing is left. */
+export const nameKept = (typed: string, was: ScenarioText, i: number) => withoutId(typed).trim() || scenarioName(was, i);
+
 export const dropScenario = (list: ScenarioText[] | undefined, id: string) => (list ?? []).filter((x) => x.id !== id);
 
-/** What a scenario changed, in words: the lever, the case as typed and the scenario's. */
-export interface ScenarioChange { key: LeverKey; label: string; was: string; now: string }
+/** What a scenario changed, in words: the lever, the case as typed and the scenario's; or a figure the tool worked again
+ * from it (the report's working-capital limit, worked out from the sales and costs). */
+export interface ScenarioChange { key: LeverKey | 'wcLimit'; label: string; was: string; now: string }
 /** One scenario as the engine reads it, in words; the case as typed is one too, with no changes. */
 export interface ScenarioView {
   id: string; name: string; changes: ScenarioChange[];

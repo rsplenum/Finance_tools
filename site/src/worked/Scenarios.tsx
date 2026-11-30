@@ -15,7 +15,8 @@ import { Cases, type CaseLine } from './Cases';
 import { MAIN, QUIET } from './parts';
 import { Sheet } from './Sheet';
 import { useCentred, useSwipe } from './swipe';
-import { SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, newScenario, putScenario, type ScenarioText, type ScenarioView, type ScenariosView } from './scenarios';
+import { ID_SAID, idIn } from '../ids';
+import { SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, nameKept, newScenario, putScenario, scenarioName, type ScenarioText, type ScenarioView, type ScenariosView } from './scenarios';
 
 export const SC = {
   title: 'Scenarios',
@@ -119,13 +120,17 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
   onClose: (kept?: ScenarioText) => void; onRemove: () => void;
 }) {
   const [d, setD] = useState(sc), first = useRef<HTMLInputElement>(null);
-  const known = list.some((x) => x.id === sc.id);
+  const known = list.some((x) => x.id === sc.id), at = known ? list.findIndex((x) => x.id === sc.id) : list.length;
+  // The name box refuses an ID number as every box of words does (IDS1, D-BIZ-39 point 7): said under it, never the
+  // sheet's title, the card or the ladder, and dropped as it is kept. The English-letters check is the papers'; scenarios
+  // are on the page only.
+  const nameSaid = idIn(d.name) ? ID_SAID : undefined;
   useLayoutEffect(() => { focusBox(first.current); }, []);
   const read = useMemo(() => view(putScenario(list, d))?.rows.find((r) => r.id === d.id), [d, list, view]);
   const set = v.levers.some((l) => (d[l.key] ?? '').trim());
   // Closing keeps what was typed: a new scenario only once one lever is set; an old one always.
-  const close = () => onClose(set || known ? { ...d, name: d.name.trim() || sc.name } : undefined);
-  return <Sheet title={d.name.trim() || sc.name} onClose={close} testid="scenario-sheet">
+  const close = () => onClose(set || known ? { ...d, name: nameKept(d.name, sc, at) } : undefined);
+  return <Sheet title={scenarioName(d, at)} onClose={close} testid="scenario-sheet">
     <div class="grid gap-4">
       {v.levers.map((l, i) => <div key={l.key}>
         <label for={`fld-sc-${l.key}`} class="block text-base font-medium text-ink">{l.label}</label>
@@ -141,7 +146,9 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
       <div>
         <label for="fld-sc-name" class="block text-base font-medium text-ink">{SC.name}</label>
         <input id="fld-sc-name" data-testid="sc-in-name" type="text" autoComplete="off" value={d.name} onInput={(e) => setD({ ...d, name: (e.currentTarget as HTMLInputElement).value })}
-          class="mt-1 min-h-12 w-full rounded-control border border-edge bg-field px-3 text-lg text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus" />
+          aria-invalid={nameSaid ? true : undefined} aria-describedby={nameSaid ? 'fld-sc-name-said' : undefined}
+          class={`mt-1 min-h-12 w-full rounded-control border ${nameSaid ? 'border-bad' : 'border-edge'} bg-field px-3 text-lg text-ink outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
+        {nameSaid && <p id="fld-sc-name-said" data-testid="fld-sc-name-said" aria-live="polite" class="mt-1 text-sm break-words text-bad">{nameSaid}</p>}
       </div>
       <p data-testid="scenario-reading" aria-live="polite" class={`min-h-6 text-base ${read?.needs.length ? 'text-bad' : read?.meets === false ? 'font-medium text-bad' : 'font-medium text-ink'}`}>
         {set && read ? SC.reading(read) : ''}</p>

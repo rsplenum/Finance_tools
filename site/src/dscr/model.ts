@@ -19,7 +19,7 @@ import { LENDER, allBorrowings, auditedYear, breakPoints, cashCheck, promotersRe
 import { PERIOD_MONTHS, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type RunningTerms } from '../../../engine/loan';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { profitMoved } from '../../../engine/scenario';
-import { leversSet, numberOfScenario, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
+import { leversSet, numberOfScenario, scenarioName, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LEVELS } from '../../../engine/ratios';
 import { emisByYear, fromMonth, impliedGrowth, series, type RunningLoan } from '../../../engine/project';
 import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, proFormaPast, reconcileRunning, type LimitBy, type SizingBy } from '../../../engine/past-size';
@@ -1479,7 +1479,7 @@ export const DSCR_LEVERS: ScenariosView['levers'] = [
   { key: 'amount', label: 'Loan', hint: 'The amount asked, as 40 L or 40,00,000', unit: '₹' },
   { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
   { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the holiday inside it', unit: 'months' },
-  { key: 'profitPct', label: 'Profit', hint: 'Profit before interest, depreciation and tax, every year: % higher, or a minus for lower', unit: '%' },
+  { key: 'profitPct', label: 'Profit', hint: 'Profit before interest, depreciation and tax, every year: % higher, or a minus for lower; lower makes a loss larger', unit: '%' },
 ];
 
 /**
@@ -1501,7 +1501,7 @@ export function scenariosOf(s: State): ScenariosView | undefined {
       ...(line && q.loanLine ? { instalment: q.loanLine.instalment, interest: q.loanLine.totalInterest } : {}),
     };
   };
-  const rows = (s.scenarios ?? []).map((sc) => {
+  const rows = (s.scenarios ?? []).map((sc, i) => {
     const set = leversSet(sc, DSCR_LEVERS.map((x) => x.key)), needs: string[] = [], changes: ScenarioChange[] = [], patch: Partial<LoanText> = {};
     let profitPct = 0;
     for (const k of set) {
@@ -1516,7 +1516,7 @@ export function scenariosOf(s: State): ScenariosView | undefined {
     }
     const q = preview({ ...s, loan: Object.keys(patch).length ? changeLoan(s.loan, patch) : s.loan }, { profitPct, light: true });
     if (!needs.length && !q.scenario) needs.push(...(q.needs.length ? q.needs : q.blocked ? [q.blocked] : []));
-    return read(sc.id, sc.name, q, changes, needs);
+    return read(sc.id, scenarioName(sc, i), q, changes, needs);
   });
   return { typed: read('typed', 'As typed', base, [], []), rows, ...(t.minimum !== undefined ? { level: t.minimum, levelText: targetText(t.minimum) } : {}),
     levers: DSCR_LEVERS.map((x) => {

@@ -3212,6 +3212,16 @@
           "file": "site/src/site.ts",
           "kind": "copy",
           "where": "the owner's own GSTIN for invoices (gstinOk, P1d): not a user's box, kept apart on purpose"
+        },
+        {
+          "file": "site/src/worked/scenarios.ts",
+          "kind": "shared",
+          "where": "DSCR, report: a scenario's name, shown as \"Scenario N\" while it holds one, kept without it (SUBS4)"
+        },
+        {
+          "file": "site/src/worked/Scenarios.tsx",
+          "kind": "shared",
+          "where": "DSCR, report: the scenario sheet's name box, said under it (SUBS4)"
         }
       ]
     },

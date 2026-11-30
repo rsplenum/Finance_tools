@@ -28,7 +28,8 @@ export interface WhatIfRow {
   by?: number;
 }
 
-/** The input moved by one case: none of its parts left out. */
+/** The input moved by one case: none of its parts left out. The working-capital limit stays as asked: a stress on the
+ * plan (a scenario, retyping the plan, works it again: `reportScenariosOf`, SUBS4). */
 export function moved(x: ReportInput, c: { salesPct?: number; costsPct?: number; ratePoints?: number }): ReportInput {
   let y = c.salesPct ? scaled(x, 1 + c.salesPct / 100) : x;
   if (c.costsPct) {

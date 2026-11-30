@@ -3,8 +3,10 @@
  * few of its answers changed, up to four side by side. A scenario is levers over the answers, never a copy of them: change
  * the case and every scenario moves with it. Each tool works its scenarios through its own engine, exactly as a borrower
  * retyping those answers would: the loan's amount, rate and whole tenure go in through the tool's own loan fields; the
- * DSCR's profit and the report's sales and costs move here and in engine/what-if.ts (`moved`). The tests work each lever a
- * second way, from the case retyped by hand (tests/scenario.test.ts).
+ * DSCR's profit and the report's sales and costs move here and in engine/what-if.ts (`moved`), and the report's
+ * working-capital limit, when the plan works it out, is worked again from the moved sales and costs, as retyping them
+ * would (a typed limit stays as typed; What if keeps the limit, a stress on the plan as asked). The tests work each lever
+ * a second way, from the case retyped by hand (tests/scenario.test.ts).
  */
 import type { ProjectionYear } from './dscr';
 
@@ -26,14 +28,16 @@ export interface ScenarioLevers {
   costsPct?: number;
 }
 
-/** The projections with every year's profit before interest, depreciation and tax `pct`% higher (lower when negative),
- * the new asset's income with it. Nothing else moves: the tax, the interest and the debt service are worked again from it. */
+/** The projections with every year's profit before interest, depreciation and tax moved by `pct`% of its size, up or
+ * down (negative), the new asset's income with it. Lower is worse in every year: a loss moves by its own size too, so
+ * 10% lower makes a loss of ₹1,00,000 one of ₹1,10,000, never ₹90,000 (a loss times 0.9 would read kinder). Nothing else
+ * moves: the tax, the interest and the debt service are worked again from it. */
 export function profitMoved(proj: ProjectionYear[], pct: number): ProjectionYear[] {
   if (!pct) return proj;
-  const f = 1 + pct / 100;
+  const by = (v: number) => v + (Math.abs(v) * pct) / 100;
   return proj.map((p) => ({
     ...p,
-    ...(p.pbdit !== undefined ? { pbdit: p.pbdit * f } : {}),
-    ...(p.assetIncome !== undefined ? { assetIncome: p.assetIncome * f } : {}),
+    ...(p.pbdit !== undefined ? { pbdit: by(p.pbdit) } : {}),
+    ...(p.assetIncome !== undefined ? { assetIncome: by(p.assetIncome) } : {}),
   }));
 }

@@ -13,8 +13,9 @@ The row: SUBS4 in `docs/rows/SUBS1.md` (feature 5), read with `docs/rows/SUBS3.m
 - **One ladder for "If things go worse"** (`site/src/worked/Cases.tsx`): the DSCR's bank tests (`LenderLines` in `dscr/Calculator.tsx`) and the project report's What if (`report/Report.tsx`, the check) were one block said two ways; now one part. A row a case: its label, a line saying its average or what it misses, a bar of its lowest DSCR on the level scale (`levelScale`, as the year bars), the benchmark a marigold line down every row, the lowest figure large with ✓ or ✗. The site check reads the rows by `[data-case-label]`.
 - **Scenarios** (`site/src/worked/Scenarios.tsx`, `worked/scenarios.ts`, `engine/scenario.ts`): the ladder with the case as typed and each scenario, under it the cards: four columns on a desktop, a deck that swipes on a phone. Add and Change open the one sheet (`worked/Sheet.tsx`); its reading is live under the boxes, so the effect shows before it is kept. "Add a scenario" goes at four, with a line saying why. A lever that cannot be read, or a case the tool cannot read, names what to type again; nothing is defaulted (rule 14). A lever that may go down (profit, sales, costs) opens the full keyboard, the number pad having no minus; the loan asked opens a text keypad with ₹, so "11 L" and "1,00,000 Cr" type.
 - **Kept with the answers** (`scenarios?: ScenarioText[]` on each tool's state): text as typed, so they ride in the draft, the client's project and its versions with the rest (SUBS3). The answers as typed never move.
-- **The DSCR** (`scenariosOf` in `site/src/dscr/model.ts`): each scenario through `changeLoan` and `preview` (`profitMoved` in `engine/scenario.ts` scales every year's PBDIT), then the lender's line and its verdict (D-POL-25: the average met with and without a last part year).
-- **The project report** (`reportScenariosOf` in `site/src/report/model.ts`): the rate on the text, the loan and tenure (`instalmentsIn`) on the input, then `moved` (sales, costs) and `caseRow` (`engine/what-if.ts`, the same as What if's rows); the average is the lower of with and without the last part year (D-POL-25).
+- **The DSCR** (`scenariosOf` in `site/src/dscr/model.ts`): each scenario through `changeLoan` and `preview` (`profitMoved` in `engine/scenario.ts` moves every year's PBDIT by its own size, so lower is worse in a loss year too), then the lender's line and its verdict (D-POL-25: the average met with and without a last part year).
+- **The project report** (`reportScenariosOf` in `site/src/report/model.ts`): the rate on the text, the loan and tenure (`instalmentsIn`) on the input, then `moved` (sales, costs) and `caseRow` (`engine/what-if.ts`, the same as What if's rows); the average is the lower of with and without the last part year (D-POL-25). When the plan works the working-capital limit out, a sales or costs scenario works it again from the moved figures, as retyping them would, and the card shows it as a change; a typed limit stays as typed.
+- **The name** refuses an ID number as every box of words does (IDS1, D-BIZ-39 point 7): `boxSaid`'s message under the box, and the card, the ladder and the sheet's title show "Scenario N" while it holds one; Done keeps the name without the number.
 - **The twins map**: a part row "Scenarios side by side" in `docs/twins.json`, and Scenarios.tsx a place on the rows sheet, headings, motion, focus, keypad, swipe and stresses rows.
 
 ## Figures (each the engine's, worked again by hand in `tests/scenario.test.ts`)
@@ -32,7 +33,27 @@ DSCR, fictional case S (₹12,00,000 at 12% over 60 months, PBDIT ₹4,50,000, n
 | ₹11 L over 81 months | 1.33 (2032-33) | 1.64 | ₹19,878.97 | ₹5,10,197 | yes |
 | ₹1,00,000 Cr (a lakh crore) | — | — | ₹22,24,44,47,684.90 | — | no |
 
-The project report, its worked example (`reportExample`, ₹18,00,000 at 10%, 66 months with a 6-month holiday): EMI ₹38,244.68 as planned; ₹39,136.36 at 11%; ₹27,313.50 over 102 months; ₹31,870.57 for ₹15 L. Interest as planned ₹5,84,681 = 60 × 38,244.68 − 18,00,000 + 6 × 15,000 (the holiday's interest paid). Each scenario's sales, costs and rate rows agree with What if's rows on the same levers, and sales 30% lower reads "Falls short".
+The project report, its worked example (`reportExample`, ₹18,00,000 at 10%, 66 months with a 6-month holiday): EMI ₹38,244.68 as planned; ₹39,136.36 at 11%; ₹27,313.50 over 102 months; ₹31,870.57 for ₹15 L. Interest as planned ₹5,84,681 = 60 × 38,244.68 − 18,00,000 + 6 × 15,000 (the holiday's interest paid). The rate row agrees with What if's; sales 30% lower reads "Falls short".
+
+The working-capital limit worked again (O17's review, point 3), by hand: run × 30/365 × (0.75 × (1 + v) − v), run = 5,000 kg × 12 × 60% × the price, v the variable cost, below 20% of the run:
+
+| Case | Run | v | Limit |
+|---|---|---|---|
+| As planned | ₹79,20,000 | 0.68 | ₹3,77,556 |
+| Sales 10% lower (₹198) | ₹71,28,000 | 0.68 | ₹3,39,801 |
+| Costs 10% higher | ₹79,20,000 | 0.748 | ₹3,66,490 |
+
+Each scenario equals the plan retyped with those figures; with a typed limit, a sales scenario equals What if's row; with the limit worked, it reads above What if's (a smaller limit, less interest).
+
+A loss every year (O17's point 1), case S with PBDIT −₹1,00,000 and no tax: the lowest year is a part year of six EMIs, P ÷ (6 × 26,693.34), the average P ÷ (10 × 26,693.34):
+
+| Case | PBDIT | Lowest | Average |
+|---|---|---|---|
+| Profit 20% higher | −₹80,000 | −0.4995 | −0.2997 |
+| As typed | −₹1,00,000 | −0.6244 | −0.3746 |
+| Profit 20% lower | −₹1,20,000 | −0.7493 | −0.4496 |
+
+Before the fix, 20% higher multiplied the loss by 1.2 and read −0.75, 20% lower −0.50: lower read better.
 
 ## Walked
 
@@ -51,10 +72,18 @@ The project report, its worked example (`reportExample`, ₹18,00,000 at 10%, 66
 - **Each scenario's break point under it** (SUBS1's sketch): the ladder shows each one's lowest year against the benchmark; the room before it breaks is on What if and the bank tests, not yet on a scenario's card.
 - **Compare a scenario across versions** (SUBS3's compare): a version keeps the scenarios with the answers, but the compare shows the answers and the key figures, not the scenarios.
 
+## O17's review (30-11-2026)
+
+1. **A loss year moved the wrong way**: fixed, a lever moves a year by its own size (`profitMoved`); the hint says lower makes a loss larger.
+2. **A PAN in a scenario's name**: refused as in every box of words, kept off the card, the ladder and the sheet's title; the site check types one on the report.
+3. **The limit on a sales or costs scenario**: worked again from the moved figures when the plan works it out, so a scenario is the plan retyped, as the engine's header says; What if keeps the limit, a stress on the plan as asked (its `moved` says so). A typed limit stays.
+
+Set aside: the English-letters check on boxes that print (IDS1) is not applied to a name: scenarios are on the page only, never on a paper.
+
 ## For Rahul
 
 Nothing needs your answer. To try: on the DSCR, finish the default path, then under the answer "Add a scenario": change the rate, the tenure or the profit; the sheet shows the result as you type, Done keeps it beside the case as typed. Up to four.
 
 ## Notes
 
-- `profitMoved` multiplies a float: 4,50,000 × 1.1 is 4,95,000.00000000006 in the machine; the test compares to two places.
+- `profitMoved` adds a float: 10% of 4,50,000 is 45,000 exactly, but other percentages may not be; the test compares to two places.
