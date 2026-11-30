@@ -410,8 +410,8 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
 const STATEMENT_PART = 'DSCR statement', SENSITIVITY = 'Sensitivity';
 /** The chapters, each named as the question a lender asks of it (DSCR-D, SPEC4); the numbers follow the parts present. */
 const REPAY_TITLE = '1. Can the business repay the loan?', SENSITIVITY_TITLE = '2. If things go worse';
-/** An amount as the view words it, without its "₹" (the table says rupees), and the engine's figure. */
-const money = (text: string, value: number): Cell => ({ text: text.replace(/^₹ ?/, ''), figure: { value, kind: 'amount', decimals: 0 } });
+/** An amount as the view words it, without its "₹" (the table says rupees), a minus kept before it, and the engine's figure. */
+const money = (text: string, value: number): Cell => ({ text: text.replace(/^(−?)₹ ?/, '$1'), figure: { value, kind: 'amount', decimals: 0 } });
 const ratio = (text: string, value: number | undefined): Cell => (value === undefined || !Number.isFinite(value) ? { text }
   : { text, figure: { value, kind: 'ratio', decimals: (text.split('.')[1] ?? '').length } });
 

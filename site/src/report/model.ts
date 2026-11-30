@@ -1666,12 +1666,14 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       const keys = (Object.keys(v) as (keyof Moves)[]);
       const alone = keys.filter((k) => !works({ [k]: v[k] }));
       // A lever the engine refuses for a reason of its own names that reason (O20's review of d7c1cd9: ₹1,000 Cr was "cannot be
-      // worked" beside "up to 10,000 Cr", the loan, subsidy and unsecured loans having passed the project's cost).
+      // worked" beside "up to 10,000 Cr", the loan, subsidy and unsecured loans having passed the project's cost), alone and as
+      // the engine gives it, never under "type a smaller amount" nor lowercased (O21's review of 3765fd9: ₹5 L under a hybrid
+      // cover read "type a smaller amount: cGTMSE: …", the amount being too small for it).
       const why = (k: keyof Moves) => { const e = engine(plan({ [k]: v[k] }).y); return e && 'needs' in e && e.needs.length ? e.needs.join('; ') : undefined; };
       return read(sc.id, name, p.y, changes, (alone.length ? alone : keys).map((k) => {
         // The loan alone: the other levers' words already say why (costs: "materials … reach the sales").
         const w = alone.length && k === 'amount' ? why(k) : undefined;
-        return { key: k, said: w ? `${LEVER_REFUSED[k].split(':')[0]}: ${w.charAt(0).toLowerCase()}${w.slice(1)}` : LEVER_REFUSED[k] };
+        return { key: k, said: w ?? LEVER_REFUSED[k] };
       }));
     }
     if (p.limit !== undefined && x.wcLimit !== undefined && Math.round(p.limit) !== Math.round(x.wcLimit)) {

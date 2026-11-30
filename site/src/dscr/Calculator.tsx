@@ -736,7 +736,8 @@ export function LenderLines({ v, openMore, edit, base, level, head = 'h3' }: { v
     <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text) : undefined} lines={lines.map((x) => ({
       testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: minus(x.l.lowest), short: short(x),
       ...(x.l.meets === false && !short(x) ? { saidShort: true } : { meets: x.l.meets }),
-      said: `average ${minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
+      // The average the line is judged on: without the last part year when that is the lower (D-POL-25, O21's review of 3765fd9).
+      said: `average ${'without' in x.l && x.l.without ? `${x.l.without.average} without ${x.l.without.fy}` : minus(x.l.average)}, lowest${x.l.lowestYear ? ` in ${x.l.lowestYear}` : ''}${x.l.below ? `; ${W.notCovered}` : x.l.meets === false && !short(x) ? `; ${W.missesAverage}` : ''}`,
     }))} />
     {v.room && <p data-testid="lender-room" class="mt-2 max-w-xl text-base text-ink">{v.room}</p>}
     {(v.ask || (edit && (here || typed))) && <p data-testid="lender-ask" class="mt-1 flex max-w-xl flex-wrap items-center gap-x-4 text-base text-ink-muted"><span class={v.ask ? '' : 'sr-only'}>{v.ask}</span>

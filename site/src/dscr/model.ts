@@ -896,6 +896,9 @@ export interface LenderLine {
   label: string; average: string; lowest: string; lowestYear: string; below: boolean; meets?: boolean; low: number;
   /** With a target: the lowest year against its own line, for its figure and bar (O20's review of d7c1cd9). */
   lowMeets?: boolean;
+  /** With a target, when the average without the new loans' last part year is the lower: that average, which the line is
+   * judged on (D-POL-25; O21's review of 3765fd9), and the year left out. */
+  without?: { fy: string; average: string };
   /** The engine's figures behind the words, for the Excel copy. */
   n: { average: number; lowest: number };
 }
@@ -1453,6 +1456,8 @@ export function dscrCaseOf(s: State): DscrCase | undefined {
 // ---- DSCR as lenders test it (D1, D-UX-47) ----
 
 const pct1 = (x: number) => `${(x * 100).toFixed(1)}%`;
+/** Rupees with a true minus below nil (O21's review of 3765fd9: the cash check read "₹-1,23,000"); never "−₹0". */
+const rsm = (n: number) => (n <= -0.5 ? `−${rs(-n)}` : rs(Math.abs(n)));
 
 /** Sales for each year: they follow the profit's row, growing at its rate, the same every year, or typed for each year. */
 export function salesByYear(s: State, years: string[]): (number | undefined)[] {
@@ -1464,13 +1469,15 @@ export function salesByYear(s: State, years: string[]): (number | undefined)[] {
   return Array.isArray(out) ? out : years.map(() => undefined);
 }
 
-/** A lender's reading in words (average, lowest year), the engine's figures in `n`; shared with the project report's paper. */
+/** A lender's reading in words (average, lowest year), a figure below nil with a true minus, the engine's figures in `n`; shared
+ * with the project report's paper. */
 export function lenderLine(label: string, x: Summary, target?: Target): LenderLine | undefined {
   if (x.average === undefined || !x.minimum) return undefined;
   const floor = LENDER.floor.value;
   return {
-    label, average: ratioText(x.average, target?.average ?? floor), lowest: ratioText(x.minimum.dscr, target?.minimum ?? floor), lowestYear: x.minimum.fy,
+    label, average: minus(ratioText(x.average, target?.average ?? floor)), lowest: minus(ratioText(x.minimum.dscr, target?.minimum ?? floor)), lowestYear: x.minimum.fy,
     below: x.minimum.dscr < floor, low: x.minimum.dscr, n: { average: x.average, lowest: x.minimum.dscr }, ...(target ? { meets: !shortfall({ ...x, notes: [] }, target), lowMeets: !shortfall({ ...x, notes: [] }, { minimum: target.minimum }) } : {}),
+    ...(target && x.without && x.without.average < x.average ? { without: { fy: x.without.fy, average: minus(ratioText(x.without.average, target.average ?? floor)) } } : {}),
   };
 }
 
@@ -1622,7 +1629,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     const by = new Map(extra.map((e) => [e.fy, e.promoterLoans ?? 0]));
     if (line) v.promoters = { line, years: pr.rows.map((r) => {
       const repaid = by.get(r.fy) ?? 0;
-      return { fy: r.fy, counted: r.counted, available: rs(r.available), repaid: rs(repaid), service: rs(r.service), dscr: r.dscr === undefined ? '—' : ratioText(r.dscr, LENDER.floor.value),
+      return { fy: r.fy, counted: r.counted, available: rsm(r.available), repaid: rsm(repaid), service: rsm(r.service), dscr: r.dscr === undefined ? '—' : minus(ratioText(r.dscr, LENDER.floor.value)),
         n: { available: r.available, repaid, service: r.service, ...(r.dscr !== undefined ? { dscr: r.dscr } : {}) } };
     }) };
   }
@@ -1637,13 +1644,13 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
     else if ('needs' in c) v.cash = { needs: [...new Set([...(fromBooks && 'needs' in fromBooks ? fromBooks.needs : []), ...c.needs])] };
     else v.cash = {
       rows: c.rows.map((r) => ({
-        fy: r.fy, available: rs(r.available), wc: rs(r.wcGrowth), capex: rs(r.capex), service: rs(r.service), left: rs(r.left),
-        cover: r.cover !== undefined ? ratioText(r.cover, LENDER.floor.value) : 'not counted', short: r.left < 0,
+        fy: r.fy, available: rsm(r.available), wc: rsm(r.wcGrowth), capex: rsm(r.capex), service: rsm(r.service), left: rsm(r.left),
+        cover: r.cover !== undefined ? minus(ratioText(r.cover, LENDER.floor.value)) : 'not counted', short: r.left < 0,
         n: { available: r.available, wc: r.wcGrowth, capex: r.capex, service: r.service, left: r.left, ...(r.cover !== undefined ? { cover: r.cover } : {}) },
       })),
       // Every year short is said once, never as a run of years (show-dont-tell: a year is named only when it is the exception).
       text: c.short.length ? `Cash falls short of the instalments ${c.short.length === c.rows.length && c.rows.length > 2 ? 'every year' : `in ${andList(c.short)}`}, after working capital and replacement capex.`
-        : `Cash covers the instalments every year, after working capital and replacement capex${c.lowest ? `: lowest cover ${ratioText(c.lowest.cover, LENDER.floor.value)} in ${c.lowest.fy}` : ''}.`,
+        : `Cash covers the instalments every year, after working capital and replacement capex${c.lowest ? `: lowest cover ${minus(ratioText(c.lowest.cover, LENDER.floor.value))} in ${c.lowest.fy}` : ''}.`,
     };
   }
   if (Object.values(l.audited).some((t) => t.trim())) {

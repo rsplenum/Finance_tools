@@ -191,7 +191,7 @@ function Edit({ sc, list, view, v, onClose, onRemove }: {
             class={`min-h-12 w-full rounded-control border ${saidOf(l.key) ? 'border-bad' : 'border-edge'} bg-field ${l.unit === '₹' ? 'pl-8' : 'pl-3'} ${l.unit && l.unit !== '₹' ? 'pr-20' : 'pr-3'} text-lg text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus`} />
           {l.unit && l.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-base text-ink-muted">{l.unit}</span>}
         </div>
-        {saidOf(l.key) && <p id={`fld-sc-${l.key}-said`} data-testid={`fld-sc-${l.key}-said`} class="mt-1 text-sm text-bad">{cap(saidOf(l.key)!.said)}.</p>}
+        {saidOf(l.key) && <p id={`fld-sc-${l.key}-said`} data-testid={`fld-sc-${l.key}-said`} class="mt-1 text-sm text-bad">{cap(saidOf(l.key)!.said)}{/[.!?]$/.test(saidOf(l.key)!.said) ? '' : '.'}</p>}
       </div>)}
       <div>
         <label for="fld-sc-name" class="block text-base font-medium text-ink">{SC.name}</label>

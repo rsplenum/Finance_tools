@@ -26,6 +26,9 @@ export interface WhatIfRow {
   misses: RatioId[]; cashShort?: string;
   /** A case that moves one thing: how far it moves it (% for sales and costs, points for the rate). */
   by?: number;
+  /** The engine's reason a case cannot be worked (what it needs, or why its check withholds the figures), as it gives it:
+   * the case is not worked out, never read as meeting (O21's review of 3765fd9, rule 14). */
+  unworked?: string;
 }
 
 /** The input moved by one case: none of its parts left out. The working-capital limit stays as asked: a stress on the
@@ -44,10 +47,11 @@ export function moved(x: ReportInput, c: { salesPct?: number; costsPct?: number;
 }
 
 /** One case, the whole report worked again on `y` and read by the same benchmarks; the loan's first instalment and its
- * interest over the loan with it when `loanToo`, for a scenario's card (SUBS4). Only the label when it cannot be worked. */
+ * interest over the loan with it when `loanToo`, for a scenario's card (SUBS4). When it cannot be worked, the label and the
+ * engine's reason, unchanged. */
 export function caseRow(id: string, label: string, y: ReportInput, lv?: Levels, loanToo = false): WhatIfRow & { instalment?: number; interest?: number } {
   const r = projectReport(y);
-  if ('needs' in r || 'blocked' in r) return { id, label, misses: [] };
+  if ('needs' in r || 'blocked' in r) return { id, label, misses: [], unworked: 'needs' in r ? r.needs.join('; ') : r.blocked };
   const d = diagnose(r, y, 'fresh', lv);
   return {
     id, label, lowest: r.lowest?.dscr, lowestFy: r.lowest?.fy, average: r.average, misses: d.misses,

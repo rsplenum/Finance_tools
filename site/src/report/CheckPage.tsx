@@ -333,6 +333,13 @@ export function WhatIf({ s, names, room }: { s: ReportState; names: Record<strin
   const lineOf = (id: string) => room?.lines.find((l) => l.id === id && ROOM[id]);
   const spans = room?.lines.filter((l) => ROOM[l.id]).flatMap((l) => l.span ?? []) ?? [], own = benchmarkFields('fresh', s.benchmarks).some((f) => f.value.trim());
   const line = (r: WhatIfRow): CaseLine => {
+    // A case the engine cannot work is not worked out, with its reason as the engine gives it: no bar, no figure, no mark,
+    // never "Meets every benchmark" (O21's review of 3765fd9: costs 10% higher on materials at 92% of sales put them at
+    // 101.2% and read ✓ beside "—"; rule 14).
+    if (r.lowest === undefined) return {
+      testid: `rep-whatif-${r.id}`, label: r.label, own: r.id === 'typed', short: false, pending: true, n: NaN, text: '',
+      said: r.unworked ? `Not worked out: ${r.unworked}` : 'Not worked out', more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
+    };
     const bad = r.misses.length > 0 || !!r.cashShort;
     const miss = (id: string) => r.misses.includes(id as RatioId);
     // In a line: one benchmark by name, more by their count; the ratio table above names them.
