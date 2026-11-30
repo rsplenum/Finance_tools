@@ -1,5 +1,7 @@
 # Lanes: how the orchestrator starts and runs sessions
 
+The orchestrator's own loop, its merge rule and how one orchestrator hands over to the next: `docs/ORCHESTRATOR.md`.
+
 Rahul, 27-11-2026: "You are the orchestrator and they are your Minions... whatever they need, if it's justified for high quality work, you give them." "Run three sessions at a time so that you can better oversee them... later sessions build on the work of earlier sessions, no conflicts and no chicken and egg." Later, 27-11-2026: "Don't run more than 2 sessions at once."
 
 ## Standing orders: the orchestrator and its successors (D-TECH-125)
