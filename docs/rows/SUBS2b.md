@@ -14,8 +14,8 @@ Rahul, 30-11-2026: "Yes take it over to eligibility tool as well"; 28-11-2026: "
 
 - **The card's form** (`PeopleForm` in `site/src/clients/Book.tsx`): one block a person, a name and a box for each kind with its read-back in lakh and crore ("₹24 lakh a year", "A loss of ₹1.2 lakh a year"), Add and Remove. A share of a loss may be typed with a minus; remuneration, interest on capital, salary and commission cannot be below nil (`clientProblems`, `site/src/clients/client.ts`). Empty rows are dropped on keep (`keptPeople`).
 - **The card** (`People` in `Book.tsx`): each person's total a year (the engine's `personIncomeOf`, `engine/client.ts`) as a bar on one scale for them all, the figure beside it, each part below, a share of a loss in the warning colour; then "Loan eligibility for <name>", with "carries on <project>" once one is kept for them. The "Open it in" tile for the eligibility says to open it from a name above. A proprietor's card is as before.
-- **The map** (`toPerson` in `site/src/clients/map-eligibility.ts`): applicant 1 becomes a business person with the person's own lines (only those above nil, from the latest year with figures); anything else typed before stays unless the card now brings that kind. A proprietor's business income comes over as before.
-- **The band** (`told.ts`, `books.ts`): "Remuneration and interest on capital for 2025-26, Kabir Sethi's own; not the share of profit, a loss." Or "Nothing yet: …" when no one is picked or nothing is typed. `For: <client> · <person>`.
+- **The map** (`toPerson` in `site/src/clients/map-eligibility.ts`): applicant 1 becomes a business person with the person's own lines (only those above nil, from the latest year with figures). Each kind the card holds, brought or left behind (a loss, nil), replaces the same kind typed before, so a share typed by hand never counts beside the card's share of a loss; a year that brings nothing still clears those kinds and leaves the applicant otherwise as typed. Once a business person's income comes over, a line a business person cannot hold (a salary, a profession's income) gives way, as when Business is picked by hand; the same now holds for a proprietor's business income. Anything else typed before stays. `gaveWay` names what was cleared, for the band.
+- **The band** (`told.ts`, `books.ts`): "Remuneration and interest on capital for 2025-26, Kabir Sethi's own; not the share of profit, a loss." Or "Nothing yet: …" when no one is picked or nothing is typed. Right after a fill, what it cleared: "The salary and the share of profit typed before are cleared." (Undo puts them back). `For: <client> · <person>`.
 - **Projects** (`ForClient.tsx`, `store.ts`): `?who=<person id>` beside `?for=`; a project keeps `who`, is named "Eligibility 1 for Asha Mehta", and the card's link carries on that person's latest project only.
 - **The eligibility engine** (`engine/eligibility.ts`, `eligibility.json` `profiles[business].standIn`): an applicant earning from business whose only business income so far is a partner's or a director's own is asked "A business of your own as well? Its net profit before tax", optional, with "Skip: None of my own"; its depreciation, tax and year before are not asked unless a profit is typed.
 
@@ -33,6 +33,8 @@ None moved. New, each worked a second time by hand in `tests/clients-people.test
 | Dev, a director: 24,00,000 + 6,00,000 (also through the whole `eligibility()`) | 30,00,000 | 2,50,000 |
 | A director at 1,00,000 crore | 10^12 | 83,33,33,33,333.33 |
 | A share of a loss and nil remuneration | nothing comes over | — |
+| A share of 6,00,000 typed by hand, then the card: share a loss of 1,20,000, remuneration 1,80,000 (review of #338) | 1,80,000 | 15,000 (65,000 before the fix: 7,80,000 / 12) |
+| A share of 6,00,000 typed by hand, then a card that brings nothing | nothing comes over, the hand share cleared | — (50,000 before the fix) |
 
 ## Walked
 
@@ -53,5 +55,7 @@ At 390 and 1440 px, light and dark, against the built site: a firm with five par
 - **A director's share of profit counts as commission**: the same line, counted whole each year.
 
 ## Notes
+
+- Review of #338 (Orchestrator 16, 30-11-2026): the card's kinds left behind now clear the same kinds typed before (the significant one); an own business typed as nil or a loss answers the optional question without asking its depreciation and tax; `standIn` carries its source and date; a salary typed before is cleared and said, never dropped silently, and the proprietor's map does the same (it kept a salary unseen under Business before).
 
 - Traps met: GOTCHAS, "The band lowers a sentence's first letter" and "A radio in the client sheet will not take Playwright's check at 390 px".

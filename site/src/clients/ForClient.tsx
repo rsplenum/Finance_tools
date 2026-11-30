@@ -47,6 +47,8 @@ export function nameFor(tool: ToolId, taken: string[], person?: string) {
 }
 /** The work the tool holds for its client: the project its answers keep to, none until the first change or paper. */
 interface Slot { client: ClientRecord; who?: string; p?: ProjectRecord; record?: ReportRecord }
+/** A tool's map from a client; `gave`, where the map can clear answers typed before, says which (the eligibility's `gaveWay`). */
+export type Lay<S> = ((c: Client, s: S, who?: string) => S) & { gave?: (c: Client, s: S, who?: string) => string | undefined };
 /** The partners or directors a client's case can be for, on the eligibility: each with a name. */
 export const peopleIn = (c: Client) => (ROLE[c.borrower] ? (c.people ?? []).filter((p) => p.name.trim()) : []);
 
@@ -70,6 +72,8 @@ export interface ClientFor {
   /** The answers as they were before the last fill, while it can be undone, or the answers held when a version was put back. */
   undoable: boolean;
   undo: () => void;
+  /** After a fill from the card, what it cleared among the answers typed before, said beside what came over. */
+  gave?: string;
   /** The books the tool holds that the card does not, on the CMA and the projections. */
   newBooks?: Record<string, YearBooks>;
   keepBooks: () => void;
@@ -90,7 +94,7 @@ export interface ClientFor {
  * state a different client's case starts from, so one client's loan never rides into another's; a project's answers are
  * laid over it, so answers kept before a tool grew a field still open. `books` reads the tool's books, on the tools that hold them.
  */
-export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => void, load: () => Promise<(c: Client, s: S, who?: string) => S>, blank: () => S,
+export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => void, load: () => Promise<Lay<S>>, blank: () => S,
   books?: (s: S) => Record<string, YearBooks>): ClientFor {
   const [clients, setClients] = useState<ClientRecord[]>();
   const [client, setClient] = useState<ClientRecord>();
@@ -101,7 +105,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   const [opened, setOpened] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [kept, setKept] = useState(false);
-  const before = useRef<{ s: S; client?: ClientRecord; slot?: Slot }>();
+  const before = useRef<{ s: S; client?: ClientRecord; slot?: Slot; gave?: string }>();
   const [undoable, setUndoable] = useState(false);
   const [failed, setFailed] = useState(false);
   const [lost, setLost] = useState(false);
@@ -160,10 +164,13 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   const hold = (sl?: Slot) => { setOpened(false); if (sl) setLost(false); slot.current = sl; write(KEY(tool), sl?.client.id); write(PROJECT(tool), sl?.p?.id); write(WHO(tool), sl?.who); setClient(sl?.client); setWho(sl?.who); setProject(sl?.p); setAt(undefined); };
   /** Fills the tool from the card; when its map cannot load, puts the pick back as it was and says so. */
   const fill = async (r: ClientRecord, was: Slot | undefined, fresh: boolean, who?: string) => {
-    let map: (c: Client, s: S, who?: string) => S;
+    let map: Lay<S>;
     try { map = await load(); } catch { hold(was); setFailed(true); return; }
     setFailed(false);
-    set((p) => { before.current = { s: p, client: was?.client, slot: was }; const n = map(r.body, fresh || (was && (was.client.id !== r.id || was.who !== who)) ? blank() : p, who); base.current = n; return n; });
+    set((p) => {
+      const from = fresh || (was && (was.client.id !== r.id || was.who !== who)) ? blank() : p, n = map(r.body, from, who);
+      before.current = { s: p, client: was?.client, slot: was, gave: map.gave?.(r.body, from, who) }; base.current = n; return n;
+    });
     setUndoable(true);
   };
   /**
@@ -251,7 +258,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
     if (slot.current?.client.id === r.id) slot.current.client = r;
     setClient(r); setClients((cs) => [r, ...(cs ?? []).filter((x) => x.id !== r.id)]); setKept(true);
   };
-  return { tool, client, who, clients, pick, fresh, project, projects, opened, at, undoable: undoable || !!project?.body.held, undo, newBooks, keepBooks, kept, failed, lost, told, sheet, setSheet };
+  return { tool, client, who, clients, pick, fresh, project, projects, opened, at, undoable: undoable || !!project?.body.held, undo, gave: undoable && !opened ? before.current?.gave : undefined, newBooks, keepBooks, kept, failed, lost, told, sheet, setSheet };
 }
 
 /** Beside the tool's other ways in: "For a client", once there is one. */
@@ -270,7 +277,7 @@ export function ClientBand({ f }: { f: ClientFor }) {
   if (!c) return f.lost ? <p role="status" data-testid="client-lost" class="mb-4 text-sm text-ink-muted">That client's work was deleted on another page: these answers stay here, for no client.</p> : null;
   const line = (f.told ?? brought)(c.body, f.tool, f.who), p = f.project, n = p?.body.record?.versions.length ?? 0;
   const person = f.who ? c.body.people?.find((x) => x.id === f.who)?.name.trim() : undefined;
-  const what = !f.opened ? keepYears(f.undoable ? `Filled from the card: ${lower(line)}` : line)
+  const what = !f.opened ? keepYears(f.undoable ? `Filled from the card: ${lower(line)}${f.gave ? ` ${f.gave}` : ''}` : line)
     : f.at ? `Version ${f.at}'s answers put back; the versions made stay as they were.` : 'Carried on from where it was kept.';
   return <Band testid="client-band" label="For a client" tone="plain">
     <div class="min-w-0">

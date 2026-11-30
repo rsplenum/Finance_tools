@@ -1159,9 +1159,10 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   else {
     const k = lineOf(main), l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: main };
     // A partner's or a director's own income stands in for a business of their own (SUBS2b): that business's profit is
-    // then asked but optional, and its depreciation, tax and year before only once a profit is typed.
+    // then asked but optional (a nil or a loss typed answers it), and its depreciation, tax and year before only once a
+    // profit above nil is typed.
     const instead = profileRule(a.profile).standIn?.kinds ?? [];
-    if (!ok(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', false, { ...q, optional: true });
+    if (!pos(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', ok(l?.amount), { ...q, optional: true });
     else {
       ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'tax', amt(l?.tax), q);
       ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });

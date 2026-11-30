@@ -4,6 +4,7 @@ import { personIncomeOf } from '../engine/client';
 import { lakhCrore } from '../engine/util';
 import { EXAMPLE_CLIENT, clientProblems, keptPeople, peopleOf, personIncome, personYear, type Client, type Person } from '../site/src/clients/client';
 import { brought, toEligibility } from '../site/src/clients/map';
+import { gaveWay } from '../site/src/clients/map-eligibility';
 import { told } from '../site/src/clients/told';
 import { nameFor } from '../site/src/clients/ForClient';
 
@@ -67,6 +68,57 @@ describe('five partners, each brought over on their own', () => {
     const I = toEligibility(FIRM, was, 'ravi');
     expect(I.applicants[0].age).toBe(45);
     expect(I.applicants[0].incomes.map((l) => [l.kind, l.amount])).toEqual([['share', 4.5 * L], ['remuneration', 3.6 * L], ['capital', 0.9 * L], ['rent', 30000]]);
+  });
+});
+
+describe('the card’s kinds, brought or left behind, replace the same kinds typed before (review of #338)', () => {
+  // A share of profit of 6,00,000 typed by hand before the client was picked.
+  const hand = (incomes: object[], profile = 'business') => ({ ...base, applicants: [{ age: 45, profile, hasOther: true, incomes }] }) as unknown as EligInput;
+  const SIX = { kind: 'share', amount: 6 * L };
+  it('a share of a loss on the card clears the share typed by hand; only the remuneration counts', () => {
+    const c: Client = { ...FIRM, people: [person('k', 'Kabir Sethi', { share: '-1,20,000', remuneration: '1,80,000' })] };
+    // By hand: the card's year brings the remuneration alone, 1,80,000 a year; / 12 = 15,000 a month. The share typed
+    // by hand (6,00,000) gives way to the card's share, a loss, which stays behind: had it stayed, 7,80,000 / 12 = 65,000.
+    const I = toEligibility(c, hand([SIX]), 'k');
+    expect(I.applicants[0].incomes).toEqual([{ kind: 'remuneration', amount: 1.8 * L }]);
+    expect(counted(I)).toBe(15_000);
+    expect(gaveWay(c, hand([SIX]), 'k')).toBe('The share of profit typed before is cleared.');
+    expect(told(c, 'eligibility', 'k')).toBe('Remuneration for 2025-26, Kabir Sethi’s own; not the share of profit, a loss.');
+  });
+  it('a card whose year brings nothing still clears those kinds, and leaves the rest as typed', () => {
+    const c: Client = { ...FIRM, people: [person('k', 'Kabir Sethi', { share: '-3,00,000', remuneration: '0' })] };
+    const rent = { kind: 'rent', amount: 30000, taxes: 0 };
+    // By hand: nothing comes over, and the 6,00,000 share typed before is cleared: had it stayed, 6,00,000 / 12 = 50,000 a month.
+    const I = toEligibility(c, hand([SIX, rent]), 'k');
+    expect(I.applicants[0]).toMatchObject({ age: 45, profile: 'business', incomes: [rent] });
+    expect(countLines(I).some((l) => l.kind === 'share')).toBe(false);
+    expect(gaveWay(c, hand([SIX, rent]), 'k')).toBe('The share of profit typed before is cleared.');
+    // Nothing typed before of those kinds: nothing changes, and nothing is said.
+    expect(toEligibility(c, hand([rent]), 'k')).toEqual(hand([rent]));
+    expect(gaveWay(c, hand([rent]), 'k')).toBeUndefined();
+  });
+  it('a salary typed before gives way to a partner’s income, and the band says so; a card that brings nothing leaves it', () => {
+    const was = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, { kind: 'rent', amount: 30000, taxes: 0 }], 'salaried');
+    // A business person's lines hold no salary (as when Business is picked by hand): it is cleared, never kept unseen.
+    const I = toEligibility(FIRM, was, 'meera');
+    expect(I.applicants[0].incomes.map((l) => l.kind)).toEqual(['share', 'remuneration', 'rent']);
+    expect(gaveWay(FIRM, was, 'meera')).toBe('The salary typed before is cleared.');
+    // Both: "The share of profit and the salary typed before are cleared."
+    const both = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, SIX], 'salaried');
+    expect(gaveWay({ ...FIRM, people: [person('k', 'Kabir Sethi', { share: '-1 L', remuneration: '1 L' })] }, both, 'k'))
+      .toBe('The salary and the share of profit typed before are cleared.');
+    // The card brings nothing: the applicant stays salaried, the salary with them.
+    const none: Client = { ...FIRM, people: [person('k', 'Kabir Sethi', { share: '-1 L' })] };
+    expect(toEligibility(none, was, 'k')).toBe(was);
+    expect(gaveWay(none, was, 'k')).toBeUndefined();
+  });
+  it('a proprietor’s business income clears a salary typed before the same way', () => {
+    const was = hand([{ kind: 'salary', amount: 50000, deductions: 5000 }, { kind: 'rent', amount: 30000, taxes: 0 }], 'salaried');
+    const own: Client = { ...EXAMPLE_CLIENT, borrower: 'proprietor' };
+    const I = toEligibility(own, was);
+    expect(I.applicants[0].incomes.map((l) => l.kind)).toEqual(['business', 'rent']);
+    expect(gaveWay(own, was)).toBe('The salary typed before is cleared.');
+    expect(gaveWay(own, hand([{ kind: 'rent', amount: 30000, taxes: 0 }]))).toBeUndefined();
   });
 });
 
@@ -153,6 +205,14 @@ describe('the eligibility asks only what is left for a partner or a director', (
   it('a share of a loss alone changes nothing: the business is asked as before', () => {
     const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'share', amount: -1 * L }] });
     expect(s.questions.find((q) => q.id === 'profit')!.optional).toBeFalsy();
+  });
+  it('a business of their own typed as nil, or a loss, answers the question; nothing more of it is asked', () => {
+    for (const amount of [0, -2 * L]) {
+      const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'business', amount }, { kind: 'share', amount: 6 * L }] });
+      const ids = s.questions.map((q) => q.id), q = s.questions.find((x) => x.id === 'profit')!;
+      expect(q).toMatchObject({ optional: true, answered: true });
+      for (const x of ['depreciation', 'tax', 'hasPrior']) expect(ids).not.toContain(x);
+    }
   });
   it('a business of their own typed as well is asked in full', () => {
     const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'business', amount: 3 * L }, { kind: 'share', amount: 6 * L }] });
