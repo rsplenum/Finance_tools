@@ -439,7 +439,9 @@
         "from '[./]*download'",
         "Get my report",
         "View sample",
-        "Get the report"
+        "Get the report",
+        "\\bstampPaper\\b",
+        "\\bstamped\\("
       ],
       "places": [
         {
@@ -502,6 +504,21 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the papers, after the name"
+        },
+        {
+          "file": "site/src/record.ts",
+          "kind": "part",
+          "where": "the part: every paper’s number, version and date at the head of its footer; a client’s project’s record while the tool is for one (SUBS3)"
+        },
+        {
+          "file": "site/src/report/record.ts",
+          "kind": "shared",
+          "where": "project report: its record on the same part (REC1)"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "shared",
+          "where": "project report: the paper’s record printed on it (REC1)"
         }
       ]
     },
@@ -567,7 +584,7 @@
     {
       "id": "client-for",
       "name": "A tool for a client",
-      "what": "A client typed once on Your clients (its name, who runs it, its trade, its place, its books) fills any tool: a quiet For a client link or a link from the card opens the tool filled, under a band that says what came over, with Change, Undo and, on the CMA and the projections, Keep these books in the card. Each tool lays the client over its answers through its own map, loaded only when a client is picked.",
+      "what": "A client typed once on Your clients (its name, who runs it, its trade, its place, its books) fills any tool: a quiet For a client link or a link from the card opens the tool filled, under a band that says what came over, with Change, Undo and, on the CMA and the projections, Keep these books in the card. Each tool lays the client over its answers through its own map, loaded only when a client is picked. What is typed for the client in a tool is kept under it as a project, and each paper downloaded is a version of it, shown as a dot on the card (SUBS3).",
       "raised": [
         "SUBS2 (Rahul: client information entered once, available for every module)"
       ],
@@ -577,7 +594,10 @@
         "<ClientBand\\b",
         "<ClientLink\\b",
         "function useClientFor\\b",
-        "\\bforClient\\("
+        "\\bforClient\\(",
+        "\\bactiveFor\\(",
+        "\\bsetActive\\(",
+        "\\bWorkActs\\b"
       ],
       "places": [
         {
@@ -588,7 +608,7 @@
         {
           "file": "site/src/clients/Book.tsx",
           "kind": "shared",
-          "where": "your clients: each client card opens every tool for it"
+          "where": "your clients: each client card opens every tool for it, and holds its work"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -614,6 +634,16 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "eligibility: a proprietor’s business income only (map-eligibility.ts)"
+        },
+        {
+          "file": "site/src/clients/Work.tsx",
+          "kind": "part",
+          "where": "the part: a client’s work, a project a row with its versions as dots, open, rename, copy, delete; a version’s answers and a compare (SUBS3)"
+        },
+        {
+          "file": "site/src/record.ts",
+          "kind": "shared",
+          "where": "every paper: the version it prints is the project’s, kept with what the paper said"
         }
       ]
     },

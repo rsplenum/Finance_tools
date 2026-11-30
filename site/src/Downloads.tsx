@@ -3,7 +3,8 @@
  * copy and Print, the same PDF opened to print (download.ts). The writers load when the buttons show, so each file is
  * made in the tap itself and phones allow the download. A paid tool's files wait behind the gate (PAY1, pay.ts): its
  * price plus GST and the sum to pay, from the engine; a free preview of the paper, watermarked; and one payment that
- * opens this borrower's paper on this device for its days. Once paid, a tap makes the file at once as before.
+ * opens this borrower's paper on this device for its days. Once paid, a tap makes the file at once as before. Each paper
+ * made carries its number and version (SUBS3, record.ts), kept under the client's project while the tool is for one.
  */
 import type { Doc } from './doc/doc';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -12,6 +13,7 @@ import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
 import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
 import { exampleFile, markExample, useExampleOn } from './LoadExample';
+import { stamped } from './record';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -38,7 +40,12 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   // While a worked example is loaded (LoadExample.tsx), every file is marked fictional on every page and sheet, named so,
   // and free: it cannot stand as a paper, as the free preview cannot.
   const example = !!useExampleOn();
-  const doc = (today: string, preview?: boolean) => { const d = made(today, preview); return d && example ? markExample(d) : d; };
+  // Every paper but the free preview and an example carries its number, version and date (SUBS3, site/src/record.ts);
+  // the project report stamps its own, in its declaration as well (REC1).
+  const doc = (today: string, preview?: boolean) => {
+    const d = made(today, preview);
+    return !d ? d : example ? markExample(d) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
+  };
   const name = (kind: FileKind) => (example ? exampleFile(named(kind)) : named(kind));
   useEffect(() => void warm(), []);
   // The gate reads the address and this browser's passes, so only once mounted: until then it stands as the file says

@@ -169,7 +169,7 @@ export function CmaPage() {
             <button type="button" data-testid="start-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin(true)}>
               <span class="text-lg font-semibold">{F.pro}</span><span class="mt-0.5 text-base text-ink-muted">{F.proLine}</span></button>
           </div>
-          {cf.client ? <div class="mt-6"><ClientBand f={cf} /></div> : cf.clients?.length ? <div class="mt-5 text-base"><ClientLink f={cf} /></div> : null}
+          {cf.client || cf.lost ? <div class="mt-6"><ClientBand f={cf} /></div> : null}{!cf.client && cf.clients?.length ? <div class="mt-5 text-base"><ClientLink f={cf} /></div> : null}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{F.overDone}
             <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); setView({ at: 'pro' }); }}>{F.undo}</button></p>}
         </div>

@@ -299,7 +299,7 @@ export function DscrWorked() {
               <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
           </div>
           <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-6" />
-          {cf.client ? <div class="mt-6"><ClientBand f={cf} /></div> : cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
+          {cf.client || cf.lost ? <div class="mt-6"><ClientBand f={cf} /></div> : null}{!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
         </div>

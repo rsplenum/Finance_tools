@@ -4,35 +4,26 @@
  * fingerprint of the business's name, never the name itself, so a new name is a new report and the record, which outlives
  * Clear all, holds no word of the borrower's (the name stayed in plain words until the REC1 review). Storage blocked or
  * absent (a test, a private window): the paper is still stamped, as version 1 of a number made from its own answers, and
- * nothing is kept.
+ * nothing is kept. For a client's project (SUBS3) the record is the project's (`site/src/record.ts`).
  */
-import { sha256, stampFor, type ReportRecord, type Stamp } from '../../../engine/report-record';
+import type { ReportRecord, Stamp } from '../../../engine/report-record';
+import type { Doc } from '../doc/doc';
+import { keyOf as keyOfName, readBook, stampPaper as stampTool } from '../record';
 
 export const RECORD_KEY = 'records:report:v1';
 
-type Book = Record<string, ReportRecord>;
 /** The key a report is kept under: a fingerprint of its name, spaces and capitals set aside. */
-export const keyOf = (name: string) => sha256(name.trim().replace(/\s+/g, ' ').toLowerCase());
+export const keyOf = keyOfName;
 
-function read(): Book {
-  try {
-    const raw = localStorage.getItem(RECORD_KEY), got = raw ? JSON.parse(raw) : {};
-    return got && typeof got === 'object' && !Array.isArray(got) ? (got as Book) : {};
-  } catch { return {}; }
-}
-
-/** The stamp for this paper, kept with the report's record when the paper is final; a provisional draft is stamped but not kept. */
-export function stampPaper(name: string, answers: string, edition: string, today: string, keep: boolean): Stamp {
-  const book = read(), key = keyOf(name);
-  const { stamp, record } = stampFor(book[key], answers, edition, today);
-  if (keep && record !== book[key]) {
-    try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...book, [key]: record })); } catch { /* storage blocked: stamped, not kept */ }
-  }
-  return stamp;
-}
+/**
+ * The stamp for this paper, kept with the report's record when the paper is final; a provisional draft is stamped but not
+ * kept. The paper, when given, is what a client's project keeps of it (its digest, SUBS3).
+ */
+export const stampPaper = (name: string, answers: string, edition: string, today: string, keep: boolean, d?: Doc): Stamp =>
+  stampTool('report', name, answers, edition, today, keep, d);
 
 /** Every report's record on this device, by the fingerprint of its name, for the list of reports (CASE1). */
-export const records = (): Book => read();
+export const records = (): Record<string, ReportRecord> => readBook('report');
 
 /** One report's record, found by its name as typed. */
-export const recordOf = (name: string): ReportRecord | undefined => read()[keyOf(name)];
+export const recordOf = (name: string): ReportRecord | undefined => readBook('report')[keyOf(name)];
