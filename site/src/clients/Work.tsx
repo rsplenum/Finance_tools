@@ -121,13 +121,16 @@ function Version({ p, v, href }: { p: ProjectRecord; v: number; href: (v: number
   </div>;
 }
 
-/** Two versions: what their papers say differently, old to new, and each key figure as two bars on one scale from nought. */
+/**
+ * Two versions: what their papers say differently, old to new, and each key figure as two bars on one scale from nought;
+ * a figure below nought on either paper as words, since bars from nought would draw every loss as the same sliver.
+ */
 function Compare({ a, b, pa, pb }: { a: number; b: number; pa?: PaperRecord; pb?: PaperRecord }) {
   if (!pa?.body.said || !pb?.body.said) return <p class="mt-4 text-sm text-ink-muted">This device did not keep {!pa?.body.said ? `version ${a}` : `version ${b}`}'s paper in short, so the two cannot be set side by side here.</p>;
   const c = compareDigests(pa.body.said, pb.body.said), figs = c.figures.filter((f) => f.was?.text !== f.now?.text);
   return <section data-testid="project-compare" aria-label={`Version ${a} against version ${b}`} class="mt-4 border-t border-line pt-4">
     <h4 class="font-medium text-ink">Version {a} to version {b}</h4>
-    {c.same && <p class="mt-1 text-sm text-ink">The two papers say the same; only their dates differ.</p>}
+    {c.same && <p class="mt-1 text-sm text-ink">The facts and the key figures are the same on both papers.</p>}
     {c.facts.length > 0 && <>
       <h5 class="mt-3 text-sm font-medium text-ink">Answers changed</h5>
       <ul data-testid="compare-answers" class="mt-1 space-y-2">
@@ -141,7 +144,7 @@ function Compare({ a, b, pa, pb }: { a: number; b: number; pa?: PaperRecord; pb?
       <h5 class="mt-4 text-sm font-medium text-ink">Key figures</h5>
       <ul data-testid="compare-figures" class="mt-2 space-y-4">{figs.map((f) => <li key={f.label}>
         <p class="text-sm text-ink [overflow-wrap:anywhere]">{f.label}</p>
-        {f.was?.n !== undefined && f.now?.n !== undefined
+        {f.was?.n !== undefined && f.now?.n !== undefined && f.was.n >= 0 && f.now.n >= 0
           ? <div class="mt-1"><AmountBars unit="" rows={[{ key: 'was', label: `Version ${a}`, n: f.was.n, text: f.was.text }, { key: 'now', label: `Version ${b}`, n: f.now.n, text: f.now.text, main: true }]} /></div>
           : <p class="mt-1 text-sm"><Moved was={f.was?.text} now={f.now?.text} /></p>}
       </li>)}</ul>

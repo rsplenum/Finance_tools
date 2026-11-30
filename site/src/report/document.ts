@@ -513,7 +513,8 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   const waiting = isExample(s) || 'needs' in readAt || 'blocked' in readAt ? [] : unread(readAt.chapters, s.read, readSkip(today)).map((ch) => ch.id).filter((id) => prints.has(id));
   const needs = allNeeds(s, p), answers = answersPrint({ ...input, story: { ...input.story, report: undefined }, waiting });
   const ed = edition(first.used, input.trade.rules), example = isExample(s);
-  const stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, !needs.length && !preview);
+  // Read first, as the paper prints its number; kept once the paper is made, with it (the same answers, the same stamp).
+  const keep = !example && !needs.length && !preview, stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, false);
   const c = stamp ? composeReport({ ...input, story: { ...input.story, report: { no: stamp.no, version: stamp.version, date: longDate(stamp.date) } } }) : first;
   if ('needs' in c || 'blocked' in c) return old;
   const get = (id: string) => v.tables.find((t) => t.id === id);
@@ -541,5 +542,6 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);
   if (cover.kind === 'cover') cover.lines.push(`Projections for ${v.years[0]} to ${v.years[v.years.length - 1]}`, ...(lender ? [`Submitted to ${lender}`] : []), ...(by ? [`Prepared by ${by}`] : []));
+  if (keep) stampPaper(s.doc.name, answers, ed, today, true, paper);
   return paper;
 }

@@ -7,6 +7,7 @@
  * nothing is kept. For a client's project (SUBS3) the record is the project's (`site/src/record.ts`).
  */
 import type { ReportRecord, Stamp } from '../../../engine/report-record';
+import type { Doc } from '../doc/doc';
 import { keyOf as keyOfName, readBook, stampPaper as stampTool } from '../record';
 
 export const RECORD_KEY = 'records:report:v1';
@@ -14,9 +15,12 @@ export const RECORD_KEY = 'records:report:v1';
 /** The key a report is kept under: a fingerprint of its name, spaces and capitals set aside. */
 export const keyOf = keyOfName;
 
-/** The stamp for this paper, kept with the report's record when the paper is final; a provisional draft is stamped but not kept. */
-export const stampPaper = (name: string, answers: string, edition: string, today: string, keep: boolean): Stamp =>
-  stampTool('report', name, answers, edition, today, keep);
+/**
+ * The stamp for this paper, kept with the report's record when the paper is final; a provisional draft is stamped but not
+ * kept. The paper, when given, is what a client's project keeps of it (its digest, SUBS3).
+ */
+export const stampPaper = (name: string, answers: string, edition: string, today: string, keep: boolean, d?: Doc): Stamp =>
+  stampTool('report', name, answers, edition, today, keep, d);
 
 /** Every report's record on this device, by the fingerprint of its name, for the list of reports (CASE1). */
 export const records = (): Record<string, ReportRecord> => readBook('report');

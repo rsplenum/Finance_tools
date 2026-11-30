@@ -7,13 +7,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { numberOf as recordNo, type ReportRecord, type Stamp } from '../engine/report-record';
 import { setActive } from '../site/src/clients/active';
-import { addPaper, copyProject, getProject, listPapers, listProjects, memoryBackend, removeClient, removeProject, restoreRecords, saveClient, saveProject, useBackend } from '../site/src/clients/store';
+import { Gone, addPaper, copyProject, getProject, listPapers, listProjects, memoryBackend, removeClient, removeProject, restoreRecords, saveClient, saveProject, useBackend } from '../site/src/clients/store';
 import { compareDigests, digestOf, numberIn, type Digest } from '../site/src/doc/digest';
 import { docText, type Doc } from '../site/src/doc/doc';
 import { statementDoc } from '../site/src/dscr/document';
 import { exampleState, previewOf } from '../site/src/dscr/worked';
 import { clientProblems, EXAMPLE_CLIENT, projectNameProblem } from '../site/src/clients/client';
 import { readBook, stamped } from '../site/src/record';
+import { reportDoc } from '../site/src/report/document';
+import { reportExample } from '../site/src/report/example';
+import { preview as reportPreview } from '../site/src/report/model';
 
 const TODAY = '2026-11-30';
 /** The fictional example, named and with its lender, so its paper is final, with the loan asked as given. */
@@ -104,6 +107,84 @@ describe('projects under a client', () => {
     await restoreRecords(all);
     expect(await listProjects(c.id)).toHaveLength(2);
   });
+
+  it('a card read before a paper, renamed after Back, keeps the paper and its answers', async () => {
+    const c = await saveClient(EXAMPLE_CLIENT);
+    const stale = await saveProject({ tool: 'dscr', name: 'DSCR 1', state: { x: 1 } }, c.id);
+    const one = stamp(1, TODAY);
+    await addPaper(stale, one.stamp, one.record, { x: 2 });
+    // The card still holds the copy read before the paper: only the name goes over what is kept.
+    const r = await saveProject({ name: 'For the bank' }, c.id, stale.id);
+    expect(r.body).toEqual({ tool: 'dscr', name: 'For the bank', state: { x: 2 }, record: one.record });
+    // The tool's next keep is its answers alone: the name given on the card stays.
+    expect((await saveProject({ state: { x: 3 }, record: one.record }, c.id, stale.id)).body.name).toBe('For the bank');
+    // A copy is of the answers as kept, not as the card last read them.
+    expect((await copyProject(stale, 'DSCR 1, a copy')).body.state).toEqual({ x: 3 });
+  });
+
+  it('two tabs on one project: a record behind the kept one never takes its place', async () => {
+    const c = await saveClient(EXAMPLE_CLIENT);
+    let p = await saveProject({ tool: 'dscr', name: 'DSCR 1', state: { x: 1 } }, c.id);
+    const one = stamp(1, TODAY), two = stamp(2, TODAY);
+    p = await addPaper(p, one.stamp, one.record, { x: 1 });
+    await addPaper(p, two.stamp, two.record, { x: 2 });
+    // The other tab still holds version 1's record: its answers are kept, its record is not.
+    const r = await saveProject({ state: { x: 9 }, record: one.record }, c.id, p.id);
+    expect(r.body.record).toEqual(two.record);
+    expect(r.body.state).toEqual({ x: 9 });
+  });
+
+  it('work deleted on another page is never made again', async () => {
+    const c = await saveClient(EXAMPLE_CLIENT);
+    const p = await saveProject({ tool: 'dscr', name: 'DSCR 1', state: { x: 1 } }, c.id);
+    await removeProject(p.id);
+    await expect(saveProject({ state: { x: 2 } }, c.id, p.id)).rejects.toBeInstanceOf(Gone);
+    const one = stamp(1, TODAY);
+    await expect(addPaper(p, one.stamp, one.record, { x: 2 })).rejects.toBeInstanceOf(Gone);
+    expect(await listPapers(p.id)).toEqual([]);
+    await removeClient(c.id);
+    await expect(saveProject({ tool: 'dscr', name: 'DSCR 2', state: {} }, c.id)).rejects.toBeInstanceOf(Gone);
+    expect(await listProjects(c.id)).toEqual([]);
+  });
+
+  it('the answers held when a version is put back stay until Undo or the next paper', async () => {
+    const c = await saveClient(EXAMPLE_CLIENT);
+    let p = await saveProject({ tool: 'dscr', name: 'DSCR 1', state: { x: 1 } }, c.id);
+    const one = stamp(1, TODAY);
+    p = await addPaper(p, one.stamp, one.record, { x: 1 });
+    p = await saveProject({ state: { x: 5 } }, c.id, p.id);
+    // Version 1 put back over answers no paper holds: they are held, once, and a change kept over them leaves them held.
+    const hold = (k: { state: unknown; held?: unknown }) => (k.held ? {} : { held: { state: k.state, v: 1 } });
+    p = await saveProject(hold, c.id, p.id);
+    p = await saveProject({ state: { x: 1, y: 1 } }, c.id, p.id);
+    p = await saveProject(hold, c.id, p.id);
+    expect(p.body).toMatchObject({ state: { x: 1, y: 1 }, held: { state: { x: 5 }, v: 1 } });
+    // Undo: the held answers are the project's again.
+    const back = await saveProject({ state: p.body.held!.state, held: undefined }, c.id, p.id);
+    expect(back.body.state).toEqual({ x: 5 });
+    expect('held' in back.body).toBe(false);
+    // Or a paper made from the answers put back lets them go.
+    p = await saveProject(hold, c.id, p.id);
+    expect(p.body.held).toBeDefined();
+    const two = stamp(2, TODAY);
+    expect('held' in (await addPaper(p, two.stamp, two.record, { x: 1, y: 2 })).body).toBe(false);
+  });
+
+  it('never keeps a GSTIN, PAN, Udyam or Aadhaar number in a project, a paper or its digest', async () => {
+    const c = await saveClient(EXAMPLE_CLIENT), gstin = '27ABCDE1234F1Z5';
+    const typed = { ...final('12,00,000'), doc: { borrower: 'Shree Ganesh Traders', lender: 'A bank', preparedBy: '', gstin } };
+    const d = statementDoc(typed, previewOf(typed), TODAY)!;
+    expect(docText(d)).toContain(gstin);
+    const said = digestOf(d);
+    expect(JSON.stringify(said)).not.toMatch(/27ABCDE1234F1Z5|GSTIN/i);
+    let p = await saveProject({ tool: 'dscr', name: 'DSCR 1', state: typed }, c.id);
+    p = await saveProject({ state: { ...typed, pan: 'ABCDE1234F', udyam: 'UDYAM-MH-01-0000001', aadhaar: '1234 5678 9012' } }, c.id, p.id);
+    const one = stamp(1, TODAY);
+    await addPaper(p, one.stamp, one.record, typed, said);
+    const kept = JSON.stringify([await getProject(p.id), await listPapers(p.id)]);
+    expect(kept).toContain('Shree Ganesh Traders');
+    expect(kept).not.toMatch(/27ABCDE1234F1Z5|ABCDE1234F|UDYAM-|1234 5678 9012|gstin|"pan"|aadhaar/i);
+  });
 });
 
 describe("every tool's paper carries its record", () => {
@@ -148,5 +229,39 @@ describe("every tool's paper carries its record", () => {
     expect(readBook('dscr')).toEqual({});
     stamped('', paper('12,00,000'), 'Shree Ganesh Traders', TODAY);
     expect(got).toHaveLength(1);
+  });
+
+  it('two tabs on one project never print the same version twice', () => {
+    const kept: number[] = [];
+    const tab = () => ({ project: 'p1', record: undefined as ReportRecord | undefined, kept: (s: Stamp) => void kept.push(s.version) });
+    const a = tab(), b = tab();
+    setActive('dscr', a);
+    stamped('', paper('12,00,000'), 'Shree Ganesh Traders', TODAY);
+    // The other tab opened before that paper: its record in memory is none, the device's is version 1.
+    setActive('dscr', b);
+    expect(no(stamped('', paper('15,00,000'), 'Shree Ganesh Traders', TODAY))?.[2]).toBe('2');
+    setActive('dscr', a);
+    expect(no(stamped('', paper('18,00,000'), 'Shree Ganesh Traders', TODAY))?.[2]).toBe('3');
+    expect(kept).toEqual([1, 2, 3]);
+    expect(readBook('project').p1.versions.map((v) => v.v)).toEqual([1, 2, 3]);
+    // Out of a client nothing of the project's book is used.
+    setActive('dscr');
+    expect(no(stamped('', paper('12,00,000'), 'Shree Ganesh Traders', TODAY))?.[2]).toBe('1');
+  });
+
+  it("the project report's paper is kept with what it said", () => {
+    const said: (Digest | undefined)[] = [];
+    setActive('report', { kept: (_s, _r, d) => void said.push(d) });
+    try {
+      const s = reportExample();
+      s.doc.name = 'Example Spice Works';
+      const d = reportDoc(s, reportPreview(s), TODAY)!;
+      expect(said).toHaveLength(1);
+      expect(said[0]?.figures.length).toBeGreaterThan(0);
+      expect(said[0]).toEqual(digestOf(d));
+      // The free preview is stamped, never kept.
+      reportDoc(s, reportPreview(s), TODAY, true);
+      expect(said).toHaveLength(1);
+    } finally { setActive('report'); }
   });
 });

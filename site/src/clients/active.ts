@@ -7,6 +7,8 @@ import type { ReportRecord, Stamp } from '../../../engine/report-record';
 import type { Digest } from '../doc/digest';
 
 export interface Active {
+  /** The project's id, once it is kept: its record is also kept on the device under it, for every tab (`site/src/record.ts`). */
+  project?: string;
   /** The project's record so far, its number and versions; none before its first paper. */
   record?: ReportRecord;
   /** A final paper was stamped with a new version: keep it with the answers it was made from. */

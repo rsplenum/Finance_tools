@@ -15,7 +15,7 @@ import { Sheet } from '../worked/Sheet';
 import type { ToolId } from './books';
 import { BORROWER_CHOICES, EXAMPLE_CLIENT, barsOf, blankClient, borrowerName, clientProblems, type Client } from './client';
 import { told } from './told';
-import { backend, copyProject, listClients, listProjects, removeClient, removeProject, restoreRecords, saveClient, saveProject, type ClientRecord, type ProjectRecord, type WorkRecord } from './store';
+import { Gone, backend, copyProject, listClients, listProjects, removeClient, removeProject, restoreRecords, saveClient, saveProject, type ClientRecord, type ProjectRecord, type WorkRecord } from './store';
 import { Work, type WorkActs } from './Work';
 
 /** The tools a client opens in, in the order a case goes to a lender. */
@@ -39,16 +39,20 @@ export function ClientBook() {
   /** What was removed last (a client and its work, or one project), for Undo. */
   const [gone, setGone] = useState<{ name: string; rs: WorkRecord[] }>();
   const [q, setQ] = useState('');
+  // Read again whenever the page comes back (Back from a tool, another tab), so the card never acts on work since changed.
   useEffect(() => {
     let live = true;
     const hash = () => setOpen(decodeURIComponent(location.hash.slice(1)) || undefined);
-    (async () => {
+    const load = async (first: boolean) => {
       const b = await backend(), [list, ps] = await Promise.all([listClients().catch(() => [] as ClientRecord[]), listProjects().catch(() => [] as ProjectRecord[])]);
       if (!live) return;
-      setKept(b.kept); setAll(list); setWork(ps); hash();
-    })();
-    addEventListener('popstate', hash);
-    return () => { live = false; removeEventListener('popstate', hash); };
+      setKept(b.kept); setAll(list); setWork(ps); if (first) hash();
+    };
+    const back = (e: PageTransitionEvent) => { if (e.persisted) void load(false); };
+    const seen = () => { if (document.visibilityState === 'visible') void load(false); };
+    void load(true);
+    addEventListener('popstate', hash); addEventListener('pageshow', back); document.addEventListener('visibilitychange', seen);
+    return () => { live = false; removeEventListener('popstate', hash); removeEventListener('pageshow', back); document.removeEventListener('visibilitychange', seen); };
   }, []);
   const show = (id?: string) => {
     if (id === open) return;
@@ -82,7 +86,11 @@ export function ClientBook() {
   };
   const acts: WorkActs = {
     href: hrefOf,
-    rename: async (p, name) => { const r = await saveProject({ ...p.body, name }, p.client, p.id); setWork((xs) => xs.map((x) => (x.id === r.id ? r : x))); },
+    // Only the name: the answers and the versions stay as kept, whatever this page last read.
+    rename: async (p, name) => {
+      const r = await saveProject({ name }, p.client, p.id).catch((e: unknown) => { if (e instanceof Gone) return undefined; throw e; });
+      setWork((xs) => (r ? xs.map((x) => (x.id === r.id ? r : x)) : xs.filter((x) => x.id !== p.id)));
+    },
     copy: async (p) => { const r = await copyProject(p, `${p.body.name}, a copy`); setWork((xs) => [r, ...xs]); },
     remove: async (p) => { const rs = await removeProject(p.id); setWork((xs) => xs.filter((x) => x.id !== p.id)); setGone({ name: p.body.name, rs }); },
   };

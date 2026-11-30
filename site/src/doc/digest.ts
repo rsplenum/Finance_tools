@@ -3,7 +3,9 @@
  * against benchmarks, the largest loans), each with the engine's number where the paper carries it. Kept with each version
  * at download, so comparing two versions shows what each paper told the lender, even after a rule or a word changes.
  * Nothing is worked out here (CLAUDE.md 12): a figure's number is the engine's own (`n`, a limit's value), or its printed
- * text read back when it is one plain number; anything else is shown as words, with no bar.
+ * text read back when it is one plain number; anything else is shown as words, with no bar. A fact that is an ID number
+ * (a GSTIN, PAN, Udyam or Aadhaar, by its label or its shape) is never kept (CLAUDE.md 19); the tables and the text are
+ * not read, so two digests alike say the facts and key figures are the same, not the whole paper.
  */
 import type { Block, Doc } from './doc';
 
@@ -18,9 +20,13 @@ export function numberIn(text: string): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** An ID number's label, or its shape: a PAN, a GSTIN, an Udyam number or twelve digits (as `report/read.ts`'s, kept small here). */
+const ID_LABEL = /\b(?:gstin|pan|udyam|aadhaa?r)\b/i;
+const ID_SHAPE = /\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b|\bUDYAM-[A-Z]{2}-\d{2}-\d{7}\b|\b\d{4}\s?\d{4}\s?\d{4}\b/i;
+
 export function digestOf(d: Doc): Digest {
   const facts = new Map<string, string>(), figures = new Map<string, DigestFigure>();
-  const fact = (k: string, v: string) => { if (k && !facts.has(k)) facts.set(k, v); };
+  const fact = (k: string, v: string) => { if (k && !facts.has(k) && !ID_LABEL.test(k) && !ID_SHAPE.test(v)) facts.set(k, v); };
   const figure = (f: DigestFigure) => { if (f.label && !figures.has(f.label)) figures.set(f.label, f); };
   const read = (b: Block) => {
     if (b.kind === 'cover') b.facts.forEach(([k, v]) => fact(k, v));

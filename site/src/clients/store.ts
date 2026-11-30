@@ -31,6 +31,8 @@ export interface Project {
   /** The tool's answers, as the tool keeps them. */
   state: unknown;
   record?: ReportRecord;
+  /** The answers the project held when a version's answers were opened over them, while no paper holds them: Undo puts them back, until the next paper. */
+  held?: { state: unknown; v: number };
 }
 export type ProjectRecord = WorkRecord<Project>;
 /** A version: the answers it was made from, and what its paper said (for Compare). */
@@ -44,6 +46,8 @@ export interface Backend {
   all(kind: RecordKind): Promise<WorkRecord[]>;
   get(id: string): Promise<WorkRecord | undefined>;
   put(r: WorkRecord): Promise<void>;
+  /** Reads one record and writes what `f` makes of it in one step, so no other write comes between; `f` may throw to write nothing. */
+  update(id: string, f: (was: WorkRecord | undefined) => WorkRecord): Promise<WorkRecord>;
   remove(id: string): Promise<void>;
 }
 
@@ -54,6 +58,7 @@ export function memoryBackend(): Backend {
     all: async (kind) => [...m.values()].filter((r) => r.kind === kind).map((r) => structuredClone(r)),
     get: async (id) => { const r = m.get(id); return r && structuredClone(r); },
     put: async (r) => { m.set(r.id, structuredClone(r)); },
+    update: async (id, f) => { const was = m.get(id), r = f(was && structuredClone(was)); m.set(r.id, structuredClone(r)); return structuredClone(r); },
     remove: async (id) => { m.delete(id); },
   };
 }
@@ -68,6 +73,13 @@ function idbBackend(db: IDBDatabase): Backend {
     all: (kind) => done(tx('readonly').index('kind').getAll(kind)) as Promise<WorkRecord[]>,
     get: (id) => done(tx('readonly').get(id)) as Promise<WorkRecord | undefined>,
     put: async (r) => { await done(tx('readwrite').put(r)); },
+    update: (id, f) => new Promise((ok, no) => {
+      const t = db.transaction(STORE, 'readwrite'), s = t.objectStore(STORE), q = s.get(id);
+      let r: WorkRecord | undefined, err: unknown;
+      q.onsuccess = () => { try { r = f(q.result as WorkRecord | undefined); s.put(r); } catch (e) { err = e; t.abort(); } };
+      t.oncomplete = () => ok(r!);
+      t.onabort = t.onerror = () => no(err ?? t.error);
+    }),
     remove: async (id) => { await done(tx('readwrite').delete(id)); },
   };
 }
@@ -139,25 +151,51 @@ export async function getProject(id: string): Promise<ProjectRecord | undefined>
   const r = await (await backend()).get(id);
   return r?.kind === 'project' ? (r as ProjectRecord) : undefined;
 }
-/** Keep a project's answers: a new one gets an id; a kept one goes up a version. */
-export async function saveProject(body: Project, client: string, id?: string, now = new Date()): Promise<ProjectRecord> {
-  const b = await backend(), was = id ? await b.get(id) : undefined, key = id ?? newId();
-  const r: ProjectRecord = { id: key, kind: 'project', client, updated: now.toISOString(), version: (was?.version ?? 0) + 1, body };
-  await b.put(r);
-  return r;
+/** A GSTIN, PAN, Udyam or Aadhaar number is never kept in a project or a paper (CLAUDE.md 19): typed for each paper (D-DOC-10, SUBS1). */
+const ID_KEY = /^(?:gstin|pan|udyam|aadhaa?r)$/i;
+/** A tool's answers as kept: plain data, as its own draft keeps them, less any ID number. */
+export const keptOf = (s: unknown) => JSON.parse(JSON.stringify(s ?? null, (k, v: unknown) => (ID_KEY.test(k) ? undefined : v))) as unknown;
+/** A project kept before is no longer kept (deleted, or its client removed): a tab still open on it does not make it again. */
+export class Gone extends Error {}
+/** Of two records of one paper, the one with more versions: versions only ever add, so the longer holds the other. */
+export const longer = (a?: ReportRecord, b?: ReportRecord) => (!a ? b : !b ? a : b.versions.length > a.versions.length ? b : a);
+type Change = Partial<Project> | ((was: Project) => Partial<Project>);
+/**
+ * Keeps a project. A new one (no id) takes its whole body. A kept one takes only what changed, laid over the copy kept,
+ * read in the same step: a stale copy (a card opened before the last paper, a tab behind another) never writes back what it
+ * does not change, and the record kept is the longer of the two. `held: undefined` lets the held answers go. A project
+ * whose client is gone, or kept before and gone since, is never made again (`Gone`): a tab left open writes nothing.
+ */
+export async function saveProject(change: Change, client: string, id?: string, now = new Date()): Promise<ProjectRecord> {
+  const b = await backend(), at = now.toISOString();
+  if (!id) {
+    if ((await b.get(client))?.kind !== 'client') throw new Gone();
+    const body = { ...(change as Project), state: keptOf((change as Project).state) }, r: ProjectRecord = { id: newId(), kind: 'project', client, updated: at, version: 1, body };
+    await b.put(r);
+    return r;
+  }
+  return (await b.update(id, (was) => {
+    if (was?.kind !== 'project') throw new Gone();
+    const p = was as ProjectRecord, c = typeof change === 'function' ? change(p.body) : change;
+    if (!Object.keys(c).length) return p;
+    const body: Project = { ...p.body, ...c, ...('state' in c ? { state: keptOf(c.state) } : {}), record: longer(p.body.record, c.record) };
+    if (!body.record) delete body.record;
+    if ('held' in c && !c.held) delete body.held;
+    return { ...p, updated: at, version: p.version + 1, body };
+  })) as ProjectRecord;
 }
 /** A project's papers, the first version first. */
 export async function listPapers(project: string): Promise<PaperRecord[]> {
   const all = (await (await backend()).all('paper')) as PaperRecord[];
   return all.filter((r) => r.body.project === project).sort((a, b) => a.body.v - b.body.v);
 }
-/** A new version of a project's paper: the answers it was made from, and the project's record with it. */
-export async function addPaper(p: ProjectRecord, stamp: Stamp, record: ReportRecord, state: unknown, said?: Digest, now = new Date()): Promise<ProjectRecord> {
-  const b = await backend();
+/** A new version of a project's paper: the answers it was made from, and the project's record with it; none for a project gone. */
+export async function addPaper(p: ProjectRecord, stamp: Stamp, record: ReportRecord, answers: unknown, said?: Digest, now = new Date()): Promise<ProjectRecord> {
+  const state = keptOf(answers), r = await saveProject({ state, record, held: undefined }, p.client, p.id, now);
   const paper: PaperRecord = { id: newId(), kind: 'paper', client: p.client, updated: now.toISOString(), version: 1,
     body: { project: p.id, tool: p.body.tool, no: stamp.no, v: stamp.version, date: stamp.date, state, ...(said ? { said } : {}) } };
-  await b.put(paper);
-  return saveProject({ ...p.body, state, record }, p.client, p.id, now);
+  await (await backend()).put(paper);
+  return r;
 }
 /** Removes a project and its papers; gives back all it removed, for Undo. */
 export async function removeProject(id: string): Promise<WorkRecord[]> {
@@ -167,5 +205,6 @@ export async function removeProject(id: string): Promise<WorkRecord[]> {
 }
 /** A copy of a project's answers as a new project, under a new name: its first paper is version 1 of a new number. */
 export async function copyProject(p: ProjectRecord, name: string, now = new Date()): Promise<ProjectRecord> {
-  return saveProject({ tool: p.body.tool, name, state: structuredClone(p.body.state) }, p.client, undefined, now);
+  const kept = (await getProject(p.id)) ?? p;
+  return saveProject({ tool: kept.body.tool, name, state: structuredClone(kept.body.state) }, p.client, undefined, now);
 }

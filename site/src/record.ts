@@ -1,7 +1,9 @@
 /**
  * Every tool's paper its own record (SUBS3, on REC1's `engine/report-record.ts`): a number that stays, versions that only
  * ever add, and each version's date, on the paper's footer. For a client's project the record is the project's
- * (`clients/active.ts`), so the version printed is the dot on the client's card; else this device keeps one record a
+ * (`clients/active.ts`), so the version printed is the dot on the client's card, and its next version is minted from the
+ * record this device keeps under the project's id, read in the tap itself, so a tab behind another, or a page come back
+ * to, never prints a version already printed (the copy in memory may be older); else this device keeps one record a
  * borrower, under a fingerprint of the name, never the name. A version is a paper: the same paper made again (the same
  * answers through the same rules and words, today's date set aside) is that version again, with its own date; a changed
  * paper is the next version, and the old ones stay. A provisional paper is stamped as the next version but never kept.
@@ -18,6 +20,9 @@ export const PREFIX: Record<string, string> = { report: 'FS', dscr: 'DS', cma: '
 export const TOOL_OF: Record<string, string> = { '': 'dscr', rep: 'report', cma: 'cma', proj: 'projections', elig: 'eligibility' };
 
 type Book = Record<string, ReportRecord>;
+/** Of two records of one paper, the one with more versions: versions only ever add, so the longer holds the other. */
+const longer = (a?: ReportRecord, b?: ReportRecord) => (!a ? b : !b ? a : b.versions.length > a.versions.length ? b : a);
+const putBook = (tool: string, book: Book) => { try { localStorage.setItem(storeOf(tool), JSON.stringify(book)); } catch { /* storage blocked: stamped, not kept */ } };
 /** The key a borrower's record is kept under: a fingerprint of the name, spaces and capitals set aside. */
 export const keyOf = (name: string) => sha256(name.trim().replace(/\s+/g, ' ').toLowerCase());
 export const storeOf = (tool: string) => (tool === 'report' ? 'records:report:v1' : `records:${tool}:v1`);
@@ -32,15 +37,19 @@ export function readBook(tool: string): Book {
 export function stampPaper(tool: string, name: string, answers: string, ed: string, today: string, keep: boolean, d?: Doc): Stamp {
   const a = activeFor(tool), prefix = PREFIX[tool] ?? 'FS';
   if (a) {
-    const { stamp, record } = stampFor(a.record, answers, ed, today, prefix);
-    if (keep && record !== a.record) { a.record = record; a.kept(stamp, record, d && digestOf(d)); }
+    const book = a.project ? readBook('project') : {}, was = longer(a.record, a.project ? book[a.project] : undefined);
+    const { stamp, record } = stampFor(was, answers, ed, today, prefix);
+    a.record = was;
+    if (keep && record !== was) {
+      a.record = record;
+      if (a.project) putBook('project', { ...book, [a.project]: record });
+      a.kept(stamp, record, d && digestOf(d));
+    }
     return stamp;
   }
   const book = readBook(tool), key = keyOf(name);
   const { stamp, record } = stampFor(book[key], answers, ed, today, prefix);
-  if (keep && record !== book[key]) {
-    try { localStorage.setItem(storeOf(tool), JSON.stringify({ ...book, [key]: record })); } catch { /* storage blocked: stamped, not kept */ }
-  }
+  if (keep && record !== book[key]) putBook(tool, { ...book, [key]: record });
   return stamp;
 }
 
