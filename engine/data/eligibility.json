@@ -104,7 +104,7 @@
       "69": 7.083, "70": 6.897, "71": 6.703, "72": 6.502, "73": 6.296, "74": 6.085, "75": 5.872,
       "76": 5.657, "77": 5.443, "78": 5.229, "79": 5.018, "80": 4.812, "81": 4.611
     },
-    "factorsSource": "Table II, 'Commutation value for a pension of Re. 1 per annum', ages next birthday 20 to 81, basis LIC (94-96) Ultimate Tables and 8.00% interest, signed by the Director, Department of Pension & Pensioners' Welfare, Government of India: the 6th CPC table (OM 38/37/08-P&PW(A), 02-09-2008), sent by Rahul on 01-12-2026 (ELIG6b) and read here from his copy",
+    "factorsSource": "Table II, 'Commutation value for a pension of Re. 1 per annum', ages next birthday 20 to 81, basis LIC (94-96) Ultimate Tables and 8.00% interest, signed by the Director, Department of Pension & Pensioners' Welfare, Government of India: the 6th CPC table (OM 38/37/08-P&PW(A), 02-09-2008), sent by Rahul on 01-12-2026 (ELIG6b) and read here from his copy; published at https://pensionersportal.gov.in/commtable.aspx (Rahul, 01-12-2026), which timed out from this session, so not read here",
     "why": "The lump sum is the pension commuted a month x 12 x the factor at the age next birthday on the day after retirement; the pension paid drops by the part commuted until it is restored, 15 years on",
     "source": "The factors: Rahul's copy of Table II (factorsSource), read 01-12-2026. Not yet read: the CCS (Commutation of Pension) Rules, 1981, for the largest share (40%) and restoration after 15 years, so the block stays under review for those two",
     "date": "2026-12-01"
