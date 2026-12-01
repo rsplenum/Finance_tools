@@ -321,6 +321,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-13 (01-12-2026), Rahul in chat after "Merge #357" (merged), opening with "Got it, my mistake on the EMI".**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "User should also be able to choose tiers like whether he wants two or three or four. Calculate and present options with loan amount in all three tiers and interest cost." **Again** in kind: EL-9 point 1 gave the most tiers and their cost against one EMI, never each count | Done (ELIG6e, D-POL-42): the engine works the best cut into exactly 2, 3 and 4 tiers (`counts`), each kept only when it carries more than the count before; the page shows one EMI and each count as a row to tap, its loan, a bar, what it adds and its interest; the paper a table of them; asked as "One EMI, or tiers?" (optional) at Ways to repay. Each count worked again by the twin over every cut, in exact fractions | maths, show, flow |
+| 2 | "The tiers with running emi ending dates should go in to report if user chooses it in the options, so ask the user at appropriate step." Extends EL-9 point 2 | Done: the running loan’s tiers are one of the options, asked at Ways to repay and tapped on the answer; on the paper only when picked, then as the answer | flow, show |
+| 3 | "For example if I want to add another applicant with 9 years tenure then the system should show me three." | Done: three salaries to 60, aged 35, 40 and 51: one EMI ₹75,30,000, two tiers ₹99,26,000, three ₹1,01,94,000, the first ending in month 108; engine and twin agree (tests/eligibility-twin.test.ts) | maths |
+| 4 | "There is no way to add another applicant or another income of an applicant after having finished added all that I can edit it but can't add another … I want to add another applicant or another income of already added applicant. How do I do it." **Again** in kind: the running loans got "Add another running loan" (ELIG6c), the class (adding to any list after it is answered) not carried to applicants and incomes | Done: under the answers, "Add an applicant" (up to four) under Who repays, "Add another income for applicant N" under each applicant, "Add another running loan" under the running loans, each opening its first question in place; walked at 390 px from two applicants to three | flow |
+
 **EL-12 (01-12-2026), Rahul in chat with the eligibility PDF (two applicants; Applicant 2 a business, profit FY 2025-26 ₹10,24,408 against FY 2024-25 ₹4,48,063).**
 
 | # | Point | Answered | Skill |

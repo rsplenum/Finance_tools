@@ -12,7 +12,8 @@ import { afterDraw, BUTTON, FILLED, opensAnswers } from './fields';
 /** A group of answers: its title, a note said once for its rows (the unit they share, ELIG3), and each row's label and
  * value, with the id a tap on it opens (`AnswersRail`'s `onRow`). */
 /** A row: its label, its value, and with `onRow` the id it opens and its kind (`data-kind`, which the site check counts). */
-export interface AnswerGroup { title: string; note?: string; rows: [string, string, string?, string?][] }
+/** `foot`: what adds to the group after its rows ("Add an applicant", "Add another income"), so an answer given can still grow. */
+export interface AnswerGroup { title: string; note?: string; rows: [string, string, string?, string?][]; foot?: ComponentChildren }
 const WIDE = '(min-width: 64rem)';
 
 /** Whether the page is wide enough for the rail (1024 px, as the answer panel beside the questions, UX8). */
@@ -128,6 +129,7 @@ export function AnswersRail({ pre, groups, onChange, onRow, open, openNode, cue,
           </button>}
       </li>)}</ul>
       : <dl class={one ? '' : 'mt-1'}>{rows.map(([k, v]) => <div key={k} class="mt-1"><dt class="text-ink-muted">{k}</dt><dd class="font-medium tabular-nums text-ink">{v}</dd></div>)}</dl>}
+      {g.foot && <div class="mt-1">{g.foot}</div>}
     </div>;
     })}
     {onChange && <button type="button" data-testid={`${pre}-rail-change`} class={`mt-2 ${BUTTON}`} onClick={onChange}>Change an answer</button>}

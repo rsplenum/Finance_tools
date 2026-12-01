@@ -362,8 +362,26 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     near(e.more ?? 0, t.largest - one.largest, 'what the tiers add', 0);
     if (t.largest > one.largest) near(e.moreInterest ?? NaN, t.interest - one.interest, 'what the tiers add to the interest', 0.01);
     const lead = (t.largest - one.largest) / one.largest * 100 >= TIERS.mainFromPct;
-    if (!rw && (e.main === 'tiered') !== lead) notes.push('the way the answer leads with');
+    if (!rw && !e.chosen && (e.main === 'tiered') !== lead) notes.push('the way the answer leads with');
   }
+  // The borrower's pick (EL-13) leads whenever its way is shown, unless part repaid at retirement carries more.
+  const picked = i.repay === 'ends' ? 'ends' : i.repay === 1 ? 'emi' : typeof i.repay === 'number' && i.repay >= 2 ? 'tiered' : undefined;
+  if (Boolean(e.chosen) !== Boolean(picked && e.main === picked && e.ways[picked])) notes.push('the pick: led with or not');
+  if (picked && e.ways[picked] && !rw && e.main !== picked) notes.push('the pick: not led with');
+  // The counts of tiers: one EMI first, then rising counts each carrying more; the shown tiers are one of them, with as many
+  // tiers as their count. The other counts are each worked whole again in `checkedEligibility`.
+  if (e.counts) {
+    const c = e.counts;
+    if (one && (c[0]?.count !== 1 || c[0].largest !== one.largest || c[0].interest !== one.interest)) notes.push('counts: one EMI');
+    c.forEach((x) => { if (x.count > 1 && one && x.more !== x.largest - one.largest) notes.push(`counts: what ${x.count} tiers add`); });
+    c.forEach((x, k) => { if (k && (x.count <= c[k - 1].count || x.largest <= c[k - 1].largest || x.count > TIERS.most)) notes.push(`counts: ${x.count} tiers do not rise`); });
+    if (t) {
+      const own = c.find((x) => x.count === t.tiers.length);
+      if (!own || own.largest !== t.largest || own.interest !== t.interest || own.first !== t.first || own.last !== t.last) notes.push('counts: the tiers shown');
+      if (typeof i.repay === 'number' && i.repay >= 2 && c.some((x) => x.count === i.repay) && t.tiers.length !== i.repay) notes.push('counts: not the count picked');
+      if (!(typeof i.repay === 'number' && i.repay >= 2) && t.tiers.length !== Math.max(...c.map((x) => x.count))) notes.push('counts: the most tiers');
+    }
+  } else if (t && one && t.largest > one.largest) notes.push('counts: none, beside tiers');
   if (e.wanted) {
     const w = e.wanted, need = w.emi + w.running;
     near(w.need, need, 'the EMIs with the loan wanted', 0);
@@ -504,6 +522,15 @@ export function checkAtRate(i: EligInput, e: Eligibility, a: AtRate): EligCheck 
 /** The eligibility with its check: the ways and the wanted loan withheld when the two routes disagree. */
 export function checkedEligibility(i: EligInput): Eligibility & { check: EligCheck } {
   const e = eligibility(i), check = checkEligibility(i, e);
+  // Each count of tiers not shown is worked whole as if picked, checked, and must carry what the count says (EL-13).
+  const shown = e.ways.tiered?.tiers.length;
+  for (const c of e.counts ?? []) {
+    if (c.count < 2 || c.count === shown) continue;
+    const o = eligibility({ ...i, repay: c.count }), oc = checkEligibility({ ...i, repay: c.count }, o), w = o.ways.tiered;
+    if (!oc.ok) check.notes.push(...oc.notes.map((n) => `${c.count} tiers: ${n}`));
+    if (!w || w.tiers.length !== c.count || w.largest !== c.largest || Math.abs(w.interest - c.interest) > 0.01) check.notes.push(`counts: ${c.count} tiers, worked again`);
+  }
+  check.ok = check.notes.length === 0;
   if (!check.ok) return { ...e, ways: {}, main: undefined, more: undefined, morePct: undefined, moreInterest: undefined, wanted: undefined, limit: undefined, carries: undefined, noCost: undefined, check };
   return { ...e, check };
 }

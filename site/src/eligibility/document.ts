@@ -8,7 +8,7 @@ import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
-import { D, applicantsOf, shown, stepName } from './ask';
+import { D, REPAY_COUNT, applicantsOf, shown, stepName } from './ask';
 import { MISSING, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, tiersHere } from './words';
 
 /** The fact each way asks, from the data. */
@@ -54,8 +54,8 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     { kind: 'title', text: `${loan}: eligibility from income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
     ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: still to give', items: e.missing.map((m) => MISSING[m]) }] : []),
     { kind: 'figures', items: [
-      ...(main ? [{ label: 'The largest loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' ? `repaid in ${main.tiers.length} tiers` : main.retire ? 'part repaid at retirement' : 'one EMI'}` }] : []),
-      ...(main ? [{ label: main.id === 'tiered' ? 'First EMI a month' : main.retire ? 'EMI a month to retirement' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
+      ...(main ? [{ label: 'The largest loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' || main.id === 'ends' ? `repaid in ${main.tiers.length} tiers` : main.retire ? 'part repaid at retirement' : 'one EMI'}` }] : []),
+      ...(main ? [{ label: main.id === 'tiered' || main.id === 'ends' ? 'First EMI a month' : main.retire ? 'EMI a month to retirement' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
       ...(main?.retire ? [{ label: 'Repaid at retirement', value: rs(main.retire.prepaid), note: `${pct(main.retire.sharePct)} of the balance, from the benefits` },
         { label: 'EMI a month from the pension', value: rs(main.tiers[1].first), note: `for ${span(main.tiers[1].to - main.tiers[1].from + 1)}` }] : []),
       { label: 'Income a lender counts, a month', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
@@ -63,17 +63,27 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
-    ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : main.retire ? 'The EMI to retirement, the part repaid then, and the EMI from the pension' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
+    ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' || main.id === 'ends' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : main.retire ? 'The EMI to retirement, the part repaid then, and the EMI from the pension' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
     ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid${main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
     ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `${tiersHere(main)} Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}; they cost ${interestWords(e.moreInterest!)} over the loan, ${rs(main.interest)} against ${rs(one.interest)}.` }] : []),
-    ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
+    ...(main?.id === 'emi' && tiers && e.more && !e.chosen ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)} in ${tiers.tiers.length} tiers, a new one where ${tierWhere(tiers)}. Each tier’s EMI is the least room in its months. The interest over the loan: ${rs(tiers.interest)} in tiers against ${rs(one!.interest)} with one EMI, ${interestWords(e.moreInterest!)}.` },
       tierTable(tiers, e, many)] : []),
-    ...(e.ends && e.ways.ends ? [{ kind: 'heading' as const, text: e.ends.recommended ? `Recommended: tiers that step up as a running loan ends, ${rs(e.ends.more)} more` : `An option: tiers that step up as a running loan ends` },
-      { kind: 'text' as const, text: `${endsLine(e)} ${tiersHere(e.ways.ends)}` }, tierTable(e.ways.ends, e, many)] : []),
-    ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'The ways to repay' }, { kind: 'table' as const, table: {
+    // The tiers at a running loan’s end go on the paper only when picked (EL-13, Rahul 01-12-2026: "The tiers with running
+    // emi ending dates should go in to report if user chooses it in the options"); their table is then the answer's, above.
+    ...(main?.id === 'ends' && e.ends ? [{ kind: 'text' as const, text: `${endsLine(e)} ${tiersHere(main)}` }] : []),
+    // One EMI or tiers, and how many (EL-13): each option's loan and interest, the one picked marked.
+    ...(e.counts && e.counts.length > 1 ? [{ kind: 'heading' as const, text: 'One EMI or tiers: the options' }, { kind: 'table' as const, table: {
+      columns: [{ label: 'Repaid as', wrap: 30 }, { label: 'Largest loan' }, { label: 'More than one EMI' }, { label: 'First EMI' }, { label: 'Last EMI' }, { label: 'Interest in all' }],
+      rows: e.counts.map((c) => {
+        const ans = c.count === 1 ? main?.id === 'emi' : main?.id === 'tiered' && main.tiers.length === c.count;
+        return { cells: [{ text: `${REPAY_COUNT[c.count] ?? `${c.count} tiers`}${ans ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}` }, money(c.largest),
+          c.more !== undefined ? money(c.more) : { text: '' }, money(c.first), money(c.last), money(c.interest)] };
+      }),
+    } }] : []),
+    ...(Object.keys(e.ways).filter((id) => id !== 'ends' || e.main === 'ends').length > 1 ? [{ kind: 'heading' as const, text: 'The ways to repay' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }, { label: 'Interest in all' }],
-      rows: WAYS.filter((id) => (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)) && (id !== 'retire' || e.ways.retire)).map((id) => {
+      rows: WAYS.filter((id) => (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)) && (id !== 'retire' || e.ways.retire) && (id !== 'ends' || e.main === 'ends')).map((id) => {
         const w = e.ways[id], label = { text: `${WAY_NAME[id]}${e.main === id ? ' (the answer)' : ''}: ${WAY_HOW[id].charAt(0).toLowerCase()}${WAY_HOW[id].slice(1)}` };
         return { cells: w ? [label, money(w.largest), { text: String(w.instalments) }, money(w.first), money(w.last), money(w.interest)]
           : [label, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }, { text: '' }] };
