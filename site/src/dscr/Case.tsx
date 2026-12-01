@@ -57,10 +57,8 @@ function CashLine({ cash }: { cash: NonNullable<Hero['cash']> }) {
   const go = () => {
     const at = document.querySelector('[data-testid="lender-cash"]') ?? document.querySelector('[data-testid="dscr-lender"]');
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Clear of what stays on top: the site's header and, while an example is loaded, its band under it (the page's
-    // scroll padding allows for the header alone).
-    const band = document.querySelector<HTMLElement>('[data-example-band]');
-    const over = (document.querySelector<HTMLElement>('[data-header]')?.getBoundingClientRect().height ?? 0) + (band ? band.offsetHeight + 16 : 12);
+    // Clear of what stays on top: the site's header (the example's band stays at the top of the page, E-3 point 1).
+    const over = (document.querySelector<HTMLElement>('[data-header]')?.getBoundingClientRect().height ?? 0) + 12;
     if (at) scrollTo({ top: at.getBoundingClientRect().top + scrollY - over, behavior: still ? 'auto' : 'smooth' });
     const open = !cash.checked && document.querySelector<HTMLButtonElement>('[data-testid="lender-change"][aria-expanded="false"]');
     if (open) {

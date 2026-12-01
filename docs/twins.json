@@ -207,11 +207,6 @@
       ],
       "places": [
         {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "the eligibility: the room for the EMI tier by tier against the EMI (YearChart, noRatio), up to four tiers"
-        },
-        {
           "file": "site/src/schedule/document.ts",
           "kind": "copy",
           "where": "repayment schedule paper: a row a year"
@@ -315,7 +310,7 @@
         "function Schedule\\b",
         "loan.s life",
         "[Rr]epayment schedule",
-        "[Ww]ays to repay"
+        "[Ww]ays? to repay"
       ],
       "places": [
         {
@@ -326,7 +321,12 @@
         {
           "file": "site/src/eligibility/document.ts",
           "kind": "copy",
-          "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table"
+          "where": "the eligibility paper: each tier's months, EMI and whose income pays it, and the loan's ways to repay in one table, each with what it gives and costs against one EMI (ELIG8)"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "copy",
+          "where": "the eligibility page: each way to repay, its EMI drawn over the years against the room on one scale (Ways.tsx, ELIG8), no month-by-month table"
         },
         {
           "file": "site/src/schedule/RepaySchedule.tsx",

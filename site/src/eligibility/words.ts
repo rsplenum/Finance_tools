@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, fyLabel, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, fyLabel, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId, type WayRow } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 
 export const W = {
@@ -53,6 +53,8 @@ const COMMUTE_YEARS = COMMUTATION.restoreYears;
 
 export const PER = { month: 'a month', year: 'a year', value: 'market value' } as const;
 
+/** The way picked, in a sentence's middle. */
+export const pickedName = (e: Eligibility) => (e.main === 'emi' ? 'one EMI' : e.main === 'ends' ? 'tiers that also step up as a running loan ends' : e.main === 'tiered' ? `${e.ways.tiered!.tiers.length} tiers` : WAY_NAME[e.main!].replace(/^./, (c) => c.toLowerCase()));
 export const WAY_NAME: Record<WayId, string> = {
   emi: 'One EMI',
   tiered: 'Tiers by exit age',
@@ -161,10 +163,11 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   }
   if (eq) out.push(`Equal principal over ${eq.instalments} months: each instalment is the same principal and the interest on the balance, so the first of each stretch is its largest and must fit its room: ${rs(eq.largest)}, the first instalment ${rs(eq.first)}, the last ${rs(eq.last)}.`);
   if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
-  if (e.more !== undefined) out.push(`Tiers by exit age add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.chosen ? `the answer leads with ${e.main === 'emi' ? 'one EMI' : e.main === 'ends' ? 'tiers that also step up as a running loan ends' : `${e.ways.tiered!.tiers.length} tiers`}, as you picked` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
+  if (e.more !== undefined) out.push(`Tiers by exit age add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.chosen ? `the answer leads with ${pickedName(e)}, as you picked` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   // Fewer tiers than the most (EL-13): each count's loan, so the borrower sees what each tier adds.
   if (e.counts && e.counts.length > 2) out.push(`By the count of tiers: ${e.counts.map((c) => `${c.count === 1 ? 'one EMI' : `${c.count} tiers`} ${rs(c.largest)}`).join(', ')}; a tier more carries more only where an applicant’s income stops inside the loan.`);
   // The tiers at a running loan’s end: in the working only when picked (EL-13); the page says them as an option beside it.
+  if (e.more === undefined && e.chosen && e.main) out.push(`The answer leads with ${pickedName(e)}, as you picked.`);
   const en = e.main === 'ends' ? endsLine(e) : undefined;
   if (en) out.push(en);
   if (e.wanted) {
@@ -259,3 +262,35 @@ export function commuteNote(l: CountedLine): string {
 export function booksYear(i: EligInput): number | undefined {
   return i.profitYear ?? lastFyEnd(i.today);
 }
+
+/** The ways to repay in words (ELIG8), for the page (Ways.tsx) and the paper alike. */
+export const REPAY_COUNT = ['', 'One EMI', 'Two tiers', 'Three tiers', 'Four tiers'];
+export const rowName = (r: WayRow) => (r.id === 'tiered' && r.key.startsWith('tiered-') ? `${REPAY_COUNT[r.way.tiers.length] ?? `${r.way.tiers.length} tiers`} by exit age` : WAY_NAME[r.id]);
+const lakh = (n: number) => lakhCrore(Math.abs(n), { about: false });
+
+/** The EMI in words: one figure, first to last, or the EMI then the pension's. */
+export const emiWords = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tiers[1].first)}`
+  : w.last === w.first || w.id === 'emi' || w.id === 'balloon' || w.id === 'bullet' ? rs(w.first)
+  : w.tiers.length > 1 && (w.id === 'tiered' || w.id === 'ends') ? w.tiers.map((t) => rs(t.first)).join(', then ') : `${rs(w.first)} to ${rs(w.last)}`);
+
+/** B's cost line, against one EMI: what more (or less) loan a way gives, for what more (or less) interest. */
+export function costLine(r: WayRow): string {
+  if (!r.vs) return r.id === 'emi' ? 'The others are measured against this one' : '';
+  const { loan, interest } = r.vs;
+  if (Math.abs(loan) < 1000 && Math.abs(interest) < 1000) return 'The same as one EMI';
+  return `${lakh(loan)} ${loan >= 0 ? 'more' : 'less'} loan for ${lakh(interest)} ${interest >= 0 ? 'more' : 'less'} interest`;
+}
+
+/** D's one line: the ways another way beats on both, named. */
+export function mapLine(rows: WayRow[]): string {
+  // Only the rows here: the paper leaves out the tiers at a loan's end unless picked (EL-13).
+  const here = (r: WayRow) => r.beaten.filter((k) => rows.some((o) => o.key === k));
+  const beaten = rows.filter((r) => here(r).length);
+  if (!beaten.length) return 'Each way here gives more loan only for more interest: none is beaten on both.';
+  const by = (r: WayRow) => rowName(rows.find((o) => o.key === here(r)[0])!);
+  const groups = new Map<string, string[]>();
+  for (const r of beaten) groups.set(by(r), [...(groups.get(by(r)) ?? []), rowName(r)]);
+  const and = (xs: string[]) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+  return [...groups].map(([b, xs]) => `${b} gives a larger loan for less interest than ${and(xs)}`).join('; ') + '.';
+}
+

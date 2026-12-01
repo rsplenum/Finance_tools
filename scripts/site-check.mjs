@@ -3602,6 +3602,14 @@ if (touched('/eligibility/')) {
   if (!/up to four, one where each applicant’s income stops/.test(await text(page.getByTestId('elig-tiers-line')))) v('the eligibility does not say tiers run up to four (EL-7 point 3)');
   const one = await text(page.locator('[data-testid="elig-ways"] [data-way="emi"]'));
   if (!/1,26,93,000/.test(one)) v(`case R1's one EMI reads "${one.slice(0, 160)}", want 1,26,93,000`);
+  // ELIG8 (EL-14 point 2, "tapping One EMI did nothing"): one list, a tap makes the way the answer, the headline follows;
+  // each row says what it gives and costs against one EMI, and the map names the ways beaten on both.
+  await page.locator('[data-testid="elig-ways"] [data-key="emi"] button').click();
+  await expectFigures(page, v, 'elig-largest', '1,26,93,000', 'case R1 with one EMI tapped');
+  if ((await page.locator('[data-testid="elig-ways"] [data-key="emi"] button').getAttribute('aria-pressed')) !== 'true') v('ELIG8: the way tapped is not marked as the answer');
+  if (!/₹13\.59 lakh more loan for/.test(await text(page.locator('[data-testid="elig-ways"] [data-key="tiered-2"]')))) v('ELIG8: the tiers do not say what they give against one EMI');
+  await page.locator('[data-testid="elig-ways"] [data-key="tiered-2"] button').click();
+  await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1 with the tiers tapped back');
   // The rate moves the loan (EL-7 point 1): at 9.30% the tiers carry 1,32,75,000, 7,77,000 less.
   await page.locator('#elig-rate').evaluate((el) => { el.value = '9.3'; el.dispatchEvent(new Event('input', { bubbles: true })); });
   await expectFigures(page, v, 'elig-rate-largest', '1,32,75,000', 'case R1 at 9.30%');

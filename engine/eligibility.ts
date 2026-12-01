@@ -252,8 +252,9 @@ export interface EligInput {
   /** The repayment the borrower picks for the paper (EL-13, Rahul 01-12-2026: "User should also be able to choose tiers like
    * whether he wants two or three or four"; "the tiers with running emi ending dates should go in to report if user chooses
    * it"): 1 one EMI, 2 to 4 tiers by exit age, or 'ends' the tiers at a running loan's end. Blank, the rule leads: tiers by
-   * exit age when they add `tiers.mainFromPct` (10%) or more, at the most tiers there are. */
-  repay?: number | 'ends';
+   * exit age when they add `tiers.mainFromPct` (10%) or more, at the most tiers there are. Any other way by its id (ELIG8,
+   * EL-14: "A with B's cost line"): a tap on a way makes it the answer, the headline, the chart and the paper. */
+  repay?: number | WayId;
 }
 
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
@@ -416,6 +417,8 @@ export interface Eligibility {
    * carries more than the count before it, with its loan and the interest over it. The tiered way is the count picked
    * (`repay`), else the most. */
   counts?: TierCount[];
+  /** Each count of tiers (2 to 4) as its own way, for drawing each (ELIG8); the one picked is also `ways.tiered`. */
+  byCount?: Partial<Record<number, Way>>;
   /** The borrower picked the way the answer leads with (`repay`), over the rule. */
   chosen?: boolean;
   wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean };
@@ -1284,7 +1287,7 @@ export function eligibility(input: EligInput): Eligibility {
       byCount[k] = w;
       counts.push({ ...row(k, w), ...(out.ways.emi ? { more: w.largest - out.ways.emi.largest } : {}) });
     }
-    if (counts.filter((c) => c.count > 1).length) out.counts = counts;
+    if (counts.filter((c) => c.count > 1).length) { out.counts = counts; out.byCount = Object.fromEntries(byCount.map((w, k) => [k, w]).filter(([, w]) => w)); }
   }
   // The count the borrower picked is the tiered way shown, and the one the ends are weighed against.
   const pick = i.repay;
@@ -1310,14 +1313,14 @@ export function eligibility(input: EligInput): Eligibility {
   }
   out.main = t && (!e || (out.morePct ?? 0) >= TIERS.mainFromPct) ? 'tiered' : e ? 'emi' : undefined;
   // The borrower's pick leads over the rule (EL-13): one EMI, a count of tiers, or the tiers at a running loan's end.
-  const picked: WayId | undefined = pick === 'ends' ? 'ends' : pick === 1 ? 'emi' : typeof pick === 'number' && pick >= 2 ? 'tiered' : undefined;
-  if (picked && out.ways[picked]) out.main = picked;
+  const picked: WayId | undefined = typeof pick === 'string' ? pick : pick === 1 ? 'emi' : typeof pick === 'number' && pick >= 2 ? 'tiered' : undefined;
   // Part repaid at retirement leads when it carries more than the way that would lead: it is the lender's structure for a
   // pension under the old scheme (Rahul, 01-12-2026); when it adds nothing it is not a way of its own, as tiers.
   const rw = out.ways.retire;
   if (rw && (!out.main || rw.largest > out.ways[out.main]!.largest)) out.main = 'retire';
   else if (rw) delete out.ways.retire;
-  if (picked && out.main === picked) out.chosen = true;
+  // The borrower's pick leads over both rules (ELIG8): any way there is.
+  if (picked && out.ways[picked]) { out.main = picked; out.chosen = true; }
   if (out.main) {
     const m = out.ways[out.main]!;
     const first = m.schedule.rows.find((row) => row.k === M + 1)?.paid ?? 0;
@@ -1483,6 +1486,36 @@ export function questions(i: EligInput): Step[] {
     ask(sx, 'benefits', ok(i.benefits) && i.benefits > 0, { optional: true });
   }
   return finish();
+}
+
+/**
+ * Each way to repay as one row (ELIG8, EL-14, Rahul 01-12-2026: "A with B's cost line, and the still screen too and C, D as
+ * well"): one EMI and each count of tiers on its own, then the other ways, in the order of `WAYS`. A row carries its way,
+ * what a tap sets (`pick`), all it repays (the loan and the interest over it), what it gives and costs against one EMI, and
+ * the rows that beat it: a loan at least as large for no more interest, one of them strictly (the trade-off map's hollow dots).
+ */
+export interface WayRow {
+  key: string; id: WayId; pick: number | WayId; way: Way; main: boolean;
+  repaid: number;
+  vs?: { loan: number; interest: number; repaid: number; months: number };
+  beaten: string[];
+}
+export function wayRows(e: Eligibility): WayRow[] {
+  const rows: Omit<WayRow, 'vs' | 'beaten' | 'main'>[] = [];
+  const add = (key: string, id: WayId, pick: number | WayId, w: Way | undefined) => { if (w) rows.push({ key, id, pick, way: w, repaid: w.largest + w.interest }); };
+  for (const id of WAYS) {
+    if (id === 'tiered' && e.counts) for (const c of e.counts) { if (c.count >= 2) add(`tiered-${c.count}`, 'tiered', c.count, e.byCount?.[c.count]); }
+    else if (id === 'emi') add('emi', 'emi', 1, e.ways.emi);
+    else add(id, id, id, e.ways[id]);
+  }
+  const one = e.ways.emi, main = e.main ? e.ways[e.main] : undefined;
+  return rows.map((r) => ({
+    ...r,
+    main: !!main && r.id === e.main && (r.id !== 'tiered' || r.way.tiers.length === main.tiers.length),
+    ...(one && r.id !== 'emi' ? { vs: { loan: r.way.largest - one.largest, interest: r.way.interest - one.interest, repaid: r.repaid - (one.largest + one.interest), months: r.way.months - one.months } } : {}),
+    beaten: rows.filter((o) => o !== r && o.way.largest >= r.way.largest && o.way.interest <= r.way.interest
+      && (o.way.largest > r.way.largest || o.way.interest < r.way.interest)).map((o) => o.key),
+  }));
 }
 
 /** The answer offers a choice of repayment (EL-13): one EMI beside a count of tiers, two counts, or tiers at a running loan's end. */
