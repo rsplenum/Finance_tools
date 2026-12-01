@@ -50,9 +50,10 @@
     "what": "The standard deduction from a salary or a pension under the new tax regime, a year",
     "amount": 75000,
     "law": "Section 19 of the Income-tax Act, 2025 (section 16(ia) of the 1961 Act), for an individual taxed under section 202 (the new regime; section 115BAC of the 1961 Act)",
-    "source": "Not yet read: section 19 of the Income-tax Act, 2025 was not on a host this session could reach on 01-12-2026 (India Code had no text, incometaxindia.gov.in refused). The ₹75,000 is the figure the Finance Act, 2024 set in section 16(ia) of the 1961 Act; for Rahul to confirm on the Act's copy",
+    "source": "Confirmed by Rahul on 01-12-2026 (D-POL-38): ₹75,000 under section 19 of the Income-tax Act, 2025, the figure the Finance Act, 2024 set in section 16(ia) of the 1961 Act",
     "date": "2026-12-01",
-    "sure": "review"
+    "sure": "verified",
+    "read": "2026-12-01"
   },
   "highest": {
     "what": "The law's highest rate on a profit, surcharge and cess in, for a rate read off typed figures whose borrower and regime are not known (the CMA's plan): an individual (a proprietor) under the old regime, outside section 202, with income above Rs. 5 crore, pays 30% with a 37% surcharge and 4% cess, 42.744%. The new regime (section 202) caps the surcharge at 25%, so its top is 39%; a firm or LLP and a company pay less",

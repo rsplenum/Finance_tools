@@ -99,11 +99,13 @@
     "date": "2026-12-01"
   },
   "pensionTax": {
-    "sure": "review",
+    "sure": "verified",
+    "read": "2026-12-01",
     "what": "The pension counted after its tax (ELIG6, D-POL-37)",
     "borrower": "proprietor",
     "why": "A pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime with the rebate (the 'proprietor' rates in tax.json are an individual's)",
-    "source": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"; the slabs and the standard deduction from tax.json",
+    "alone": "Taxed as the only taxable income: future rent already counts at 60%, which allows for its own tax (futureRent)",
+    "source": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"; taxed alone, Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\"; the slabs and the standard deduction from tax.json",
     "date": "2026-12-01"
   },
   "retire": {
