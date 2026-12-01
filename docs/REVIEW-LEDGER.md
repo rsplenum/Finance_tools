@@ -321,6 +321,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-14 (01-12-2026), Rahul in chat with five videos of the eligibility: three on a desktop (Safari, light), two of one phone recording (dark, the preview). Concepts first, asked before any build.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "We need a better more intuitive and effective communication through harmonious use text and graphics to present the different repayment options and their loan amount and cost benefit analysis." **Again**: O2 and EL-9, EL-13 drew each option as a bar of its loan, never its shape over time or what it costs against what it gives | Open: concepts published 01-12-2026 for Rahul's pick | show |
+| 2 | "Clicking on the one emi panel doesn't switch to it it keeps showing tiered emi." Cause: two lists do one job. "One EMI or tiers" picks the answer; "Each way to repay" only redraws the room chart above it, off screen, and "the answer" stays on the tiers. **Again** in kind: smooth-flow 12 (two features doing one job) | Open: every concept has one list, a tap making the way the answer, the headline, the chart and the paper | flow |
+| 3 | "The user keeps adding the input and the right side panel, which is for the assistance of the user, is pushed out of the view." Cause: the answers block grows above the question, so the question walks down the page; the answer panel is not held in view | Open: concept "a still stage" | flow |
+| 4 | "Every input the user makes, the whole screen wobbles, shakes, because things move up and down." Cause: each answer adds a row above the card, the steps-left chips reflow, the read-back under a box ("₹1 (Rupees One Only)", "25 Aug 1988") appears and pushes Next down, and the footer rides up under a short card. **Again** in kind: the sheet that jumped (D-4 b), the boxes that jumped (D-1 4) | Open: concept "a still stage"; the class reaches every tool with `AnswersRail` or a copy (`docs/TWINS.md`, the answers block) | flow |
+
 **EL-13 (01-12-2026), Rahul in chat after "Merge #357" (merged), opening with "Got it, my mistake on the EMI".**
 
 | # | Point | Answered | Skill |
