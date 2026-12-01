@@ -321,6 +321,34 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-12 (01-12-2026), Rahul in chat with the eligibility PDF (two applicants; Applicant 2 a business, profit FY 2025-26 ₹10,24,408 against FY 2024-25 ₹4,48,063).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "The business income is not averaged over last two years even though it has increased. This was built-in already, how did this happen?" | The engine did average: the ₹63,623 counted a month is (₹10,50,200 + ₹4,76,760) ÷ 2 ÷ 12. The words never said so: the Why read only "counts in full … Tax: none", and "A month" showed the latest year's ₹85,367, so the paper read as the latest year alone. How it happened: EL-1 built the rule in the engine and checked its figure, but no check asked that the page and paper say which years count. **Done**: `profitWords` in `site/src/eligibility/words.ts` gives each year's profit, depreciation and tax by its FY, and says "the profit rose, so a lender takes the two years' average … the average ₹7,63,480 a year", or "the profit fell, so … the latest year alone"; the result's income bar says the same in a line (`profitNote`). Shared by the page's "How this is worked out" and the PDF (`lineWhy`). `tests/eligibility.test.ts` holds both, Rahul's figures worked twice | show-dont-tell |
+
+**EL-11 (01-12-2026), Rahul in chat with a phone screenshot of Applicant 2's answers (a business; FY 2024-25's tax in the ITR asked, FY 2025-26's not yet).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Tax in itr fy2025-26 not asked? In the current preview" | It was asked, but last, after "Any other income", since every income in that ITR shares the one tax; the year before asks its own inside its block, so the order read as a gap. **Done, ELIG6d**: `questions` in `engine/eligibility.ts` asks the last ITR's tax (and its gross total income when above nil) right after "In each of FY …" for a business or profession, the same order as the year before, and not again after the other incomes; a salaried applicant's still comes after the incomes it covers. `tests/eligibility.test.ts` holds the order | flow |
+
+**EL-10 (01-12-2026), Rahul in chat with a phone screenshot of Applicant 1's date of birth card (dark, the box empty, the symbols keyboard up).** **Again** in kind: RC-1 set each box's keypad but left the typed dates on the full keyboard.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "The - should appear automatically as the user types numbers" | Done, ELIG6d: `dateMask` in `site/src/fields.tsx` puts in the dash after the day and the month as the digits come (`15` → `15-`, `1508` → `15-08-`), pads a single digit followed by a dash or slash (`1/` → `01-`), steps back over a dash on delete, stops at 8 digits (6 for a month), and leaves letters (`Apr 2029`) and an ISO date as typed. Through the shared question card (`worked/Ask.tsx`, `mask`), so every typed date or month there: the eligibility's date of birth, the house's ready month, a running loan's last EMI and opening month. The DSCR, report and CMA months use the phone's own month picker, nothing typed | flow |
+| 2 | "The keyboard numpad should open automatically when the user clicks to enter" | Done for dates, ELIG6d: a masked box opens the number pad (`inputMode="numeric"`), so a tap on the date box brings up digits only; the dashes come from the mask | flow |
+| 3 | "The fix should also apply to salary input, it should also open the numpad. What happened, the map and twins should have told you"; then "Basically all income types as they require number input" | What happened: the map's `keypad` row did name the ₹ boxes, but said they open the full keyboard on purpose so "25 L" and "1.2 Cr" can be typed (RC-1, the release check, not Rahul's word); the session took that as settled and fixed dates only without saying so. **Done for the eligibility, ELIG6d**: every rupee question there (salary, profit, rent, pension, EMIs, the price, the loan in mind) is `figure` in `worked/Ask.tsx`: the number pad, Indian commas put in as typed (`amountMask` in `site/src/fields.tsx`, 2500000 → 25,00,000), the words under the box the check; none takes a minus. **Open**: the other tools' ₹ boxes (DSCR, project report, CMA, estimate, schedule, Your clients) still open the full keyboard; some take a loss with a minus, which the iPhone's pad lacks, and about 25 hints say "Type 6 L": a session of its own | flow |
+
+**EL-9 (01-12-2026), Rahul in chat with the paper LE-2026-B24NE6 v2 (two applicants, two running loans ending Nov 2029 and Nov 2030).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Engine is creating tiers not just with applicants different tenures and exit ages but also considering existing loan end date to create another tier from the ending month of existing running loans, this is not what was intended. However I think the default tiers should be based on exit ages of applicants (maximum 4 tiers for 4 applicants) that too give the comparison with single emi and what is the cost in interest and increase in loan amount" | Done, ELIG6d (D-POL-41): tiers by default start only where an applicant’s income stops (`exits` in `engine/eligibility.ts`), at most four; the page, paper and working show what they add over one EMI and the interest they cost. Worked three ways: the engine, `engine/eligibility-check.ts` (each tier after the first starts at an exit month), the twin in exact fractions. On the paper: one EMI ₹2,15,62,000, tiers by exit age ₹2,25,86,000 (4.75% more, ₹59,25,312 more interest), so the answer leads with one EMI | maths, show |
+| 2 | "the tiers based on existing running loan emi end date should be optional and should only be recommended when a very large emi is closing and it will release a large amount tied into it" | Done, ELIG6d (D-POL-41): a new way, “Tiers at a running loan’s end” (`ends`), worked only when a running EMI ends inside the loan; shown beside the tiers with what it adds, its interest, which EMIs end and from when; recommended only when it adds 10% or more over the way it is weighed against (`tiers.endsFromPct`, ours, for Rahul to confirm); never the lead answer. The paper: ₹2,47,34,000, 9.5% over tiers by exit age, not recommended | maths, show |
+| 3 | "Could you ask for income by FY in addition of this year and previous year, mention fy not just \"this year\"" | Done, ELIG6d: each income question names its FY from the profit year (a stated assumption, the last FY ended): “Net profit before tax, FY 2025-26”, “FY 2024-25: net profit”, “in each of FY 2023-24, 2024-25 and 2025-26”, the bonus “for FY 2025-26”. No question added | flow, show |
+
 **EL-8 (01-12-2026), Rahul in chat, answering ELIG6b's three points and from using the preview (ELIG6c, D-POL-40).**
 
 | # | Point | Answered | Skill |

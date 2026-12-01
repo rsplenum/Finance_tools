@@ -121,6 +121,44 @@ export const yearsIn = (t: ComponentChildren): ComponentChildren => (typeof t ==
  * the full keyboard; any other figure opens the pad it is given. A figure that may be negative passes 'text', since the pad has no minus. */
 export const keypad = (unit: string | undefined, mode?: 'decimal' | 'numeric' | 'text') => (unit === '₹' ? 'text' : mode);
 
+/**
+ * A rupee figure typed in full on the number pad, its commas put in the Indian way as the digits come (EL-10, Rahul
+ * 01-12-2026: "Basically all income types as they require number input"): 2500000 reads 25,00,000. Anything but digits
+ * and commas (a minus, a decimal point, "25 L" from a computer's keyboard) is left as typed: the parser reads it.
+ */
+export function amountMask(now: string): string {
+  if (!/^[\d,]*$/.test(now)) return now;
+  const d = now.replace(/,/g, '').replace(/^0+(?=\d)/, '');
+  if (d.length <= 3) return d;
+  return `${d.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',')},${d.slice(-3)}`;
+}
+
+/**
+ * A typed date or month on the number pad, its dashes put in as the digits come (EL-10, Rahul 01-12-2026: "The - should
+ * appear automatically as the user types numbers"): dd-mm-yyyy for a date, mm-yyyy for a month. `was` is the text before
+ * this keystroke: when it is longer the user is deleting, and the text is left as they made it, a key at a time. A single digit followed by a dash or slash is padded (`1/` → `01-`). Letters (`Apr 2029`) and a date
+ * starting with its year (`1985-08-15`) are left as typed: the parser reads both.
+ */
+export function dateMask(now: string, was: string, form: 'date' | 'month'): string {
+  if (/[a-z]/i.test(now) || /^\s*\d{4}\D/.test(now)) return now;
+  if (now.length < was.length) return now;
+  const sizes = form === 'date' ? [2, 2, 4] : [2, 4];
+  const parts: string[] = [];
+  let cur = '';
+  for (const ch of now) {
+    if (parts.length === sizes.length) break;
+    if (/\d/.test(ch)) {
+      cur += ch;
+      if (cur.length === sizes[parts.length]) { parts.push(cur); cur = ''; }
+    } else if (cur && parts.length < sizes.length - 1) { parts.push(cur.padStart(sizes[parts.length], '0')); cur = ''; }
+  }
+  const done = parts.length;
+  let out = [...parts, ...(cur ? [cur] : [])].join('-');
+  // A finished day or month takes its dash at once.
+  if (!cur && done > 0 && done < sizes.length) out += '-';
+  return out;
+}
+
 /** A figure in the yearly table: labelled by its year, named for screen readers by its row and year. `month`: a month, like 2028-03. */
 /** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. `decimal`: a rate or a
  * count, on the decimal pad; an amount cell takes none, since "1.5 L" needs the full keyboard (keypad, RC-1). `wrong`: why

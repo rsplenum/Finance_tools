@@ -264,6 +264,8 @@ Rahul's Applicant X (fictional, for the hand checks): born 17-05-1970, retiring 
 2. **Worked on today's incomes, kept to the rent's end**: after retirement the salary ends and the rent's share of a smaller tax would be less, so the rent counts low then. Keep, or work it again at retirement?
 3. **Other incomes counted before tax**: interest, commission, a director's salary, a partner's share and remuneration still count in full, before their tax, as rent did. Take the same pro rata tax off each?
 
+**ELIG6d (Rahul, 01-12-2026, review EL-9, D-POL-41), built:** tiers by exit age by default (a tier starts only where an applicant’s income stops, at most four), with what they add over one EMI and the interest they cost; tiers at a running loan’s end a way of its own (`ends`), shown when it adds and recommended only at 10% or more (`tiers.endsFromPct`, ours: Rahul to confirm); every income question names its FY. Open for Rahul: confirm the 10%.
+
 **ELIG6c (Rahul, 01-12-2026, D-POL-40), his answers:**
 1. "Keep 30%". Done: the rent's part stays less 30%, its source marked his.
 2. Not answered yet: worked on today's incomes, kept to the rent's end (above, point 2). Stays as is.
@@ -335,6 +337,7 @@ Rahul (EL-7 point 5) asks that the borrower may give their papers and have the f
 
 ## Status
 
+- 01-12-2026, ELIG6d (D-POL-41): tiers by exit age, the running-loan tiers an option (`ends`), FY on each income question. Worked three ways (the engine, `engine/eligibility-check.ts`, the twin); Rahul’s paper by hand too: 1,68,275 × a(259) + 68,838 × (a(360) − a(259)) at 7.5% = ₹2,25,86,555.71, down to ₹2,25,86,000.
 - 01-12-2026, ELIG6c (D-POL-40): incomes from the last ITR ticked for all three years and taxed by their share of that ITR's tax; Back on every card, Remove for an added income or running loan. Worked three ways (the engine, `itrTaxAgain` in `engine/eligibility-check.ts`, the twin in exact fractions). Case R1 now asks 22 on its default path (the ceiling raised from 20 on Rahul's tick, rule 17).
 - 01-12-2026, ELIG6b (D-POL-39): the commutation factors in (the 6th CPC's Table II, Rahul's copy) and rent let now counted after its income tax, asked or shared pro rata. Worked three ways (the engine, `rentTaxAgain` in `engine/eligibility-check.ts` by the year with the slab tax step by step, the twin in exact fractions). Applicant X by hand: 40% commuted, the lump sum 41,728 × 12 × 8.194 = ₹41,03,031 (age 61 next birthday); the loan back at the property's limit, ₹1,80,00,000 (from ₹1,60,59,000 with the lump left out); EMI₁ ₹1,47,896 for months 25–41; at retirement ₹1,27,66,869 repaid (half the ₹1,73,27,676 balance and the lump sum); then ₹41,892 for 180 months (closed form ₹41,891.43), inside the room of ₹66,355.20. X letting a flat at ₹40,000 a month, municipal taxes ₹24,000: whole income ₹33,09,720, its tax ₹5,95,832.64, the rent's share ₹57,464.01 a year, counted ₹33,211.33 a month; with ₹50,000 tax given, ₹33,833.33.
 

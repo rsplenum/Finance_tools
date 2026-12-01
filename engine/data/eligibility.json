@@ -167,6 +167,9 @@
     "what": "Repaying in tiers by the applicants' exit ages: each tier's EMI is what the income it counts leaves after the take-home and the running EMIs",
     "most": 4,
     "mainFromPct": 10,
+    "endsFromPct": 10,
+    "endsWhy": "Tiers are cut by default only where an applicant's income stops (exit age), at most four for four applicants. Tiers that also step up when a running loan ends are an option, recommended only when the EMI that ends frees enough room to add 10% or more to the loan; the 10% is ours, the same bar as tiers over one EMI, for Rahul to confirm.",
+    "endsSource": "Rahul, 01-12-2026 (review EL-9): \"the default tiers should be based on exit ages of applicants (maximum 4 tiers for 4 applicants) ... the tiers based on existing running loan emi end date should be optional and should only be recommended when a very large emi is closing and it will release a large amount tied into it\"",
     "why": "Tiers raise the loan most when the applicants' ages differ widely. At most four. They are the main answer when they add 10% or more to the loan; when they add less, the page still says how much more they give.",
     "sure": "illustrative",
     "source": "Rahul, 28-11-2026 (review EL-7, point 4): \"Tier can be as many as 4\""
@@ -193,12 +196,12 @@
     { "id": "cash", "label": "Cash income", "period": "year", "counts": "none", "exit": "self", "hint": "Income received in cash a year", "why": "Cash income never counts: no record proves it" }
   ],
   "loans": [
-    { "id": "home", "label": "Home loan", "group": "property", "say": "Buy, build or improve a home", "maxYears": 30, "cost": "purpose", "ways": ["emi", "tiered", "retire", "principal", "step", "down"], "why": "Home loans run up to 30 years" },
-    { "id": "mortgage", "label": "Mortgage loan", "group": "property", "say": "Against a home you own, for your own needs", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "retire", "principal", "step", "down", "bullet"], "why": "Mortgage loans run up to 15 years" },
-    { "id": "property", "label": "Loan against property", "group": "property", "say": "Against a home, shop or office you own", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "retire", "principal", "step", "down", "bullet"], "why": "Loans against property run up to 15 years" },
+    { "id": "home", "label": "Home loan", "group": "property", "say": "Buy, build or improve a home", "maxYears": 30, "cost": "purpose", "ways": ["emi", "tiered", "ends", "retire", "principal", "step", "down"], "why": "Home loans run up to 30 years" },
+    { "id": "mortgage", "label": "Mortgage loan", "group": "property", "say": "Against a home you own, for your own needs", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "ends", "retire", "principal", "step", "down", "bullet"], "why": "Mortgage loans run up to 15 years" },
+    { "id": "property", "label": "Loan against property", "group": "property", "say": "Against a home, shop or office you own", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "ends", "retire", "principal", "step", "down", "bullet"], "why": "Loans against property run up to 15 years" },
     { "id": "lrd", "label": "Lease rental discounting", "group": "property", "say": "Against the rent a let property earns", "maxYears": 12, "cost": "value", "lease": true, "ways": ["emi", "principal", "step"], "why": "Lease rental discounting runs up to 12 years, and never past the lease" },
-    { "id": "vehicle", "label": "Vehicle loan", "group": "other", "say": "A car, a two-wheeler or a commercial vehicle", "maxYears": 7, "cost": "price", "ways": ["emi", "tiered", "principal", "step", "down", "balloon"], "why": "Vehicle loans run up to 7 years" },
-    { "id": "personal", "label": "Personal loan", "group": "other", "say": "For any need, with no security", "maxYears": 5, "ways": ["emi", "tiered", "step", "down"], "why": "Personal loans run up to 5 years" },
+    { "id": "vehicle", "label": "Vehicle loan", "group": "other", "say": "A car, a two-wheeler or a commercial vehicle", "maxYears": 7, "cost": "price", "ways": ["emi", "tiered", "ends", "principal", "step", "down", "balloon"], "why": "Vehicle loans run up to 7 years" },
+    { "id": "personal", "label": "Personal loan", "group": "other", "say": "For any need, with no security", "maxYears": 5, "ways": ["emi", "tiered", "ends", "step", "down"], "why": "Personal loans run up to 5 years" },
     { "id": "consumer", "label": "Consumer loan", "group": "other", "say": "A phone, a TV or an appliance", "maxYears": 2, "cost": "price", "ways": ["emi"], "why": "Consumer loans run up to 2 years" },
     { "id": "nce", "label": "No-cost EMI", "group": "other", "say": "What a no-cost EMI really costs", "maxYears": 2, "ways": [], "why": "No-cost EMIs run up to 2 years" }
   ],
@@ -254,6 +257,7 @@
   "ways": [
     { "id": "emi", "label": "One EMI", "asks": null },
     { "id": "tiered", "label": "Tiers by age", "asks": null },
+    { "id": "ends", "label": "Tiers at a running loan's end", "asks": null },
     { "id": "retire", "label": "Part repaid at retirement", "asks": null },
     { "id": "principal", "label": "Equal principal", "asks": null },
     { "id": "step", "label": "Step-up", "asks": "stepPct" },

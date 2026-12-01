@@ -46,8 +46,8 @@ export type LoanKind = 'home' | 'mortgage' | 'property' | 'lrd' | 'vehicle' | 'p
 export type Profile = 'salaried' | 'business' | 'professional';
 export type PurposeId = 'under-construction' | 'ready' | 'resale' | 'plot-build' | 'build' | 'plot' | 'improve' | 'takeover';
 export type Counts = 'full' | 'rent' | 'future' | 'none' | 'lease' | 'afterRetire';
-export type WayId = 'emi' | 'tiered' | 'retire' | 'principal' | 'step' | 'down' | 'balloon' | 'bullet';
-export const WAYS: WayId[] = ['emi', 'tiered', 'retire', 'principal', 'step', 'down', 'balloon', 'bullet'];
+export type WayId = 'emi' | 'tiered' | 'ends' | 'retire' | 'principal' | 'step' | 'down' | 'balloon' | 'bullet';
+export const WAYS: WayId[] = ['emi', 'tiered', 'ends', 'retire', 'principal', 'step', 'down', 'balloon', 'bullet'];
 /** The fact a way waits for, beyond the loan's own: the rise or the fall a year, the balloon's share, the sum at the end. */
 export type WayFact = 'stepPct' | 'downPct' | 'balloonPct' | 'lump';
 
@@ -399,6 +399,10 @@ export interface Eligibility {
   /** What tiers add to the one-EMI loan, when they add anything; and what they add to the interest over the loan (less
    * when negative), so a small gain is weighed against its cost (ELIG6, D-POL-37). */
   more?: number; morePct?: number; moreInterest?: number;
+  /** Tiers that also step up when a running loan ends (EL-9, the option): what they add to the way they are weighed
+   * against (the tiers by exit age, else one EMI), its share, the interest they add, the running EMIs that end inside them,
+   * and whether they are recommended: only when they add `tiers.endsFromPct` (10%) or more, a large EMI freed. */
+  ends?: { against: WayId; more: number; morePct: number; moreInterest: number; recommended: boolean; freed: { emi: number; month: number }[] };
   wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean };
   missing: Missing[];
   provisional: boolean;
@@ -855,16 +859,26 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
   }
   if (best.L > 0) out.emi = best;
 
-  // Tiers: the stretches of positive room after possession, cut into at most four tiers, each at its least room (exact,
-  // by trying every cut: a tier's value is its EMI × (a(end − M) − a(start − 1 − M))).
+  // Tiers (EL-9, Rahul 01-12-2026): the months of positive room after possession, cut into at most four tiers, each at
+  // its least room (exact, by trying every cut: a tier's value is its EMI × (a(end − M) − a(start − 1 − M))). By exit age
+  // (`tiered`, the default): a tier starts only in the month after an applicant's income stops. At a running loan's end
+  // (`ends`, the option): a tier may also start when a running EMI ends, or at any other change of room.
   const segs = stretchesOf(L).map((s) => ({ ...s, from: Math.max(s.from, M + 1) })).filter((s) => s.to > M);
   const pos: typeof segs = [];
   for (const s of segs) { if (s.room <= 0) break; pos.push(s); }
-  if (on('tiered') && pos.length) {
-    const span = (i: number, j: number) => annuityFactor(r, pos[j].to - M) - annuityFactor(r, pos[i].from - 1 - M);
-    const lowOf = (i: number, j: number) => Math.min(...pos.slice(i, j + 1).map((s) => s.room));
-    const K = TIERS.most, S = pos.length;
-    // best[k][j]: the most value from tiers 1..k covering stretches 0..j, with the cut that gives it.
+  const exits = new Set(L.lines.filter((l) => l.counted > 0 && l.to !== undefined).map((l) => (l.to as number) + 1));
+  const byExit: typeof pos = [];
+  for (const s of pos) {
+    const last = byExit[byExit.length - 1];
+    if (last && !exits.has(s.from)) { last.to = s.to; last.room = Math.min(last.room, s.room); }
+    else byExit.push({ ...s });
+  }
+  const tiersOf = (runs: typeof pos): Raw | undefined => {
+    if (!runs.length) return undefined;
+    const span = (i: number, j: number) => annuityFactor(r, runs[j].to - M) - annuityFactor(r, runs[i].from - 1 - M);
+    const lowOf = (i: number, j: number) => Math.min(...runs.slice(i, j + 1).map((s) => s.room));
+    const K = TIERS.most, S = runs.length;
+    // best[k][j]: the most value from tiers 1..k covering runs 0..j, with the cut that gives it.
     const val: number[][] = Array.from({ length: K + 1 }, () => Array(S).fill(-Infinity));
     const from: number[][] = Array.from({ length: K + 1 }, () => Array(S).fill(-1));
     for (let j = 0; j < S; j++) { val[1][j] = lowOf(0, j) * span(0, j); from[1][j] = 0; }
@@ -875,9 +889,11 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
     let bk = 1, bj = 0;
     for (let k = 1; k <= K; k++) for (let j = 0; j < S; j++) if (val[k][j] > val[bk][bj] + 1e-6) { bk = k; bj = j; }
     const cuts: { from: number; to: number; emi: number }[] = [];
-    for (let k = bk, j = bj; k >= 1; k--) { const i = from[k][j]; cuts.unshift({ from: pos[i].from, to: pos[j].to, emi: lowOf(i, j) }); j = i - 1; }
-    out.tiered = { L: cap(val[bk][bj] * hol), T: pos[bj].to, free: val[bk][bj] * hol, cuts };
-  }
+    for (let k = bk, j = bj; k >= 1; k--) { const i = from[k][j]; cuts.unshift({ from: runs[i].from, to: runs[j].to, emi: lowOf(i, j) }); j = i - 1; }
+    return { L: cap(val[bk][bj] * hol), T: runs[bj].to, free: val[bk][bj] * hol, cuts };
+  };
+  if (on('tiered')) { const x = tiersOf(byExit); if (x) out.tiered = x; }
+  if (on('ends') && pos.length > byExit.length) { const x = tiersOf(pos); if (x) out.ends = x; }
 
   // Part repaid at retirement: EMI₁ (the least room to retirement) for n₁ = R − M instalments; then the share p of the
   // balance B repaid from the benefits, with the commuted pension's lump sum C (ELIG6), and EMI₂ (the least room after)
@@ -978,7 +994,7 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
     if (id === 'down') { p.kind = 'step'; p.stepPct = -(f.downPct as number); }
     if (id === 'balloon') { p.kind = 'balloon'; p.balloon = Math.round((amount * (f.balloonPct as number)) / 100); }
     if (id === 'bullet') p.kind = 'bullet';
-    if (id === 'tiered' && raw.cuts && raw.cuts.length > 1) {
+    if ((id === 'tiered' || id === 'ends') && raw.cuts && raw.cuts.length > 1) {
       p.kind = 'tiered';
       p.tiers = raw.cuts.map((c, j) => (j < raw.cuts!.length - 1 ? { count: c.to - c.from + 1, instalment: Math.floor(c.emi * k) } : { count: c.to - c.from + 1 }));
     }
@@ -1025,7 +1041,7 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
   const M = L.hold, k = scaleOf(raw, target);
   const inst = s.rows.filter((r) => r.instalment);
   // The tiers: the cuts for the tiered way; else each stretch of income the instalments fall in.
-  const bounds = id === 'tiered' && raw.cuts
+  const bounds = (id === 'tiered' || id === 'ends') && raw.cuts
     ? raw.cuts.map((c) => [c.from, c.to])
     : id === 'retire' && raw.R !== undefined ? [[M + 1, raw.R], [raw.R + 1, raw.T]]
     : stretchesOf(L).filter((x) => x.to > L.hold && x.from <= raw.T).map((x) => [Math.max(x.from, L.hold + 1), Math.min(x.to, raw.T)]);
@@ -1035,7 +1051,7 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
     let low = at;
     for (let t = from; t <= to; t++) { const x = L.at(t); if (x.room < low.room) low = x; }
     const tier: Tier = { ...low, from, to, months: to - from + 1, who: at.who, first: rows[0]?.paid ?? 0, last: rows[rows.length - 1]?.paid ?? 0 };
-    if (id === 'tiered') tier.value = low.room * k * (annuityFactor(r, to - M) - annuityFactor(r, from - 1 - M)) * hol;
+    if (id === 'tiered' || id === 'ends') tier.value = low.room * k * (annuityFactor(r, to - M) - annuityFactor(r, from - 1 - M)) * hol;
     return tier;
   });
   const w: Way = { id, largest, months: raw.T, instalments: inst.length, tiers, first: s.first, last: s.last, schedule: s, interest: s.interest,
@@ -1213,7 +1229,7 @@ export function eligibility(input: EligInput): Eligibility {
     const x = raw[id];
     if (!x || !allowed.includes(id)) continue;
     // One tier is the one EMI: tiers only when they cut the loan into two or more.
-    if (id === 'tiered' && (!x.cuts || x.cuts.length < 2)) continue;
+    if ((id === 'tiered' || id === 'ends') && (!x.cuts || x.cuts.length < 2)) continue;
     const w = fitWay(id, x, L, i.ratePct, interest, f, undefined, ret);
     if (!w) continue;
     // Over the asset's limit: the way at the limit, saying what the income alone carries.
@@ -1226,6 +1242,15 @@ export function eligibility(input: EligInput): Eligibility {
   // Tiers that add nothing (the interest paid till possession, or the asset's limit, holds every way alike) are not a way
   // of their own.
   if (out.ways.tiered && out.ways.emi && out.ways.tiered.largest <= out.ways.emi.largest) delete out.ways.tiered;
+  // Tiers at a running loan's end are an option beside the tiers by exit age: shown only when they add to them (EL-9).
+  const weigh = out.ways.tiered ?? out.ways.emi, en = out.ways.ends;
+  if (en && (!weigh || en.largest <= weigh.largest)) delete out.ways.ends;
+  else if (en && weigh) {
+    const more = en.largest - weigh.largest, morePct = (more / weigh.largest) * 100;
+    const freed = (i.loan === 'lrd' ? [] : i.ends ?? []).filter((x) => ok(x.emi) && x.emi > 0 && ok(x.monthsLeft) && x.monthsLeft + 1 > M && x.monthsLeft < en.months)
+      .map((x) => ({ emi: x.emi as number, month: (x.monthsLeft as number) + 1 })).sort((a, b) => a.month - b.month);
+    out.ends = { against: out.ways.tiered ? 'tiered' : 'emi', more, morePct, moreInterest: en.interest - weigh.interest, recommended: morePct >= TIERS.endsFromPct, freed };
+  }
   const e = out.ways.emi, t = out.ways.tiered;
   if (!e && !t) out.noRoom = true;
   if (e && t && t.largest > e.largest) {
@@ -1417,6 +1442,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   const exitAge = salaried ? a.retireAge : EXIT.self.age;
   const left = !ok(exitAge) ? undefined : a.dob ? (knowsAge(a, i.today) ? monthsToExit(a.dob, exitAge, i.today) : undefined) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
   if (left === 0) { s.past = true; return; }
+  // The last ITR's tax; its gross total income once the tax is above nil (ELIG6c, D-POL-40).
+  const itrTaxes = () => { ask(s, 'itrTax', amt(a.itr?.tax)); if (pos(a.itr?.tax)) ask(s, 'itrTotal', pos(a.itr?.total)); };
   const lineOf = (kind: IncomeKind) => { const k = a.incomes.findIndex((l) => l.kind === kind); return k >= 0 ? k : undefined; };
   const salary = (k: number | undefined) => {
     const l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: 'salary' as IncomeKind };
@@ -1436,6 +1463,9 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
     if (!pos(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', ok(l?.amount), { ...q, optional: true });
     else {
       ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'all3', l?.all3 !== undefined, q);
+      // EL-11 (Rahul, 01-12-2026: "Tax in itr fy2025-26 not asked?"): the profit's year's ITR tax right after it, as the
+      // year before asks its own; the one tax every income from that ITR shares, so it is not asked again below.
+      if (l?.all3 === true && itrCounted(a) > 0) itrTaxes();
       ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });
       if (l?.hasPrior) { ask(s, 'priorProfit', ok(l.prior?.profit), q); ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); ask(s, 'priorTax', amt(l.prior?.tax), q); if (pos(l.prior?.tax)) ask(s, 'priorTotal', pos(l.prior?.total), q); }
     }
@@ -1469,9 +1499,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
       }
     });
   }
-  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts; its gross total income once the tax is above nil.
-  if (itrCounted(a) > 0) {
-    ask(s, 'itrTax', amt(a.itr?.tax));
-    if (pos(a.itr?.tax)) ask(s, 'itrTotal', pos(a.itr?.total));
+  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts, if the profit's questions have not asked it.
+  if (itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) {
+    itrTaxes();
   }
 }

@@ -195,11 +195,15 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(at(1500000).ways.emi!.largest).toBe(9754000);
   });
 
-  it('a running loan that ends raises the room after it, and tiers carry that too', () => {
+  it('a running loan that ends raises the room after it: tiers at its end carry that, an option (EL-9)', () => {
     const e = checkedEligibility(ENDS);
     expect(e.check.notes).toEqual([]);
     expect(e.stretches.map((x) => [x.from, x.to, x.room])).toEqual([[1, 18, 16000], [19, 84, 28000]]);
-    expect(largest(ENDS)).toMatchObject({ emi: 978000, tiered: 1512000 });
+    // One applicant, no income stops inside the loan: no tiers by exit age. Tiers at the loan's end add 54.6% to one EMI,
+    // 10% or more, so they are recommended; the answer still leads with one EMI (Rahul, 01-12-2026).
+    expect(largest(ENDS)).toMatchObject({ emi: 978000, ends: 1512000 });
+    expect(e.main).toBe('emi');
+    expect(e.ends).toMatchObject({ against: 'emi', more: 534000, recommended: true, freed: [{ emi: 12000, month: 19 }] });
   });
 
   it('extremes: the last year before 75, past 75, no room, cash alone, a rate of 0, ₹500 crore a year', () => {
@@ -318,12 +322,12 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(li.interest).toBeCloseTo(77198.16, 1);
     expect(e.lines.map((l) => [l.kind, Math.round(l.counted * 100) / 100])).toEqual([['business', 100000], ['addback', 6433.18]]);
     expect(e.stretches.map((x) => [x.from, x.to, Math.round(x.room * 100) / 100])).toEqual([[1, 29, 42611.91], [30, 360, 63859.91]]);
-    expect(largest(ADD)).toEqual({ emi: 5541000, tiered: 7749000, principal: 4321000 });
+    expect(largest(ADD)).toEqual({ emi: 5541000, ends: 7749000, principal: 4321000 });
     // A part paid: half the EMI off the room, half the interest added back.
     const part = checkedEligibility({ ...ADD, loans: [{ ...LOAN, pays: 'part', part: 10624 }] });
     expect(part.loans![0]).toMatchObject({ share: 0.5, counted: 10624 });
     expect(part.loans![0].interest!.added).toBeCloseTo(38599.08, 1);
-    expect(largest({ ...ADD, loans: [{ ...LOAN, pays: 'part', part: 10624 }] })).toEqual({ emi: 6672000, tiered: 7776000, principal: 5202000 });
+    expect(largest({ ...ADD, loans: [{ ...LOAN, pays: 'part', part: 10624 }] })).toEqual({ emi: 6672000, ends: 7776000, principal: 5202000 });
     // A loss after tax: the interest added back counts nothing, as the profit counts nothing.
     const loss = eligibility({ ...ADD, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 100000, depreciation: 0, all3: true }], itr: { tax: 200000, total: 100000 } }] });
     expect(loss.lines.find((l) => l.kind === 'addback')).toMatchObject({ counted: 0, out: 'profit' });
@@ -405,14 +409,17 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(checkAtRate(R1, e, { ...up, change: -up.change }).ok).toBe(false);
   });
 
-  it('the tiers: at most four, from the data (Rahul, EL-7 point 4: "Tier can be as many as 4")', () => {
-    // F4 plus a running EMI of ₹20,000 on the first applicant, ending Nov 2031: five stretches of room, held to four tiers.
+  it('the tiers: by exit age, at most four (Rahul, EL-7 point 4, EL-9); at a running loan’s end, an option', () => {
+    // F4 plus a running EMI of ₹20,000 on the first applicant, ending Nov 2031: five stretches of room. By exit age a tier
+    // starts only where an applicant turns 75 (months 133, 217 and 301; the youngest's, 541, is past the 30 years): four
+    // tiers for four applicants. At a running loan's end a tier may also start at month 61: five stretches, held to four.
     const F5: EligInput = { ...F4, running: undefined, today: TODAY, joint: true, anyRunning: true, loans: [{ emi: 20000, ends: '2031-11', who: 1, pays: 'all', inBooks: false }] };
     const e = checkedEligibility(F5);
     expect(e.check.notes).toEqual([]);
     expect(e.stretches).toHaveLength(5);
     expect(TIERS.most).toBe(4);
-    expect(e.ways.tiered!.tiers.map((x) => [x.from, x.to])).toEqual([[1, 60], [61, 132], [133, 216], [217, 300]]);
+    expect(e.ways.tiered!.tiers.map((x) => [x.from, x.to])).toEqual([[1, 132], [133, 216], [217, 300], [301, 360]]);
+    expect(e.ways.ends!.tiers.map((x) => [x.from, x.to])).toEqual([[1, 60], [61, 132], [133, 216], [217, 300]]);
   });
 
   it('the questions: each answer opens only what it decides', async () => {
@@ -434,6 +441,9 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(q({ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1, hasPrior: true }] }))
       .toBe('dob profile profit depreciation? all3? hasPrior priorProfit? priorDepreciation? priorTax? hasOther?');
     expect(q({ age: 40, profile: 'professional' })).toBe('dob profile profit? depreciation? all3? hasPrior? hasMore? hasOther?');
+    // EL-11: the profit's year's ITR tax comes right after it, as the year before asks its own, and once only.
+    expect(q({ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1, depreciation: 0, all3: true, hasPrior: true, prior: { profit: 1, depreciation: 0, tax: 0 } }], hasOther: true, itr: { tax: 5 } }))
+      .toBe('dob profile profit depreciation all3 itrTax itrTotal? hasPrior priorProfit priorDepreciation priorTax hasOther');
     expect(one({ age: 75, profile: 'business' }).past).toBe(true);
     expect(q({ age: 75, profile: 'business' })).toBe('dob profile');
     expect(q({ dob: '1980-05-02', profile: 'business' }, { today: TODAY })).toMatch(/^dob profile profit\?/);
@@ -456,7 +466,7 @@ describe('ELIG1 paper', async () => {
   const { eligibilityDoc } = await import('../site/src/eligibility/document');
   const { docText } = await import('../site/src/doc/doc');
   const engineAmounts = (i: EligInput, e: ReturnType<typeof checkedEligibility>) => {
-    const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, e.moreInterest, e.moreInterest === undefined ? undefined : -e.moreInterest, TAKE_HOME.aboveMonth, i.wanted, i.running,
+    const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, e.moreInterest, e.moreInterest === undefined ? undefined : -e.moreInterest, e.ends?.more, e.ends?.moreInterest, e.ends ? -e.ends.moreInterest : undefined, ...(e.ends?.freed.map((f) => f.emi) ?? []), TAKE_HOME.aboveMonth, i.wanted, i.running,
       ...i.applicants.flatMap((a) => [a.itr?.tax, a.itr?.total, ...a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.deductions])]), i.asset?.value, e.carries,
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
       ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
@@ -497,7 +507,7 @@ describe('ELIG1 paper', async () => {
   it('R1 (ELIG3): the limits with the one that holds it, the tiers capped at four in words, and what we asked', () => {
     const t = onlyEngine(R1);
     for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Holds the loan', 'Does not fit',
-      '2 tiers here: up to four, one at each change of income.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
+      '2 tiers here: up to four, one where each applicant’s income stops.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {
@@ -745,6 +755,25 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     expect([by('commission').counted, by('commission').out]).toEqual([0, 'not3']);
     expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of your last ITR’s');
     expect(lineWhy(by('interest'))).toContain('less ₹12,500 a year, its share of the ₹2,50,000 tax in your last ITR: ₹1,00,000 of the ₹20,00,000 income in it');
+  });
+  // EL-12 (Rahul, 01-12-2026, his own fictional case): the profit rose, the engine averaged, the words never said so.
+  // By hand: FY 2025-26, 10,24,408 + 25,792 − 0 = 10,50,200; FY 2024-25, 4,48,063 + 28,697 − 0 = 4,76,760;
+  // average (10,50,200 + 4,76,760) ÷ 2 = 7,63,480 a year, 63,623.33 a month. Again: (14,72,471 + 54,489) ÷ 24 = 63,623.33.
+  it('EL-12: a profit that rose is averaged, and the words say so with both years', async () => {
+    const { lineWhy, profitNote } = await import('../site/src/eligibility/words');
+    const biz = (amount: number, priorProfit: number) => ({ loan: 'home', ...READY, running: 0, ratePct: 7.35, profitYear: 2026, applicants: [{ age: 41, profile: 'business',
+      incomes: [{ kind: 'business', amount, depreciation: 25792, all3: true, hasPrior: true, prior: { profit: priorProfit, depreciation: 28697, tax: 0 } }],
+      itr: { tax: 0 } }] }) as EligInput;
+    const up = checkedEligibility(biz(1024408, 448063)).lines.find((l) => l.kind === 'business')!;
+    expect(up.counted).toBeCloseTo(1526960 / 24, 6);
+    expect(up.counted).toBeCloseTo(63623.3333, 3);
+    expect(lineWhy(up, 2026)).toContain('The profit rose, so a lender takes the two years’ average: FY 2025-26, ₹10,24,408 profit + ₹25,792 depreciation, no tax in the ITR = ₹10,50,200; FY 2024-25, ₹4,48,063 profit + ₹28,697 depreciation, no tax in the ITR = ₹4,76,760; the average ₹7,63,480 a year.');
+    expect(profitNote(up)).toBe('. The two years’ average, as the profit rose');
+    // Fell: the years swapped, the latest alone: 4,48,063 + 25,792 = 4,73,855 a year, 39,487.92 a month.
+    const down = checkedEligibility(biz(448063, 1024408)).lines.find((l) => l.kind === 'business')!;
+    expect(down.counted).toBeCloseTo(473855 / 12, 6);
+    expect(lineWhy(down, 2026)).toContain('The profit fell, so a lender takes the latest year alone: FY 2025-26, ₹4,48,063 profit + ₹25,792 depreciation, no tax in the ITR = ₹4,73,855 a year');
+    expect(profitNote(down)).toBe('. The latest year alone, as the profit fell');
   });
   it('the tick is asked, never assumed; nil tax asks no total; a total typed below the incomes counted is raised to them', async () => {
     const { questions } = await import('../engine/eligibility');
