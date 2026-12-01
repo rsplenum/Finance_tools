@@ -1,6 +1,6 @@
 /**
  * SUBS7: accounts on the Worker, run against the real migrations (worker/test/d1.ts) with passkeys signed by real keys
- * (worker/test/authenticator.ts): shut on the live site while the switch is off; made by a passkey; signed in by it or by
+ * (worker/test/authenticator.ts): open on the live site by the switch, shut to other origins; made by a passkey; signed in by it or by
  * the recovery code's sign-in half; refused for a wrong origin, challenge, flag or signature, and a challenge used twice;
  * records kept in step with conflicts and the ceiling; a device signed out; the account deleted whole.
  */
@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import worker from '../src/index';
 import { b64u, derToRaw } from '../src/passkey';
 import { ACCOUNT_BYTES } from '../../engine/account';
+import ACCOUNTS from '../../engine/data/accounts.json';
 import { authenticator, rawToDer } from './authenticator';
 import { d1, type FakeD1 } from './d1';
 
@@ -28,10 +29,10 @@ async function signUp(env: Env, key?: Awaited<ReturnType<typeof authenticator>>)
 }
 const hexId = (n: number) => n.toString(16).padStart(64, '0');
 
-describe('accounts are shut on the live site until Rahul says', () => {
-  it('refuses the live origin while the switch is off, and an origin not ours', async () => {
+describe('accounts open on the live site by Rahul\'s switch, never to an origin not ours', () => {
+  it('answers the live origin as the switch says (on since 01-12-2026), and refuses an origin not ours', async () => {
     const { env } = fresh();
-    expect((await call(env, '/account/challenge', {}, undefined, 'https://arthaganit.com')).status).toBe(403);
+    expect((await call(env, '/account/challenge', {}, undefined, 'https://arthaganit.com')).status).toBe(ACCOUNTS.live ? 200 : 403);
     expect((await call(env, '/account/challenge', {}, undefined, 'https://evil.example')).status).toBe(403);
     expect((await call(env, '/account/challenge')).status).toBe(200);
   });
