@@ -233,6 +233,17 @@ Rahul's case: a government employee born May 1970, retiring at 60, with a guaran
 4. **When the property's limit holds the loan**, EMI₁ is lowered with the loan in the same proportion (the tiers' rule). A lender might keep EMI₁ at the full room and shorten the term instead. Your pick?
 5. **Benefits too small**: the way is dropped when it carries less than tiers (G1 with ₹20 lakh of benefits: ₹68.97 lakh against tiers' ₹80.07 lakh). Show it anyway, marked as the lesser?
 
+**Rahul's answers (01-12-2026, D-POL-37):**
+1. "ask if the pension will be commuted or not, if then pension is commuted then pension available for emi repayment is less and more amount to be paid in bullet payment at that time." To build (ELIG6): ask it; a commuted pension counts less, and the lump sum goes to the sum repaid at retirement.
+2. "we go with what information we have today." Kept: today's basic + DA.
+3. "we can deduct tax on pension as per extant tax rules." To build (ELIG6): the pension counted after tax, by the slabs in `engine/data/`, through the engine's tax.
+4. "you are right to do that … if it is not substantially higher we should show the interest in single emi and tier EMI." Kept: EMI₁ lowered with the loan. To build (ELIG6): the total interest under each way beside its loan, so a small gain from tiers is weighed against what it costs.
+5. "I accept your recommendation." Kept: the way is not offered when it carries less than tiers.
+
+Also asked (01-12-2026), to build (ELIG7): "an option for bullet repayment as a general option that can be used in every repayment … one or more bullet repayment either in any month during the tenure or at the end of the tenure and then we can reset the emi after that for outstanding balance for the remaining tenure. User can opt for bullet repayment."
+
+Rahul's Applicant X (fictional, for the hand checks): born 17-05-1970, retiring at 60 on the old scheme; gross salary ₹2,55,460 less ₹64,890; basic ₹1,30,400 + DA ₹78,240; owns a home; buys a ₹2.4 crore property under construction, possession in 24 months, to let; no running EMIs; 7.35%; ₹1.8 crore wanted. The engine and the twin today (01-12-2026), half repaid at retirement, interest paid till possession: ₹1,80,00,000 (the 75% limit), EMI ₹1,47,896 for months 25–41, ₹86,63,838 of ₹1,73,27,676 at retirement, then ₹79,579; tiers ₹1,30,77,000, one EMI ₹1,16,88,000; benefits of ₹40 lakh: tiers lead.
+
 ### The pension loan, the ninth (EL-7 point 3)
 
 Waits on Rahul's levels (For Rahul, above; rule 13). Also asked there: the ways to repay (one EMI only, or tiers and the rest), and whether a co-borrower may join. Nothing is built on a guess.
