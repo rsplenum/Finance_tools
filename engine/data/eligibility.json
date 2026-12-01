@@ -126,7 +126,34 @@
     "houseDeductionPct": 30,
     "why": "The tax paid on the rent a year when given (asked under More options); otherwise the tax on the applicant's total income today, at an individual's slabs in the new regime with the rebate, shared to the rent by its part of that income. The rent's part is its annual value (the rent a year less the municipal taxes) less 30%; salary and pension less the standard deduction once; a profit as typed, before tax; interest and other income in full; exempt and farm income, cash, future rent and the old scheme's pension (not yet paid) none. Worked on today's incomes and kept to the rent's end: after retirement the salary ends and the share would be less, so the rent counts low",
     "law": "The 30% from the annual value: section 24(a) of the Income-tax Act, 1961; its section in the Income-tax Act, 2025 to be confirmed",
-    "source": "Rahul, 01-12-2026 (verbatim): \"Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis as per tax on total income.\" The slabs and the standard deduction from tax.json",
+    "source": "Rahul, 01-12-2026 (verbatim): \"Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis as per tax on total income.\" Rahul on the 30%, 01-12-2026 (verbatim): \"Keep 30%\". The slabs and the standard deduction from tax.json",
+    "date": "2026-12-01"
+  },
+  "itr": {
+    "sure": "verified",
+    "read": "2026-12-01",
+    "what": "Incomes from the last filed ITR (ELIG6c): each counted only when it came in each of the last three years, and after its share of that ITR’s tax",
+    "kinds": [
+      "director",
+      "business",
+      "profession",
+      "share",
+      "remuneration",
+      "capital",
+      "commission",
+      "exempt",
+      "pension",
+      "farm",
+      "interest",
+      "other"
+    ],
+    "untaxed": [
+      "exempt",
+      "farm"
+    ],
+    "years": 3,
+    "why": "A salary is read from the latest slip, after the tax deducted in it; a bonus as credited, after its tax; rent let now counts even if let last month, after its own tax (rentTax). Every other income is read from the last ITR, and its tax too: the ITR’s tax is shared to each income counted by its part of the ITR’s gross total income (a profit by its net profit before tax; exempt and farm income bear none). Capital gains and incomes not in each of the last three years are not counted, so their part of the tax is not taken off either. The share is by amount: the rates (capital gains at special rates) are not told apart",
+    "source": "Rahul, 01-12-2026 (verbatim): \"Apart from salary income, which comes with latest month salary slip and slip had gross, deduction (which has tax deduction) and net salary. All other income are taken from last filed ITR and tax is also taken from that so we don’t need to consider or calculate tax separately.\" \"capital gain income is not considered so it’s tax consideration will distort our calculation, any other income which is not continuous for last three years is also not considered by us so it’s tax deduction also distorts our calculation. So we need the customer to tick that the income is available for last three years or not. We need not take a judgement here but it needs to be mentioned. Rent income is an exception, it can be considered even if the property is let out just last month.\" \"Our concern is that the tax deduction should be commensurate to the income we are considering so that we arrive at a valid eligibile amount.\" The bonus: \"credited in account after tax deduction so … don’t deduct tax on it again, but it should be continuous for last three years for us to consider.\"",
     "date": "2026-12-01"
   },
   "retire": {

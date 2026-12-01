@@ -104,12 +104,14 @@ import { lakhCrore, principalFromEmi } from '../engine/util';
 // ELIG2's new facts, set so the ELIG1 figures stand: a salary's deductions nil and no variable pay or bonus; a profit's
 // depreciation and tax nil; a ready home worth ₹5 crore at a 20% margin, not let (its limit, RBI's 75%, ₹3.75 crore, binds none).
 const SAL = { deductions: 0, hasVariable: false, hasBonus: false };
-const BIZ = { depreciation: 0, tax: 0 };
+const BIZ = { depreciation: 0, all3: true };
+/** No tax in the last ITR (ELIG6c), so no share of it on the incomes. */
+const NIL = { tax: 0 };
 const READY = { purpose: 'ready' as const, letting: false, asset: { value: 50000000, marginPct: 20 } };
 const TODAY = '2026-11-28';
-const R1: EligInput = { loan: 'home', ...READY, applicants: [{ age: 50, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }, { age: 60, incomes: [{ kind: 'profession', amount: 900000, ...BIZ }] }],
+const R1: EligInput = { loan: 'home', ...READY, applicants: [{ age: 50, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }], itr: NIL }, { age: 60, incomes: [{ kind: 'profession', amount: 900000, ...BIZ }], itr: NIL }],
   running: 0, ratePct: 8.5, wanted: 20000000, stepPct: 5 };
-const F4: EligInput = { loan: 'home', ...READY, applicants: [30, 50, 57, 64].map((age) => ({ age, incomes: [{ kind: 'business' as const, amount: 400000, ...BIZ }] })), running: 0, ratePct: 8.5 };
+const F4: EligInput = { loan: 'home', ...READY, applicants: [30, 50, 57, 64].map((age) => ({ age, incomes: [{ kind: 'business' as const, amount: 400000, ...BIZ }], itr: NIL })), running: 0, ratePct: 8.5 };
 const S1: EligInput = { loan: 'home', ...READY, letting: true, letValue: 5000000, applicants: [{ age: 35, retireAge: 60, incomes: [{ kind: 'salary', amount: 80000, ...SAL }, { kind: 'rent', amount: 20000, taxes: 12000 }] }],
   home: 'own-live', running: 8000, ratePct: 8.5, wanted: 6000000 };
 const B1 = (interest: 'paid' | 'added'): EligInput => ({ loan: 'home', ...READY, purpose: 'under-construction', applicants: [{ age: 40, retireAge: 60, incomes: [{ kind: 'salary', amount: 100000, ...SAL }] }], running: 0, ratePct: 8.5, build: { months: 24, interest } });
@@ -186,7 +188,7 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
   });
 
   it('the take-home floor: 40% up to ₹15 lakh a year, ₹50,000 a month above; the line meets itself', () => {
-    const at = (amount: number) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', amount, ...BIZ }] }], running: 0, ratePct: 8.5 });
+    const at = (amount: number) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', amount, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 });
     expect(at(1500000).keep).toBeCloseTo(50000, 6);
     expect(at(1500012).keep).toBe(TAKE_HOME.aboveMonth);
     expect(at(1200000).keep).toBeCloseTo(40000, 6);
@@ -201,8 +203,8 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
   });
 
   it('extremes: the last year before 75, past 75, no room, cash alone, a rate of 0, ₹500 crore a year', () => {
-    expect(largest({ loan: 'home', ...READY, applicants: [{ age: 74, incomes: [{ kind: 'pension', amount: 60000 }] }], running: 0, ratePct: 9 })).toMatchObject({ emi: 411000 });
-    expect(checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 75, incomes: [{ kind: 'pension', amount: 60000 }] }], running: 0, ratePct: 9 }).noTenure).toBe(true);
+    expect(largest({ loan: 'home', ...READY, applicants: [{ age: 74, incomes: [{ kind: 'pension', amount: 60000, all3: true }], itr: NIL }], running: 0, ratePct: 9 })).toMatchObject({ emi: 411000 });
+    expect(checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 75, incomes: [{ kind: 'pension', amount: 60000, all3: true }], itr: NIL }], running: 0, ratePct: 9 }).noTenure).toBe(true);
     const full = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 30, retireAge: 60, incomes: [{ kind: 'salary', amount: 50000, ...SAL }] }], running: 30000, ratePct: 9 });
     expect([full.noRoom, full.ways]).toEqual([true, {}]);
     const cash = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'cash', amount: 500000 }] }], running: 0, ratePct: 8.5 });
@@ -210,7 +212,7 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     // At 0% a ₹30,000 room carries 30,000 × 60 = ₹18,00,000 over a personal loan's 5 years (a personal loan has no equal
     // principal way, EL-1).
     expect(largest({ loan: 'personal', applicants: [{ age: 30, retireAge: 60, incomes: [{ kind: 'salary', amount: 50000, ...SAL }] }], running: 0, ratePct: 0 })).toEqual({ emi: 1800000 });
-    const huge = checkedEligibility({ loan: 'home', ...READY, asset: { value: 1e12, marginPct: 20 }, applicants: [{ age: 25, incomes: [{ kind: 'business', amount: 500000000, ...BIZ }] }], running: 0, ratePct: 8.5 });
+    const huge = checkedEligibility({ loan: 'home', ...READY, asset: { value: 1e12, marginPct: 20 }, applicants: [{ age: 25, incomes: [{ kind: 'business', amount: 500000000, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 });
     expect(huge.check.notes).toEqual([]);
     expect(huge.ways.emi!.largest).toBeGreaterThan(5e9);
   });
@@ -239,11 +241,13 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
     expect(miss({}, { incomes: [{ kind: 'salary', amount: 80000 }] })).toEqual(['deductions', 'variable', 'bonus']);
     expect(miss({}, { incomes: [{ ...sal, hasVariable: true }] })).toEqual(['variable']);
     expect(miss({}, { incomes: [{ ...sal, hasBonus: true, bonus: { all3: true } }] })).toEqual(['bonus']);
-    expect(miss({}, { incomes: [{ kind: 'business', amount: 1200000 }] })).toEqual(['depreciation', 'tax']);
-    expect(miss({}, { incomes: [{ kind: 'business', amount: 1200000, ...BIZ, hasPrior: true, prior: { profit: 1000000, tax: 0 } }] })).toEqual(['prior']);
+    expect(miss({}, { incomes: [{ kind: 'business', amount: 1200000 }] })).toEqual(['all3']);
+    expect(miss({}, { incomes: [{ kind: 'business', amount: 1200000, all3: true }] })).toEqual(['depreciation', 'itr']);
+    expect(miss({}, { incomes: [{ kind: 'business', amount: 1200000, ...BIZ }], itr: { tax: 50000 } })).toEqual(['itr']);
+    expect(miss({}, { incomes: [{ kind: 'business', amount: 1200000, ...BIZ, hasPrior: true, prior: { profit: 1000000, tax: 0 } }], itr: NIL })).toEqual(['prior']);
     expect(miss({ running: undefined, anyRunning: true })).toEqual(['loans']);
     expect(miss({ running: undefined, anyRunning: true, today: TODAY, loans: [{ emi: 10000, ends: '2030-03', pays: 'part' }] })).toEqual(['part']);
-    const biz = { profile: 'business' as const, incomes: [{ kind: 'business' as const, amount: 1200000, ...BIZ }] };
+    const biz = { profile: 'business' as const, incomes: [{ kind: 'business' as const, amount: 1200000, ...BIZ }], itr: NIL };
     expect(miss({ running: undefined, anyRunning: true, today: TODAY, loans: [{ emi: 10000, ends: '2030-03', pays: 'all' }] }, biz)).toEqual(['loans']);
     expect(miss({ running: undefined, anyRunning: true, today: TODAY, loans: [{ emi: 1000, ends: '2030-03', pays: 'all', inBooks: true, amount: 100000, balance: 50000, opened: '2025-03' }] }, biz)).toEqual(['terms']);
     expect(eligibility({ loan: 'mortgage', applicants: [], ratePct: 9 }).missing[0]).toBe('forWhom');
@@ -273,10 +277,11 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
       const applicants = Array.from({ length: 1 + (k % 4) }, (_, j) => {
         const kind = kinds[(k + j) % kinds.length], amount = Math.round(rnd() * 3e6) + 5000;
         const line = { kind, amount, taxes: Math.round(rnd() * 20000), deductions: Math.round(rnd() * amount * 0.3), hasVariable: rnd() < 0.3, variable: Math.round(rnd() * 20000),
-          hasBonus: rnd() < 0.3, bonus: { all3: rnd() < 0.5, amount: Math.round(rnd() * 3e5) }, depreciation: Math.round(rnd() * 2e5), tax: Math.round(rnd() * 3e5),
-          hasPrior: rnd() < 0.4, prior: { profit: Math.round(rnd() * 3e6), depreciation: Math.round(rnd() * 2e5), tax: Math.round(rnd() * 3e5) } };
+          hasBonus: rnd() < 0.3, bonus: { all3: rnd() < 0.5, amount: Math.round(rnd() * 3e5) }, depreciation: Math.round(rnd() * 2e5), all3: rnd() < 0.8,
+          hasPrior: rnd() < 0.4, prior: { profit: Math.round(rnd() * 3e6), depreciation: Math.round(rnd() * 2e5), tax: Math.round(rnd() * 3e5), total: Math.round(rnd() * 4e6) + 1 } };
+        const itr = { tax: Math.round(rnd() * 3e5), total: Math.round(rnd() * 4e6) + 1 };
         const dob = `${1955 + Math.floor(rnd() * 48)}-${String(1 + Math.floor(rnd() * 12)).padStart(2, '0')}-15`;
-        return { ...(j % 2 ? { dob } : { age: 21 + Math.floor(rnd() * 54) }), retireAge: 58 + (j % 3) * 2, profile: kind === 'business' ? 'business' as const : kind === 'profession' ? 'professional' as const : 'salaried' as const, incomes: [line] };
+        return { ...(j % 2 ? { dob } : { age: 21 + Math.floor(rnd() * 54) }), retireAge: 58 + (j % 3) * 2, profile: kind === 'business' ? 'business' as const : kind === 'profession' ? 'professional' as const : 'salaried' as const, incomes: [line], itr };
       });
       const terms = k % 4 === 0 ? { anyRunning: true, loans: [{ who: 1, emi: 15000, ends: '2031-06', pays: k % 8 ? 'all' as const : 'part' as const, part: 6000, inBooks: true, amount: 800000, balance: 500000, opened: '2023-07' }] } : { running: Math.round(rnd() * 6e4) };
       const i: EligInput = { loan, today: TODAY, applicants, ...terms, ratePct: 6 + Math.round(rnd() * 100) / 10, home: k % 3 ? 'own-live' : 'none', forWhom: 'own',
@@ -293,10 +298,10 @@ describe('ELIG1 eligibility, on ELIG2’s facts', () => {
 describe('ELIG2: the facts by date and terms, the asset’s limit and every loan', () => {
   const near = (w: number | undefined, worth: number) => { expect(worth - (w ?? -1e9)).toBeGreaterThanOrEqual(0); expect(worth - (w ?? -1e9)).toBeLessThan(2000); };
   const LOAN = { emi: 21248, ends: '2029-04', pays: 'all' as const, inBooks: true, amount: 1000000, balance: 545324, opened: '2024-04' };
-  const ADD: EligInput = { loan: 'home', ...READY, today: TODAY, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], anyRunning: true, loans: [LOAN], ratePct: 8.5 };
+  const ADD: EligInput = { loan: 'home', ...READY, today: TODAY, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }], itr: NIL }], anyRunning: true, loans: [LOAN], ratePct: 8.5 };
 
   it('AB, Rahul’s case: ₹1,00,000 of room to 60, ₹50,000 to 75; one EMI over 30 years holds to ₹50,000, so it takes 15', () => {
-    const e = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 45, retireAge: 60, incomes: [{ kind: 'salary', amount: 50000, ...SAL }, { kind: 'business', amount: 1500000, ...BIZ }] }], running: 25000, ratePct: 8.5 });
+    const e = checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 45, retireAge: 60, incomes: [{ kind: 'salary', amount: 50000, ...SAL }, { kind: 'business', amount: 1500000, ...BIZ }], itr: NIL }], running: 25000, ratePct: 8.5 });
     expect(e.check.notes).toEqual([]);
     expect(e.stretches.map((x) => [x.from, x.to, x.room])).toEqual([[1, 180, 100000], [181, 360, 50000]]);
     expect(e.ways.emi).toMatchObject({ largest: 10154000, months: 180 });
@@ -320,12 +325,12 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(part.loans![0].interest!.added).toBeCloseTo(38599.08, 1);
     expect(largest({ ...ADD, loans: [{ ...LOAN, pays: 'part', part: 10624 }] })).toEqual({ emi: 6672000, tiered: 7776000, principal: 5202000 });
     // A loss after tax: the interest added back counts nothing, as the profit counts nothing.
-    const loss = eligibility({ ...ADD, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 100000, depreciation: 0, tax: 200000 }] }] });
+    const loss = eligibility({ ...ADD, applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 100000, depreciation: 0, all3: true }], itr: { tax: 200000, total: 100000 } }] });
     expect(loss.lines.find((l) => l.kind === 'addback')).toMatchObject({ counted: 0, out: 'profit' });
   });
 
   it('dates: a date of birth sets the months to 75, a possession month the hold', () => {
-    const dob = checkedEligibility({ loan: 'home', ...READY, today: TODAY, applicants: [{ dob: '1966-06-15', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], running: 0, ratePct: 8.5 });
+    const dob = checkedEligibility({ loan: 'home', ...READY, today: TODAY, applicants: [{ dob: '1966-06-15', incomes: [{ kind: 'business', amount: 1200000, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 });
     expect([dob.check.notes, dob.horizon?.months, dob.lines[0].to]).toEqual([[], 175, 175]);
     expect(dob.ways.emi!.largest).toBe(6007000);
     expect(dob.ways.principal!.largest).toBe(4688000);
@@ -339,8 +344,8 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect([sal.check.notes, sal.counted, sal.keep, sal.room]).toEqual([[], 105000, 42000, 63000]);
     expect(sal.ways.emi!.largest).toBe(7259000);
     near(sal.ways.principal?.largest, 5600000);
-    const biz = (latest: [number, number, number], prior: [number, number, number]) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', amount: latest[0], depreciation: latest[1], tax: latest[2],
-      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2] } }] }], running: 0, ratePct: 8.5 });
+    const biz = (latest: [number, number, number], prior: [number, number, number]) => checkedEligibility({ loan: 'home', ...READY, applicants: [{ age: 40, incomes: [{ kind: 'business', amount: latest[0], depreciation: latest[1], all3: true,
+      hasPrior: true, prior: { profit: prior[0], depreciation: prior[1], tax: prior[2], total: prior[0] } }], itr: { tax: latest[2], total: latest[0] } }], running: 0, ratePct: 8.5 });
     const rose = biz([1200000, 100000, 200000], [1000000, 100000, 150000]), fell = biz([1000000, 100000, 150000], [1200000, 100000, 200000]);
     expect(rose.lines[0].counted).toBeCloseTo(1025000 / 12, 6);
     expect(fell.lines[0].counted).toBeCloseTo(950000 / 12, 6);
@@ -351,7 +356,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
 
   it('the asset’s limit: the margin, and RBI’s bands for a home loan', () => {
     const cap = (value: number, purpose: 'ready' | 'improve' | 'plot-build' = 'ready', plot?: number) => eligibility({ loan: 'home', purpose, letting: false, ...(purpose === 'plot-build' ? { build: { months: 12, interest: 'paid' as const } } : {}),
-      asset: { value, marginPct: 10, plot }, applicants: [{ age: 30, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], running: 0, ratePct: 8.5 }).cap!;
+      asset: { value, marginPct: 10, plot }, applicants: [{ age: 30, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }], itr: NIL }], running: 0, ratePct: 8.5 }).cap!;
     expect([2500000, 3500000, 10000000, 20000000].map((v) => cap(v).amount)).toEqual([2250000, 3000000, 7500000, 15000000]);
     expect([cap(3500000).sets, cap(20000000).rbi?.pct]).toEqual(['rbi', 75]);
     expect(cap(20000000, 'improve')).toMatchObject({ amount: 18000000, sets: 'margin' });
@@ -373,7 +378,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(veh.check.notes).toEqual([]);
     expect(Object.fromEntries(Object.entries(veh.ways).map(([k, w]) => [k, w!.largest]))).toEqual({ emi: 2202000, principal: 1816000, step: 2515000, down: 1935000, balloon: 2455000 });
     expect(veh.ways.balloon!.balloon).toBe(491000);
-    const mort = checkedEligibility({ loan: 'mortgage', forWhom: 'own', asset: { value: 500000000, marginPct: 40 }, applicants: [{ age: 50, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }] }], running: 0, ratePct: 10, lump: 2000000 });
+    const mort = checkedEligibility({ loan: 'mortgage', forWhom: 'own', asset: { value: 500000000, marginPct: 40 }, applicants: [{ age: 50, incomes: [{ kind: 'business', amount: 1200000, ...BIZ }], itr: NIL }], running: 0, ratePct: 10, lump: 2000000 });
     expect(mort.check.notes).toEqual([]);
     expect([mort.ways.emi!.largest, mort.ways.principal!.largest, mort.ways.bullet!.largest, mort.ways.bullet!.lump]).toEqual([5583000, 4320000, 2000000, 2000000]);
     const nce = checkedEligibility({ loan: 'nce', applicants: [], ratePct: 15, noCost: { price: 60000, months: 6, card: true, fee: 199 } });
@@ -427,8 +432,8 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(q({ age: 40, profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', amount: 1, deductions: 0, hasVariable: true, hasBonus: true, bonus: { all3: true } }] }))
       .toBe('dob profile retireAge gross deductions hasVariable variable? hasBonus bonusAll3 bonus? hasOther?');
     expect(q({ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1, hasPrior: true }] }))
-      .toBe('dob profile profit depreciation? tax? hasPrior priorProfit? priorDepreciation? priorTax? hasOther?');
-    expect(q({ age: 40, profile: 'professional' })).toBe('dob profile profit? depreciation? tax? hasPrior? hasMore? hasOther?');
+      .toBe('dob profile profit depreciation? all3? hasPrior priorProfit? priorDepreciation? priorTax? hasOther?');
+    expect(q({ age: 40, profile: 'professional' })).toBe('dob profile profit? depreciation? all3? hasPrior? hasMore? hasOther?');
     expect(one({ age: 75, profile: 'business' }).past).toBe(true);
     expect(q({ age: 75, profile: 'business' })).toBe('dob profile');
     expect(q({ dob: '1980-05-02', profile: 'business' }, { today: TODAY })).toMatch(/^dob profile profit\?/);
@@ -452,9 +457,9 @@ describe('ELIG1 paper', async () => {
   const { docText } = await import('../site/src/doc/doc');
   const engineAmounts = (i: EligInput, e: ReturnType<typeof checkedEligibility>) => {
     const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, e.moreInterest, e.moreInterest === undefined ? undefined : -e.moreInterest, TAKE_HOME.aboveMonth, i.wanted, i.running,
-      ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.tax, l.deductions])), i.asset?.value, e.carries,
+      ...i.applicants.flatMap((a) => [a.itr?.tax, a.itr?.total, ...a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.deductions])]), i.asset?.value, e.carries,
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
-      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
+      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
       ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
     return n.filter((x): x is number => typeof x === 'number');
@@ -711,5 +716,79 @@ describe('ELIG6b: rent let now, counted after its income tax', () => {
     const l = checkedEligibility(XR({})).lines.find((x) => x.kind === 'rent')!;
     expect(rentNote(l)).toBe('. Less ₹57,464 income tax a year, its share of your tax');
     expect(lineWhy(l)).toContain('its share of your income tax, ₹57,464 a year: the ₹5,95,833 tax on your whole income of ₹33,09,720');
+  });
+});
+
+describe('ELIG6c: incomes from the last ITR, each in all three years, after its share of that ITR’s tax (Rahul, D-POL-40)', () => {
+  // Rahul's scenario, model-worked: a business ₹12,00,000, commission ₹2,00,000 in one year only, FD interest ₹1,00,000, an
+  // exempt profit ₹3,00,000, and capital gains of ₹5,00,000 in the ITR but never counted. The ITR: gross total income
+  // ₹20,00,000 (12 + 2 + 1 + 5; the exempt profit is not in it), tax ₹2,50,000.
+  // By hand: the business bears 2,50,000 × 12/20 = 1,50,000, the interest 2,50,000 × 1/20 = 12,500, the exempt profit
+  // none; the commission and the gains count nothing, so their 87,500 of the tax is not taken off.
+  // A month: (12,00,000 − 1,50,000) ÷ 12 = 87,500; (1,00,000 − 12,500) ÷ 12 = 7,291.67; 3,00,000 ÷ 12 = 25,000: 1,19,791.67.
+  // Again, another way: (12 + 1 + 3 lakh − 2,50,000 × 13/20) ÷ 12 = 14,37,500 ÷ 12 = 1,19,791.67.
+  const SCENE: EligInput = { loan: 'home', ...READY, applicants: [{ age: 45, profile: 'business', incomes: [
+    { kind: 'business', amount: 1200000, depreciation: 0, all3: true, hasPrior: false },
+    { kind: 'commission', amount: 200000, all3: false }, { kind: 'interest', amount: 100000, all3: true }, { kind: 'exempt', amount: 300000, all3: true }],
+  itr: { tax: 250000, total: 2000000 } }], running: 0, ratePct: 8.5 };
+  it('Rahul’s scenario, by hand and again', async () => {
+    const { itrNote, lineWhy } = await import('../site/src/eligibility/words');
+    const e = checkedEligibility(SCENE);
+    expect(e.check.notes).toEqual([]);
+    expect(e.counted).toBeCloseTo(1437500 / 12, 6);
+    expect(e.counted).toBeCloseTo(119791.6667, 3);
+    const by = (k: string) => e.lines.find((l) => l.kind === k)!;
+    expect(by('business').profit!.tax).toBe(150000);
+    expect(by('interest').itr).toEqual({ part: 100000, tax: 250000, total: 2000000, share: 12500 });
+    expect(by('interest').counted).toBeCloseTo(7291.6667, 3);
+    expect([by('exempt').counted, by('exempt').itr?.share]).toEqual([25000, 0]);
+    expect([by('commission').counted, by('commission').out]).toEqual([0, 'not3']);
+    expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of your last ITR’s');
+    expect(lineWhy(by('interest'))).toContain('less ₹12,500 a year, its share of the ₹2,50,000 tax in your last ITR: ₹1,00,000 of the ₹20,00,000 income in it');
+  });
+  it('the tick is asked, never assumed; nil tax asks no total; a total typed below the incomes counted is raised to them', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const one = (l: EligInput['applicants'][number]['incomes'][number], itr?: { tax?: number; total?: number }) => eligibility({ ...SCENE, applicants: [{ age: 45, incomes: [l], itr }] });
+    expect(one({ kind: 'interest', amount: 100000 }).missing).toEqual(['all3']);
+    expect(one({ kind: 'interest', amount: 100000, all3: true }).missing).toEqual(['itr']);
+    expect(one({ kind: 'interest', amount: 100000, all3: true }, { tax: 0 }).counted).toBeCloseTo(100000 / 12, 6);
+    expect(one({ kind: 'interest', amount: 100000, all3: true }, { tax: 10000 }).missing).toEqual(['itr']);
+    // A total of ₹50,000 under the ₹1,00,000 counted: the whole tax, never twice it.
+    expect(one({ kind: 'interest', amount: 100000, all3: true }, { tax: 10000, total: 50000 }).lines[0].itr!.share).toBe(10000);
+    // The salary, rent let now and the old scheme's pension are never asked the tick.
+    const ids = questions({ ...SCENE, applicants: [{ age: 45, profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', amount: 80000, deductions: 8000, hasVariable: false, hasBonus: false }, { kind: 'rent', amount: 20000, taxes: 5000 }] }] })
+      .flatMap((s) => s.questions.map((x) => x.id));
+    expect(ids).not.toContain('all3');
+  });
+});
+
+describe('ELIG6c: an income added by mistake can be removed (Rahul, 01-12-2026)', () => {
+  // "I accidently added pension income as second income then I had no option to delete it. Fix this."
+  it('removes the line, its skips go with it, the later lines’ move up, and the question that added it comes back', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const { removable, removeLine } = await import('../site/src/eligibility/ask');
+    const I: EligInput = { loan: 'home', ...READY, joint: false, applicants: [{ age: 45, profile: 'salaried', retireAge: 60, hasOther: true, incomes: [
+      { kind: 'salary', amount: 80000, deductions: 8000, hasVariable: false, hasBonus: false }, { kind: 'oldPension' }, { kind: 'rent', amount: 20000, taxes: 5000 }] }] };
+    const all = () => questions(I).flatMap((s) => s.questions);
+    const at = (id: 'gross' | 'amount', line: number) => ({ id, step: 'applicant', who: 1, line, answered: true }) as const;
+    expect([removable(I, at('gross', 0)), removable(I, at('amount', 1)), removable(I, at('amount', 2))]).toEqual([false, true, true]);
+    let skipped = removeLine(I, ['rentTax|1|2|', 'amount|1|1|', 'deductions|1|0|'], 1, 1);
+    expect(I.applicants[0].incomes.map((l) => l.kind)).toEqual(['salary', 'rent']);
+    expect(skipped).toEqual(['rentTax|1|1|', 'deductions|1|0|']);
+    expect(I.applicants[0].hasOther).toBe(true);
+    skipped = removeLine(I, skipped, 1, 1);
+    expect(I.applicants[0].incomes.map((l) => l.kind)).toEqual(['salary']);
+    expect(skipped).toEqual(['deductions|1|0|']);
+    expect(I.applicants[0].hasOther).toBeUndefined();
+    expect(all().find((q) => q.id === 'hasOther')).toMatchObject({ answered: false });
+  });
+  it('a running loan added by mistake goes the same way; with none left, "Any loans running now?" is asked again', async () => {
+    const { removeLoan } = await import('../site/src/eligibility/ask');
+    const I = { anyRunning: true, loans: [{ emi: 10000 }, { emi: 5000 }, {}] } as EligInput;
+    let skipped = removeLoan(I, ['loanPart|0||2', 'loanPart|0||1', 'loanPart|0||0'], 1);
+    expect([I.loans!.map((l) => l.emi), skipped]).toEqual([[10000, undefined], ['loanPart|0||1', 'loanPart|0||0']]);
+    skipped = removeLoan(I, ['anyRunning|0||', ...skipped], 0);
+    skipped = removeLoan(I, skipped, 0);
+    expect([I.loans, I.anyRunning, skipped]).toEqual([[], undefined, []]);
   });
 });

@@ -357,7 +357,7 @@ export async function projectionsP(page, put, { books = async () => {}, growth =
 export const eligR1 = (at = FIXED_AT) => {
   const now = new Date(at), born = (n) => `01-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear() - n}`;
   return { loan: 'home', purpose: 'ready', joint: '2', 'dob|1': born(50), 'dob|2': born(60), 'profile|1': 'business', 'profile|2': 'professional',
-    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', tax: '0', hasPrior: 'false', hasMore: 'none', hasOther: 'none', anyRunning: 'false',
+    'profit|1': '1200000', 'profit|2': '900000', depreciation: '0', all3: 'true', itrTax: '0', hasPrior: 'false', hasMore: 'none', hasOther: 'none', anyRunning: 'false',
     letting: 'false', value: '50000000', margin: '20', rate: '8.5', years: null, wanted: '20000000', stepPct: '5', downPct: null, balloonPct: null, lump: null };
 };
 /** Answers the eligibility's cards one at a time from `answers`; `stop` ends the walk after that many cards. Calls

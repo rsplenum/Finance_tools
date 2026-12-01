@@ -63,6 +63,8 @@ export function Ask(p: {
   onAnswer: (t: string, parts?: string[]) => void;
   /** Back, or in a card the way to leave it as it was; none, and no Back is drawn. */
   onBack?: () => void;
+  /** An inline card's own quiet action beside Back (the eligibility's "Remove this income"); none, and none is drawn. */
+  extra?: ComponentChildren;
   /**
    * A card in the page's flow (ELIG3, the eligibility's one question at a time): no screen of its own, nothing else put
    * away, no step count; the question a heading of the page's third level. It takes the focus when its question changes,
@@ -205,11 +207,12 @@ export function Ask(p: {
         {q.unit && q.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-2xl text-ink-muted">{q.unit}</span>}
       </div>}
     <p id={saidId} data-testid="ask-said" aria-live="polite" class={`mt-1.5 min-h-6 text-base ${said ? 'font-medium text-bad' : 'text-ink-muted'}`}>{said ?? (read && !split ? p.words.reads(read) : '')}</p>
-    {(!q.choices || (p.inline && (q.none || back))) && <div class={`${q.choices ? '' : 'mt-2'} flex flex-wrap items-center gap-3`}>
+    {(!q.choices || (p.inline && (q.none || back || p.extra))) && <div class={`${q.choices ? '' : 'mt-2'} flex flex-wrap items-center gap-3`}>
       {!q.choices && <button type="button" data-testid="ask-next" class={MAIN} onMouseDown={keep} onClick={() => (split ? goParts() : go(text))}>{label}</button>}
       {q.none && !split && (!q.choices || p.inline) && <button type="button" data-testid="ask-none" class={QUIET} onMouseDown={keep} onClick={() => { setText(''); go(''); }}>{p.words.none}</button>}
       {p.parts && <button type="button" data-testid="ask-split" aria-expanded={split} class={QUIET} onClick={() => swap(!split)}>{split ? p.parts.close : p.parts.open}</button>}
       {p.inline && back && <button type="button" data-testid="ask-back" class={QUIET} onClick={back}>{p.words.back}</button>}
+      {p.inline && p.extra}
     </div>}
     </>}
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}

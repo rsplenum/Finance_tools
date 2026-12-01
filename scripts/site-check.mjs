@@ -3580,8 +3580,10 @@ if (touched('/repayment-schedule/')) {
 // applicant 2 aged 60 with professional income of 9,00,000, no running EMIs. Both count 1,75,000 a month for 15 years, the
 // first 50,000 kept: room 1,25,000; then applicant 1 alone for 10 years, 40% kept: room 60,000. Tiers carry 1,40,52,000
 // (1,25,000 for months 1 to 180, then 59,999), 13,59,000 more than one EMI's 1,26,93,000, 10.7%: so tiers lead; at 9.30% the
-// tiers carry 1,32,75,000 (EL-7 point 1). The page asks one question at a time (ELIG3); the default path asks R1 18 questions
-// plus the tenure and the loan wanted, Rahul's ceiling of 20 (rule 17): the rows marked asked, and those two.
+// tiers carry 1,32,75,000 (EL-7 point 1). The page asks one question at a time (ELIG3); the default path asks R1 20 questions
+// plus the tenure and the loan wanted, Rahul's ceiling of 22 (rule 17): the rows marked asked, and those two. ELIG6c (D-POL-40)
+// raised it from 20: each applicant's business tax became the tick and the last ITR's tax (Rahul, 01-12-2026: "we need the
+// customer to tick that the income is available for last three years or not", "tax is also taken from that").
 if (touched('/eligibility/')) {
   const { ctx, page, v } = await open('/eligibility/', { scheme: 'light' });
   if (await page.getByTestId('elig-largest').count()) v('the eligibility shows a loan before anything is typed');
@@ -3589,7 +3591,7 @@ if (touched('/eligibility/')) {
   await walkEligibility(page, eligR1(), { unknown: (step) => v(`the eligibility asks "${step}" of case R1, a question the walk does not know`) });
   if (await page.getByTestId('elig-left').count()) v('the eligibility still shows the steps left once all are answered (EL-7 point 2)');
   const asked = await page.getByTestId('elig-row').evaluateAll((r) => r.filter((x) => x.dataset.kind === 'asked' || /^(years|wanted)\|/.test(x.dataset.row ?? '')).length);
-  if (asked > 20) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 20 (CLAUDE.md rule 17)`);
+  if (asked > 22) v(`the eligibility asks case R1 ${asked} questions on its default path, over Rahul's 22 (CLAUDE.md rule 17)`);
   await expectFigures(page, v, 'elig-largest', '1,40,52,000', 'case R1');
   // RC-2: R1 wants 2 Cr, more than any way carries: the answer lists what could carry it, each opening its question.
   await expectText(page, v, 'elig-gap', /^What could carry the ₹2,00,00,000/, 'RC-2: case R1 short of the loan wanted');

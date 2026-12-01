@@ -29,7 +29,10 @@ const FIVE: Person[] = [
   person('zoya', 'Zoya Khan', {}),
 ];
 const FIRM: Client = { ...EXAMPLE_CLIENT, borrower: 'firm', people: FIVE };
-const counted = (I: EligInput) => countLines(I).reduce((s, l) => s + l.counted, 0);
+// The card brings the figures; whether each came in all three years, and the last ITR's tax, are the borrower's to say
+// (ELIG6c, D-POL-40), never the card's. Here each did and the tax was nil, so each income counts as the card gives it.
+const said = (I: EligInput): EligInput => ({ ...I, applicants: I.applicants.map((a) => ({ ...a, itr: { tax: 0 }, incomes: a.incomes.map((l) => ({ ...l, all3: true })) })) });
+const counted = (I: EligInput) => countLines(said(I)).reduce((s, l) => s + l.counted, 0);
 
 describe('five partners, each brought over on their own', () => {
   it('each partner’s own income for 2025-26, a month', () => {
@@ -136,7 +139,7 @@ describe('a director with a salary and a share of the profit', () => {
   });
   it('through the whole eligibility, the income counted is the same 2,50,000 a month', () => {
     const I = toEligibility(CO, base, 'dev');
-    const r = eligibility({ ...I, today: TODAY, applicants: [{ ...I.applicants[0], age: 40 }], anyRunning: false, ratePct: 12, years: 5 } as EligInput);
+    const r = eligibility({ ...I, today: TODAY, applicants: [{ ...said(I).applicants[0], age: 40 }], anyRunning: false, ratePct: 12, years: 5 } as EligInput);
     expect(r.counted).toBe(2_50_000);
   });
 });
@@ -200,7 +203,7 @@ describe('the eligibility asks only what is left for a partner or a director', (
     const ids = s.questions.map((q) => q.id);
     expect(ids).toContain('profit');
     expect(s.questions.find((q) => q.id === 'profit')!.optional).toBe(true);
-    for (const x of ['depreciation', 'tax', 'hasPrior']) expect(ids).not.toContain(x);
+    for (const x of ['depreciation', 'hasPrior']) expect(ids).not.toContain(x);
   });
   it('a share of a loss alone changes nothing: the business is asked as before', () => {
     const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'share', amount: -1 * L }] });
@@ -211,12 +214,12 @@ describe('the eligibility asks only what is left for a partner or a director', (
       const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'business', amount }, { kind: 'share', amount: 6 * L }] });
       const ids = s.questions.map((q) => q.id), q = s.questions.find((x) => x.id === 'profit')!;
       expect(q).toMatchObject({ optional: true, answered: true });
-      for (const x of ['depreciation', 'tax', 'hasPrior']) expect(ids).not.toContain(x);
+      for (const x of ['depreciation', 'hasPrior']) expect(ids).not.toContain(x);
     }
   });
   it('a business of their own typed as well is asked in full', () => {
     const s = one({ age: 40, profile: 'business', hasOther: true, incomes: [{ kind: 'business', amount: 3 * L }, { kind: 'share', amount: 6 * L }] });
-    expect(s.questions.map((q) => q.id)).toEqual(expect.arrayContaining(['profit', 'depreciation', 'tax', 'hasPrior']));
+    expect(s.questions.map((q) => q.id)).toEqual(expect.arrayContaining(['profit', 'depreciation', 'all3', 'hasPrior']));
   });
 });
 
