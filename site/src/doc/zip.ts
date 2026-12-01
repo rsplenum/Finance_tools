@@ -14,7 +14,10 @@ export function crc32(data: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** A zip of the files as they are (method 0), dated `when`. */
+/** A file's name, with the letters a file system refuses taken out. */
+export const safeName = (t: string) => t.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** A zip of the files as they are (method 0), dated `when`; a name with `/` puts its file in a folder. */
 export function zip(files: { name: string; data: Uint8Array }[], when: Date): Uint8Array<ArrayBuffer> {
   const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
   const date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();

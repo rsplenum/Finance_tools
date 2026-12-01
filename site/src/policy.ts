@@ -17,4 +17,4 @@ export function words(text: string): string {
 }
 
 /** A section: its heading, then paragraphs; an array among them is a list. */
-export interface Section { h: string; p: (string | string[])[] }
+export interface Section { h: string; p: (string | string[])[]; /** An anchor, for a link to the section (`/privacy/#accounts`). */ id?: string }

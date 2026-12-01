@@ -2,8 +2,8 @@
  * The firm's look on every paper (SUBS6, feature 9 of docs/rows/SUBS1.md): its name, one address line, its colour and its
  * logo, typed once on the client book and kept on the device (`clients/store.ts`), then drawn at the top of every page of
  * the PDF (pdf.ts), in the Word copy's header (docx.ts) and in the Excel copy's printed header (xlsx.ts). "Made with
- * Arthaganit" stays in the footer until Rahul says (D-BIZ-39 point 1). Pure: no DOM; the logo is made a JPEG on the page
- * (`clients/Firm.tsx`), so all three writers embed it as it is.
+ * Arthaganit" stays in the footer on free papers; Pro and Enterprise drop it with SUBS8's plan (D-BIZ-40).
+ * Pure: no DOM; the logo is made a JPEG on the page (`clients/Firm.tsx`), so all three writers embed it as it is.
  *
  * What a firm types is refused where it breaks a line that does not bend: "architect" anywhere, even in its own name
  * (CLAUDE.md 21, the Architects Act 1972, s. 37), and any PAN, GSTIN, Udyam or Aadhaar number (CLAUDE.md 19, `ids.ts`);

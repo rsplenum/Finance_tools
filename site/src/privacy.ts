@@ -6,6 +6,7 @@
  */
 import type { Section } from './policy';
 import PRICE from '../../engine/data/price.json';
+import ACCOUNTS from '../../engine/data/accounts.json';
 
 /** The Worker's own numbers (worker/src/events.ts KEEP_DAYS, worker/src/caps.ts CAP_DAYS), copied here as the site does
  * not load the Worker's code; the test fails when they part. */
@@ -13,7 +14,7 @@ export const KEEP_DAYS = 400;
 export const CAP_DAYS = 2;
 
 /** The day these words last changed. */
-export const PRIVACY_DATE = '29-11-2026';
+export const PRIVACY_DATE = '30-11-2026';
 
 /** What a draft of the report's words sends (engine/narrative.ts, NarrativeInput), in words. */
 export const DRAFT_SENDS = 'the business’s name, address, activity, constitution, scheme and products, whether it is a new unit or a new line, the loan’s uses and sources, and your notes';
@@ -23,10 +24,10 @@ export interface PolicySection extends Section { src: string[] }
 /** The days the grievance officer takes to answer (Rahul, 29-11-2026, D-BIZ-35; Rule 14(3) of the 2025 Rules allows 90 at most). */
 export const ANSWER_DAYS = 30;
 
-/** `ads`: whether the guide pages carry Google's ads (ADS_ON in ads.ts, Rahul's publisher ID set). */
-export const privacySections = (counting: boolean, ads = false): PolicySection[] => [
+/** `ads`: whether the guide pages carry Google's ads (ADS_ON in ads.ts, Rahul's publisher ID set); `accounts`: whether accounts are open on this site (engine/data/accounts.json, SUBS7). */
+export const privacySections = (counting: boolean, ads = false, accounts = ACCOUNTS.live): PolicySection[] => [
   { h: 'What you type stays on your device', src: ['site/src/events.ts', 'site/src/download.ts', 'site/src/fields.tsx', 'site/src/ids.ts'], p: [
-    'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them.',
+    'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them. Only if you make an account do Your clients leave your device, and then sealed so that we still cannot read them (below).',
     'Downloads (PDF, Excel and Word) are made in your browser too. Your answers stay on your device. On the project report they are saved in your browser until you press Clear all, and on the DSCR until you press Start over, so you can come back to them; on the other tools they last only for this tab.',
     'No tool asks for a PAN, GSTIN, Udyam or Aadhaar number. A box refuses one, no paper prints one, and one kept from before is removed when your answers are opened.',
   ] },
@@ -55,9 +56,17 @@ export const privacySections = (counting: boolean, ads = false): PolicySection[]
     'If you visit from the European Economic Area, the United Kingdom or Switzerland, Google’s own consent message asks before any ad that uses your visits. We switch it on in our AdSense account; this site adds no code of its own for it.',
     'From the ads, Google tells us only totals, such as how many were seen, never who saw them.',
   ] },
+  { h: 'If you make an account', id: 'accounts', src: ['site/src/account/seal.ts', 'site/src/account/sync.ts', 'site/src/account/account.ts', 'site/src/account/local.ts', 'worker/src/account.ts', 'worker/migrations-accounts/0001_accounts.sql', 'engine/data/accounts.json'], p: [
+    ...(accounts ? [] : ['Accounts are being tried and are not open on this site yet. This is what they will keep when they open.']),
+    'An account is yours to choose: without one, nothing on this page changes. It keeps Your clients in step on your phone, your laptop and any device you sign in on. You make it with a passkey, your device’s own lock (your face, finger or screen PIN). We ask no email, name, phone or password.',
+    'Your clients, their projects and papers, the latest PDF of each project and your firm’s look are sealed in your browser before they leave it, with a key made on your device. We keep them sealed and cannot read them; we cannot even tell one from another by its name. The key reaches another of your devices only sealed too: by your passkey, or by your recovery code, which we never see. Lose both and no one, not us either, can open what we hold.',
+    'To sign you in we keep, for each passkey, its public key and the kind of device it was made on; for each device signed in, its kind in a few words (“Safari on Mac”) and when it was first and last used; and, for the device’s session and for your recovery code, only a fingerprint that cannot be turned back into either.',
+    `An account holds up to ${ACCOUNTS.accountMB} MB, and a paper up to ${ACCOUNTS.recordMB} MB; a larger paper stays on the device it was made on. It is kept in Cloudflare’s database, which may be outside India. Our server keeps no log of what was sent.`,
+    `Delete the account and everything we hold for it goes at once; Cloudflare’s own backups of the database, which hold it only sealed, lapse within 30 days. Each device keeps its own copy of your clients, which you remove in that browser. Sign out a device, from itself or from another, and it stops keeping in step; a device unused for ${ACCOUNTS.sessionDays} days is signed out by itself.`,
+  ] },
   { h: 'What this means under India’s data law', src: ['site/src/privacy.ts'], p: [
     'The Digital Personal Data Protection Act, 2023 and its 2025 Rules cover personal data: anything that names you or could. What we may hold of it, and why:',
-    ['your internet address, for one minute to stop floods, or two days to cap the AI’s reads and drafts', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you'],
+    ['your internet address, for one minute to stop floods, or two days to cap the AI’s reads and drafts', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you', 'if you make an account: your passkeys’ public keys and your devices’ kinds, to sign you in; and your clients’ details, sealed so we cannot read them, to keep them in step on your devices'],
     'We ask nothing else, and the counts above name no one. Choosing an AI read or draft is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
   ] },
   { h: 'When you pay for a paper', src: ['site/src/pay.ts', 'worker/src/pay.ts', 'engine/data/price.json'], p: [

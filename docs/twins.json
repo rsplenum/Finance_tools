@@ -450,6 +450,11 @@
           "where": "your clients: a client’s papers in one zip, saved through download()"
         },
         {
+          "file": "site/src/account/Account.tsx",
+          "kind": "shared",
+          "where": "your clients: the account’s recovery code as a file and everything in one zip, saved through download(); no gate, they are the user’s own"
+        },
+        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule page: no gate, a schedule has no benchmark"
@@ -683,6 +688,11 @@
           "where": "your clients: the firm’s look, with the paper’s top beside the form"
         },
         {
+          "file": "site/src/account/Account.tsx",
+          "kind": "shared",
+          "where": "your clients: the account, in one sheet (make, sign in, the code once, devices, delete)"
+        },
+        {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
           "where": "estimate Simple: Fit my budget"
@@ -690,7 +700,7 @@
         {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
-          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; no marigold edge (D-UX-405)"
+          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -706,7 +716,7 @@
         {
           "file": "site/src/Fold.tsx",
           "kind": "copy",
-          "where": "the running summary's sheet: CMA, estimate; its head pinned and no marigold edge, as the part (D-UX-405)",
+          "where": "the running summary's sheet: CMA, estimate; its head pinned and the marigold edge, as the part (D-UX-405)",
           "at": "AnswersSheet"
         },
         {
@@ -1121,6 +1131,12 @@
           "file": "site/src/clients/Firm.tsx",
           "kind": "copy",
           "where": "your clients: Your firm on every paper",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/account/Account.tsx",
+          "kind": "copy",
+          "where": "your clients: the account sheet’s parts (space, devices, passkeys)",
           "at": "<h[23]\\b"
         },
         {
@@ -2046,6 +2062,11 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "the scenario sheet: its first box through focusBox"
+        },
+        {
+          "file": "site/src/clients/Firm.tsx",
+          "kind": "copy",
+          "where": "Your clients, the firm: Change takes the focus after Undo puts the firm back"
         }
       ]
     },

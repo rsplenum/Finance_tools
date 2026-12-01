@@ -1,0 +1,253 @@
+/**
+ * The account on Your clients (SUBS7): one line saying where the clients are kept, and one sheet for the rest. Signed out,
+ * the line says "on this device only" and offers to keep them on every device; the sheet draws what an account does
+ * (devices in step, the workspace sealed on each) and says, item by item, what is kept and why (DPDP Rules 2025, rule 3),
+ * then makes the account with a passkey, signs in with one, or with the recovery code. Signed in, the line says how far
+ * it is in step, and the sheet shows the space used, the devices (each can be signed out), a passkey to add here, every
+ * record in one zip, signing out here, and deleting the account. Open only where accounts are (engine/data/accounts.json).
+ */
+import { useEffect, useState } from 'preact/hooks';
+import { accountsOpen } from '../../../engine/account';
+import { quietBackend, type RecordKind } from '../clients/store';
+import { download } from '../download';
+import { BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON } from '../fields';
+import { Sheet } from '../worked/Sheet';
+import { addPasskey, deleteAccount, makeAccount, recover, shown, signIn, signOut, type Deps, type MeShown } from './account';
+import { AccountError, post } from './api';
+import { workspaceZip } from './export';
+import { meStore, type Me } from './local';
+import { makePasskey, passkeysHere, usePasskey } from './passkey';
+import { syncState, wake, type SyncState } from './run';
+import { readRecoveryCode } from './seal';
+
+const KINDS: RecordKind[] = ['client', 'project', 'paper', 'firm', 'file'];
+const deps = async (): Promise<Deps> => ({ post, me: await meStore(), make: makePasskey, use: usePasskey });
+const timeOf = (iso?: string) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
+const dayOf = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const mb = (b: number) => (b < 50_000 ? 'Under 0.1 MB' : `${(b / 1e6).toFixed(b < 10e6 ? 1 : 0)} MB`);
+/** What went wrong, in the person's words: a passkey refused or put away, the network, or the server's own word. */
+function said(e: unknown): string {
+  if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return 'The passkey was not used. Try again when you are ready.';
+  if (e instanceof DOMException && e.name === 'InvalidStateError') return 'This device already has a passkey for this account.';
+  if (e instanceof AccountError) {
+    if (e.status === 0) return 'Not reached: check the connection and try again.';
+    if (e.status === 401) return /code/.test(e.message) ? 'That code does not open this account. Check each group of five.' : 'That did not sign in. Try again, or use your recovery code.';
+    if (e.status === 413) return 'Your account is full.';
+    if (e.status === 429) return 'Too many tries at once. Wait a minute and try again.';
+  }
+  return e instanceof Error && e.message ? e.message : 'That did not work. Try again.';
+}
+
+type Stage = { at: 'start' } | { at: 'code'; code: string; unlocks: boolean } | { at: 'needs'; open: (code: string) => Promise<void> } | { at: 'in' };
+
+/** The line under Your clients, and the sheet it opens. Nothing where accounts are not open yet. */
+export function AccountStrip() {
+  const [open, setOpen] = useState(false);
+  const [me, setMe] = useState<Me | null>();
+  const [sync, setSync] = useState<SyncState>(syncState());
+  const [sheet, setSheet] = useState<Stage>();
+  useEffect(() => {
+    if (!accountsOpen(location.hostname)) return;
+    setOpen(true);
+    let live = true;
+    const read = async () => { const m = await (await meStore()).read(); if (live) setMe(m ?? null); return m; };
+    const told = (e: Event) => { setSync((e as CustomEvent<SyncState>).detail); void read(); };
+    addEventListener('account:sync', told);
+    void read().then((m) => { if (m) wake(); });
+    return () => { live = false; removeEventListener('account:sync', told); };
+  }, []);
+  if (!open || me === undefined) return <p class={HINT}>Kept in this browser on this device only; nothing is sent to us.</p>;
+  const signedIn = !!me;
+  const left = [...(sync.round?.large ?? []), ...(sync.round?.full ?? [])].length;
+  const line = !signedIn ? 'On this device only, in this browser.'
+    : sync.state === 'syncing' ? 'Keeping in step…'
+      : sync.state === 'offline' ? 'Offline: kept here, and sent once back online.'
+        : sync.state === 'error' ? 'Not in step just now: kept here, tried again soon.'
+          : `On all your devices, sealed${sync.at ? ` · in step at ${timeOf(sync.at)}` : ''}.`;
+  return <div data-testid="account" class="mt-3 flex max-w-2xl flex-wrap items-center gap-x-4 gap-y-2">
+    <p data-testid="account-line" role="status" class="flex min-w-0 items-center gap-2 text-sm text-ink-muted">
+      <Mark on={signedIn} />{line}</p>
+    <button type="button" data-testid="account-open" class={signedIn ? LINK_BUTTON : BUTTON} onClick={() => setSheet(signedIn ? { at: 'in' } : { at: 'start' })}>
+      {signedIn ? 'Your account' : 'Keep them on all your devices'}</button>
+    {signedIn && left > 0 && <p data-testid="account-left" class="w-full rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">
+      {sync.round?.full.length ? 'Your account is full: what you add now stays on this device only, until you make room.'
+        : `${left === 1 ? 'One paper is' : `${left} papers are`} too large to send: ${left === 1 ? 'it stays' : 'they stay'} on this device; ${left === 1 ? 'its answers travel' : 'their answers travel'}, so another device makes the paper again.`}</p>}
+    {sheet && <AccountSheet stage={sheet} go={setSheet} me={me} sync={sync} close={() => { setSheet(undefined); void (async () => setMe((await (await meStore()).read()) ?? null))(); }} />}
+  </div>;
+}
+
+/** A small mark: a lock on a cloud when in step, a lone device when not. */
+function Mark({ on }: { on: boolean }) {
+  return <svg aria-hidden="true" viewBox="0 0 20 20" class={`size-5 shrink-0 ${on ? 'text-accent' : 'text-ink-muted'}`} fill="none" stroke="currentColor" stroke-width="1.5">
+    {on ? <><path d="M5.5 15.5h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1A4 4 0 0 0 5.5 15.5Z" /><rect x="8" y="10" width="4" height="3.4" rx=".6" /><path d="M8.8 10V9a1.2 1.2 0 0 1 2.4 0v1" /></>
+      : <><rect x="6" y="2.5" width="8" height="15" rx="1.6" /><path d="M9 15h2" /></>}
+  </svg>;
+}
+
+/** Two devices of one person, the workspace sealed between them: what an account does, at a glance. */
+function InStep() {
+  return <svg data-testid="account-picture" viewBox="0 0 320 120" role="img" aria-label="Your phone and your laptop hold the same clients; between them they travel sealed, so only your devices can read them."
+    class="block h-auto w-full max-w-md text-ink" fill="none" stroke="currentColor" stroke-width="1.6">
+    <rect x="22" y="22" width="44" height="78" rx="7" class="fill-surface" />
+    <path d="M38 92h12" />
+    {[34, 46, 58].map((y) => <rect key={y} x="30" y={y} width="28" height="7" rx="2" class="fill-ink/10" stroke="none" />)}
+    <rect x="214" y="26" width="84" height="56" rx="5" class="fill-surface" />
+    <path d="M200 90h112l-6 8H206Z" class="fill-surface" />
+    {[36, 48, 60].map((y) => <rect key={y} x="224" y={y} width="64" height="7" rx="2" class="fill-ink/10" stroke="none" />)}
+    <path d="M78 52c40-26 82-26 124 0M202 70c-42 26-84 26-124 0" stroke-dasharray="4 5" class="text-ink-muted" />
+    <path d="M196 47l7 5-8 3M84 75l-7-5 8-3" class="text-ink-muted" />
+    <g class="text-accent">
+      <rect x="126" y="50" width="28" height="22" rx="4" class="fill-canvas" />
+      <path d="M132 50v-6a8 8 0 0 1 16 0v6" />
+      <circle cx="140" cy="60" r="2.4" fill="currentColor" stroke="none" /><path d="M140 62v4" />
+    </g>
+  </svg>;
+}
+
+function AccountSheet({ stage, go, me, sync, close }: { stage: Stage; go: (s: Stage) => void; me: Me | null; sync: SyncState; close: () => void }) {
+  const [busy, setBusy] = useState<string>();
+  const [err, setErr] = useState<string>();
+  const run = (what: string, f: () => Promise<void>) => async () => {
+    setBusy(what); setErr(undefined);
+    try { await f(); } catch (e) { setErr(said(e)); } finally { setBusy(undefined); }
+  };
+  const title = stage.at === 'code' ? 'Your recovery code' : stage.at === 'needs' ? 'One more step on this device' : stage.at === 'in' ? 'Your account' : 'Your clients on all your devices';
+  return <Sheet title={title} testid="account-sheet" onClose={stage.at === 'code' ? () => { wake(); close(); } : close}>
+    {stage.at === 'start' && <SignedOut busy={busy} run={run} go={go} close={close} />}
+    {stage.at === 'code' && <Code code={stage.code} unlocks={stage.unlocks} done={() => { wake(); close(); }} />}
+    {stage.at === 'needs' && <NeedsCode busy={busy} run={run} open={stage.open} close={close} />}
+    {stage.at === 'in' && me && <SignedIn me={me} sync={sync} busy={busy} run={run} close={close} />}
+    {err && <p role="alert" data-testid="account-error" class="mt-4 text-sm text-bad">{err}</p>}
+  </Sheet>;
+}
+
+type Run = (what: string, f: () => Promise<void>) => () => Promise<void>;
+
+function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: Stage) => void; close: () => void }) {
+  const [code, setCode] = useState<string>();
+  const here = passkeysHere(), typed = code === undefined ? undefined : readRecoveryCode(code);
+  const make = run('make', async () => { const r = await makeAccount(await deps()); go({ at: 'code', code: r.code, unlocks: r.unlocks }); });
+  const enter = run('in', async () => { const r = await signIn(await deps()); if (r.needsCode) go({ at: 'needs', open: r.needsCode }); else { wake(); close(); } });
+  const byCode = run('code', async () => { await recover(await deps(), code ?? ''); wake(); close(); });
+  const kept: [string, string][] = [
+    ['Sealed on your device before it leaves', 'Your clients, their projects and papers, and your firm’s look. We hold them, but cannot read them: the key stays on your devices.'],
+    ['Kept to sign you in', 'Your passkey’s public key, and each device’s kind (“Safari on Mac”) with when it was last used.'],
+    ['Never asked', 'Your email, your name or your phone.'],
+    ['Why', 'Only to keep your clients in step across your devices.'],
+    ['Delete it any time', 'Everything we hold goes at once, and the sealed backups within 30 days; each device keeps its own copy.'],
+  ];
+  return <div class="grid gap-5">
+    <InStep />
+    <p class="text-ink text-pretty">Make an account and your clients, projects and papers stay in step on your phone, your laptop and any device you sign in on.</p>
+    <dl data-testid="account-notice" class="grid gap-3 border-y border-line py-4 text-sm">
+      {kept.map(([k, v]) => <div key={k}><dt class="font-medium text-ink">{k}</dt><dd class="text-ink-muted text-pretty">{v}</dd></div>)}
+      <div><a href="/privacy/#accounts" class="font-medium text-link underline underline-offset-4">How accounts work, in full</a></div>
+    </dl>
+    {here ? <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <button type="button" data-testid="account-make" class={FILLED} disabled={!!busy} onClick={make}>{busy === 'make' ? 'Making your account…' : 'Make an account with a passkey'}</button>
+      <button type="button" data-testid="account-signin" class={BUTTON} disabled={!!busy} onClick={enter}>{busy === 'in' ? 'Signing in…' : 'Sign in'}</button>
+    </div> : <p data-testid="account-no-passkeys" class="text-sm text-ink">This browser has no passkeys. Make your account in another browser, then sign in here with your recovery code.</p>}
+    <p class={HINT}>A passkey is your phone’s or computer’s own lock: your face, finger or screen PIN. No password to remember.</p>
+    {code === undefined ? <button type="button" data-testid="account-lost" class={`${LINK_BUTTON} justify-start`} onClick={() => setCode('')}>Lost your passkey? Use your recovery code</button>
+      : <div class="grid gap-2">
+        <label for="account-code" class={LABEL}>Your recovery code</label>
+        <input id="account-code" data-testid="account-code" class={`${INPUT} border-line font-mono uppercase tracking-wider`} autocomplete="off" autocapitalize="characters" spellcheck={false}
+          placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" value={code} onInput={(e) => setCode((e.currentTarget as HTMLInputElement).value)} />
+        <p class={HINT}>{code && !typed ? 'Twenty-five letters and digits, in five groups of five.' : 'As you saved it when you made the account.'}</p>
+        <div><button type="button" data-testid="account-code-go" class={FILLED} disabled={!typed || !!busy} onClick={byCode}>{busy === 'code' ? 'Opening…' : 'Sign in with the code'}</button></div>
+      </div>}
+  </div>;
+}
+
+function Code({ code, unlocks, done }: { code: string; unlocks: boolean; done: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { setCopied(false); } };
+  const save = () => download(new TextEncoder().encode(`Your Arthaganit recovery code\n\n${code}\n\nIf you lose every passkey, this code alone signs you in and opens your clients.\nKeep it where you keep important papers. Anyone who has it can open your clients.\n`), 'Arthaganit recovery code.txt', 'text/plain');
+  return <div class="grid gap-4">
+    <p class="text-ink text-pretty">Your account is made. Keep this code: if you lose every passkey, it alone opens your clients. We never see it, so we cannot send it again.</p>
+    <p data-testid="account-recovery" class="rounded-card border border-line bg-surface px-4 py-4 text-center font-mono text-lg font-semibold tracking-wider text-ink [overflow-wrap:anywhere] sm:text-xl">{code}</p>
+    {!unlocks && <p data-testid="account-no-prf" class="rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">This passkey signs you in, but cannot open your clients on another device. There you will type this code once.</p>}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <button type="button" data-testid="account-copy" class={BUTTON} onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+      <button type="button" data-testid="account-save" class={BUTTON} onClick={save}>Save as a file</button>
+      <button type="button" data-testid="account-kept" class={FILLED} onClick={done}>I’ve kept it</button>
+    </div>
+  </div>;
+}
+
+function NeedsCode({ busy, run, open, close }: { busy?: string; run: Run; open: (code: string) => Promise<void>; close: () => void }) {
+  const [code, setCode] = useState('');
+  const typed = readRecoveryCode(code);
+  const go = run('open', async () => { await open(code); wake(); close(); });
+  return <div class="grid gap-3">
+    <p class="text-ink text-pretty">Your passkey signed you in, but this browser cannot open your clients with it. Type your recovery code once; this device remembers it after.</p>
+    <label for="account-needs" class={LABEL}>Your recovery code</label>
+    <input id="account-needs" data-testid="account-needs" class={`${INPUT} border-line font-mono uppercase tracking-wider`} autocomplete="off" autocapitalize="characters" spellcheck={false}
+      placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" value={code} onInput={(e) => setCode((e.currentTarget as HTMLInputElement).value)} />
+    <div><button type="button" data-testid="account-needs-go" class={FILLED} disabled={!typed || !!busy} onClick={go}>{busy === 'open' ? 'Opening…' : 'Open my clients'}</button></div>
+  </div>;
+}
+
+function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; busy?: string; run: Run; close: () => void }) {
+  const [info, setInfo] = useState<MeShown>();
+  const [sure, setSure] = useState(false);
+  const [added, setAdded] = useState<boolean>();
+  const load = async () => setInfo(await shown(await deps()));
+  useEffect(() => { void load().catch(() => undefined); }, [sync.at]);
+  const bytes = info?.bytes ?? me.bytes ?? 0, cap = info?.cap ?? me.cap ?? 0, share = cap ? Math.min(1, bytes / cap) : 0;
+  const everything = run('zip', async () => {
+    const b = await quietBackend(), rs = (await Promise.all(KINDS.map((k) => b.all(k)))).flat(), d = new Date();
+    download(workspaceZip(rs, d), `Arthaganit workspace ${d.toISOString().slice(0, 10)}.zip`, 'application/zip');
+  });
+  return <div class="grid gap-6">
+    <section aria-labelledby="account-space-h">
+      <h3 id="account-space-h" class="font-medium text-ink">Space used</h3>
+      <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-ink/10" role="img" aria-label={cap ? `${mb(bytes)} of ${mb(cap)} used` : 'Not known yet'}>
+        <div class={`h-full rounded-full ${share > 0.9 ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${Math.max(share * 100, bytes ? 1.5 : 0)}%` }} /></div>
+      <p data-testid="account-space" class={HINT}>{cap ? `${mb(bytes)} of ${mb(cap)} used, all sealed.` : 'Shown after the first time in step.'}</p>
+      <p class={HINT}>{sync.at ? `In step at ${timeOf(sync.at)}.` : ''} <button type="button" data-testid="account-sync" class={LINK_BUTTON} onClick={() => wake()}>Keep in step now</button></p>
+    </section>
+    <section aria-labelledby="account-devices-h">
+      <h3 id="account-devices-h" class="font-medium text-ink">Signed in on</h3>
+      <ul data-testid="account-devices" class="mt-2 divide-y divide-line border-y border-line">
+        {(info?.devices ?? []).map((d) => <li key={d.id} class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-2">
+          <span class="min-w-0"><span class="text-ink">{d.label}</span> <span class="text-sm text-ink-muted">{d.me ? '· this device' : `· last used ${dayOf(d.seen)}`}</span></span>
+          {!d.me && <button type="button" data-testid="account-device-out" class={LINK_BUTTON} disabled={!!busy} onClick={run(`out-${d.id}`, async () => { await signOut(await deps(), d.id); await load(); })}>
+            Sign out<span class="sr-only"> {d.label}</span></button>}
+        </li>)}
+        {!info && <li class="py-2 text-sm text-ink-muted">Reading…</li>}
+      </ul>
+      <p class={HINT}>Lost a device? Sign it out here: it keeps what it held, but takes nothing new.</p>
+    </section>
+    <section aria-labelledby="account-keys-h">
+      <h3 id="account-keys-h" class="font-medium text-ink">{info ? (info.passkeys.length === 1 ? 'One passkey' : `${info.passkeys.length} passkeys`) : 'Passkeys'}</h3>
+      <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {passkeysHere() && <button type="button" data-testid="account-add-passkey" class={BUTTON} disabled={!!busy}
+          onClick={run('passkey', async () => { setAdded((await addPasskey(await deps())).unlocks); await load(); })}>{busy === 'passkey' ? 'Adding…' : 'Add a passkey on this device'}</button>}
+      </div>
+      {added !== undefined && <p role="status" class={HINT}>{added ? 'Added: it signs you in and opens your clients.' : 'Added: it signs you in; on a new device, the recovery code opens your clients once.'}</p>}
+      <p class={HINT}>Add one on each device you use, so a lost phone never locks you out.</p>
+    </section>
+    <section aria-labelledby="account-copy-h">
+      <h3 id="account-copy-h" class="font-medium text-ink">A copy of everything</h3>
+      <div class="mt-2"><button type="button" data-testid="account-everything" class={BUTTON} disabled={!!busy} onClick={everything}>Download everything</button></div>
+      <p class={HINT}>One zip: a folder a client, each project with its versions and its latest PDF. Yours, not sealed.</p>
+    </section>
+    <section aria-labelledby="account-end-h" class="border-t border-line pt-4">
+      <h3 id="account-end-h" class="sr-only">Sign out or delete</h3>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button type="button" data-testid="account-signout" class={BUTTON} disabled={!!busy} onClick={run('out', async () => { await signOut(await deps()); close(); })}>Sign out of this device</button>
+        {!sure && <button type="button" data-testid="account-delete" class={`${LINK_BUTTON} text-bad`} onClick={() => setSure(true)}>Delete the account</button>}
+      </div>
+      <p class={HINT}>Signing out keeps your clients on this device.</p>
+      {sure && <div data-testid="account-delete-sure" class="mt-3 rounded-card border border-bad/40 px-3 py-3">
+        <p class="text-sm text-ink text-pretty">Delete everything we hold, at once? Each device keeps its own copy, but stops keeping in step. This cannot be undone.</p>
+        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button type="button" data-testid="account-delete-go" class="inline-flex min-h-11 items-center justify-center rounded-full bg-bad px-5 text-sm font-medium text-canvas hover:bg-bad/85" disabled={!!busy}
+            onClick={run('delete', async () => { await deleteAccount(await deps()); close(); })}>{busy === 'delete' ? 'Deleting…' : 'Delete for good'}</button>
+          <button type="button" data-testid="account-delete-no" class={LINK_BUTTON} onClick={() => setSure(false)}>Keep it</button>
+        </div>
+      </div>}
+    </section>
+  </div>;
+}

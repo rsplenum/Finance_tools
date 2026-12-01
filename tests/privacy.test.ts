@@ -55,7 +55,7 @@ describe('the privacy page against the code', () => {
   it('sets no cookie and keeps in the browser only the three choices, the tab’s answers and the report’s answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/account/local.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/kept.ts']);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
     expect(text).toMatch(/The clients you keep under Your clients stay on your device too.*Nothing of a client is sent to us\./);
     // REC1, every tool's paper since SUBS3: the record keeps its number and each version's fingerprint, never the answers; the page says so.
@@ -78,8 +78,8 @@ describe('the privacy page against the code', () => {
     expect(text).toMatch(/on the DSCR until you press Start over/);
   });
   it('sends to our server only the counts, a statement’s lines and the draft’s inputs', () => {
-    const calls = site.filter((f) => /\bfetch\(|sendBeacon/.test(read(f)));
-    expect(calls.sort()).toEqual(['site/src/cma/Read.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
+    const calls = site.filter((f) => /\bfetch\)?\(|sendBeacon/.test(read(f)));
+    expect(calls.sort()).toEqual(['site/src/account/api.ts', 'site/src/cma/Read.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
     // PAY1: a payment sends the tool's name, the report's level (PRICE2) and Razorpay's own numbers, never an answer.
     expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}/g)?.map((c) => c.replace(/^.*', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature }', '{ tool, level }']);
     expect(text).toMatch(/our server tells Razorpay only which tool’s paper it is \(for the project report, its level\) and its price/);
@@ -96,6 +96,37 @@ describe('the privacy page against the code', () => {
     ]);
     expect(worker.filter((f) => /console\./.test(read(f))).sort()).toEqual(['worker/src/ai.ts']);
     expect(read('worker/wrangler.jsonc')).toMatch(/"invocation_logs": false/);
+  });
+});
+
+describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
+  const words = (on: boolean) => privacySections(true, false, on).flatMap((s) => s.p.flat()).join(' ');
+  const sql = read('worker/migrations-accounts/0001_accounts.sql'), sync = read('site/src/account/sync.ts'), acts = read('site/src/account/account.ts');
+  it('says it is not open yet while the switch is off, and gives the section its anchor', () => {
+    expect(words(false)).toMatch(/Accounts are being tried and are not open on this site yet/);
+    expect(words(true)).not.toMatch(/not open on this site yet/);
+    expect(privacySections(true).find((s) => s.id === 'accounts')?.h).toBe('If you make an account');
+    expect(read('site/src/account/Account.tsx')).toContain('href="/privacy/#accounts"');
+  });
+  it('asks no email, name, phone or password, and the tables have no place for one', () => {
+    expect(words(true)).toMatch(/We ask no email, name, phone or password\./);
+    const cols = [...sql.matchAll(/^\s+(\w+) (?:TEXT|INTEGER)/gm)].map((m) => m[1]);
+    expect(cols.sort()).toEqual(['account', 'account', 'account', 'alg', 'blob', 'bytes', 'created', 'created', 'created', 'expires', 'hash', 'id', 'id', 'id', 'id', 'id', 'label', 'label', 'public_key', 'recovery_auth', 'recovery_key', 'seen', 'seq', 'seq', 'sign_count', 'size', 'used', 'wrapped']);
+  });
+  it('sends a record only sealed, under its sealed name, and keeps the session and the code as fingerprints', () => {
+    expect(words(true)).toMatch(/sealed in your browser before they leave it, with a key made on your device\. We keep them sealed and cannot read them; we cannot even tell one from another by its name/);
+    expect(sync).toMatch(/const \{ blob \} = await sealRecord\(k, local\);/);
+    expect(sync.match(/push\.push\(\{[^}]*\}\)/g)).toEqual(['push.push({ id: sid, blob: null, base: s!.seq })', 'push.push({ id: sid, blob, base: s?.seq ?? 0 })']);
+    // What making an account sends: its random id, the passkey, the key sealed by the passkey and by the code, the device's kind.
+    expect(acts).toMatch(/d\.post<[^>]+>\('new', \{\s*account, passkey, wrapped: prf \? await wrapByPasskey\(key, prf\) : null,\s*recovery: \{ auth: rec\.auth, key: await wrapByCode\(key, code\) \}, device: deviceOf\(d\),\s*\}\)/);
+    const worker = read('worker/src/account.ts');
+    expect(worker).toMatch(/sha256Hex\(|hashOf\(|await hash\(/);
+    expect(words(true)).toMatch(/only a fingerprint that cannot be turned back into either/);
+  });
+  it('states the ceilings and the days from the data file', () => {
+    expect(words(true)).toMatch(/up to 50 MB, and a paper up to 1\.4 MB/);
+    expect(words(true)).toMatch(/a device unused for 365 days is signed out by itself/);
+    expect(read('worker/src/account.ts')).toMatch(/DELETE FROM sessions WHERE seen < \?'\)\.bind\(now - SESSION_DAYS \* DAY\)/);
   });
 });
 

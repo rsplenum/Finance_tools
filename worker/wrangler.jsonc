@@ -14,7 +14,9 @@
   // UD1: rows of interaction data older than 400 days are deleted at 03:17 UTC each night.
   "triggers": { "crons": ["17 3 * * *"] },
   "d1_databases": [
-    { "binding": "DB", "database_name": "finance-tools", "database_id": "42dfe36d-8685-411e-9cda-56d94cbef42d", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "finance-tools", "database_id": "42dfe36d-8685-411e-9cda-56d94cbef42d", "migrations_dir": "migrations" },
+    // SUBS7: accounts and their sealed records, in a database of their own (D-TECH-128), with their own migrations.
+    { "binding": "ACCOUNTS", "database_name": "arthaganit-accounts", "database_id": "c3c663d3-d78d-45d1-96bc-e39bf30999a9", "migrations_dir": "migrations-accounts" }
   ],
   // Reading statements (D-UX-48): the model, its effort (empty for a model without one), reads per address and in all
   // per day (the owner pays for each), and the site origins allowed to call from another host (POST /e takes batches only from these too) ("." starts a subdomain suffix; never ".pages.dev", which admits anyone's site).

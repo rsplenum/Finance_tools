@@ -35,6 +35,7 @@ import { Limits, Room } from './Pictures';
 import { EXAMPLE, N, W } from './words';
 import { ExampleBand, ExampleLink, ExampleScope, useExample } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { flagged } from '../account/local';
 import { Ways, type WayPart } from '../MakeItWork';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
@@ -308,7 +309,7 @@ export function DscrWorked() {
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
         </div>
       </div>
-      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{KEPT}</p>
+      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted"><Kept /></p>
     </section>;
   }
 
@@ -475,6 +476,12 @@ function ModeSwitch({ mode, onPick }: { mode: Mode; onPick: (m: Mode) => void })
 }
 
 const KEPT = 'Your answers stay on this device, in this browser only.';
+/** The kept line, true for a device signed in to an account (SUBS7): a client's projects then travel, sealed. Read after the page wakes, so the server's page and the first paint agree. */
+function Kept() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(flagged()), []);
+  return <>{on ? 'Your answers stay in this browser; a client’s projects are kept in step on your devices, sealed.' : KEPT}</>;
+}
 
 /** What a figure typed reads as, in the engine's words (₹6 lakh), or nothing when it is said as typed. */
 function readBack(c: Case, id: FactId, t: string): string | undefined {

@@ -2793,9 +2793,9 @@ if (touched('/project-report/')) {
   if ((await page.locator('#fld-sc-name').inputValue()).length !== 40) v("a scenario's name takes more than 40 letters (O17)");
   const shut = await page.getByTestId('scenario-sheet-close').boundingBox();
   if (!shut || shut.x + shut.width > 390) v("a long scenario name pushes the sheet's close button off a phone (O17)");
-  // O19's walk (30-11-2026): no marigold edge down the sheet's side (D-UX-405), and its head pinned: on a short phone,
+  // The marigold edge down the sheet's side (D-UX-405: Rahul, 01-12-2026, "Keep yellow edge"), and its head pinned (O19's walk): on a short phone,
   // the sheet scrolled to its foot to type in the lowest box, × stays on screen.
-  if ((await page.getByTestId('scenario-sheet').evaluate((el) => getComputedStyle(el).boxShadow)).includes('inset')) v('the sheet keeps an edge down its side (O19, D-UX-405)');
+  if (!(await page.getByTestId('scenario-sheet').evaluate((el) => getComputedStyle(el).boxShadow)).includes('inset')) v('the sheet has lost its marigold edge (D-UX-405, Rahul: "Keep yellow edge")');
   await page.setViewportSize({ width: 390, height: 520 });
   await page.locator('#fld-sc-costsPct').focus();
   // The sheet glides to the new height (820 to 496 px tall here, a few hundred ms): measured mid-glide, × read -45 though

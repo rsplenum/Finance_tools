@@ -9,9 +9,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { download } from '../download';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, NAME_SIZE, blankFirm, firmProblems, logoBox, type Firm, type FirmField, type Logo } from '../doc/firm';
 import { LEFT, PAGE_W, WIDTH } from '../doc/layout';
-import { zip } from '../doc/zip';
+import { safeName as fileName, zip } from '../doc/zip';
 import { BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON } from '../fields';
 import { Sheet } from '../worked/Sheet';
+import { flagged } from '../account/local';
 import { getFirm, listFiles, removeFirm, saveFirm, type FileRecord, type ProjectRecord } from './store';
 
 /** The top of a paper, as the PDF draws it, in its points: the band, then a few grey lines for the paper's own words. */
@@ -53,6 +54,7 @@ export function YourFirm() {
   const [firm, setFirm] = useState<Firm | null>();
   const [form, setForm] = useState<{ f: Firm; tried: boolean; err?: string }>();
   const [gone, setGone] = useState<Firm>();
+  const change = useRef<HTMLButtonElement>(null);
   useEffect(() => { getFirm().then((r) => setFirm(r?.body ?? null), () => setFirm(null)); }, []);
   if (firm === undefined) return null;
   const set = (f: Firm) => form && setForm({ ...form, f, err: undefined });
@@ -63,12 +65,12 @@ export function YourFirm() {
     await saveFirm(f); setFirm(f); setForm(undefined); setGone(undefined);
   };
   const off = async () => { const r = await removeFirm(); setFirm(null); setForm(undefined); if (r) setGone(r.body); };
-  const undo = async () => { if (!gone) return; await saveFirm(gone); setFirm(gone); setGone(undefined); };
+  const undo = async () => { if (!gone) return; await saveFirm(gone); setFirm(gone); setGone(undefined); requestAnimationFrame(() => change.current?.focus()); };
   return <section data-testid="firm" aria-labelledby="firm-h" class="mt-6 max-w-2xl">
     <h2 id="firm-h" class="font-medium text-ink">Your firm on every paper</h2>
     {firm ? <div class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <PaperTop f={firm} testid="firm-shown" />
-      <button type="button" data-testid="firm-change" class={BUTTON} onClick={() => setForm({ f: { ...firm }, tried: false })}>Change</button>
+      <button ref={change} type="button" data-testid="firm-change" class={BUTTON} onClick={() => setForm({ f: { ...firm }, tried: false })}>Change</button>
     </div> : <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
       <p class="text-sm text-ink-muted">Its name, address, colour and logo at the top of every page, in the PDF, Word and Excel alike.</p>
       <button type="button" data-testid="firm-add" class={BUTTON} onClick={() => setForm({ f: blankFirm(), tried: false })}>Add your firm</button>
@@ -121,13 +123,13 @@ function FirmForm({ form, set, fail, keep, off, close }: { form: { f: Firm; trie
         <div>
           <p class={LABEL} id="firm-logo-l">Its logo</p>
           <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <input ref={file} id="firm-logo" data-testid="firm-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" aria-labelledby="firm-logo-l" onChange={pick} />
+            <input ref={file} id="firm-logo" data-testid="firm-logo" type="file" tabIndex={-1} accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" aria-labelledby="firm-logo-l" onChange={pick} />
             <button type="button" data-testid="firm-logo-pick" class={BUTTON} onClick={() => file.current?.click()}>{f.logo ? 'Use another picture' : 'Choose a picture'}</button>
             {f.logo && <button type="button" data-testid="firm-logo-remove" class={LINK_BUTTON} onClick={() => { const { logo: _, ...rest } = f; set(rest); }}>No logo</button>}
           </div>
           <p data-testid="firm-logo-said" aria-live="polite" class={`mt-1 text-sm ${form.err ? 'text-bad' : 'text-ink-muted'}`}>{form.err ?? 'Optional: a PNG or JPEG. It sits on white, as tall as the name and address together.'}</p>
         </div>
-        <p class={HINT}>Kept in this browser on this device only, like your clients.</p>
+        <p class={HINT}>{flagged() ? 'Kept with your clients, sealed, on all your devices.' : 'Kept in this browser on this device only, like your clients.'}</p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" data-testid="firm-keep" class={FILLED} onClick={keep}>Keep it</button>
           {off && <button type="button" data-testid="firm-off" class={LINK_BUTTON} onClick={off}>Take it off the papers</button>}
@@ -136,9 +138,6 @@ function FirmForm({ form, set, fail, keep, off, close }: { form: { f: Firm; trie
     </div>
   </Sheet>;
 }
-
-/** A file's name, with the letters a file system refuses taken out. */
-const fileName = (t: string) => t.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** A client's papers in one zip: each project's latest PDF, as it was downloaded; the projects with none yet, named. */
 export function Papers({ client, name, work }: { client: string; name: string; work: ProjectRecord[] }) {

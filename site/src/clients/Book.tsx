@@ -21,6 +21,7 @@ import { told } from './told';
 import { Gone, backend, copyProject, listClients, listProjects, removeClient, removeProject, restoreRecords, saveClient, saveProject, type ClientRecord, type ProjectRecord, type WorkRecord } from './store';
 import { Work, type WorkActs } from './Work';
 import { Papers, YourFirm } from './Firm';
+import { AccountStrip } from '../account/Account';
 
 /** The tools a client opens in, in the order a case goes to a lender. */
 const TOOLS: { id: ToolId; href: string }[] = [
@@ -55,8 +56,10 @@ export function ClientBook() {
     const back = (e: PageTransitionEvent) => { if (e.persisted) void load(false); };
     const seen = () => { if (document.visibilityState === 'visible') void load(false); };
     void load(true);
-    addEventListener('popstate', hash); addEventListener('pageshow', back); document.addEventListener('visibilitychange', seen);
-    return () => { live = false; removeEventListener('popstate', hash); removeEventListener('pageshow', back); document.removeEventListener('visibilitychange', seen); };
+    // Taken from another device (SUBS7): read the list again.
+    const synced = () => void load(false);
+    addEventListener('popstate', hash); addEventListener('pageshow', back); document.addEventListener('visibilitychange', seen); addEventListener('workspace:changed', synced);
+    return () => { live = false; removeEventListener('popstate', hash); removeEventListener('pageshow', back); document.removeEventListener('visibilitychange', seen); removeEventListener('workspace:changed', synced); };
   }, []);
   const show = (id?: string) => {
     if (id === open) return;
@@ -109,7 +112,7 @@ export function ClientBook() {
     <header class={picked ? 'hidden lg:block' : ''}>
       <h1 class="text-title text-ink text-balance">Your clients</h1>
       <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">Type a client once: its name, who runs it, its trade and its books. Every tool then opens already filled with them.</p>
-      <p class={HINT}>Kept in this browser on this device only; nothing is sent to us.</p>
+      <AccountStrip />
       <YourFirm />
       {!kept && <p role="status" data-testid="clients-not-kept" class="mt-3 max-w-prose rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">This browser keeps nothing for this site, so these clients last only while this page is open.</p>}
     </header>
