@@ -14,7 +14,7 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -68,6 +68,25 @@ interface Again { hold: number; incomes: { from: number; to: number; year: numbe
 
 /** The pension's tax a year, again: the pension a year less the standard deduction, laid out slab by slab (taxSteps, the
  * Workings' route, not taxOn). */
+/** Rent let now, its tax a year again (ELIG6b): as given, else the slab tax step by step on the applicant's whole income
+ * today, read again from the inputs by the year, times the rent's part (its annual value less 30%) over that income. */
+function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligInput['applicants'][number]['incomes'][number]): number {
+  if (ok(l.rentTax) && l.rentTax >= 0) return l.rentTax;
+  const keep = 1 - RENT_TAX.houseDeductionPct / 100, yearOf = (x: typeof l) => (incomeRule(x.kind).period === 'month' ? (x.amount as number) * 12 : (x.amount as number));
+  const paid = ['salary', 'pension', 'director'], none = ['exempt', 'farm'];
+  let salaries = 0, others = 0;
+  for (const x of all) {
+    if (!ok(x.amount) || x.amount <= 0) continue;
+    const r = incomeRule(x.kind);
+    if (paid.includes(x.kind)) salaries += yearOf(x) + (x.kind === 'salary' ? (x.hasVariable && ok(x.variable) && x.variable > 0 ? x.variable * 12 : 0) + (x.hasBonus && ok(x.bonus?.amount) && (x.bonus!.amount as number) > 0 ? (x.bonus!.amount as number) : 0) : 0);
+    else if (PROFIT.kinds.includes(x.kind)) others += x.amount;
+    else if (r.counts === 'rent') others += ok(x.taxes) && x.taxes >= 0 ? (yearOf(x) - x.taxes > 0 ? (yearOf(x) - x.taxes) * keep : 0) : 0;
+    else if (r.counts === 'full' && !none.includes(x.kind)) others += yearOf(x);
+  }
+  const whole = (salaries > STANDARD_DEDUCTION.amount ? salaries - STANDARD_DEDUCTION.amount : 0) + others;
+  const part = yearOf(l) > (l.taxes as number) ? (yearOf(l) - (l.taxes as number)) * keep : 0;
+  return whole > 0 ? (part / whole) * taxSteps(whole, borrowerOf(RENT_TAX.borrower) as Borrower).tax : 0;
+}
 const pensionTaxAgain = (year: number) => taxSteps(Math.max(0, year - STANDARD_DEDUCTION.amount), borrowerOf(PENSION_TAX.borrower) as Borrower).tax;
 const memo = new WeakMap<EligInput, Again>();
 
@@ -124,7 +143,7 @@ function again(i: EligInput): Again {
       } else {
         const a12 = r.period === 'month' ? l.amount * 12 : l.amount;
         if (r.counts === 'full') year = a12 * pct;
-        else if (r.counts === 'rent' && ok(l.taxes)) year = Math.max(0, a12 - l.taxes);
+        else if (r.counts === 'rent' && ok(l.taxes)) year = Math.max(0, a12 - l.taxes - rentTaxAgain(a.incomes, l));
         else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = hold + 1; }
         else if (r.counts === 'afterRetire' && ok(a.retireAge) && (l.commute === false || (l.commute && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= COMMUTATION.largestPct))) {
           // The old scheme's pension a year: half of today's basic + DA, from the month after the salary's last month; a

@@ -23,7 +23,7 @@ import { AmountBars } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
-import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
+import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -194,7 +194,7 @@ export function EligibilityTool() {
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
             <span class={`tabular-nums ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
           <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
-          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}</p>
+          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}</p>
         </li>;
       })}</ul>
     </div>;

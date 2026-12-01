@@ -95,6 +95,9 @@ export const RETIRE = DATA.retire;
 export const COMMUTATION = DATA.commutation as typeof DATA.commutation & { factors: Record<string, number> };
 /** The pension taxed (ELIG6): as salary, at an individual's slabs in the new regime, less the standard deduction. */
 export const PENSION_TAX = DATA.pensionTax;
+/** Rent from a property let now, after its tax (ELIG6b, Rahul 01-12-2026): the tax paid as given, else its share of the tax
+ * on the applicant's total income today (engine/data/eligibility.json `rentTax`). */
+export const RENT_TAX = DATA.rentTax;
 const INDIVIDUAL = borrowerOf(PENSION_TAX.borrower) as Borrower;
 export const TAKE_HOME = DATA.takeHome;
 export const SALARY = DATA.salary;
@@ -157,6 +160,9 @@ export interface IncomeLine {
   loan?: number;
   /** The old scheme's pension (ELIG6, D-POL-37): will part of it be commuted for a lump sum, and what share in %. */
   commute?: boolean; commutePct?: number;
+  /** Rent (ELIG6b): the income tax paid on it, a year, asked under More options; blank: its share of the tax on the total
+   * income today. */
+  rentTax?: number;
 }
 export interface Applicant {
   /** Salaried, business or professional: sets the incomes offered (ELIG2). */
@@ -273,7 +279,7 @@ export interface CountedLine {
   /** Why a line counts nothing (yet): a fact missing, or interest added back to a profit that does not count. */
   out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'tax' | 'profit' | 'retire' | 'commute';
   /** A salary's parts, a profit's parts, the running loan whose interest is added back, the old scheme's pension's parts. */
-  salary?: SalaryParts; profit?: ProfitParts; loan?: number; pension?: PensionParts;
+  salary?: SalaryParts; profit?: ProfitParts; loan?: number; pension?: PensionParts; rent?: RentParts;
   /** A commuted pension restored after its years (ELIG6): from this month the line counts this much a month instead. */
   restored?: { from: number; counted: number };
 }
@@ -290,6 +296,18 @@ export interface PensionParts {
   paid: number; tax: number; net: number;
   /** Restored: the month it is (from the loan's start), the full pension's tax a year and after tax a month. */
   restored?: { from: number; tax: number; net: number };
+}
+
+/** Rent from a property let now, after its tax (ELIG6b): the rent a year less the municipal taxes is its annual value; the
+ * tax on it as given, or the tax on the applicant's total income today shared to the rent by its part (the annual value
+ * less 30%) of that income. */
+export interface RentParts {
+  /** The rent a year, the municipal taxes a year, the annual value, and the rent's part of the income taxed. */
+  year: number; taxes: number; value: number; taxable: number;
+  /** The tax on the rent a year, and whether it was given. */
+  tax: number; given: boolean;
+  /** Shared: the applicant's total income today and the tax on it, a year. */
+  total?: number; totalTax?: number;
 }
 
 /** A stretch of months with the same room: the income counted, what the applicants keep, the running EMIs, the room. */
@@ -580,7 +598,7 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
       else if (r.counts === 'none') { line.counted = (m * COUNTED.cashPct) / 100; line.out = 'cash'; }
       else if (r.counts === 'rent') {
         if (!ok(l.taxes) || l.taxes < 0) { line.out = 'taxes'; if (!missing.includes('taxes')) missing.push('taxes'); }
-        else line.counted = Math.max(0, m - l.taxes / 12);
+        else { const t = (line.rent = rentParts(a, l)); line.counted = Math.max(0, m - l.taxes / 12 - t.tax / 12); }
       } else {
         // Future rent: only when an applicant owns the home the applicants live in, and from possession.
         if (!i.home) { line.out = 'home'; if (!missing.includes('home')) missing.push('home'); }
@@ -632,6 +650,36 @@ export function pensionParts(pay: number, c: number, retireAge: number, R: numbe
   }
   return p;
 }
+
+/** An applicant's income taxed today, a year (ELIG6b, `rentTax`): salary and a pension, with a director's salary, less the
+ * standard deduction once; a profit as typed, before tax; rent let now at its annual value less 30% (once its municipal
+ * taxes are given); interest, a partner's share, remuneration and interest on capital, commission and other income in full.
+ * None: exempt and farm income, cash, future rent and the old scheme's pension (not paid yet). */
+export function taxableToday(a: Applicant): number {
+  let pay = 0, rest = 0;
+  for (const l of a.incomes) {
+    if (!ok(l.amount) || l.amount <= 0) continue;
+    const r = incomeRule(l.kind), y = monthly(l.amount, r.period) * 12;
+    if (l.kind === 'salary') pay += y + (l.hasVariable && ok(l.variable) && l.variable > 0 ? l.variable * 12 : 0) + (l.hasBonus && ok(l.bonus?.amount) && (l.bonus!.amount as number) > 0 ? (l.bonus!.amount as number) : 0);
+    else if (l.kind === 'pension' || l.kind === 'director') pay += y;
+    else if (PROFIT.kinds.includes(l.kind)) rest += l.amount;
+    else if (r.counts === 'rent') { if (ok(l.taxes) && l.taxes >= 0) rest += rentTaxable(y, l.taxes); }
+    else if (r.counts === 'full' && l.kind !== 'exempt' && l.kind !== 'farm') rest += y;
+  }
+  return Math.max(0, pay - STANDARD_DEDUCTION.amount) + rest;
+}
+/** Rent's part of the income taxed, a year: the annual value (the rent less the municipal taxes) less 30%. */
+const rentTaxable = (year: number, taxes: number) => (Math.max(0, year - taxes) * (100 - RENT_TAX.houseDeductionPct)) / 100;
+/** Rent from a property let now, after its tax (ELIG6b): its parts, once the municipal taxes are given. */
+export function rentParts(a: Applicant, l: IncomeLine): RentParts {
+  const year = monthly(l.amount ?? 0, incomeRule(l.kind).period) * 12, taxes = l.taxes ?? 0;
+  const p: RentParts = { year, taxes, value: Math.max(0, year - taxes), taxable: rentTaxable(year, taxes), tax: 0, given: false };
+  if (ok(l.rentTax) && l.rentTax >= 0) { p.tax = l.rentTax; p.given = true; return p; }
+  p.total = taxableToday(a); p.totalTax = taxOn(p.total, RENT_TAXPAYER);
+  p.tax = p.total > 0 ? (p.totalTax * p.taxable) / p.total : 0;
+  return p;
+}
+const RENT_TAXPAYER = borrowerOf(RENT_TAX.borrower) as Borrower;
 
 /** The share repaid at retirement, and whether it is Rahul's 50% (not given). */
 export function retireShare(i: EligInput): { pct: number; assumed: boolean } {
@@ -1185,7 +1233,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
   | 'profit' | 'depreciation' | 'tax' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
-  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct';
+  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
@@ -1346,7 +1394,11 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
     a.incomes.forEach((l, k) => {
       if (!kinds.includes(l.kind)) return;
       ask(s, 'amount', pos(l.amount), { line: k, kind: l.kind });
-      if (incomeRule(l.kind).counts === 'rent') ask(s, 'taxes', amt(l.taxes), { line: k, kind: l.kind });
+      if (incomeRule(l.kind).counts === 'rent') {
+        ask(s, 'taxes', amt(l.taxes), { line: k, kind: l.kind });
+        // ELIG6b: the tax paid on it, under More options; skipped, its share of the tax on the total income.
+        ask(s, 'rentTax', amt(l.rentTax), { line: k, kind: l.kind, optional: true });
+      }
       // The old scheme's pension (ELIG6, D-POL-37): will part of it be commuted, and what share.
       if (l.kind === 'oldPension' && pos(l.amount)) {
         ask(s, 'commute', l.commute !== undefined, { line: k, kind: l.kind });

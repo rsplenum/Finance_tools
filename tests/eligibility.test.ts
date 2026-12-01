@@ -454,7 +454,7 @@ describe('ELIG1 paper', async () => {
     const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, e.moreInterest, e.moreInterest === undefined ? undefined : -e.moreInterest, TAKE_HOME.aboveMonth, i.wanted, i.running,
       ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.tax, l.deductions])), i.asset?.value, e.carries,
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
-      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
+      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
       ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
     return n.filter((x): x is number => typeof x === 'number');
@@ -587,16 +587,25 @@ describe('ELIG6: the pension commuted, taxed, and the interest the tiers cost (R
     expect([e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([13077000, 11688000]);
   });
 
-  it('X, 40% commuted: 62,592 a month till restored after 15 years, the loan smaller; the lump left out while its factor is not in our data', () => {
+  it('X, 40% commuted: 62,592 a month till restored after 15 years; the lump sum joins the sum repaid at retirement (ELIG6b)', () => {
     const e = checkedEligibility(X({ commute: true, commutePct: 40 }));
     expect(e.check.notes).toEqual([]);
     const p = e.lines.find((l) => l.kind === 'oldPension')!;
     // By hand: 1,04,320 × 40% = 41,728 commuted; 62,592 paid, 7,51,104 a year, under the rebate's limit: nil tax.
     // Retires month 41 (May 2030); commuted from month 42; restored 15 × 12 months on, month 222.
-    expect(p.pension).toMatchObject({ commuted: 41728, paid: 62592, tax: 0, net: 62592, ageNext: 61, lump: 0, restored: { from: 222, tax: 0, net: 104320 } });
+    // The lump sum (ELIG6b, the 6th CPC's Table II): at 61 next birthday the factor is 8.194; 41,728 × 12 × 8.194 = 41,03,030.78, ₹41,03,031.
+    expect(p.pension).toMatchObject({ commuted: 41728, paid: 62592, tax: 0, net: 62592, ageNext: 61, factor: 8.194, lump: 4103031, restored: { from: 222, tax: 0, net: 104320 } });
     expect([p.counted, p.from, p.restored]).toEqual([62592, 42, { from: 222, counted: 104320 }]);
     // The twin (tests/eligibility-twin.test.ts, X) works these again in exact fractions: room from month 42, (62,592 + 48,000) × 60% = 66,355.20.
-    expect([e.ways.retire?.largest, e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([16059000, 9547000, 7580000]);
+    // Part repaid at retirement, by closed form apart from the engine: ₹1,80,00,000 at 7.35% (i = 7.35/1200), interest paid
+    // till possession, EMI₁ 1,47,896 for months 25–41 (as with nothing commuted: the property's limit holds the loan); the
+    // balance then 1,80,00,000 × (1+i)^17 − 1,47,896 × ((1+i)^17 − 1)/i = 1,73,27,677.59 (the engine, a paisa a month:
+    // 1,73,27,676). Repaid then: half, 86,63,838, and the lump sum 41,03,031: 1,27,66,869. The rest, 45,60,807, over months
+    // 42–221 (180): 45,60,807 × i ÷ (1 − (1+i)^−180) = 41,891.43, ₹41,892, well inside the room of 66,355.20. So the lump
+    // sum lifts the loan from 1,60,59,000 (left out) back to the property's limit.
+    const w = e.ways.retire!;
+    expect([e.main, w.largest, w.first, w.retire!.balance, w.retire!.fromBenefits, w.retire!.lump, w.retire!.prepaid, w.retire!.after]).toEqual(['retire', 18000000, 147896, 17327676, 8663838, 4103031, 12766869, 41892]);
+    expect([e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([9547000, 7580000]);
   });
 
   it('the slab tax on a larger pension, worked by hand', async () => {
@@ -624,10 +633,18 @@ describe('ELIG6: the pension commuted, taxed, and the interest the tiers cost (R
     }
   });
 
-  it('under the pension’s bar: the share commuted, when it comes back, and the lump sum left out, said (D-UX-358)', async () => {
+  it('the factors read from the 6th CPC table (Table II, ages next birthday 20 to 81)', async () => {
+    const { commuteFactor, pensionParts } = await import('../engine/eligibility');
+    expect([20, 41, 60, 61, 62, 81].map(commuteFactor)).toEqual([9.188, 9.075, 8.287, 8.194, 8.093, 4.611]);
+    expect([19, 82].map(commuteFactor)).toEqual([undefined, undefined]);
+    // Retiring at 58 (59 next birthday, 8.371): 1,00,000 × 50% × 40% = 20,000; 20,000 × 12 × 8.371 = 20,09,040.
+    expect(pensionParts(100000, 40, 58, 30).lump).toBe(2009040);
+  });
+
+  it('under the pension’s bar: the share commuted, when it comes back, and the lump sum, said (D-UX-358)', async () => {
     const { commuteNote } = await import('../site/src/eligibility/words');
     const p = (i: EligInput) => checkedEligibility(i).lines.find((l) => l.kind === 'oldPension')!;
-    expect(commuteNote(p(X({ commute: true, commutePct: 40 })))).toBe('. 40% commuted, back from month 222; its lump sum left out, so the loan errs low');
+    expect(commuteNote(p(X({ commute: true, commutePct: 40 })))).toBe('. 40% commuted, back from month 222; ₹41,03,031 lump sum repaid at retirement');
     expect(commuteNote(p(X({ commute: false })))).toBe('');
   });
 
@@ -638,5 +655,61 @@ describe('ELIG6: the pension commuted, taxed, and the interest the tiers cost (R
     }
     // X: 1,04,68,540 on the tiers against 1,01,86,043 on one EMI (both worked again by the twin): 2,82,497 more.
     expect(checkedEligibility(X({ commute: false })).moreInterest).toBe(282497);
+  });
+});
+
+// ELIG6b, Rahul (01-12-2026): "Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis
+// as per tax on total income." Applicant X (above, nothing commuted) also lets a flat now: ₹40,000 a month, municipal taxes
+// ₹24,000 a year (fictional).
+describe('ELIG6b: rent let now, counted after its income tax', () => {
+  const XR = (rent: { rentTax?: number }): EligInput => {
+    const x = X({ commute: false });
+    return { ...x, applicants: [{ ...x.applicants[0], incomes: [...x.applicants[0].incomes, { kind: 'rent', amount: 40000, taxes: 24000, ...rent }] }] };
+  };
+  it('tax not given: the rent’s share of the tax on the whole income, by hand', () => {
+    const e = checkedEligibility(XR({}));
+    expect(e.check.notes).toEqual([]);
+    const l = e.lines.find((x) => x.kind === 'rent')!;
+    // By hand (the slabs of tax.json's individual, new regime): salary 2,55,460 × 12 = 30,65,520, less 75,000 = 29,90,520;
+    // the rent 4,80,000 less 24,000 = 4,56,000, less 30% = 3,19,200; whole income 33,09,720. Slabs: 20,000 + 40,000 +
+    // 60,000 + 80,000 + 1,00,000 + 30% × 9,09,720 (2,72,916) = 5,72,916; no surcharge under ₹50 lakh; cess 4%: 5,95,832.64.
+    // The rent's share: 5,95,832.64 × 3,19,200 ÷ 33,09,720 = 57,464.0086 a year; counted 40,000 − 2,000 − 4,788.6674 =
+    // 33,211.3326 a month.
+    expect(l.rent).toMatchObject({ year: 480000, taxes: 24000, value: 456000, taxable: 319200, total: 3309720, given: false });
+    expect(l.rent!.totalTax).toBeCloseTo(595832.64, 6);
+    expect(l.rent!.tax).toBeCloseTo(57464.0086, 3);
+    expect(l.counted).toBeCloseTo(33211.3326, 3);
+  });
+  it('tax given under More options: that tax, a year', () => {
+    const l = checkedEligibility(XR({ rentTax: 50000 })).lines.find((x) => x.kind === 'rent')!;
+    // 40,000 − 24,000 ÷ 12 − 50,000 ÷ 12 = 33,833.33 a month.
+    expect([l.rent!.given, l.rent!.tax, l.rent!.total]).toEqual([true, 50000, undefined]);
+    expect(l.counted).toBeCloseTo(33833.3333, 3);
+  });
+  it('under the rebate’s limit: no tax on the rent', () => {
+    const i: EligInput = { loan: 'personal', today: '2026-12-01', ratePct: 11, applicants: [{ dob: '1990-01-01', profile: 'salaried', retireAge: 60, hasOther: true, incomes: [
+      { kind: 'salary', amount: 50000, deductions: 0, hasVariable: false, hasBonus: false }, { kind: 'rent', amount: 20000, taxes: 0 }] }] } as EligInput;
+    // 6,00,000 − 75,000 + 2,40,000 × 70% = 6,93,000, under ₹12 lakh: nil.
+    const l = checkedEligibility(i).lines.find((x) => x.kind === 'rent')!;
+    expect([l.rent!.total, l.rent!.tax, l.counted]).toEqual([693000, 0, 20000]);
+  });
+  it('the tax on the rent is asked, optional, beside its municipal taxes', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const q = questions(XR({})).flatMap((s) => s.questions).filter((x) => x.id === 'taxes' || x.id === 'rentTax').map((x) => [x.id, !!x.optional, x.answered]);
+    expect(q).toEqual([['taxes', false, true], ['rentTax', true, false]]);
+  });
+  it('every optional question typed in has its Skip on the page (the preview walk found the rent’s tax without one)', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const { D } = await import('../site/src/eligibility/ask');
+    const i = XR({});
+    const bare = questions(i).flatMap((s) => s.questions).filter((q) => q.optional)
+      .map((q) => [q.id, D(q, structuredClone(i), '2026-12-01')] as const).filter(([, d]) => d.type !== 'choice' && !d.skip).map(([id]) => id);
+    expect(bare).toEqual([]);
+  });
+  it('said under the rent: its tax, and how it was found', async () => {
+    const { lineWhy, rentNote } = await import('../site/src/eligibility/words');
+    const l = checkedEligibility(XR({})).lines.find((x) => x.kind === 'rent')!;
+    expect(rentNote(l)).toBe('. Less ₹57,464 income tax a year, its share of your tax');
+    expect(lineWhy(l)).toContain('its share of your income tax, ₹57,464 a year: the ₹5,95,833 tax on your whole income of ₹33,09,720');
   });
 });

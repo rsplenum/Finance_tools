@@ -255,6 +255,15 @@ Rahul's Applicant X (fictional, for the hand checks): born 17-05-1970, retiring 
 2. "it's confirmed." Done: `engine/data/tax.json` `standardDeduction` verified.
 3. "we are already taking only 60% of future rental so that covers taxes on rent income." Done: taxed alone, Rahul's rule (`pensionTax` in `engine/data/defaults.json` and `eligibility.json`, the page's line). Open for Rahul: rent from a property let now counts in full, less municipal taxes, with no such 40% margin.
 
+**ELIG6b (Rahul, 01-12-2026, D-POL-39):**
+1. The commutation table: Rahul sent the 6th CPC's Table II ("Commutation value for a pension of Re. 1 per annum", ages next birthday 20 to 81, LIC (94-96) Ultimate Tables and 8% interest). Done: `commutation.factors`, with its source; the lump sum joins the sum repaid at retirement. The 40% and the 15 years stay marked review until the CCS (Commutation of Pension) Rules, 1981 are read.
+2. Rent let now: "Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis as per tax on total income." Done: the tax paid on the rent, a year, asked under More options (optional, beside its municipal taxes); skipped, the tax on the applicant's whole income today, at an individual's new-regime slabs with the rebate, shared to the rent by its part of that income (`rentTax`).
+
+**For Rahul (ELIG6b):**
+1. **The rent's part of the income** I take as the law taxes it: the rent less the municipal taxes, less 30% (section 24(a) of the 1961 Act; its 2025 Act section to be confirmed, marked review). Sharing on the rent before the 30% would tax it more. Keep the 30%?
+2. **Worked on today's incomes, kept to the rent's end**: after retirement the salary ends and the rent's share of a smaller tax would be less, so the rent counts low then. Keep, or work it again at retirement?
+3. **Other incomes counted before tax**: interest, commission, a director's salary, a partner's share and remuneration still count in full, before their tax, as rent did. Take the same pro rata tax off each?
+
 ### The pension loan, the ninth (EL-7 point 3)
 
 Waits on Rahul's levels (For Rahul, above; rule 13). Also asked there: the ways to repay (one EMI only, or tiers and the rest), and whether a co-borrower may join. Nothing is built on a guess.
@@ -311,6 +320,8 @@ Rahul (EL-7 point 5) asks that the borrower may give their papers and have the f
 **For Rahul (before ELIG4 starts):** which CIBIL report layouts to support first (the consumer report a borrower downloads, or the one a bank pulls), and whether a scanned paper (no text) may be read at all: today the CMA says "This looks scanned: type the figures".
 
 ## Status
+
+- 01-12-2026, ELIG6b (D-POL-39): the commutation factors in (the 6th CPC's Table II, Rahul's copy) and rent let now counted after its income tax, asked or shared pro rata. Worked three ways (the engine, `rentTaxAgain` in `engine/eligibility-check.ts` by the year with the slab tax step by step, the twin in exact fractions). Applicant X by hand: 40% commuted, the lump sum 41,728 × 12 × 8.194 = ₹41,03,031 (age 61 next birthday); the loan back at the property's limit, ₹1,80,00,000 (from ₹1,60,59,000 with the lump left out); EMI₁ ₹1,47,896 for months 25–41; at retirement ₹1,27,66,869 repaid (half the ₹1,73,27,676 balance and the lump sum); then ₹41,892 for 180 months (closed form ₹41,891.43), inside the room of ₹66,355.20. X letting a flat at ₹40,000 a month, municipal taxes ₹24,000: whole income ₹33,09,720, its tax ₹5,95,832.64, the rent's share ₹57,464.01 a year, counted ₹33,211.33 a month; with ₹50,000 tax given, ₹33,833.33.
 
 - 01-12-2026, ELIG6 finished (D-POL-38): Rahul's answers to its three points taken in; the standard deduction verified, the pension taxed alone by his rule, the pension's last pay marked his (D-POL-37). Waiting on Rahul: the commutation table.
 - 01-12-2026, ELIG6 (D-POL-37, Rahul's answers 1, 3 and 4): the old-scheme pension asks whether part will be commuted, and the share (40% at most); the part commuted counts nothing till restored 15 years on, and its lump sum adds to the sum repaid at retirement once the factors are in our data (For Rahul, ELIG6). The pension counts after its tax: less ₹75,000, at an individual's slabs with the rebate, through `engine/tax.ts`. Beside each loan, the interest the tiers add over one EMI (`moreInterest`). Worked three ways (the engine, `engine/eligibility-check.ts`, the twin in exact fractions); the twin's sweep commutes 60% of its pensions. Applicant X by hand: nothing commuted, the pension is ₹1,04,320, taxed nil (₹11,76,840 under the ₹12 lakh rebate), and the figures stand (₹1,80,00,000; ₹1,47,896; ₹86,63,838; ₹79,579); 40% commuted, ₹62,592 a month from month 42 to 221, the loan ₹1,60,59,000; the tiers cost ₹2,82,497 more interest than one EMI.

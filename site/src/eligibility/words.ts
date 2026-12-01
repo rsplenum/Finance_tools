@@ -157,11 +157,20 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
 export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: number): string {
   const head = `${OLD_PENSION.sharePct}% of ${rs(p.pay)} is ${rs(p.gross)} a month`;
   const cut = p.commutePct > 0
-    ? `; ${p.commutePct}% of it, ${rs(p.commuted)}, commuted${p.factor !== undefined ? ` for a lump sum of ${rs(p.lump)} (${rs(p.commuted)} × 12 × ${p.factor}, the factor at age ${p.ageNext})` : `: its lump sum is left out, the factors not yet in our data, so the loan errs low`}, leaving ${rs(p.paid)}`
+    ? `; ${p.commutePct}% of it, ${rs(p.commuted)}, commuted${p.factor !== undefined ? ` for a lump sum of ${rs(p.lump)} (${rs(p.commuted)} × 12 × ${p.factor}, the factor at age ${p.ageNext})` : `: its lump sum is left out, the age outside the table of factors, so the loan errs low`}, leaving ${rs(p.paid)}`
     : '; none commuted';
   const tax = p.tax > 0 ? `. Tax on it ${rs(Math.round(p.tax))} a year, so ${rs(Math.round(p.net))} a month after tax` : '. No tax on it after the standard deduction and the rebate';
   const restored = p.restored && back !== undefined ? `. From month ${back}, ${COMMUTE_YEARS} years on, the commuted part comes back: ${rs(Math.round(p.restored.net))} a month after tax` : '';
   return `${head}${cut}${tax}${restored}.`;
+}
+
+/** Rent let now in words (ELIG6b): less the municipal taxes and its income tax, as given or its share of the tax on the
+ * whole income. Every figure the engine's (RentParts). */
+export function rentWords(p: NonNullable<CountedLine['rent']>): string {
+  const head = `${rs(p.year)} a year less ${rs(p.taxes)} municipal taxes`;
+  if (p.given) return `${head} and the ${rs(Math.round(p.tax))} income tax you pay on it.`;
+  if (!(p.tax > 0)) return `${head}; no income tax on it, as your whole income of ${rs(Math.round(p.total ?? 0))} is under the rebate's limit.`;
+  return `${head} and its share of your income tax, ${rs(Math.round(p.tax))} a year: the ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income of ${rs(Math.round(p.total ?? 0))}, of which the rent is ${rs(Math.round(p.taxable))} (its value less 30%).`;
 }
 
 export function lineWhy(l: CountedLine): string {
@@ -169,9 +178,16 @@ export function lineWhy(l: CountedLine): string {
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'tax' ? 'Give the depreciation and the tax for it to count.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
-    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : `${l.why}.`;
+    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   return why + when;
+}
+
+/** Under rent's bar (ELIG6b): the income tax taken off it a year, given or shared. */
+export function rentNote(l: CountedLine): string {
+  const p = l.rent;
+  if (!p || !(p.tax > 0)) return '';
+  return `. Less ${rs(Math.round(p.tax))} income tax a year${p.given ? '' : ', its share of your tax'}`;
 }
 
 /** Under a commuted pension's bar (ELIG6): the share, when it comes back, and the lump sum, or that it is left out (D-UX-358). */

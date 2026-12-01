@@ -168,9 +168,21 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     expect([none.way('retire')?.largest, none.way('retire')?.first, none.way('tiered')?.largest, none.way('emi')?.largest]).toEqual([18000000, 147896, 13077000, 11688000]);
     expect([rupees(none.t.ways.tiered!.interest), rupees(none.t.ways.emi!.interest)]).toEqual([10468540, 10186043]);
     expect(forty.t.rooms.map((r) => [r.from, r.to, qToNumber(r.room)])).toEqual([[1, 24, 140570], [25, 41, 188570], [42, 221, 66355.2]]);
-    expect([forty.way('retire')?.largest, forty.way('tiered')?.largest, forty.way('emi')?.largest]).toEqual([16059000, 9547000, 7580000]);
+    // ELIG6b: the lump sum (41,728 × 12 × 8.194) joins the sum repaid at retirement, so the loan is the property's limit again.
+    expect([forty.way('retire')?.largest, forty.way('retire')?.first, forty.way('tiered')?.largest, forty.way('emi')?.largest]).toEqual([18000000, 147896, 9547000, 7580000]);
   });
-  it('B1, possession in 24 months: interest paid till then, and interest added', () => {
+  it('X letting a flat now (ELIG6b): the rent after its share of the tax on the whole income, or the tax given', () => {
+    const X = (rent: object): TwinInput => ({ loan: 'home', purpose: 'under-construction', today: '2026-12-01', joint: false, build: { months: 24, interest: 'paid' },
+      home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 }, ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0,
+      applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
+        { kind: 'oldPension', amount: 208640, commute: false }, { kind: 'future', amount: 24000000 }, { kind: 'rent', amount: 40000, taxes: 24000, ...rent }] }] });
+    // The rent a month in the room, the take-home floor met by the salary (by hand, tests/eligibility.test.ts ELIG6b):
+    // 33,211.3326 shared; 33,833.33 given 50,000.
+    const shared = figures(X({})), given = figures(X({ rentTax: 50000 }));
+    expect(shared.room(0) - figures(X({ amount: 0 })).room(0)).toBeCloseTo(33211.33, 2);
+    expect(given.room(0) - shared.room(0)).toBeCloseTo(33833.33 - 33211.33, 2);
+  });
+    it('B1, possession in 24 months: interest paid till then, and interest added', () => {
     const paid = figures(B1('paid')), added = figures(B1('added'));
     expect(paid.way('emi')).toMatchObject({ largest: 6626000, worth: 6626484.73 });
     expect(paid.t.ways.emi!.interest > 0n && rupees(paid.t.ways.emi!.largest) * 8.5 / 1200 <= 60000).toBe(true);
