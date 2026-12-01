@@ -18,7 +18,8 @@ export interface Me {
   bytes?: number;
   cap?: number;
 }
-export interface MeStore { read(): Promise<Me | undefined>; write(m: Me | undefined): Promise<void> }
+/** `owner`: the account this device's workspace was last signed in to, kept after signing out (ACCT2: never mixed unasked). */
+export interface MeStore { read(): Promise<Me | undefined>; write(m: Me | undefined): Promise<void>; owner(): Promise<string | undefined> }
 
 const FLAG = 'arthaganit-account';
 export function flagged(): boolean {
@@ -29,11 +30,11 @@ function flag(on: boolean) {
 }
 
 export function memoryMe(): MeStore {
-  let m: Me | undefined;
-  return { read: async () => m && structuredClone(m), write: async (x) => { m = x && structuredClone(x); } };
+  let m: Me | undefined, owner: string | undefined;
+  return { read: async () => m && structuredClone(m), write: async (x) => { m = x && structuredClone(x); if (x) owner = x.account; }, owner: async () => owner };
 }
 
-const DB = 'account', STORE = 'kv', KEY = 'me';
+const DB = 'account', STORE = 'kv', KEY = 'me', OWNER = 'owner';
 const done = <T>(q: IDBRequest<T>) => new Promise<T>((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 let opened: Promise<MeStore> | undefined;
 /** This device's account store, opened once a page. */
@@ -46,7 +47,11 @@ export function meStore(): Promise<MeStore> {
       const db = await done(q), tx = (mode: IDBTransactionMode) => db.transaction(STORE, mode).objectStore(STORE);
       return {
         read: async () => (await done(tx('readonly').get(KEY))) as Me | undefined,
-        write: async (m) => { if (m) await done(tx('readwrite').put(m, KEY)); else await done(tx('readwrite').delete(KEY)); flag(!!m); },
+        write: async (m) => {
+          if (m) { await done(tx('readwrite').put(m, KEY)); await done(tx('readwrite').put(m.account, OWNER)); } else await done(tx('readwrite').delete(KEY));
+          flag(!!m);
+        },
+        owner: async () => (await done(tx('readonly').get(OWNER))) as string | undefined,
       };
     } catch { return memoryMe(); }
   })();

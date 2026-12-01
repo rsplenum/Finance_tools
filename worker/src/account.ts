@@ -6,9 +6,16 @@
  * each record as an opaque id, a number and a sealed text. No email, no name, no address (IP), no client's figure.
  * Shut while engine/data/accounts.json's `live` is false, but for a branch preview or a local run (engine/account.ts).
  * Its own database, ACCOUNTS (`arthaganit-accounts`, D-TECH-128), apart from the events' (worker/migrations-accounts/).
+ *
+ * ACCT2 (D-BIZ-42, "Safety first always"): limits of its own a minute an address, tighter for signing in; a cap on new
+ * accounts a day; a ceiling on every account's bytes together; a stop with no deploy (a KV flag); a passkey removed
+ * signs its devices out; a fresh touch of a passkey (or the recovery code) before removing one, signing another device
+ * out or deleting the account; a copied passkey (its count not moving up) refused; and the bare log a year from each
+ * event (DPDP Rules 2025, rules 6(1)(e) and 8(3)), written in the same batch as the act it records.
  */
-import { ACCOUNT_BYTES, RECORD_BYTES, SESSION_DAYS, accountsOpen, cleanLabel, rpIdOf } from '../../engine/account';
+import { ACCOUNT_BYTES, LOG_DAYS, NEW_CAPS, PAUSED, PAUSE_KEY, RECORD_BYTES, SESSION_DAYS, STORE_BYTES, accountsOpen, cleanLabel, rpIdOf } from '../../engine/account';
 import { capped } from './body';
+import { withinCaps } from './caps';
 import { ALGS, b64u, bytesOf, checkAuthData, checkClientData, importable, verifySignature } from './passkey';
 
 export type AccountEnv = Env & { ACCOUNTS?: D1Database };
@@ -16,10 +23,13 @@ type Reply = (body: unknown, status: number, headers?: Record<string, string>) =
 type Body = Record<string, unknown>;
 
 export const ACCOUNT_PATHS = ['/account/challenge', '/account/new', '/account/in', '/account/recover', '/account/passkey',
-  '/account/me', '/account/out', '/account/sync', '/account/delete'] as const;
+  '/account/passkey-remove', '/account/me', '/account/out', '/account/export', '/account/sync', '/account/delete'] as const;
 /** A sync's request (a push of up to 50 sealed records, as text) and its answer's records, in bytes. */
 const SYNC_BYTES = 8_000_000, PULL_BYTES = 6_000_000, PUSH_MAX = 50;
 const DAY = 86_400_000;
+/** The kinds of row in the bare log (worker/migrations-accounts/0002_safety.sql). */
+export const LOG_KINDS = ['made', 'in', 'recovered', 'passkey-added', 'passkey-removed', 'out', 'export', 'deleted', 'refused'] as const;
+type Kind = typeof LOG_KINDS[number];
 
 const enc = new TextEncoder();
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -27,15 +37,22 @@ const hashOf = async (s: string | Uint8Array) => hex(await crypto.subtle.digest(
 const random = (n: number) => b64u.enc(crypto.getRandomValues(new Uint8Array(n)));
 /** A sealed text's bytes: base64url, four characters for three bytes. */
 const sizeOf = (t: string) => Math.floor((t.length * 3) / 4);
+const textOf = (bytes: number) => Math.ceil((bytes * 4) / 3);
 const isText = (s: unknown, max: number): s is string => typeof s === 'string' && s.length <= max && /^[\w-]+$/.test(s);
+/** A log row: the minute only, the random account id, the kind, the device's kind; nothing else (D-TECH-37). */
+const logOf = (db: D1Database, account: string, kind: Kind, device: string, now: number, notice: string | null = null) =>
+  db.prepare('INSERT INTO account_log (at, account, kind, device, notice) VALUES (?, ?, ?, ?, ?)').bind(now - (now % 60_000), account, kind, device, notice);
+const paused = async (env: AccountEnv) => !!env.KV && (await env.KV.get(PAUSE_KEY)) !== null;
 
 export async function account(req: Request, env: AccountEnv, json: Reply, path: string, allowed: boolean): Promise<Response> {
   const origin = req.headers.get('origin') ?? '';
   const host = (() => { try { return new URL(origin).hostname; } catch { return ''; } })();
   if (!allowed || !host || !accountsOpen(host)) return json({ error: 'accounts are not open yet' }, 403);
   const db = env.ACCOUNTS;
-  if (!db) return json({ error: 'accounts are not set up' }, 503);
-  if (env.EVENTS_LIMIT && !(await env.EVENTS_LIMIT.limit({ key: `acct:${req.headers.get('cf-connecting-ip') ?? 'unknown'}` })).success)
+  if (!db || !env.ACCOUNT_LIMIT || !env.ACCOUNT_GUESS) return json({ error: 'accounts are not set up' }, 503);
+  const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
+  const guessing = path === '/account/in' || path === '/account/recover';
+  if (!(await env.ACCOUNT_LIMIT.limit({ key: `acct:${ip}` })).success || (guessing && !(await env.ACCOUNT_GUESS.limit({ key: `guess:${ip}` })).success))
     return json({ error: 'too many tries; wait a minute' }, 429);
   const text = await capped(req, path === '/account/sync' ? SYNC_BYTES : 64_000);
   if (text === undefined) return json({ error: 'too large' }, 413);
@@ -51,37 +68,41 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
   }
 
   if (path === '/account/new') {
+    if (await paused(env)) return json({ error: PAUSED, paused: true }, 503);
     const id = isText(body.account, 64) && body.account.length >= 16 ? body.account : undefined;
+    const notice = typeof body.notice === 'string' && /^[\w.-]{1,20}$/.test(body.notice) ? body.notice : undefined;
     const pk = await made(body.passkey, origin, rpId, db, now);
     const rec = await recoveryOf(body.recovery);
     const wrapped = body.wrapped === undefined || body.wrapped === null ? null : isText(body.wrapped, 400) ? body.wrapped : undefined;
-    if (!id || !pk || !rec || wrapped === undefined) return json({ error: 'the account could not be made' }, 400);
-    const s = await newSession(id, body.device, now);
+    if (!id || !notice || !pk || !rec || wrapped === undefined) return json({ error: 'the account could not be made' }, 400);
+    if (await storeFull(db)) return json({ error: 'No new accounts can be made just now: our storage is full. Your work is safe on this device.', closed: true }, 503);
+    // The address only as a fingerprint with the day, in the counter's name for two days (caps.ts).
+    if (!(await withinCaps(env, 'acct-new', await hashOf(`${new Date(now).toISOString().slice(0, 10)}|${ip}`), NEW_CAPS)))
+      return json({ error: 'No more new accounts can be made today from here. Try again tomorrow; your work is safe on this device.', capped: true }, 429);
+    const s = await newSession(id, body.device, now, pk.id);
     try {
       await db.batch([
         db.prepare('INSERT INTO accounts (id, created, seq, bytes, recovery_auth, recovery_key) VALUES (?, ?, 0, 0, ?, ?)').bind(id, now, rec.auth, rec.key),
         db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(pk.id, id, pk.key, pk.alg, pk.count, wrapped, s.label, now, now),
         s.insert(db),
+        logOf(db, id, 'made', s.label, now, notice),
       ]);
     } catch { return json({ error: 'that account is taken' }, 409); }
     return json({ token: s.token, device: s.id, account: id }, 200);
   }
 
   if (path === '/account/in') {
-    const { id, clientData, authData, signature, challenge } = body;
-    const cd = bytesOf(clientData, 4096), ad = bytesOf(authData, 4096), sig = bytesOf(signature, 1024);
-    if (!isText(id, 1400) || !cd || !ad || !sig || !isText(challenge, 64)) return json({ error: 'bad request' }, 400);
-    const row = await db.prepare('SELECT p.account, p.public_key, p.alg, p.sign_count, p.wrapped, a.recovery_key FROM passkeys p JOIN accounts a ON a.id = p.account WHERE p.id = ?')
-      .bind(id).first<{ account: string; public_key: string; alg: number; sign_count: number; wrapped: string | null; recovery_key: string }>();
-    const auth = row && checkClientData(cd, 'webauthn.get', challenge, origin) ? await checkAuthData(ad, rpId) : undefined;
-    if (!row || !auth || !(await verifySignature(b64u.dec(row.public_key), row.alg, ad, cd, sig))) return json({ error: 'that passkey did not sign in' }, 401);
-    // A count that does not move up means a copied authenticator; synced passkeys count nothing (0) and pass.
-    if (auth.count !== 0 && auth.count <= row.sign_count) return json({ error: 'that passkey did not sign in' }, 401);
-    if (!(await spend(db, challenge, now))) return json({ error: 'that sign-in ran out of time; try again' }, 401);
-    const s = await newSession(row.account, body.device, now);
-    await db.batch([db.prepare('UPDATE passkeys SET sign_count = ?, used = ? WHERE id = ?').bind(auth.count, now, id), s.insert(db)]);
-    return json({ token: s.token, device: s.id, account: row.account, wrapped: row.wrapped, recovery: row.recovery_key }, 200);
+    const a = await asserted(db, body, origin, rpId, now);
+    if (a === 'bad') return json({ error: 'bad request' }, 400);
+    if (a === 'unknown') return json({ error: 'that passkey did not sign in' }, 401);
+    if (!a.ok) {
+      await logOf(db, a.account, 'refused', cleanLabel(body.device), now).run();
+      return json({ error: a.refused }, 401);
+    }
+    const s = await newSession(a.account, body.device, now, a.id);
+    await db.batch([a.update, s.insert(db), logOf(db, a.account, 'in', s.label, now)]);
+    return json({ token: s.token, device: s.id, account: a.account, wrapped: a.wrapped, recovery: a.recovery }, 200);
   }
 
   if (path === '/account/recover') {
@@ -89,32 +110,59 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     if (!half || half.length !== 32) return json({ error: 'bad request' }, 400);
     const row = await db.prepare('SELECT id, recovery_key FROM accounts WHERE recovery_auth = ?').bind(await hashOf(half)).first<{ id: string; recovery_key: string }>();
     if (!row) return json({ error: 'that code is not known here' }, 401);
-    const s = await newSession(row.id, body.device, now);
-    await s.insert(db).run();
+    const s = await newSession(row.id, body.device, now, null);
+    await db.batch([s.insert(db), logOf(db, row.id, 'recovered', s.label, now)]);
     return json({ token: s.token, device: s.id, account: row.id, recovery: row.recovery_key }, 200);
   }
 
   // Everything below is for a signed-in device.
   const me = await sessionOf(req, db, now);
   if (!me) return json({ error: 'signed out' }, 401);
+  /** A fresh touch of one of this account's passkeys, or its recovery code, before an act a borrowed device must not do. */
+  const fresh = async (): Promise<Response | undefined> => {
+    const f = await freshOf(db, me.account, body.fresh, origin, rpId, now);
+    if (f === true) return undefined;
+    await logOf(db, me.account, 'refused', me.label, now).run();
+    return json({ error: 'confirm with your passkey or your recovery code first', fresh: true }, 403);
+  };
 
   if (path === '/account/passkey') {
+    if (await paused(env)) return json({ error: PAUSED, paused: true }, 503);
     const pk = await made(body.passkey, origin, rpId, db, now);
     const wrapped = body.wrapped === undefined || body.wrapped === null ? null : isText(body.wrapped, 400) ? body.wrapped : undefined;
     if (!pk || wrapped === undefined) return json({ error: 'the passkey could not be added' }, 400);
-    const label = (await db.prepare('SELECT label FROM sessions WHERE id = ?').bind(me.device).first<{ label: string }>())?.label ?? 'A device';
     try {
-      await db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(pk.id, me.account, pk.key, pk.alg, pk.count, wrapped, label, now, now).run();
+      await db.batch([
+        db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(pk.id, me.account, pk.key, pk.alg, pk.count, wrapped, me.label, now, now),
+        logOf(db, me.account, 'passkey-added', me.label, now),
+      ]);
     } catch { return json({ error: 'that passkey is kept already' }, 409); }
     return json({ ok: true }, 200);
+  }
+
+  if (path === '/account/passkey-remove') {
+    if (!isText(body.id, 1400)) return json({ error: 'bad request' }, 400);
+    const keys = (await db.prepare('SELECT id, label FROM passkeys WHERE account = ?').bind(me.account).all<{ id: string; label: string }>()).results;
+    const gone = keys.find((k) => k.id === body.id);
+    if (!gone) return json({ error: 'that passkey is not on this account' }, 404);
+    if (keys.length < 2) return json({ error: 'the last passkey stays: add another first', last: true }, 409);
+    const refused = await fresh();
+    if (refused) return refused;
+    const out = (await db.prepare('SELECT id FROM sessions WHERE account = ? AND passkey = ?').bind(me.account, gone.id).all<{ id: string }>()).results.map((r) => r.id);
+    await db.batch([
+      db.prepare('DELETE FROM passkeys WHERE id = ? AND account = ?').bind(gone.id, me.account),
+      db.prepare('DELETE FROM sessions WHERE passkey = ? AND account = ?').bind(gone.id, me.account),
+      logOf(db, me.account, 'passkey-removed', gone.label, now),
+    ]);
+    return json({ ok: true, signedOut: out.length, here: out.includes(me.device) }, 200);
   }
 
   if (path === '/account/me') {
     const [a, devices, keys, n] = await db.batch([
       db.prepare('SELECT created, bytes FROM accounts WHERE id = ?').bind(me.account),
       db.prepare('SELECT id, label, created, seen FROM sessions WHERE account = ? ORDER BY seen DESC').bind(me.account),
-      db.prepare('SELECT label, created, used FROM passkeys WHERE account = ? ORDER BY created').bind(me.account),
+      db.prepare('SELECT id, label, created, used FROM passkeys WHERE account = ? ORDER BY created').bind(me.account),
       db.prepare('SELECT COUNT(*) AS n FROM records WHERE account = ? AND blob IS NOT NULL').bind(me.account),
     ]);
     const acct = a.results[0] as { created: number; bytes: number } | undefined;
@@ -123,37 +171,60 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
       account: me.account, created: acct.created, bytes: acct.bytes, cap: ACCOUNT_BYTES, record: RECORD_BYTES,
       records: (n.results[0] as { n: number }).n,
       devices: (devices.results as { id: string; label: string; created: number; seen: number }[]).map((d) => ({ ...d, me: d.id === me.device })),
-      passkeys: keys.results,
+      passkeys: (keys.results as { id: string; label: string; created: number; used: number }[]).map((k) => ({ ...k, here: k.id === me.passkey })),
     }, 200);
   }
 
   if (path === '/account/out') {
     const device = body.device === undefined ? me.device : isText(body.device, 32) ? body.device : undefined;
     if (!device) return json({ error: 'bad request' }, 400);
-    await db.prepare('DELETE FROM sessions WHERE id = ? AND account = ?').bind(device, me.account).run();
+    const label = (await db.prepare('SELECT label FROM sessions WHERE id = ? AND account = ?').bind(device, me.account).first<{ label: string }>())?.label;
+    if (!label) return json({ ok: true }, 200);
+    if (device !== me.device) { const refused = await fresh(); if (refused) return refused; }
+    await db.batch([db.prepare('DELETE FROM sessions WHERE id = ? AND account = ?').bind(device, me.account), logOf(db, me.account, 'out', label, now)]);
+    return json({ ok: true }, 200);
+  }
+
+  if (path === '/account/export') {
+    await logOf(db, me.account, 'export', me.label, now).run();
     return json({ ok: true }, 200);
   }
 
   if (path === '/account/delete') {
-    await db.batch(['records', 'sessions', 'passkeys'].map((t) => db.prepare(`DELETE FROM ${t} WHERE account = ?`).bind(me.account))
-      .concat(db.prepare('DELETE FROM accounts WHERE id = ?').bind(me.account)));
+    const refused = await fresh();
+    if (refused) return refused;
+    // The log is left: its rows go a year from each event, by the nightly sweep (pruneAccounts).
+    await db.batch([
+      db.prepare('UPDATE totals SET bytes = MAX(0, bytes - COALESCE((SELECT bytes FROM accounts WHERE id = ?), 0)) WHERE one = 1').bind(me.account),
+      ...['records', 'sessions', 'passkeys'].map((t) => db.prepare(`DELETE FROM ${t} WHERE account = ?`).bind(me.account)),
+      db.prepare('DELETE FROM accounts WHERE id = ?').bind(me.account),
+      logOf(db, me.account, 'deleted', me.label, now),
+    ]);
     return json({ ok: true }, 200);
   }
 
-  if (path === '/account/sync') return sync(db, me.account, body, json);
+  if (path === '/account/sync') return sync(db, me.account, body, json, env);
   return json({ error: 'not found' }, 404);
+}
+
+/** Every account's sealed bytes together have reached the ceiling (engine/data/accounts.json `storeMB`). */
+async function storeFull(db: D1Database): Promise<boolean> {
+  return ((await db.prepare('SELECT bytes FROM totals WHERE one = 1').first<{ bytes: number }>())?.bytes ?? 0) >= STORE_BYTES;
 }
 
 /**
  * One round of keeping in step: the device's changed records go up, each only over the copy it last saw (`base`, the
  * number the server gave that record), and every record changed since `since` comes back. A record changed meanwhile
  * elsewhere is not written: it comes back in `conflicts` for the device to settle and send again. A record that would
- * take the account past its ceiling is not written either (`full`); one that shrinks or is removed always is.
+ * take the account past its ceiling is not written either (`full`); one that shrinks or is removed always is. While
+ * accounts are paused (`paused`) or every account's bytes together are at their ceiling (`closed`), nothing that grows is
+ * written (`held`): it stays on the device and goes up later. Records are picked by their size before any is read, so
+ * an answer stays within PULL_BYTES however many large records wait.
  */
-async function sync(db: D1Database, account: string, body: Body, json: Reply): Promise<Response> {
+async function sync(db: D1Database, account: string, body: Body, json: Reply, env: AccountEnv): Promise<Response> {
   const since = Number.isSafeInteger(body.since) && (body.since as number) >= 0 ? body.since as number : 0;
   const raw = Array.isArray(body.push) ? body.push : body.push === undefined ? [] : undefined;
-  const maxText = Math.ceil((RECORD_BYTES * 4) / 3) + 4;
+  const maxText = textOf(RECORD_BYTES) + 4;
   const push = raw?.map((p) => {
     const { id, blob, base } = (p ?? {}) as Body;
     return /^[0-9a-f]{64}$/.test(String(id)) && (blob === null || isText(blob, maxText)) && Number.isSafeInteger(base) && (base as number) >= 0
@@ -162,20 +233,25 @@ async function sync(db: D1Database, account: string, body: Body, json: Reply): P
   if (!push || push.length > PUSH_MAX || push.some((p) => !p) || new Set(push.map((p) => p!.id)).size !== push.length) return json({ error: 'bad request' }, 400);
   const items = push as { id: string; blob: string | null; base: number }[];
 
-  const written: { id: string; seq: number }[] = [], conflictIds: string[] = [], full: string[] = [];
+  const written: { id: string; seq: number }[] = [], conflictIds: string[] = [], full: string[] = [], held: string[] = [];
+  const stop = items.length ? await paused(env) : false;
+  let closed = false;
   if (items.length) {
     const marks = items.map(() => '?').join(', ');
-    const [acct, olds] = await db.batch([
+    const [acct, olds, all] = await db.batch([
       db.prepare('SELECT bytes FROM accounts WHERE id = ?').bind(account),
       db.prepare(`SELECT id, seq, size FROM records WHERE account = ? AND id IN (${marks})`).bind(account, ...items.map((p) => p.id)),
+      db.prepare('SELECT bytes FROM totals WHERE one = 1'),
     ]);
     const old = new Map((olds.results as { id: string; seq: number; size: number }[]).map((r) => [r.id, r]));
     let total = (acct.results[0] as { bytes: number } | undefined)?.bytes ?? 0;
+    closed = ((all.results[0] as { bytes: number } | undefined)?.bytes ?? 0) >= STORE_BYTES;
     const stmts: D1PreparedStatement[] = [], order: string[] = [];
     for (const p of items) {
       const was = old.get(p.id);
       if ((was?.seq ?? 0) !== p.base) { conflictIds.push(p.id); continue; }
       const size = p.blob ? sizeOf(p.blob) : 0, delta = size - (was?.size ?? 0);
+      if (stop || (delta > 0 && closed)) { held.push(p.id); continue; }
       if (delta > 0 && total + delta > ACCOUNT_BYTES) { full.push(p.id); continue; }
       total += delta;
       order.push(p.id);
@@ -187,28 +263,73 @@ async function sync(db: D1Database, account: string, body: Body, json: Reply): P
       );
     }
     if (stmts.length) {
-      stmts.push(db.prepare('UPDATE accounts SET bytes = (SELECT COALESCE(SUM(size), 0) FROM records WHERE account = ?1) WHERE id = ?1').bind(account));
+      // The account's bytes again from its records, and every account's together moved by the same change.
+      stmts.unshift(db.prepare('UPDATE totals SET bytes = bytes - (SELECT bytes FROM accounts WHERE id = ?) WHERE one = 1').bind(account));
+      stmts.push(db.prepare('UPDATE accounts SET bytes = (SELECT COALESCE(SUM(size), 0) FROM records WHERE account = ?1) WHERE id = ?1').bind(account),
+        db.prepare('UPDATE totals SET bytes = bytes + (SELECT bytes FROM accounts WHERE id = ?) WHERE one = 1').bind(account));
       const res = await db.batch(stmts);
       order.forEach((id, i) => {
-        const row = res[i * 2 + 1].results[0] as { seq: number } | undefined;
+        const row = res[1 + i * 2 + 1].results[0] as { seq: number } | undefined;
         if (row) written.push({ id, seq: row.seq }); else conflictIds.push(id);
       });
     }
   }
-  const conflicts = conflictIds.length
-    ? (await db.prepare(`SELECT id, seq, blob FROM records WHERE account = ? AND id IN (${conflictIds.map(() => '?').join(', ')})`).bind(account, ...conflictIds).all()).results
-    : [];
-  const rows = (await db.prepare('SELECT id, seq, blob FROM records WHERE account = ? AND seq > ? ORDER BY seq LIMIT 1000').bind(account, since).all()).results as { id: string; seq: number; blob: string | null }[];
-  const pulled: typeof rows = [];
-  let size = 0;
-  for (const r of rows) {
-    size += r.blob ? r.blob.length : 0;
-    if (pulled.length && size > PULL_BYTES) break;
-    pulled.push(r);
+  // What comes back: first the conflicts, then what changed since `since`, each picked by size before its text is read.
+  let budget = PULL_BYTES, more = false;
+  const conflicts: { id: string; seq: number; blob: string | null }[] = [];
+  if (conflictIds.length) {
+    const sized = (await db.prepare(`SELECT id, size FROM records WHERE account = ? AND id IN (${conflictIds.map(() => '?').join(', ')})`).bind(account, ...conflictIds).all<{ id: string; size: number }>()).results;
+    const pick: string[] = [];
+    for (const r of sized) { if (pick.length && textOf(r.size) > budget) { more = true; continue; } pick.push(r.id); budget -= textOf(r.size); }
+    if (pick.length) conflicts.push(...(await db.prepare(`SELECT id, seq, blob FROM records WHERE account = ? AND id IN (${pick.map(() => '?').join(', ')})`).bind(account, ...pick).all<{ id: string; seq: number; blob: string | null }>()).results);
   }
-  const more = pulled.length < rows.length || rows.length === 1000;
+  const heads = (await db.prepare('SELECT seq, size FROM records WHERE account = ? AND seq > ? ORDER BY seq LIMIT 1000').bind(account, since).all<{ seq: number; size: number }>()).results;
+  let last = since, taken = 0;
+  for (const r of heads) {
+    if (taken && textOf(r.size) > budget) break;
+    budget -= textOf(r.size); last = r.seq; taken++;
+  }
+  if (taken < heads.length || heads.length === 1000) more = true;
+  const pulled = taken ? (await db.prepare('SELECT id, seq, blob FROM records WHERE account = ? AND seq > ? AND seq <= ? ORDER BY seq').bind(account, since, last).all<{ id: string; seq: number; blob: string | null }>()).results : [];
   const bytes = (await db.prepare('SELECT bytes FROM accounts WHERE id = ?').bind(account).first<{ bytes: number }>())?.bytes ?? 0;
-  return json({ written, conflicts, full, pulled, seq: pulled.length ? pulled[pulled.length - 1].seq : since, more, bytes, cap: ACCOUNT_BYTES }, 200);
+  return json({ written, conflicts, full, held, ...(stop ? { paused: true } : {}), ...(closed && held.length ? { closed: true } : {}),
+    pulled, seq: last, more, bytes, cap: ACCOUNT_BYTES }, 200);
+}
+
+/**
+ * A passkey's signature over our challenge, checked against the passkey kept: `unknown` for a passkey not kept, `refused`
+ * with the reason for one kept that did not sign (the log keeps that), else the account and the statement that moves its
+ * count. A count that does not move up means a copied authenticator: refused, and the count kept is never lowered. A
+ * passkey that counts nothing (0, as synced passkeys do) passes only while it has never counted.
+ */
+async function asserted(db: D1Database, body: Body, origin: string, rpId: string, now: number, account?: string) {
+  const { id, clientData, authData, signature, challenge } = body;
+  const cd = bytesOf(clientData, 4096), ad = bytesOf(authData, 4096), sig = bytesOf(signature, 1024);
+  if (!isText(id, 1400) || !cd || !ad || !sig || !isText(challenge, 64)) return 'bad' as const;
+  const row = await db.prepare(`SELECT p.account, p.public_key, p.alg, p.sign_count, p.wrapped, a.recovery_key FROM passkeys p JOIN accounts a ON a.id = p.account WHERE p.id = ?${account ? ' AND p.account = ?' : ''}`)
+    .bind(...(account ? [id, account] : [id])).first<{ account: string; public_key: string; alg: number; sign_count: number; wrapped: string | null; recovery_key: string }>();
+  if (!row) return 'unknown' as const;
+  const auth = checkClientData(cd, 'webauthn.get', challenge, origin) ? await checkAuthData(ad, rpId) : undefined;
+  const no = { ok: false as const, account: row.account, refused: 'that passkey did not sign in' };
+  if (!auth || !(await verifySignature(b64u.dec(row.public_key), row.alg, ad, cd, sig))) return no;
+  if ((auth.count !== 0 || row.sign_count !== 0) && auth.count <= row.sign_count) return { ...no, refused: 'that passkey did not sign in: it looks copied' };
+  if (!(await spend(db, challenge, now))) return { ...no, refused: 'that sign-in ran out of time; try again' };
+  return { ok: true as const, account: row.account, id, wrapped: row.wrapped, recovery: row.recovery_key,
+    update: db.prepare('UPDATE passkeys SET sign_count = ?, used = ? WHERE id = ?').bind(auth.count, now, id) };
+}
+/** A fresh touch: one of this account's passkeys over a challenge of the last five minutes, or the recovery code's sign-in half. */
+async function freshOf(db: D1Database, account: string, f: unknown, origin: string, rpId: string, now: number): Promise<boolean> {
+  if (!f || typeof f !== 'object') return false;
+  const b = f as Body;
+  if (b.code !== undefined) {
+    const half = bytesOf(b.code, 32);
+    return !!half && half.length === 32
+      && !!(await db.prepare('SELECT 1 AS ok FROM accounts WHERE id = ? AND recovery_auth = ?').bind(account, await hashOf(half)).first());
+  }
+  const a = await asserted(db, b, origin, rpId, now, account);
+  if (typeof a === 'string' || !a.ok) return false;
+  await a.update.run();
+  return true;
 }
 
 /** A passkey just made, checked: our challenge, our origin, our site, a person verified, a key we can use. */
@@ -241,26 +362,35 @@ async function recoveryOf(r: unknown) {
 async function spend(db: D1Database, challenge: string, now: number) {
   return !!(await db.prepare('DELETE FROM challenges WHERE id = ? AND expires >= ? RETURNING id').bind(challenge, now).first());
 }
-async function newSession(account: string, device: unknown, now: number) {
+/** A device's session, and the passkey it was signed in with (none after the recovery code). */
+async function newSession(account: string, device: unknown, now: number, passkey: string | null) {
   const token = random(32), id = random(9), label = cleanLabel(device), hash = await hashOf(token);
   return { token, id, label, insert: (db: D1Database) =>
-    db.prepare('INSERT INTO sessions (hash, id, account, label, created, seen) VALUES (?, ?, ?, ?, ?, ?)').bind(hash, id, account, label, now, now) };
+    db.prepare('INSERT INTO sessions (hash, id, account, label, created, seen, passkey) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(hash, id, account, label, now, now, passkey) };
 }
 /** The device a request comes from, by its session's token; a session not used for SESSION_DAYS is gone. */
 async function sessionOf(req: Request, db: D1Database, now: number) {
   const m = /^Bearer ([\w-]{43})$/.exec(req.headers.get('authorization') ?? '');
   if (!m) return undefined;
   const hash = await hashOf(m[1]);
-  const s = await db.prepare('SELECT id, account, seen FROM sessions WHERE hash = ?').bind(hash).first<{ id: string; account: string; seen: number }>();
+  const s = await db.prepare('SELECT id, account, seen, label, passkey FROM sessions WHERE hash = ?').bind(hash)
+    .first<{ id: string; account: string; seen: number; label: string; passkey: string | null }>();
   if (!s) return undefined;
   if (now - s.seen > SESSION_DAYS * DAY) { await db.prepare('DELETE FROM sessions WHERE hash = ?').bind(hash).run(); return undefined; }
   if (now - s.seen > 3_600_000) await db.prepare('UPDATE sessions SET seen = ? WHERE hash = ?').bind(now, hash).run();
-  return { device: s.id, account: s.account };
+  return { device: s.id, account: s.account, label: s.label, passkey: s.passkey };
 }
 
-/** The nightly sweep: challenges past their five minutes, and sessions not used for SESSION_DAYS. */
+/**
+ * The nightly sweep: challenges past their five minutes, sessions not used for SESSION_DAYS, and log rows past LOG_DAYS
+ * from their own event. Nothing else ever changes or deletes a log row.
+ */
 export async function pruneAccounts(env: AccountEnv, now = Date.now()): Promise<void> {
   const db = env.ACCOUNTS;
   if (!db) return;
-  await db.batch([db.prepare('DELETE FROM challenges WHERE expires < ?').bind(now), db.prepare('DELETE FROM sessions WHERE seen < ?').bind(now - SESSION_DAYS * DAY)]);
+  await db.batch([
+    db.prepare('DELETE FROM challenges WHERE expires < ?').bind(now),
+    db.prepare('DELETE FROM sessions WHERE seen < ?').bind(now - SESSION_DAYS * DAY),
+    db.prepare('DELETE FROM account_log WHERE at < ?').bind(now - LOG_DAYS * DAY),
+  ]);
 }

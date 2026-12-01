@@ -43,11 +43,11 @@ export async function makePasskey(challenge: string, account: string): Promise<{
   return { passkey, prf };
 }
 
-/** A passkey used over the Worker's challenge: any of this site's passkeys, or the one named. */
-export async function usePasskey(challenge: string, only?: string): Promise<{ passkey: UsedPasskey; prf?: Uint8Array }> {
+/** A passkey used over the Worker's challenge: any of this site's passkeys, or one of those named. */
+export async function usePasskey(challenge: string, only?: string | string[]): Promise<{ passkey: UsedPasskey; prf?: Uint8Array }> {
   const c = await navigator.credentials.get({ publicKey: {
     challenge: ab(challenge), rpId: rpIdOf(location.hostname), userVerification: 'required', timeout: 180_000,
-    ...(only ? { allowCredentials: [{ type: 'public-key' as const, id: ab(only) }] } : {}),
+    ...(only ? { allowCredentials: [only].flat().map((id) => ({ type: 'public-key' as const, id: ab(id) })) } : {}),
     extensions: { prf: { eval: { first: (await prfSalt()) as Uint8Array<ArrayBuffer> } } } as AuthenticationExtensionsClientInputs,
   } }) as PublicKeyCredential | null;
   if (!c) throw new Error('no passkey');

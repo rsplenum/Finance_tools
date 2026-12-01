@@ -43,3 +43,12 @@ export function cleanLabel(s: unknown): string {
   const t = typeof s === 'string' ? s.replace(/[^\p{L}\p{N} .()'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40) : '';
   return t || 'A device';
 }
+
+/** ACCT2's limits, each with its reason in engine/data/accounts.json. */
+export const STORE_BYTES = Math.round(ACCOUNTS.storeMB * MB);
+export const LOG_DAYS = ACCOUNTS.logDays;
+export const NOTICE = ACCOUNTS.notice;
+export const NEW_CAPS: [number, number] = [ACCOUNTS.newPerAddress, ACCOUNTS.newPerDay];
+export const PAUSE_KEY = ACCOUNTS.pauseKey;
+/** What the sheet says while accounts are paused (the KV flag), and the Worker's refusal in the same words. */
+export const PAUSED = 'Accounts are paused; your work is safe on this device.';

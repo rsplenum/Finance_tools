@@ -69,6 +69,22 @@ export function edition(used: string[], rules: unknown): string {
 
 export interface RecordVersion { v: number; date: string; answers: string; edition: string }
 export interface ReportRecord { no: string; versions: RecordVersion[] }
+/**
+ * Two records of one paper, as one (ACCT2): every version either holds, so a version made offline on two devices is never
+ * lost. A version is its answers and edition: one that both hold is kept once, the earlier. Each keeps the number it was
+ * printed with, in date order; the next version takes the highest number plus one (engine/report-record.ts). Where one
+ * record holds every version of the other, that one is given back as it is, so a copy in step stays in step.
+ */
+export function mergeRecords(a?: ReportRecord, b?: ReportRecord): ReportRecord | undefined {
+  if (!a || !b) return a ?? b;
+  const key = (v: RecordVersion) => `${v.answers}|${v.edition}`, inA = new Set(a.versions.map(key)), inB = new Set(b.versions.map(key));
+  if (b.versions.every((v) => inA.has(key(v)))) return a;
+  if (a.versions.every((v) => inB.has(key(v)))) return b;
+  const by = new Map<string, RecordVersion>();
+  for (const v of [...a.versions, ...b.versions]) { const k = key(v), was = by.get(k); if (!was || v.date < was.date || (v.date === was.date && v.v < was.v)) by.set(k, v); }
+  const versions = [...by.values()].sort((x, y) => x.date.localeCompare(y.date) || x.v - y.v);
+  return { no: (a.versions[0]?.date ?? '') <= (b.versions[0]?.date ?? '') ? a.no : b.no, versions };
+}
 export interface Stamp { no: string; version: number; date: string; answers: string; edition: string }
 
 /**

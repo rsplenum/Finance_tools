@@ -6,7 +6,7 @@
  * SUBS3 adds a client's projects (a tool's answers for that client, kept as they change) and each project's papers
  * (the answers each version of its paper was made from, never changed again).
  */
-import type { ReportRecord, Stamp } from '../../../engine/report-record';
+import { mergeRecords, type ReportRecord, type Stamp } from '../../../engine/report-record';
 import type { ToolId } from './books';
 import type { Client } from './client';
 import type { Digest } from '../doc/digest';
@@ -195,8 +195,8 @@ export async function getProject(id: string): Promise<ProjectRecord | undefined>
 export const keptOf = (s: unknown) => withoutIds(JSON.parse(JSON.stringify(s ?? null)) as unknown);
 /** A project kept before is no longer kept (deleted, or its client removed): a tab still open on it does not make it again. */
 export class Gone extends Error {}
-/** Of two records of one paper, the one with more versions: versions only ever add, so the longer holds the other. */
-export const longer = (a?: ReportRecord, b?: ReportRecord) => (!a ? b : !b ? a : b.versions.length > a.versions.length ? b : a);
+/** Two records of one paper, as one: every version either holds (engine/report-record.ts). */
+export const merged = mergeRecords;
 type Change = Partial<Project> | ((was: Project) => Partial<Project>);
 /**
  * Keeps a project. A new one (no id) takes its whole body. A kept one takes only what changed, laid over the copy kept,
@@ -216,7 +216,7 @@ export async function saveProject(change: Change, client: string, id?: string, n
     if (was?.kind !== 'project') throw new Gone();
     const p = was as ProjectRecord, c = typeof change === 'function' ? change(p.body) : change;
     if (!Object.keys(c).length) return p;
-    const body: Project = { ...p.body, ...c, ...('state' in c ? { state: keptOf(c.state) } : {}), record: longer(p.body.record, c.record) };
+    const body: Project = { ...p.body, ...c, ...('state' in c ? { state: keptOf(c.state) } : {}), record: merged(p.body.record, c.record) };
     if (!body.record) delete body.record;
     if ('held' in c && !c.held) delete body.held;
     return { ...p, updated: at, version: p.version + 1, body };
