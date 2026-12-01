@@ -321,6 +321,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-10 (01-12-2026), Rahul in chat with a phone screenshot of Applicant 1's date of birth card (dark, the box empty, the symbols keyboard up).** **Again** in kind: RC-1 set each box's keypad but left the typed dates on the full keyboard.
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "The - should appear automatically as the user types numbers" | Done, ELIG6d: `dateMask` in `site/src/fields.tsx` puts in the dash after the day and the month as the digits come (`15` → `15-`, `1508` → `15-08-`), pads a single digit followed by a dash or slash (`1/` → `01-`), steps back over a dash on delete, stops at 8 digits (6 for a month), and leaves letters (`Apr 2029`) and an ISO date as typed. Through the shared question card (`worked/Ask.tsx`, `mask`), so every typed date or month there: the eligibility's date of birth, the house's ready month, a running loan's last EMI and opening month. The DSCR, report and CMA months use the phone's own month picker, nothing typed | flow |
+| 2 | "The keyboard numpad should open automatically when the user clicks to enter" | Done, ELIG6d: a masked box opens the number pad (`inputMode="numeric"`), so a tap on the date box brings up digits only; the dashes come from the mask | flow |
+
 **EL-9 (01-12-2026), Rahul in chat with the paper LE-2026-B24NE6 v2 (two applicants, two running loans ending Nov 2029 and Nov 2030).**
 
 | # | Point | Answered | Skill |

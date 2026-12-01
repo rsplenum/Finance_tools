@@ -2162,7 +2162,7 @@
         {
           "file": "site/src/worked/Ask.tsx",
           "kind": "shared",
-          "where": "the worked questions (DSCR, CMA, estimate, eligibility): the box and the parts, through keypad"
+          "where": "the worked questions (DSCR, CMA, estimate, eligibility): the box and the parts, through keypad; a typed date or month on the number pad, its dashes put in as typed (dateMask, EL-10)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",

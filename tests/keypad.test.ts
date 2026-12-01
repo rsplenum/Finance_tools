@@ -6,7 +6,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { keypad } from '../site/src/fields';
+import { dateMask, keypad } from '../site/src/fields';
+import { parseDate, parseMonth } from '../engine/parse';
 
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx$/.test(f) ? [join(d, f)] : []));
 
@@ -27,5 +28,36 @@ describe('the keypad', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+/** Types `keys` one at a time, as onInput sees them: each key added to the box's text, the mask run on it. */
+const typed = (keys: string, form: 'date' | 'month') => [...keys].reduce((t, k) => (k === '⌫' ? dateMask(t.slice(0, -1), t, form) : dateMask(t + k, t, form)), '');
+
+describe('a typed date on the number pad (EL-10)', () => {
+  it('the dashes come as the digits do', () => {
+    expect(typed('15', 'date')).toBe('15-');
+    expect(typed('1508', 'date')).toBe('15-08-');
+    expect(typed('15081985', 'date')).toBe('15-08-1985');
+    expect(typed('150819851', 'date')).toBe('15-08-1985');
+    expect(typed('042029', 'month')).toBe('04-2029');
+    expect(parseDate(typed('15081985', 'date'))).toBe('1985-08-15');
+    expect(parseMonth(typed('042029', 'month'))).toBe('2029-04');
+  });
+  it('a dash typed by hand is never doubled, and a lone digit before it is padded', () => {
+    expect(typed('15-08-1985', 'date')).toBe('15-08-1985');
+    expect(typed('1/8/1985', 'date')).toBe('01-08-1985');
+    expect(typed('4-2029', 'month')).toBe('04-2029');
+  });
+  it('deleting goes back a key at a time, over the dash too', () => {
+    expect(typed('15⌫', 'date')).toBe('15');
+    expect(typed('15⌫⌫', 'date')).toBe('1');
+    expect(typed('15083⌫', 'date')).toBe('15-08-');
+    expect(typed('15083⌫⌫', 'date')).toBe('15-08');
+    expect(typed('15083⌫⌫3', 'date')).toBe('15-08-3');
+  });
+  it('words and a date led by its year are left as typed', () => {
+    expect(dateMask('Apr 2029', 'Apr 202', 'month')).toBe('Apr 2029');
+    expect(dateMask('1985-08-15', '1985-08-1', 'date')).toBe('1985-08-15');
   });
 });

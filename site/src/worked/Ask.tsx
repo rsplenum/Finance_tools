@@ -11,7 +11,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET } from './parts';
-import { fine, focusBox, keypad } from '../fields';
+import { dateMask, fine, focusBox, keypad } from '../fields';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -22,6 +22,8 @@ export interface AskQuestion {
   choices?: { value: string; label: string; hint?: string }[];
   /** Shown in an empty box: the form a date or a month is typed in. */
   placeholder?: string;
+  /** A date (dd-mm-yyyy) or a month (mm-yyyy) typed on the number pad, its dashes put in as the digits come (EL-10). */
+  mask?: 'date' | 'month';
   /** A fact that may be nil: a None button, and an empty box is none. */
   none?: boolean;
   /** The parts given last time, when the figure was given in its parts: they open again as typed. */
@@ -199,9 +201,15 @@ export function Ask(p: {
       </div>
       : <div class="relative mt-4">
         {q.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl text-ink-muted">₹</span>}
-        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={keypad(q.unit, q.inputMode ?? 'decimal')} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
+        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={q.mask ? 'numeric' : keypad(q.unit, q.inputMode ?? 'decimal')} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
           value={text} placeholder={q.placeholder} aria-describedby={`${q.hint ? `${hintId} ` : ''}${saidId}`} aria-invalid={!!said}
-          onInput={(e) => { setText((e.currentTarget as HTMLInputElement).value); setSaid(undefined); }}
+          onInput={(e) => {
+            const el = e.currentTarget as HTMLInputElement;
+            // The dashes go in only while typing at the end; a change in the middle is left as made, the caret kept.
+            const v = q.mask && el.selectionStart === el.value.length ? dateMask(el.value, text, q.mask) : el.value;
+            if (v !== el.value) el.value = v;
+            setText(v); setSaid(undefined);
+          }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); go(text); } }}
           class={`min-h-16 w-full min-w-0 rounded-control border border-edge bg-field text-[1.75rem] font-semibold text-ink tabular-nums outline-none focus:border-focus focus:ring-2 focus:ring-focus ${q.unit === '₹' ? 'pl-16' : 'pl-4'} ${q.unit && q.unit !== '₹' ? 'pr-24' : 'pr-4'}`} />
         {q.unit && q.unit !== '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-2xl text-ink-muted">{q.unit}</span>}

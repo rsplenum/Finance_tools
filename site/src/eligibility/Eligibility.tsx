@@ -144,6 +144,7 @@ export function EligibilityTool() {
       unit: d.type === 'money' ? '₹' : d.unit === '% a year' ? '%' : d.unit, inputMode: d.type === 'money' || d.type === 'num' ? 'decimal' : 'text',
       choices: d.type === 'choice' ? d.options!.map((o) => ({ value: String(o.v), label: o.label, hint: o.hint })) : undefined,
       placeholder: d.type === 'date' ? 'dd-mm-yyyy' : d.type === 'month' ? 'mm-yyyy' : undefined, none: !!d.skip,
+      mask: d.type === 'date' || d.type === 'month' ? d.type : undefined,
     };
     const words: AskWords = { next: 'Next', done: 'Done', last: 'Next', back: editingIt ? 'Keep it as it was' : 'Back', none: d.skip ? `Skip: ${d.skip}` : 'Skip', step: () => { const st = steps.find((z) => z.questions.some((y) => key(y) === k)); return st ? stepName(st, many) : ''; }, reads: (t) => t };
     const empty = (t: string) => !t.trim() && !!d.skip;
