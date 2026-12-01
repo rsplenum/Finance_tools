@@ -8,7 +8,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { lakhCrore, rs } from '../../../engine/util';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, PENSION_TAX, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, PENSION_TAX, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
@@ -21,10 +21,10 @@ import { questionsLeft } from '../verdict';
 import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
 import { QUIET } from '../worked/parts';
 import { AmountBars } from '../worked/Example';
-import { YearChart, type YearRow } from '../worked/YearChart';
-import { D, REPAY_COUNT, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
+import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
-import { MISSING, NOTHING_LINE, PER, booksYear, interestWords, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tiersHere } from './words';
+import { WayList, WayMap, WayPicture, emiWords, mapLine, rowName } from './Ways';
+import { MISSING, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tiersHere } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -71,7 +71,6 @@ const OUT: Record<NonNullable<CountedLine['out']>, string> = {
   build: 'Give the month of possession', deductions: 'Give the deductions', itr: 'Give the tax in the last ITR', all3: 'Say whether it came in each of the last three years', not3: 'Not in each of the last three years: it does not count',
   profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Say whether part is commuted',
 };
-const emiText = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tiers[1].first)}` : w.last === w.first || w.id === 'emi' || w.id === 'balloon' || w.id === 'bullet' ? rs(w.first) : `${rs(w.first)} to ${rs(w.last)}`);
 const H3 = 'font-display text-lg font-semibold text-ink text-balance';
 const sign = (n: number, f: (n: number) => string) => `${n >= 0 ? '+' : '−'}${f(Math.abs(n))}`;
 
@@ -82,11 +81,10 @@ export function EligibilityTool() {
   useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' });
   const [editing, setEditing] = useState<string>();
   const [take, setTake] = useState(false);
-  const [way, setWay] = useState<WayId>();
   const [rate, setRate] = useState<number>();
   const [sid, setSid] = useState('tiers');
   const pick = useRef('tiers');
-  const view = () => { setEditing(undefined); setTake(false); setWay(undefined); setRate(undefined); };
+  const view = () => { setEditing(undefined); setTake(false); setRate(undefined); };
   const x = useExample(own, setOwn, { make: () => caseOf(pick.current), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
   const c = useStart('elig', own, setOwn, blank, view);
@@ -134,6 +132,12 @@ export function EligibilityTool() {
     set((p) => { const I = structuredClone(p.I) as EligInput; return { I, skipped: q.loan !== undefined ? removeLoan(I, p.skipped, q.loan) : removeLine(I, p.skipped, q.who!, q.line!) }; });
     setEditing(undefined); setTake(true);
   };
+  /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
+  const pickWay = (r: { pick: number | WayId }) => set((p) => {
+    const I = structuredClone(p.I) as In; I.repay = r.pick;
+    const q = F.all.find((z) => z.id === 'repay'), k = q && key(q);
+    return { I, skipped: k ? p.skipped.filter((z) => z !== k) : p.skipped };
+  });
   const openQ = (id: string) => { const q = F.all.find((z) => z.id === id); if (q) openRow(key(q)); };
 
   /** One question's card: in the flow, or in its line's place while it is changed. */
@@ -197,10 +201,10 @@ export function EligibilityTool() {
   const left = steps.filter((st) => !stepDone(st));
   const open = F.all.filter((q) => !q.answered && !s.skipped.includes(key(q)));
   const gatePending = open.some((q) => def(q).gate);
+  const done = F.all.length - open.length, asking = !editing && !!F.cur;
 
   // The answer.
   const main = e?.main ? e.ways[e.main] : undefined;
-  const w = (way && e?.ways[way]) || main;
   const r0 = input.ratePct, r = rate !== undefined && r0 !== undefined && Math.abs(rate - r0) <= 3.0001 ? rate : r0;
   const at = e && main && r !== undefined ? atRate(input, e, r) : undefined;
   const atOk = !!(at && e && checkAtRate(input, e, at).ok);
@@ -242,28 +246,19 @@ export function EligibilityTool() {
       {chips}
       {e.lines.length > 0 && <><h3 class={`mt-7 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
-    const cap = e.cap, N = Math.max(e.horizon?.months ?? 0, w!.months, 1);
-    const repayQ = F.all.find((z) => z.id === 'repay'), w0 = e.ways.tiered;
-    const opts = [
-      ...(e.counts ?? []).map((c) => ({ key: String(c.count), v: c.count as number | 'ends', id: (c.count === 1 ? 'emi' : 'tiered') as WayId, count: c.count, label: REPAY_COUNT[c.count], largest: c.largest, interest: c.interest, more: c.more !== undefined ? `${rs(c.more)} more than one EMI` : c.count === 1 ? 'The same EMI each month' : '' })),
-      ...(e.ways.ends && e.ends ? [{ key: 'ends', v: 'ends' as const, id: 'ends' as WayId, count: e.ways.ends.tiers.length, label: `Tiers that also step up as a running loan ends${e.ends.recommended ? ', recommended' : ''}`, largest: e.ways.ends.largest, interest: e.ways.ends.interest, more: `${rs(e.ends.more)} more than ${e.ends.against === 'tiered' ? `${e.ways.tiered!.tiers.length} tiers` : 'one EMI'}` }] : []),
-    ];
-    const top = Math.max(1, ...opts.map((o) => o.largest));
+    const cap = e.cap, N = Math.max(e.horizon?.months ?? 0, main.months, 1);
+    const rows = wayRows(e), mainRow = rows.find((x) => x.main);
     const limits = [
       { key: 'income', label: 'What your income carries', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property', testid: 'elig-limit-income' },
       ...(cap ? [{ key: 'cap', label: `What the property allows: ${cap.sets === 'rbi' ? `RBI’s ${cap.rbi!.pct}% of ${rs(cap.cost)}` : `${100 - cap.marginPct}% of ${rs(cap.cost)}`}`, n: cap.amount, main: e.limit === 'property', testid: 'elig-limit-cap' }] : []),
       ...(e.wanted ? [{ key: 'wanted', label: 'What you want', n: e.wanted.amount, testid: 'elig-limit-wanted' }] : []),
     ].map((b) => ({ ...b, text: rs(b.n) }));
-    const tierRows: YearRow[] = w!.tiers.map((t, k) => ({
-      key: String(k + 1), label: `Months ${t.from} to ${t.to}`, note: `${span(t.months)} · ${whose(t.who, many)}`, cash: t.room, due: t.first,
-      cashText: rs(t.room), dueText: t.last === t.first ? rs(t.first) : `${rs(t.first)} to ${rs(t.last)}`,
-      spoken: `Months ${t.from} to ${t.to}, ${span(t.months)}, from ${whose(t.who, many)}: room ${rs(t.room)} a month, the EMI ${t.last === t.first ? rs(t.first) : `${rs(t.first)} falling to ${rs(t.last)}`}`,
-    }));
     const ways = waysFor(input.loan).filter((id) => e.ways[id] || e.needs[id]);
     const asks = (id: string) => F.all.some((q) => q.id === id);
-    const other = e.wanted && !e.wanted.fits ? ways.find((id) => id !== main.id && (e.ways[id]?.largest ?? 0) >= e.wanted!.amount) : undefined;
+    const other = e.wanted && !e.wanted.fits ? rows.find((x) => !x.main && x.way.largest >= e.wanted!.amount) : undefined;
+    const needs = ways.filter((id) => !e.ways[id] && e.needs[id]);
     const gap = !e.wanted || e.wanted.fits ? [] : [
-      ...(other ? [{ id: 'way', label: `${WAY_NAME[other]}: ${rs(e.ways[other]!.largest)}`, go: () => { setWay(other); afterDraw(() => document.getElementById('elig-room-h')?.scrollIntoView({ block: 'start' })); } }] : []),
+      ...(other ? [{ id: 'way', label: `${rowName(other)}: ${rs(other.way.largest)}`, go: () => pickWay(other) }] : []),
       ...(e.horizon?.sets === 'asked' && asks('years') ? [{ id: 'years', label: 'A longer tenure', go: () => openQ('years') }] : []),
       ...(many < 4 && asks('joint') ? [{ id: 'joint', label: 'Another applicant’s income', go: () => openQ('joint') }] : []),
       ...(input.anyRunning && asks('anyRunning') ? [{ id: 'running', label: 'A running loan closed first', go: () => openQ('anyRunning') }] : []),
@@ -281,7 +276,7 @@ export function EligibilityTool() {
     return <>
       <p class="text-sm text-ink-muted">{e.provisional && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 font-medium text-warn">Provisional</span>}The largest {loan}</p>
       <p data-testid="elig-largest" class="mt-1 text-hero leading-none text-ink tabular-nums">{rs(main.largest)}</p>
-      <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">{lakhCrore(main.largest)} · {WAY_NAME[main.id]}, EMI {emiText(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
+      <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">{lakhCrore(main.largest)} · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}, EMI {emiWords(main)} · {span(main.instalments)} at {input.ratePct}%{e.hold ? `, after ${span(e.hold)} to possession` : ''}</p>
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
 
       <div class="mt-7"><AmountBars unit="Each limit on one scale; the lowest holds the loan." rows={limits} /></div>
@@ -289,25 +284,7 @@ export function EligibilityTool() {
         {e.limit === 'property' ? 'The property’s limit holds the loan; your income alone would carry more.' : cap ? 'Your income holds the loan; the property would allow more.' : 'Your income holds the loan.'}
         {e.wanted && (e.wanted.fits ? ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
-        {e.more && e.ways.emi && e.main !== 'retire' && !repayQ ? ` Tiers by exit age carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}, for ${interestWords(e.moreInterest!)} over the loan.` : ''}</p>
-      {/* One EMI or tiers, and how many (EL-13, Rahul 01-12-2026: "Calculate and present options with loan amount in all
-          three tiers and interest cost"): each option's loan on one scale, what it adds and its interest; a tap picks it,
-          and the paper follows the pick. */}
-      {repayQ && opts.length > 1 && <section data-testid="elig-repay" class="mt-7" aria-labelledby="elig-repay-h">
-        <h3 id="elig-repay-h" class={H3}>One EMI or tiers</h3>
-        <p class="mt-1 text-sm text-ink-muted text-pretty">Each tier starts as an applicant’s income stops. Tap one for the answer and the paper{input.repay === undefined ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
-        <ul class="mt-3 grid gap-2">{opts.map((o) => {
-          const on = o.id === e.main && (o.id !== 'tiered' || o.count === w0?.tiers.length);
-          return <li key={o.key}><button type="button" data-testid="elig-repay-opt" data-count={o.v} aria-pressed={on} onClick={() => commit(repayQ, o.v, false)}
-            class={`w-full rounded-card border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-focus ${on ? 'border-ink bg-surface ring-1 ring-ink' : 'border-edge bg-field hover:bg-ink/6'}`}>
-            <span class="flex items-baseline justify-between gap-3"><span class="font-medium text-ink">{o.label}{on && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
-              <span class="font-semibold tabular-nums text-ink"><span class="sr-only">, largest loan </span>{rs(o.largest)}</span></span>
-            <span aria-hidden="true" class="mt-1.5 block h-2 rounded-full bg-ink/6"><span class={`block h-full rounded-full ${on ? 'bg-ink' : 'bg-ink/30'}`} style={{ width: `${Math.max(2, (o.largest / top) * 100).toFixed(1)}%` }} /></span>
-            <span class="mt-1 flex justify-between gap-3 text-sm tabular-nums text-ink-muted"><span>{o.more}</span><span class="shrink-0 text-right"><span class="sr-only">, </span>interest <span class="whitespace-nowrap">{lakhCrore(o.interest)}</span></span></span>
-          </button></li>;
-        })}</ul>
-      </section>}
-      {e.ends && e.ways.ends && <p data-testid="elig-ends-line" class="mt-2 text-sm text-ink text-pretty">{endsLine(e)}{w!.id !== 'ends' && <> <button type="button" data-testid="elig-ends-see" class={LINK_BUTTON} onClick={() => { setWay('ends'); afterDraw(() => document.getElementById('elig-room-h')?.scrollIntoView({ block: 'start' })); }}>See its tiers</button></>}</p>}
+</p>
       {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
           whose answers can close the gap, each opening its card. */}
       {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
@@ -315,40 +292,32 @@ export function EligibilityTool() {
         <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
       </div>}
 
-      <section class="mt-9" aria-labelledby="elig-room-h">
-        <h3 id="elig-room-h" class={H3}>The room for the EMI, {w!.tiers.length > 1 ? 'tier by tier' : 'month by month'}<span class="font-sans text-base font-normal text-ink-muted"> · {WAY_NAME[w!.id]}</span></h3>
-        {w!.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {w!.retire.month}: {rs(w!.retire.prepaid)} of the {rs(w!.retire.balance)} left is repaid{w!.retire.lump > 0 ? `: ${rs(w!.retire.fromBenefits)} from the retirement benefits and ${rs(w!.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (w!.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(w!.tiers[1].first)} a month from the pension.</p>}
-        {(w!.id === 'tiered' || w!.id === 'ends') && <p data-testid="elig-tiers-line" class="mt-1 text-sm text-ink-muted">{tiersHere(w!)}</p>}
-        <div class="mt-4"><YearChart noRatio testid="elig-tiers" rows={tierRows} names={{ cash: 'Room for the EMI', due: 'The EMI', mark: () => '', unit: 'Rupees a month' }} /></div>
-        {e.hold > 0 && <p class="mt-2 text-sm text-ink-muted">Months 1 to {e.hold}, to possession: no instalment, the interest {w!.schedule.added > 0 ? 'added to the loan' : 'paid each month'}.</p>}
-      </section>
 
-      {ways.length > 1 && <section class="mt-9" aria-labelledby="elig-ways-h">
+      {/* A with B's cost line (ELIG8, EL-14): one list, a tap makes the way the answer; the headline, the picture and the
+          paper follow. Then D, the map, where there are three ways or more. */}
+
+      {/* C (ELIG8, EL-14): the answer's way drawn large, what it pays a month against the room, and against one EMI. */}
+      <section class="mt-7" aria-labelledby="elig-room-h">
+        <h3 id="elig-room-h" tabIndex={-1} class={H3}>How you repay it<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
+        {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}: {rs(main.retire.prepaid)} of the {rs(main.retire.balance)} left is repaid{main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
+        {(main.id === 'tiered' || main.id === 'ends') && <p data-testid="elig-tiers-line" class="mt-1 text-sm text-ink-muted">{tiersHere(main)}</p>}
+        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} many={many} hold={e.hold} />}</div>
+        {e.hold > 0 && <p class="mt-2 text-sm text-ink-muted">Months 1 to {e.hold}, to possession: no instalment, the interest {main.schedule.added > 0 ? 'added to the loan' : 'paid each month'}.</p>}
+      </section>
+      {(rows.length > 1 || needs.length > 0) && <section class="mt-9" aria-labelledby="elig-ways-h">
         <h3 id="elig-ways-h" class={H3}>Each way to repay</h3>
-        <p class="mt-1 text-sm text-ink-muted">Tap a way to see its room above.</p>
-        <div aria-hidden="true" class="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line px-3 pb-1 text-sm text-ink-muted">
-          <span>Way</span><span class="text-right">Largest loan</span><span>EMI, first to last</span><span class="text-right">Interest in all</span></div>
-        <ul data-testid="elig-ways" class="mt-2 grid gap-2">
-          {ways.map((id) => {
-            const v = e.ways[id], need = e.needs[id];
-            if (!v) return <li key={id} data-way={id}><button type="button" data-testid="elig-way-need" onClick={() => need && openQ(need)}
-              class="h-full w-full rounded-card border border-dashed border-edge bg-field px-3 py-2.5 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
-              <span class="block font-medium text-ink">{WAY_NAME[id]}</span>
-              <span class="mt-1 block text-sm text-ink-muted text-pretty">{WAY_HOW[id]}.</span>
-              <span class="mt-1 block text-sm font-medium text-link underline underline-offset-4">{need ? NEED[need] : ''}</span></button></li>;
-            const on = id === w!.id;
-            return <li key={id} data-way={id} data-main={id === e.main || undefined}><button type="button" aria-pressed={on} onClick={() => setWay(id)}
-              class={`grid h-full w-full grid-cols-[minmax(0,1fr)_auto] content-start gap-x-4 rounded-card border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-focus ${on ? 'border-ink bg-surface ring-1 ring-ink' : 'border-edge bg-field hover:bg-ink/6'}`}>
-              <span class="font-medium text-ink">{WAY_NAME[id]}{id === e.main && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
-              <span class="text-right font-semibold tabular-nums text-ink"><span class="sr-only">, largest loan </span>{rs(v.largest)}</span>
-              <span class="text-sm tabular-nums text-ink-muted"><span class="sr-only">, EMI </span>{emiText(v)}, {span(v.instalments)}</span>
-              <span class="text-right text-sm tabular-nums text-ink-muted"><span class="sr-only">, interest in all </span>{lakhCrore(v.interest)}</span>
-              {(v.balloon || v.lump) && <span class="col-span-2 text-sm text-ink">{v.balloon ? `${rs(v.balloon)} with the last EMI` : `${rs(v.lump)} repaid at the end`}</span>}
-              {v.retire && <span class="col-span-2 text-sm text-ink">{rs(v.retire.prepaid)} repaid at retirement from the benefits</span>}
-              <span class="col-span-2 mt-1 text-sm text-ink-muted text-pretty">{WAY_HOW[id]}.</span>
-            </button></li>;
-          })}
-        </ul>
+        <p class="mt-1 text-sm text-ink-muted text-pretty">Each drawn on one time scale against the room. Tap one to make it the answer{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
+        {rows.length > 1 && <WayList rows={rows} onPick={pickWay} note={(x) => (x.id === 'ends' && e.ends ? endsLine(e) : undefined)} />}
+        {needs.length > 0 && <ul class="mt-3 grid gap-2 sm:grid-cols-2">{needs.map((id) => { const need = e.needs[id]; return <li key={id} data-way={id}><button type="button" data-testid="elig-way-need" onClick={() => need && openQ(need)}
+          class="h-full w-full rounded-card border border-dashed border-edge bg-field px-3 py-2.5 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">
+          <span class="block font-medium text-ink">{WAY_NAME[id]}</span>
+          <span class="mt-1 block text-sm text-ink-muted text-pretty">{WAY_HOW[id]}.</span>
+          <span class="mt-1 block text-sm font-medium text-link underline underline-offset-4">{need ? NEED[need] : ''}</span></button></li>; })}</ul>}
+        {rows.length > 2 && <>
+          <h4 class="mt-7 font-medium text-ink">What each gives, against what it costs</h4>
+          <WayMap rows={rows} />
+          <p data-testid="elig-map-line" class="mt-2 text-sm text-ink text-pretty">{mapLine(rows)}</p>
+        </>}
       </section>}
 
       {r0 !== undefined && r !== undefined && <section data-testid="elig-rate-card" class="mt-9 rounded-card border border-edge bg-field p-4 sm:p-5" aria-labelledby="elig-rate-h">
@@ -370,7 +339,7 @@ export function EligibilityTool() {
                 <span data-testid="elig-rate-change" class="font-medium tabular-nums text-ink-muted">{r === r0 ? 'at the rate given' : sign(at.change, rs)}</span></p>
               {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property’s limit holds it.</p>}
               <dl class="mt-4 grid grid-cols-2 gap-x-4 text-sm">
-                <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium tabular-nums text-ink">{at.at.ways[at.way] ? emiText(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
+                <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium tabular-nums text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
                 <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium tabular-nums text-ink">{lakhCrore(at.interest)}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => lakhCrore(n, { about: false }))}</span>}</dd></div>
               </dl>
             </>}
@@ -433,20 +402,24 @@ export function EligibilityTool() {
         </>}
       </header>
 
-      <div id="elig-flow" data-testid="elig-flow" class="min-w-0 scroll-mt-24">
-        {groups.length > 0 && <AnswersRail pre="elig" class="text-base" groups={groups} onRow={openRow} open={editing} cue="Tap an answer to change it."
-          openNode={F.editing && card(F.editing, true)} />}
-        {!editing && F.cur && <>
-          <div data-testid="elig-left" class={`${groups.length ? 'mt-6' : ''} flex flex-wrap items-center gap-2 text-sm`}>
-            <span class="font-medium text-ink">{gatePending ? 'Steps left' : questionsLeft(open.length)}</span>
-            {left.map((st) => <span key={st.id + (st.who ?? '')} data-testid="elig-left-step" class="rounded-full border border-edge px-2.5 py-0.5 text-ink-muted">{stepName(st, many)}</span>)}
+      {/* The still screen (ELIG8): the question card first, where it stays; the answers under it, the newest first, so
+          an answer never pushes the card down; the steps left one line with a bar that fills, never chips that rewrap. */}
+      <div id="elig-flow" data-testid="elig-flow" class={`min-w-0 scroll-mt-24 ${asking ? 'lg:min-h-[calc(100svh-var(--bar-h,4.25rem))]' : ''}`}>
+        {asking && <>
+          <div data-testid="elig-left" class="text-sm">
+            <p class="font-medium text-ink">{gatePending ? 'Steps left' : questionsLeft(open.length)}</p>
+            <span aria-hidden="true" class="mt-1.5 block h-1 overflow-hidden rounded-full bg-ink/8"><span data-testid="elig-left-bar" class="block h-full rounded-full bg-ink transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.round((done / Math.max(1, done + open.length)) * 100)}%` }} /></span>
+            {left.length > 0 && <p data-testid="elig-left-next" class="mt-1.5 text-ink-muted text-pretty">Now: {stepName(left[0], many)}{left.length > 1 ? `, then ${left.length - 1} more step${left.length > 2 ? 's' : ''}` : ''}</p>}
           </div>
-          <div class="mt-3">{card(F.cur, false)}</div>
+          <div class="mt-4">{card(F.cur!, false)}</div>
         </>}
+        {groups.length > 0 && <div class={asking ? 'mt-8' : ''}><AnswersRail pre="elig" class="text-base" groups={asking ? [...groups].reverse() : groups} onRow={openRow} open={editing} cue="Tap an answer to change it."
+          openNode={F.editing && card(F.editing, true)} /></div>}
         {bar && <AnswerBar to="elig-answer" testid="elig-bar" text={bar} />}
       </div>
 
-      <div class="min-w-0">
+      {/* On a desktop the answer stays in view beside the questions, with its own scroll (ELIG8, the still screen). */}
+      <div data-under-bar class="min-w-0 [--under-gap:1rem] lg:sticky lg:max-h-[calc(100svh-var(--bar-h,4.25rem)-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
         <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 rounded-panel bg-surface p-5 sm:p-7">
           <h2 id="elig-answer-head" tabIndex={-1} class="sr-only">The answer</h2>
           {/* RC-6: only the answer's one line is spoken as it changes, never the whole section on each keystroke. */}

@@ -6,12 +6,12 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  COMMUTATION, LOANS, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule,
+  COMMUTATION, LOANS, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule, wayRows,
   type Applicant, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
 import { checkedEligibility } from '../../../engine/eligibility-check';
-import { PER } from './words';
+import { PER, REPAY_COUNT, WAY_NAME } from './words';
 
 export type Kind = 'money' | 'num' | 'choice' | 'date' | 'month';
 export interface Option { v: unknown; label: string; hint?: string }
@@ -195,13 +195,13 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'commute': x = line('commute'); return choice('Will part of the pension be commuted for a lump sum?', 'Commuted', yn, x.get, x.set, 'The pension is lower till it is restored; the lump sum goes to the loan at retirement', true);
     case 'commutePct': x = line('commutePct'); return num('The share commuted', 'Share commuted', x.get, x.set, '%', `${COMMUTATION.largestPct}% at most`);
     // One EMI or tiers, and how many (EL-13): each option with the engine's loan, what it adds and its interest.
-    case 'repay': return { ...choice('One EMI, or tiers?', 'Repaid as', repayOptions(I), () => I.repay, (v) => { I.repay = v as EligInput['repay']; },
-      'Each tier starts as an applicant’s income stops. The paper shows the one you pick'), skip: `Tiers when they add ${TIERS.mainFromPct}% or more` };
+    case 'repay': return { ...choice('One EMI, tiers, or another way?', 'Repaid as', repayOptions(I), () => I.repay, (v) => { I.repay = v as EligInput['repay']; },
+      'Each tier starts as an applicant’s income stops. The answer and the paper follow the one you pick'), skip: `Tiers when they add ${TIERS.mainFromPct}% or more` };
     case 'lump': return { ...money('Interest only: the sum you will have at the end', 'Sum at the end', () => I.lump, (v) => { I.lump = v as number; }), skip: 'Leave this way out' };
   }
 }
 
-export const REPAY_COUNT = ['', 'One EMI', 'Two tiers', 'Three tiers', 'Four tiers'];
+export { REPAY_COUNT };
 /** The choices of repayment, each with the engine's figures (rule 12): the loan, what it adds over one EMI, the interest. */
 export function repayOptions(I: EligInput): Option[] {
   const e = checkedEligibility({ ...I, repay: undefined });
@@ -210,6 +210,9 @@ export function repayOptions(I: EligInput): Option[] {
   const en = e.ways.ends;
   if (en && e.ends) out.push({ v: 'ends', label: `Tiers that also step up as a running loan ends${e.ends.recommended ? ', recommended' : ''}`,
     hint: `${rs(en.largest)}, ${rs(e.ends.more)} more than ${e.ends.against === 'tiered' ? `${e.ways.tiered!.tiers.length} tiers` : 'one EMI'} · interest ${rs(en.interest)}` });
+  // Every other way the answer lists (ELIG8): a way picked there reads back here, and can be picked here.
+  for (const r of wayRows(e)) if (typeof r.pick === 'string' && r.pick !== 'ends' && r.pick !== 'tiered')
+    out.push({ v: r.pick, label: WAY_NAME[r.id], hint: `${rs(r.way.largest)} · interest ${rs(r.way.interest)}` });
   return out;
 }
 

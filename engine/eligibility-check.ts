@@ -357,15 +357,15 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     }
   }
   // Part repaid at retirement leads whenever it is shown: it is shown only when it carries more than the way that would lead.
-  if (rw && (e.main !== 'retire' || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds nothing');
+  if (rw && ((e.main !== 'retire' && !e.chosen) || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds nothing');
   if (t && one) {
     near(e.more ?? 0, t.largest - one.largest, 'what the tiers add', 0);
     if (t.largest > one.largest) near(e.moreInterest ?? NaN, t.interest - one.interest, 'what the tiers add to the interest', 0.01);
     const lead = (t.largest - one.largest) / one.largest * 100 >= TIERS.mainFromPct;
     if (!rw && !e.chosen && (e.main === 'tiered') !== lead) notes.push('the way the answer leads with');
   }
-  // The borrower's pick (EL-13) leads whenever its way is shown, unless part repaid at retirement carries more.
-  const picked = i.repay === 'ends' ? 'ends' : i.repay === 1 ? 'emi' : typeof i.repay === 'number' && i.repay >= 2 ? 'tiered' : undefined;
+  // The borrower's pick (EL-13, ELIG8: any way) leads whenever its way is shown, over every rule.
+  const picked = typeof i.repay === 'string' ? i.repay : i.repay === 1 ? 'emi' : typeof i.repay === 'number' && i.repay >= 2 ? 'tiered' : undefined;
   if (Boolean(e.chosen) !== Boolean(picked && e.main === picked && e.ways[picked])) notes.push('the pick: led with or not');
   if (picked && e.ways[picked] && !rw && e.main !== picked) notes.push('the pick: not led with');
   // The counts of tiers: one EMI first, then rising counts each carrying more; the shown tiers are one of them, with as many

@@ -9,7 +9,7 @@
  * made while it is loaded is marked "Worked example: fictional" on every page and sheet.
  */
 import { createContext, type ComponentChildren } from 'preact';
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import type { Block, Doc } from './doc/doc';
 
 /** On every page of the PDF and the Word copy, and on every sheet of the Excel copy, while the example is loaded. */
@@ -81,24 +81,14 @@ export function ExampleLink({ c, onLoad, class: cls = 'mt-8' }: { c: ExampleCase
 
 /** On top while the example is loaded, under the site's header as the page scrolls: what is shown, and the way back. */
 /**
- * A band held under the site's header while the page is in a state the reader must not lose sight of: the worked example
+ * A band at the top of the page while it is in a state the reader must not lose sight of: the worked example
  * (`ExampleBand`), or a client's case (SUBS2, `clients/ForClient.tsx`). It carries `data-example-band` either way, so what
- * keeps a figure clear of it (`dscr/Case.tsx`) sees both.
+ * keeps a figure clear of it (`dscr/Case.tsx`) sees both. It stays where it is, at the top, and never rides the scroll (E-3 point 1,
+ * Rahul 01-12-2026: "the worked example bar moves with the scrolling and its just bad choice, it should stay someplace").
  */
 export function Band({ testid, label, tone = 'warn', children }: { testid: string; label: string; tone?: 'warn' | 'plain'; children: ComponentChildren }) {
-  const [top, setTop] = useState(0);
-  // Under the site's header, whatever its height on this screen.
-  useLayoutEffect(() => {
-    const h = document.querySelector<HTMLElement>('[data-header]');
-    if (!h) return;
-    const fit = () => setTop(h.getBoundingClientRect().height);
-    fit();
-    const o = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fit);
-    o?.observe(h);
-    return () => o?.disconnect();
-  }, []);
-  return <div data-testid={testid} data-example-band role="region" aria-label={label} style={{ top: `${top}px` }}
-    class={`sticky z-30 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border px-4 py-2 text-ink shadow-sm ${tone === 'warn' ? 'border-warn/40 bg-warn-tint' : 'border-line bg-surface'}`}>
+  return <div data-testid={testid} data-example-band role="region" aria-label={label} 
+    class={`mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-card border px-4 py-2 text-ink shadow-sm ${tone === 'warn' ? 'border-warn/40 bg-warn-tint' : 'border-line bg-surface'}`}>
     {children}
   </div>;
 }

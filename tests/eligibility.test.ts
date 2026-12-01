@@ -97,7 +97,7 @@
  *   1,10,000 × 35.475113 + 0.748718 × 40,00,000 = 68,97,134.26, under the tiers, so tiers lead.
  */
 import { describe, expect, it } from 'vitest';
-import { TAKE_HOME, TIERS, eligibility, type EligInput } from '../engine/eligibility';
+import { TAKE_HOME, TIERS, eligibility, wayRows, type EligInput } from '../engine/eligibility';
 import { checkEligibility, checkedEligibility } from '../engine/eligibility-check';
 import { lakhCrore, principalFromEmi } from '../engine/util';
 
@@ -474,8 +474,9 @@ describe('ELIG1 paper', async () => {
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
       ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, l.itr?.share, l.profit?.tax, l.profit?.prior?.tax, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : []), ...(l.rent ? [l.rent.year, l.rent.taxes, l.rent.value, l.rent.taxable, l.rent.tax, l.rent.total, l.rent.totalTax] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.counts ?? []).flatMap((c) => [c.largest, c.interest, c.first, c.last, c.more]),
+      ...wayRows(e).flatMap((r) => [r.repaid, ...(r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : [])]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
-      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
+      ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
@@ -517,13 +518,13 @@ describe('ELIG1 paper', async () => {
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {
     // Figures from tests/eligibility-twin.test.ts (T3, F5), worked again there in exact fractions over every cut.
     const t = onlyEngine(T3);
-    for (const f of ['One EMI or tiers: the options', 'One EMI | ₹75,30,000', 'Two tiers | ₹99,26,000 | ₹23,96,000', 'Three tiers (the answer) | ₹1,01,94,000 | ₹26,64,000', '₹1,03,20,837']) expect(t).toContain(f);
-    expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers (the answer, as picked)');
+    for (const f of ['Each way to repay: what it gives, and what it costs', 'One EMI | ₹75,30,000', 'Two tiers by exit age | ₹99,26,000', '₹23.96 lakh more loan for', 'Three tiers by exit age (the answer) | ₹1,01,94,000', '₹26.64 lakh more loan for', '₹1,03,20,837']) expect(t).toContain(f);
+    expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (the answer, as picked)');
     expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (the answer, as picked)');
     const ends = 'Tiers at a running loan\u2019s end carry';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
-    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (the answer)']) expect(picked).toContain(f);
+    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (the answer, as picked)']) expect(picked).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {
@@ -856,7 +857,8 @@ describe('EL-13: the borrower picks one EMI or a count of tiers, and can add an 
     expect(repayOptions(T3).map((o) => [o.v, o.label, o.hint])).toEqual([
       [1, 'One EMI', '₹75,30,000 · interest ₹32,69,271'],
       [2, 'Two tiers', '₹99,26,000, ₹23,96,000 more · interest ₹87,93,833'],
-      [3, 'Three tiers', '₹1,01,94,000, ₹26,64,000 more · interest ₹1,03,20,837']]);
+      [3, 'Three tiers', '₹1,01,94,000, ₹26,64,000 more · interest ₹1,03,20,837'],
+      ['principal', 'Equal principal', '₹74,41,000 · interest ₹63,51,034']]);
   });
   it('the pick leads; unpicked, the fewest tiers that carry the most', () => {
     const lead = (i: EligInput) => { const e = checkedEligibility(i); expect(e.check.notes).toEqual([]); return [e.main, e.chosen, e.ways.tiered?.tiers.length]; };
@@ -868,5 +870,47 @@ describe('EL-13: the borrower picks one EMI or a count of tiers, and can add an 
     // of T3 from two tiers on to ₹93,75,000.
     const held = checkedEligibility({ ...T3, asset: { value: 12500000, marginPct: 20 } });
     expect([held.check.notes, held.counts?.map((c) => c.count), held.ways.tiered?.tiers.length]).toEqual([[], [1, 2], 2]);
+  });
+});
+
+// ELIG8 (EL-14, Rahul 01-12-2026: "A with B's cost line, and the still screen too and C, D as well"): every way one row,
+// what it repays in all, and what it gives and costs against one EMI; the pick, any way, leads the answer.
+describe('ELIG8: each way to repay one row, against one EMI', () => {
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  it('repays the loan and its interest, the same as its schedule month by month (a second computation)', () => {
+    for (const i of [R1, T3, F5, S1, B1('paid'), G1]) {
+      const e = checkedEligibility(i);
+      for (const r of wayRows(e)) {
+        const s = r.way.schedule, byMonth = sum(s.rows.map((x) => x.paid + (x.prepaid ?? 0)));
+        expect(Math.abs(r.repaid - (r.way.largest + r.way.interest)), r.key).toBeLessThan(1);
+        expect(Math.abs(byMonth - (r.way.largest + s.interest)), `${r.key} month by month`).toBeLessThan(1);
+      }
+    }
+  });
+  it('T3: tiers by count, then the other ways, each against one EMI', () => {
+    const e = checkedEligibility(T3), rows = wayRows(e), emi = e.ways.emi!;
+    expect(rows.map((r) => r.key).slice(0, 4)).toEqual(['emi', 'tiered-2', 'tiered-3', 'principal']);
+    expect(rows.find((r) => r.main)?.key).toBe('tiered-3');
+    const two = rows.find((r) => r.key === 'tiered-2')!;
+    // Two tiers: ₹99,26,000 against one EMI's ₹75,30,000 (the twin's figures, tests/eligibility-twin.test.ts).
+    expect(two.vs?.loan).toBe(9926000 - 7530000);
+    expect(two.vs?.interest).toBeCloseTo(two.way.interest - emi.interest, 6);
+    expect(rows.find((r) => r.key === 'emi')?.vs).toBeUndefined();
+  });
+  it('a way is beaten only by one with as large a loan and no more interest', () => {
+    for (const i of [R1, T3, F5, S1]) {
+      const rows = wayRows(checkedEligibility(i));
+      for (const r of rows) for (const k of r.beaten) {
+        const o = rows.find((x) => x.key === k)!;
+        expect(o.way.largest >= r.way.largest && o.way.interest <= r.way.interest && (o.way.largest > r.way.largest || o.way.interest < r.way.interest), `${k} over ${r.key}`).toBe(true);
+      }
+    }
+  });
+  it('a way picked by name leads the answer, and the paper marks it', async () => {
+    const { eligibilityDoc } = await import('../site/src/eligibility/document');
+    const { docText } = await import('../site/src/doc/doc');
+    const e = checkedEligibility({ ...T3, repay: 'principal' });
+    expect([e.check.notes, e.main, e.chosen]).toEqual([[], 'principal', true]);
+    expect(docText(eligibilityDoc({ ...T3, repay: 'principal' }, e, '2026-11-27')!)).toContain('Equal principal (the answer, as picked)');
   });
 });
