@@ -96,6 +96,7 @@ interface Norms {
   oldPension: { sharePct: number };
   commutation: { largestPct: number; restoreYears: number; factors: Record<string, number> };
   pensionTax: { borrower: string };
+  rentTax: { borrower: string; houseDeductionPct: number };
   incomes: { id: string; period: 'month' | 'year' | 'value'; counts: 'full' | 'rent' | 'future' | 'lease' | 'none' | 'afterRetire'; exit: 'retire' | 'self' | 'none' }[];
   loans: { id: string; maxYears: number; cost?: 'purpose' | 'value' | 'price'; forWhom?: boolean; lease?: boolean; ways: string[] }[];
   purposes: { id: string; cost: 'value' | 'plot-build'; build?: string; ltv?: boolean }[];
@@ -125,7 +126,7 @@ export interface TwinIncome {
   kind: string; amount?: number; taxes?: number; deductions?: number; hasVariable?: boolean; variable?: number;
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number }; depreciation?: number; tax?: number;
   hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number };
-  commute?: boolean; commutePct?: number;
+  commute?: boolean; commutePct?: number; rentTax?: number;
 }
 export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; incomes: TwinIncome[] }
 export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
@@ -230,6 +231,34 @@ export function twinTax(x: Q, b: TwinTaxRule = WHO_TAXED): Q {
   return mul(t, add(ONE, pct(b.cess)));
 }
 /** A pension a month after its tax a month: the year's pension less the standard deduction, taxed, ÷ 12. */
+/** Rent let now after its tax (ELIG6b): the tax paid when given, else the tax on the applicant's whole income today shared
+ * to the rent by its part, the annual value (the rent less the municipal taxes) less 30%. The whole income: salary, a
+ * director's salary and a pension less the standard deduction once; a profit before tax; rent so; the rest in full but
+ * exempt and farm income, cash, future rent and the old scheme's pension. */
+const RENT_TAXED = TAXED.borrowers.find((b) => b.id === N.rentTax.borrower) as TwinTaxRule;
+const rentPart = (year: Q, taxes: number) => mul(maxQ(ZERO, sub(year, num(taxes))), pct(100 - N.rentTax.houseDeductionPct));
+function wholeIncome(all: TwinIncome[]): Q {
+  let pay = ZERO, rest = ZERO;
+  for (const l of all) {
+    const rule = incomeOf(l.kind);
+    if (!rule || !ok(l.amount) || l.amount <= 0) continue;
+    const year = rule.period === 'month' ? mul(num(l.amount), rat(12)) : num(l.amount);
+    if (l.kind === 'salary') {
+      pay = add(pay, year);
+      if (l.hasVariable && ok(l.variable) && l.variable > 0) pay = add(pay, mul(num(l.variable), rat(12)));
+      if (l.hasBonus && ok(l.bonus?.amount) && (l.bonus!.amount as number) > 0) pay = add(pay, num(l.bonus!.amount as number));
+    } else if (l.kind === 'pension' || l.kind === 'director') pay = add(pay, year);
+    else if (isProfit(l.kind)) rest = add(rest, num(l.amount));
+    else if (rule.counts === 'rent') { if (ok(l.taxes) && l.taxes >= 0) rest = add(rest, rentPart(year, l.taxes)); }
+    else if (rule.counts === 'full' && l.kind !== 'exempt' && l.kind !== 'farm') rest = add(rest, year);
+  }
+  return add(maxQ(ZERO, sub(pay, num(TAXED.standardDeduction.amount))), rest);
+}
+function rentTaxYear(l: TwinIncome, all: TwinIncome[]): Q {
+  if (ok(l.rentTax) && l.rentTax >= 0) return num(l.rentTax);
+  const whole = wholeIncome(all);
+  return whole.n > 0n ? div(mul(twinTax(whole, RENT_TAXED), rentPart(mul(num(l.amount as number), rat(12)), l.taxes as number)), whole) : ZERO;
+}
 const afterTax = (monthly: Q) => sub(monthly, div(twinTax(maxQ(ZERO, sub(mul(monthly, rat(12)), num(TAXED.standardDeduction.amount)))), rat(12)));
 
 function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): number | undefined {
@@ -239,7 +268,7 @@ function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): 
 }
 
 /** One income line a month as a lender counts it, or undefined while a fact it needs is not typed. */
-function counted(l: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
+function counted(l: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number, all: TwinIncome[] = [l]): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
   const rule = incomeOf(l.kind);
   if (!rule || !ok(l.amount)) return undefined;
   const A = num(l.amount), full = pct(N.counted.verifiablePct);
@@ -266,7 +295,7 @@ function counted(l: TwinIncome, home: string | undefined, hold: number, retires?
   }
   if (rule.counts === 'full') return { month: mul(m, full), from: 1 };
   if (rule.counts === 'none') return { month: mul(m, pct(N.counted.cashPct)), from: 1 };
-  if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 ? { month: maxQ(ZERO, sub(m, div(num(l.taxes), rat(12)))), from: 1 } : undefined;
+  if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 ? { month: maxQ(ZERO, sub(sub(m, div(num(l.taxes), rat(12))), div(rentTaxYear(l, all), rat(12)))), from: 1 } : undefined;
   // The old scheme's pension: its share of today's basic + DA, from the month after the salary's last.
   if (rule.counts === 'afterRetire') {
     // ELIG6: a share commuted for a lump sum (the commuted pension a month × 12 × the factor at the age next birthday, to
@@ -354,7 +383,7 @@ function factsOf(c: TwinInput): Facts {
     let profits = false;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
-      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today), a.retireAge), rule = incomeOf(l.kind);
+      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today), a.retireAge, a.incomes), rule = incomeOf(l.kind);
       if (!x || !rule || x.month.n <= 0n) continue;
       if (isProfit(l.kind)) profits = true;
       const to = exitMonths(a, rule.exit === 'retire' ? a.retireAge : N.exit.self.age, c.today);

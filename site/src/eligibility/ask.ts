@@ -146,6 +146,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     case 'amount': { const r = incomeRule(q.kind!); x = line('amount'); return money(r.label, r.label, x.get, x.set, PER[r.period], r.hint); }
     case 'taxes': x = line('taxes'); return money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year', '0 if none');
+    case 'rentTax': x = line('rentTax'); return money('Income tax you pay on that rent', 'Tax on the rent', x.get, x.set, 'a year', 'Skip it and we take the rent’s share of the tax on your whole income');
     case 'anyRunning': return choice('Any loans running now?', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);
     case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'a month');

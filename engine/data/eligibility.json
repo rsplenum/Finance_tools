@@ -15,8 +15,8 @@
   },
   "rent": {
     "what": "Rent from a property let out now",
-    "less": "municipal taxes",
-    "why": "Rent counts less only the municipal taxes paid on the property; no standard deduction is taken"
+    "less": "municipal taxes and its income tax",
+    "why": "Rent counts less the municipal taxes paid on the property and the income tax on it (rentTax, ELIG6b)"
   },
   "futureRent": {
     "sure": "illustrative",
@@ -93,9 +93,20 @@
     "what": "Commuting the old scheme's pension (ELIG6, D-POL-37): a share of it given up for a lump sum at retirement, restored after its years",
     "largestPct": 40,
     "restoreYears": 15,
-    "factors": {},
+    "factors": {
+      "20": 9.188, "21": 9.187, "22": 9.186, "23": 9.185, "24": 9.184, "25": 9.183, "26": 9.182,
+      "27": 9.180, "28": 9.178, "29": 9.176, "30": 9.173, "31": 9.169, "32": 9.164, "33": 9.159,
+      "34": 9.152, "35": 9.145, "36": 9.136, "37": 9.126, "38": 9.116, "39": 9.103, "40": 9.090,
+      "41": 9.075, "42": 9.059, "43": 9.040, "44": 9.019, "45": 8.996, "46": 8.971, "47": 8.943,
+      "48": 8.913, "49": 8.881, "50": 8.846, "51": 8.808, "52": 8.768, "53": 8.724, "54": 8.678,
+      "55": 8.627, "56": 8.572, "57": 8.512, "58": 8.446, "59": 8.371, "60": 8.287, "61": 8.194,
+      "62": 8.093, "63": 7.982, "64": 7.862, "65": 7.731, "66": 7.591, "67": 7.431, "68": 7.262,
+      "69": 7.083, "70": 6.897, "71": 6.703, "72": 6.502, "73": 6.296, "74": 6.085, "75": 5.872,
+      "76": 5.657, "77": 5.443, "78": 5.229, "79": 5.018, "80": 4.812, "81": 4.611
+    },
+    "factorsSource": "Table II, 'Commutation value for a pension of Re. 1 per annum', ages next birthday 20 to 81, basis LIC (94-96) Ultimate Tables and 8.00% interest, signed by the Director, Department of Pension & Pensioners' Welfare, Government of India: the 6th CPC table (OM 38/37/08-P&PW(A), 02-09-2008), sent by Rahul on 01-12-2026 (ELIG6b) and read here from his copy",
     "why": "The lump sum is the pension commuted a month x 12 x the factor at the age next birthday on the day after retirement; the pension paid drops by the part commuted until it is restored, 15 years on",
-    "source": "Not yet read: the CCS (Commutation of Pension) Rules, 1981 (the largest share, and restoration after 15 years) and the table of factors (DoP&PW OM 38/37/08-P&PW(A), 02-09-2008) were not on any host this session could reach on 01-12-2026. Until read, the factors are left empty: the lump sum is left out and the page says so, so the loan errs low. For Rahul to send the rules and the OM",
+    "source": "The factors: Rahul's copy of Table II (factorsSource), read 01-12-2026. Not yet read: the CCS (Commutation of Pension) Rules, 1981, for the largest share (40%) and restoration after 15 years, so the block stays under review for those two",
     "date": "2026-12-01"
   },
   "pensionTax": {
@@ -106,6 +117,16 @@
     "why": "A pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime with the rebate (the 'proprietor' rates in tax.json are an individual's)",
     "alone": "Taxed as the only taxable income: future rent already counts at 60%, which allows for its own tax (futureRent)",
     "source": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"; taxed alone, Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\"; the slabs and the standard deduction from tax.json",
+    "date": "2026-12-01"
+  },
+  "rentTax": {
+    "sure": "review",
+    "what": "Rent from a property let now, counted after its tax (ELIG6b)",
+    "borrower": "proprietor",
+    "houseDeductionPct": 30,
+    "why": "The tax paid on the rent a year when given (asked under More options); otherwise the tax on the applicant's total income today, at an individual's slabs in the new regime with the rebate, shared to the rent by its part of that income. The rent's part is its annual value (the rent a year less the municipal taxes) less 30%; salary and pension less the standard deduction once; a profit as typed, before tax; interest and other income in full; exempt and farm income, cash, future rent and the old scheme's pension (not yet paid) none. Worked on today's incomes and kept to the rent's end: after retirement the salary ends and the share would be less, so the rent counts low",
+    "law": "The 30% from the annual value: section 24(a) of the Income-tax Act, 1961; its section in the Income-tax Act, 2025 to be confirmed",
+    "source": "Rahul, 01-12-2026 (verbatim): \"Existing rent income, we can ask for income tax paid or we can take the tax on pro rata basis as per tax on total income.\" The slabs and the standard deduction from tax.json",
     "date": "2026-12-01"
   },
   "retire": {
@@ -138,7 +159,7 @@
     { "id": "oldPension", "label": "Pension after retirement (old pension scheme)", "period": "month", "counts": "afterRetire", "exit": "self", "hint": "Basic pay + DA a month today, as the salary slip shows: the pension is half of it, from the month after retirement", "why": "Under the old pension scheme the pension is 50% of the last basic pay + DA, paid for life from the month after retirement" },
     { "id": "farm", "label": "Farm income", "period": "year", "counts": "full", "exit": "self", "hint": "A year's farm income, as the return and bank entries show it", "why": "Farm income counts in full when the return and bank entries show it" },
     { "id": "interest", "label": "Interest and dividends", "period": "year", "counts": "full", "exit": "self", "hint": "A year's interest and dividends, from Form 26AS", "why": "Interest and dividends count in full when Form 26AS shows them" },
-    { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less only the municipal taxes paid on the property" },
+    { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less the municipal taxes paid on the property and its income tax" },
     { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, when an applicant owns the home the applicants live in" },
     { "id": "other", "label": "Other income that can be proved", "period": "year", "counts": "full", "exit": "self", "hint": "A year's income, proved by bank entries, Form 26AS or an agreement", "why": "Any income counts in full when bank entries, Form 26AS or an agreement prove it" },
     { "id": "lease", "label": "Lease rent", "period": "month", "counts": "lease", "exit": "none", "hint": "The rent the lease pays a month", "why": "The lease's rent less the municipal taxes; the lender lets the EMI take a share of it" },
