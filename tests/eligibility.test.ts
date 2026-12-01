@@ -756,6 +756,25 @@ describe('ELIG6c: incomes from the last ITR, each in all three years, after its 
     expect(itrNote(by('interest'))).toBe('. Less ₹12,500 income tax a year, its share of your last ITR’s');
     expect(lineWhy(by('interest'))).toContain('less ₹12,500 a year, its share of the ₹2,50,000 tax in your last ITR: ₹1,00,000 of the ₹20,00,000 income in it');
   });
+  // EL-12 (Rahul, 01-12-2026, his own fictional case): the profit rose, the engine averaged, the words never said so.
+  // By hand: FY 2025-26, 10,24,408 + 25,792 − 0 = 10,50,200; FY 2024-25, 4,48,063 + 28,697 − 0 = 4,76,760;
+  // average (10,50,200 + 4,76,760) ÷ 2 = 7,63,480 a year, 63,623.33 a month. Again: (14,72,471 + 54,489) ÷ 24 = 63,623.33.
+  it('EL-12: a profit that rose is averaged, and the words say so with both years', async () => {
+    const { lineWhy, profitNote } = await import('../site/src/eligibility/words');
+    const biz = (amount: number, priorProfit: number) => ({ loan: 'home', ...READY, running: 0, ratePct: 7.35, profitYear: 2026, applicants: [{ age: 41, profile: 'business',
+      incomes: [{ kind: 'business', amount, depreciation: 25792, all3: true, hasPrior: true, prior: { profit: priorProfit, depreciation: 28697, tax: 0 } }],
+      itr: { tax: 0 } }] }) as EligInput;
+    const up = checkedEligibility(biz(1024408, 448063)).lines.find((l) => l.kind === 'business')!;
+    expect(up.counted).toBeCloseTo(1526960 / 24, 6);
+    expect(up.counted).toBeCloseTo(63623.3333, 3);
+    expect(lineWhy(up, 2026)).toContain('The profit rose, so a lender takes the two years’ average: FY 2025-26, ₹10,24,408 profit + ₹25,792 depreciation, no tax in the ITR = ₹10,50,200; FY 2024-25, ₹4,48,063 profit + ₹28,697 depreciation, no tax in the ITR = ₹4,76,760; the average ₹7,63,480 a year.');
+    expect(profitNote(up)).toBe('. The two years’ average, as the profit rose');
+    // Fell: the years swapped, the latest alone: 4,48,063 + 25,792 = 4,73,855 a year, 39,487.92 a month.
+    const down = checkedEligibility(biz(448063, 1024408)).lines.find((l) => l.kind === 'business')!;
+    expect(down.counted).toBeCloseTo(473855 / 12, 6);
+    expect(lineWhy(down, 2026)).toContain('The profit fell, so a lender takes the latest year alone: FY 2025-26, ₹4,48,063 profit + ₹25,792 depreciation, no tax in the ITR = ₹4,73,855 a year');
+    expect(profitNote(down)).toBe('. The latest year alone, as the profit fell');
+  });
   it('the tick is asked, never assumed; nil tax asks no total; a total typed below the incomes counted is raised to them', async () => {
     const { questions } = await import('../engine/eligibility');
     const one = (l: EligInput['applicants'][number]['incomes'][number], itr?: { tax?: number; total?: number }) => eligibility({ ...SCENE, applicants: [{ age: 45, incomes: [l], itr }] });

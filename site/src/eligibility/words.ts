@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, fyLabel, lastFyEnd, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 
 export const W = {
@@ -193,13 +193,13 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
   return `${head} and its share of your income tax, ${rs(Math.round(p.tax))} a year: the ${rs(Math.round(p.totalTax ?? 0))} tax on your whole income of ${rs(Math.round(p.total ?? 0))}, of which the rent is ${rs(Math.round(p.taxable))} (its value less 30%).`;
 }
 
-export function lineWhy(l: CountedLine): string {
+export function lineWhy(l: CountedLine, books?: number): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'itr' ? 'Give the tax in the last ITR for it to count.' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
     : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
-    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why) : `${l.why}.`;
+    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why, books) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   return why + when;
 }
@@ -210,10 +210,25 @@ export function itrWords(s: ItrShare, why: string): string {
   if (!(s.share > 0)) return `${why}. No tax on it in your last ITR.`;
   return `${why}, less ${rs(Math.round(s.share))} a year, its share of the ${rs(Math.round(s.tax))} tax in your last ITR: ${rs(Math.round(s.part))} of the ${rs(Math.round(s.total))} income in it.`;
 }
-/** A profit's tax in words (ELIG6c): its share of the last ITR's tax. */
-export function profitWords(p: ProfitParts, why: string): string {
-  if (p.tax === undefined) return `${why}.`;
-  return `${why}. Tax: ${p.tax > 0 ? `${rs(Math.round(p.tax))} a year, its share of the tax in your last ITR` : 'none in your last ITR'}${p.prior ? `; the year before ${p.prior.tax > 0 ? rs(Math.round(p.prior.tax)) : 'none'}` : ''}.`;
+/** A profit in words (EL-1, ELIG6c, EL-12): each year's profit, depreciation and tax as the engine worked them, and,
+ * with the year before, Rahul's rule said out: the two years' average when the profit rose, the latest year alone when it
+ * fell. Every figure the engine's (ProfitParts); `books` the FY the latest figures are for. */
+export function profitWords(p: ProfitParts, why: string, books?: number): string {
+  if (p.tax === undefined || p.cash === undefined) return `${why}.`;
+  const now = books !== undefined ? `FY ${fyLabel(books)}` : 'The last year', was = books !== undefined ? `FY ${fyLabel(books - 1)}` : 'the year before';
+  const one = (profit: number, dep: number | undefined, tax: number, cash: number, share: boolean) =>
+    `${rs(profit)} profit${dep ? ` + ${rs(dep)} depreciation` : ''}${tax > 0 ? ` − ${rs(Math.round(tax))} tax, its share of ${share ? 'your last ITR’s' : 'that year’s ITR’s'}` : ', no tax in the ITR'} = ${rs(Math.round(cash))}`;
+  const latest = one(p.profit, p.depreciation, p.tax, p.cash, true);
+  if (!p.prior) return `${why}. ${now}: ${latest} a year.`;
+  const before = one(p.prior.profit, p.prior.depreciation, p.prior.tax, p.prior.cash, false);
+  return p.rose
+    ? `${why}. The profit rose, so a lender takes the two years’ average: ${now}, ${latest}; ${was}, ${before}; the average ${rs(Math.round(p.year ?? p.cash))} a year.`
+    : `${why}. The profit fell, so a lender takes the latest year alone: ${now}, ${latest} a year; ${was}, ${before}.`;
+}
+/** Under the bar of a profit (EL-12): which years it counts, when the year before was given. */
+export function profitNote(l: CountedLine): string {
+  const p = l.profit;
+  return !p?.prior || p.cash === undefined ? '' : p.rose ? '. The two years’ average, as the profit rose' : '. The latest year alone, as the profit fell';
 }
 /** Under the bar of an income from the last ITR (ELIG6c): its share of that ITR's tax a year. */
 export function itrNote(l: CountedLine): string {
@@ -235,4 +250,9 @@ export function commuteNote(l: CountedLine): string {
   const back = l.restored ? `, back from month ${l.restored.from}` : '';
   const lump = p.factor !== undefined ? `; ${rs(p.lump)} lump sum repaid at retirement` : '; its lump sum left out, so the loan errs low';
   return `. ${p.commutePct}% commuted${back}${lump}`;
+}
+
+/** The FY the profit figures are for (EL-9 point 3): the year typed, or the last FY ended (a stated assumption). */
+export function booksYear(i: EligInput): number | undefined {
+  return i.profitYear ?? lastFyEnd(i.today);
 }

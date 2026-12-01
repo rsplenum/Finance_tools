@@ -24,7 +24,7 @@ import { AmountBars } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
-import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, itrNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tiersHere } from './words';
+import { MISSING, NOTHING_LINE, PER, booksYear, interestWords, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tiersHere } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -204,7 +204,7 @@ export function EligibilityTool() {
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
             <span class={`tabular-nums ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
           <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
-          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && itrNote(l)}</p>
+          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && itrNote(l)}{on && profitNote(l)}</p>
         </li>;
       })}</ul>
     </div>;
@@ -424,7 +424,7 @@ export function EligibilityTool() {
             <thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Income</th><th class="py-1 text-right font-normal">Counted a month</th></tr></thead>
             <tbody>{e.lines.map((l, k) => <tr key={k} class="border-t border-line align-top"><td class="py-1.5 pr-3">
               {many > 1 && <span class="text-ink-muted">Applicant {l.who}: </span>}{l.label}, {rs(l.amount)} {PER[l.period]}
-              <span class="block text-ink-muted text-pretty">{lineWhy(l)}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
+              <span class="block text-ink-muted text-pretty">{lineWhy(l, booksYear(input))}</span></td><td class="py-1.5 text-right tabular-nums">{rs(l.counted)}</td></tr>)}</tbody>
           </table>
           <ol data-testid="elig-working" class="mt-5 list-decimal space-y-2 pl-5 text-sm text-pretty">{working(input, e, loan).map((t, k) => <li key={k}>{t}</li>)}</ol>
           <SourceNote what="Where these norms come from" reviewBy={ELIG_DATA.reviewBy}>{ELIG_DATA.status} Source: {ELIG_DATA.source}, as of {ELIG_DATA.date.split('-').reverse().join('-')}.</SourceNote>

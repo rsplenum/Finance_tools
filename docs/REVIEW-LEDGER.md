@@ -321,6 +321,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-12 (01-12-2026), Rahul in chat with the eligibility PDF (two applicants; Applicant 2 a business, profit FY 2025-26 ₹10,24,408 against FY 2024-25 ₹4,48,063).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "The business income is not averaged over last two years even though it has increased. This was built-in already, how did this happen?" | The engine did average: the ₹63,623 counted a month is (₹10,50,200 + ₹4,76,760) ÷ 2 ÷ 12. The words never said so: the Why read only "counts in full … Tax: none", and "A month" showed the latest year's ₹85,367, so the paper read as the latest year alone. How it happened: EL-1 built the rule in the engine and checked its figure, but no check asked that the page and paper say which years count. **Done**: `profitWords` in `site/src/eligibility/words.ts` gives each year's profit, depreciation and tax by its FY, and says "the profit rose, so a lender takes the two years' average … the average ₹7,63,480 a year", or "the profit fell, so … the latest year alone"; the result's income bar says the same in a line (`profitNote`). Shared by the page's "How this is worked out" and the PDF (`lineWhy`). `tests/eligibility.test.ts` holds both, Rahul's figures worked twice | show-dont-tell |
+
 **EL-11 (01-12-2026), Rahul in chat with a phone screenshot of Applicant 2's answers (a business; FY 2024-25's tax in the ITR asked, FY 2025-26's not yet).**
 
 | # | Point | Answered | Skill |

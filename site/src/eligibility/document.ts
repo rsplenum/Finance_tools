@@ -9,7 +9,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { MISSING, NOTHING_LINE, PER, WAY_HOW, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, tiersHere } from './words';
+import { MISSING, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, tiersHere } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -87,7 +87,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     { kind: 'heading', text: 'The income, and how much of each a lender counts' },
     { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 26 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: l.label }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
-        money(l.monthly), money(l.counted), { text: lineWhy(l) }] })) } },
+        money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The room for the new EMI, month by month' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Months' }, { label: 'Income counted' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
