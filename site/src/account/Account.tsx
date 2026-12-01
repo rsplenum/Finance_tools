@@ -8,7 +8,7 @@
  * ACCT2: each passkey with Remove (never the last); removing one, signing another device out and deleting the account ask
  * a fresh touch first (`Confirm`); a workspace last tied to another account asks before it is mixed (`Mix`).
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountsOpen } from '../../../engine/account';
 import { quietBackend, type RecordKind } from '../clients/store';
 import { download } from '../download';
@@ -118,6 +118,9 @@ function InStep() {
 function AccountSheet({ stage, go, me, sync, close }: { stage: Stage; go: (s: Stage) => void; me: Me | null; sync: SyncState; close: () => void }) {
   const [busy, setBusy] = useState<string>();
   const [err, setErr] = useState<string>();
+  // A refusal shows where the eye is: on a phone the sheet's end is below the button just tapped (ACCT2b walk).
+  const refusal = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (err) refusal.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [err]);
   const run = (what: string, f: () => Promise<void>) => async () => {
     setBusy(what); setErr(undefined);
     try { await f(); } catch (e) { if (!(e instanceof Stopped)) setErr(said(e)); } finally { setBusy(undefined); }
@@ -133,7 +136,7 @@ function AccountSheet({ stage, go, me, sync, close }: { stage: Stage; go: (s: St
     {stage.at === 'needs' && <NeedsCode busy={busy} run={run} open={stage.open} close={close} />}
     {stage.at === 'mix' && <Mix clients={stage.clients} answer={stage.answer} />}
     {stage.at === 'in' && me && <SignedIn me={me} sync={sync} busy={busy} run={run} close={close} />}
-    {err && <p role="alert" data-testid="account-error" class="mt-4 text-sm text-bad">{err}</p>}
+    {err && <p ref={refusal} role="alert" data-testid="account-error" class="mt-4 text-sm text-bad">{err}</p>}
   </Sheet>;
 }
 
@@ -300,8 +303,15 @@ function SignedIn({ me, sync, busy, run, close }: { me: Me; sync: SyncState; bus
       </ul>
       <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         {passkeysHere() && <button type="button" data-testid="account-add-passkey" class={BUTTON} disabled={!!busy}
-          onClick={run('passkey', async () => { setAdded((await addPasskey(await deps())).unlocks); await load(); })}>{busy === 'passkey' ? 'Adding…' : 'Add a passkey on this device'}</button>}
+          onClick={run('passkey', async () => {
+            // A device signed in a while ago shows it is you first (ACCT2b); one just signed in is not asked again.
+            try { setAdded((await addPasskey(await deps())).unlocks); await load(); } catch (e) {
+              if (!(e instanceof AccountError && e.status === 403 && /confirm/.test(e.message))) throw e;
+              setAsk({ key: 'add', what: 'to add a passkey on this device', act: async (f) => { setAdded((await addPasskey(await deps(), f)).unlocks); await load(); } });
+            }
+          })}>{busy === 'passkey' ? 'Adding…' : 'Add a passkey on this device'}</button>}
       </div>
+      {confirm('add')}
       {added !== undefined && <p role="status" class={HINT}>{added ? 'Added: it signs you in and opens your clients.' : 'Added: it signs you in; on a new device, the recovery code opens your clients once.'}</p>}
       <p class={HINT}>Add one on each device you use, so a lost phone never locks you out. Lost one? Remove it: the devices it signed in are signed out.</p>
     </section>

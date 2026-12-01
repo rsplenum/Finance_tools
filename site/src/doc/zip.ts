@@ -14,8 +14,14 @@ export function crc32(data: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** A file's name, with the letters a file system refuses taken out, and no leading dots: never `..`, never hidden (ACCT2). */
-export const safeName = (t: string) => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+/, '');
+/** Windows' reserved names (CON, NUL, COM1 …), which it will not make as a file or folder, with or without an ending. */
+const RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)/i;
+/** A file's name, with the letters a file system refuses taken out, no leading dots (never `..`, never hidden, ACCT2), no
+ * trailing dots or spaces (Windows drops them), and a reserved name given a mark after it (ACCT2b). */
+export const safeName = (t: string) => {
+  const s = t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
+  return RESERVED.test(s) ? s.replace(/^([^.]+)/, '$1_') : s;
+};
 /** A path inside the zip with every part of only dots (`.`, `..`) or nothing dropped, so no file lands outside the folder it is
  * opened in; `_rels/.rels` (Word's own) stays as it is. Names a person gave go through `safeName` first. */
 export const safePath = (path: string) => path.split(/[\\/]+/).filter((s) => !/^[.\s]*$/.test(s)).join('/') || 'file';
@@ -27,13 +33,15 @@ export function zip(files: { name: string; data: Uint8Array }[], when: Date): Ui
   const parts: Uint8Array[] = [], central: Uint8Array[] = [];
   let offset = 0;
   for (const f of files) {
-    const name = new TextEncoder().encode(safePath(f.name)), crc = crc32(f.data), size = f.data.length;
+    const path = safePath(f.name), name = new TextEncoder().encode(path), crc = crc32(f.data), size = f.data.length;
+    // Bit 11: the name is UTF-8, so a client named in Hindi or with a ₹ opens with its own letters (ACCT2b); plain names stay as they were.
+    const flags = /^[\x20-\x7e]*$/.test(path) ? 0 : 0x800;
     const local = new Uint8Array(30 + name.length), l = new DataView(local.buffer);
-    [[0, 0x04034b50, 4], [4, 20, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, size, 4], [22, size, 4], [26, name.length, 2]]
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, flags, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, size, 4], [22, size, 4], [26, name.length, 2]]
       .forEach(([pos, v, n]) => (n === 4 ? l.setUint32(pos, v, true) : l.setUint16(pos, v, true)));
     local.set(name, 30);
     const entry = new Uint8Array(46 + name.length), c = new DataView(entry.buffer);
-    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, size, 4], [24, size, 4], [28, name.length, 2], [42, offset, 4]]
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, flags, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, size, 4], [24, size, 4], [28, name.length, 2], [42, offset, 4]]
       .forEach(([pos, v, n]) => (n === 4 ? c.setUint32(pos, v, true) : c.setUint16(pos, v, true)));
     entry.set(name, 46);
     parts.push(local, f.data);

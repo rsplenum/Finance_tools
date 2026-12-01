@@ -26,7 +26,7 @@ export interface Round {
   changed: boolean;
 }
 interface Pulled { id: string; seq: number; blob: string | null }
-interface Answer { written: { id: string; seq: number }[]; conflicts: Pulled[]; full: string[]; held?: string[]; paused?: boolean; closed?: boolean; pulled: Pulled[]; seq: number; more: boolean; bytes: number; cap: number }
+interface Answer { written: { id: string; seq: number }[]; conflicts: Pulled[]; full: string[]; held?: string[]; gone?: string[]; paused?: boolean; closed?: boolean; pulled: Pulled[]; seq: number; more: boolean; bytes: number; cap: number }
 
 const KINDS: RecordKind[] = ['client', 'project', 'paper', 'firm', 'file'];
 /** A push's ceilings: the Worker takes 50 records and 8 MB a round. */
@@ -125,10 +125,12 @@ export async function syncNow(d: SyncDeps, only?: Iterable<string>): Promise<Rou
     }
     for (const sid of a.full) { const id = bySid.get(sid)!; out.full.push(id); skip.add(id); }
     for (const sid of a.held ?? []) { const id = bySid.get(sid)!; out.held.push(id); skip.add(id); }
+    // A removal the server never had a record for (ACCT2b): nothing to remove there, so nothing left to send.
+    for (const sid of a.gone ?? []) delete me.synced[bySid.get(sid)!];
     if (a.paused) out.paused = true;
     if (a.closed) out.closed = true;
     // A record sent but neither written, settled nor held (its conflict left for the next answer): looked at again.
-    const answered = new Set([...a.written.map((w) => w.id), ...a.conflicts.map((c) => c.id), ...a.full, ...(a.held ?? [])]);
+    const answered = new Set([...a.written.map((w) => w.id), ...a.conflicts.map((c) => c.id), ...a.full, ...(a.held ?? []), ...(a.gone ?? [])]);
     for (const sid of sent.keys()) if (!answered.has(sid)) look.add(bySid.get(sid)!);
     for (const c of a.conflicts) await take(c, true);
     for (const p of a.pulled) await take(p, false);

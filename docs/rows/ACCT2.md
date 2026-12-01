@@ -68,3 +68,18 @@ Items 1 to 19 and 22, with their tests (`worker/test/account.test.ts` "ACCT2", `
 3. The stop flag set and cleared once on the preview (`docs/CLOUDFLARE.md` §4 step 4): a session was refused setting the live KV key on its own; Rahul allows it or sets it himself.
 4. The print tab: a PDF opened to print in Chrome, Safari and Firefox under the CSP (`object-src blob:`), and Razorpay's checkout paying a test order under it.
 5. The switch (item 23) on Rahul's yes.
+
+## Built in ACCT2b (01-12-2026)
+Item 1, with tests (`worker/test/account.test.ts` "ACCT2b", `tests/account-sync.test.ts`):
+- MUST, adding a passkey: asks a fresh touch. A session made in the last 5 minutes (`freshMinutes`) counts as one, so a device just signed in by its code adds its passkey at once; later the sheet asks the passkey or the code (`account-confirm` "to add a passkey on this device").
+- MUST, rows: each record is charged at least 256 bytes (`recordFloorBytes`), tombstones too; 10,000 live records an account (`recordsMax`), 10 passkeys (`passkeysMax`, the 11th says so), 50 sessions (`sessionsMax`, the oldest seen goes); a tombstone for an id the account never had is not stored but answered `gone`, and the device drops its mark; `export` rows 20 a day, `refused` 100 a day (`exportsPerDay`, `refusedPerDay`), counted in the insert itself.
+- SHOULD, the fingerprint: an HMAC with the Worker secret `CAP_SECRET` (`worker/src/caps.ts`, the AI's caps and new accounts alike); until Rahul sets it, plain SHA-256 as before, and `/health` says `capKey: false` (`docs/CLOUDFLARE.md` §4 step 2).
+- SHOULD, the bearer: checked before the body is read.
+- SHOULD, a cap met: `npm run usage` says when the day's new-account cap was met.
+- MINOR: `notice` must equal `NOTICE` (an old page is told to reload); `/new` says "taken" only when it is; the zip sets the UTF-8 flag and renames `CON`, `NUL` and trailing dots and spaces.
+- Named, not built: **Turnstile** on `/account/new` is Rahul's call (a third party's check); wait until `npm run usage` shows the cap met. **A preview's own D1**: the Worker previews call is always main's, at api.arthaganit.com, so a branch's D1 would need a Worker per branch; a preview's passkeys are bound to its own address and cannot sign in on the live site, and the caps already bound what a preview can spend: not worth the machinery. **Non-project records by device clock**: small records (the firm's look, a client card), and "the last change wins" is what people expect.
+- Item 2, walked locally (a preview cannot run new Worker code before the merge): Chromium's virtual passkeys on two devices against `wrangler dev`, phone at 390 light and laptop at 1440 dark: make, recover on the laptop by the code, add its passkey, remove the phone's, the phone refused ("That did not sign in. Try again, or use your recovery code."), the cap's message, delete, and only `account_log` rows left. One fix from it: a refusal now scrolls into view, since on a phone the sheet's end sat below the button tapped.
+
+## ACCT2c: after the merge, then the switch
+1. The walk again on a preview with a real phone and laptop, the other way round too (phone dark, laptop light).
+2. Items 3 to 5 above: the stop flag (Rahul allows or sets it), the print tab and Razorpay under the CSP, the switch on Rahul's yes.
