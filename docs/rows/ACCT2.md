@@ -82,4 +82,4 @@ Item 1, with tests (`worker/test/account.test.ts` "ACCT2b", `tests/account-sync.
 
 ## ACCT2c: after the merge, then the switch
 1. The walk again on a preview with a real phone and laptop, the other way round too (phone dark, laptop light).
-2. Items 3 to 5 above: the stop flag (Rahul allowed it 01-12-2026, but the session token gets 401 on KV, tried `wrangler kv key put` and `get`: Rahul sets and deletes `accounts:paused` in the dashboard while the session probes `POST /api/account/new` with `{}` from a preview origin, 409 "out of date" when running, 503 "paused" when stopped; or Rahul adds KV Edit to the token), the print tab and Razorpay under the CSP, the switch on Rahul's yes.
+2. Item 3 done 01-12-2026 (Rahul added Workers KV Storage: Edit to the token `finance-tools-usage`; a session set `accounts:paused`, `POST /api/account/new` answered 503 "Accounts are paused" within 5 s, then deleted it, 409 again within 50 s). Items 4 and 5 above: the print tab and Razorpay under the CSP, the switch on Rahul's yes.

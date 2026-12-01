@@ -11,7 +11,7 @@ Each row names a deliverable Rahul can open (the real thing, D-UX-307), a budget
 
 | # | Deliverable | Budget | Starter prompt (paste as the first message) |
 |---|---|---|---|
-| ACCT2c | **Accounts: the walk on a preview, then live** (D-BIZ-42): ACCT2b fixed the outside review and walked it locally; left: the walk on a preview with a real phone, the stop flag set and cleared (Rahul allows it), the print tab and Razorpay under the CSP, then the switch on Rahul’s yes; plan in `docs/rows/ACCT2.md`, "ACCT2c" | S, Extra | "Read `docs/rows/ACCT2.md`, ACCT2c, then build it." |
+| ACCT2c | **Accounts: the walk on a preview, then live** (D-BIZ-42): ACCT2b fixed the outside review and walked it locally; left: the walk on a preview with a real phone, the print tab and Razorpay under the CSP, then the switch on Rahul’s yes; plan in `docs/rows/ACCT2.md`, "ACCT2c" | S, Extra | "Read `docs/rows/ACCT2.md`, ACCT2c, then build it." |
 | DSCR8 | **A DSCR paper a lender and a CA can rely on** (Rahul, 28-11-2026, ledger D-12): 8a to 8d done (8d: the cash check, #327; chapter 11 lists assumptions once, D-DOC-33); plan in `docs/rows/DSCR8.md`, every point in `docs/DSCR-TODO.md` | 8f (8e done, #335; the row file's Left), M, high | "Read `docs/rows/DSCR8.md` and `docs/DSCR-TODO.md`, then build the next part." |
 | FLOW1 | **Early choices decide what comes later** (Rahul, 28-11-2026, ledger D-10): done in every tool (PR #304); what is left: `docs/rows/FLOW1.md`, "Left for later" | M | "Read `docs/rows/FLOW1.md`, 'Left for later', then build one." |
 | TAX1 | Losses carried forward (D-POL-28), TAX1b done: what is left and Rahul's questions in `docs/rows/TAX1.md` | S each | "Read `docs/rows/TAX1.md`, then build one." |
