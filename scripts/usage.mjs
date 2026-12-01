@@ -87,3 +87,28 @@ const h = held[0] ?? {};
 console.log(`Accounts: ${h.accounts ?? 0} held, ${((h.bytes ?? 0) / 1e6).toFixed(1)} MB of ${JSON.parse(readFileSync('engine/data/accounts.json', 'utf8')).storeMB} MB.`);
 if (!daily.length) console.log('  no account events recorded');
 for (const d of daily) console.log(`  ${d.day}: made ${d.made}, signed in ${d.signin}, recovered ${d.recovered}, refused ${d.refused}, deleted ${d.deleted}`);
+
+// ACCT2b: whether a cap on new accounts was met in the two days KV keeps its counters: the day's ceiling in all, and how
+// many addresses (only as keyed fingerprints, worker/src/caps.ts) reached theirs. Live only: KV's own API, same token.
+if (!local) {
+  const kvId = readFileSync('worker/wrangler.jsonc', 'utf8').match(/"binding":\s*"KV",\s*"id":\s*"([0-9a-f]{32})"/)?.[1];
+  const api = (path) => {
+    const token = process.env.CLOUDFLARE_API_TOKEN;
+    const r = spawnSync('curl', ['-sS', ...(token ? ['-H', '@-'] : []), `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/storage/kv/namespaces/${kvId}/${path}`],
+      { encoding: 'utf8', input: token ? `Authorization: Bearer ${token}\n` : '' });
+    return r.stdout;
+  };
+  const caps = JSON.parse(readFileSync('engine/data/accounts.json', 'utf8'));
+  let keys = [];
+  try { keys = JSON.parse(api('keys?prefix=acct-new%3A&limit=1000')).result?.map((k) => k.name) ?? []; } catch { keys = undefined; }
+  if (!keys) console.log('  the caps on new accounts could not be read (KV)');
+  else {
+    const met = [];
+    for (const k of keys) {
+      const n = Number(api(`values/${encodeURIComponent(k)}`)), day = k.slice(-10);
+      if (k.includes(':all:') && n >= caps.newPerDay) met.push(`${day}: the day's ${caps.newPerDay} new accounts were all made; more were refused`);
+      if (k.includes(':ip:') && n >= caps.newPerAddress) met.push(`${day}: an address reached its ${caps.newPerAddress} new accounts`);
+    }
+    console.log(met.length ? met.map((m) => `  Cap met, ${m}`).join('\n') : '  No cap on new accounts was met in the last two days.');
+  }
+}

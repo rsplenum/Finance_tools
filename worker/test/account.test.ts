@@ -4,10 +4,10 @@
  * the recovery code's sign-in half; refused for a wrong origin, challenge, flag or signature, and a challenge used twice;
  * records kept in step with conflicts and the ceiling; a device signed out; the account deleted whole.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
 import { b64u, derToRaw } from '../src/passkey';
-import { ACCOUNT_BYTES, LOG_DAYS, NEW_CAPS, NOTICE, PAUSED, PAUSE_KEY, STORE_BYTES } from '../../engine/account';
+import { ACCOUNT_BYTES, FRESH_MS, LOG_CAPS, LOG_DAYS, NEW_CAPS, NOTICE, PASSKEYS_MAX, PAUSED, PAUSE_KEY, RECORDS_MAX, RECORD_FLOOR, SESSIONS_MAX, STORE_BYTES } from '../../engine/account';
 import { readFileSync } from 'node:fs';
 import { pruneAccounts } from '../src/account';
 import ACCOUNTS from '../../engine/data/accounts.json';
@@ -34,6 +34,9 @@ async function signUp(env: Env, key?: Awaited<ReturnType<typeof authenticator>>,
   return { k, recovery, account, ...r };
 }
 const hexId = (n: number) => n.toString(16).padStart(64, '0');
+/** The clock moved past FRESH_MS: every session made so far is no longer a fresh touch (ACCT2b). */
+const age = (ms = FRESH_MS + 1000) => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + ms });
+afterEach(() => { vi.useRealTimers(); });
 
 describe('accounts open on the live site by Rahul\'s switch, never to an origin not ours', () => {
   it('answers the live origin as the switch says (on since 01-12-2026), and refuses an origin not ours', async () => {
@@ -89,7 +92,7 @@ describe('a passkey makes an account and signs in', () => {
     const { env } = fresh(), k = await authenticator('evil.example', SITE);
     expect((await signUp(env, k)).status).toBe(400);
     const k2 = await authenticator(RP, SITE);
-    expect((await call(env, '/account/new', { account: b64u.enc(new Uint8Array(16)), passkey: await k2.create(half()), recovery: { auth: half(), key: 'eA' } })).status).toBe(400);
+    expect((await call(env, '/account/new', { account: b64u.enc(new Uint8Array(16)), passkey: await k2.create(half()), recovery: { auth: half(), key: 'eA' }, notice: NOTICE })).status).toBe(400);
   });
   it('signs in by the recovery code and adds a passkey on that device', async () => {
     const { env } = fresh(), u = await signUp(env);
@@ -142,6 +145,7 @@ describe('devices and the account end', () => {
   it('signs another device out, and refuses a token it does not know', async () => {
     const { env } = fresh(), u = await signUp(env), a = u.body.token;
     const b = await call(env, '/account/in', await u.k.get(await challenge(env)));
+    age();
     expect((await call(env, '/account/out', { device: b.body.device }, a)).status).toBe(403);
     expect((await call(env, '/account/out', { device: b.body.device, fresh: await u.k.get(await challenge(env)) }, a)).status).toBe(200);
     expect((await call(env, '/account/me', {}, b.body.token)).status).toBe(401);
@@ -151,6 +155,7 @@ describe('devices and the account end', () => {
   it('deletes the account and every record at once', async () => {
     const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
     await call(env, '/account/sync', { push: [{ id: hexId(1), blob: 'b25l', base: 0 }] }, a);
+    age();
     expect((await call(env, '/account/delete', {}, a)).status).toBe(403);
     expect((await call(env, '/account/delete', { fresh: { code: u.recovery } }, a)).status).toBe(200);
     for (const t of ['accounts', 'passkeys', 'sessions', 'records']) expect(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toEqual({ n: 0 });
@@ -175,6 +180,7 @@ describe('ACCT2: the checks before accounts go live', () => {
     const b = (await call(env, '/account/in', await k2.get(await challenge(env)))).body.token;
     const me = (await call(env, '/account/me', {}, b)).body;
     expect(me.passkeys.find((p: { here: boolean }) => p.here).id).toBe(k2.id);
+    age();
     // No fresh touch, a touch of a passkey from another account, a wrong recovery code: each refused.
     expect((await call(env, '/account/passkey-remove', { id: k2.id }, a)).status).toBe(403);
     const other = await signUp(env);
@@ -229,12 +235,18 @@ describe('ACCT2: the checks before accounts go live', () => {
     // The address is kept only as a fingerprint with the day, never as itself.
     expect([...env.KV.m.keys()].join()).not.toContain('192.0.2.9');
     const k = await authenticator(RP, SITE);
-    expect((await call(env, '/account/new', { account: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), passkey: await k.create(await challenge(env)), recovery: { auth: half(), key: 'eA' } })).status).toBe(400);
+    // The words shown must be the ones in force: none, or an old version, is asked to reload (ACCT2b).
+    for (const notice of [undefined, '2026-01-01']) {
+      const old = await call(env, '/account/new', { account: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), passkey: await k.create(await challenge(env)), recovery: { auth: half(), key: 'eA' }, notice }, undefined, SITE, '192.0.2.11');
+      expect(old.status).toBe(409);
+      expect(old.body.stale).toBe(true);
+    }
   });
   it('stops at the storage ceiling and by the stop flag, and the work stays on the device', async () => {
     const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
     expect((await call(env, '/account/sync', { push: [{ id: hexId(1), blob: 'b25l', base: 0 }] }, a)).body.written).toHaveLength(1);
-    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: 3 });
+    // A 3-byte record is charged the floor (ACCT2b).
+    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: RECORD_FLOOR });
     env.KV.m.set(PAUSE_KEY, '1');
     const held = await call(env, '/account/sync', { push: [{ id: hexId(2), blob: 'dHdv', base: 0 }] }, a);
     expect(held.body).toMatchObject({ written: [], held: [hexId(2)], paused: true });
@@ -247,7 +259,8 @@ describe('ACCT2: the checks before accounts go live', () => {
     const shut = await call(env, '/account/sync', { push: [{ id: hexId(2), blob: 'dHdv', base: 0 }, { id: hexId(1), blob: null, base: 1 }] }, a);
     expect(shut.body).toMatchObject({ held: [hexId(2)], closed: true });
     expect(shut.body.written.map((w: { id: string }) => w.id)).toEqual([hexId(1)]);
-    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: STORE_BYTES - 3 });
+    // Removed, it still holds a row, charged the floor: the total stays where it was.
+    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: STORE_BYTES });
   });
   it('picks what comes back by size before reading it', async () => {
     const { env } = fresh(), u = await signUp(env), a = u.body.token;
@@ -284,5 +297,99 @@ describe('ACCT2: the checks before accounts go live', () => {
     const { env, db } = fresh(), u = await signUp(env);
     await call(env, '/account/delete', { fresh: await u.k.get(await challenge(env)) }, u.body.token);
     expect((db.raw.prepare('SELECT kind FROM account_log ORDER BY rowid').all() as { kind: string }[]).map((r) => r.kind)).toEqual(['made', 'deleted']);
+  });
+});
+describe('ACCT2b: the outside review, fixed', () => {
+  it('adding a passkey needs a fresh touch, as removing one does; a device just signed in has given it', async () => {
+    const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
+    age();
+    const k2 = await authenticator(RP, SITE);
+    // A borrowed session, signed in long ago, cannot add a passkey of its own to take the account over.
+    const bare = await call(env, '/account/passkey', { passkey: await k2.create(await challenge(env)) }, a);
+    expect(bare.status).toBe(403);
+    expect(bare.body.fresh).toBe(true);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM passkeys').get()).toEqual({ n: 1 });
+    expect((await call(env, '/account/passkey', { passkey: await k2.create(await challenge(env)), fresh: { code: half() } }, a)).status).toBe(403);
+    expect((await call(env, '/account/passkey', { passkey: await k2.create(await challenge(env)), fresh: await u.k.get(await challenge(env)) }, a)).status).toBe(200);
+    const k3 = await authenticator(RP, SITE);
+    expect((await call(env, '/account/passkey', { passkey: await k3.create(await challenge(env)), fresh: { code: u.recovery } }, a)).status).toBe(200);
+    // A device signed in a moment ago (here by the recovery code) has just shown it is the person: not asked again.
+    const b = await call(env, '/account/recover', { auth: u.recovery, device: 'Edge on Windows' });
+    const k4 = await authenticator(RP, SITE);
+    expect((await call(env, '/account/passkey', { passkey: await k4.create(await challenge(env)) }, b.body.token)).status).toBe(200);
+    age(2 * FRESH_MS);
+    const k5 = await authenticator(RP, SITE);
+    expect((await call(env, '/account/passkey', { passkey: await k5.create(await challenge(env)) }, b.body.token)).status).toBe(403);
+  });
+  it(`keeps at most ${PASSKEYS_MAX} passkeys and ${SESSIONS_MAX} devices; the device not used the longest is signed out`, async () => {
+    const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
+    const add = db.raw.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, -7, 0, NULL, ?, 1, 1)');
+    for (let i = 1; i < PASSKEYS_MAX; i++) add.run(`spare-passkey-number-${i}`, u.account, 'eA', 'Spare');
+    const k2 = await authenticator(RP, SITE);
+    const most = await call(env, '/account/passkey', { passkey: await k2.create(await challenge(env)) }, a);
+    expect(most.status).toBe(409);
+    expect(most.body.error).toMatch(/^This account has \d+ passkeys/);
+    const s = db.raw.prepare('INSERT INTO sessions (hash, id, account, label, created, seen, passkey) VALUES (?, ?, ?, ?, ?, ?, NULL)');
+    for (let i = 0; i < SESSIONS_MAX; i++) s.run(`h${i}`, `old${i}`, u.account, 'Old', 1, Date.now() - 1000 - i);
+    expect((await call(env, '/account/in', await u.k.get(await challenge(env)))).status).toBe(200);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM sessions WHERE account = ?').get(u.account)).toEqual({ n: SESSIONS_MAX });
+    // The device not used the longest is the one signed out.
+    const left = (db.raw.prepare('SELECT id FROM sessions WHERE account = ?').all(u.account) as { id: string }[]).map((r) => r.id);
+    expect(left).not.toContain(`old${SESSIONS_MAX - 1}`);
+  });
+  it('charges every record a floor, caps the records an account keeps, and keeps no removal of a record it never had', async () => {
+    const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
+    // Empty and tiny records cannot grow the database unseen.
+    const tiny = await call(env, '/account/sync', { push: [{ id: hexId(1), blob: 'eA', base: 0 }, { id: hexId(2), blob: null, base: 0 }] }, a);
+    expect(tiny.body.written.map((w: { id: string }) => w.id)).toEqual([hexId(1)]);
+    expect(tiny.body.gone).toEqual([hexId(2)]);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM records').get()).toEqual({ n: 1 });
+    expect(tiny.body.bytes).toBe(RECORD_FLOOR);
+    // A removal is charged the floor too: the row stays, so other devices learn of it.
+    const gone = await call(env, '/account/sync', { push: [{ id: hexId(1), blob: null, base: 1 }] }, a);
+    expect(gone.body.written).toHaveLength(1);
+    expect(gone.body.bytes).toBe(RECORD_FLOOR);
+    // At RECORDS_MAX records that hold something, a new one is refused as full; a change to one kept is not.
+    const put = db.raw.prepare('INSERT INTO records (account, id, seq, blob, size) VALUES (?, ?, 0, ?, ?)');
+    for (let i = 10; i < 10 + RECORDS_MAX; i++) put.run(u.account, hexId(i), 'eA', RECORD_FLOOR);
+    const over = await call(env, '/account/sync', { push: [{ id: hexId(5), blob: 'eA', base: 0 }, { id: hexId(10), blob: 'eHk', base: 0 }] }, a);
+    expect(over.body.full).toEqual([hexId(5)]);
+    expect(over.body.written.map((w: { id: string }) => w.id)).toEqual([hexId(10)]);
+    // A record removed makes room for one more.
+    const room = await call(env, '/account/sync', { push: [{ id: hexId(11), blob: null, base: 0 }, { id: hexId(5), blob: 'eA', base: 0 }] }, a);
+    expect(room.body.written.map((w: { id: string }) => w.id)).toEqual([hexId(11), hexId(5)]);
+  });
+  it('keeps at most a day’s copies and refusals in the log, and never refuses the act for it', async () => {
+    const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
+    for (let i = 0; i < LOG_CAPS.export + 3; i++) expect((await call(env, '/account/export', {}, a)).status).toBe(200);
+    expect(db.raw.prepare("SELECT COUNT(*) AS n FROM account_log WHERE kind = 'export'").get()).toEqual({ n: LOG_CAPS.export });
+    const add = db.raw.prepare("INSERT INTO account_log (at, account, kind, device) VALUES (?, ?, 'refused', 'X')");
+    for (let i = 0; i < LOG_CAPS.refused; i++) add.run(Date.now() - 60_000, u.account);
+    const forged = await u.k.get(await challenge(env));
+    forged.signature = b64u.enc(new Uint8Array(64));
+    expect((await call(env, '/account/in', forged)).status).toBe(401);
+    expect(db.raw.prepare("SELECT COUNT(*) AS n FROM account_log WHERE kind = 'refused'").get()).toEqual({ n: LOG_CAPS.refused });
+  });
+  it('checks the session before reading a large body, and calls a taken account taken', async () => {
+    const { env } = fresh(), u = await signUp(env);
+    const r = await worker.fetch(new Request('https://api.test/api/account/sync', { method: 'POST', body: 'x'.repeat(9_000_000),
+      headers: { 'content-type': 'application/json', origin: SITE, authorization: `Bearer ${half().slice(0, 43)}` } }) as Parameters<typeof worker.fetch>[0], env);
+    expect(r.status).toBe(401);
+    const k = await authenticator(RP, SITE);
+    const again = await call(env, '/account/new', { account: u.account, passkey: await k.create(await challenge(env)), recovery: { auth: half(), key: 'eA' }, notice: NOTICE });
+    expect(again.status).toBe(409);
+    expect(again.body.error).toBe('that account is taken');
+  });
+  it('keys the cap’s fingerprint by a secret, so an address cannot be read back from it', async () => {
+    const { fingerprint } = await import('../src/caps');
+    const plain = await fingerprint({}, 'acct-new', '192.0.2.9', '2026-12-01');
+    const keyed = await fingerprint({ CAP_SECRET: 's3cret-for-the-test' }, 'acct-new', '192.0.2.9', '2026-12-01');
+    expect(keyed).not.toBe(plain);
+    expect(keyed).not.toBe(await fingerprint({ CAP_SECRET: 'another' }, 'acct-new', '192.0.2.9', '2026-12-01'));
+    expect(keyed).toBe(await fingerprint({ CAP_SECRET: 's3cret-for-the-test' }, 'acct-new', '192.0.2.9', '2026-12-01'));
+    const { env } = fresh({ CAP_SECRET: 's3cret-for-the-test' });
+    await signUp(env, undefined, '192.0.2.9');
+    expect([...env.KV.m.keys()].join()).toContain(keyed);
+    expect([...env.KV.m.keys()].join()).not.toContain('192.0.2.9');
   });
 });

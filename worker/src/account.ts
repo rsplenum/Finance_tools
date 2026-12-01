@@ -12,8 +12,14 @@
  * signs its devices out; a fresh touch of a passkey (or the recovery code) before removing one, signing another device
  * out or deleting the account; a copied passkey (its count not moving up) refused; and the bare log a year from each
  * event (DPDP Rules 2025, rules 6(1)(e) and 8(3)), written in the same batch as the act it records.
+ *
+ * ACCT2b (the outside review): adding a passkey needs the fresh touch too (a device signed in within FRESH_MS has just
+ * given it); every record is charged at least RECORD_FLOOR bytes and an account keeps at most RECORDS_MAX records,
+ * PASSKEYS_MAX passkeys and SESSIONS_MAX devices; the log keeps at most LOG_CAPS of copies and refusals a day; a session
+ * is checked before a signed-in call's body is read; the cap's fingerprint is keyed by a secret (caps.ts).
  */
-import { ACCOUNT_BYTES, LOG_DAYS, NEW_CAPS, PAUSED, PAUSE_KEY, RECORD_BYTES, SESSION_DAYS, STORE_BYTES, accountsOpen, cleanLabel, rpIdOf } from '../../engine/account';
+import { ACCOUNT_BYTES, FRESH_MS, LOG_CAPS, LOG_DAYS, NEW_CAPS, NOTICE, PASSKEYS_MAX, PAUSED, PAUSE_KEY, RECORDS_MAX, RECORD_BYTES, RECORD_FLOOR, SESSIONS_MAX, SESSION_DAYS, STORE_BYTES,
+  accountsOpen, cleanLabel, rpIdOf } from '../../engine/account';
 import { capped } from './body';
 import { withinCaps } from './caps';
 import { ALGS, b64u, bytesOf, checkAuthData, checkClientData, importable, verifySignature } from './passkey';
@@ -42,6 +48,11 @@ const isText = (s: unknown, max: number): s is string => typeof s === 'string' &
 /** A log row: the minute only, the random account id, the kind, the device's kind; nothing else (D-TECH-37). */
 const logOf = (db: D1Database, account: string, kind: Kind, device: string, now: number, notice: string | null = null) =>
   db.prepare('INSERT INTO account_log (at, account, kind, device, notice) VALUES (?, ?, ?, ?, ?)').bind(now - (now % 60_000), account, kind, device, notice);
+/** A log row only while the account has fewer than `max` of its kind in the last day: a script cannot fill the log. */
+const logCapped = (db: D1Database, account: string, kind: keyof typeof LOG_CAPS, device: string, now: number) =>
+  db.prepare(`INSERT INTO account_log (at, account, kind, device) SELECT ?1, ?2, ?3, ?4
+    WHERE (SELECT COUNT(*) FROM account_log WHERE at >= ?5 AND account = ?2 AND kind = ?3) < ?6`)
+    .bind(now - (now % 60_000), account, kind, device, now - DAY, LOG_CAPS[kind]);
 const paused = async (env: AccountEnv) => !!env.KV && (await env.KV.get(PAUSE_KEY)) !== null;
 
 export async function account(req: Request, env: AccountEnv, json: Reply, path: string, allowed: boolean): Promise<Response> {
@@ -54,6 +65,10 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
   const guessing = path === '/account/in' || path === '/account/recover';
   if (!(await env.ACCOUNT_LIMIT.limit({ key: `acct:${ip}` })).success || (guessing && !(await env.ACCOUNT_GUESS.limit({ key: `guess:${ip}` })).success))
     return json({ error: 'too many tries; wait a minute' }, 429);
+  // A signed-in call's session is checked before its body is read (up to 8 MB for a sync).
+  const open = path === '/account/challenge' || path === '/account/new' || guessing;
+  const me = open ? undefined : await sessionOf(req, db, Date.now());
+  if (!open && !me) return json({ error: 'signed out' }, 401);
   const text = await capped(req, path === '/account/sync' ? SYNC_BYTES : 64_000);
   if (text === undefined) return json({ error: 'too large' }, 413);
   let body: Body;
@@ -70,14 +85,16 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
   if (path === '/account/new') {
     if (await paused(env)) return json({ error: PAUSED, paused: true }, 503);
     const id = isText(body.account, 64) && body.account.length >= 16 ? body.account : undefined;
-    const notice = typeof body.notice === 'string' && /^[\w.-]{1,20}$/.test(body.notice) ? body.notice : undefined;
+    // The words the person saw must be the ones in force: a page loaded before they changed is asked to reload.
+    if (body.notice !== NOTICE) return json({ error: 'This page is out of date. Reload it, then make the account.', stale: true }, 409);
+    const notice = NOTICE;
     const pk = await made(body.passkey, origin, rpId, db, now);
     const rec = await recoveryOf(body.recovery);
     const wrapped = body.wrapped === undefined || body.wrapped === null ? null : isText(body.wrapped, 400) ? body.wrapped : undefined;
     if (!id || !notice || !pk || !rec || wrapped === undefined) return json({ error: 'the account could not be made' }, 400);
     if (await storeFull(db)) return json({ error: 'No new accounts can be made just now: our storage is full. Your work is safe on this device.', closed: true }, 503);
-    // The address only as a fingerprint with the day, in the counter's name for two days (caps.ts).
-    if (!(await withinCaps(env, 'acct-new', await hashOf(`${new Date(now).toISOString().slice(0, 10)}|${ip}`), NEW_CAPS)))
+    // The address only as a keyed fingerprint with the day, in the counter's name for two days (caps.ts).
+    if (!(await withinCaps(env, 'acct-new', ip, NEW_CAPS)))
       return json({ error: 'No more new accounts can be made today from here. Try again tomorrow; your work is safe on this device.', capped: true }, 429);
     const s = await newSession(id, body.device, now, pk.id);
     try {
@@ -85,10 +102,15 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
         db.prepare('INSERT INTO accounts (id, created, seq, bytes, recovery_auth, recovery_key) VALUES (?, ?, 0, 0, ?, ?)').bind(id, now, rec.auth, rec.key),
         db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
           .bind(pk.id, id, pk.key, pk.alg, pk.count, wrapped, s.label, now, now),
-        s.insert(db),
+        ...s.insert(db),
         logOf(db, id, 'made', s.label, now, notice),
       ]);
-    } catch { return json({ error: 'that account is taken' }, 409); }
+    } catch {
+      // Taken only when the id or the passkey is kept already; any other failure is ours, and says so.
+      const [ida, pka] = await db.batch([db.prepare('SELECT 1 FROM accounts WHERE id = ?').bind(id), db.prepare('SELECT 1 FROM passkeys WHERE id = ?').bind(pk.id)]).catch(() => [undefined, undefined]);
+      if (ida?.results.length || pka?.results.length) return json({ error: 'that account is taken' }, 409);
+      return json({ error: 'The account could not be made just now. Try again in a minute; your work is safe on this device.' }, 500);
+    }
     return json({ token: s.token, device: s.id, account: id }, 200);
   }
 
@@ -97,11 +119,11 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     if (a === 'bad') return json({ error: 'bad request' }, 400);
     if (a === 'unknown') return json({ error: 'that passkey did not sign in' }, 401);
     if (!a.ok) {
-      await logOf(db, a.account, 'refused', cleanLabel(body.device), now).run();
+      await logCapped(db, a.account, 'refused', cleanLabel(body.device), now).run();
       return json({ error: a.refused }, 401);
     }
     const s = await newSession(a.account, body.device, now, a.id);
-    await db.batch([a.update, s.insert(db), logOf(db, a.account, 'in', s.label, now)]);
+    await db.batch([a.update, ...s.insert(db), logOf(db, a.account, 'in', s.label, now)]);
     return json({ token: s.token, device: s.id, account: a.account, wrapped: a.wrapped, recovery: a.recovery }, 200);
   }
 
@@ -111,18 +133,19 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     const row = await db.prepare('SELECT id, recovery_key FROM accounts WHERE recovery_auth = ?').bind(await hashOf(half)).first<{ id: string; recovery_key: string }>();
     if (!row) return json({ error: 'that code is not known here' }, 401);
     const s = await newSession(row.id, body.device, now, null);
-    await db.batch([s.insert(db), logOf(db, row.id, 'recovered', s.label, now)]);
+    await db.batch([...s.insert(db), logOf(db, row.id, 'recovered', s.label, now)]);
     return json({ token: s.token, device: s.id, account: row.id, recovery: row.recovery_key }, 200);
   }
 
   // Everything below is for a signed-in device.
-  const me = await sessionOf(req, db, now);
   if (!me) return json({ error: 'signed out' }, 401);
-  /** A fresh touch of one of this account's passkeys, or its recovery code, before an act a borrowed device must not do. */
+  /** A fresh touch of one of this account's passkeys, or its recovery code, before an act a borrowed device must not do;
+   * a device signed in within FRESH_MS (by a passkey or the code) has just given one. */
   const fresh = async (): Promise<Response | undefined> => {
+    if (now - me.created < FRESH_MS) return undefined;
     const f = await freshOf(db, me.account, body.fresh, origin, rpId, now);
     if (f === true) return undefined;
-    await logOf(db, me.account, 'refused', me.label, now).run();
+    await logCapped(db, me.account, 'refused', me.label, now).run();
     return json({ error: 'confirm with your passkey or your recovery code first', fresh: true }, 403);
   };
 
@@ -131,6 +154,10 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     const pk = await made(body.passkey, origin, rpId, db, now);
     const wrapped = body.wrapped === undefined || body.wrapped === null ? null : isText(body.wrapped, 400) ? body.wrapped : undefined;
     if (!pk || wrapped === undefined) return json({ error: 'the passkey could not be added' }, 400);
+    const n = (await db.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE account = ?').bind(me.account).first<{ n: number }>())?.n ?? 0;
+    if (n >= PASSKEYS_MAX) return json({ error: `This account has ${PASSKEYS_MAX} passkeys, the most it keeps. Remove one you no longer use first.`, most: true }, 409);
+    const refused = await fresh();
+    if (refused) return refused;
     try {
       await db.batch([
         db.prepare('INSERT INTO passkeys (id, account, public_key, alg, sign_count, wrapped, label, created, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -186,7 +213,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
   }
 
   if (path === '/account/export') {
-    await logOf(db, me.account, 'export', me.label, now).run();
+    await logCapped(db, me.account, 'export', me.label, now).run();
     return json({ ok: true }, 200);
   }
 
@@ -219,7 +246,9 @@ async function storeFull(db: D1Database): Promise<boolean> {
  * take the account past its ceiling is not written either (`full`); one that shrinks or is removed always is. While
  * accounts are paused (`paused`) or every account's bytes together are at their ceiling (`closed`), nothing that grows is
  * written (`held`): it stays on the device and goes up later. Records are picked by their size before any is read, so
- * an answer stays within PULL_BYTES however many large records wait.
+ * an answer stays within PULL_BYTES however many large records wait. Every record is charged at least RECORD_FLOOR bytes,
+ * a removed one too; one that would take the account past RECORDS_MAX records is `full`; a removal for a record the
+ * account never had is not kept (`gone`).
  */
 async function sync(db: D1Database, account: string, body: Body, json: Reply, env: AccountEnv): Promise<Response> {
   const since = Number.isSafeInteger(body.since) && (body.since as number) >= 0 ? body.since as number : 0;
@@ -233,27 +262,31 @@ async function sync(db: D1Database, account: string, body: Body, json: Reply, en
   if (!push || push.length > PUSH_MAX || push.some((p) => !p) || new Set(push.map((p) => p!.id)).size !== push.length) return json({ error: 'bad request' }, 400);
   const items = push as { id: string; blob: string | null; base: number }[];
 
-  const written: { id: string; seq: number }[] = [], conflictIds: string[] = [], full: string[] = [], held: string[] = [];
+  const written: { id: string; seq: number }[] = [], conflictIds: string[] = [], full: string[] = [], held: string[] = [], gone: string[] = [];
   const stop = items.length ? await paused(env) : false;
   let closed = false;
   if (items.length) {
     const marks = items.map(() => '?').join(', ');
-    const [acct, olds, all] = await db.batch([
+    const [acct, olds, all, count] = await db.batch([
       db.prepare('SELECT bytes FROM accounts WHERE id = ?').bind(account),
-      db.prepare(`SELECT id, seq, size FROM records WHERE account = ? AND id IN (${marks})`).bind(account, ...items.map((p) => p.id)),
+      db.prepare(`SELECT id, seq, size, blob IS NOT NULL AS live FROM records WHERE account = ? AND id IN (${marks})`).bind(account, ...items.map((p) => p.id)),
       db.prepare('SELECT bytes FROM totals WHERE one = 1'),
+      db.prepare('SELECT COUNT(*) AS n FROM records WHERE account = ? AND blob IS NOT NULL').bind(account),
     ]);
-    const old = new Map((olds.results as { id: string; seq: number; size: number }[]).map((r) => [r.id, r]));
+    const old = new Map((olds.results as { id: string; seq: number; size: number; live: number }[]).map((r) => [r.id, r]));
+    let live = (count.results[0] as { n: number } | undefined)?.n ?? 0;
     let total = (acct.results[0] as { bytes: number } | undefined)?.bytes ?? 0;
     closed = ((all.results[0] as { bytes: number } | undefined)?.bytes ?? 0) >= STORE_BYTES;
     const stmts: D1PreparedStatement[] = [], order: string[] = [];
     for (const p of items) {
       const was = old.get(p.id);
+      if (!p.blob && !was) { gone.push(p.id); continue; }
       if ((was?.seq ?? 0) !== p.base) { conflictIds.push(p.id); continue; }
-      const size = p.blob ? sizeOf(p.blob) : 0, delta = size - (was?.size ?? 0);
-      if (stop || (delta > 0 && closed)) { held.push(p.id); continue; }
-      if (delta > 0 && total + delta > ACCOUNT_BYTES) { full.push(p.id); continue; }
-      total += delta;
+      const size = Math.max(RECORD_FLOOR, p.blob ? sizeOf(p.blob) : 0), delta = size - (was?.size ?? 0);
+      const more = (p.blob ? 1 : 0) - (was?.live ? 1 : 0);
+      if (stop || ((delta > 0 || more > 0) && closed)) { held.push(p.id); continue; }
+      if ((delta > 0 && total + delta > ACCOUNT_BYTES) || (more > 0 && live + more > RECORDS_MAX)) { full.push(p.id); continue; }
+      total += delta; live += more;
       order.push(p.id);
       stmts.push(
         db.prepare('UPDATE accounts SET seq = seq + 1 WHERE id = ?').bind(account),
@@ -292,7 +325,7 @@ async function sync(db: D1Database, account: string, body: Body, json: Reply, en
   if (taken < heads.length || heads.length === 1000) more = true;
   const pulled = taken ? (await db.prepare('SELECT id, seq, blob FROM records WHERE account = ? AND seq > ? AND seq <= ? ORDER BY seq').bind(account, since, last).all<{ id: string; seq: number; blob: string | null }>()).results : [];
   const bytes = (await db.prepare('SELECT bytes FROM accounts WHERE id = ?').bind(account).first<{ bytes: number }>())?.bytes ?? 0;
-  return json({ written, conflicts, full, held, ...(stop ? { paused: true } : {}), ...(closed && held.length ? { closed: true } : {}),
+  return json({ written, conflicts, full, held, gone, ...(stop ? { paused: true } : {}), ...(closed && held.length ? { closed: true } : {}),
     pulled, seq: last, more, bytes, cap: ACCOUNT_BYTES }, 200);
 }
 
@@ -365,20 +398,23 @@ async function spend(db: D1Database, challenge: string, now: number) {
 /** A device's session, and the passkey it was signed in with (none after the recovery code). */
 async function newSession(account: string, device: unknown, now: number, passkey: string | null) {
   const token = random(32), id = random(9), label = cleanLabel(device), hash = await hashOf(token);
-  return { token, id, label, insert: (db: D1Database) =>
-    db.prepare('INSERT INTO sessions (hash, id, account, label, created, seen, passkey) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(hash, id, account, label, now, now, passkey) };
+  return { token, id, label, insert: (db: D1Database) => [
+    // Past SESSIONS_MAX devices, the one not used the longest is signed out, so signing in never fails for it.
+    db.prepare('DELETE FROM sessions WHERE account = ?1 AND id NOT IN (SELECT id FROM sessions WHERE account = ?1 ORDER BY seen DESC LIMIT ?2)').bind(account, SESSIONS_MAX - 1),
+    db.prepare('INSERT INTO sessions (hash, id, account, label, created, seen, passkey) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(hash, id, account, label, now, now, passkey),
+  ] };
 }
 /** The device a request comes from, by its session's token; a session not used for SESSION_DAYS is gone. */
 async function sessionOf(req: Request, db: D1Database, now: number) {
   const m = /^Bearer ([\w-]{43})$/.exec(req.headers.get('authorization') ?? '');
   if (!m) return undefined;
   const hash = await hashOf(m[1]);
-  const s = await db.prepare('SELECT id, account, seen, label, passkey FROM sessions WHERE hash = ?').bind(hash)
-    .first<{ id: string; account: string; seen: number; label: string; passkey: string | null }>();
+  const s = await db.prepare('SELECT id, account, created, seen, label, passkey FROM sessions WHERE hash = ?').bind(hash)
+    .first<{ id: string; account: string; created: number; seen: number; label: string; passkey: string | null }>();
   if (!s) return undefined;
   if (now - s.seen > SESSION_DAYS * DAY) { await db.prepare('DELETE FROM sessions WHERE hash = ?').bind(hash).run(); return undefined; }
   if (now - s.seen > 3_600_000) await db.prepare('UPDATE sessions SET seen = ? WHERE hash = ?').bind(now, hash).run();
-  return { device: s.id, account: s.account, label: s.label, passkey: s.passkey };
+  return { device: s.id, account: s.account, label: s.label, passkey: s.passkey, created: s.created };
 }
 
 /**

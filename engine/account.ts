@@ -52,3 +52,10 @@ export const NEW_CAPS: [number, number] = [ACCOUNTS.newPerAddress, ACCOUNTS.newP
 export const PAUSE_KEY = ACCOUNTS.pauseKey;
 /** What the sheet says while accounts are paused (the KV flag), and the Worker's refusal in the same words. */
 export const PAUSED = 'Accounts are paused; your work is safe on this device.';
+/** ACCT2b's limits on rows, each with its reason in engine/data/accounts.json. */
+export const FRESH_MS = ACCOUNTS.freshMinutes * 60_000;
+export const RECORD_FLOOR = ACCOUNTS.recordFloorBytes;
+export const RECORDS_MAX = ACCOUNTS.recordsMax;
+export const PASSKEYS_MAX = ACCOUNTS.passkeysMax;
+export const SESSIONS_MAX = ACCOUNTS.sessionsMax;
+export const LOG_CAPS = { export: ACCOUNTS.exportsPerDay, refused: ACCOUNTS.refusedPerDay } as const;

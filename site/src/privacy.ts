@@ -14,7 +14,7 @@ export const KEEP_DAYS = 400;
 export const CAP_DAYS = 2;
 
 /** The day these words last changed. */
-export const PRIVACY_DATE = '30-11-2026';
+export const PRIVACY_DATE = '01-12-2026';
 
 /** What a draft of the report's words sends (engine/narrative.ts, NarrativeInput), in words. */
 export const DRAFT_SENDS = 'the business’s name, address, activity, constitution, scheme and products, whether it is a new unit or a new line, the loan’s uses and sources, and your notes';
@@ -67,7 +67,7 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
   ] },
   { h: 'What this means under India’s data law', src: ['site/src/privacy.ts'], p: [
     'The Digital Personal Data Protection Act, 2023 and its 2025 Rules cover personal data: anything that names you or could. What we may hold of it, and why:',
-    ['your internet address, for one minute to stop floods, or two days to cap the AI’s reads and drafts', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you', 'if you make an account: your passkeys’ public keys and your devices’ kinds, to sign you in; and your clients’ details, sealed so we cannot read them, to keep them in step on your devices'],
+    ['your internet address, for one minute to stop floods, and as a fingerprint that cannot be turned back into it for two days, to cap the AI’s reads and drafts and new accounts', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you', 'if you make an account: your passkeys’ public keys and your devices’ kinds, to sign you in; and your clients’ details, sealed so we cannot read them, to keep them in step on your devices'],
     'We ask nothing else, and the counts above name no one. Choosing an AI read or draft is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
   ] },
   { h: 'When you pay for a paper', src: ['site/src/pay.ts', 'worker/src/pay.ts', 'engine/data/price.json'], p: [

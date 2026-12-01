@@ -5,8 +5,8 @@
  * a change wins over a removal; a PDF too large for one record stays on its device; a device signed out elsewhere, or an
  * account deleted, leaves each device its workspace. The server holds nothing it can read.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
-import { RECORD_BYTES } from '../engine/account';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FRESH_MS, RECORD_BYTES } from '../engine/account';
 import { Stopped, addPasskey, deleteAccount, makeAccount, recover, removePasskey, shown, signIn, signOut, type Deps } from '../site/src/account/account';
 import { AccountError, post, useFetch } from '../site/src/account/api';
 import { memoryMe } from '../site/src/account/local';
@@ -18,6 +18,9 @@ import { memoryBackend, type Project, type WorkRecord } from '../site/src/client
 interface Key { id: string; prf: Uint8Array; create(c: string): Promise<MadePasskey>; get(c: string): Promise<UsedPasskey> }
 interface Db { raw: { prepare(sql: string): { all(): Record<string, unknown>[] } } }
 const at = (p: string) => new URL(p, import.meta.url).pathname;
+/** The clock moved past FRESH_MS: a device signed in so far must show it is the person again (ACCT2b). */
+const age = () => vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + FRESH_MS + 1000 });
+afterEach(() => { vi.useRealTimers(); });
 const { default: worker } = await import(/* @vite-ignore */ at('../worker/src/index.ts')) as { default: { fetch(r: Request, env: unknown): Promise<Response> } };
 const { d1 } = await import(/* @vite-ignore */ at('../worker/test/d1.ts')) as { d1(dir: string): Db };
 const { authenticator } = await import(/* @vite-ignore */ at('../worker/test/authenticator.ts')) as { authenticator(rp: string, origin: string): Promise<Key> };
@@ -171,6 +174,7 @@ describe('signing out and deleting', () => {
     const { key, phone } = await made(), laptop = device('Safari on Mac', key);
     await signIn(laptop.deps); await laptop.sync();
     const theirs = (await shown(phone.deps)).devices.find((d) => !d.me)!;
+    age();
     expect(await refused(signOut(phone.deps, theirs.id))).toBe(403);
     await signOut(phone.deps, theirs.id, { passkeys: [key.id] });
     expect(await refused(laptop.sync())).toBe(401);
@@ -222,11 +226,20 @@ describe('ACCT2: the safety of the account, on the device', () => {
     await signIn(laptop.deps); await laptop.sync();
     const theirs = (await shown(phone.deps)).passkeys.find((k) => !k.here)!;
     expect(theirs.id).toBe(lost.id);
+    age();
     expect(await refused(removePasskey(phone.deps, theirs.id, { code: '00000-00000-00000-00000-00000' }))).toBe(403);
     expect(await removePasskey(phone.deps, theirs.id, { code })).toEqual(expect.objectContaining({ here: false }));
     expect(await refused(laptop.sync())).toBe(401);
     expect(await refused(signIn(device('Safari on Mac', lost).deps))).toBe(401);
     expect(await refused(removePasskey(phone.deps, key.id, { passkeys: [key.id] }))).toBe(409);
+  });
+  it('adds a passkey on a device signed in a while ago only after a fresh touch (ACCT2b)', async () => {
+    const { phone, code } = await made(), spare = await authenticator(RP, SITE), laptop = device('Safari on Mac', spare);
+    await recover(laptop.deps, code);
+    age();
+    expect(await refused(addPasskey(laptop.deps))).toBe(403);
+    expect(await addPasskey(laptop.deps, { code })).toEqual(expect.objectContaining({ unlocks: expect.any(Boolean) }));
+    expect((await shown(phone.deps)).passkeys).toHaveLength(2);
   });
   it('asks before another account\'s clients go into this one: stop, keep apart, or add', async () => {
     const { phone } = await made();
@@ -268,10 +281,17 @@ describe('ACCT2: the safety of the account, on the device', () => {
 describe('ACCT2: a name never takes a file out of its folder', () => {
   it('drops `..` and `.` from every path, keeps Word’s own `.rels`, and a client named `..` stays inside', async () => {
     const { safeName, safePath, zip } = await import('../site/src/doc/zip');
-    expect(['..', '../evil', '.hidden', 'Sharma & Co.'].map(safeName)).toEqual(['', 'evil', 'hidden', 'Sharma & Co.']);
+    expect(['..', '../evil', '.hidden', 'Sharma & Co.'].map(safeName)).toEqual(['', 'evil', 'hidden', 'Sharma & Co']);
+    // ACCT2b: trailing dots and spaces go, and Windows' reserved names get a mark.
+    expect(['Gupta . ', 'CON', 'nul.pdf', 'com1', 'Console', 'Aux Traders'].map(safeName)).toEqual(['Gupta', 'CON_', 'nul_.pdf', 'com1_', 'Console', 'Aux Traders']);
     expect(['../x/../../y.pdf', 'a\\..\\b', '..', '_rels/.rels'].map(safePath)).toEqual(['x/y.pdf', 'a/b', 'file', '_rels/.rels']);
     const z = new TextDecoder().decode(zip([{ name: '../../etc/x', data: new Uint8Array([1]) }], new Date(2026, 11, 1)));
     expect(z).toContain('etc/x');
     expect(z).not.toContain('../');
+    // ACCT2b: a name outside plain ASCII is marked UTF-8 (bit 11) in both headers; a plain one is not, so Word's files stay as they were.
+    const flagsOf = (name: string) => { const b = zip([{ name, data: new Uint8Array([1]) }], new Date(2026, 11, 1)), v = new DataView(b.buffer);
+      const cd = v.getUint32(b.length - 6, true); return [v.getUint16(6, true), v.getUint16(cd + 8, true)]; };
+    expect(flagsOf('शर्मा ट्रेडर्स/₹ report.pdf')).toEqual([0x800, 0x800]);
+    expect(flagsOf('word/document.xml')).toEqual([0, 0]);
   });
 });

@@ -87,12 +87,17 @@ export async function recover(d: Deps, code: string): Promise<void> {
   await keep(d, s, await unwrapByCode(s.recovery, code));
 }
 
-/** A passkey for this device, on an account signed in already (after the recovery code, or a second passkey). */
-export async function addPasskey(d: Deps): Promise<{ unlocks: boolean }> {
+/**
+ * A passkey for this device, on an account signed in already (after the recovery code, or a second passkey). ACCT2b: a
+ * fresh touch first, as for removing one; a device signed in within the last minutes has just given it, so `fresh` is
+ * asked only when the Worker refuses without it (403, `fresh`).
+ */
+export async function addPasskey(d: Deps, fresh?: Fresh): Promise<{ unlocks: boolean }> {
   const me = await d.me.read();
   if (!me) throw new AccountError(401, 'signed out');
+  const proof = fresh && await freshOf(d, fresh);
   const { passkey, prf } = await d.make(await challenge(d), me.account);
-  await d.post('passkey', { passkey, wrapped: prf ? await wrapByPasskey(me.key, prf) : null }, me.token);
+  await d.post('passkey', { passkey, wrapped: prf ? await wrapByPasskey(me.key, prf) : null, ...(proof ? { fresh: proof } : {}) }, me.token);
   return { unlocks: !!prf };
 }
 

@@ -25,5 +25,16 @@
   "pauseKey": "accounts:paused",
   "pauseWhy": "A stop that needs no deploy: while this key is set in the Worker’s KV (any value), no account is made and nothing is written, with the words “Accounts are paused; your work is safe on this device”; signing in, the copy of everything and deleting still work (docs/CLOUDFLARE.md §4).",
   "logDays": 366,
-  "logWhy": "The bare log of account events (made, signed in, recovered, a passkey added or removed, signed out, a copy taken, deleted, a sign-in refused): each row kept a year from its own event, then dropped by the nightly sweep (DPDP Rules 2025, rules 6(1)(e) and 8(3), as read on 01-12-2026). A row holds the minute, the random account id, the kind and the device’s kind; never an address, a browser’s full name, an email or anything typed. Deleting an account leaves its log rows, as the Rules ask."
+  "logWhy": "The bare log of account events (made, signed in, recovered, a passkey added or removed, signed out, a copy taken, deleted, a sign-in refused): each row kept a year from its own event, then dropped by the nightly sweep (DPDP Rules 2025, rules 6(1)(e) and 8(3), as read on 01-12-2026). A row holds the minute, the random account id, the kind and the device’s kind; never an address, a browser’s full name, an email or anything typed. Deleting an account leaves its log rows, as the Rules ask.",
+  "freshMinutes": 5,
+  "freshWhy": "Removing a passkey, adding one, signing another device out and deleting the account each need a fresh touch of a passkey of the account or its recovery code, so a borrowed, unlocked device cannot take the account over. A device signed in within these 5 minutes (by a passkey or the code) has just given that touch: it is not asked again. 5 minutes is how long a passkey challenge lives.",
+  "recordFloorBytes": 256,
+  "recordsMax": 10000,
+  "rowsWhy": "Every record, a removed one too, is charged at least 256 bytes against the account’s 50 MB and the 400 MB in all, so tiny or empty records cannot grow the database unseen: rows stay bounded by the bytes (an account at most about 195,000 rows). An account keeps at most 10,000 records that hold something: a firm of 1,000 clients, each with three projects and their papers, is about 7,000. A removal for a record the account never had is not kept.",
+  "passkeysMax": 10,
+  "sessionsMax": 50,
+  "keysWhy": "10 passkeys an account (a phone, a laptop and a few spares for each person sharing it) and 50 devices signed in at once: past 50, the device not used the longest is signed out, so signing in never fails for it.",
+  "exportsPerDay": 20,
+  "refusedPerDay": 100,
+  "logCapWhy": "The bare log keeps at most 20 copies taken and 100 sign-ins refused an account a day: enough to show what happened, while a script hammering one account cannot fill the database with log rows. The act itself is never refused for it."
 }
