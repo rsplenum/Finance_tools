@@ -24,6 +24,7 @@
 import ELIG from '../engine/data/eligibility.json';
 import DEFAULTS from '../engine/data/defaults.json';
 import SCHEDULE from '../engine/data/schedule.json';
+import TAX from '../engine/data/tax.json';
 
 // ---- Exact numbers: fractions of BigInts, and fixed point at 40 digits for values today ----
 export interface Q { n: bigint; d: bigint }
@@ -93,6 +94,8 @@ interface Norms {
   exit: { self: { age: number } };
   tiers: { most: number; mainFromPct: number };
   oldPension: { sharePct: number };
+  commutation: { largestPct: number; restoreYears: number; factors: Record<string, number> };
+  pensionTax: { borrower: string };
   incomes: { id: string; period: 'month' | 'year' | 'value'; counts: 'full' | 'rent' | 'future' | 'lease' | 'none' | 'afterRetire'; exit: 'retire' | 'self' | 'none' }[];
   loans: { id: string; maxYears: number; cost?: 'purpose' | 'value' | 'price'; forWhom?: boolean; lease?: boolean; ways: string[] }[];
   purposes: { id: string; cost: 'value' | 'plot-build'; build?: string; ltv?: boolean }[];
@@ -122,6 +125,7 @@ export interface TwinIncome {
   kind: string; amount?: number; taxes?: number; deductions?: number; hasVariable?: boolean; variable?: number;
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number }; depreciation?: number; tax?: number;
   hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number };
+  commute?: boolean; commutePct?: number;
 }
 export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; incomes: TwinIncome[] }
 export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
@@ -193,7 +197,40 @@ function lastYearInterest(l: TwinRunning, today: string | undefined, fyEnd: numb
 const booksOf = (a: TwinApplicant) => a.profile === 'business' || a.profile === 'professional' || a.incomes.some((l) => isProfit(l.kind));
 
 // ---- The income counted, line by line ----
-interface Line { who: number; kind: string; month: Q; from: number; to?: number }
+interface Line { who: number; kind: string; month: Q; from: number; to?: number; lump?: bigint }
+
+// ---- The pension's tax (ELIG6): an individual's slabs, the rebate and its relief, any surcharge and its relief, the cess ----
+interface TwinTaxRule { id: string; slabs: [number, number][]; rebate?: { incomeUpTo: number; max: number }; surcharge: [number, number][]; cess: number }
+const TAXED = (TAX as unknown as { borrowers: TwinTaxRule[]; standardDeduction: { amount: number } });
+const WHO_TAXED = TAXED.borrowers.find((b) => b.id === N.pensionTax.borrower) as TwinTaxRule;
+if (!WHO_TAXED) throw new Error('twin: the pension\'s borrower is not in tax.json');
+/** Each slab's rate on the part of x inside it, then the rebate: all of it up to its limit, above it never more than x less the limit. */
+function slabbed(x: Q, b: TwinTaxRule): Q {
+  let t = ZERO;
+  b.slabs.forEach(([from, rate], k) => {
+    const top = k + 1 < b.slabs.length ? num(b.slabs[k + 1][0]) : undefined;
+    const part = sub(top && cmp(x, top) > 0 ? top : x, num(from));
+    if (part.n > 0n) t = add(t, mul(part, pct(rate)));
+  });
+  if (!b.rebate) return t;
+  const lim = num(b.rebate.incomeUpTo);
+  return cmp(x, lim) <= 0 ? maxQ(ZERO, sub(t, num(b.rebate.max))) : minQ(t, sub(x, lim));
+}
+/** The tax a year on a year's income x. */
+export function twinTax(x: Q, b: TwinTaxRule = WHO_TAXED): Q {
+  if (x.n <= 0n) return ZERO;
+  let t = slabbed(x, b);
+  for (let j = b.surcharge.length - 1; j >= 0; j--) {
+    const at = num(b.surcharge[j][0]);
+    if (cmp(x, at) <= 0) continue;
+    const below = j > 0 ? pct(b.surcharge[j - 1][1]) : ZERO;
+    t = minQ(mul(t, add(ONE, pct(b.surcharge[j][1]))), add(mul(slabbed(at, b), add(ONE, below)), sub(x, at)));
+    break;
+  }
+  return mul(t, add(ONE, pct(b.cess)));
+}
+/** A pension a month after its tax a month: the year's pension less the standard deduction, taxed, ÷ 12. */
+const afterTax = (monthly: Q) => sub(monthly, div(twinTax(maxQ(ZERO, sub(mul(monthly, rat(12)), num(TAXED.standardDeduction.amount)))), rat(12)));
 
 function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): number | undefined {
   if (!ok(age)) return undefined;
@@ -202,7 +239,7 @@ function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): 
 }
 
 /** One income line a month as a lender counts it, or undefined while a fact it needs is not typed. */
-function counted(l: TwinIncome, home: string | undefined, hold: number, retires?: number): { month: Q; from: number } | undefined {
+function counted(l: TwinIncome, home: string | undefined, hold: number, retires?: number, retireAge?: number): { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } | undefined {
   const rule = incomeOf(l.kind);
   if (!rule || !ok(l.amount)) return undefined;
   const A = num(l.amount), full = pct(N.counted.verifiablePct);
@@ -231,7 +268,21 @@ function counted(l: TwinIncome, home: string | undefined, hold: number, retires?
   if (rule.counts === 'none') return { month: mul(m, pct(N.counted.cashPct)), from: 1 };
   if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 ? { month: maxQ(ZERO, sub(m, div(num(l.taxes), rat(12)))), from: 1 } : undefined;
   // The old scheme's pension: its share of today's basic + DA, from the month after the salary's last.
-  if (rule.counts === 'afterRetire') return retires === undefined ? undefined : { month: mul(mul(m, pct(N.oldPension.sharePct)), full), from: retires + 1 };
+  if (rule.counts === 'afterRetire') {
+    // ELIG6: a share commuted for a lump sum (the commuted pension a month × 12 × the factor at the age next birthday, to
+    // the nearest rupee), the rest paid after its tax till the commuted part is restored after its years; then all of it.
+    if (retires === undefined || !ok(retireAge)) return undefined;
+    const c = l.commute === false ? 0 : l.commute === true && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= N.commutation.largestPct ? l.commutePct : undefined;
+    if (c === undefined) return undefined;
+    const gross = mul(m, pct(N.oldPension.sharePct)), cut = mul(gross, pct(c));
+    const out: { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } = { month: mul(afterTax(sub(gross, cut)), full), from: retires + 1 };
+    if (c > 0) {
+      const factor = N.commutation.factors[String(retireAge + 1)];
+      if (factor !== undefined) out.lump = nearestQ(mul(mul(cut, rat(12)), num(factor))) * 100n;
+      out.then = { month: mul(afterTax(gross), full), from: retires + 1 + N.commutation.restoreYears * 12 };
+    }
+    return out;
+  }
   if (rule.counts === 'future') return home === 'own-live' ? { month: mul(m, pct(N.futureRent.countedPct)), from: hold + 1 } : { month: ZERO, from: 1 };
   return undefined;
 }
@@ -303,10 +354,14 @@ function factsOf(c: TwinInput): Facts {
     let profits = false;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
-      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today)), rule = incomeOf(l.kind);
+      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today), a.retireAge), rule = incomeOf(l.kind);
       if (!x || !rule || x.month.n <= 0n) continue;
       if (isProfit(l.kind)) profits = true;
-      lines.push({ who: w + 1, kind: l.kind, ...x, to: exitMonths(a, rule.exit === 'retire' ? a.retireAge : N.exit.self.age, c.today) });
+      const to = exitMonths(a, rule.exit === 'retire' ? a.retireAge : N.exit.self.age, c.today);
+      // A commuted pension: the commuted stretch to the month before it is restored, then the restored one.
+      const restored = x.then && (to === undefined || x.then.from <= to) ? x.then : undefined;
+      lines.push({ who: w + 1, kind: l.kind, month: x.month, from: x.from, to: restored ? restored.from - 1 : to, lump: x.lump });
+      if (restored) lines.push({ who: w + 1, kind: 'restored', month: restored.month, from: restored.from, to });
     }
     // Last year's interest on the payer's running loans, added back to a profit that counts.
     const b = back.get(w + 1);
@@ -359,8 +414,9 @@ function capOf(c: TwinInput): TwinResult['cap'] {
 interface Ctx {
   M: number; H: number; r: Q; rF: bigint; pre: bigint[]; hol: bigint; added: boolean; paidCap?: bigint;
   income: Q[]; run: Q[]; keep: (g: Q) => Q; room: Q[]; roomF: bigint[];
-  /** Part repaid at retirement: the month of retirement, the share repaid, the benefits (paise) when given. */
-  retire?: { R: number; p: Q; benefits?: bigint };
+  /** Part repaid at retirement: the month of retirement, the share repaid, the benefits (paise) when given, and the lump
+   * sum (paise) of the pensions commuted then (ELIG6). */
+  retire?: { R: number; p: Q; benefits?: bigint; lump: bigint };
 }
 interface Raw { x: bigint; free: bigint; T: number; tiers?: { from: number; to: number; room: Q }[]; R?: number; e1?: Q }
 
@@ -424,7 +480,8 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
 
   // Part repaid at retirement: EMI₁ the least room to retirement over its n₁ months; the balance then B, a share p of it
   // repaid from the benefits and the rest by EMI₂, the least room after, over n₂: B = EMI₂ × a(n₂) ÷ (1 − p), within the
-  // benefits ÷ p when given; the loan EMI₁ × a(n₁) + vⁿ¹ × B, by the hold.
+  // benefits ÷ p when given, and the commuted pension's lump sum C repaid then too: B = (EMI₂ × a(n₂) + C) ÷ (1 − p), and
+  // no way when C alone clears what EMI₂ would repay; the loan EMI₁ × a(n₁) + vⁿ¹ × B, by the hold.
   const rt = ctx.retire;
   if (allowed.includes('retire') && rt && rt.R > M && rt.R < H) {
     const n1 = rt.R - M;
@@ -437,8 +494,10 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
       for (let T = rt.R + 1; T <= H; T++) {
         lo = lo ? minQ(lo, room[T]) : room[T];
         if (lo.n <= 0n) break;
-        let B = fd(fm(fx(lo), pre[T - rt.R]), oneLess);
+        const C = rt.lump * (S / 100n);
+        let B = fd(fm(fx(lo), pre[T - rt.R]) + C, oneLess);
         if (rt.benefits !== undefined) { const byB = fd(rt.benefits * (S / 100n), fx(rt.p)); if (byB < B) B = byB; }
+        if (fm(B, oneLess) <= C) continue;
         const free = fm(fm(fx(e1), pre[n1]) + fm(vn1, B), hol), x = clip(free);
         if (better(x, best)) best = { x, free, T, R: rt.R, e1 };
       }
@@ -589,9 +648,10 @@ function waySchedule(id: string, amount: bigint, raw: Raw, ctx: Ctx, f: WayFacts
     let b = base;
     for (let j = 1; j <= n1; j++) b = b + interestOf(b) - fixedE;
     if (b <= 0n) return undefined;
-    pay = nearestQ(mul(rat(b, 100n), (ctx.retire as NonNullable<Ctx['retire']>).p)) * 100n;
-    const bn = ctx.retire?.benefits;
-    if (bn !== undefined && pay > bn) return undefined;
+    const rt = ctx.retire as NonNullable<Ctx['retire']>;
+    pay = nearestQ(mul(rat(b, 100n), rt.p)) * 100n + rt.lump;
+    if (pay > b) pay = b;
+    if (rt.benefits !== undefined && pay - rt.lump > rt.benefits) return undefined;
     lvl2 = upToRupee(fd((b - pay) * S, pre[n - n1]));
   }
   const principal = id === 'principal' ? ceilDiv(base, BigInt(n) * 100n) * 100n : 0n;
@@ -723,10 +783,11 @@ export function twin(c: TwinInput): TwinResult {
     ctx.paidCap = fx(div(maxQ(ZERO, lo), r));
   }
   // Part repaid at retirement: from the earliest old-scheme pension's retirement.
-  const pens = lines.filter((l) => l.kind === 'oldPension').map((l) => l.from - 1);
+  const pens = lines.filter((l) => l.kind === 'oldPension');
   if (pens.length) {
     const share = ok(c.retirePct) && c.retirePct > 0 && c.retirePct < 100 ? c.retirePct : RETIRE_SHARE;
-    ctx.retire = { R: Math.min(...pens), p: pct(share), ...(ok(c.benefits) && c.benefits >= 0 ? { benefits: num(c.benefits).n * 100n / num(c.benefits).d } : {}) };
+    const R = Math.min(...pens.map((l) => l.from - 1)), lump = pens.filter((l) => l.from - 1 === R).reduce((x, l) => x + (l.lump ?? 0n), 0n);
+    ctx.retire = { R, p: pct(share), ...(ok(c.benefits) && c.benefits >= 0 ? { benefits: num(c.benefits).n * 100n / num(c.benefits).d } : {}), lump };
   }
   const f: WayFacts = {};
   const asks = (id: string) => N.ways.find((w) => w.id === id)?.asks;
@@ -911,6 +972,8 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
         if (kind === 'rent') l.taxes = R.range(0, 60000);
         a.incomes.push(l);
       }
+      // ELIG6: an old-scheme pension says whether a share is commuted, and what share.
+      for (const l of a.incomes) if (l.kind === 'oldPension') { l.commute = R.random() < 0.6; if (l.commute) l.commutePct = R.choice([10, 25, 33.33, 40]); }
       c.applicants.push(a);
     }
     // Running loans by their terms on half the cases; the old lump EMI on a quarter; none on the rest.

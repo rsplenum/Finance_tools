@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { EXIT, TAKE_HOME, TIERS, loanRule, type CountedLine, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, loanRule, type CountedLine, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 
 export const W = {
@@ -42,7 +42,13 @@ export const MISSING: Record<Missing, string> = {
   plot: 'The plot’s price',
   margin: 'The margin you pay yourselves',
   rate: 'The rate of interest',
+  commute: 'Whether part of the pension will be commuted, and what share',
 };
+
+/** What tiers add to the interest over the loan, in words: "₹x more interest" or "₹x less interest". */
+export const interestWords = (n: number) => (n >= 0 ? `${rs(n)} more interest` : `${rs(-n)} less interest`);
+
+const COMMUTE_YEARS = COMMUTATION.restoreYears;
 
 export const PER = { month: 'a month', year: 'a year', value: 'market value' } as const;
 
@@ -137,7 +143,7 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   }
   if (eq) out.push(`Equal principal over ${eq.instalments} months: each instalment is the same principal and the interest on the balance, so the first of each stretch is its largest and must fit its room: ${rs(eq.largest)}, the first instalment ${rs(eq.first)}, the last ${rs(eq.last)}.`);
   if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
-  if (e.more !== undefined) out.push(`Tiers add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
+  if (e.more !== undefined) out.push(`Tiers add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   if (e.wanted) {
     const w = e.wanted;
     out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}.`);
@@ -146,11 +152,33 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
 }
 
 /** Why a line counts what it does, and the months it counts. */
+/** The old scheme's pension in words (ELIG6): the share of the pay, the part commuted and its lump sum, the tax, and when
+ * the commuted part comes back. Every figure the engine's (PensionParts). */
+export function pensionWords(p: NonNullable<CountedLine['pension']>, back?: number): string {
+  const head = `${OLD_PENSION.sharePct}% of ${rs(p.pay)} is ${rs(p.gross)} a month`;
+  const cut = p.commutePct > 0
+    ? `; ${p.commutePct}% of it, ${rs(p.commuted)}, commuted${p.factor !== undefined ? ` for a lump sum of ${rs(p.lump)} (${rs(p.commuted)} × 12 × ${p.factor}, the factor at age ${p.ageNext})` : `: its lump sum is left out, the factors not yet in our data, so the loan errs low`}, leaving ${rs(p.paid)}`
+    : '; none commuted';
+  const tax = p.tax > 0 ? `. Tax on it ${rs(Math.round(p.tax))} a year, so ${rs(Math.round(p.net))} a month after tax` : '. No tax on it after the standard deduction and the rebate';
+  const restored = p.restored && back !== undefined ? `. From month ${back}, ${COMMUTE_YEARS} years on, the commuted part comes back: ${rs(Math.round(p.restored.net))} a month after tax` : '';
+  return `${head}${cut}${tax}${restored}.`;
+}
+
 export function lineWhy(l: CountedLine): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'tax' ? 'Give the depreciation and the tax for it to count.'
-    : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.' : `${l.why}.`;
+    : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
+    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   return why + when;
+}
+
+/** Under a commuted pension's bar (ELIG6): the share, when it comes back, and the lump sum, or that it is left out (D-UX-358). */
+export function commuteNote(l: CountedLine): string {
+  const p = l.pension;
+  if (!p || p.commutePct <= 0) return '';
+  const back = l.restored ? `, back from month ${l.restored.from}` : '';
+  const lump = p.factor !== undefined ? `; ${rs(p.lump)} lump sum repaid at retirement` : '; its lump sum left out, so the loan errs low';
+  return `. ${p.commutePct}% commuted${back}${lump}`;
 }

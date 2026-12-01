@@ -8,7 +8,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { lakhCrore, rs } from '../../../engine/util';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, type CountedLine, type EligInput, type Eligibility, type Question, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, PENSION_TAX, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, type CountedLine, type EligInput, type Eligibility, type Question, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
@@ -23,7 +23,7 @@ import { AmountBars } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
-import { MISSING, NOTHING_LINE, PER, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
+import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -40,7 +40,7 @@ const SAMPLES: Record<string, () => In> = {
   salaried: () => ({ loan: 'home', purpose: 'resale', today: TODAY, joint: false, applicants: [{ dob: '1991-05-10', profile: 'salaried', retireAge: 60, hasOther: false,
     incomes: [{ kind: 'salary', amount: 200000, deductions: 30000, hasVariable: false, hasBonus: false }] }], anyRunning: false, letting: false, asset: { value: 8000000, marginPct: 20 }, ratePct: 8.5 }),
   pension: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1970-05-15', profile: 'salaried', retireAge: 60, hasOther: true,
-    incomes: [{ kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', amount: 100000 }, { kind: 'future', amount: 20000000 }] }],
+    incomes: [{ kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }] }],
   anyRunning: false, home: 'own-live', letting: true, letValue: 20000000, asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5 }),
   books: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1986-06-15', profile: 'business', hasOther: false,
     incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, tax: 0, hasPrior: false }] }], anyRunning: true,
@@ -63,11 +63,12 @@ function caseOf(id: string): S {
   return { I, skipped };
 }
 
+const PENSION_TAX_WHY = PENSION_TAX.why;
 const NEED: Record<WayFact, string> = { stepPct: 'Give the rise a year', downPct: 'Give the fall a year', balloonPct: 'Give the share paid at the end', lump: 'Give the sum you will have' };
 const OUT: Record<NonNullable<CountedLine['out']>, string> = {
   taxes: 'Give the municipal taxes for it to count', home: 'Say whether you own the home you live in', notHome: 'You do not live in a home you own',
   build: 'Give the month of possession', deductions: 'Give the deductions', tax: 'Give the depreciation and the tax',
-  profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age',
+  profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Say whether part is commuted',
 };
 const emiText = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tiers[1].first)}` : w.last === w.first || w.id === 'emi' || w.id === 'balloon' || w.id === 'bullet' ? rs(w.first) : `${rs(w.first)} to ${rs(w.last)}`);
 const H3 = 'font-display text-lg font-semibold text-ink text-balance';
@@ -193,7 +194,7 @@ export function EligibilityTool() {
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
             <span class={`tabular-nums ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
           <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
-          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}</p>
+          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}</p>
         </li>;
       })}</ul>
     </div>;
@@ -240,7 +241,9 @@ export function EligibilityTool() {
     const assumed: AssumedRow[] = e.assumed.map((id) => id === 'retireShare'
       ? { id, what: 'Repaid at retirement', value: `${e.ways.retire?.retire?.sharePct ?? RETIRE_SHARE.value}% of the balance`, reason: 'The share a lender asks from the retirement benefits; the EMI is then reset on the rest.', own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retirePct'); } }
       : id === 'lastPay'
-      ? { id, what: 'The pension', value: `${OLD_PENSION.sharePct}% of today’s basic + DA`, reason: 'No pay or DA rise to retirement, and no part commuted: say so if part will be.', why: LAST_PAY.why, own: 'Our reading, to confirm.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'amount' && z.kind === 'oldPension'); if (q) openRow(key(q)); } }
+      ? { id, what: 'The pension', value: `${OLD_PENSION.sharePct}% of today’s basic + DA`, reason: 'No pay or DA rise to retirement.', why: LAST_PAY.why, own: 'Our reading, to confirm.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'amount' && z.kind === 'oldPension'); if (q) openRow(key(q)); } }
+      : id === 'pensionTax'
+      ? { id, what: 'The tax on the pension', value: 'taxed alone, new regime', reason: 'As salary, less the standard deduction, at an individual’s slabs, as if it were the only income taxed.', why: PENSION_TAX_WHY, own: 'Our reading, to confirm.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'commute'); if (q) openRow(key(q)); } }
       : id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
@@ -255,7 +258,7 @@ export function EligibilityTool() {
         {e.limit === 'property' ? 'The property’s limit holds the loan; your income alone would carry more.' : cap ? 'Your income holds the loan; the property would allow more.' : 'Your income holds the loan.'}
         {e.wanted && (e.wanted.fits ? ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
-        {e.more && e.ways.emi && e.main !== 'retire' ? ` Tiers carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}.` : ''}</p>
+        {e.more && e.ways.emi && e.main !== 'retire' ? ` Tiers carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}, for ${interestWords(e.moreInterest!)} over the loan.` : ''}</p>
       {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
           whose answers can close the gap, each opening its card. */}
       {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
@@ -265,7 +268,7 @@ export function EligibilityTool() {
 
       <section class="mt-9" aria-labelledby="elig-room-h">
         <h3 id="elig-room-h" class={H3}>The room for the EMI, {w!.tiers.length > 1 ? 'tier by tier' : 'month by month'}<span class="font-sans text-base font-normal text-ink-muted"> · {WAY_NAME[w!.id]}</span></h3>
-        {w!.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {w!.retire.month}: {rs(w!.retire.prepaid)} of the {rs(w!.retire.balance)} left is repaid from the retirement benefits{input.benefits ? (w!.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(w!.tiers[1].first)} a month from the pension.</p>}
+        {w!.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {w!.retire.month}: {rs(w!.retire.prepaid)} of the {rs(w!.retire.balance)} left is repaid{w!.retire.lump > 0 ? `: ${rs(w!.retire.fromBenefits)} from the retirement benefits and ${rs(w!.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (w!.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(w!.tiers[1].first)} a month from the pension.</p>}
         {w!.id === 'tiered' && <p data-testid="elig-tiers-line" class="mt-1 text-sm text-ink-muted">{w!.tiers.length} tiers here: up to four, one at each change of income.</p>}
         <div class="mt-4"><YearChart noRatio testid="elig-tiers" rows={tierRows} names={{ cash: 'Room for the EMI', due: 'The EMI', mark: () => '', unit: 'Rupees a month' }} /></div>
         {e.hold > 0 && <p class="mt-2 text-sm text-ink-muted">Months 1 to {e.hold}, to possession: no instalment, the interest {w!.schedule.added > 0 ? 'added to the loan' : 'paid each month'}.</p>}

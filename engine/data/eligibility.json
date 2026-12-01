@@ -88,6 +88,24 @@
     "why": "The pension is 50% of the last basic pay + DA; it counts in full from the month after retirement to the age the loan must end by (75), as a pension is paid for life",
     "source": "Rahul, 01-12-2026 (verbatim): \"He will get guaranteed pension after retirement under old pension scheme\"; \"The pension is 50% of last drawn( basic + Dearness allowance)\"; not read here against the pension rules"
   },
+  "commutation": {
+    "sure": "review",
+    "what": "Commuting the old scheme's pension (ELIG6, D-POL-37): a share of it given up for a lump sum at retirement, restored after its years",
+    "largestPct": 40,
+    "restoreYears": 15,
+    "factors": {},
+    "why": "The lump sum is the pension commuted a month x 12 x the factor at the age next birthday on the day after retirement; the pension paid drops by the part commuted until it is restored, 15 years on",
+    "source": "Not yet read: the CCS (Commutation of Pension) Rules, 1981 (the largest share, and restoration after 15 years) and the table of factors (DoP&PW OM 38/37/08-P&PW(A), 02-09-2008) were not on any host this session could reach on 01-12-2026. Until read, the factors are left empty: the lump sum is left out and the page says so, so the loan errs low. For Rahul to send the rules and the OM",
+    "date": "2026-12-01"
+  },
+  "pensionTax": {
+    "sure": "review",
+    "what": "The pension counted after its tax (ELIG6, D-POL-37)",
+    "borrower": "proprietor",
+    "why": "A pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime with the rebate (the 'proprietor' rates in tax.json are an individual's)",
+    "source": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"; the slabs and the standard deduction from tax.json",
+    "date": "2026-12-01"
+  },
   "retire": {
     "sure": "illustrative",
     "what": "Part repaid at retirement: one EMI from the salary to retirement; at retirement a share of the balance is repaid from the retirement benefits; then the EMI is reset on the rest, to the end, and paid from the pension and the other incomes",

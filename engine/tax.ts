@@ -29,6 +29,8 @@ export interface Borrower {
 
 export const BORROWERS = TAX.borrowers as unknown as Borrower[];
 export const TAX_STATUS = TAX.status;
+/** The standard deduction from a salary or a pension under the new regime, a year (ELIG6: the old scheme's pension). */
+export const STANDARD_DEDUCTION = TAX.standardDeduction;
 /** A company's regular rates (DSCR8c, C2), outside the concessional regime: found by `borrowerOf`, so every engine taxes
  * by them, and never offered among who runs the business. */
 export const COMPANY_REGULAR = TAX.companyRegular.rates as unknown as Borrower[];
