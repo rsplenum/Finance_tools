@@ -451,12 +451,12 @@ describe('ELIG1 paper', async () => {
   const { eligibilityDoc } = await import('../site/src/eligibility/document');
   const { docText } = await import('../site/src/doc/doc');
   const engineAmounts = (i: EligInput, e: ReturnType<typeof checkedEligibility>) => {
-    const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, TAKE_HOME.aboveMonth, i.wanted, i.running,
+    const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, e.moreInterest, e.moreInterest === undefined ? undefined : -e.moreInterest, TAKE_HOME.aboveMonth, i.wanted, i.running,
       ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.tax, l.deductions])), i.asset?.value, e.carries,
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
-      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
+      ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted, ...(l.pension ? [l.pension.pay, l.pension.gross, l.pension.commuted, l.pension.lump, l.pension.paid, l.pension.tax, l.pension.net, l.pension.restored?.net] : [])]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
-      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
+      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
@@ -505,7 +505,7 @@ const G1: EligInput = { loan: 'home', purpose: 'ready', today: '2026-12-01', hom
     asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5, running: 0, anyRunning: false, joint: false,
     applicants: [{ profile: 'salaried', dob: '1970-05-15', retireAge: 60, hasOther: true, incomes: [
       { kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false },
-      { kind: 'oldPension', amount: 100000 }, { kind: 'future', amount: 20000000 }] }] } as EligInput;
+      { kind: 'oldPension', amount: 100000, commute: false }, { kind: 'future', amount: 20000000 }] }] } as EligInput;
 
 describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01-12-2026)', () => {
   it('G1: EMI to retirement, half the balance repaid then, a smaller EMI from the pension: the hand figures', () => {
@@ -516,16 +516,16 @@ describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01
     const w = e.ways.retire!;
     expect(e.main).toBe('retire');
     expect([w.largest, Math.round(w.worth * 100) / 100, w.first, w.tiers[1].first]).toEqual([12113000, 12113726.87, 110000, 53996]);
-    expect(w.retire).toEqual({ month: 41, balance: 10966395, sharePct: 50, prepaid: 5483198, before: 110000, after: 53996, byBenefits: false });
+    expect(w.retire).toEqual({ month: 41, balance: 10966395, sharePct: 50, prepaid: 5483198, before: 110000, after: 53996, byBenefits: false, fromBenefits: 5483198, lump: 0 });
     expect([e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([8007000, 6021000]);
-    expect(e.assumed).toEqual(['retireShare', 'lastPay']);
+    expect(e.assumed).toEqual(['retireShare', 'lastPay', 'pensionTax']);
   });
 
   it('the share asked changes the sum repaid; benefits too small hold the balance, and the way gives way to tiers when it carries less', () => {
     const e40 = checkedEligibility({ ...G1, retirePct: 40 });
     expect(e40.check.notes).toEqual([]);
     expect(e40.ways.retire!.retire!.sharePct).toBe(40);
-    expect(e40.assumed).toEqual(['lastPay']);
+    expect(e40.assumed).toEqual(['lastPay', 'pensionTax']);
     // 54,000 × a(180) ÷ 0.6 = 91,39,472.39 at retirement: 1,10,000 × 35.475113 + 0.748718 × 91,39,472.39 = 1,07,45,149.47.
     expect(e40.ways.retire!.largest).toBe(10745000);
     // Benefits of ₹20 lakh: the balance at retirement at most ₹40 lakh: 39,02,262.47 + 0.748718 × 40,00,000 = 68,97,134.26,
@@ -564,5 +564,79 @@ describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01
     const t = docText(eligibilityDoc(G1, checkedEligibility(G1), '2026-12-01')!);
     for (const f of ['₹1,21,13,000', 'EMI a month to retirement', '₹1,10,000', 'Repaid at retirement', '₹54,83,198', 'EMI a month from the pension', '₹53,996',
       'At retirement, month 41, ₹54,83,198 of the ₹1,09,66,395 left', 'check that the gratuity', 'Part repaid at retirement (the answer)']) expect(t).toContain(f);
+  });
+});
+
+// Rahul's Applicant X (docs/rows/ELIG2.md, "Rahul's answers"; his fictional case): born 17-05-1970, retires at 60 on the old
+// scheme; gross salary 2,55,460 less 64,890; basic 1,30,400 + DA 78,240 = 2,08,640; owns the home he lives in and buys a
+// ₹2.4 crore property to let, possession in 24 months, interest paid till then; 7.35%; ₹1.8 crore wanted.
+const X = (pension: { commute?: boolean; commutePct?: number }): EligInput => ({ loan: 'home', purpose: 'under-construction', today: '2026-12-01',
+  joint: false, build: { months: 24, interest: 'paid' }, home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 },
+  ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0, applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, hasOther: true, incomes: [
+    { kind: 'salary', amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
+    { kind: 'oldPension', amount: 208640, ...pension }, { kind: 'future', amount: 24000000 }] }] }) as EligInput;
+
+describe('ELIG6: the pension commuted, taxed, and the interest the tiers cost (Rahul, D-POL-37)', () => {
+  it('X, nothing commuted: the pension taxed nil, so the figures stand as before', () => {
+    const e = checkedEligibility(X({ commute: false }));
+    expect(e.check.notes).toEqual([]);
+    // By hand: 2,08,640 × 50% = 1,04,320 a month, 12,51,840 a year; less 75,000 = 11,76,840, under ₹12 lakh: the rebate makes it nil.
+    expect(e.lines.find((l) => l.kind === 'oldPension')!.pension).toMatchObject({ gross: 104320, commuted: 0, paid: 104320, tax: 0, net: 104320 });
+    const w = e.ways.retire!;
+    expect([e.main, w.largest, w.first, w.retire!.prepaid, w.retire!.balance, w.retire!.after]).toEqual(['retire', 18000000, 147896, 8663838, 17327676, 79579]);
+    expect([e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([13077000, 11688000]);
+  });
+
+  it('X, 40% commuted: 62,592 a month till restored after 15 years, the loan smaller; the lump left out while its factor is not in our data', () => {
+    const e = checkedEligibility(X({ commute: true, commutePct: 40 }));
+    expect(e.check.notes).toEqual([]);
+    const p = e.lines.find((l) => l.kind === 'oldPension')!;
+    // By hand: 1,04,320 × 40% = 41,728 commuted; 62,592 paid, 7,51,104 a year, under the rebate's limit: nil tax.
+    // Retires month 41 (May 2030); commuted from month 42; restored 15 × 12 months on, month 222.
+    expect(p.pension).toMatchObject({ commuted: 41728, paid: 62592, tax: 0, net: 62592, ageNext: 61, lump: 0, restored: { from: 222, tax: 0, net: 104320 } });
+    expect([p.counted, p.from, p.restored]).toEqual([62592, 42, { from: 222, counted: 104320 }]);
+    // The twin (tests/eligibility-twin.test.ts, X) works these again in exact fractions: room from month 42, (62,592 + 48,000) × 60% = 66,355.20.
+    expect([e.ways.retire?.largest, e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([16059000, 9547000, 7580000]);
+  });
+
+  it('the slab tax on a larger pension, worked by hand', async () => {
+    const { pensionParts, pensionTax } = await import('../engine/eligibility');
+    // Pay 5,00,000: 2,50,000 a month, 30,00,000 a year, less 75,000 = 29,25,000. Slabs: 20,000 + 40,000 + 60,000 + 80,000 +
+    // 1,00,000 + 30% × 5,25,000 = 1,57,500, so 4,57,500; cess 4% = 18,300; 4,75,800 a year, 39,650 a month.
+    const p = pensionParts(500000, 40, 60, 41);
+    // Commuted 40%: 1,50,000 paid, 18,00,000 − 75,000 = 17,25,000: 1,20,000 + 20% × 1,25,000 = 1,45,000; cess 5,800; 1,50,800 a year.
+    expect([p.gross, p.paid, p.tax, p.net]).toEqual([250000, 150000, 150800, 150000 - 150800 / 12]);
+    expect([p.restored!.tax, p.restored!.net]).toEqual([475800, 210350]);
+    // Just above the rebate: 12,10,000 taxed: 61,500 by the slabs, held to the 10,000 above ₹12 lakh; cess 400.
+    expect(pensionTax(1285000 / 12)).toBeCloseTo(10400, 6);
+  });
+
+  it('asks whether part is commuted and the share, only for an old-scheme pension; unanswered, the pension waits, named', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const asks = (i: EligInput) => questions(i).flatMap((s) => s.questions).filter((q) => q.id === 'commute' || q.id === 'commutePct').map((q) => [q.id, q.answered]);
+    expect(asks(X({}))).toEqual([['commute', false]]);
+    expect(asks(X({ commute: true }))).toEqual([['commute', true], ['commutePct', false]]);
+    expect(asks(X({ commute: true, commutePct: 40 }))).toEqual([['commute', true], ['commutePct', true]]);
+    expect(asks({ ...X({}), applicants: [{ ...X({}).applicants[0], incomes: X({}).applicants[0].incomes.filter((l) => l.kind !== 'oldPension') }] })).toEqual([]);
+    for (const c of [{}, { commute: true }, { commute: true, commutePct: 45 }]) {
+      const e = eligibility(X(c)), p = e.lines.find((l) => l.kind === 'oldPension')!;
+      expect([p.counted, p.out, e.missing.includes('commute')]).toEqual([0, 'commute', true]);
+    }
+  });
+
+  it('under the pension’s bar: the share commuted, when it comes back, and the lump sum left out, said (D-UX-358)', async () => {
+    const { commuteNote } = await import('../site/src/eligibility/words');
+    const p = (i: EligInput) => checkedEligibility(i).lines.find((l) => l.kind === 'oldPension')!;
+    expect(commuteNote(p(X({ commute: true, commutePct: 40 })))).toBe('. 40% commuted, back from month 222; its lump sum left out, so the loan errs low');
+    expect(commuteNote(p(X({ commute: false })))).toBe('');
+  });
+
+  it('beside each loan, what the tiers add to the interest over one EMI', () => {
+    for (const e of [checkedEligibility(X({ commute: false })), checkedEligibility(X({ commute: true, commutePct: 40 })), checkedEligibility(G1)]) {
+      const t = e.ways.tiered!, one = e.ways.emi!;
+      expect(e.moreInterest).toBe(t.interest - one.interest);
+    }
+    // X: 1,04,68,540 on the tiers against 1,01,86,043 on one EMI (both worked again by the twin): 2,82,497 more.
+    expect(checkedEligibility(X({ commute: false })).moreInterest).toBe(282497);
   });
 });

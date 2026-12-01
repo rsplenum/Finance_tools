@@ -9,7 +9,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { MISSING, NOTHING_LINE, PER, WAY_HOW, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
+import { MISSING, NOTHING_LINE, PER, WAY_HOW, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -64,10 +64,10 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
     ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : main.retire ? 'The EMI to retirement, the part repaid then, and the EMI from the pension' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
-    ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid from the retirement benefits${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
-    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `${main.tiers.length} tiers here: up to four, one at each change of income. Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}.` }] : []),
+    ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid${main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
+    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `${main.tiers.length} tiers here: up to four, one at each change of income. Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}; they cost ${interestWords(e.moreInterest!)} over the loan, ${rs(main.interest)} against ${rs(one.interest)}.` }] : []),
     ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
-      { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months.` },
+      { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months. The interest over the loan: ${rs(tiers.interest)} in tiers against ${rs(one!.interest)} with one EMI, ${interestWords(e.moreInterest!)}.` },
       tierTable(tiers, e, many)] : []),
     ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'The ways to repay' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }, { label: 'Interest in all' }],

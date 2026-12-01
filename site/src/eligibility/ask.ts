@@ -6,7 +6,7 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  LOANS, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule,
+  COMMUTATION, LOANS, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule,
   type Applicant, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -180,6 +180,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'balloonPct': return { ...num('Balloon: the share paid with the last EMI', 'Balloon', () => I.balloonPct, (v) => { I.balloonPct = v as number; }, '%'), skip: 'Leave this way out' };
     case 'retirePct': return { ...num('At retirement: the share of the balance repaid from the retirement benefits', 'Repaid at retirement', () => I.retirePct, (v) => { I.retirePct = v as number; }, '%', 'The lender sets it'), skip: `${RETIRE_SHARE.value}%, the usual share` };
     case 'benefits': return { ...money('The retirement benefits expected: gratuity, provident fund, leave pay', 'Retirement benefits', () => I.benefits, (v) => { I.benefits = v as number; }, undefined, 'The sum repaid at retirement is held to it'), skip: 'Not known yet' };
+    // The old scheme's pension (ELIG6, D-POL-37): a share commuted for a lump sum at retirement.
+    case 'commute': x = line('commute'); return choice('Will part of the pension be commuted for a lump sum?', 'Commuted', yn, x.get, x.set, 'The pension is lower till it is restored; the lump sum goes to the loan at retirement', true);
+    case 'commutePct': x = line('commutePct'); return num('The share commuted', 'Share commuted', x.get, x.set, '%', `${COMMUTATION.largestPct}% at most`);
     case 'lump': return { ...money('Interest only: the sum you will have at the end', 'Sum at the end', () => I.lump, (v) => { I.lump = v as number; }), skip: 'Leave this way out' };
   }
 }

@@ -256,12 +256,24 @@
       "page": "eligibility",
       "what": "The last basic pay + DA, for the pension",
       "value": null,
-      "shown": "today's basic pay + DA, with no rise to retirement and no part of the pension commuted",
-      "why": "The pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out, and so is any part of the pension commuted for a lump sum, which lowers it for years",
-      "brief": "today's pay, nothing commuted",
-      "reason": "Leaving out the rises errs low; a pension partly commuted is lower, so say so if part will be commuted",
-      "basis": "ELIG5's reading of Rahul's rule of 01-12-2026, to confirm",
-      "decided": "Not yet: for Rahul"
+      "shown": "today's basic pay + DA, with no rise to retirement",
+      "why": "The pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out. Whether part is commuted is asked (ELIG6)",
+      "brief": "today's pay",
+      "reason": "Leaving out the rises errs low",
+      "basis": "ELIG5's reading of Rahul's rule of 01-12-2026; the commutation asked since ELIG6 (Rahul, D-POL-37)",
+      "decided": "Rahul, 01-12-2026 (D-POL-37): \"we go with what information we have today\""
+    },
+    {
+      "id": "pensionTax",
+      "page": "eligibility",
+      "what": "The tax on the pension",
+      "value": null,
+      "shown": "the pension taxed alone, in the new regime",
+      "why": "After retirement the pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime, with the rebate. It is taxed as the only taxable income then: future rent already counts at 60%, which allows for its own tax",
+      "brief": "taxed alone",
+      "reason": "The pension is the income that carries the EMI after retirement; the other incomes counted are taken as the page shows them",
+      "basis": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"",
+      "decided": "Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\""
     },
     {
       "id": "profitYear",

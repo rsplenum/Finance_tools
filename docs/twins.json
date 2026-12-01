@@ -2762,6 +2762,11 @@
           "file": "engine/laws.ts",
           "kind": "shared",
           "where": "the law check (LAW1): each tool's tax against the one tax function"
+        },
+        {
+          "file": "engine/eligibility.ts",
+          "kind": "shared",
+          "where": "eligibility: the old-scheme pension counted after its tax (ELIG6)"
         }
       ]
     },
