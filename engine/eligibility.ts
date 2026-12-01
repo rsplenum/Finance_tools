@@ -249,6 +249,11 @@ export interface EligInput {
    * benefits expected (gratuity, leave encashment, provident fund), which the share repaid must fit in when given. */
   retirePct?: number;
   benefits?: number;
+  /** The repayment the borrower picks for the paper (EL-13, Rahul 01-12-2026: "User should also be able to choose tiers like
+   * whether he wants two or three or four"; "the tiers with running emi ending dates should go in to report if user chooses
+   * it"): 1 one EMI, 2 to 4 tiers by exit age, or 'ends' the tiers at a running loan's end. Blank, the rule leads: tiers by
+   * exit age when they add `tiers.mainFromPct` (10%) or more, at the most tiers there are. */
+  repay?: number | 'ends';
 }
 
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
@@ -337,6 +342,10 @@ export interface Tier extends Stretch {
   value?: number;
 }
 
+/** A count of tiers (1 is one EMI) and what it carries: the loan, the interest over it, the first and last EMI. */
+/** `more`: what a count of tiers carries over one EMI, when one EMI is a way here. */
+export interface TierCount { count: number; largest: number; interest: number; first: number; last: number; instalments: number; more?: number }
+
 export interface Way {
   id: WayId;
   largest: number;
@@ -403,6 +412,12 @@ export interface Eligibility {
    * against (the tiers by exit age, else one EMI), its share, the interest they add, the running EMIs that end inside them,
    * and whether they are recommended: only when they add `tiers.endsFromPct` (10%) or more, a large EMI freed. */
   ends?: { against: WayId; more: number; morePct: number; moreInterest: number; recommended: boolean; freed: { emi: number; month: number }[] };
+  /** One EMI and tiers by exit age, by the count of tiers (EL-13): 1 is one EMI, then each count from 2 to four that
+   * carries more than the count before it, with its loan and the interest over it. The tiered way is the count picked
+   * (`repay`), else the most. */
+  counts?: TierCount[];
+  /** The borrower picked the way the answer leads with (`repay`), over the rule. */
+  chosen?: boolean;
   wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean };
   missing: Missing[];
   provisional: boolean;
@@ -838,7 +853,7 @@ interface Raw { L: number; T: number; free: number; low?: number; cuts?: { from:
  * a pension commuted then (0 when none), repaid on top of the share (ELIG6). */
 interface RetireAt { R: number; p: number; benefits?: number; lump: number }
 
-function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f: Facts, allowed: WayId[], ret?: RetireAt): Partial<Record<WayId, Raw>> {
+function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f: Facts, allowed: WayId[], ret?: RetireAt): Partial<Record<WayId, Raw>> & { byCount?: Raw[] } {
   const M = L.hold, H = L.H, v = 1 / (1 + r);
   const hol = M > 0 && interest === 'added' ? Math.pow(v, M) : 1;
   // Interest paid till possession must fit each month's room then: L × r ≤ room.
@@ -846,7 +861,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
   if (M > 0 && interest === 'paid') for (let t = 1; t <= M; t++) paidCap = Math.min(paidCap, r > 0 ? Math.max(0, L.roomAt(t)) / r : Infinity);
   const cap = (x: number) => Math.max(0, Math.min(x, paidCap));
   const room = Array.from({ length: H + 1 }, (_, t) => (t === 0 ? 0 : L.roomAt(t)));
-  const out: Partial<Record<WayId, Raw>> = {};
+  const out: Partial<Record<WayId, Raw>> & { byCount?: Raw[] } = {};
   const on = (id: WayId) => allowed.includes(id);
 
   // One EMI: the tenure whose least room × a(n) is the most; on a tie (a cap), the longer, for the smaller EMI.
@@ -873,7 +888,8 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
     if (last && !exits.has(s.from)) { last.to = s.to; last.room = Math.min(last.room, s.room); }
     else byExit.push({ ...s });
   }
-  const tiersOf = (runs: typeof pos): Raw | undefined => {
+  // `each[k]`, when asked: the best cut into exactly k tiers, 2 to four (EL-13: the borrower picks the count).
+  const tiersOf = (runs: typeof pos, each?: Raw[]): Raw | undefined => {
     if (!runs.length) return undefined;
     const span = (i: number, j: number) => annuityFactor(r, runs[j].to - M) - annuityFactor(r, runs[i].from - 1 - M);
     const lowOf = (i: number, j: number) => Math.min(...runs.slice(i, j + 1).map((s) => s.room));
@@ -886,13 +902,21 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
       const x = val[k - 1][i - 1] + lowOf(i, j) * span(i, j);
       if (x > val[k][j] + 1e-6) { val[k][j] = x; from[k][j] = i; }
     }
+    const cut = (bk: number, bj: number): Raw => {
+      const cuts: { from: number; to: number; emi: number }[] = [];
+      for (let k = bk, j = bj; k >= 1; k--) { const i = from[k][j]; cuts.unshift({ from: runs[i].from, to: runs[j].to, emi: lowOf(i, j) }); j = i - 1; }
+      return { L: cap(val[bk][bj] * hol), T: runs[bj].to, free: val[bk][bj] * hol, cuts };
+    };
+    if (each) for (let k = 2; k <= K; k++) {
+      let bj = -1;
+      for (let j = 0; j < S; j++) if (Number.isFinite(val[k][j]) && (bj < 0 || val[k][j] > val[k][bj] + 1e-6)) bj = j;
+      if (bj >= 0) each[k] = cut(k, bj);
+    }
     let bk = 1, bj = 0;
     for (let k = 1; k <= K; k++) for (let j = 0; j < S; j++) if (val[k][j] > val[bk][bj] + 1e-6) { bk = k; bj = j; }
-    const cuts: { from: number; to: number; emi: number }[] = [];
-    for (let k = bk, j = bj; k >= 1; k--) { const i = from[k][j]; cuts.unshift({ from: runs[i].from, to: runs[j].to, emi: lowOf(i, j) }); j = i - 1; }
-    return { L: cap(val[bk][bj] * hol), T: runs[bj].to, free: val[bk][bj] * hol, cuts };
+    return cut(bk, bj);
   };
-  if (on('tiered')) { const x = tiersOf(byExit); if (x) out.tiered = x; }
+  if (on('tiered')) { const each: Raw[] = [], x = tiersOf(byExit, each); if (x) { out.tiered = x; out.byCount = each; } }
   if (on('ends') && pos.length > byExit.length) { const x = tiersOf(pos); if (x) out.ends = x; }
 
   // Part repaid at retirement: EMI₁ (the least room to retirement) for n₁ = R − M instalments; then the share p of the
@@ -1225,23 +1249,49 @@ export function eligibility(input: EligInput): Eligibility {
   }
   if (pensions.length) out.assumed.push('lastPay', 'pensionTax');
   const raw = rawWays(L, r, interest, f, allowed, ret);
+  const rate: number = i.ratePct;
+  const fit = (id: WayId, x: Raw): Way | undefined => {
+    // One tier is the one EMI: tiers only when they cut the loan into two or more.
+    if ((id === 'tiered' || id === 'ends') && (!x.cuts || x.cuts.length < 2)) return undefined;
+    const w = fitWay(id, x, L, rate, interest, f, undefined, ret);
+    if (!w) return undefined;
+    // Over the asset's limit: the way at the limit, saying what the income alone carries.
+    if (cap && w.largest > cap.amount) {
+      const c = fitWay(id, x, L, rate, interest, f, cap.amount, ret);
+      if (c) { c.capped = true; c.carries = w.largest; return c; }
+    }
+    return w;
+  };
   for (const id of WAYS) {
     const x = raw[id];
     if (!x || !allowed.includes(id)) continue;
-    // One tier is the one EMI: tiers only when they cut the loan into two or more.
-    if ((id === 'tiered' || id === 'ends') && (!x.cuts || x.cuts.length < 2)) continue;
-    const w = fitWay(id, x, L, i.ratePct, interest, f, undefined, ret);
-    if (!w) continue;
-    // Over the asset's limit: the way at the limit, saying what the income alone carries.
-    if (cap && w.largest > cap.amount) {
-      const c = fitWay(id, x, L, i.ratePct, interest, f, cap.amount, ret);
-      if (c) { c.capped = true; c.carries = w.largest; out.ways[id] = c; continue; }
-    }
-    out.ways[id] = w;
+    const w = fit(id, x);
+    if (w) out.ways[id] = w;
   }
   // Tiers that add nothing (the interest paid till possession, or the asset's limit, holds every way alike) are not a way
   // of their own.
   if (out.ways.tiered && out.ways.emi && out.ways.tiered.largest <= out.ways.emi.largest) delete out.ways.tiered;
+  // One EMI and each count of tiers that carries more than the count before it (EL-13): the borrower picks among them.
+  const byCount: Way[] = [];
+  if (out.ways.tiered && raw.byCount) {
+    const counts: TierCount[] = [];
+    const row = (count: number, w: Way): TierCount => ({ count, largest: w.largest, interest: w.interest, first: w.first, last: w.last, instalments: w.instalments });
+    if (out.ways.emi) counts.push(row(1, out.ways.emi));
+    for (let k = 2; k < raw.byCount.length; k++) {
+      const x = raw.byCount[k];
+      const w = x && fit('tiered', x);
+      if (!w || (counts.length && w.largest <= counts[counts.length - 1].largest)) continue;
+      byCount[k] = w;
+      counts.push({ ...row(k, w), ...(out.ways.emi ? { more: w.largest - out.ways.emi.largest } : {}) });
+    }
+    if (counts.filter((c) => c.count > 1).length) out.counts = counts;
+  }
+  // The count the borrower picked is the tiered way shown, and the one the ends are weighed against.
+  const pick = i.repay;
+  // Unpicked, the fewest tiers that carry the most: a count that adds nothing (held at the asset's limit) is not offered.
+  const most = out.counts?.[out.counts.length - 1].count;
+  if (typeof pick === 'number' && pick >= 2 && byCount[pick]) out.ways.tiered = byCount[pick];
+  else if (most && most >= 2 && byCount[most]) out.ways.tiered = byCount[most];
   // Tiers at a running loan's end are an option beside the tiers by exit age: shown only when they add to them (EL-9).
   const weigh = out.ways.tiered ?? out.ways.emi, en = out.ways.ends;
   if (en && (!weigh || en.largest <= weigh.largest)) delete out.ways.ends;
@@ -1259,11 +1309,15 @@ export function eligibility(input: EligInput): Eligibility {
     out.moreInterest = t.interest - e.interest;
   }
   out.main = t && (!e || (out.morePct ?? 0) >= TIERS.mainFromPct) ? 'tiered' : e ? 'emi' : undefined;
+  // The borrower's pick leads over the rule (EL-13): one EMI, a count of tiers, or the tiers at a running loan's end.
+  const picked: WayId | undefined = pick === 'ends' ? 'ends' : pick === 1 ? 'emi' : typeof pick === 'number' && pick >= 2 ? 'tiered' : undefined;
+  if (picked && out.ways[picked]) out.main = picked;
   // Part repaid at retirement leads when it carries more than the way that would lead: it is the lender's structure for a
   // pension under the old scheme (Rahul, 01-12-2026); when it adds nothing it is not a way of its own, as tiers.
   const rw = out.ways.retire;
   if (rw && (!out.main || rw.largest > out.ways[out.main]!.largest)) out.main = 'retire';
   else if (rw) delete out.ways.retire;
+  if (picked && out.main === picked) out.chosen = true;
   if (out.main) {
     const m = out.ways[out.main]!;
     const first = m.schedule.rows.find((row) => row.k === M + 1)?.paid ?? 0;
@@ -1319,7 +1373,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'priorTotal' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
-  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax';
+  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax' | 'repay';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
@@ -1418,6 +1472,9 @@ export function questions(i: EligInput): Step[] {
   ask(sn, 'years', pos(i.years), { optional: true });
   ask(sn, 'wanted', pos(i.wanted), { optional: true });
   const sx = step('ways'), f = factsOf(i);
+  // One EMI or tiers, and how many (EL-13): asked once the answer offers a choice, two counts or more, or tiers at a running
+  // loan's end; blank, the rule leads (tiers when they add 10% or more, at the fewest that carry the most).
+  if (offersRepay(i)) ask(sx, 'repay', i.repay !== undefined, { optional: true });
   for (const id of waysFor(i.loan)) { const q = wayRule(id).asks as keyof Facts | undefined; if (q) ask(sx, q as QuestionId, f[q] !== undefined, { optional: true }); }
   // Part repaid at retirement: asked only when an old-scheme pension is given and the loan allows the way; blank, Rahul's 50%
   // stands and the benefits are not held against the sum repaid then.
@@ -1426,6 +1483,14 @@ export function questions(i: EligInput): Step[] {
     ask(sx, 'benefits', ok(i.benefits) && i.benefits > 0, { optional: true });
   }
   return finish();
+}
+
+/** The answer offers a choice of repayment (EL-13): one EMI beside a count of tiers, two counts, or tiers at a running loan's end. */
+export function offersRepay(i: EligInput): boolean {
+  try {
+    const e = eligibility({ ...i, repay: undefined });
+    return (e.counts?.length ?? 0) >= 2 || Boolean(e.ends && e.ways.ends);
+  } catch { return false; }
 }
 
 /** One applicant's card (the map's step 4): the date of birth, the kind of income, the exit that kind sets; then the income

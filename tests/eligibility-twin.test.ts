@@ -53,6 +53,14 @@ function differences(c: TwinInput, t: TwinResult = twin(c), e: Engine = engine(c
   exact('cap', t.cap ? rupees(t.cap.amount) : undefined, e.cap?.amount);
   exact('limit', t.limit, e.limit);
   exact('main', t.main, e.main);
+  exact('chosen', t.chosen, e.chosen);
+  exact('counts', t.counts?.map((x) => x.count).join(' '), e.counts?.map((x) => x.count).join(' '));
+  for (const { count, way: w } of t.counts ?? []) {
+    const v = e.counts?.find((x) => x.count === count);
+    if (!v) continue;
+    for (const k of ['largest', 'first', 'last', 'interest'] as const) exact(`${count} tiers' ${k}`, rupees(w[k]), v[k]);
+    exact(`${count} tiers' instalments`, w.instalments, v.instalments);
+  }
   near('morePct', t.morePct === undefined ? undefined : qToNumber(t.morePct), e.morePct, 1e-9);
   for (const l of t.loans ?? []) {
     const v = e.loans?.find((x) => x.k === l.k)?.interest;
@@ -157,6 +165,27 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     // 6,20,000 more than the tiers by exit age, 8.2%: under 10%, so not recommended.
     expect(t.ends).toEqual({ more: 62000000n, recommended: false });
     expect(way('emi')).toMatchObject({ largest: 6626000 });
+    // EL-13: one EMI and each count of tiers, every one worked by every cut into exactly that many.
+    expect(t.counts?.map((x) => [x.count, rupees(x.way.largest), rupees(x.way.interest)])).toEqual([[1, 6626000, 6332945], [2, 7176000, 9141713], [3, 7461000, 9295412], [4, 7578000, 10373038]]);
+    // Picked, the pick leads, the tiers at the loan's end too, though under 10%.
+    for (const [repay, main, n] of [[1, 'emi', 4], [2, 'tiered', 2], [3, 'tiered', 3], ['ends', 'ends', 4]] as const) {
+      const x = figures({ ...F5, repay }).t;
+      expect([x.main, x.chosen, x.ways.tiered?.tiers?.length]).toEqual([main, true, n]);
+    }
+  });
+
+  it('EL-13, Rahul’s three applicants, the eldest’s income stopping in 9 years: one EMI, two tiers or three, each its loan and interest', () => {
+    const T3: TwinInput = { loan: 'home', ...READY, joint: true, applicants: [35, 40, 51].map((age) => ({ profile: 'salaried', age, retireAge: 60, incomes: [{ kind: 'salary', amount: 50000, ...SAL }] })), running: 0, ratePct: 8.5 };
+    const { t, way } = figures(T3);
+    expect(t.counts?.map((x) => [x.count, rupees(x.way.largest), rupees(x.way.interest), x.way.months])).toEqual([[1, 7530000, 3269271, 108], [2, 9926000, 8793833, 240], [3, 10194000, 10320837, 300]]);
+    // Unpicked: three tiers lead, the first ending as the eldest retires (month 108).
+    expect([t.main, t.chosen, t.ways.tiered?.tiers?.map((x) => x.to)]).toEqual(['tiered', undefined, [108, 240, 300]]);
+    expect(way('tiered')?.largest).toBe(10194000);
+    expect(figures({ ...T3, repay: 2 }).t.ways.tiered?.tiers?.map((x) => x.to)).toEqual([108, 240]);
+    expect(figures({ ...T3, repay: 1 }).t.main).toBe('emi');
+    // A ₹1.25 crore home: RBI's 75% holds two tiers and three alike to ₹93,75,000, so three are not offered.
+    const held = figures({ ...T3, asset: { value: 12500000, marginPct: 20 } }).t;
+    expect([rupees(held.cap!.amount), held.counts?.map((x) => x.count), held.ways.tiered?.tiers?.length]).toEqual([9375000, [1, 2], 2]);
   });
 
   it('S1, a salary, rent and future rent: counted while they live in their home, not while away', () => {

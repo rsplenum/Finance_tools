@@ -140,6 +140,8 @@ export interface TwinInput {
   noCost?: { price?: number; months?: number; card?: boolean; fee?: number };
   anyRunning?: boolean; loans?: TwinRunning[]; profitYear?: number; running?: number; ends?: { emi?: number; monthsLeft?: number }[];
   letting?: boolean; letValue?: number; home?: string; build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
+  /** The borrower's pick (EL-13): one EMI, a count of tiers, or the tiers at a running loan's end. */
+  repay?: number | 'ends';
   ratePct?: number; years?: number; wanted?: number; stepPct?: number; downPct?: number; balloonPct?: number; lump?: number;
   retirePct?: number; benefits?: number;
 }
@@ -160,6 +162,8 @@ export interface TwinResult {
   hold: number; horizon?: number; rooms: TwinRoom[]; ways: Record<string, TwinWay>; loans?: TwinLoan[];
   cap?: { amount: bigint; sets: 'margin' | 'rbi' }; main?: string; more?: bigint; morePct?: Q; ends?: { more: bigint; recommended: boolean }; limit?: 'property' | 'income';
   noCost?: TwinNoCost; why?: string;
+  /** One EMI and each count of tiers that carries more than the count before it (EL-13); the pick led with. */
+  counts?: { count: number; way: TwinWay }[]; chosen?: boolean;
 }
 
 const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -483,8 +487,8 @@ interface Raw { x: bigint; free: bigint; T: number; tiers?: { from: number; to: 
 
 const grown = (ctx: Ctx, t: number, g: Q) => { const inc = mul(ctx.income[t], g); return sub(sub(inc, ctx.keep(inc)), ctx.run[t]); };
 
-function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> {
-  const { M, H, pre, hol, room } = ctx, out: Record<string, Raw> = {};
+function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> & { byCount?: Raw[] } {
+  const { M, H, pre, hol, room } = ctx, out: Record<string, Raw> & { byCount?: Raw[] } = {};
   const clip = (x: bigint) => { const y = ctx.paidCap !== undefined && ctx.paidCap < x ? ctx.paidCap : x; return y > 0n ? y : 0n; };
   // Keep the most; on a tie (the interest paid till possession holds them alike), the longer: the same loan, a smaller EMI.
   const better = (x: bigint, best: Raw) => x > 0n && x >= best.x;
@@ -510,7 +514,8 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
     if (a && !ctx.exits.has(t)) a.to = t; else byExit.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
     if (b && same(b.room, room[t]) && same(b.income, ctx.income[t])) b.to = t; else byRoom.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
   }
-  const tiersOf = (runs: typeof byExit): Raw | undefined => {
+  // `each[k]`, when asked: the best of every cut into exactly k tiers, 2 to four (EL-13).
+  const tiersOf = (runs: typeof byExit, each?: Raw[]): Raw | undefined => {
     const R = runs.length, lowOf: Q[][] = [], val: bigint[][] = [];
     for (let a = 0; a < R; a++) {
       lowOf[a] = []; val[a] = [];
@@ -521,25 +526,33 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
         val[a][b] = fm(fx(m), pre[runs[b].to - M] - pre[runs[a].from - 1 - M]);
       }
     }
-    let tb: Raw & { cuts: number[]; end: number } = { x: 0n, free: 0n, T: 0, cuts: [], end: -1 };
+    type Best = Raw & { cuts: number[]; end: number };
+    let tb: Best = { x: 0n, free: 0n, T: 0, cuts: [], end: -1 };
+    const byK: Best[] = [];
     const tryCut = (end: number, cut: number[]) => {
       const bounds = [0, ...cut, end + 1];
       let tot = 0n;
       for (let i = 0; i + 1 < bounds.length; i++) tot += val[bounds[i]][bounds[i + 1] - 1];
       const free = fm(tot, hol), x = clip(free);
       // On a tie (held alike till possession), the cut whose room carries the most.
-      if (x > tb.x || (x === tb.x && x > 0n && free > tb.free)) tb = { x, free, T: runs[end].to, cuts: cut, end };
+      const win = (b?: Best) => !b || x > b.x || (x === b.x && x > 0n && free > b.free);
+      if (win(tb)) tb = { x, free, T: runs[end].to, cuts: cut, end };
+      if (win(byK[cut.length + 1])) byK[cut.length + 1] = { x, free, T: runs[end].to, cuts: cut, end };
     };
     const choose = (end: number, k: number, start: number, cut: number[]) => {
       if (cut.length === k) { tryCut(end, cut); return; }
       for (let p = start; p <= end; p++) choose(end, k, p + 1, [...cut, p]);
     };
     for (let end = 0; end < R; end++) for (let k = 0; k <= Math.min(N.tiers.most - 1, end); k++) choose(end, k, 1, []);
+    const raw = (b: Best): Raw => {
+      const bounds = [0, ...b.cuts, b.end + 1];
+      return { x: b.x, free: b.free, T: b.T, tiers: bounds.slice(0, -1).map((a, i) => ({ from: runs[a].from, to: runs[bounds[i + 1] - 1].to, room: lowOf[a][bounds[i + 1] - 1] })) };
+    };
+    if (each) for (let k = 2; k <= N.tiers.most; k++) if (byK[k] && byK[k].x > 0n) each[k] = raw(byK[k]);
     if (!(tb.x > 0n && tb.cuts.length > 0)) return undefined;
-    const bounds = [0, ...tb.cuts, tb.end + 1];
-    return { x: tb.x, free: tb.free, T: tb.T, tiers: bounds.slice(0, -1).map((a, i) => ({ from: runs[a].from, to: runs[bounds[i + 1] - 1].to, room: lowOf[a][bounds[i + 1] - 1] })) };
+    return raw(tb);
   };
-  if (allowed.includes('tiered')) { const x = tiersOf(byExit); if (x) out.tiered = x; }
+  if (allowed.includes('tiered')) { const each: Raw[] = [], x = tiersOf(byExit, each); if (x) { out.tiered = x; out.byCount = each; } }
   if (allowed.includes('ends') && byRoom.length > byExit.length) { const x = tiersOf(byRoom); if (x) out.ends = x; }
 
   // Part repaid at retirement: EMI₁ the least room to retirement over its n₁ months; the balance then B, a share p of it
@@ -874,6 +887,23 @@ export function twin(c: TwinInput): TwinResult {
   // Tiers that come to no more than the one EMI are not a way of their own.
   const e = out.ways.emi, t = out.ways.tiered;
   if (t && e && t.largest <= e.largest) delete out.ways.tiered;
+  // Each count of tiers on its own (EL-13): kept when it carries more than the count before it; unpicked, the fewest tiers
+  // that carry the most are the tiers shown; picked, the count picked.
+  const byCount: TwinWay[] = [];
+  if (out.ways.tiered && raw.byCount) {
+    const counts: { count: number; way: TwinWay }[] = e ? [{ count: 1, way: e }] : [];
+    for (let k = 2; k <= N.tiers.most; k++) {
+      const x = raw.byCount[k], w = x && fitWay('tiered', x, ctx, f, out.cap?.amount);
+      if (!w || (counts.length && w.largest <= counts[counts.length - 1].way.largest)) continue;
+      byCount[k] = w;
+      counts.push({ count: k, way: w });
+    }
+    if (counts.some((x) => x.count > 1)) {
+      out.counts = counts;
+      const k = typeof c.repay === 'number' && byCount[c.repay] ? c.repay : counts[counts.length - 1].count;
+      if (byCount[k]) out.ways.tiered = byCount[k];
+    }
+  }
   const tt = out.ways.tiered;
   if (e && tt) { out.more = tt.largest - e.largest; out.morePct = rat(out.more * 100n, e.largest); }
   out.main = tt && (!e || cmp(out.morePct as Q, num(N.tiers.mainFromPct)) >= 0) ? 'tiered' : e ? 'emi' : undefined;
@@ -883,9 +913,12 @@ export function twin(c: TwinInput): TwinResult {
   if (en && (!weigh || en.largest <= weigh.largest)) delete out.ways.ends;
   else if (en && weigh) { const more = en.largest - weigh.largest; out.ends = { more, recommended: cmp(rat(more * 100n, weigh.largest), num(N.tiers.endsFromPct)) >= 0 }; }
   // Part repaid at retirement leads when it carries more than the way that would lead; else it is no way of its own.
+  const picked = c.repay === 'ends' ? 'ends' : c.repay === 1 ? 'emi' : typeof c.repay === 'number' && c.repay >= 2 ? 'tiered' : undefined;
+  if (picked && out.ways[picked]) out.main = picked;
   const rw = out.ways.retire;
   if (rw && (!out.main || rw.largest > out.ways[out.main].largest)) out.main = 'retire';
   else if (rw) delete out.ways.retire;
+  if (picked && out.main === picked) out.chosen = true;
   if (out.main && out.cap) out.limit = out.ways[out.main].capped ? 'property' : 'income';
   return out;
 }
