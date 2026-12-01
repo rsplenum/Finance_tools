@@ -73,7 +73,7 @@ Items 1 to 19 and 22, with their tests (`worker/test/account.test.ts` "ACCT2", `
 Item 1, with tests (`worker/test/account.test.ts` "ACCT2b", `tests/account-sync.test.ts`):
 - MUST, adding a passkey: asks a fresh touch. A session made in the last 5 minutes (`freshMinutes`) counts as one, so a device just signed in by its code adds its passkey at once; later the sheet asks the passkey or the code (`account-confirm` "to add a passkey on this device").
 - MUST, rows: each record is charged at least 256 bytes (`recordFloorBytes`), tombstones too; 10,000 live records an account (`recordsMax`), 10 passkeys (`passkeysMax`, the 11th says so), 50 sessions (`sessionsMax`, the oldest seen goes); a tombstone for an id the account never had is not stored but answered `gone`, and the device drops its mark; `export` rows 20 a day, `refused` 100 a day (`exportsPerDay`, `refusedPerDay`), counted in the insert itself.
-- SHOULD, the fingerprint: an HMAC with the Worker secret `CAP_SECRET` (`worker/src/caps.ts`, the AI's caps and new accounts alike); until Rahul sets it, plain SHA-256 as before, and `/health` says `capKey: false` (`docs/CLOUDFLARE.md` §4 step 2).
+- SHOULD, the fingerprint: an HMAC with the Worker secret `CAP_SECRET` (`worker/src/caps.ts`, the AI's caps and new accounts alike); set by Rahul 01-12-2026, `/health` says `capKey: true` (`docs/CLOUDFLARE.md` §4 step 2).
 - SHOULD, the bearer: checked before the body is read.
 - SHOULD, a cap met: `npm run usage` says when the day's new-account cap was met.
 - MINOR: `notice` must equal `NOTICE` (an old page is told to reload); `/new` says "taken" only when it is; the zip sets the UTF-8 flag and renames `CON`, `NUL` and trailing dots and spaces.
@@ -82,4 +82,4 @@ Item 1, with tests (`worker/test/account.test.ts` "ACCT2b", `tests/account-sync.
 
 ## ACCT2c: after the merge, then the switch
 1. The walk again on a preview with a real phone and laptop, the other way round too (phone dark, laptop light).
-2. Items 3 to 5 above: the stop flag (Rahul allows or sets it), the print tab and Razorpay under the CSP, the switch on Rahul's yes.
+2. Items 3 to 5 above: the stop flag (Rahul allowed it 01-12-2026, but the session token gets 401 on KV, tried `wrangler kv key put` and `get`: Rahul sets and deletes `accounts:paused` in the dashboard while the session probes `POST /api/account/new` with `{}` from a preview origin, 409 "out of date" when running, 503 "paused" when stopped; or Rahul adds KV Edit to the token), the print tab and Razorpay under the CSP, the switch on Rahul's yes.
