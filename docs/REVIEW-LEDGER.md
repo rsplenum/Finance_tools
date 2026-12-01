@@ -321,6 +321,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-9 (01-12-2026), Rahul in chat with the paper LE-2026-B24NE6 v2 (two applicants, two running loans ending Nov 2029 and Nov 2030).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Engine is creating tiers not just with applicants different tenures and exit ages but also considering existing loan end date to create another tier from the ending month of existing running loans, this is not what was intended. However I think the default tiers should be based on exit ages of applicants (maximum 4 tiers for 4 applicants) that too give the comparison with single emi and what is the cost in interest and increase in loan amount" | Done, ELIG6d (D-POL-41): tiers by default start only where an applicant’s income stops (`exits` in `engine/eligibility.ts`), at most four; the page, paper and working show what they add over one EMI and the interest they cost. Worked three ways: the engine, `engine/eligibility-check.ts` (each tier after the first starts at an exit month), the twin in exact fractions. On the paper: one EMI ₹2,15,62,000, tiers by exit age ₹2,25,86,000 (4.75% more, ₹59,25,312 more interest), so the answer leads with one EMI | maths, show |
+| 2 | "the tiers based on existing running loan emi end date should be optional and should only be recommended when a very large emi is closing and it will release a large amount tied into it" | Done, ELIG6d (D-POL-41): a new way, “Tiers at a running loan’s end” (`ends`), worked only when a running EMI ends inside the loan; shown beside the tiers with what it adds, its interest, which EMIs end and from when; recommended only when it adds 10% or more over the way it is weighed against (`tiers.endsFromPct`, ours, for Rahul to confirm); never the lead answer. The paper: ₹2,47,34,000, 9.5% over tiers by exit age, not recommended | maths, show |
+| 3 | "Could you ask for income by FY in addition of this year and previous year, mention fy not just \"this year\"" | Done, ELIG6d: each income question names its FY from the profit year (a stated assumption, the last FY ended): “Net profit before tax, FY 2025-26”, “FY 2024-25: net profit”, “in each of FY 2023-24, 2024-25 and 2025-26”, the bonus “for FY 2025-26”. No question added | flow, show |
+
 **EL-8 (01-12-2026), Rahul in chat, answering ELIG6b's three points and from using the preview (ELIG6c, D-POL-40).**
 
 | # | Point | Answered | Skill |

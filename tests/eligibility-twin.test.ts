@@ -116,11 +116,26 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     const whole = figures(OWNER);
     expect(Math.round(fixedToNumber(whole.t.loans![0].interest!) * 100) / 100).toBe(77198.16);
     expect([whole.room(0), whole.t.rooms[0].to, whole.room(1)]).toEqual([42611.91, 29, 63859.91]);
-    expect([whole.way('emi')?.largest, whole.way('tiered')?.largest, whole.way('principal')?.largest]).toEqual([5541000, 7749000, 4321000]);
-    expect([whole.way('emi')?.worth, whole.way('tiered')?.worth, whole.way('principal')?.worth]).toEqual([5541833.91, 7749959.41, 4321207.59]);
+    expect([whole.way('emi')?.largest, whole.way('ends')?.largest, whole.way('principal')?.largest]).toEqual([5541000, 7749000, 4321000]);
+    expect([whole.way('emi')?.worth, whole.way('ends')?.worth, whole.way('principal')?.worth]).toEqual([5541833.91, 7749959.41, 4321207.59]);
     const part = figures({ ...OWNER, loans: [{ ...LOAN, pays: 'part', part: 10624 }] });
     expect(Math.round(fixedToNumber(part.t.loans![0].added!) * 100) / 100).toBe(38599.08);
-    expect([part.way('emi')?.worth, part.way('tiered')?.worth, part.way('principal')?.worth]).toEqual([6672526.26, 7776589, 5202857.32]);
+    expect([part.way('emi')?.worth, part.way('ends')?.worth, part.way('principal')?.worth]).toEqual([6672526.26, 7776589, 5202857.32]);
+  });
+
+  it('EL-9, Rahul’s paper LE-2026-B24NE6: tiers by exit age only; the running loans’ ends an option, not recommended at 9.5%', () => {
+    // Applicant 1 salaried to 60 (month 259), applicant 2 in business to 75 (past the 30 years); running EMIs of ₹15,000
+    // (to Nov 2030) and ₹8,629 (to Nov 2029). Before EL-9 the tiers stepped up at each loan's end: ₹2,47,34,000.
+    const C: TwinInput = { loan: 'home', purpose: 'ready', letting: true, home: 'own-live', letValue: 37500000, asset: { value: 37500000, marginPct: 25 }, today: '2026-12-01', joint: true,
+      applicants: [
+        { dob: '1988-07-22', profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', amount: 139648, deductions: 12474, hasVariable: false, hasBonus: false }] },
+        { dob: '1985-08-31', profile: 'business', incomes: [{ kind: 'business', amount: 448063, depreciation: 28697, all3: true, hasPrior: true, prior: { profit: 1024408, depreciation: 25792, tax: 0 } }], itr: { tax: 0 } },
+      ],
+      anyRunning: true, loans: [{ emi: 15000, ends: '2030-11', who: 1, pays: 'all' }, { emi: 8629, ends: '2029-11', who: 2, pays: 'all', inBooks: false }], ratePct: 7.5 };
+    const { t, way } = figures(C);
+    expect(t.ways.tiered?.tiers?.map((x) => [x.from, x.to])).toEqual([[1, 259], [260, 360]]);
+    expect([way('emi')?.largest, way('tiered')?.largest, way('ends')?.largest, t.main]).toEqual([21562000, 22586000, 24734000, 'emi']);
+    expect(t.ends).toEqual({ more: 214800000n, recommended: false });
   });
 
   it('F4, four applicants: four tiers', () => {
@@ -131,11 +146,16 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     expect(way('principal')).toMatchObject({ largest: 7764000, worth: 7764239.16, months: 274 });
   });
 
-  it('F5, four applicants and a running loan that ends: five stretches of room, held to four tiers (Rahul, EL-7 point 4)', () => {
+  it('F5, four applicants and a running loan that ends: tiers by exit age, four; at the loan’s end, five stretches held to four (EL-7 point 4, EL-9)', () => {
     const F5: TwinInput = { ...F4, running: undefined, today: '2026-11-28', joint: true, anyRunning: true, loans: [{ emi: 20000, ends: '2031-11', who: 1, pays: 'all', inBooks: false }] };
     const { t, way } = figures(F5);
     expect(t.ways.tiered?.tiers?.length).toBe(4);
-    expect(way('tiered')).toMatchObject({ largest: 8198000 });
+    expect(t.ways.tiered?.tiers?.map((x) => [x.from, x.to])).toEqual([[1, 132], [133, 216], [217, 300], [301, 360]]);
+    expect(way('tiered')).toMatchObject({ largest: 7578000 });
+    expect(t.ways.ends?.tiers?.map((x) => [x.from, x.to])).toEqual([[1, 60], [61, 132], [133, 216], [217, 300]]);
+    expect(way('ends')).toMatchObject({ largest: 8198000 });
+    // 6,20,000 more than the tiers by exit age, 8.2%: under 10%, so not recommended.
+    expect(t.ends).toEqual({ more: 62000000n, recommended: false });
     expect(way('emi')).toMatchObject({ largest: 6626000 });
   });
 
@@ -242,7 +262,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     expect([way('emi')?.largest, way('balloon')?.largest, way('principal')?.largest, way('step')?.largest, way('down')?.largest]).toEqual([2202000, 2455000, 1816000, 2515000, 1935000]);
     const ends = figures(ENDS);
     expect([ends.room(0), ends.t.rooms[0].to, ends.room(1)]).toEqual([16000, 18, 28000]);
-    expect([ends.way('emi')?.worth, ends.way('emi')?.largest, ends.way('tiered')?.worth, ends.way('tiered')?.largest]).toEqual([978953.62, 978000, 1512590.89, 1512000]);
+    expect([ends.way('emi')?.worth, ends.way('emi')?.largest, ends.way('ends')?.worth, ends.way('ends')?.largest, ends.t.ends?.recommended]).toEqual([978953.62, 978000, 1512590.89, 1512000, true]);
   });
 
   it('a mortgage with interest only, a loan against property, a personal loan, a consumer loan', () => {

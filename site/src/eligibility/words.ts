@@ -25,11 +25,11 @@ export const MISSING: Record<Missing, string> = {
   retire: 'The retirement age, for a salary',
   deductions: 'The deductions from the salary a month (0 if none)',
   variable: 'The variable pay a month',
-  bonus: 'Last year’s bonus, and whether it came in each of the last three years',
-  depreciation: 'Last year’s depreciation (0 if none)',
+  bonus: 'The last FY’s bonus, and whether it came in each of the last three FYs',
+  depreciation: 'The last FY’s depreciation (0 if none)',
   itr: 'The tax in the last ITR, and its gross total income',
-  all3: 'Whether each income from the ITR came in each of the last three years',
-  prior: 'The year before’s profit, depreciation, and the tax and gross total income in its ITR',
+  all3: 'Whether each income from the ITR came in each of the last three FYs',
+  prior: 'The FY before’s profit, depreciation, and the tax and gross total income in its ITR',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
   loans: 'Each running loan’s EMI, last EMI and who pays it',
@@ -56,6 +56,7 @@ export const PER = { month: 'a month', year: 'a year', value: 'market value' } a
 export const WAY_NAME: Record<WayId, string> = {
   emi: 'One EMI',
   tiered: 'Tiers by exit age',
+  ends: 'Tiers at a running loan’s end',
   retire: 'Part repaid at retirement',
   principal: 'Equal principal',
   step: 'Step-up EMI',
@@ -65,7 +66,8 @@ export const WAY_NAME: Record<WayId, string> = {
 };
 export const WAY_HOW: Record<WayId, string> = {
   emi: 'The same EMI every month, set by the month with the least to spare',
-  tiered: 'Each tier’s EMI is the room in its months: it falls when an applicant’s income stops and rises when a running loan ends',
+  tiered: 'A new tier only when an applicant’s income stops: each tier’s EMI is the least room in its months',
+  ends: 'As tiers by exit age, and a tier also starts when a running loan ends and frees its EMI',
   retire: 'One EMI from the salary to retirement; then a share of the balance repaid from the retirement benefits, and a smaller EMI from the pension to the end',
   principal: 'The same principal every month and the interest on the balance: the instalment falls each month',
   step: 'The EMI rises each year, the income taken to rise as much',
@@ -126,6 +128,19 @@ export const noTenureLine = (e: Eligibility) =>
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
 export const NOTHING_LINE = 'A lender counts none of the income given: cash income never counts, as no record proves it, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
 
+/** How many tiers, and where each starts: by exit age, or also where a running loan ends (EL-9). */
+export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');
+export const tiersHere = (w: Way) => `${w.tiers.length} tiers here: up to four, one where ${tierWhere(w)}.`;
+
+/** The option of tiers at a running loan’s end (EL-9): what it adds over the way it is weighed against, the EMIs that
+ * end and free room, and whether it is recommended: only when it adds `tiers.endsFromPct` or more. */
+export function endsLine(e: Eligibility): string | undefined {
+  const x = e.ends, en = e.ways.ends;
+  if (!x || !en) return undefined;
+  const freed = x.freed.length ? `, as ${x.freed.map((f, k) => `${rs(f.emi)}${k ? '' : ' of running EMI'} frees from month ${f.month}`).join(' and ')}` : '';
+  return `Tiers at a running loan’s end carry ${rs(en.largest)}: ${rs(x.more)} more than ${x.against === 'tiered' ? 'tiers by exit age' : 'one EMI'}, ${pct(x.morePct)}, for ${interestWords(x.moreInterest)}${freed}. ${x.recommended ? `${TIERS.endsFromPct}% or more, so we recommend them: ask a lender for tiers that step up as that EMI ends` : `Under ${TIERS.endsFromPct}%, so an option only, not recommended`}.`;
+}
+
 /** Every working line, the page's and the paper's alike: each figure the engine's, worded. */
 export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   const out: string[] = [KEEP_RULE];
@@ -134,7 +149,9 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (e.horizon) out.push(`The loan may run ${span(e.horizon.months)}: ${horizonWhy(e, loan)}.`);
   if (e.hold > 0) out.push(`No instalment for the ${e.hold} months to possession; the interest is ${i.build?.interest === 'added' ? 'added to the loan' : 'paid each month'}.`);
   if (one) out.push(`One EMI: the room in the month with the least to spare, ${rs(one.room)}, every month for ${one.months - e.hold} months at ${i.ratePct}% is worth ${rs(one.worth)} today${one.atPossession ? ` (${rs(one.atPossession)} at possession, less the interest added till then)` : ''}; down to the thousand, ${rs(one.largest)}${one.lowered ? ', lowered so that each EMI, rounded up to the rupee, fits' : ''}, at an EMI of ${rs(one.first)}.`);
-  if (tiers) out.push(`Tiers: each tier’s EMI is the room in its months, and the loan is what they are worth today: ${tiers.tiers.map((t, k) => `tier ${k + 1}, ${rs(t.room)} for months ${t.from} to ${t.to}, ${rs(t.value)}`).join('; ')}. Together ${rs(tiers.worth)}${tiers.atPossession ? ` (${rs(tiers.atPossession)} at possession)` : ''}; down to the thousand, ${rs(tiers.largest)}${tiers.lowered ? ', lowered so that each EMI fits' : ''}. The last tier’s EMI is worked out on that: ${rs(tiers.tiers[tiers.tiers.length - 1].first)}.`);
+  const tierWork = (t: Way, head: string) => `${head}: each tier’s EMI is the least room in its months, and the loan is what they are worth today: ${t.tiers.map((x, k) => `tier ${k + 1}, ${rs(x.room)} for months ${x.from} to ${x.to}, ${rs(x.value)}`).join('; ')}. Together ${rs(t.worth)}${t.atPossession ? ` (${rs(t.atPossession)} at possession)` : ''}; down to the thousand, ${rs(t.largest)}${t.lowered ? ', lowered so that each EMI fits' : ''}. The last tier’s EMI is worked out on that: ${rs(t.tiers[t.tiers.length - 1].first)}.`;
+  if (tiers) out.push(tierWork(tiers, 'Tiers by exit age, a new tier only where an applicant’s income stops'));
+  if (e.ways.ends) out.push(tierWork(e.ways.ends, 'Tiers at a running loan’s end, a new tier also where a running EMI ends'));
   const cap = one?.paidCap ?? tiers?.paidCap;
   if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which holds the loan to ${rs(cap)}.`);
   const rt = e.ways.retire;
@@ -144,7 +161,9 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   }
   if (eq) out.push(`Equal principal over ${eq.instalments} months: each instalment is the same principal and the interest on the balance, so the first of each stretch is its largest and must fit its room: ${rs(eq.largest)}, the first instalment ${rs(eq.first)}, the last ${rs(eq.last)}.`);
   if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
-  if (e.more !== undefined) out.push(`Tiers add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
+  if (e.more !== undefined) out.push(`Tiers by exit age add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan, for ${interestWords(e.moreInterest!)} over the loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
+  const en = endsLine(e);
+  if (en) out.push(en);
   if (e.wanted) {
     const w = e.wanted;
     out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}.`);

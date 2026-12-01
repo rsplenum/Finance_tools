@@ -24,7 +24,7 @@ import { AmountBars } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
-import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, itrNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
+import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, itrNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tiersHere } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -267,7 +267,8 @@ export function EligibilityTool() {
         {e.limit === 'property' ? 'The property’s limit holds the loan; your income alone would carry more.' : cap ? 'Your income holds the loan; the property would allow more.' : 'Your income holds the loan.'}
         {e.wanted && (e.wanted.fits ? ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
-        {e.more && e.ways.emi && e.main !== 'retire' ? ` Tiers carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}, for ${interestWords(e.moreInterest!)} over the loan.` : ''}</p>
+        {e.more && e.ways.emi && e.main !== 'retire' ? ` Tiers by exit age carry ${rs(e.more)} more than one EMI’s ${rs(e.ways.emi.largest)}, ${pct(e.morePct!)}, for ${interestWords(e.moreInterest!)} over the loan.` : ''}</p>
+      {e.ends && e.ways.ends && <p data-testid="elig-ends-line" class="mt-2 text-sm text-ink text-pretty">{endsLine(e)}{w!.id !== 'ends' && <> <button type="button" data-testid="elig-ends-see" class={LINK_BUTTON} onClick={() => { setWay('ends'); afterDraw(() => document.getElementById('elig-room-h')?.scrollIntoView({ block: 'start' })); }}>See its tiers</button></>}</p>}
       {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
           whose answers can close the gap, each opening its card. */}
       {gap.length > 0 && <div data-testid="elig-gap" class="mt-3">
@@ -278,7 +279,7 @@ export function EligibilityTool() {
       <section class="mt-9" aria-labelledby="elig-room-h">
         <h3 id="elig-room-h" class={H3}>The room for the EMI, {w!.tiers.length > 1 ? 'tier by tier' : 'month by month'}<span class="font-sans text-base font-normal text-ink-muted"> · {WAY_NAME[w!.id]}</span></h3>
         {w!.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {w!.retire.month}: {rs(w!.retire.prepaid)} of the {rs(w!.retire.balance)} left is repaid{w!.retire.lump > 0 ? `: ${rs(w!.retire.fromBenefits)} from the retirement benefits and ${rs(w!.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (w!.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(w!.tiers[1].first)} a month from the pension.</p>}
-        {w!.id === 'tiered' && <p data-testid="elig-tiers-line" class="mt-1 text-sm text-ink-muted">{w!.tiers.length} tiers here: up to four, one at each change of income.</p>}
+        {(w!.id === 'tiered' || w!.id === 'ends') && <p data-testid="elig-tiers-line" class="mt-1 text-sm text-ink-muted">{tiersHere(w!)}</p>}
         <div class="mt-4"><YearChart noRatio testid="elig-tiers" rows={tierRows} names={{ cash: 'Room for the EMI', due: 'The EMI', mark: () => '', unit: 'Rupees a month' }} /></div>
         {e.hold > 0 && <p class="mt-2 text-sm text-ink-muted">Months 1 to {e.hold}, to possession: no instalment, the interest {w!.schedule.added > 0 ? 'added to the loan' : 'paid each month'}.</p>}
       </section>

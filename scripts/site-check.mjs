@@ -3599,7 +3599,7 @@ if (touched('/eligibility/')) {
   const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const tiers = await text(page.getByTestId('elig-tiers'));
   if (!/Months 1 to 180.*1,25,000.*Months 181 to 300.*59,999 to ₹59,809/.test(tiers)) v(`case R1's tiers read "${tiers.slice(0, 200)}"`);
-  if (!/up to four, one at each change of income/.test(await text(page.getByTestId('elig-tiers-line')))) v('the eligibility does not say tiers run up to four (EL-7 point 3)');
+  if (!/up to four, one where each applicant’s income stops/.test(await text(page.getByTestId('elig-tiers-line')))) v('the eligibility does not say tiers run up to four (EL-7 point 3)');
   const one = await text(page.locator('[data-testid="elig-ways"] [data-way="emi"]'));
   if (!/1,26,93,000/.test(one)) v(`case R1's one EMI reads "${one.slice(0, 160)}", want 1,26,93,000`);
   // The rate moves the loan (EL-7 point 1): at 9.30% the tiers carry 1,32,75,000, 7,77,000 less.

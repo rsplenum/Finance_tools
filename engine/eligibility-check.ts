@@ -301,7 +301,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
       near(pv, w.largest, `${id}: the payments' value today`, w.months);
       if (w.lowered !== w.largest < Math.floor(w.worth / ROUND_TO) * ROUND_TO) notes.push(`${id}: lowered or not`);
       // Not short: what the room carries over the same months, at the way's own instalments' rooms.
-      if (id === 'emi' || id === 'tiered') {
+      if (id === 'emi' || id === 'tiered' || id === 'ends') {
         // Held to the asset's limit, the way's figures are the room's scaled to the limit.
         // Interest paid in the holiday keeps the balance whole till possession; added, it grows: discount from the start.
         const paidHold = M > 0 && i.build?.interest === 'paid', v = (k: number) => Math.pow(1 + r, -(paidHold ? k - M : k));
@@ -320,7 +320,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         // Held to a limit, the tiers scale as the loan; else held to the interest paid till possession, as the loan to the room.
         const scale = w.capped ? w.worth / w.roomWorth : whole > paidTop ? paidTop / whole : 1;
         spans.forEach((t, j) => {
-          if (id === 'tiered') near(t.value ?? NaN, parts[j] * scale, `tiered: the value of the tier from month ${t.from}`, 0.5);
+          if (id !== 'emi') near(t.value ?? NaN, parts[j] * scale, `${id}: the value of the tier from month ${t.from}`, 0.5);
           carries += parts[j];
         });
         if (M > 0 && !paidHold) near(w.atPossession ?? NaN, (w.capped ? w.worth : carries) * Math.pow(1 + r, M), `${id}: worth at possession`, 1);
@@ -340,6 +340,22 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     near(sp.emi, row?.paid ?? NaN, "the bar's instalment", 0);
   }
   const t = e.ways.tiered, one = e.ways.emi, rw = e.ways.retire;
+  // Tiers by exit age (EL-9): a tier starts only in the month after an applicant's income stops, read again from the
+  // incomes; at most four. Tiers at a running loan's end: an option, weighed against them and recommended only at 10% more.
+  if (t && i.loan !== 'lrd') {
+    const exits = new Set(again(i).incomes.filter((x) => x.year > 0 && Number.isFinite(x.to)).map((x) => x.to + 1));
+    t.tiers.slice(1).forEach((x) => { if (!exits.has(x.from)) notes.push(`tiered: a tier starts in month ${x.from}, where no income stops`); });
+    if (t.tiers.length > TIERS.most) notes.push(`tiered: ${t.tiers.length} tiers, over ${TIERS.most}`);
+  }
+  const en = e.ways.ends, weigh = t ?? one;
+  if (en) {
+    if (!weigh || en.largest <= weigh.largest || !e.ends) notes.push('ends: shown, yet adds nothing');
+    else {
+      near(e.ends.more, en.largest - weigh.largest, 'ends: what they add', 0);
+      near(e.ends.moreInterest, en.interest - weigh.interest, 'ends: the interest they add', 0.01);
+      if (e.ends.recommended !== ((en.largest - weigh.largest) / weigh.largest * 100 >= TIERS.endsFromPct)) notes.push('ends: recommended or not');
+    }
+  }
   // Part repaid at retirement leads whenever it is shown: it is shown only when it carries more than the way that would lead.
   if (rw && (e.main !== 'retire' || rw.largest <= Math.max(t?.largest ?? 0, one?.largest ?? 0))) notes.push('retire: shown, yet it does not lead or adds nothing');
   if (t && one) {

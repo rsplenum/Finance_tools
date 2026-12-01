@@ -93,7 +93,7 @@ interface Norms {
   itr: { kinds: string[]; untaxed: string[] };
   takeHome: { upToYear: number; pct: number; aboveMonth: number };
   exit: { self: { age: number } };
-  tiers: { most: number; mainFromPct: number };
+  tiers: { most: number; mainFromPct: number; endsFromPct: number };
   oldPension: { sharePct: number };
   commutation: { largestPct: number; restoreYears: number; factors: Record<string, number> };
   pensionTax: { borrower: string };
@@ -158,7 +158,7 @@ export interface TwinNoCost {
 }
 export interface TwinResult {
   hold: number; horizon?: number; rooms: TwinRoom[]; ways: Record<string, TwinWay>; loans?: TwinLoan[];
-  cap?: { amount: bigint; sets: 'margin' | 'rbi' }; main?: string; more?: bigint; morePct?: Q; limit?: 'property' | 'income';
+  cap?: { amount: bigint; sets: 'margin' | 'rbi' }; main?: string; more?: bigint; morePct?: Q; ends?: { more: bigint; recommended: boolean }; limit?: 'property' | 'income';
   noCost?: TwinNoCost; why?: string;
 }
 
@@ -473,6 +473,8 @@ function capOf(c: TwinInput): TwinResult['cap'] {
 interface Ctx {
   M: number; H: number; r: Q; rF: bigint; pre: bigint[]; hol: bigint; added: boolean; paidCap?: bigint;
   income: Q[]; run: Q[]; keep: (g: Q) => Q; room: Q[]; roomF: bigint[];
+  /** The months after an income stops (EL-9): the only months a tier by exit age may start. */
+  exits: Set<number>;
   /** Part repaid at retirement: the month of retirement, the share repaid, the benefits (paise) when given, and the lump
    * sum (paise) of the pensions commuted then (ELIG6). */
   retire?: { R: number; p: Q; benefits?: bigint; lump: bigint };
@@ -498,15 +500,17 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
   }
   if (best.x > 0n) out.emi = best;
 
-  // Tiers: the runs of months of the same room and income after possession; every end, every cut into one to four.
-  if (allowed.includes('tiered')) {
-    const runs: { from: number; to: number; room: Q; income: Q }[] = [];
-    for (let t = M + 1; t <= H; t++) {
-      if (room[t].n <= 0n) break;
-      const last = runs[runs.length - 1];
-      if (last && same(last.room, room[t]) && same(last.income, ctx.income[t])) last.to = t;
-      else runs.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
-    }
+  // Tiers: runs of months after possession while the room is above nil, every end, every cut into one to four. By exit
+  // age (EL-9): a run starts only in a month after an income stops. At a running loan's end: at every change of room or
+  // income, an option, worked only when it has more runs than the tiers by exit age.
+  const byExit: { from: number; to: number; room: Q; income: Q }[] = [], byRoom: typeof byExit = [];
+  for (let t = M + 1; t <= H; t++) {
+    if (room[t].n <= 0n) break;
+    const a = byExit[byExit.length - 1], b = byRoom[byRoom.length - 1];
+    if (a && !ctx.exits.has(t)) a.to = t; else byExit.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
+    if (b && same(b.room, room[t]) && same(b.income, ctx.income[t])) b.to = t; else byRoom.push({ from: t, to: t, room: room[t], income: ctx.income[t] });
+  }
+  const tiersOf = (runs: typeof byExit): Raw | undefined => {
     const R = runs.length, lowOf: Q[][] = [], val: bigint[][] = [];
     for (let a = 0; a < R; a++) {
       lowOf[a] = []; val[a] = [];
@@ -531,11 +535,12 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
       for (let p = start; p <= end; p++) choose(end, k, p + 1, [...cut, p]);
     };
     for (let end = 0; end < R; end++) for (let k = 0; k <= Math.min(N.tiers.most - 1, end); k++) choose(end, k, 1, []);
-    if (tb.x > 0n && tb.cuts.length > 0) {
-      const bounds = [0, ...tb.cuts, tb.end + 1];
-      out.tiered = { x: tb.x, free: tb.free, T: tb.T, tiers: bounds.slice(0, -1).map((a, i) => ({ from: runs[a].from, to: runs[bounds[i + 1] - 1].to, room: lowOf[a][bounds[i + 1] - 1] })) };
-    }
-  }
+    if (!(tb.x > 0n && tb.cuts.length > 0)) return undefined;
+    const bounds = [0, ...tb.cuts, tb.end + 1];
+    return { x: tb.x, free: tb.free, T: tb.T, tiers: bounds.slice(0, -1).map((a, i) => ({ from: runs[a].from, to: runs[bounds[i + 1] - 1].to, room: lowOf[a][bounds[i + 1] - 1] })) };
+  };
+  if (allowed.includes('tiered')) { const x = tiersOf(byExit); if (x) out.tiered = x; }
+  if (allowed.includes('ends') && byRoom.length > byExit.length) { const x = tiersOf(byRoom); if (x) out.ends = x; }
 
   // Part repaid at retirement: EMI₁ the least room to retirement over its n₁ months; the balance then B, a share p of it
   // repaid from the benefits and the rest by EMI₂, the least room after, over n₂: B = EMI₂ × a(n₂) ÷ (1 − p), within the
@@ -681,7 +686,7 @@ function waySchedule(id: string, amount: bigint, raw: Raw, ctx: Ctx, f: WayFacts
     const lvl = upToRupee(fd(base * S - balloon * (pre[n] - pre[n - 1]), pre[n]));
     due = () => lvl;
   }
-  if (id === 'tiered') {
+  if (id === 'tiered' || id === 'ends') {
     // Each tier but the last at its least room, to the rupee below (held to the asset's limit: scaled as the loan); the last
     // tier's EMI what repays the rest, rounded up.
     const t = raw.tiers as NonNullable<Raw['tiers']>, last = t[t.length - 1];
@@ -747,7 +752,7 @@ function fitWay(id: string, raw: Raw, ctx: Ctx, f: WayFacts, cap?: bigint): Twin
   const capped = capF !== undefined && raw.x > capF, held = capped ? (capF as bigint) : raw.x;
   // Held to the limit, a tier scales as the loan to the limit; else held to the interest paid till possession, as the loan
   // to what the room carries.
-  const tiered = id === 'tiered' || id === 'retire';
+  const tiered = id === 'tiered' || id === 'ends' || id === 'retire';
   const scale = capped && tiered ? { by: capF as bigint, of: raw.x } : tiered && raw.free !== undefined && raw.x < raw.free ? { by: raw.x, of: raw.free } : undefined;
   const top = floorDiv(held, S * BigInt(N.round.to)) * ROUND_TO;
   for (let amount = top, lowered = 0; amount > 0n && lowered < 5000; amount -= ROUND_TO, lowered++) {
@@ -837,7 +842,8 @@ export function twin(c: TwinInput): TwinResult {
   const r = div(num(c.ratePct), rat(1200)), vF = fx(div(ONE, add(ONE, r))), pre: bigint[] = [0n];
   for (let j = 1, pw = S; j <= H - M; j++) { pw = fm(pw, vF); pre[j] = pre[j - 1] + pw; }
   const added = M > 0 && fct.interest === 'added';
-  const ctx: Ctx = { M, H, r, rF: fx(r), pre, hol: added ? fpow(vF, M) : S, added, income, run, keep, room, roomF: room.map(fx) };
+  const ctx: Ctx = { M, H, r, rF: fx(r), pre, hol: added ? fpow(vF, M) : S, added, income, run, keep, room, roomF: room.map(fx),
+    exits: new Set(lines.filter((l) => l.month.n > 0n).map((l) => (l.to as number) + 1)) };
   if (M > 0 && fct.interest === 'paid' && r.n > 0n) {
     // The interest paid till possession fits each month's room then: the loan × r within the least of them.
     let lo = room[1];
@@ -871,6 +877,11 @@ export function twin(c: TwinInput): TwinResult {
   const tt = out.ways.tiered;
   if (e && tt) { out.more = tt.largest - e.largest; out.morePct = rat(out.more * 100n, e.largest); }
   out.main = tt && (!e || cmp(out.morePct as Q, num(N.tiers.mainFromPct)) >= 0) ? 'tiered' : e ? 'emi' : undefined;
+  // Tiers at a running loan's end (EL-9): shown only when they add to the tiers by exit age, else to one EMI; recommended
+  // at 10% or more of that.
+  const en = out.ways.ends, weigh = tt ?? e;
+  if (en && (!weigh || en.largest <= weigh.largest)) delete out.ways.ends;
+  else if (en && weigh) { const more = en.largest - weigh.largest; out.ends = { more, recommended: cmp(rat(more * 100n, weigh.largest), num(N.tiers.endsFromPct)) >= 0 }; }
   // Part repaid at retirement leads when it carries more than the way that would lead; else it is no way of its own.
   const rw = out.ways.retire;
   if (rw && (!out.main || rw.largest > out.ways[out.main].largest)) out.main = 'retire';
