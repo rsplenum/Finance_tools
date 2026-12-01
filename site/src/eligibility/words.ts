@@ -1,5 +1,5 @@
 /** The eligibility's words (ELIG1): plain, for a borrower on a phone. Figures come only from the engine. */
-import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, loanRule, type CountedLine, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
+import { COMMUTATION, EXIT, OLD_PENSION, TAKE_HOME, TIERS, loanRule, type CountedLine, type ItrShare, type ProfitParts, type EligInput, type Eligibility, type Missing, type Way, type WayId } from '../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../engine/util';
 
 export const W = {
@@ -27,8 +27,9 @@ export const MISSING: Record<Missing, string> = {
   variable: 'The variable pay a month',
   bonus: 'Last year’s bonus, and whether it came in each of the last three years',
   depreciation: 'Last year’s depreciation (0 if none)',
-  tax: 'Last year’s tax on the profit (0 if none)',
-  prior: 'The year before’s profit, depreciation and tax',
+  itr: 'The tax in the last ITR, and its gross total income',
+  all3: 'Whether each income from the ITR came in each of the last three years',
+  prior: 'The year before’s profit, depreciation, and the tax and gross total income in its ITR',
   taxes: 'The municipal taxes on a property let out (0 if none)',
   running: 'Whether any loan is running',
   loans: 'Each running loan’s EMI, last EMI and who pays it',
@@ -176,11 +177,29 @@ export function rentWords(p: NonNullable<CountedLine['rent']>): string {
 export function lineWhy(l: CountedLine): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
-    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'tax' ? 'Give the depreciation and the tax for it to count.'
+    : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'itr' ? 'Give the tax in the last ITR for it to count.' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
+    : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
     : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.'
-    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : `${l.why}.`;
+    : l.out === 'commute' ? 'Say whether part of it will be commuted for it to count.' : l.pension ? pensionWords(l.pension, l.restored?.from) : l.rent ? rentWords(l.rent) : l.itr ? itrWords(l.itr, l.why) : l.profit ? profitWords(l.profit, l.why) : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   return why + when;
+}
+
+/** An income from the last ITR in words (ELIG6c, D-POL-40): its share of that ITR's tax, by its part of the gross total
+ * income. Every figure the engine's (ItrShare). */
+export function itrWords(s: ItrShare, why: string): string {
+  if (!(s.share > 0)) return `${why}. No tax on it in your last ITR.`;
+  return `${why}, less ${rs(Math.round(s.share))} a year, its share of the ${rs(Math.round(s.tax))} tax in your last ITR: ${rs(Math.round(s.part))} of the ${rs(Math.round(s.total))} income in it.`;
+}
+/** A profit's tax in words (ELIG6c): its share of the last ITR's tax. */
+export function profitWords(p: ProfitParts, why: string): string {
+  if (p.tax === undefined) return `${why}.`;
+  return `${why}. Tax: ${p.tax > 0 ? `${rs(Math.round(p.tax))} a year, its share of the tax in your last ITR` : 'none in your last ITR'}${p.prior ? `; the year before ${p.prior.tax > 0 ? rs(Math.round(p.prior.tax)) : 'none'}` : ''}.`;
+}
+/** Under the bar of an income from the last ITR (ELIG6c): its share of that ITR's tax a year. */
+export function itrNote(l: CountedLine): string {
+  const t = l.itr?.share ?? l.profit?.tax;
+  return t !== undefined && t > 0 ? `. Less ${rs(Math.round(t))} income tax a year, its share of your last ITR’s` : '';
 }
 
 /** Under rent's bar (ELIG6b): the income tax taken off it a year, given or shared. */

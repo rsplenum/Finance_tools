@@ -264,6 +264,20 @@ Rahul's Applicant X (fictional, for the hand checks): born 17-05-1970, retiring 
 2. **Worked on today's incomes, kept to the rent's end**: after retirement the salary ends and the rent's share of a smaller tax would be less, so the rent counts low then. Keep, or work it again at retirement?
 3. **Other incomes counted before tax**: interest, commission, a director's salary, a partner's share and remuneration still count in full, before their tax, as rent did. Take the same pro rata tax off each?
 
+**ELIG6c (Rahul, 01-12-2026, D-POL-40), his answers:**
+1. "Keep 30%". Done: the rent's part stays less 30%, its source marked his.
+2. Not answered yet: worked on today's incomes, kept to the rent's end (above, point 2). Stays as is.
+3. "Apart from salary income, which comes with latest month salary slip … All other income are taken from last filed ITR and tax is also taken from that." "capital gain income is not considered so it's tax consideration will distort our calculation, any other income which is not continuous for last three years is also not considered … So we need the customer to tick that the income is available for last three years or not. We need not take a judgement here but it needs to be mentioned. Rent income is an exception." "the tax deduction should be commensurate to the income we are considering." Done:
+   - Each income from the ITR (a business, a profession, a partner's share, remuneration and interest on capital, a director's income, commission, exempt and farm income, interest, other) asks "In each of the last three years?". No: shown, counts nothing, and the page says why. The salary, rent let now, the pension after retirement and future rent are not asked.
+   - The last ITR's tax is asked once per applicant, and its gross total income once the tax is above nil. Each income counted bears the tax by its part of that total; exempt and farm income bear none. So capital gains, and an income not in all three years, take their part of the tax with them. A total typed below the incomes counted is raised to them, never twice the tax.
+   - The year before's profit bears that year's ITR tax the same way.
+4. The bonus "credited in account after tax deduction … don't deduct tax on it again, but it should be continuous for last three years". Already so; the card now says "As credited, after its tax".
+5. "there is no back button like I accidently added pension income as second income then I had no option to delete it. Fix this." Done: Back on every card in the flow opens the answer before it; "Remove this income" on an added income's card, and "Remove this loan" on a running loan's (the same class). With none left, the question that added it is asked again.
+
+Rahul's scenario, model-worked (tests/eligibility.test.ts, the twin in exact fractions): a business ₹12,00,000, commission ₹2,00,000 in one year only, FD interest ₹1,00,000, an exempt profit ₹3,00,000, capital gains ₹5,00,000. The ITR: gross total income ₹20,00,000, tax ₹2,50,000. Business 12,00,000 − 1,50,000 (12/20 of the tax), interest 1,00,000 − 12,500, exempt 3,00,000, commission nil: ₹14,37,500 a year, ₹1,19,791.67 a month.
+
+Two older slips found by the sweep and fixed: rent's tax share counted interest added back from a running loan as income; and the tiered and retire ways were not scaled when the interest paid during construction capped the loan, so the loan cleared early and the check withheld the way (already so on main).
+
 ### The pension loan, the ninth (EL-7 point 3)
 
 Waits on Rahul's levels (For Rahul, above; rule 13). Also asked there: the ways to repay (one EMI only, or tiers and the rest), and whether a co-borrower may join. Nothing is built on a guess.
@@ -321,6 +335,7 @@ Rahul (EL-7 point 5) asks that the borrower may give their papers and have the f
 
 ## Status
 
+- 01-12-2026, ELIG6c (D-POL-40): incomes from the last ITR ticked for all three years and taxed by their share of that ITR's tax; Back on every card, Remove for an added income or running loan. Worked three ways (the engine, `itrTaxAgain` in `engine/eligibility-check.ts`, the twin in exact fractions). Case R1 now asks 22 on its default path (the ceiling raised from 20 on Rahul's tick, rule 17).
 - 01-12-2026, ELIG6b (D-POL-39): the commutation factors in (the 6th CPC's Table II, Rahul's copy) and rent let now counted after its income tax, asked or shared pro rata. Worked three ways (the engine, `rentTaxAgain` in `engine/eligibility-check.ts` by the year with the slab tax step by step, the twin in exact fractions). Applicant X by hand: 40% commuted, the lump sum 41,728 × 12 × 8.194 = ₹41,03,031 (age 61 next birthday); the loan back at the property's limit, ₹1,80,00,000 (from ₹1,60,59,000 with the lump left out); EMI₁ ₹1,47,896 for months 25–41; at retirement ₹1,27,66,869 repaid (half the ₹1,73,27,676 balance and the lump sum); then ₹41,892 for 180 months (closed form ₹41,891.43), inside the room of ₹66,355.20. X letting a flat at ₹40,000 a month, municipal taxes ₹24,000: whole income ₹33,09,720, its tax ₹5,95,832.64, the rent's share ₹57,464.01 a year, counted ₹33,211.33 a month; with ₹50,000 tax given, ₹33,833.33.
 
 - 01-12-2026, ELIG6 finished (D-POL-38): Rahul's answers to its three points taken in; the standard deduction verified, the pension taxed alone by his rule, the pension's last pay marked his (D-POL-37). Waiting on Rahul: the commutation table.

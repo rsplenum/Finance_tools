@@ -321,6 +321,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-8 (01-12-2026), Rahul in chat, answering ELIG6b's three points and from using the preview (ELIG6c, D-POL-40).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Keep 30%" (the rent's part of the income, for its share of the tax) | Kept: `rentTaxable`, its source marked his | maths |
+| 2 | "Apart from salary income … All other income are taken from last filed ITR and tax is also taken from that … capital gain income is not considered so it's tax consideration will distort our calculation, any other income which is not continuous for last three years is also not considered … the tax deduction should be commensurate to the income we are considering" | ELIG6c: the last ITR's tax and its gross total income asked once an applicant; each income from the ITR bears the tax in proportion to its part of that total (`itrShare`), so capital gains and incomes left out take their tax with them; worked three ways | maths |
+| 3 | "we need the customer to tick that the income is available for last three years or not … Rent income is an exception" | ELIG6c: every income from the ITR asks "In each of the last three years?"; No: shown, not counted, said why; rent let now, salary, the pension after retirement and future rent are not asked | maths, flow |
+| 4 | "The annual bonus is also credited in account after tax deduction … don't deduct tax again, but it should be continuous for last three years" | Already so (the bonus counts ÷ 12 only when in all three years, never taxed again); the card now says "as credited, after its tax" | show |
+| 5 | "there is no back button like I accidently added pension income as second income then I had no option to delete it" | ELIG6c: every card in the flow has Back to the answer before; an income added can be removed from its card, in the flow or opened from the answers. **Class**: the running loans had the same gap ("Remove this loan", done); the other tools' added items already have it (the DSCR's loans, the report's product lines, the estimate's items, a client's people) | flow |
+
 **EL-7 (28-11-2026, 15:55 IST), Rahul on the demo "Eligibility, new flow", phone, dark; two screenshots (R1: the rate's card, the folded answers). His message was cut off mid-way; more may follow.**
 
 | # | Point | Answered | Skill |

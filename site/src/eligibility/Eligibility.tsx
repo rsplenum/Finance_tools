@@ -19,11 +19,12 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { questionsLeft } from '../verdict';
 import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
+import { QUIET } from '../worked/parts';
 import { AmountBars } from '../worked/Example';
 import { YearChart, type YearRow } from '../worked/YearChart';
-import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, shown, stepName, type Def } from './ask';
+import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
-import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
+import { MISSING, NOTHING_LINE, PER, interestWords, commuteNote, itrNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -34,8 +35,8 @@ const BLANK = JSON.stringify(blank());
 const TODAY = '2026-11-28';
 const SAMPLES: Record<string, () => In> = {
   tiers: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: true, applicants: [
-    { dob: '1976-11-01', profile: 'business', hasOther: false, incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, tax: 0, hasPrior: false }] },
-    { dob: '1966-11-01', profile: 'professional', hasMore: false, hasOther: false, incomes: [{ kind: 'profession', amount: 900000, depreciation: 0, tax: 0, hasPrior: false }] }],
+    { dob: '1976-11-01', profile: 'business', hasOther: false, incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } },
+    { dob: '1966-11-01', profile: 'professional', hasMore: false, hasOther: false, incomes: [{ kind: 'profession', amount: 900000, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } }],
   anyRunning: false, letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5, wanted: 20000000, stepPct: 5 }),
   salaried: () => ({ loan: 'home', purpose: 'resale', today: TODAY, joint: false, applicants: [{ dob: '1991-05-10', profile: 'salaried', retireAge: 60, hasOther: false,
     incomes: [{ kind: 'salary', amount: 200000, deductions: 30000, hasVariable: false, hasBonus: false }] }], anyRunning: false, letting: false, asset: { value: 8000000, marginPct: 20 }, ratePct: 8.5 }),
@@ -43,7 +44,7 @@ const SAMPLES: Record<string, () => In> = {
     incomes: [{ kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }] }],
   anyRunning: false, home: 'own-live', letting: true, letValue: 20000000, asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5 }),
   books: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1986-06-15', profile: 'business', hasOther: false,
-    incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, tax: 0, hasPrior: false }] }], anyRunning: true,
+    incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } }], anyRunning: true,
   loans: [{ emi: 21248, ends: '2029-04', pays: 'all', inBooks: true, amount: 1000000, balance: 545324, opened: '2024-04' }], letting: false, asset: { value: 50000000, marginPct: 20 }, ratePct: 8.5 }),
   lease: () => ({ loan: 'lrd', today: TODAY, applicants: [], lease: { rent: 500000, taxes: 600000, monthsLeft: 120 }, asset: { value: 600000000, marginPct: 40 }, ratePct: 9.5 }),
   nce: () => ({ loan: 'nce', today: TODAY, applicants: [], noCost: { price: 60000, months: 6, card: true, fee: 199 }, ratePct: 15 }),
@@ -67,7 +68,7 @@ const PENSION_TAX_WHY = PENSION_TAX.why;
 const NEED: Record<WayFact, string> = { stepPct: 'Give the rise a year', downPct: 'Give the fall a year', balloonPct: 'Give the share paid at the end', lump: 'Give the sum you will have' };
 const OUT: Record<NonNullable<CountedLine['out']>, string> = {
   taxes: 'Give the municipal taxes for it to count', home: 'Say whether you own the home you live in', notHome: 'You do not live in a home you own',
-  build: 'Give the month of possession', deductions: 'Give the deductions', tax: 'Give the depreciation and the tax',
+  build: 'Give the month of possession', deductions: 'Give the deductions', itr: 'Give the tax in the last ITR', all3: 'Say whether it came in each of the last three years', not3: 'Not in each of the last three years: it does not count',
   profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Say whether part is commuted',
 };
 const emiText = (w: Way) => (w.retire ? `${rs(w.first)}, then ${rs(w.tiers[1].first)}` : w.last === w.first || w.id === 'emi' || w.id === 'balloon' || w.id === 'bullet' ? rs(w.first) : `${rs(w.first)} to ${rs(w.last)}`);
@@ -127,18 +128,24 @@ export function EligibilityTool() {
     }
   };
   const openRow = (k: string) => { setEditing(k); setTake(true); };
+  /** Back from a card in the flow: the answer before it opens in its place, to change. */
+  const before = (q: Question) => { const k = key(q), at = F.all.findIndex((z) => key(z) === k); return F.all.slice(0, Math.max(at, 0)).reverse().find((z) => z.answered || s.skipped.includes(key(z))); };
+  const remove = (q: Question) => {
+    set((p) => { const I = structuredClone(p.I) as EligInput; return { I, skipped: q.loan !== undefined ? removeLoan(I, p.skipped, q.loan) : removeLine(I, p.skipped, q.who!, q.line!) }; });
+    setEditing(undefined); setTake(true);
+  };
   const openQ = (id: string) => { const q = F.all.find((z) => z.id === id); if (q) openRow(key(q)); };
 
   /** One question's card: in the flow, or in its line's place while it is changed. */
   const card = (q: Question, editingIt: boolean) => {
-    const d = def(q), k = key(q);
+    const d = def(q), k = key(q), prev = editingIt ? undefined : before(q);
     const aq: AskQuestion = {
       id: k.replace(/[^a-z0-9]+/gi, '-').replace(/-+$/, ''), question: d.label, hint: d.hint ?? '', value: boxText(d, d.get()),
       unit: d.type === 'money' ? '₹' : d.unit === '% a year' ? '%' : d.unit, inputMode: d.type === 'money' || d.type === 'num' ? 'decimal' : 'text',
       choices: d.type === 'choice' ? d.options!.map((o) => ({ value: String(o.v), label: o.label, hint: o.hint })) : undefined,
       placeholder: d.type === 'date' ? 'dd-mm-yyyy' : d.type === 'month' ? 'mm-yyyy' : undefined, none: !!d.skip,
     };
-    const words: AskWords = { next: 'Next', done: 'Done', last: 'Next', back: 'Keep it as it was', none: d.skip ? `Skip: ${d.skip}` : 'Skip', step: () => { const st = steps.find((z) => z.questions.some((y) => key(y) === k)); return st ? stepName(st, many) : ''; }, reads: (t) => t };
+    const words: AskWords = { next: 'Next', done: 'Done', last: 'Next', back: editingIt ? 'Keep it as it was' : 'Back', none: d.skip ? `Skip: ${d.skip}` : 'Skip', step: () => { const st = steps.find((z) => z.questions.some((y) => key(y) === k)); return st ? stepName(st, many) : ''; }, reads: (t) => t };
     const empty = (t: string) => !t.trim() && !!d.skip;
     return <Ask key={k} inline top take={take} q={aq} at={1} of={2} words={words} single={editingIt}
       problem={(t) => (empty(t) ? undefined : readAnswer(d, t, input.today!).problem)}
@@ -148,7 +155,9 @@ export function EligibilityTool() {
         return undefined;
       }}
       onAnswer={(t) => (empty(t) ? commit(q, undefined, true) : commit(q, readAnswer(d, t, input.today!).v, false))}
-      onBack={editingIt ? () => { setEditing(undefined); setTake(false); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="elig-row"][data-row="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })); } : undefined} />;
+      onBack={editingIt ? () => { setEditing(undefined); setTake(false); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="elig-row"][data-row="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })); }
+        : prev ? () => openRow(key(prev)) : undefined}
+      extra={(q.loan !== undefined || removable(input, q)) && <button type="button" data-testid="elig-remove" class={QUIET} onClick={() => remove(q)}>{q.loan !== undefined ? 'Remove this loan' : 'Remove this income'}</button>} />;
   };
 
   // The answers so far, a group a step: a money figure's period said once in the group's head where most share it.
@@ -194,7 +203,7 @@ export function EligibilityTool() {
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
             <span class={`tabular-nums ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
           <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
-          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}</p>
+          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && itrNote(l)}</p>
         </li>;
       })}</ul>
     </div>;

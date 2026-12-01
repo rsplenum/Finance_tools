@@ -14,7 +14,7 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type WayId, type AtRate, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -87,6 +87,26 @@ function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligIn
   const part = yearOf(l) > (l.taxes as number) ? (yearOf(l) - (l.taxes as number)) * keep : 0;
   return whole > 0 ? (part / whole) * taxSteps(whole, borrowerOf(RENT_TAX.borrower) as Borrower).tax : 0;
 }
+/** An income's share of its last ITR's tax a year, again (ELIG6c, D-POL-40): the ITR's tax times the part over the larger of
+ * the gross total income typed and the parts in each of the last three years, each part read again from the inputs (a
+ * profit as typed, another income a year, exempt and farm none); undefined while the tax, or with a tax the total, is
+ * missing. */
+function itrTaxAgain(a: EligInput['applicants'][number], part: number, tax = a.itr?.tax, total = a.itr?.total, others = true): number | undefined {
+  if (!(part > 0)) return 0;
+  if (!ok(tax) || tax < 0) return undefined;
+  if (tax === 0) return 0;
+  if (!ok(total) || total <= 0) return undefined;
+  let sum = part;
+  if (others) {
+    sum = 0;
+    for (const x of a.incomes) {
+      if (x.all3 !== true || !ok(x.amount) || x.amount <= 0 || !ITR.kinds.includes(x.kind) || ITR.untaxed.includes(x.kind)) continue;
+      sum += PROFIT.kinds.includes(x.kind) ? x.amount : incomeRule(x.kind).period === 'month' ? x.amount * 12 : x.amount;
+    }
+    if (sum < part) sum = part;
+  }
+  return (tax * part) / (total > sum ? total : sum);
+}
 const pensionTaxAgain = (year: number) => taxSteps(Math.max(0, year - STANDARD_DEDUCTION.amount), borrowerOf(PENSION_TAX.borrower) as Borrower).tax;
 const memo = new WeakMap<EligInput, Again>();
 
@@ -120,6 +140,8 @@ function again(i: EligInput): Again {
       const r = incomeRule(l.kind);
       const to = lastOf(a, r.exit === 'retire' ? a.retireAge : EXIT.self.age);
       let year = 0, from = 1;
+      // ELIG6c: an income from the last ITR counts only when it came in each of the last three years.
+      if (ITR.kinds.includes(l.kind) && l.all3 !== true) continue;
       if (l.kind === 'salary') {
         // A salary a year: the gross less the deductions, with the variable pay, twelve times; the bonus once.
         if (ok(l.deductions) && l.deductions >= 0) {
@@ -128,12 +150,14 @@ function again(i: EligInput): Again {
           year = Math.max(0, (l.amount - l.deductions + v) * 12 + b) * pct;
         }
       } else if (PROFIT.kinds.includes(l.kind)) {
-        if (ok(l.tax) && l.tax >= 0) {
-          const latest = l.amount + (ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - l.tax;
+        const tax = itrTaxAgain(a, l.amount);
+        if (tax !== undefined) {
+          const latest = l.amount + (ok(l.depreciation) && l.depreciation >= 0 ? l.depreciation : 0) - tax;
           const q = l.prior;
           let use = latest;
-          if (l.hasPrior && q && ok(q.profit) && ok(q.tax) && q.tax >= 0) {
-            const before = q.profit + (ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : 0) - q.tax;
+          const qTax = l.hasPrior && q && ok(q.profit) && ok(q.tax) && q.tax >= 0 ? itrTaxAgain(a, q.profit > 0 ? q.profit : 0, q.tax, q.total, false) : undefined;
+          if (l.hasPrior && q && ok(q.profit) && qTax !== undefined) {
+            const before = q.profit + (ok(q.depreciation) && q.depreciation >= 0 ? q.depreciation : 0) - qTax;
             // Rahul's rule: risen, the two years' mean; fallen, the latest alone.
             use = l.amount >= q.profit ? (latest + before) / 2 : latest;
           }
@@ -142,7 +166,10 @@ function again(i: EligInput): Again {
         }
       } else {
         const a12 = r.period === 'month' ? l.amount * 12 : l.amount;
-        if (r.counts === 'full') year = a12 * pct;
+        if (r.counts === 'full' && ITR.kinds.includes(l.kind)) {
+          const tax = ITR.untaxed.includes(l.kind) ? 0 : itrTaxAgain(a, a12);
+          if (tax !== undefined) year = Math.max(0, a12 - tax) * pct;
+        } else if (r.counts === 'full') year = a12 * pct;
         else if (r.counts === 'rent' && ok(l.taxes)) year = Math.max(0, a12 - l.taxes - rentTaxAgain(a.incomes, l));
         else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = hold + 1; }
         else if (r.counts === 'afterRetire' && ok(a.retireAge) && (l.commute === false || (l.commute && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= COMMUTATION.largestPct))) {
@@ -282,13 +309,20 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         let carries = 0;
         const all = Math.min(...rooms(M + 1, w.months));
         if (id === 'emi') near(w.room ?? NaN, all, 'emi: the least room', 0.01);
-        for (const t of id === 'emi' ? [{ from: M + 1, to: w.months, value: undefined }] : w.tiers) {
+        const spans = id === 'emi' ? [{ from: M + 1, to: w.months, value: undefined }] : w.tiers;
+        const parts = spans.map((t) => {
           const low = id === 'emi' ? all : Math.min(...rooms(t.from, t.to));
           let part = 0;
           for (let k = t.from; k <= t.to; k++) part += low * v(k);
-          if (id === 'tiered') near(t.value ?? NaN, part * (w.capped ? w.worth / w.roomWorth : 1), `tiered: the value of the tier from month ${t.from}`, 0.5);
-          carries += part;
-        }
+          return part;
+        });
+        const whole = parts.reduce((s, x) => s + x, 0), paidTop = paidHold && r > 0 ? Math.min(...rooms(1, M)) / r : Infinity;
+        // Held to a limit, the tiers scale as the loan; else held to the interest paid till possession, as the loan to the room.
+        const scale = w.capped ? w.worth / w.roomWorth : whole > paidTop ? paidTop / whole : 1;
+        spans.forEach((t, j) => {
+          if (id === 'tiered') near(t.value ?? NaN, parts[j] * scale, `tiered: the value of the tier from month ${t.from}`, 0.5);
+          carries += parts[j];
+        });
         if (M > 0 && !paidHold) near(w.atPossession ?? NaN, (w.capped ? w.worth : carries) * Math.pow(1 + r, M), `${id}: worth at possession`, 1);
         if (paidHold && r > 0) carries = Math.min(carries, Math.min(...rooms(1, M)) / r);
         near(w.roomWorth, carries, `${id}: what the room carries`, 0.5);

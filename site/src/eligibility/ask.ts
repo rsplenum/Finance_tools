@@ -75,7 +75,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
   const num = (label: string, short: string, get: () => unknown, set: (v: unknown) => void, unit: string, hint?: string): Def => ({ label, short, type: 'num', get, set, unit, hint });
   const choice = (label: string, short: string, options: Option[], get: () => unknown, set: (v: unknown) => void, hint?: string, gate?: boolean): Def => ({ label, short, type: 'choice', options, get, set, hint, gate });
   const line = (f: keyof IncomeLine) => ({ get: () => lineOf(I, q)[f], set: (v: unknown) => { (lineOf(I, q) as unknown as Record<string, unknown>)[f] = v; } });
-  const prior = (f: 'profit' | 'depreciation' | 'tax') => ({ get: () => lineOf(I, q).prior?.[f], set: (v: unknown) => { const l = lineOf(I, q); l.prior = { ...l.prior, [f]: v as number }; } });
+  const prior = (f: 'profit' | 'depreciation' | 'tax' | 'total') => ({ get: () => lineOf(I, q).prior?.[f], set: (v: unknown) => { const l = lineOf(I, q); l.prior = { ...l.prior, [f]: v as number }; } });
   const loan = (f: keyof RunningLoan) => ({ get: () => loanAt(I, q)[f], set: (v: unknown) => { (loanAt(I, q) as Record<string, unknown>)[f] = v; } });
   const n = (q.loan ?? 0) + 1;
   let x: { get: () => unknown; set: (v: unknown) => void };
@@ -112,16 +112,20 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'hasBonus': x = line('hasBonus'); return choice('An annual bonus?', 'Annual bonus', yn, x.get, x.set, undefined, true);
     case 'bonusAll3': return choice('Did it come in each of the last three years?', 'Bonus each of three years', yn, () => lineOf(I, q).bonus?.all3,
       (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, all3: v as boolean }; }, 'Only then does a lender count it', true);
-    case 'bonus': return money('Last year’s bonus', 'Last year’s bonus', () => lineOf(I, q).bonus?.amount, (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, amount: v as number }; }, 'a year');
+    case 'bonus': return money('Last year’s bonus', 'Last year’s bonus', () => lineOf(I, q).bonus?.amount, (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, amount: v as number }; }, 'a year', 'As credited, after its tax: no tax is taken off it again');
     // Beside a partner's or a director's own income (SUBS2b): a business of their own, never the firm's or the company's.
     case 'profit': x = line('amount'); if (q.optional) return { ...money('A business of your own as well? Its net profit before tax', 'Own business: net profit', x.get, x.set, 'a year', 'Never the firm’s or the company’s profit'), skip: 'None of my own' };
       return money(q.kind === 'profession' ? 'Last year’s profit from the profession, before tax' : 'Last year’s net profit, before tax', 'Net profit before tax', x.get, x.set, 'a year', 'From the profit and loss account');
     case 'depreciation': x = line('depreciation'); return money('Last year’s depreciation', 'Depreciation', x.get, x.set, 'a year', '0 if none');
-    case 'tax': x = line('tax'); return money('Last year’s tax on it', 'Tax', x.get, x.set, 'a year', '0 if none');
+    // ELIG6c (D-POL-40): each income from the last ITR, in each of the last three years; the ITR's tax and its total.
+    case 'all3': x = line('all3'); return choice(`${incomeRule(q.kind!).label}: in each of the last three years?`, 'In each of the last three years', [{ v: true, label: 'Yes' }, { v: false, label: 'No', hint: 'Then it does not count' }], x.get, x.set, 'A lender counts an income from the ITR only when it came in each of the last three years');
+    case 'itrTax': return money('The tax in your last ITR', 'Tax in the last ITR', () => a!.itr?.tax, (v) => { a!.itr = { ...a!.itr, tax: v as number }; }, 'a year', '0 if none. Each income counted bears its share of it');
+    case 'itrTotal': return money('The gross total income in that ITR', 'Gross total income in the ITR', () => a!.itr?.total, (v) => { a!.itr = { ...a!.itr, total: v as number }; }, 'a year', 'All of it, capital gains too: the tax is shared by each income’s part');
     case 'hasPrior': x = line('hasPrior'); return choice('The year before’s figures too?', 'The year before', [{ v: true, label: 'Yes' }, { v: false, label: 'Last year only' }], x.get, x.set, 'When the profit rose, a lender averages the two years', true);
     case 'priorProfit': x = prior('profit'); return money('The year before: net profit before tax', 'Year before: net profit', x.get, x.set, 'a year');
     case 'priorDepreciation': x = prior('depreciation'); return money('The year before: depreciation', 'Year before: depreciation', x.get, x.set, 'a year', '0 if none');
-    case 'priorTax': x = prior('tax'); return money('The year before: tax', 'Year before: tax', x.get, x.set, 'a year', '0 if none');
+    case 'priorTax': x = prior('tax'); return money('The year before: the tax in its ITR', 'Year before: tax in the ITR', x.get, x.set, 'a year', '0 if none');
+    case 'priorTotal': x = prior('total'); return money('The year before: the gross total income in its ITR', 'Year before: gross total income', x.get, x.set, 'a year', 'The profit bears the tax by its part of it');
     case 'hasMore': {
       const more = MORE[a!.profile!] ?? [], has = (k: IncomeKind) => a!.incomes.some((l) => l.kind === k);
       return choice('A salary or commission as well?', 'Salary or commission too', [{ v: 'none', label: 'No' }, { v: 'salary', label: 'A salary' }, { v: 'commission', label: 'Commission' }, { v: 'both', label: 'Both' }],
@@ -226,6 +230,49 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   if ((d.unit === '%' || d.unit === '% a year') && v >= 100) return { problem: 'Under 100%' };
   if (d.unit === 'years' || d.unit === 'months') return { v: Math.round(v) };
   return { v };
+}
+
+/** An income the applicant added (another income, or the professional's salary or commission as well), which a card
+ * can remove: never the profile's own income. */
+export function removable(I: EligInput, q: Question): boolean {
+  const a = q.who ? I.applicants[q.who - 1] : undefined, l = a && q.line !== undefined ? a.incomes[q.line] : undefined;
+  return !!(a?.profile && l && (otherKinds(a.profile).includes(l.kind) || (MORE[a.profile] ?? []).includes(l.kind)));
+}
+
+/** Removes an income added by mistake (Rahul, 01-12-2026: "I accidently added pension income as second income then I had
+ * no option to delete it"): its answers and skips go with it, the later lines' skips move up one, and with none of its
+ * kind left the question that added it is asked again. Returns the skips to keep. */
+export function removeLine(I: EligInput, skipped: string[], who: number, line: number): string[] {
+  const a = I.applicants[who - 1], kind = a.incomes[line]?.kind;
+  if (!a?.profile || !kind) return skipped;
+  a.incomes.splice(line, 1);
+  const more = MORE[a.profile] ?? [], reset: string[] = [];
+  if (more.includes(kind) && !a.incomes.some((l) => more.includes(l.kind))) { a.hasMore = undefined; reset.push('hasMore'); }
+  if (otherKinds(a.profile).includes(kind) && !a.incomes.some((l) => otherKinds(a.profile!).includes(l.kind))) { a.hasOther = undefined; reset.push('hasOther'); }
+  return skipped.flatMap((k) => {
+    const [id, w, l, n] = k.split('|');
+    if (Number(w) !== who) return [k];
+    if (reset.includes(id)) return [];
+    if (l === '' || !/^\d+$/.test(l)) return [k];
+    const at = Number(l);
+    return at === line ? [] : at > line ? [[id, w, at - 1, n].join('|')] : [k];
+  });
+}
+
+/** Removes a running loan added by mistake, the same class as an income (Rahul, 01-12-2026): its answers and skips go,
+ * the later loans' skips move up one, and with none left "Any loans running now?" is asked again. Returns the skips to keep. */
+export function removeLoan(I: EligInput, skipped: string[], k: number): string[] {
+  if (!I.loans?.[k]) return skipped;
+  I.loans.splice(k, 1);
+  const none = !I.loans.length;
+  if (none) I.anyRunning = undefined;
+  return skipped.flatMap((s) => {
+    const [id, w, l, n] = s.split('|');
+    if (none && id === 'anyRunning') return [];
+    if (!/^\d+$/.test(n ?? '')) return [s];
+    const at = Number(n);
+    return at === k ? [] : at > k ? [[id, w, l, at - 1].join('|')] : [s];
+  });
 }
 
 /** The questions in order, with the first still open. */
