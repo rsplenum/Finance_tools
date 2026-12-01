@@ -698,6 +698,14 @@ describe('ELIG6b: rent let now, counted after its income tax', () => {
     const q = questions(XR({})).flatMap((s) => s.questions).filter((x) => x.id === 'taxes' || x.id === 'rentTax').map((x) => [x.id, !!x.optional, x.answered]);
     expect(q).toEqual([['taxes', false, true], ['rentTax', true, false]]);
   });
+  it('every optional question typed in has its Skip on the page (the preview walk found the rent’s tax without one)', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const { D } = await import('../site/src/eligibility/ask');
+    const i = XR({});
+    const bare = questions(i).flatMap((s) => s.questions).filter((q) => q.optional)
+      .map((q) => [q.id, D(q, structuredClone(i), '2026-12-01')] as const).filter(([, d]) => d.type !== 'choice' && !d.skip).map(([id]) => id);
+    expect(bare).toEqual([]);
+  });
   it('said under the rent: its tax, and how it was found', async () => {
     const { lineWhy, rentNote } = await import('../site/src/eligibility/words');
     const l = checkedEligibility(XR({})).lines.find((x) => x.kind === 'rent')!;
