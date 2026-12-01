@@ -321,6 +321,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-11 (01-12-2026), Rahul in chat with a phone screenshot of Applicant 2's answers (a business; FY 2024-25's tax in the ITR asked, FY 2025-26's not yet).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Tax in itr fy2025-26 not asked? In the current preview" | It was asked, but last, after "Any other income", since every income in that ITR shares the one tax; the year before asks its own inside its block, so the order read as a gap. **Done, ELIG6d**: `questions` in `engine/eligibility.ts` asks the last ITR's tax (and its gross total income when above nil) right after "In each of FY …" for a business or profession, the same order as the year before, and not again after the other incomes; a salaried applicant's still comes after the incomes it covers. `tests/eligibility.test.ts` holds the order | flow |
+
 **EL-10 (01-12-2026), Rahul in chat with a phone screenshot of Applicant 1's date of birth card (dark, the box empty, the symbols keyboard up).** **Again** in kind: RC-1 set each box's keypad but left the typed dates on the full keyboard.
 
 | # | Point | Answered | Skill |

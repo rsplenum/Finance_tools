@@ -1442,6 +1442,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   const exitAge = salaried ? a.retireAge : EXIT.self.age;
   const left = !ok(exitAge) ? undefined : a.dob ? (knowsAge(a, i.today) ? monthsToExit(a.dob, exitAge, i.today) : undefined) : ok(a.age) ? Math.max(0, (exitAge - a.age) * 12) : undefined;
   if (left === 0) { s.past = true; return; }
+  // The last ITR's tax; its gross total income once the tax is above nil (ELIG6c, D-POL-40).
+  const itrTaxes = () => { ask(s, 'itrTax', amt(a.itr?.tax)); if (pos(a.itr?.tax)) ask(s, 'itrTotal', pos(a.itr?.total)); };
   const lineOf = (kind: IncomeKind) => { const k = a.incomes.findIndex((l) => l.kind === kind); return k >= 0 ? k : undefined; };
   const salary = (k: number | undefined) => {
     const l = k !== undefined ? a.incomes[k] : undefined, q = { line: k, kind: 'salary' as IncomeKind };
@@ -1461,6 +1463,9 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
     if (!pos(l?.amount) && a.incomes.some((x) => instead.includes(x.kind) && pos(x.amount))) ask(s, 'profit', ok(l?.amount), { ...q, optional: true });
     else {
       ask(s, 'profit', pos(l?.amount), q); ask(s, 'depreciation', amt(l?.depreciation), q); ask(s, 'all3', l?.all3 !== undefined, q);
+      // EL-11 (Rahul, 01-12-2026: "Tax in itr fy2025-26 not asked?"): the profit's year's ITR tax right after it, as the
+      // year before asks its own; the one tax every income from that ITR shares, so it is not asked again below.
+      if (l?.all3 === true && itrCounted(a) > 0) itrTaxes();
       ask(s, 'hasPrior', l?.hasPrior !== undefined, { ...q, optional: true });
       if (l?.hasPrior) { ask(s, 'priorProfit', ok(l.prior?.profit), q); ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); ask(s, 'priorTax', amt(l.prior?.tax), q); if (pos(l.prior?.tax)) ask(s, 'priorTotal', pos(l.prior?.total), q); }
     }
@@ -1494,9 +1499,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
       }
     });
   }
-  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts; its gross total income once the tax is above nil.
-  if (itrCounted(a) > 0) {
-    ask(s, 'itrTax', amt(a.itr?.tax));
-    if (pos(a.itr?.tax)) ask(s, 'itrTotal', pos(a.itr?.total));
+  // ELIG6c (D-POL-40): the last ITR's tax, once an income from it counts, if the profit's questions have not asked it.
+  if (itrCounted(a) > 0 && !s.questions.some((x) => x.id === 'itrTax')) {
+    itrTaxes();
   }
 }

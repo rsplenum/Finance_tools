@@ -441,6 +441,9 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(q({ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1, hasPrior: true }] }))
       .toBe('dob profile profit depreciation? all3? hasPrior priorProfit? priorDepreciation? priorTax? hasOther?');
     expect(q({ age: 40, profile: 'professional' })).toBe('dob profile profit? depreciation? all3? hasPrior? hasMore? hasOther?');
+    // EL-11: the profit's year's ITR tax comes right after it, as the year before asks its own, and once only.
+    expect(q({ age: 40, profile: 'business', incomes: [{ kind: 'business', amount: 1, depreciation: 0, all3: true, hasPrior: true, prior: { profit: 1, depreciation: 0, tax: 0 } }], hasOther: true, itr: { tax: 5 } }))
+      .toBe('dob profile profit depreciation all3 itrTax itrTotal? hasPrior priorProfit priorDepreciation priorTax hasOther');
     expect(one({ age: 75, profile: 'business' }).past).toBe(true);
     expect(q({ age: 75, profile: 'business' })).toBe('dob profile');
     expect(q({ dob: '1980-05-02', profile: 'business' }, { today: TODAY })).toMatch(/^dob profile profit\?/);
