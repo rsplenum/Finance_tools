@@ -215,6 +215,24 @@ Listed as found, each with its fix; filled while walking the page.
   - Last year's interest is added back only for a running loan whose interest is in the business's profit and loss (asked as a yes or no): a proprietor's own home loan never reduced the profit, so adding its interest back would count income that is not there.
   - "Last year" is the year of the profit figures: the last financial year ended before today (2025-26 on 28-11-2026), shown on the page and changeable, until you say it should be asked.
 
+### ELIG5, part repaid at retirement (Rahul, 01-12-2026; size M; built)
+
+Rahul's case: a government employee born May 1970, retiring at 60, with a guaranteed pension under the old scheme (50% of the last basic + DA), future rent counted; "50% of loan outstanding to be paid on retirement from retirement benefits and then emi will be reset for the remaining outstanding till the age of 75 years … two emi". Built as one more income and one more way, on the engine's parts (D-POL-36):
+
+- **Pension after retirement (old pension scheme)**: an income on the salaried card, typed as today's basic + DA a month; 50% of it counts from the month after retirement to 75 (`engine/data/eligibility.json` `oldPension`). Without the retirement age it waits, named.
+- **Part repaid at retirement**, a way for home, mortgage and property loans: EMI₁ is the least room to retirement; at retirement the share p (blank: Rahul's 50%, `defaults.json` `retireShare`) of the balance is repaid from the benefits; the EMI is then reset on the rest, from the least room after, to 75. The loan: EMI₁ × a(n₁) + v^n₁ × EMI₂ × a(n₂) ÷ (1 − p), the balance held to benefits ÷ p when the benefits are given. The schedule is the engine's: tiers with one prepayment, the level re-solved after it.
+- It leads when it carries more than one EMI or tiers; otherwise it is not offered (benefits too small to make it worth it).
+- Two optional questions on the ways step, only when the pension is given: the share, the benefits. The default path is unchanged.
+- Worked three ways: the engine, its check (`retireAgain` in `engine/eligibility-check.ts`, by closed form), the twin (`tests/eligibility-twin.ts`, exact rationals); hand figures in `tests/eligibility.test.ts`, G1. The rate's card counts the sum repaid at retirement among what is paid (a fix found on the walk).
+- On the page: a sample "Retiring on a pension", the line under the room chart, the way's card ("₹54,83,198 repaid at retirement from the benefits"), the EMI as "₹1,10,000, then ₹53,996", two assumed rows. On the paper: three tiles, a row at retirement in the table, the line telling the borrower to check the benefits cover it.
+
+**For Rahul (ELIG5):**
+1. **Commutation.** Most central government pensioners commute up to 40% of the pension for a lump sum; the pension then is 60% of it for about 15 years. I count the whole pension and say so on the page ("no part commuted"). Your call: count 60% by default, or ask whether part will be commuted.
+2. **Pay and DA rises to retirement** are left out: today's basic + DA is used (errs low). Keep, or ask the expected last pay?
+3. **Tax on the pension**: the pension is taxable, and I count 50% of basic + DA before tax. Should it count after tax, as the salary does?
+4. **When the property's limit holds the loan**, EMI₁ is lowered with the loan in the same proportion (the tiers' rule). A lender might keep EMI₁ at the full room and shorten the term instead. Your pick?
+5. **Benefits too small**: the way is dropped when it carries less than tiers (G1 with ₹20 lakh of benefits: ₹68.97 lakh against tiers' ₹80.07 lakh). Show it anyway, marked as the lesser?
+
 ### The pension loan, the ninth (EL-7 point 3)
 
 Waits on Rahul's levels (For Rahul, above; rule 13). Also asked there: the ways to repay (one EMI only, or tiers and the rest), and whether a co-borrower may join. Nothing is built on a guess.

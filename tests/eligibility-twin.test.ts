@@ -147,6 +147,17 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     expect(figures({ ...S1, home: 'own-away' }).way('emi')?.largest).toBe(6383000);
   });
 
+  it('G1, Rahul’s government employee (ELIG5): half the balance repaid at retirement, a smaller EMI from the pension', () => {
+    const G1: TwinInput = { loan: 'home', purpose: 'ready', today: '2026-12-01', home: 'own-live', letting: true, letValue: 20000000,
+      asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5, running: 0, applicants: [{ profile: 'salaried', dob: '1970-05-15', retireAge: 60, incomes: [
+        { kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', amount: 100000 }, { kind: 'future', amount: 20000000 }] }] };
+    const { t, way } = figures(G1);
+    expect(way('retire')).toMatchObject({ largest: 12113000, worth: 12113726.87, first: 110000 });
+    expect([way('tiered')?.largest, way('emi')?.largest, t.main]).toEqual([8007000, 6021000, 'retire']);
+    expect(figures({ ...G1, retirePct: 40 }).way('retire')).toMatchObject({ largest: 10745000, worth: 10745149.47 });
+    expect(figures({ ...G1, benefits: 2000000 }).t.main).toBe('tiered');
+  });
+
   it('B1, possession in 24 months: interest paid till then, and interest added', () => {
     const paid = figures(B1('paid')), added = figures(B1('added'));
     expect(paid.way('emi')).toMatchObject({ largest: 6626000, worth: 6626484.73 });

@@ -20,8 +20,8 @@ const money = (n: number): Cell => ({ text: rs(n), figure: { value: n, kind: 'am
 function tierTable(w: Way, e: Eligibility, applicants: number): Block {
   const rows = [
     ...(e.hold > 0 ? [{ cells: [{ text: 'To possession' }, { text: `1 to ${e.hold}` }, { text: span(e.hold) }, { text: w.schedule.added > 0 ? 'Interest added' : 'Interest paid' }, { text: '' }] }] : []),
-    ...w.tiers.map((t, k) => ({ cells: [{ text: w.tiers.length > 1 ? `Tier ${k + 1}` : 'EMI' }, { text: `${t.from} to ${t.to}` }, { text: span(t.months) }, money(t.first),
-      { text: `${whose(t.who, applicants).replace(/^./, (c) => c.toUpperCase())}${t.last !== t.first ? `; the last ${rs(t.last)}` : ''}` }] })),
+    ...w.tiers.flatMap((t, k) => [...(w.retire && k === 1 ? [{ cells: [{ text: 'At retirement' }, { text: `${w.retire.month}` }, { text: '' }, money(w.retire.prepaid), { text: `${pct(w.retire.sharePct)} of the balance, from the retirement benefits` }] }] : []), { cells: [{ text: w.retire ? (k ? 'From the pension' : 'To retirement') : w.tiers.length > 1 ? `Tier ${k + 1}` : 'EMI' }, { text: `${t.from} to ${t.to}` }, { text: span(t.months) }, money(t.first),
+      { text: `${whose(t.who, applicants).replace(/^./, (c) => c.toUpperCase())}${t.last !== t.first ? `; the last ${rs(t.last)}` : ''}` }] }]),
   ];
   return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'For' }, { label: 'EMI a month' }, { label: 'Paid from', wrap: 30 }], rows } };
 }
@@ -54,21 +54,24 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     { kind: 'title', text: `${loan}: eligibility from income`, sub: `Prepared on ${dmy(today)}${many > 1 ? ` for ${many} applicants` : ''}` },
     ...(e.missing.length ? [{ kind: 'box' as const, title: 'Provisional: still to give', items: e.missing.map((m) => MISSING[m]) }] : []),
     { kind: 'figures', items: [
-      ...(main ? [{ label: 'The largest loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' ? `repaid in ${main.tiers.length} tiers` : 'one EMI'}` }] : []),
-      ...(main ? [{ label: main.id === 'tiered' ? 'First EMI a month' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
+      ...(main ? [{ label: 'The largest loan', value: rs(main.largest), note: `${lakhCrore(main.largest)}, ${main.id === 'tiered' ? `repaid in ${main.tiers.length} tiers` : main.retire ? 'part repaid at retirement' : 'one EMI'}` }] : []),
+      ...(main ? [{ label: main.id === 'tiered' ? 'First EMI a month' : main.retire ? 'EMI a month to retirement' : 'Its EMI a month', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
+      ...(main?.retire ? [{ label: 'Repaid at retirement', value: rs(main.retire.prepaid), note: `${pct(main.retire.sharePct)} of the balance, from the benefits` },
+        { label: 'EMI a month from the pension', value: rs(main.tiers[1].first), note: `for ${span(main.tiers[1].to - main.tiers[1].from + 1)}` }] : []),
       { label: 'Income a lender counts, a month', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
       ...(e.room !== undefined ? [{ label: 'Room for the new EMI, a month', value: rs(e.room), note: `after ${rs(e.keep!)} kept${e.running ? ` and ${rs(e.running)} of running EMIs` : ''}` }] : []),
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
-    ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
+    ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : main.retire ? 'The EMI to retirement, the part repaid then, and the EMI from the pension' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
+    ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid from the retirement benefits${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
     ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `${main.tiers.length} tiers here: up to four, one at each change of income. Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}.` }] : []),
     ...(main?.id === 'emi' && tiers && e.more ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)}: each tier’s EMI is the room in its months.` },
       tierTable(tiers, e, many)] : []),
     ...(Object.keys(e.ways).length > 1 ? [{ kind: 'heading' as const, text: 'The ways to repay' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Way', wrap: 34 }, { label: 'Largest loan' }, { label: 'Instalments' }, { label: 'First EMI' }, { label: 'Last EMI' }, { label: 'Interest in all' }],
-      rows: WAYS.filter((id) => !i.loan || (loanRule(i.loan).ways as string[]).includes(id)).map((id) => {
+      rows: WAYS.filter((id) => (!i.loan || (loanRule(i.loan).ways as string[]).includes(id)) && (id !== 'retire' || e.ways.retire)).map((id) => {
         const w = e.ways[id], label = { text: `${WAY_NAME[id]}${e.main === id ? ' (the answer)' : ''}: ${WAY_HOW[id].charAt(0).toLowerCase()}${WAY_HOW[id].slice(1)}` };
         return { cells: w ? [label, money(w.largest), { text: String(w.instalments) }, money(w.first), money(w.last), money(w.interest)]
           : [label, { text: ASKS[id] && i[ASKS[id]!] === undefined ? 'Its fact not given' : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: '' }, { text: '' }, { text: '' }, { text: '' }] };

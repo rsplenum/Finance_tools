@@ -92,7 +92,8 @@ interface Norms {
   takeHome: { upToYear: number; pct: number; aboveMonth: number };
   exit: { self: { age: number } };
   tiers: { most: number; mainFromPct: number };
-  incomes: { id: string; period: 'month' | 'year' | 'value'; counts: 'full' | 'rent' | 'future' | 'lease' | 'none'; exit: 'retire' | 'self' | 'none' }[];
+  oldPension: { sharePct: number };
+  incomes: { id: string; period: 'month' | 'year' | 'value'; counts: 'full' | 'rent' | 'future' | 'lease' | 'none' | 'afterRetire'; exit: 'retire' | 'self' | 'none' }[];
   loans: { id: string; maxYears: number; cost?: 'purpose' | 'value' | 'price'; forWhom?: boolean; lease?: boolean; ways: string[] }[];
   purposes: { id: string; cost: 'value' | 'plot-build'; build?: string; ltv?: boolean }[];
   profiles: { id: string; main: string; own: string[] }[];
@@ -107,6 +108,7 @@ const ASSUMED = (DEFAULTS as unknown as { assumptions: { id: string; value: unkn
 const ROUNDING = (SCHEDULE as unknown as { rounding: { interest: string; instalment: string } }).rounding;
 if (ROUNDING.interest !== 'nearest' || ROUNDING.instalment !== 'up') throw new Error('twin: the rounding in schedule.json changed: work the twin again');
 const LRD_SHARE = ASSUMED.find((a) => a.id === 'lrdShare')?.value as number;
+const RETIRE_SHARE = ASSUMED.find((a) => a.id === 'retireShare')?.value as number;
 const PROFIT_YEAR = ASSUMED.find((a) => a.id === 'profitYear')?.value as number | null | undefined;
 const loanOf = (id?: string) => N.loans.find((l) => l.id === id);
 const purposeOf = (id?: string) => N.purposes.find((p) => p.id === id);
@@ -131,6 +133,7 @@ export interface TwinInput {
   anyRunning?: boolean; loans?: TwinRunning[]; profitYear?: number; running?: number; ends?: { emi?: number; monthsLeft?: number }[];
   letting?: boolean; letValue?: number; home?: string; build?: { months?: number; ready?: string; interest?: 'paid' | 'added' };
   ratePct?: number; years?: number; wanted?: number; stepPct?: number; downPct?: number; balloonPct?: number; lump?: number;
+  retirePct?: number; benefits?: number;
 }
 
 export interface TwinWay {
@@ -199,7 +202,7 @@ function exitMonths(a: TwinApplicant, age: number | undefined, today?: string): 
 }
 
 /** One income line a month as a lender counts it, or undefined while a fact it needs is not typed. */
-function counted(l: TwinIncome, home: string | undefined, hold: number): { month: Q; from: number } | undefined {
+function counted(l: TwinIncome, home: string | undefined, hold: number, retires?: number): { month: Q; from: number } | undefined {
   const rule = incomeOf(l.kind);
   if (!rule || !ok(l.amount)) return undefined;
   const A = num(l.amount), full = pct(N.counted.verifiablePct);
@@ -227,6 +230,8 @@ function counted(l: TwinIncome, home: string | undefined, hold: number): { month
   if (rule.counts === 'full') return { month: mul(m, full), from: 1 };
   if (rule.counts === 'none') return { month: mul(m, pct(N.counted.cashPct)), from: 1 };
   if (rule.counts === 'rent') return ok(l.taxes) && l.taxes >= 0 ? { month: maxQ(ZERO, sub(m, div(num(l.taxes), rat(12)))), from: 1 } : undefined;
+  // The old scheme's pension: its share of today's basic + DA, from the month after the salary's last.
+  if (rule.counts === 'afterRetire') return retires === undefined ? undefined : { month: mul(mul(m, pct(N.oldPension.sharePct)), full), from: retires + 1 };
   if (rule.counts === 'future') return home === 'own-live' ? { month: mul(m, pct(N.futureRent.countedPct)), from: hold + 1 } : { month: ZERO, from: 1 };
   return undefined;
 }
@@ -298,7 +303,7 @@ function factsOf(c: TwinInput): Facts {
     let profits = false;
     for (const l of a.incomes) {
       if (!ok(l.amount) || l.amount <= 0 || l.kind === 'lease') continue;
-      const x = counted(l, c.home, hold), rule = incomeOf(l.kind);
+      const x = counted(l, c.home, hold, exitMonths(a, a.retireAge, c.today)), rule = incomeOf(l.kind);
       if (!x || !rule || x.month.n <= 0n) continue;
       if (isProfit(l.kind)) profits = true;
       lines.push({ who: w + 1, kind: l.kind, ...x, to: exitMonths(a, rule.exit === 'retire' ? a.retireAge : N.exit.self.age, c.today) });
@@ -354,8 +359,10 @@ function capOf(c: TwinInput): TwinResult['cap'] {
 interface Ctx {
   M: number; H: number; r: Q; rF: bigint; pre: bigint[]; hol: bigint; added: boolean; paidCap?: bigint;
   income: Q[]; run: Q[]; keep: (g: Q) => Q; room: Q[]; roomF: bigint[];
+  /** Part repaid at retirement: the month of retirement, the share repaid, the benefits (paise) when given. */
+  retire?: { R: number; p: Q; benefits?: bigint };
 }
-interface Raw { x: bigint; free: bigint; T: number; tiers?: { from: number; to: number; room: Q }[] }
+interface Raw { x: bigint; free: bigint; T: number; tiers?: { from: number; to: number; room: Q }[]; R?: number; e1?: Q }
 
 const grown = (ctx: Ctx, t: number, g: Q) => { const inc = mul(ctx.income[t], g); return sub(sub(inc, ctx.keep(inc)), ctx.run[t]); };
 
@@ -412,6 +419,30 @@ function rawWays(ctx: Ctx, allowed: string[], f: WayFacts): Record<string, Raw> 
     if (tb.x > 0n && tb.cuts.length > 0) {
       const bounds = [0, ...tb.cuts, tb.end + 1];
       out.tiered = { x: tb.x, free: tb.free, T: tb.T, tiers: bounds.slice(0, -1).map((a, i) => ({ from: runs[a].from, to: runs[bounds[i + 1] - 1].to, room: lowOf[a][bounds[i + 1] - 1] })) };
+    }
+  }
+
+  // Part repaid at retirement: EMI₁ the least room to retirement over its n₁ months; the balance then B, a share p of it
+  // repaid from the benefits and the rest by EMI₂, the least room after, over n₂: B = EMI₂ × a(n₂) ÷ (1 − p), within the
+  // benefits ÷ p when given; the loan EMI₁ × a(n₁) + vⁿ¹ × B, by the hold.
+  const rt = ctx.retire;
+  if (allowed.includes('retire') && rt && rt.R > M && rt.R < H) {
+    const n1 = rt.R - M;
+    let e1 = room[M + 1];
+    for (let t = M + 1; t <= rt.R; t++) e1 = minQ(e1, room[t]);
+    if (e1.n > 0n) {
+      best = { x: 0n, free: 0n, T: 0 };
+      let lo: Q | undefined;
+      const vn1 = pre[n1] - pre[n1 - 1], oneLess = fx(sub(ONE, rt.p));
+      for (let T = rt.R + 1; T <= H; T++) {
+        lo = lo ? minQ(lo, room[T]) : room[T];
+        if (lo.n <= 0n) break;
+        let B = fd(fm(fx(lo), pre[T - rt.R]), oneLess);
+        if (rt.benefits !== undefined) { const byB = fd(rt.benefits * (S / 100n), fx(rt.p)); if (byB < B) B = byB; }
+        const free = fm(fm(fx(e1), pre[n1]) + fm(vn1, B), hol), x = clip(free);
+        if (better(x, best)) best = { x, free, T, R: rt.R, e1 };
+      }
+      if (best.x > 0n) out.retire = best;
     }
   }
 
@@ -544,6 +575,25 @@ function waySchedule(id: string, amount: bigint, raw: Raw, ctx: Ctx, f: WayFacts
     const tt = tiers;
     due = (j) => { const x = tt.find((y) => M + j <= y.to) as NonNullable<TwinWay['tiers']>[number]; return x.instalment ?? lvl; };
   }
+  let n1 = 0, pay = 0n;
+  if (id === 'retire') {
+    // EMI₁ to the rupee below (held to the limit: scaled as the loan); at retirement the share of the balance, to the
+    // nearest rupee; then the level on what is left over n₂, rounded up.
+    n1 = (raw.R as number) - M;
+    const e1 = raw.e1 as Q;
+    const fixedE = (scale ? floorDiv(e1.n * scale.by, e1.d * scale.of) : floorQ(e1)) * 100n;
+    if (fixedE <= 0n) return undefined;
+    let lvl2 = 0n;
+    due = (j) => (j <= n1 ? fixedE : lvl2);
+    // The balance after instalment n₁ (each month's interest to the rupee), then the share repaid.
+    let b = base;
+    for (let j = 1; j <= n1; j++) b = b + interestOf(b) - fixedE;
+    if (b <= 0n) return undefined;
+    pay = nearestQ(mul(rat(b, 100n), (ctx.retire as NonNullable<Ctx['retire']>).p)) * 100n;
+    const bn = ctx.retire?.benefits;
+    if (bn !== undefined && pay > bn) return undefined;
+    lvl2 = upToRupee(fd((b - pay) * S, pre[n - n1]));
+  }
   const principal = id === 'principal' ? ceilDiv(base, BigInt(n) * 100n) * 100n : 0n;
   const level = id !== 'principal' && id !== 'bullet';
   const lump = f.lump ? fx(f.lump) : 0n;
@@ -553,6 +603,7 @@ function waySchedule(id: string, amount: bigint, raw: Raw, ctx: Ctx, f: WayFacts
     let p = level ? due(j) - i + (id === 'balloon' && j === n ? balloon : 0n) : id === 'principal' ? principal : j === n ? bal : 0n;
     if (j === n || p >= bal) p = bal;
     bal -= p;
+    if (id === 'retire' && j === n1) bal -= pay;
     interest += i;
     const paid = p + i;
     const asks = id === 'bullet' ? i : id === 'balloon' && j === n ? paid - balloon : paid;
@@ -575,7 +626,7 @@ function waySchedule(id: string, amount: bigint, raw: Raw, ctx: Ctx, f: WayFacts
 function fitWay(id: string, raw: Raw, ctx: Ctx, f: WayFacts, cap?: bigint): TwinWay | undefined {
   const capF = cap === undefined ? undefined : cap * (S / 100n);
   const capped = capF !== undefined && raw.x > capF, held = capped ? (capF as bigint) : raw.x;
-  const scale = capped && id === 'tiered' ? { by: capF as bigint, of: raw.x } : undefined;
+  const scale = capped && (id === 'tiered' || id === 'retire') ? { by: capF as bigint, of: raw.x } : undefined;
   const top = floorDiv(held, S * BigInt(N.round.to)) * ROUND_TO;
   for (let amount = top, lowered = 0; amount > 0n && lowered < 5000; amount -= ROUND_TO, lowered++) {
     const w = waySchedule(id, amount, raw, ctx, f, scale);
@@ -671,6 +722,12 @@ export function twin(c: TwinInput): TwinResult {
     for (let t = 1; t <= M; t++) lo = minQ(lo, room[t]);
     ctx.paidCap = fx(div(maxQ(ZERO, lo), r));
   }
+  // Part repaid at retirement: from the earliest old-scheme pension's retirement.
+  const pens = lines.filter((l) => l.kind === 'oldPension').map((l) => l.from - 1);
+  if (pens.length) {
+    const share = ok(c.retirePct) && c.retirePct > 0 && c.retirePct < 100 ? c.retirePct : RETIRE_SHARE;
+    ctx.retire = { R: Math.min(...pens), p: pct(share), ...(ok(c.benefits) && c.benefits >= 0 ? { benefits: num(c.benefits).n * 100n / num(c.benefits).d } : {}) };
+  }
   const f: WayFacts = {};
   const asks = (id: string) => N.ways.find((w) => w.id === id)?.asks;
   if (ok(c.stepPct) && c.stepPct > 0) f.stepPct = pct(c.stepPct);
@@ -691,6 +748,10 @@ export function twin(c: TwinInput): TwinResult {
   const tt = out.ways.tiered;
   if (e && tt) { out.more = tt.largest - e.largest; out.morePct = rat(out.more * 100n, e.largest); }
   out.main = tt && (!e || cmp(out.morePct as Q, num(N.tiers.mainFromPct)) >= 0) ? 'tiered' : e ? 'emi' : undefined;
+  // Part repaid at retirement leads when it carries more than the way that would lead; else it is no way of its own.
+  const rw = out.ways.retire;
+  if (rw && (!out.main || rw.largest > out.ways[out.main].largest)) out.main = 'retire';
+  else if (rw) delete out.ways.retire;
   if (out.main && out.cap) out.limit = out.ways[out.main].capped ? 'property' : 'income';
   return out;
 }

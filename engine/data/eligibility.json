@@ -81,6 +81,20 @@
     "what": "A property under construction: no instalment until possession",
     "why": "Until possession only interest runs, paid each month or added to the loan; the instalments start after possession"
   },
+  "oldPension": {
+    "sure": "illustrative",
+    "what": "A pension after retirement under the old pension scheme, counted from the month after the salary stops",
+    "sharePct": 50,
+    "why": "The pension is 50% of the last basic pay + DA; it counts in full from the month after retirement to the age the loan must end by (75), as a pension is paid for life",
+    "source": "Rahul, 01-12-2026 (verbatim): \"He will get guaranteed pension after retirement under old pension scheme\"; \"The pension is 50% of last drawn( basic + Dearness allowance)\"; not read here against the pension rules"
+  },
+  "retire": {
+    "sure": "illustrative",
+    "what": "Part repaid at retirement: one EMI from the salary to retirement; at retirement a share of the balance is repaid from the retirement benefits; then the EMI is reset on the rest, to the end, and paid from the pension and the other incomes",
+    "why": "The first EMI is the room in the months to retirement; the balance at retirement is what the second EMI, the room after it, repays over the months left, grossed up by the share repaid then. The loan is the value today of both: EMI1 x a(n1) + v^n1 x EMI2 x a(n2) / (1 - share)",
+    "benefits": "When the retirement benefits expected are given, the share repaid must fit in them, and the loan is lowered until it does; when not given, the page says the sum to be met from them",
+    "source": "Rahul, 01-12-2026 (verbatim): \"We can ask for 50% of loan outstanding to be paid on retirement from retirement benefits and then emi will be reset for the remaining outstanding till the age of 75 years\"; \"There will be two emi one till retirement and the other after repayment of 50% outstanding and then the reduced emi paid from pension income\""
+  },
   "tiers": {
     "what": "Repaying in tiers by the applicants' exit ages: each tier's EMI is what the income it counts leaves after the take-home and the running EMIs",
     "most": 4,
@@ -101,6 +115,7 @@
     { "id": "commission", "label": "Commission", "period": "year", "counts": "full", "exit": "self", "hint": "Commission a year, as Form 26AS shows it", "why": "Commission counts in full when Form 26AS or bank entries show it" },
     { "id": "exempt", "label": "Exempt profit", "period": "year", "counts": "full", "exit": "self", "hint": "Profit exempt from tax a year, as the return shows it", "why": "Exempt profit counts in full when the return and bank entries show it" },
     { "id": "pension", "label": "Pension", "period": "month", "counts": "full", "exit": "self", "hint": "Pension credited a month", "why": "A pension counts in full when bank entries show it" },
+    { "id": "oldPension", "label": "Pension after retirement (old pension scheme)", "period": "month", "counts": "afterRetire", "exit": "self", "hint": "Basic pay + DA a month today, as the salary slip shows: the pension is half of it, from the month after retirement", "why": "Under the old pension scheme the pension is 50% of the last basic pay + DA, paid for life from the month after retirement" },
     { "id": "farm", "label": "Farm income", "period": "year", "counts": "full", "exit": "self", "hint": "A year's farm income, as the return and bank entries show it", "why": "Farm income counts in full when the return and bank entries show it" },
     { "id": "interest", "label": "Interest and dividends", "period": "year", "counts": "full", "exit": "self", "hint": "A year's interest and dividends, from Form 26AS", "why": "Interest and dividends count in full when Form 26AS shows them" },
     { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less only the municipal taxes paid on the property" },
@@ -110,9 +125,9 @@
     { "id": "cash", "label": "Cash income", "period": "year", "counts": "none", "exit": "self", "hint": "Income received in cash a year", "why": "Cash income never counts: no record proves it" }
   ],
   "loans": [
-    { "id": "home", "label": "Home loan", "group": "property", "say": "Buy, build or improve a home", "maxYears": 30, "cost": "purpose", "ways": ["emi", "tiered", "principal", "step", "down"], "why": "Home loans run up to 30 years" },
-    { "id": "mortgage", "label": "Mortgage loan", "group": "property", "say": "Against a home you own, for your own needs", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "principal", "step", "down", "bullet"], "why": "Mortgage loans run up to 15 years" },
-    { "id": "property", "label": "Loan against property", "group": "property", "say": "Against a home, shop or office you own", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "principal", "step", "down", "bullet"], "why": "Loans against property run up to 15 years" },
+    { "id": "home", "label": "Home loan", "group": "property", "say": "Buy, build or improve a home", "maxYears": 30, "cost": "purpose", "ways": ["emi", "tiered", "retire", "principal", "step", "down"], "why": "Home loans run up to 30 years" },
+    { "id": "mortgage", "label": "Mortgage loan", "group": "property", "say": "Against a home you own, for your own needs", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "retire", "principal", "step", "down", "bullet"], "why": "Mortgage loans run up to 15 years" },
+    { "id": "property", "label": "Loan against property", "group": "property", "say": "Against a home, shop or office you own", "maxYears": 15, "cost": "value", "forWhom": true, "ways": ["emi", "tiered", "retire", "principal", "step", "down", "bullet"], "why": "Loans against property run up to 15 years" },
     { "id": "lrd", "label": "Lease rental discounting", "group": "property", "say": "Against the rent a let property earns", "maxYears": 12, "cost": "value", "lease": true, "ways": ["emi", "principal", "step"], "why": "Lease rental discounting runs up to 12 years, and never past the lease" },
     { "id": "vehicle", "label": "Vehicle loan", "group": "other", "say": "A car, a two-wheeler or a commercial vehicle", "maxYears": 7, "cost": "price", "ways": ["emi", "tiered", "principal", "step", "down", "balloon"], "why": "Vehicle loans run up to 7 years" },
     { "id": "personal", "label": "Personal loan", "group": "other", "say": "For any need, with no security", "maxYears": 5, "ways": ["emi", "tiered", "step", "down"], "why": "Personal loans run up to 5 years" },
@@ -134,7 +149,7 @@
     "why": "A loan for a business or an MSME is sized on the business's cash, by its DSCR, not on the applicants' income"
   },
   "profiles": [
-    { "id": "salaried", "label": "Salaried", "main": "salary", "own": ["salary", "commission", "director"] },
+    { "id": "salaried", "label": "Salaried", "main": "salary", "own": ["salary", "commission", "director", "oldPension"] },
     { "id": "business", "label": "Business", "main": "business", "own": ["business", "share", "remuneration", "capital", "exempt", "director", "commission"],
       "standIn": { "kinds": ["share", "remuneration", "capital", "director", "commission"], "sure": "illustrative", "why": "A partner's share of profit, remuneration and interest on capital, and a director's salary and commission, are a person's business income in their own right; with any of them, a business of the person's own is asked but optional, and the firm's or the company's profit is never the person's", "source": "D-UX-403, 30-11-2026 (SUBS2b, under Rahul's word of D-UX-402, 30-11-2026: \"Yes take it over to eligibility tool as well\"); lender practice, not a regulation" } },
     { "id": "professional", "label": "Professional", "main": "profession", "own": ["profession", "salary", "commission"] }
@@ -171,6 +186,7 @@
   "ways": [
     { "id": "emi", "label": "One EMI", "asks": null },
     { "id": "tiered", "label": "Tiers by age", "asks": null },
+    { "id": "retire", "label": "Part repaid at retirement", "asks": null },
     { "id": "principal", "label": "Equal principal", "asks": null },
     { "id": "step", "label": "Step-up", "asks": "stepPct" },
     { "id": "down", "label": "Step-down", "asks": "downPct" },
