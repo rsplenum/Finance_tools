@@ -700,7 +700,7 @@
         {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "part",
-          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; no marigold edge (D-UX-405)"
+          "where": "the part: its head (grip, title, close) pinned at the top while the boxes scroll, so the close button stays on screen; the title wraps a long word; the marigold edge down its side (D-UX-405, Rahul kept it)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -716,7 +716,7 @@
         {
           "file": "site/src/Fold.tsx",
           "kind": "copy",
-          "where": "the running summary's sheet: CMA, estimate; its head pinned and no marigold edge, as the part (D-UX-405)",
+          "where": "the running summary's sheet: CMA, estimate; its head pinned and the marigold edge, as the part (D-UX-405)",
           "at": "AnswersSheet"
         },
         {
