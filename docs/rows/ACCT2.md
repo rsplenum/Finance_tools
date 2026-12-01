@@ -52,7 +52,7 @@ Items 1 to 19 and 22, with their tests (`worker/test/account.test.ts` "ACCT2", `
 - The CSP (5) is written at build by `site/csp.mjs` into `_headers`: inline scripts by hash, Razorpay's whole domain (it publishes no host list), `blob:` for the PDF opened to print. `scripts/serve-dist.mjs` now applies `_headers`, so the site check meets the policy on every page.
 - Backups (14): D1 Time Travel, 7 days on the free plan; a restore tried on a scratch database. Steps in `docs/CLOUDFLARE.md` §4.
 - `npm run usage` ends with the accounts (22).
-- Migration 0002 is not yet on the remote `arthaganit-accounts`: the session's try was refused by its permission guard. It goes there before the merge (`docs/OWNER.md`), or sign-ups on previews fail.
+- Migration 0002 applied to the remote `arthaganit-accounts` on 01-12-2026, before the merge (Rahul: "Migrate the database").
 
 ## ACCT2b: what is left, then the switch
 1. **The outside review's findings** (item 20, done 01-12-2026 by a fresh agent given the code only). Fix the MUSTs first, then the SHOULDs, or name here why not:
