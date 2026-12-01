@@ -49,6 +49,7 @@ export const PER = { month: 'a month', year: 'a year', value: 'market value' } a
 export const WAY_NAME: Record<WayId, string> = {
   emi: 'One EMI',
   tiered: 'Tiers by exit age',
+  retire: 'Part repaid at retirement',
   principal: 'Equal principal',
   step: 'Step-up EMI',
   down: 'Step-down EMI',
@@ -58,6 +59,7 @@ export const WAY_NAME: Record<WayId, string> = {
 export const WAY_HOW: Record<WayId, string> = {
   emi: 'The same EMI every month, set by the month with the least to spare',
   tiered: 'Each tier’s EMI is the room in its months: it falls when an applicant’s income stops and rises when a running loan ends',
+  retire: 'One EMI from the salary to retirement; then a share of the balance repaid from the retirement benefits, and a smaller EMI from the pension to the end',
   principal: 'The same principal every month and the interest on the balance: the instalment falls each month',
   step: 'The EMI rises each year, the income taken to rise as much',
   down: 'The EMI falls each year, the largest first',
@@ -128,9 +130,14 @@ export function working(i: EligInput, e: Eligibility, loan: string): string[] {
   if (tiers) out.push(`Tiers: each tier’s EMI is the room in its months, and the loan is what they are worth today: ${tiers.tiers.map((t, k) => `tier ${k + 1}, ${rs(t.room)} for months ${t.from} to ${t.to}, ${rs(t.value)}`).join('; ')}. Together ${rs(tiers.worth)}${tiers.atPossession ? ` (${rs(tiers.atPossession)} at possession)` : ''}; down to the thousand, ${rs(tiers.largest)}${tiers.lowered ? ', lowered so that each EMI fits' : ''}. The last tier’s EMI is worked out on that: ${rs(tiers.tiers[tiers.tiers.length - 1].first)}.`);
   const cap = one?.paidCap ?? tiers?.paidCap;
   if (cap !== undefined) out.push(`The interest paid till possession must fit each month’s room then, which holds the loan to ${rs(cap)}.`);
+  const rt = e.ways.retire;
+  if (rt?.retire) {
+    const r = rt.retire, t = rt.tiers;
+    out.push(`Part repaid at retirement: ${rs(t[0].first)} a month, the least room before retirement, for months ${t[0].from} to ${t[0].to}; at retirement ${pct(r.sharePct)} of the balance of ${rs(r.balance)}, ${rs(r.prepaid)}, is repaid from the retirement benefits${r.byBenefits ? ', held to the benefits given' : ''}; the rest is repaid from the pension at ${rs(t[1].first)} a month for months ${t[1].from} to ${t[1].to}, inside its least room of ${rs(t[1].room)}. Down to the thousand, ${rs(rt.largest)}${rt.lowered ? ', lowered so that each EMI fits' : ''}.`);
+  }
   if (eq) out.push(`Equal principal over ${eq.instalments} months: each instalment is the same principal and the interest on the balance, so the first of each stretch is its largest and must fit its room: ${rs(eq.largest)}, the first instalment ${rs(eq.first)}, the last ${rs(eq.last)}.`);
   if (step) out.push(`Step-up at ${i.stepPct}% a year over ${step.instalments} months, the income counted taken to rise as much: ${rs(step.largest)}, the EMI from ${rs(step.first)} to ${rs(step.last)}.`);
-  if (e.more !== undefined) out.push(`Tiers add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan: ${e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
+  if (e.more !== undefined) out.push(`Tiers add ${rs(e.more)}, ${pct(e.morePct!)} of the one-EMI loan: ${e.main === 'retire' ? `${e.morePct! >= TIERS.mainFromPct ? `${TIERS.mainFromPct}% or more` : `under ${TIERS.mainFromPct}%`}, but part repaid at retirement carries more than either, so the answer leads with it` : e.main === 'tiered' ? `${TIERS.mainFromPct}% or more, so the answer leads with tiers` : `under ${TIERS.mainFromPct}%, so the answer leads with one EMI`}.`);
   if (e.wanted) {
     const w = e.wanted;
     out.push(`The loan you want, ${rs(w.amount)}, over ${w.months - e.hold} months at ${i.ratePct}%: an EMI of ${rs(w.emi)}${w.fits ? `, inside the ${rs(main!.largest)} the income carries` : `. With the running EMIs of the month with the least to spare, ${rs(w.running)}, the EMIs come to ${rs(w.need)}; the least income that leaves that after what is kept is ${rs(w.incomeNeeded)} a month, ${rs(w.more)} more than the ${rs(w.income)} counted then`}.`);
@@ -143,7 +150,7 @@ export function lineWhy(l: CountedLine): string {
   const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'Say whether you own the home you live in for it to count.'
     : l.out === 'notHome' ? 'Does not count: you do not own the home you live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'tax' ? 'Give the depreciation and the tax for it to count.'
-    : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : `${l.why}.`;
+    : l.out === 'profit' ? 'Counts nothing: the profit it is added back to counts nothing.' : l.out === 'retire' ? 'Give the retirement age for it to count.' : `${l.why}.`;
   const when = l.counted > 0 ? (l.to !== undefined ? ` Months ${l.from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}.` : l.from > 1 ? ` From month ${l.from}, after possession.` : '') : '';
   return why + when;
 }

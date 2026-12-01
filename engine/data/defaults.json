@@ -240,6 +240,30 @@
       "decided": "Rahul's word for ELIG2, 28-11-2026: \"Assume 85% buy also Ask the user if no answer is forthcoming go with our assumption\", confirmed: \"Yes, 85% of net rent to EMI is right\" (D-POL-32)"
     },
     {
+      "id": "retireShare",
+      "page": "eligibility",
+      "what": "The share of the balance repaid at retirement from the retirement benefits",
+      "value": 50,
+      "shown": "50% of the balance at retirement",
+      "why": "The lender asks this share of the loan outstanding at retirement to be repaid from the retirement benefits; the EMI is then reset on the rest, paid from the pension",
+      "brief": "50%",
+      "reason": "Rahul's word, 01-12-2026: \"We can ask for 50% of loan outstanding to be paid on retirement from retirement benefits\"",
+      "basis": "Lender practice, not a regulation: no circular is cited for it",
+      "decided": "Rahul, 01-12-2026, for a government employee under the old pension scheme"
+    },
+    {
+      "id": "lastPay",
+      "page": "eligibility",
+      "what": "The last basic pay + DA, for the pension",
+      "value": null,
+      "shown": "today's basic pay + DA, with no rise to retirement and no part of the pension commuted",
+      "why": "The pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out, and so is any part of the pension commuted for a lump sum, which lowers it for years",
+      "brief": "today's pay, nothing commuted",
+      "reason": "Leaving out the rises errs low; a pension partly commuted is lower, so say so if part will be commuted",
+      "basis": "ELIG5's reading of Rahul's rule of 01-12-2026, to confirm",
+      "decided": "Not yet: for Rahul"
+    },
+    {
       "id": "profitYear",
       "page": "eligibility",
       "what": "The year of the profit figures, for the interest added back",

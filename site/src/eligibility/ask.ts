@@ -6,7 +6,7 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  LOANS, LRD_SHARE, MORE, PROFILES, PURPOSES, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule,
+  LOANS, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule,
   type Applicant, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -178,6 +178,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'stepPct': return { ...num('Step-up: the EMI’s rise a year', 'Step-up a year', () => I.stepPct, (v) => { I.stepPct = v as number; }, '%', 'The income is taken to rise as much'), skip: 'Leave this way out' };
     case 'downPct': return { ...num('Step-down: the EMI’s fall a year', 'Step-down a year', () => I.downPct, (v) => { I.downPct = v as number; }, '%'), skip: 'Leave this way out' };
     case 'balloonPct': return { ...num('Balloon: the share paid with the last EMI', 'Balloon', () => I.balloonPct, (v) => { I.balloonPct = v as number; }, '%'), skip: 'Leave this way out' };
+    case 'retirePct': return { ...num('At retirement: the share of the balance repaid from the retirement benefits', 'Repaid at retirement', () => I.retirePct, (v) => { I.retirePct = v as number; }, '%', 'The lender sets it'), skip: `${RETIRE_SHARE.value}%, the usual share` };
+    case 'benefits': return { ...money('The retirement benefits expected: gratuity, provident fund, leave pay', 'Retirement benefits', () => I.benefits, (v) => { I.benefits = v as number; }, undefined, 'The sum repaid at retirement is held to it'), skip: 'Not known yet' };
     case 'lump': return { ...money('Interest only: the sum you will have at the end', 'Sum at the end', () => I.lump, (v) => { I.lump = v as number; }), skip: 'Leave this way out' };
   }
 }

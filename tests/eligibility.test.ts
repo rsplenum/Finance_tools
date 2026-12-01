@@ -82,6 +82,19 @@
  * Ends: aged 30, retiring at 58, salary ₹60,000, running EMIs ₹20,000 of which ₹12,000 ends after 18 months, a vehicle
  *   loan (84 months) at 9.5%: room ₹16,000 for months 1–18, ₹28,000 after. The twin: one EMI 9,78,953.62 → ₹9,78,000;
  *   tiers 15,12,590.89 → ₹15,12,000, 54.6% more.
+ * G1, Rahul's case of 01-12-2026 (ELIG5), the rupees fictional: a government employee born 15-05-1970, retiring at 60
+ *   under the old pension scheme; salary ₹1,50,000 less ₹30,000 deductions; basic + DA ₹1,00,000, so a pension of ₹50,000
+ *   from the month after retirement to 75; owns and lives in a home and will let the ₹2 crore home bought: future rent 60% of
+ *   4% of ₹2 crore a year, ₹40,000 a month; 8.5%, today 01-12-2026. The salary counts months 1–41 (to May 2030), the pension
+ *   42–221 (to May 2045, age 75). Months 1–41: ₹1,60,000 counted, over ₹15 lakh a year, ₹50,000 kept: room ₹1,10,000.
+ *   Months 42–221: ₹90,000, under it, 40% kept, ₹36,000: room ₹54,000. Part repaid at retirement, half (Rahul's 50%):
+ *   the pension's EMI 54,000 over 180 months carries 54,000 × a(180) = 54,000 × 101.549693 = 54,83,683.43, half the
+ *   balance at retirement, so that balance is 1,09,67,366.87; today 1,10,000 × a(41) + (1+r)^−41 × 1,09,67,366.87 =
+ *   1,10,000 × 35.475113 + 0.748718 × 1,09,67,366.87 = 1,21,13,726.87 → ₹1,21,13,000. On it, EMI ₹1,10,000 for 41 months
+ *   leaves 1,09,66,396.04 (each month's interest unrounded; the engine's, to the rupee, ₹1,09,66,395); half, ₹54,83,198,
+ *   repaid then; the rest at 53,995.22 a month, rounded up ₹53,996, inside ₹54,000. Tiers carry ₹80,07,000; the one EMI
+ *   ₹60,21,000. With benefits of only ₹20 lakh the balance at retirement is held to ₹40 lakh and the way carries
+ *   1,10,000 × 35.475113 + 0.748718 × 40,00,000 = 68,97,134.26, under the tiers, so tiers lead.
  */
 import { describe, expect, it } from 'vitest';
 import { TAKE_HOME, TIERS, eligibility, type EligInput } from '../engine/eligibility';
@@ -439,11 +452,11 @@ describe('ELIG1 paper', async () => {
   const { docText } = await import('../site/src/doc/doc');
   const engineAmounts = (i: EligInput, e: ReturnType<typeof checkedEligibility>) => {
     const n: (number | undefined)[] = [e.counted, e.keep, e.room, e.running, e.more, TAKE_HOME.aboveMonth, i.wanted, i.running,
-      ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.tax])), i.asset?.value, e.carries,
+      ...i.applicants.flatMap((a) => a.incomes.flatMap((l) => [l.amount, l.taxes, l.depreciation, l.tax, l.deductions])), i.asset?.value, e.carries,
       ...(e.cap ? [e.cap.cost, e.cap.amount, e.cap.byMargin, e.cap.rbi?.amount] : []),
       ...e.lines.flatMap((l) => [l.amount, l.monthly, l.counted]), ...e.stretches.flatMap((x) => [x.income, x.keep, x.running, x.room]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
-      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
+      ...Object.values(e.ways).flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
@@ -461,6 +474,8 @@ describe('ELIG1 paper', async () => {
       '₹1,26,93,000', '₹1,04,49,000', '₹1,69,21,000', '₹1,96,948', '₹2,46,948', '₹71,948', '₹1,26,93,000']) expect(t).toContain(f);
     expect(t).not.toContain('Provisional');
   });
+
+  it('G1: part repaid at retirement, and no figure the engine did not give', () => { expect(onlyEngine(G1)).toContain('₹54,83,198'); });
 
   it('S1: the one EMI leads, and tiers are offered with what they add', () => {
     const t = onlyEngine(S1);
@@ -483,5 +498,71 @@ describe('ELIG1 paper', async () => {
   it('is marked provisional while a fact is missing', () => {
     const i = { ...R1, running: undefined };
     expect(eligibilityDoc(i, checkedEligibility(i), '2026-11-27')!.mark).toBe('Provisional');
+  });
+});
+
+const G1: EligInput = { loan: 'home', purpose: 'ready', today: '2026-12-01', home: 'own-live', letting: true, letValue: 20000000,
+    asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5, running: 0, anyRunning: false, joint: false,
+    applicants: [{ profile: 'salaried', dob: '1970-05-15', retireAge: 60, hasOther: true, incomes: [
+      { kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false },
+      { kind: 'oldPension', amount: 100000 }, { kind: 'future', amount: 20000000 }] }] } as EligInput;
+
+describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01-12-2026)', () => {
+  it('G1: EMI to retirement, half the balance repaid then, a smaller EMI from the pension: the hand figures', () => {
+    const e = checkedEligibility(G1);
+    expect(e.check.notes).toEqual([]);
+    expect(e.lines.map((l) => [l.kind, Math.round(l.counted), l.from, l.to])).toEqual([['salary', 120000, 1, 41], ['oldPension', 50000, 42, 221], ['future', 40000, 1, 221]]);
+    expect(e.stretches.map((x) => [x.from, x.to, x.room])).toEqual([[1, 41, 110000], [42, 221, 54000]]);
+    const w = e.ways.retire!;
+    expect(e.main).toBe('retire');
+    expect([w.largest, Math.round(w.worth * 100) / 100, w.first, w.tiers[1].first]).toEqual([12113000, 12113726.87, 110000, 53996]);
+    expect(w.retire).toEqual({ month: 41, balance: 10966395, sharePct: 50, prepaid: 5483198, before: 110000, after: 53996, byBenefits: false });
+    expect([e.ways.tiered?.largest, e.ways.emi?.largest]).toEqual([8007000, 6021000]);
+    expect(e.assumed).toEqual(['retireShare', 'lastPay']);
+  });
+
+  it('the share asked changes the sum repaid; benefits too small hold the balance, and the way gives way to tiers when it carries less', () => {
+    const e40 = checkedEligibility({ ...G1, retirePct: 40 });
+    expect(e40.check.notes).toEqual([]);
+    expect(e40.ways.retire!.retire!.sharePct).toBe(40);
+    expect(e40.assumed).toEqual(['lastPay']);
+    // 54,000 × a(180) ÷ 0.6 = 91,39,472.39 at retirement: 1,10,000 × 35.475113 + 0.748718 × 91,39,472.39 = 1,07,45,149.47.
+    expect(e40.ways.retire!.largest).toBe(10745000);
+    // Benefits of ₹20 lakh: the balance at retirement at most ₹40 lakh: 39,02,262.47 + 0.748718 × 40,00,000 = 68,97,134.26,
+    // under the tiers' ₹80,07,000, so tiers lead and the way is not offered.
+    const short = checkedEligibility({ ...G1, benefits: 2000000 });
+    expect(short.check.notes).toEqual([]);
+    expect([short.main, short.ways.retire]).toEqual(['tiered', undefined]);
+    const enough = checkedEligibility({ ...G1, benefits: 6000000 });
+    expect([enough.main, enough.ways.retire?.largest, enough.ways.retire?.retire?.byBenefits]).toEqual(['retire', 12113000, false]);
+  });
+
+  it('asks the share and the benefits only when an old-scheme pension is given, both optional', async () => {
+    const { questions } = await import('../engine/eligibility');
+    const ways = (i: EligInput) => questions(i).find((s) => s.id === 'ways')?.questions.filter((q) => q.id === 'retirePct' || q.id === 'benefits') ?? [];
+    expect(ways(G1).map((q) => [q.id, q.optional, q.answered])).toEqual([['retirePct', true, false], ['benefits', true, false]]);
+    expect(ways({ ...G1, applicants: [{ ...G1.applicants[0], incomes: G1.applicants[0].incomes.filter((l) => l.kind !== 'oldPension') }] })).toEqual([]);
+  });
+
+  it('the rate moved: the sum repaid at retirement counts among what is paid, so the check holds at every rate', async () => {
+    const { atRate } = await import('../engine/eligibility');
+    const { checkAtRate } = await import('../engine/eligibility-check');
+    const e = eligibility(G1);
+    for (const r of [5.5, 7.5, 9.5, 11.5]) { const at = atRate(G1, e, r)!; expect(at.way).toBe('retire'); expect(checkAtRate(G1, e, at).notes).toEqual([]); }
+  });
+
+  it('without the retirement age the pension waits, named, and counts nothing', () => {
+    const e = eligibility({ ...G1, applicants: [{ ...G1.applicants[0], retireAge: undefined }] });
+    const p = e.lines.find((l) => l.kind === 'oldPension')!;
+    expect([p.counted, p.out]).toEqual([0, 'retire']);
+    expect(e.missing).toContain('retire');
+  });
+
+  it('G1’s paper: the EMI to retirement, the sum repaid then and the EMI from the pension, each the engine’s', async () => {
+    const { eligibilityDoc } = await import('../site/src/eligibility/document');
+    const { docText } = await import('../site/src/doc/doc');
+    const t = docText(eligibilityDoc(G1, checkedEligibility(G1), '2026-12-01')!);
+    for (const f of ['₹1,21,13,000', 'EMI a month to retirement', '₹1,10,000', 'Repaid at retirement', '₹54,83,198', 'EMI a month from the pension', '₹53,996',
+      'At retirement, month 41, ₹54,83,198 of the ₹1,09,66,395 left', 'check that the gratuity', 'Part repaid at retirement (the answer)']) expect(t).toContain(f);
   });
 });
