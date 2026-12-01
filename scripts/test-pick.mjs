@@ -37,6 +37,9 @@ export const READERS = {
   'scripts/ads-check.mjs': (f) => f === 'site/src/ads.json' || f === 'site/src/site.ts', // and the built site (ADS1)
   'site/ads.mjs': (f) => f === 'site/src/ads.json', // ads.txt at build (ADS1)
   'tests/ads.test.ts': (f) => ['site/src/site.ts', 'site/public/_headers', 'site/sitemap.mjs'].includes(f),
+  'site/csp.mjs': (f) => f === 'site/src/ads.json', // and the built pages, for the CSP (ACCT2)
+  'scripts/serve-dist.mjs': () => false, // the built site only (site/dist), no file of the repo
+  'tests/csp.test.ts': (f) => ['site/src/account/api.ts', 'site/src/pay.ts', 'site/astro.config.mjs', 'site/public/_headers'].includes(f),
 };
 
 /** Writes only, or reads only what it wrote itself (a temporary folder): no file of the repo. */

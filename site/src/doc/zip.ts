@@ -14,8 +14,11 @@ export function crc32(data: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** A file's name, with the letters a file system refuses taken out. */
-export const safeName = (t: string) => t.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** A file's name, with the letters a file system refuses taken out, and no leading dots: never `..`, never hidden (ACCT2). */
+export const safeName = (t: string) => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+/, '');
+/** A path inside the zip with every part of only dots (`.`, `..`) or nothing dropped, so no file lands outside the folder it is
+ * opened in; `_rels/.rels` (Word's own) stays as it is. Names a person gave go through `safeName` first. */
+export const safePath = (path: string) => path.split(/[\\/]+/).filter((s) => !/^[.\s]*$/.test(s)).join('/') || 'file';
 
 /** A zip of the files as they are (method 0), dated `when`; a name with `/` puts its file in a folder. */
 export function zip(files: { name: string; data: Uint8Array }[], when: Date): Uint8Array<ArrayBuffer> {
@@ -24,7 +27,7 @@ export function zip(files: { name: string; data: Uint8Array }[], when: Date): Ui
   const parts: Uint8Array[] = [], central: Uint8Array[] = [];
   let offset = 0;
   for (const f of files) {
-    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const name = new TextEncoder().encode(safePath(f.name)), crc = crc32(f.data), size = f.data.length;
     const local = new Uint8Array(30 + name.length), l = new DataView(local.buffer);
     [[0, 0x04034b50, 4], [4, 20, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, size, 4], [22, size, 4], [26, name.length, 2]]
       .forEach(([pos, v, n]) => (n === 4 ? l.setUint32(pos, v, true) : l.setUint16(pos, v, true)));

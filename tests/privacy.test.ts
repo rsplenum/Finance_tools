@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KINDS, WIDTHS } from '../worker/src/event-shape';
 import { ANSWER_DAYS, CAP_DAYS, KEEP_DAYS, privacySections } from '../site/src/privacy';
+import { LOG_DAYS } from '../engine/account';
 
 // Each fact the privacy page states, held against the code that makes it true (PRIV1, D-BIZ-07).
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -117,8 +118,8 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     expect(words(true)).toMatch(/sealed in your browser before they leave it, with a key made on your device\. We keep them sealed and cannot read them; we cannot even tell one from another by its name/);
     expect(sync).toMatch(/const \{ blob \} = await sealRecord\(k, local\);/);
     expect(sync.match(/push\.push\(\{[^}]*\}\)/g)).toEqual(['push.push({ id: sid, blob: null, base: s!.seq })', 'push.push({ id: sid, blob, base: s?.seq ?? 0 })']);
-    // What making an account sends: its random id, the passkey, the key sealed by the passkey and by the code, the device's kind.
-    expect(acts).toMatch(/d\.post<[^>]+>\('new', \{\s*account, passkey, wrapped: prf \? await wrapByPasskey\(key, prf\) : null,\s*recovery: \{ auth: rec\.auth, key: await wrapByCode\(key, code\) \}, device: deviceOf\(d\),\s*\}\)/);
+    // What making an account sends: its random id, the passkey, the key sealed by the passkey and by the code, the device's kind, the words' version.
+    expect(acts).toMatch(/d\.post<[^>]+>\('new', \{\s*account, passkey, wrapped: prf \? await wrapByPasskey\(key, prf\) : null,\s*recovery: \{ auth: rec\.auth, key: await wrapByCode\(key, code\) \}, device: deviceOf\(d\), notice: NOTICE,\s*\}\)/);
     const worker = read('worker/src/account.ts');
     expect(worker).toMatch(/sha256Hex\(|hashOf\(|await hash\(/);
     expect(words(true)).toMatch(/only a fingerprint that cannot be turned back into either/);
@@ -127,6 +128,20 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     expect(words(true)).toMatch(/up to 50 MB, and a paper up to 1\.4 MB/);
     expect(words(true)).toMatch(/a device unused for 365 days is signed out by itself/);
     expect(read('worker/src/account.ts')).toMatch(/DELETE FROM sessions WHERE seen < \?'\)\.bind\(now - SESSION_DAYS \* DAY\)/);
+  });
+  it('says what the bare log keeps and for how long, and the table has no place for more (ACCT2)', () => {
+    const safety = read('worker/migrations-accounts/0002_safety.sql');
+    const log = safety.match(/CREATE TABLE IF NOT EXISTS account_log \(([\s\S]*?)\n\);/)![1];
+    expect([...log.matchAll(/^\s+(\w+) (?:TEXT|INTEGER)/gm)].map((m) => m[1])).toEqual(['at', 'account', 'kind', 'device', 'notice']);
+    expect([...safety.matchAll(/ADD COLUMN (\w+)/g)].map((m) => m[1])).toEqual(['passkey']);
+    expect(words(true)).toContain(`Each line is kept ${LOG_DAYS} days from its own event, then removed`);
+    expect(LOG_DAYS).toBe(366);
+    expect(words(true)).toMatch(/Never your address, your browser’s full name or anything you typed\./);
+    expect(words(true)).toMatch(/save those bare lines, which lapse on their own day/);
+    expect(read('worker/src/account.ts')).toMatch(/DELETE FROM account_log WHERE at < \?'\)\.bind\(now - LOG_DAYS \* DAY\)/);
+    // Each kind the page names is one the worker logs, and no other.
+    const kinds = read('worker/src/account.ts').match(/LOG_KINDS = \[([^\]]+)\]/)![1].match(/'([\w-]+)'/g)!.map((k) => k.slice(1, -1));
+    expect(kinds.sort()).toEqual(['deleted', 'export', 'in', 'made', 'out', 'passkey-added', 'passkey-removed', 'recovered', 'refused']);
   });
 });
 

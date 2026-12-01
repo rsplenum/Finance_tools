@@ -13,7 +13,7 @@ import { read, type ReadEnv } from './read';
 import { pay, type PayEnv } from './pay';
 import { account, pruneAccounts, ACCOUNT_PATHS, type AccountEnv } from './account';
 
-const BINDINGS = ['DB', 'KV', 'EVENTS_LIMIT', 'ACCOUNTS'] as const;
+const BINDINGS = ['DB', 'KV', 'EVENTS_LIMIT', 'ACCOUNTS', 'ACCOUNT_LIMIT', 'ACCOUNT_GUESS'] as const;
 
 export default {
   async fetch(req, env: ReadEnv): Promise<Response> {

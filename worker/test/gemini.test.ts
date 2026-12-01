@@ -9,7 +9,7 @@ const answer = { yearsAt: { page: 1, line: 4 }, unitsAt: { page: 1, line: 3 }, p
 const draft = Object.fromEntries(SECTIONS.map((s) => [s.id, 'Words.']));
 const kv = () => { const m = new Map<string, string>(); return { get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => void m.set(k, v) }; };
 const envOf = (over: Record<string, unknown> = {}) => ({
-  DB: {}, KV: kv(), EVENTS_LIMIT: {}, ACCOUNTS: {}, GEMINI_API_KEY: 'g-key',
+  DB: {}, KV: kv(), EVENTS_LIMIT: {}, ACCOUNTS: {}, ACCOUNT_LIMIT: {}, ACCOUNT_GUESS: {}, GEMINI_API_KEY: 'g-key',
   READ_MODEL: 'claude-opus-5-5', READ_EFFORT: 'medium', READ_PER_IP: '9', READ_PER_DAY: '9',
   DRAFT_MODEL: 'claude-opus-5-5', DRAFT_EFFORT: 'low', DRAFT_PER_IP: '9', DRAFT_PER_DAY: '9',
   GEMINI_READ_MODEL: 'gemini-test-pro', GEMINI_READ_THINKING: 'high', GEMINI_DRAFT_MODEL: 'gemini-test-flash', GEMINI_DRAFT_THINKING: '',

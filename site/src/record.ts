@@ -9,7 +9,7 @@
  * paper is the next version, and the old ones stay. A provisional paper is stamped as the next version but never kept.
  * Storage blocked: stamped, not kept.
  */
-import { fingerprint, sha256, stampFor, type ReportRecord, type Stamp } from '../../engine/report-record';
+import { fingerprint, mergeRecords, sha256, stampFor, type ReportRecord, type Stamp } from '../../engine/report-record';
 import { docText, type Doc } from './doc/doc';
 import { digestOf } from './doc/digest';
 import { activeFor } from './clients/active';
@@ -20,8 +20,6 @@ export const PREFIX: Record<string, string> = { report: 'FS', dscr: 'DS', cma: '
 export const TOOL_OF: Record<string, string> = { '': 'dscr', rep: 'report', cma: 'cma', proj: 'projections', elig: 'eligibility' };
 
 type Book = Record<string, ReportRecord>;
-/** Of two records of one paper, the one with more versions: versions only ever add, so the longer holds the other. */
-const longer = (a?: ReportRecord, b?: ReportRecord) => (!a ? b : !b ? a : b.versions.length > a.versions.length ? b : a);
 const putBook = (tool: string, book: Book) => { try { localStorage.setItem(storeOf(tool), JSON.stringify(book)); } catch { /* storage blocked: stamped, not kept */ } };
 /** The key a borrower's record is kept under: a fingerprint of the name, spaces and capitals set aside. */
 export const keyOf = (name: string) => sha256(name.trim().replace(/\s+/g, ' ').toLowerCase());
@@ -37,7 +35,7 @@ export function readBook(tool: string): Book {
 export function stampPaper(tool: string, name: string, answers: string, ed: string, today: string, keep: boolean, d?: Doc): Stamp {
   const a = activeFor(tool), prefix = PREFIX[tool] ?? 'FS';
   if (a) {
-    const book = a.project ? readBook('project') : {}, was = longer(a.record, a.project ? book[a.project] : undefined);
+    const book = a.project ? readBook('project') : {}, was = mergeRecords(a.record, a.project ? book[a.project] : undefined);
     const { stamp, record } = stampFor(was, answers, ed, today, prefix);
     a.record = was;
     if (keep) a.last = stamp;

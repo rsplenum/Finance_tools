@@ -27,7 +27,7 @@ import { Sheet } from '../worked/Sheet';
 import { setActive, type Active } from './active';
 import type { Client, YearBooks } from './client';
 import { ROLE, addsBooks, brought, withBooks, type ToolId } from './books';
-import { Gone, addPaper, putFile, getClient, getProject, keptOf as plain, listClients, listPapers, listProjects, longer, saveClient, saveProject, type ClientRecord, type ProjectRecord } from './store';
+import { Gone, addPaper, putFile, getClient, getProject, keptOf as plain, listClients, listPapers, listProjects, merged, saveClient, saveProject, type ClientRecord, type ProjectRecord } from './store';
 
 const KEY = (tool: ToolId) => `for:${tool}`;
 const PROJECT = (tool: ToolId) => `project:${tool}`;
@@ -116,7 +116,7 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
   const queue = useRef(Promise.resolve()), timer = useRef<ReturnType<typeof setTimeout>>(), dirty = useRef(false);
   const run = (f: () => Promise<void>) => (queue.current = queue.current.then(f).catch(() => { /* not kept: the tool's own draft still holds the answers */ }));
   const shown = (p: ProjectRecord) => { all.current = [p, ...all.current.filter((x) => x.id !== p.id)]; setProjects(all.current); };
-  const landed = (sl: Slot, p: ProjectRecord) => { sl.p = p; sl.record = longer(sl.record, p.body.record); shown(p); if (slot.current === sl) { setProject(p); write(PROJECT(tool), p.id); } };
+  const landed = (sl: Slot, p: ProjectRecord) => { sl.p = p; sl.record = merged(sl.record, p.body.record); shown(p); if (slot.current === sl) { setProject(p); write(PROJECT(tool), p.id); } };
   /** Its client or project deleted elsewhere: nothing is made again, and the tool is for no client. */
   const gone = (sl: Slot, e: unknown) => {
     if (!(e instanceof Gone)) throw e;

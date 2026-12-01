@@ -7,24 +7,30 @@
 import { describe, expect, it } from 'vitest';
 import worker from '../src/index';
 import { b64u, derToRaw } from '../src/passkey';
-import { ACCOUNT_BYTES } from '../../engine/account';
+import { ACCOUNT_BYTES, LOG_DAYS, NEW_CAPS, NOTICE, PAUSED, PAUSE_KEY, STORE_BYTES } from '../../engine/account';
+import { readFileSync } from 'node:fs';
+import { pruneAccounts } from '../src/account';
 import ACCOUNTS from '../../engine/data/accounts.json';
 import { authenticator, rawToDer } from './authenticator';
 import { d1, type FakeD1 } from './d1';
 
 const SITE = 'https://subs7.finance-tools-9if.pages.dev', RP = 'subs7.finance-tools-9if.pages.dev';
-const envOf = (db: FakeD1) => ({ READ_ORIGINS: 'https://arthaganit.com,.finance-tools-9if.pages.dev', ACCOUNTS: db, EVENTS_LIMIT: { limit: async () => ({ success: true }) } }) as unknown as Env;
-const fresh = () => { const db = d1(new URL('../migrations-accounts', import.meta.url).pathname); return { db, env: envOf(db) }; };
-async function call(env: Env, path: string, body: unknown = {}, token?: string, origin = SITE) {
+const kv = () => { const m = new Map<string, string>(); return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: string) => void m.set(k, v), delete: async (k: string) => void m.delete(k) }; };
+/** A limiter that lets `n` through a key, then refuses (Cloudflare's rate limiting, by key). */
+const limiter = (n = Infinity) => { const used = new Map<string, number>(); return { used, limit: async ({ key }: { key: string }) => { const u = (used.get(key) ?? 0) + 1; used.set(key, u); return { success: u <= n }; } }; };
+const envOf = (db: FakeD1, over: Record<string, unknown> = {}) => ({ READ_ORIGINS: 'https://arthaganit.com,.finance-tools-9if.pages.dev', ACCOUNTS: db, KV: kv(),
+  EVENTS_LIMIT: limiter(), ACCOUNT_LIMIT: limiter(), ACCOUNT_GUESS: limiter(), ...over }) as unknown as Env & { KV: ReturnType<typeof kv> };
+const fresh = (over: Record<string, unknown> = {}) => { const db = d1(new URL('../migrations-accounts', import.meta.url).pathname); return { db, env: envOf(db, over) }; };
+async function call(env: Env, path: string, body: unknown = {}, token?: string, origin = SITE, ip = '203.0.113.7') {
   const r = await worker.fetch(new Request(`https://api.test/api${path}`, { method: 'POST', body: JSON.stringify(body),
-    headers: { 'content-type': 'application/json', origin, ...(token ? { authorization: `Bearer ${token}` } : {}) } }) as Parameters<typeof worker.fetch>[0], env);
+    headers: { 'content-type': 'application/json', origin, 'cf-connecting-ip': ip, ...(token ? { authorization: `Bearer ${token}` } : {}) } }) as Parameters<typeof worker.fetch>[0], env);
   return { status: r.status, body: await r.json() as Record<string, any> };
 }
 const challenge = async (env: Env) => (await call(env, '/account/challenge')).body.challenge as string;
 const half = () => b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
-async function signUp(env: Env, key?: Awaited<ReturnType<typeof authenticator>>) {
+async function signUp(env: Env, key?: Awaited<ReturnType<typeof authenticator>>, ip?: string) {
   const k = key ?? await authenticator(RP, SITE), recovery = half(), account = b64u.enc(crypto.getRandomValues(new Uint8Array(16)));
-  const r = await call(env, '/account/new', { account, passkey: await k.create(await challenge(env)), wrapped: 'd3JhcHBlZA', recovery: { auth: recovery, key: 'cmVjb3Zlcnk' }, device: 'Chrome on Android' });
+  const r = await call(env, '/account/new', { account, passkey: await k.create(await challenge(env)), wrapped: 'd3JhcHBlZA', recovery: { auth: recovery, key: 'cmVjb3Zlcnk' }, device: 'Chrome on Android', notice: NOTICE }, undefined, SITE, ip);
   return { k, recovery, account, ...r };
 }
 const hexId = (n: number) => n.toString(16).padStart(64, '0');
@@ -136,7 +142,8 @@ describe('devices and the account end', () => {
   it('signs another device out, and refuses a token it does not know', async () => {
     const { env } = fresh(), u = await signUp(env), a = u.body.token;
     const b = await call(env, '/account/in', await u.k.get(await challenge(env)));
-    await call(env, '/account/out', { device: b.body.device }, a);
+    expect((await call(env, '/account/out', { device: b.body.device }, a)).status).toBe(403);
+    expect((await call(env, '/account/out', { device: b.body.device, fresh: await u.k.get(await challenge(env)) }, a)).status).toBe(200);
     expect((await call(env, '/account/me', {}, b.body.token)).status).toBe(401);
     expect((await call(env, '/account/me', {}, a)).status).toBe(200);
     expect((await call(env, '/account/me', {}, half().slice(0, 43))).status).toBe(401);
@@ -144,8 +151,10 @@ describe('devices and the account end', () => {
   it('deletes the account and every record at once', async () => {
     const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
     await call(env, '/account/sync', { push: [{ id: hexId(1), blob: 'b25l', base: 0 }] }, a);
-    expect((await call(env, '/account/delete', {}, a)).status).toBe(200);
+    expect((await call(env, '/account/delete', {}, a)).status).toBe(403);
+    expect((await call(env, '/account/delete', { fresh: { code: u.recovery } }, a)).status).toBe(200);
     for (const t of ['accounts', 'passkeys', 'sessions', 'records']) expect(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toEqual({ n: 0 });
+    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: 0 });
     expect((await call(env, '/account/in', await u.k.get(await challenge(env)))).status).toBe(401);
   });
 });
@@ -155,5 +164,125 @@ describe('signature shapes', () => {
     for (const raw of [new Uint8Array(64).fill(0x81), Uint8Array.from({ length: 64 }, (_, i) => (i === 0 || i === 32 ? 0 : i)), new Uint8Array(64).fill(1)])
       expect(derToRaw(rawToDer(raw))).toEqual(raw);
     expect(derToRaw(new Uint8Array([0x30, 2, 2, 0]))).toBeUndefined();
+  });
+});
+
+describe('ACCT2: the checks before accounts go live', () => {
+  it('a passkey removed signs out every device it signed in, after a fresh touch; the last passkey stays', async () => {
+    const { env } = fresh(), u = await signUp(env), a = u.body.token;
+    const k2 = await authenticator(RP, SITE);
+    expect((await call(env, '/account/passkey', { passkey: await k2.create(await challenge(env)) }, a)).status).toBe(200);
+    const b = (await call(env, '/account/in', await k2.get(await challenge(env)))).body.token;
+    const me = (await call(env, '/account/me', {}, b)).body;
+    expect(me.passkeys.find((p: { here: boolean }) => p.here).id).toBe(k2.id);
+    // No fresh touch, a touch of a passkey from another account, a wrong recovery code: each refused.
+    expect((await call(env, '/account/passkey-remove', { id: k2.id }, a)).status).toBe(403);
+    const other = await signUp(env);
+    expect((await call(env, '/account/passkey-remove', { id: k2.id, fresh: await other.k.get(await challenge(env)) }, a)).status).toBe(403);
+    expect((await call(env, '/account/passkey-remove', { id: k2.id, fresh: { code: half() } }, a)).status).toBe(403);
+    const r = await call(env, '/account/passkey-remove', { id: k2.id, fresh: await u.k.get(await challenge(env)) }, a);
+    expect(r.body).toMatchObject({ ok: true, signedOut: 1, here: false });
+    expect((await call(env, '/account/me', {}, b)).status).toBe(401);
+    expect((await call(env, '/account/me', {}, a)).status).toBe(200);
+    expect((await call(env, '/account/in', await k2.get(await challenge(env)))).status).toBe(401);
+    expect((await call(env, '/account/passkey-remove', { id: u.k.id, fresh: { code: u.recovery } }, a)).status).toBe(409);
+  });
+  it('refuses a copied passkey: a count that does not move up', async () => {
+    const { env, db } = fresh(), u = await signUp(env, await authenticator(RP, SITE, { counts: true }));
+    expect((await call(env, '/account/in', await u.k.get(await challenge(env)))).status).toBe(200);
+    u.k.at(1);
+    const r = await call(env, '/account/in', await u.k.get(await challenge(env)));
+    expect(r.status).toBe(401);
+    expect(r.body.error).toMatch(/copied/);
+    expect(db.raw.prepare('SELECT sign_count FROM passkeys').get()).toEqual({ sign_count: 2 });
+    expect(db.raw.prepare("SELECT COUNT(*) AS n FROM account_log WHERE kind = 'refused'").get()).toEqual({ n: 1 });
+    // One that counts nothing stays welcome; one that once counted and now says 0 is refused.
+    const z = await signUp(env);
+    expect((await call(env, '/account/in', await z.k.get(await challenge(env)))).status).toBe(200);
+    u.k.at(-1);
+    expect((await call(env, '/account/in', await u.k.get(await challenge(env)))).status).toBe(401);
+  });
+  it('has limits of its own, tighter for signing in, and says so in plain words', async () => {
+    const { env } = fresh({ ACCOUNT_LIMIT: limiter(ACCOUNTS.perMinute), ACCOUNT_GUESS: limiter(ACCOUNTS.guessPerMinute) });
+    let last;
+    for (let i = 0; i <= ACCOUNTS.guessPerMinute; i++) last = await call(env, '/account/recover', { auth: half() });
+    expect(last!.status).toBe(429);
+    expect(last!.body.error).toBe('too many tries; wait a minute');
+    expect((await call(env, '/account/challenge')).status).toBe(200);
+    expect((await call(env, '/account/challenge', {}, undefined, SITE, '198.51.100.2')).status).toBe(200);
+    const { env: bare } = fresh({ ACCOUNT_LIMIT: undefined });
+    expect((await call(bare, '/account/challenge')).status).toBe(503);
+  });
+  it('keeps the limits in wrangler.jsonc as accounts.json says', () => {
+    const conf = readFileSync(new URL('../wrangler.jsonc', import.meta.url).pathname, 'utf8');
+    const of = (name: string) => new RegExp(`"name":\\s*"${name}"[^}]*"limit":\\s*(\\d+),\\s*"period":\\s*(\\d+)`).exec(conf)?.slice(1).map(Number);
+    expect(of('ACCOUNT_LIMIT')).toEqual([ACCOUNTS.perMinute, 60]);
+    expect(of('ACCOUNT_GUESS')).toEqual([ACCOUNTS.guessPerMinute, 60]);
+  });
+  it('caps new accounts from one address a day, and needs the notice they were shown', async () => {
+    const { env } = fresh();
+    for (let i = 0; i < NEW_CAPS[0]; i++) expect((await signUp(env, undefined, '192.0.2.9')).status).toBe(200);
+    const r = await signUp(env, undefined, '192.0.2.9');
+    expect(r.status).toBe(429);
+    expect(r.body.capped).toBe(true);
+    expect((await signUp(env, undefined, '192.0.2.10')).status).toBe(200);
+    // The address is kept only as a fingerprint with the day, never as itself.
+    expect([...env.KV.m.keys()].join()).not.toContain('192.0.2.9');
+    const k = await authenticator(RP, SITE);
+    expect((await call(env, '/account/new', { account: b64u.enc(crypto.getRandomValues(new Uint8Array(16))), passkey: await k.create(await challenge(env)), recovery: { auth: half(), key: 'eA' } })).status).toBe(400);
+  });
+  it('stops at the storage ceiling and by the stop flag, and the work stays on the device', async () => {
+    const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
+    expect((await call(env, '/account/sync', { push: [{ id: hexId(1), blob: 'b25l', base: 0 }] }, a)).body.written).toHaveLength(1);
+    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: 3 });
+    env.KV.m.set(PAUSE_KEY, '1');
+    const held = await call(env, '/account/sync', { push: [{ id: hexId(2), blob: 'dHdv', base: 0 }] }, a);
+    expect(held.body).toMatchObject({ written: [], held: [hexId(2)], paused: true });
+    expect((await signUp(env)).body).toMatchObject({ error: PAUSED, paused: true });
+    // Signing in and reading still work while paused.
+    expect((await call(env, '/account/sync', { since: 0 }, a)).body.pulled).toHaveLength(1);
+    env.KV.m.delete(PAUSE_KEY);
+    db.raw.prepare('UPDATE totals SET bytes = ?').run(STORE_BYTES);
+    expect((await signUp(env)).body.closed).toBe(true);
+    const shut = await call(env, '/account/sync', { push: [{ id: hexId(2), blob: 'dHdv', base: 0 }, { id: hexId(1), blob: null, base: 1 }] }, a);
+    expect(shut.body).toMatchObject({ held: [hexId(2)], closed: true });
+    expect(shut.body.written.map((w: { id: string }) => w.id)).toEqual([hexId(1)]);
+    expect(db.raw.prepare('SELECT bytes FROM totals').get()).toEqual({ bytes: STORE_BYTES - 3 });
+  });
+  it('picks what comes back by size before reading it', async () => {
+    const { env } = fresh(), u = await signUp(env), a = u.body.token;
+    const big = 'A'.repeat(Math.ceil((1_400_000 * 4) / 3));
+    for (let i = 0; i < 6; i++) await call(env, '/account/sync', { push: [{ id: hexId(i), blob: big, base: 0 }] }, a);
+    const first = await call(env, '/account/sync', { since: 0 }, a);
+    expect(first.body.more).toBe(true);
+    expect(first.body.pulled.length).toBeLessThan(6);
+    const rest = await call(env, '/account/sync', { since: first.body.seq }, a);
+    expect(first.body.pulled.length + rest.body.pulled.length).toBe(6);
+    expect(rest.body.more).toBe(false);
+  });
+  it('logs each act bare, a year from each event, and nothing that names a person', async () => {
+    const { env, db } = fresh(), u = await signUp(env), a = u.body.token;
+    const b = await call(env, '/account/recover', { auth: u.recovery, device: 'Edge on Windows' });
+    await call(env, '/account/export', {}, a);
+    await call(env, '/account/out', {}, b.body.token);
+    const rows = db.raw.prepare('SELECT * FROM account_log ORDER BY rowid').all() as { at: number; kind: string; device: string; notice: string | null }[];
+    expect(rows.map((r) => r.kind)).toEqual(['made', 'recovered', 'export', 'out']);
+    expect(rows[0].notice).toBe(NOTICE);
+    expect(rows.every((r) => r.at % 60_000 === 0)).toBe(true);
+    const dump = JSON.stringify(rows);
+    for (const secret of [a, b.body.token, u.recovery, '203.0.113.7', u.k.id]) expect(dump).not.toContain(secret);
+    expect(Object.keys(rows[0]).sort()).toEqual(['account', 'at', 'device', 'kind', 'notice']);
+    // Kept LOG_DAYS from each event: still there at 365 days, gone at 367.
+    const at = rows[0].at, DAY = 86_400_000;
+    await pruneAccounts(env as never, at + 365 * DAY);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM account_log').get()).toEqual({ n: 4 });
+    expect(LOG_DAYS).toBeGreaterThanOrEqual(366);
+    await pruneAccounts(env as never, at + (LOG_DAYS + 1) * DAY);
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM account_log').get()).toEqual({ n: 0 });
+  });
+  it('keeps the log after the account is deleted', async () => {
+    const { env, db } = fresh(), u = await signUp(env);
+    await call(env, '/account/delete', { fresh: await u.k.get(await challenge(env)) }, u.body.token);
+    expect((db.raw.prepare('SELECT kind FROM account_log ORDER BY rowid').all() as { kind: string }[]).map((r) => r.kind)).toEqual(['made', 'deleted']);
   });
 });

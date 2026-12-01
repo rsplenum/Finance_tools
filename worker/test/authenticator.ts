@@ -28,6 +28,8 @@ export async function authenticator(rpId: string, origin: string, opts: { alg?: 
   const word = (type: string, challenge: string, from = origin) => enc.encode(JSON.stringify({ type, challenge, origin: from, crossOrigin: false }));
   return {
     id, prf, alg,
+    /** Sets the count, as a copy of this authenticator made earlier would hold it. */
+    at(n: number) { count = n; },
     async create(challenge: string, from = origin) {
       const ad = cat(rp, new Uint8Array([0x45]), counter(), new Uint8Array(16), new Uint8Array([0, cred.length]), cred, new Uint8Array([0xa5]));
       return { id, key: b64u.enc(spki), alg, clientData: b64u.enc(word('webauthn.create', challenge, from)), authData: b64u.enc(ad), challenge };

@@ -7,11 +7,11 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RECORD_BYTES } from '../engine/account';
-import { addPasskey, deleteAccount, makeAccount, recover, shown, signIn, signOut, type Deps } from '../site/src/account/account';
+import { Stopped, addPasskey, deleteAccount, makeAccount, recover, removePasskey, shown, signIn, signOut, type Deps } from '../site/src/account/account';
 import { AccountError, post, useFetch } from '../site/src/account/api';
 import { memoryMe } from '../site/src/account/local';
 import type { MadePasskey, UsedPasskey } from '../site/src/account/passkey';
-import { syncNow } from '../site/src/account/sync';
+import { settle, syncNow } from '../site/src/account/sync';
 import { memoryBackend, type Project, type WorkRecord } from '../site/src/clients/store';
 
 // The Worker, its database and a passkey, from the Worker's own tests, loaded by path: the Worker is typed by its own config.
@@ -26,25 +26,27 @@ const SITE = 'https://subs7.finance-tools-9if.pages.dev', RP = 'subs7.finance-to
 let db: Db;
 beforeEach(() => {
   db = d1(at('../worker/migrations-accounts'));
-  const env = { READ_ORIGINS: 'https://arthaganit.com,.finance-tools-9if.pages.dev', ACCOUNTS: db, EVENTS_LIMIT: { limit: async () => ({ success: true }) } };
+  const yes = { limit: async () => ({ success: true }) }, kv = new Map<string, string>();
+  const env = { READ_ORIGINS: 'https://arthaganit.com,.finance-tools-9if.pages.dev', ACCOUNTS: db, EVENTS_LIMIT: yes, ACCOUNT_LIMIT: yes, ACCOUNT_GUESS: yes,
+    KV: { get: async (k: string) => kv.get(k) ?? null, put: async (k: string, v: string) => void kv.set(k, v) } };
   // A browser sends the page's origin with each call; the Worker answers only ours.
   useFetch(((url: string, init: RequestInit) => worker.fetch(new Request(url, { ...init, headers: { ...init.headers as Record<string, string>, origin: SITE } }), env)) as typeof fetch);
 });
 
 let clock = Date.parse('2026-11-30T10:00:00Z');
 const tick = () => new Date((clock += 60_000));
-function device(label: string, key: Key, secret = true) {
+function device(label: string, key: Key, secret = true, mix?: Deps['mix']) {
   const records = memoryBackend(), me = memoryMe();
   const deps: Deps = {
-    post, me, device: label,
+    post, me, device: label, records, mix,
     make: async (c) => ({ passkey: await key.create(c), prf: secret ? key.prf : undefined }),
-    use: async (c) => ({ passkey: await key.get(c), prf: secret ? key.prf : undefined }),
+    use: async (c, only) => { if (only && !only.includes(key.id)) throw new Error('not this passkey'); return { passkey: await key.get(c), prf: secret ? key.prf : undefined }; },
   };
   return { records, me, deps, sync: (only?: string[]) => syncNow({ records, post, me, now: tick }, only) };
 }
 const rec = <B>(id: string, kind: WorkRecord['kind'], body: B, client = id, version = 1): WorkRecord<B> => ({ id, kind, client, updated: tick().toISOString(), version, body });
 const client = (id: string, name: string) => rec(id, 'client', { name, borrower: 'proprietor', trade: 'Grocery', place: 'Pune', books: {} });
-const versions = (n: number) => ({ no: 'DS-2026-ABCDEF', versions: Array.from({ length: n }, (_, i) => ({ v: i + 1 })) }) as unknown as Project['record'];
+const versions = (n: number, made = '') => ({ no: 'DS-2026-ABCDEF', versions: Array.from({ length: n }, (_, i) => ({ v: i + 1, date: `2026-11-${10 + i}`, answers: `${i ? made : ''}${i + 1}`, edition: '2026-11' })) }) as Project['record'];
 const project = (state: unknown, n: number, version = 1) => rec<Project>('p1', 'project', { tool: 'dscr', name: 'DSCR for the new shop', state, record: versions(n) }, 'c1', version);
 const changed = <B>(r: WorkRecord<B>, body: Partial<B>): WorkRecord<B> => ({ ...r, body: { ...r.body, ...body }, version: r.version + 1, updated: tick().toISOString() });
 const all = async (d: ReturnType<typeof device>) => (await Promise.all((['client', 'project', 'paper', 'firm', 'file'] as const).map((k) => d.records.all(k)))).flat().sort((a, b) => a.id.localeCompare(b.id));
@@ -169,7 +171,8 @@ describe('signing out and deleting', () => {
     const { key, phone } = await made(), laptop = device('Safari on Mac', key);
     await signIn(laptop.deps); await laptop.sync();
     const theirs = (await shown(phone.deps)).devices.find((d) => !d.me)!;
-    await signOut(phone.deps, theirs.id);
+    expect(await refused(signOut(phone.deps, theirs.id))).toBe(403);
+    await signOut(phone.deps, theirs.id, { passkeys: [key.id] });
     expect(await refused(laptop.sync())).toBe(401);
     expect(await all(laptop)).toHaveLength(3);
     await signOut(phone.deps);
@@ -179,11 +182,96 @@ describe('signing out and deleting', () => {
   it('deletes the account and everything the server held, at once; this device keeps its copy', async () => {
     const { key, phone } = await made(), laptop = device('Safari on Mac', key);
     await signIn(laptop.deps); await laptop.sync();
-    await deleteAccount(phone.deps);
+    await deleteAccount(phone.deps, { passkeys: [key.id] });
     expect(await phone.me.read()).toBeUndefined();
     expect(await all(phone)).toHaveLength(3);
     expect(await refused(laptop.sync())).toBe(401);
     for (const t of ['accounts', 'passkeys', 'sessions', 'records']) expect(db.raw.prepare(`SELECT * FROM ${t}`).all()).toEqual([]);
     expect(await refused(signIn(device('Safari on Mac', key).deps))).toBe(401);
+  });
+});
+
+describe('ACCT2: the safety of the account, on the device', () => {
+  it('keeps both versions made offline on two devices, numbered as printed', async () => {
+    const { phone, key } = await made(), laptop = device('Safari on Mac', key);
+    await signIn(laptop.deps); await laptop.sync();
+    const base = (await phone.records.get('p1')) as WorkRecord<Project>;
+    await phone.records.put(changed(base, { record: versions(2, 'phone') }));
+    await laptop.records.put(changed(base, { record: versions(2, 'laptop') }));
+    await phone.sync(); await laptop.sync(); await phone.sync();
+    for (const d of [phone, laptop]) {
+      const v = ((await d.records.get('p1')) as WorkRecord<Project>).body.record!.versions;
+      expect(v.map((x) => [x.v, x.answers])).toEqual([[1, '1'], [2, 'laptop2'], [2, 'phone2']]);
+    }
+  });
+  it('takes the server\'s copy where both hold the same one: no conflict', () => {
+    const c = client('c9', 'Rao Foods');
+    expect(settle(c, { ...c }, new Date())).toEqual({ keep: c, asRemote: true });
+  });
+  it('signs out the session a passkey made when the step for its code is left', async () => {
+    const { key } = await made(), laptop = device('Firefox on Windows', key, false);
+    const before = db.raw.prepare('SELECT * FROM sessions').all().length;
+    const r = await signIn(laptop.deps);
+    expect(db.raw.prepare('SELECT * FROM sessions').all()).toHaveLength(before + 1);
+    await r.leave!();
+    expect(db.raw.prepare('SELECT * FROM sessions').all()).toHaveLength(before);
+  });
+  it('removes a lost device\'s passkey after a fresh touch: that device is signed out and cannot sign back in', async () => {
+    const { phone, key, code } = await made(), lost = await authenticator(RP, SITE), laptop = device('Safari on Mac', lost);
+    await recover(laptop.deps, code); await addPasskey(laptop.deps);
+    await signIn(laptop.deps); await laptop.sync();
+    const theirs = (await shown(phone.deps)).passkeys.find((k) => !k.here)!;
+    expect(theirs.id).toBe(lost.id);
+    expect(await refused(removePasskey(phone.deps, theirs.id, { code: '00000-00000-00000-00000-00000' }))).toBe(403);
+    expect(await removePasskey(phone.deps, theirs.id, { code })).toEqual(expect.objectContaining({ here: false }));
+    expect(await refused(laptop.sync())).toBe(401);
+    expect(await refused(signIn(device('Safari on Mac', lost).deps))).toBe(401);
+    expect(await refused(removePasskey(phone.deps, key.id, { passkeys: [key.id] }))).toBe(409);
+  });
+  it('asks before another account\'s clients go into this one: stop, keep apart, or add', async () => {
+    const { phone } = await made();
+    await signOut(phone.deps);
+    const other = await authenticator(RP, SITE);
+    const second = await makeAccount({ ...device('Safari on Mac', other).deps });
+    expect(second.code).toBeTruthy();
+    const asked: number[] = [];
+    for (const answer of ['stop', 'apart', 'add'] as const) {
+      const d = { ...phone.deps, use: async (c: string) => ({ passkey: await other.get(c), prf: other.prf }), mix: async (n: number) => { asked.push(n); return answer; } };
+      if (answer === 'stop') {
+        const sessions = db.raw.prepare('SELECT * FROM sessions').all().length;
+        await expect(signIn(d)).rejects.toBeInstanceOf(Stopped);
+        expect(await phone.me.read()).toBeUndefined();
+        expect(db.raw.prepare('SELECT * FROM sessions').all()).toHaveLength(sessions);
+        expect(await all(phone)).toHaveLength(3);
+      } else if (answer === 'apart') {
+        await signIn(d);
+        expect(await all(phone)).toEqual([]);
+        await signOut(phone.deps);
+      } else {
+        // Clients typed since, while this browser was last the second account's: into the first one, on the person's word.
+        await phone.records.put(client('c7', 'Iyer Prints'));
+        await signIn({ ...phone.deps, mix: d.mix });
+        expect(await phone.sync()).toMatchObject({ sent: 1 });
+        expect(asked).toEqual([1, 1, 1]);
+      }
+    }
+  });
+  it('never mixes unasked: without a question to ask, it stops', async () => {
+    const { phone } = await made();
+    await signOut(phone.deps);
+    const other = await authenticator(RP, SITE);
+    await makeAccount(device('Safari on Mac', other).deps);
+    await expect(signIn({ ...phone.deps, mix: undefined, use: async (c) => ({ passkey: await other.get(c), prf: other.prf }) })).rejects.toBeInstanceOf(Stopped);
+  });
+});
+
+describe('ACCT2: a name never takes a file out of its folder', () => {
+  it('drops `..` and `.` from every path, keeps Word’s own `.rels`, and a client named `..` stays inside', async () => {
+    const { safeName, safePath, zip } = await import('../site/src/doc/zip');
+    expect(['..', '../evil', '.hidden', 'Sharma & Co.'].map(safeName)).toEqual(['', 'evil', 'hidden', 'Sharma & Co.']);
+    expect(['../x/../../y.pdf', 'a\\..\\b', '..', '_rels/.rels'].map(safePath)).toEqual(['x/y.pdf', 'a/b', 'file', '_rels/.rels']);
+    const z = new TextDecoder().decode(zip([{ name: '../../etc/x', data: new Uint8Array([1]) }], new Date(2026, 11, 1)));
+    expect(z).toContain('etc/x');
+    expect(z).not.toContain('../');
   });
 });

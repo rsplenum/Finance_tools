@@ -11,5 +11,19 @@
   "accountMB": 50,
   "accountWhy": "50 MB an account keeps about 250 papers' latest PDFs with every client's answers; the answers alone are a few kilobytes a client. D1's free plan holds 5 GB in all, so 100 accounts fit before the paid plan.",
   "sessionDays": 365,
-  "sessionWhy": "A device not used for a year is signed out and forgotten, so a lost phone does not stay signed in for ever."
+  "sessionWhy": "A device not used for a year is signed out and forgotten, so a lost phone does not stay signed in for ever.",
+  "notice": "2026-11-30",
+  "noticeWhy": "The version of the words the sheet shows before an account is made (what is kept and why, DPDP Rules 2025, rule 3); the log keeps it with each account made, so the consent can be shown later. A change of those words changes this date.",
+  "perMinute": 30,
+  "guessPerMinute": 10,
+  "limitWhy": "Calls a minute from one address, held in Cloudflare’s memory, nothing stored (worker/wrangler.jsonc `ACCOUNT_LIMIT`, `ACCOUNT_GUESS`): 30 for any account call leaves room for a busy office behind one address keeping several devices in step; 10 for signing in by passkey or by the recovery code, where a flood would be guessing. The recovery code has 125 random bits, so guessing cannot work; the limit keeps the hammering off the database.",
+  "newPerAddress": 5,
+  "newPerDay": 100,
+  "newWhy": "New accounts a day: 5 from one address (an office of a few people, each with an account) and 100 in all, so a script cannot fill the database with empty accounts. The address is kept only as a fingerprint with the day, for two days, in the counter’s name (worker/src/caps.ts).",
+  "storeMB": 400,
+  "storeWhy": "The sealed records of every account together, in MB: past it, no new account is made and no account grows (shrinking and deleting still work), so a flood cannot become a bill. D1 holds 500 MB a database on Cloudflare’s free plan; 100 MB is left for the passkeys, sessions, the log and the indexes. On the paid plan a database holds 10 GB: Rahul raises this then.",
+  "pauseKey": "accounts:paused",
+  "pauseWhy": "A stop that needs no deploy: while this key is set in the Worker’s KV (any value), no account is made and nothing is written, with the words “Accounts are paused; your work is safe on this device”; signing in, the copy of everything and deleting still work (docs/CLOUDFLARE.md §4).",
+  "logDays": 366,
+  "logWhy": "The bare log of account events (made, signed in, recovered, a passkey added or removed, signed out, a copy taken, deleted, a sign-in refused): each row kept a year from its own event, then dropped by the nightly sweep (DPDP Rules 2025, rules 6(1)(e) and 8(3), as read on 01-12-2026). A row holds the minute, the random account id, the kind and the device’s kind; never an address, a browser’s full name, an email or anything typed. Deleting an account leaves its log rows, as the Rules ask."
 }

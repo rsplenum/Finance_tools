@@ -46,3 +46,25 @@ The row: `docs/HANDOFF.md`. Written 01-12-2026 (D-BIZ-42). Budget L, Extra (secu
 - A new migration must reach the remote `arthaganit-accounts` before the merge, or sign-ups on previews fail.
 - The CSP touches every page: run the full site check, not one page.
 - Rule 17: no new question on any page's default path; the safety lives in the sheet and the Worker.
+
+## Built in ACCT2 (01-12-2026)
+Items 1 to 19 and 22, with their tests (`worker/test/account.test.ts` "ACCT2", `tests/account-sync.test.ts` "ACCT2", `tests/csp.test.ts`, `tests/privacy.test.ts`).
+- The CSP (5) is written at build by `site/csp.mjs` into `_headers`: inline scripts by hash, Razorpay's whole domain (it publishes no host list), `blob:` for the PDF opened to print. `scripts/serve-dist.mjs` now applies `_headers`, so the site check meets the policy on every page.
+- Backups (14): D1 Time Travel, 7 days on the free plan; a restore tried on a scratch database. Steps in `docs/CLOUDFLARE.md` §4.
+- `npm run usage` ends with the accounts (22).
+- Migration 0002 applied to the remote `arthaganit-accounts` on 01-12-2026, before the merge (Rahul: "Migrate the database").
+
+## ACCT2b: what is left, then the switch
+1. **The outside review's findings** (item 20, done 01-12-2026 by a fresh agent given the code only). Fix the MUSTs first, then the SHOULDs, or name here why not:
+   - MUST: **adding a passkey needs no fresh touch** (`worker/src/account.ts` `/account/passkey`): a borrowed session adds its own passkey, which then passes `fresh()` and can remove the owner's passkeys and delete the account. Ask `fresh` there too (a passkey of the account, or the code; a device just signed in by the code passes with the code it typed). `worker/test/account.test.ts` expects 200 without it today: make it 403.
+   - MUST: **rows are not capped**: a record of `blob: null` or a 1-character blob counts 0 bytes, so 50 a push, 30 pushes a minute, grow the database without touching `storeMB`. Charge each record a floor (say 256 bytes), cap records per account (say 5,000), passkeys (10), sessions (50), and `export` log rows; refuse a tombstone for an id the account never had. All in `accounts.json` with reasons.
+   - SHOULD: the day's 100 new accounts and the 400 MB can be used up by a few addresses (an IPv6 /64 is many): Turnstile on `/account/new` (Rahul's call: a third party's check), and a line in `npm run usage` when either cap was met.
+   - SHOULD: the cap's fingerprint `sha256(day|ip)` can be reversed (2^32 addresses): an HMAC with a Worker secret (`worker/src/caps.ts`, the AI caps too).
+   - SHOULD: `/account/sync` reads and parses up to 8 MB before the session is checked: check the bearer first.
+   - SHOULD: previews use the live `arthaganit-accounts` and KV: a preview's own D1 through a wrangler environment, before the switch.
+   - MINOR: `notice` is not compared with `NOTICE`; `/new`'s catch calls every D1 error "taken"; `refused` rows can be written at 10 a minute for a known credential id; non-project records settle by device clocks; the zip has no UTF-8 flag (bit 11) and keeps trailing dots and spaces and Windows' reserved names (CON, NUL).
+   - Found fine: the WebAuthn checks, no data crossing accounts, sessions, the recovery code, sealing, the totals, CORS, no logs, the CSP, the pass.
+2. The walk on the preview (item 21), at 390 and 1440, light and dark, with a real passkey: make, add a laptop, remove the phone's passkey and see it refused, recover by the code, the cap's message, delete and see only the log rows left (`SELECT kind FROM account_log WHERE account = ?`).
+3. The stop flag set and cleared once on the preview (`docs/CLOUDFLARE.md` §4 step 4): a session was refused setting the live KV key on its own; Rahul allows it or sets it himself.
+4. The print tab: a PDF opened to print in Chrome, Safari and Firefox under the CSP (`object-src blob:`), and Razorpay's checkout paying a test order under it.
+5. The switch (item 23) on Rahul's yes.

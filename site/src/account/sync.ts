@@ -2,13 +2,13 @@
  * Keeping the workspace in step across a person's devices (SUBS7). A round sends what changed here since the last round
  * (each record sealed, `seal.ts`, over the copy it last saw: `base`) and takes what changed elsewhere since `seq`. Two
  * devices that changed one record meanwhile are settled here, on the device, where the records can be read: a project
- * keeps the newer answers and the longer record of papers (`longer`: versions only ever add); anything else keeps the
- * newer copy; a change wins over a removal, so nothing typed is lost. A record over the ceiling for one (a large PDF)
+ * keeps the newer answers and every version of its papers either device made (`merged`, ACCT2); anything else keeps the
+ * newer copy; two copies alike are simply in step; a change wins over a removal, so nothing typed is lost. A record over the ceiling for one (a large PDF)
  * stays on this device; its answers still travel, so another device makes the paper again. Records are read and written
  * through the store's quiet door (`quietBackend`), so taking a change does not wake another round.
  */
 import { RECORD_BYTES } from '../../../engine/account';
-import { longer, type Backend, type Project, type RecordKind, type WorkRecord } from '../clients/store';
+import { merged, type Backend, type Project, type RecordKind, type WorkRecord } from '../clients/store';
 import type { Post } from './api';
 import type { Me, MeStore, Synced } from './local';
 import { keysOf, openRecord, sealRecord, sidOf as sealedId } from './seal';
@@ -19,12 +19,14 @@ export interface Round {
   sent: number; took: number;
   /** Records that stay on this device: too large for one record, or past the account's ceiling. */
   large: string[]; full: string[];
+  /** Records that wait on this device while accounts are paused or our storage is full (ACCT2): they go up later. */
+  held: string[]; paused?: boolean; closed?: boolean;
   bytes?: number; cap?: number;
   /** True when a record here changed (taken, or settled), so a page reads its list again. */
   changed: boolean;
 }
 interface Pulled { id: string; seq: number; blob: string | null }
-interface Answer { written: { id: string; seq: number }[]; conflicts: Pulled[]; full: string[]; pulled: Pulled[]; seq: number; more: boolean; bytes: number; cap: number }
+interface Answer { written: { id: string; seq: number }[]; conflicts: Pulled[]; full: string[]; held?: string[]; paused?: boolean; closed?: boolean; pulled: Pulled[]; seq: number; more: boolean; bytes: number; cap: number }
 
 const KINDS: RecordKind[] = ['client', 'project', 'paper', 'firm', 'file'];
 /** A push's ceilings: the Worker takes 50 records and 8 MB a round. */
@@ -48,9 +50,11 @@ const same = (a: WorkRecord, b: WorkRecord) => a.version === b.version && a.upda
 export function settle(local: WorkRecord | undefined, remote: WorkRecord | undefined, now: Date): { keep?: WorkRecord; asRemote: boolean } {
   if (!remote) return { keep: local, asRemote: !local };
   if (!local) return { keep: remote, asRemote: true };
+  // The same copy on both sides (a fresh sign-in on a device that holds it already): in step, no conflict.
+  if (same(local, remote) && local.kind === remote.kind) return { keep: remote, asRemote: true };
   if (local.kind === 'project' && remote.kind === 'project') {
     const a = local as WorkRecord<Project>, b = remote as WorkRecord<Project>, top = newer(a, b) ? a : b;
-    const record = longer(a.body.record, b.body.record), body: Project = { ...top.body, ...(record ? { record } : {}) };
+    const record = merged(a.body.record, b.body.record), body: Project = { ...top.body, ...(record ? { record } : {}) };
     if (top === b && record === b.body.record) return { keep: b, asRemote: true };
     return { keep: { ...top, body, version: Math.max(a.version, b.version) + 1, updated: now.toISOString() }, asRemote: false };
   }
@@ -65,7 +69,7 @@ export async function syncNow(d: SyncDeps, only?: Iterable<string>): Promise<Rou
   const me0 = await d.me.read();
   if (!me0) throw new Error('signed out');
   const me: Me = me0, k = await keysOf(me.key), now = d.now ?? (() => new Date());
-  const out: Round = { sent: 0, took: 0, large: [], full: [], changed: false };
+  const out: Round = { sent: 0, took: 0, large: [], full: [], held: [], changed: false };
   const bySid = new Map(Object.entries(me.synced).map(([id, s]) => [s.sid, id]));
   const sidOf = async (id: string) => me.synced[id]?.sid ?? (await sealedId(k, id));
   // What to look at: the records named, or every record here and every record this device has sent or taken.
@@ -120,6 +124,12 @@ export async function syncNow(d: SyncDeps, only?: Iterable<string>): Promise<Rou
       out.sent++;
     }
     for (const sid of a.full) { const id = bySid.get(sid)!; out.full.push(id); skip.add(id); }
+    for (const sid of a.held ?? []) { const id = bySid.get(sid)!; out.held.push(id); skip.add(id); }
+    if (a.paused) out.paused = true;
+    if (a.closed) out.closed = true;
+    // A record sent but neither written, settled nor held (its conflict left for the next answer): looked at again.
+    const answered = new Set([...a.written.map((w) => w.id), ...a.conflicts.map((c) => c.id), ...a.full, ...(a.held ?? [])]);
+    for (const sid of sent.keys()) if (!answered.has(sid)) look.add(bySid.get(sid)!);
     for (const c of a.conflicts) await take(c, true);
     for (const p of a.pulled) await take(p, false);
     me.seq = a.seq; me.bytes = a.bytes; me.cap = a.cap;
