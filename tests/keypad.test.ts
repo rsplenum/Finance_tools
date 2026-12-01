@@ -6,7 +6,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { dateMask, keypad } from '../site/src/fields';
+import { amountMask, dateMask, keypad } from '../site/src/fields';
+import { parseAmount } from '../engine/parse';
 import { parseDate, parseMonth } from '../engine/parse';
 
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx$/.test(f) ? [join(d, f)] : []));
@@ -59,5 +60,22 @@ describe('a typed date on the number pad (EL-10)', () => {
   it('words and a date led by its year are left as typed', () => {
     expect(dateMask('Apr 2029', 'Apr 202', 'month')).toBe('Apr 2029');
     expect(dateMask('1985-08-15', '1985-08-1', 'date')).toBe('1985-08-15');
+  });
+});
+
+describe('a rupee figure on the number pad (EL-10 point 3)', () => {
+  const typed = (keys: string) => [...keys].reduce((t, k) => (k === '⌫' ? amountMask(t.slice(0, -1)) : amountMask(t + k)), '');
+  it('the commas come the Indian way as the digits do, and the figure reads the same', () => {
+    expect(typed('500')).toBe('500');
+    expect(typed('5000')).toBe('5,000');
+    expect(typed('2500000')).toBe('25,00,000');
+    expect(typed('123456789')).toBe('12,34,56,789');
+    expect(parseAmount(typed('2500000'))).toBe(2500000);
+  });
+  it('deleting regroups; a leading zero goes; anything else is left as typed', () => {
+    expect(typed('2500000⌫')).toBe('2,50,000');
+    expect(typed('05000')).toBe('5,000');
+    expect(amountMask('25 L')).toBe('25 L');
+    expect(amountMask('1250.5')).toBe('1250.5');
   });
 });

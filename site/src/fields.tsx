@@ -122,6 +122,18 @@ export const yearsIn = (t: ComponentChildren): ComponentChildren => (typeof t ==
 export const keypad = (unit: string | undefined, mode?: 'decimal' | 'numeric' | 'text') => (unit === '₹' ? 'text' : mode);
 
 /**
+ * A rupee figure typed in full on the number pad, its commas put in the Indian way as the digits come (EL-10, Rahul
+ * 01-12-2026: "Basically all income types as they require number input"): 2500000 reads 25,00,000. Anything but digits
+ * and commas (a minus, a decimal point, "25 L" from a computer's keyboard) is left as typed: the parser reads it.
+ */
+export function amountMask(now: string): string {
+  if (!/^[\d,]*$/.test(now)) return now;
+  const d = now.replace(/,/g, '').replace(/^0+(?=\d)/, '');
+  if (d.length <= 3) return d;
+  return `${d.slice(0, -3).replace(/\B(?=(\d{2})+$)/g, ',')},${d.slice(-3)}`;
+}
+
+/**
  * A typed date or month on the number pad, its dashes put in as the digits come (EL-10, Rahul 01-12-2026: "The - should
  * appear automatically as the user types numbers"): dd-mm-yyyy for a date, mm-yyyy for a month. `was` is the text before
  * this keystroke: when it is longer the user is deleting, and the text is left as they made it, a key at a time. A single digit followed by a dash or slash is padded (`1/` → `01-`). Letters (`Apr 2029`) and a date

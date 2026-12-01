@@ -223,7 +223,7 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
   if (d.type === 'choice') { const o = d.options?.find((x) => String(x.v) === s); return o ? { v: o.v } : { problem: 'Pick one' }; }
   if (d.type === 'money') {
     const v = parseAmount(s);
-    return v === undefined || !Number.isFinite(v) || v < 0 ? { problem: 'Type a figure, such as 50000, 12 L or 1.2 Cr' } : { v: Math.round(v) };
+    return v === undefined || !Number.isFinite(v) || v < 0 ? { problem: 'Type the figure in rupees, such as 50,000' } : { v: Math.round(v) };
   }
   if (d.type === 'date') {
     const v = parseDate(s);

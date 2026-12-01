@@ -2144,7 +2144,7 @@
     {
       "id": "keypad",
       "name": "The keypad a box opens",
-      "what": "An amount reads \"25 L\" and \"1.2 Cr\", so a ₹ box opens the full keyboard; a rate or a count opens the decimal or number pad, and its hint shows only what that pad types (no commas); a figure that may be negative opens the full keyboard, since the pad has no minus. Through keypad; a copy here sets inputMode itself.",
+      "what": "An amount reads \"25 L\" and \"1.2 Cr\", so a ₹ box opens the full keyboard, except a figure never negative that a tool marks `figure` in Ask (the eligibility's incomes, EL-10): the number pad, its commas put in as typed (amountMask); Rahul wants the number pad on every income (EL-10 point 3), the other tools still open; a rate or a count opens the decimal or number pad, and its hint shows only what that pad types (no commas); a figure that may be negative opens the full keyboard, since the pad has no minus. Through keypad; a copy here sets inputMode itself.",
       "raised": [
         "RC1 keypads",
         "RC-1"

@@ -11,7 +11,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET } from './parts';
-import { dateMask, fine, focusBox, keypad } from '../fields';
+import { amountMask, dateMask, fine, focusBox, keypad } from '../fields';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -24,6 +24,9 @@ export interface AskQuestion {
   placeholder?: string;
   /** A date (dd-mm-yyyy) or a month (mm-yyyy) typed on the number pad, its dashes put in as the digits come (EL-10). */
   mask?: 'date' | 'month';
+  /** A rupee figure never negative and typed in full (the eligibility's incomes, EL-10): the number pad, its commas put in
+   * as typed, the words under the box the check. Without it a ₹ box opens the full keyboard for "25 L" (keypad). */
+  figure?: boolean;
   /** A fact that may be nil: a None button, and an empty box is none. */
   none?: boolean;
   /** The parts given last time, when the figure was given in its parts: they open again as typed. */
@@ -201,12 +204,13 @@ export function Ask(p: {
       </div>
       : <div class="relative mt-4">
         {q.unit === '₹' && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-2xl text-ink-muted">₹</span>}
-        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={q.mask ? 'numeric' : keypad(q.unit, q.inputMode ?? 'decimal')} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
+        <input ref={box} id={id} data-testid="ask-field" type="text" inputMode={q.mask || q.figure ? 'numeric' : keypad(q.unit, q.inputMode ?? 'decimal')} autoComplete="off" enterKeyHint={p.single || p.at === p.of ? 'done' : 'next'}
           value={text} placeholder={q.placeholder} aria-describedby={`${q.hint ? `${hintId} ` : ''}${saidId}`} aria-invalid={!!said}
           onInput={(e) => {
             const el = e.currentTarget as HTMLInputElement;
             // The dashes go in only while typing at the end; a change in the middle is left as made, the caret kept.
-            const v = q.mask && el.selectionStart === el.value.length ? dateMask(el.value, text, q.mask) : el.value;
+            const end = el.selectionStart === el.value.length;
+            const v = !end ? el.value : q.mask ? dateMask(el.value, text, q.mask) : q.figure ? amountMask(el.value) : el.value;
             if (v !== el.value) el.value = v;
             setText(v); setSaid(undefined);
           }}
