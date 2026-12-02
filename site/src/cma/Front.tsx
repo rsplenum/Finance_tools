@@ -15,6 +15,7 @@ import { withoutGst } from '../../../engine/gst';
 import { CellInput, HINT, afterDraw, fine, useKept } from '../fields';
 import { Ask, type AskParts, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
+import { ModeSwitch } from '../worked/ModeSwitch';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
 import { CmaCalculator } from './Cma';
@@ -203,11 +204,8 @@ export function CmaPage() {
 
   const bar = <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
     <h1 id="cma-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{F.question}</h1>
-    <div role="tablist" aria-label={F.modes} class="inline-flex rounded-full bg-ink/6 p-1">
-      {(['report', 'pro'] as const).map((at) => <button key={at} type="button" role="tab" aria-selected={view.at === at} data-testid={`mode-${at}`}
-        class={`min-h-11 rounded-full px-4 text-base ${view.at === at ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}
-        onClick={() => (at === 'report' ? begin(false) : setView({ at }))}>{at === 'report' ? F.simple : F.pro}</button>)}
-    </div>
+    <ModeSwitch ways={[['report', F.simple], ['pro', F.pro]]} at={view.at === 'pro' ? 'pro' : 'report'} label={F.modes}
+      onPick={(at) => (at === 'report' ? begin(false) : setView({ at }))} />
   </div>;
   const nav = <nav aria-label={F.nav} class="mt-1 -ml-3 flex flex-wrap items-center">
     {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{F.undo}</button>}

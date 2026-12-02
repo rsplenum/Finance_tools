@@ -27,6 +27,7 @@ import {
 import { previewOf, useWork } from './plan-work';
 import type { BudgetView } from './budget-view';
 import type { Bhk, Level, WorkKind } from '../../../engine/architect';
+import { ModeSwitch } from '../worked/ModeSwitch';
 
 type Id = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level';
 type View = { at: 'intro' } | { at: 'ask'; i: number; single?: boolean } | { at: 'report' } | { at: 'pro' };
@@ -202,11 +203,8 @@ export function EstimateWorked() {
 
   const bar = <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
     <h1 id="est-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{E.title}</h1>
-    <div role="tablist" aria-label="How to see it" class="inline-flex rounded-full bg-ink/6 p-1">
-      {(['report', 'pro'] as const).map((at) => <button key={at} type="button" role="tab" aria-selected={view.at === at} data-testid={`mode-${at}`}
-        class={`min-h-11 rounded-full px-4 text-base ${view.at === at ? 'bg-canvas font-semibold text-ink shadow-sm' : 'text-ink-muted'}`}
-        onClick={() => (at === 'report' && p.needs.length ? begin(false) : setView({ at }))}>{at === 'report' ? E.simple : E.pro}</button>)}
-    </div>
+    <ModeSwitch ways={[['report', E.simple], ['pro', E.pro]]} at={view.at === 'pro' ? 'pro' : 'report'} label="How to see it"
+      onPick={(at) => (at === 'report' && p.needs.length ? begin(false) : setView({ at }))} />
   </div>;
   const nav = <nav aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
     {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}

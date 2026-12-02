@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { stepped } from './stepped.mjs';
+import { stepped, throughDoor } from './stepped.mjs';
 import './field.mjs';
 
 const AXE = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -167,11 +167,17 @@ export async function measure(page, { phone, keys = true } = {}) {
   const axe = await page.evaluate(async () => {
     await document.fonts.ready;
     const y = scrollY;
+    // The same for a control a sticky bar happens to cover at that scroll (the report's check row under its bar, UX1b): the
+    // bars keep their place in the flow without sticking while axe runs, so they are still measured, where they stand.
+    const stuck = [...document.querySelectorAll('body *')].filter((el) => getComputedStyle(el).position === 'sticky');
+    const was = stuck.map((el) => [el.style.getPropertyValue('position'), el.style.getPropertyPriority('position')]);
+    for (const el of stuck) el.style.setProperty('position', 'relative', 'important');
     scrollTo({ top: 0, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const found = (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'],
     })).violations.map((x) => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0]?.target.join(' ')}`);
+    stuck.forEach((el, k) => (was[k][0] ? el.style.setProperty('position', was[k][0], was[k][1]) : el.style.removeProperty('position')));
     scrollTo({ top: y, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     return found;
@@ -299,10 +305,8 @@ const caseRSimple = async (page) => {
 // Fictional case R (tests/plan.test.ts, scripts/site-check.mjs) in expert mode, every fact but the repayment unless `repayment`.
 const caseR = async (page, repayment = true) => {
   await page.check('field=Partnership firm or LLP');
-  // The mode sits under More options (UXR5b, S12).
-  const more = page.locator('#more-options');
-  if (!(await more.evaluate((d) => d.open))) await more.locator(':scope > summary').click();
-  await page.check('field=Expert…');
+  // The switch at the top of the step (UX-2.1).
+  await page.getByTestId('mode-expert').click();
   await page.check('field=Sales I type, with their growth');
   for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Furniture and fixtures', '2 L'], ['field=Preliminary and pre-operative expenses', '1 L'],
     ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Number of instalments', '60'], ['field=Months from the loan to the first sales (0 if at once)', '0'],
@@ -532,13 +536,14 @@ export async function lostFocus(page, state) {
 export const SITE_STATES = ['error', 'plan', 'download'];
 
 /** Opens a page as the site check does, at a width and in a scheme. */
-export async function openAt(browser, url, { width = 'phone', scheme = 'light', reducedMotion = 'no-preference' } = {}) {
+export async function openAt(browser, url, { width = 'phone', scheme = 'light', reducedMotion = 'no-preference', door } = {}) {
   const ctx = await browser.newContext({ viewport: WIDTHS[width] ?? width, colorScheme: scheme, reducedMotion });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(FIXED_AT));
   await page.goto(url, { waitUntil: 'networkidle' });
   // An island behind a closed line wakes when it is opened (client:visible, the typed quotation, UXR7).
   await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 }).catch(() => {});
+  if (/^\/project-report\/$/.test(new URL(url).pathname) && !door) await throughDoor(page);
   return { ctx, page: /^\/(project-report|dscr)\//.test(new URL(url).pathname) ? stepped(page) : page };
 }
 

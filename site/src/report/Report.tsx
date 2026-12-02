@@ -9,13 +9,17 @@ import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
-import { verdictWords, workWords } from '../verdict';
+import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
+import { ModeSwitch } from '../worked/ModeSwitch';
+import { StepsLeft, nowLine } from '../worked/Still';
+import { AnswersRail } from '../Fold';
+import { answersSoFar } from './answers';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, MoreOptions, useKept, keepYears } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useKept, keepYears } from '../fields';
 import { EXAMPLE, PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, markExample, useExample, useExampleOn } from '../LoadExample';
 import { SHARED } from '../words';
@@ -50,7 +54,7 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_CHOICES, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, type Mode,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
@@ -176,6 +180,8 @@ function useVerdictInView(bar: { current: HTMLElement | null }) {
  * tick, a cross or a dot in a tinted ring, the verdict's words strong and the rest quiet. Its words are barText's, whole. */
 function BarStatus({ s, p }: { s: ReportState; p: ReportPreview }) {
   const said = barText(s, p), vd = p.checks?.length ? verdictOf(p) : undefined, me = useRef<HTMLParagraphElement>(null), away = useVerdictInView(me);
+  // While only answers are awaited, the steps-left line over the step says how many (UX1b): the bar says it once figures stand.
+  if (!p.view && !p.blocked) return null;
   const tone = !vd ? 'none' : vd.work.startsWith('Does not') ? 'bad' : vd.work === 'Works' ? 'good' : 'warn';
   const m = /^(.*?)(: | · |$)(.*)$/.exec(said) as RegExpExecArray;
   return <p ref={me} data-testid="rep-answer-bar" data-answer aria-live="polite" data-tone={tone} data-away={away && vd ? '' : undefined} class="bar-status">
@@ -229,7 +235,7 @@ const savedMode = (): Mode => { try { return localStorage.getItem(MODE_KEY) === 
 const saveMode = (m: Mode) => { try { localStorage.setItem(MODE_KEY, m); } catch { /* the mode is a convenience */ } };
 
 /** What the worked example takes over on the page, kept on load and put back on Clear (EXAMPLE1). */
-type ExampleView = { step: StepId; more: boolean; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string }; checked?: string; seen: boolean };
+type ExampleView = { step: StepId; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string }; checked?: string; seen: boolean };
 
 export function ReportCalculator() {
   // Opens empty (EMPTY1); the borrower's own case, kept on the device. The worked example (EXAMPLE1) is a case of its own,
@@ -242,6 +248,8 @@ export function ReportCalculator() {
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
+  // How many answers Simple's figures wait on from the start: the first screen's count, the steps-left line's first.
+  const asked = useMemo(() => preview({ ...EMPTY, mode: 'simple' }).needs.length, []);
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
   const simple = s.mode === 'simple', blank = { ...EMPTY, mode: s.mode };
   const typed = JSON.stringify(s) !== JSON.stringify(blank);
@@ -251,9 +259,10 @@ export function ReportCalculator() {
   // For a client (SUBS2): the name, trade, place and who runs it, from the card, over the borrower's own case.
   const cf = useClientFor<ReportState>('report', own, setOwn, () => import('../clients/map-report').then((m) => m.toReport), () => ownBlank);
   const toMode = (m: Mode) => { if (!ex.on) saveMode(m); update((x) => withMode(x, m)); };
-  // The mode sits in More options (UXR5b, S12): open while expert, and never shut under the hand that picks Simple.
-  const [more, setMore] = useState(!simple);
-  useEffect(() => { if (!simple) setMore(true); }, [simple]);
+  // The first screen (UX-2.1): Simple or Professional before any question, as the DSCR, the estimate and the CMA open;
+  // passed once a way is picked, the example is loaded or the borrower's own answers are kept on the device.
+  const [started, setStarted] = useState(false);
+  const enter = (m: Mode) => { toMode(m); setStarted(true); focusNext('#step-business-h'); };
   // A box only expert mode has: switch to it, then focus the box.
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
@@ -338,9 +347,9 @@ export function ReportCalculator() {
   const root = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), peek = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState<StepId>('business');
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
-  view0.current = () => ({ step, more, used, fixNote, checked, seen });
+  view0.current = () => ({ step, used, fixNote, checked, seen });
   enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
-  back0.current = (v) => { flip(v.step, false); setMore(v.more); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
+  back0.current = (v) => { flip(v.step, false); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
     root.current?.querySelectorAll<HTMLElement>('[data-step]').forEach((el) => { el.hidden = el.dataset.step !== id; });
@@ -363,14 +372,17 @@ export function ReportCalculator() {
     const to = a && document.getElementById(decodeURIComponent(a.hash.slice(1)));
     if (to) into.current(to);
   };
+  // The first screen (UX-2.1): Simple or Professional before any question, while nothing is kept or loaded.
+  const door = !ex.on && !started && !c.typed && !c.undoable;
   // The answer bar's height, for what pins itself just above it (the sliders' score, CHECK1): the bar wraps on a phone.
+  // Read again once the first screen gives way to the steps, where the bar stands.
   useEffect(() => {
     const bar = root.current?.querySelector<HTMLElement>('[data-builder-bar]'), html = document.documentElement;
     if (!bar || typeof ResizeObserver === 'undefined') return;
     const o = new ResizeObserver(() => html.style.setProperty('--builder-bar-h', `${bar.offsetHeight}px`));
     o.observe(bar);
     return () => { o.disconnect(); html.style.removeProperty('--builder-bar-h'); };
-  }, []);
+  }, [door]);
   // The step last open comes back with the answers saved on this device.
   useEffect(() => { const t = savedStep(); if (t) flip(t, false); }, []);
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
@@ -422,34 +434,42 @@ export function ReportCalculator() {
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
   const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
   const left = leftOf(s, p), at = STEPS.findIndex(([id]) => id === step), back = STEPS[at - 1], next = STEPS[at + 1];
+  // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
+  const total = p.needs.length;
+  // The answers given, under the step in hand (UX1b): a tap opens the step it was asked in, at its box.
+  const given = answersSoFar(s, Object.fromEntries(STEPS.map(([id, name]) => [id, name])), step);
+  const toRow = (id: string) => { if (!document.getElementById(id)) return toExpert(id)(new Event("click"));
+    reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
   const stepOf = (id: StepId, body: ComponentChildren) => {
     const i = STEPS.findIndex(([x]) => x === id);
     return <section data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container">
-      <p class={`text-sm ${MUTED}`}>Step {i + 1} of {STEPS.length}</p>
       <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{STEPS[i][1]}</h2>
       {body}
     </section>;
   };
+  if (door) {
+    const card = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
+    return <section data-testid="rep-door" aria-label="How to start" class="pt-4 pb-8">
+      <div role="group" aria-label="How to start" class="grid max-w-[44rem] gap-3 sm:grid-cols-2">
+        <button type="button" data-testid="rep-door-simple" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => enter('simple')}>
+          <span class="text-lg font-semibold">Simple</span><span class="mt-0.5 text-base">{W.doorSimple(asked)}</span></button>
+        <button type="button" data-testid="rep-door-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => enter('expert')}>
+          <span class="text-lg font-semibold">Professional</span><span class="mt-0.5 text-base text-ink-muted">{W.doorPro}</span></button>
+      </div>
+      <div class="mt-6"><ClientBand f={cf} /><ClientLink f={cf} /></div>
+      <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" />
+    </section>;
+  }
   return <ExampleScope c={EXAMPLE} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
+      {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
+      <div class="mb-4"><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toMode} /></div>
       {ex.on ? <ExampleBand onClear={ex.clear} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" /></>}
-      <nav aria-label="Steps" data-steps class="mt-4">
-        <ol class="steps" style={{ '--n': STEPS.length, '--i': at }}>{STEPS.map(([id, , name], i) => {
-          const open = figures || p.needs.length ? left[id] : 0, done = id === 'check' ? ok : id === 'words' ? wordsTrue(s.words) && !left.words : typed && !p.blocked && !left[id];
-          return <li key={id} data-state={id === step ? 'now' : done ? 'done' : ''}>
-            <button type="button" data-testid={`rep-step-${id}`} aria-current={id === step ? 'step' : undefined}
-              onClick={() => go(id)}>
-              {/* The name a screen reader says holds the words that show (axe: label-content-name-mismatch): "Step 1: The business, done". */}
-              <span class="sr-only">Step </span>
-              <span class="step-dot">{done && id !== step ? <><span aria-hidden="true">✓</span><span class="sr-only">{i + 1}</span></> : i + 1}</span>
-              <span class="sr-only">: </span>
-              <span class="step-name">{name}</span>
-              <span class="sr-only">{done ? ', done' : open && typed ? `, ${open} still needed` : ''}</span>
-            </button>
-          </li>;
-        })}</ol>
-      </nav>
+      {/* The still screen (UX1b, D-UX-408): how many answers are left, a bar that fills by the steps, and the step in hand
+          with how many follow it, in place of the numbered stepper; the answers given sit under the step, each a way back. */}
+      <div data-steps class="mt-4"><StepsLeft pre="rep" title={total ? questionsLeft(total) : ALL_ANSWERED} done={at} left={STEPS.length - at}
+        now={nowLine(STEPS[at][1], STEPS.length - at - 1, "step")} /></div>
       <div class="mt-6">
         {stepOf('business', <>
           <Facts s={s} update={update} />
@@ -562,9 +582,9 @@ export function ReportCalculator() {
         </>}
       </div>
       {changed.length > 0 && <div data-testid="rep-changed" class="mt-6 rounded-card bg-surface px-4 py-3">
-        <p class="font-medium text-ink">Set in expert mode, and used:</p>
+        <p class="font-medium text-ink">Set in Professional, and used:</p>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-ink">{changed.map((c) => <li key={c}>{c}</li>)}</ul>
-        <button type="button" data-testid="rep-to-expert" class="mt-2 min-h-11 text-link underline underline-offset-4" onClick={() => toMode('expert')}>Change them in expert mode</button>
+        <button type="button" data-testid="rep-to-expert" class="mt-2 min-h-11 text-link underline underline-offset-4" onClick={() => toMode('expert')}>Change them in Professional</button>
       </div>}
           </Group>
         </>)}
@@ -594,7 +614,7 @@ export function ReportCalculator() {
         <button type="button" data-testid="rep-product-add" class="mt-2 min-h-11 text-link underline underline-offset-4"
           onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
       </>}
-      {simple && s.salesBy === 'typed' && <p class="mt-4 text-ink">Sales are typed by year in expert mode.</p>}
+      {simple && s.salesBy === 'typed' && <p class="mt-4 text-ink">Sales are typed by year in Professional.</p>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
         {simple ? hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
             hint={W.holiday}
@@ -654,13 +674,8 @@ export function ReportCalculator() {
           </Result>
         </>)}
       </div>
-      {/* The mode is the report's More options (UXR1's S12, S19): under the questions of each step, closed while simple. */}
-      {/* Not on the write-up, and not on the check: once the report is ready, how much to ask is past (Rahul's review of NEW2). */}
-      <div hidden={step === 'words' || step === 'check'}>
-        <MoreOptions what="every figure, and the costs by head" open={more} onToggle={setMore}>
-          <Choice name="fld-mode" legend="How much to ask" options={MODE_CHOICES} value={s.mode ?? 'expert'} columns onChange={toMode} />
-        </MoreOptions>
-      </div>
+      {/* Not on the check: its summary already holds every answer, each with its change (said once). */}
+      {step !== "check" && given.length > 0 && <div class="mt-10"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
       {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
       <div data-builder-bar class="builder-bar">
         <BarStatus s={s} p={p} />

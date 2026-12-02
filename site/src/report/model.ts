@@ -273,8 +273,9 @@ export function needsWords(s: ReportState, needs: string[]): string[] {
   return [...new Set([...mapped, ...simpleNeeds(s)])];
 }
 
-export const MODE_CHOICES: { value: Mode; label: string; hint: string }[] = [
-  { value: 'simple', label: 'Simple', hint: 'The questions above; the rest assumed and listed' }, { value: 'expert', label: 'Expert', hint: 'Every figure, and the costs by head, asked among them' }];
+/** The two ways in, as the DSCR, the estimate and the CMA name them (UX-2.2: "professional not expert"); the saved value
+ * stays `expert`, so a draft kept on a device opens as it was. */
+export const MODE_WAYS: readonly [Mode, string][] = [['simple', 'Simple'], ['expert', 'Professional']];
 export const WC_CHOICES: { value: WcBy; label: string }[] = [{ value: 'worked', label: 'Work it out for me' }, { value: 'typed', label: 'I will type my own' }, { value: 'none', label: 'None needed' }];
 export const SECURITY_CHOICES: { value: Security; label: string; hint?: string }[] = [
   { value: 'property', label: 'Property', hint: 'Its market value counts in the security cover' },

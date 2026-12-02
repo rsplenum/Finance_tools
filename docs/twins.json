@@ -878,6 +878,11 @@
           "file": "site/src/worked/schedule.ts",
           "kind": "shared",
           "where": "the schedule view under the DSCR, the project report and the schedule tool: which months are the holiday (MonthView.holiday), so a quarterly loan's months before its first instalment read interest only"
+        },
+        {
+          "file": "site/src/report/answers.ts",
+          "kind": "shared",
+          "where": "project report: the holiday and the repayment read back in the answers so far (UX1b)"
         }
       ],
       "skip": [
@@ -911,11 +916,6 @@
           "kind": "part",
           "where": "the part",
           "at": "MoreOptions, MoreName"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report"
         },
         {
           "file": "site/src/cma/Cma.tsx",
@@ -963,14 +963,20 @@
         "D-9 7",
         "PR-5 11"
       ],
-      "merge": "The DSCR and the project report each switch modes their own way: one switch and one step indicator for both.",
+      "merge": "One switch now (`worked/ModeSwitch.tsx`) in all four tools; the project report still asks Simple a step at a time where the others ask one question a screen (`worked/Ask.tsx`).",
       "signatures": [
         "Professional",
         "'expert'",
         "'simple'",
-        "\\btoPro\\b"
+        "\\btoPro\\b",
+        "\\bModeSwitch\\b"
       ],
       "places": [
+        {
+          "file": "site/src/worked/ModeSwitch.tsx",
+          "kind": "part",
+          "where": "the switch between Simple and Professional, at the top past the first screen"
+        },
         {
           "file": "site/src/estimate/worked-words.ts",
           "kind": "copy",
@@ -979,12 +985,12 @@
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
-          "where": "estimate: the door, Simple and the switch to Professional"
+          "where": "estimate: the door, Simple and the switch to Professional (shared)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
-          "kind": "copy",
-          "where": "DSCR: the switch and Simple"
+          "kind": "shared",
+          "where": "DSCR: the switch (shared) and Simple"
         },
         {
           "file": "site/src/dscr/Calculator.tsx",
@@ -999,8 +1005,8 @@
         },
         {
           "file": "site/src/report/Report.tsx",
-          "kind": "copy",
-          "where": "project report: the switch and both modes"
+          "kind": "shared",
+          "where": "project report: the first screen, the switch (shared) and both modes"
         },
         {
           "file": "site/src/report/model.ts",
@@ -1036,12 +1042,21 @@
           "file": "site/src/cma/front-words.ts",
           "kind": "copy",
           "where": "CMA: the words of the two ways in (CMA2)"
+        },
+        {
+          "file": "site/src/report/answers.ts",
+          "kind": "shared",
+          "where": "project report: the answers so far show the rows of the mode in hand (UX1b)"
         }
       ],
       "skip": [
         {
           "file": "site/src/report/choices.ts",
           "why": "the report’s choice map reads simple mode only to rule out collateral where no property backs the loan; it is no way in"
+        },
+        {
+          "file": "site/src/privacy.ts",
+          "why": "the privacy page names the view kept on the device, in words; no switch"
         }
       ]
     },
@@ -2387,6 +2402,11 @@
           "kind": "part",
           "where": "the part: the steps left and the answer taking shape",
           "at": "StepsLeft, Taking"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: the steps-left line over the step (StepsLeft, UX1b), Back and Next in the bar"
         }
       ],
       "skip": [

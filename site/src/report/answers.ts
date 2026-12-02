@@ -1,0 +1,63 @@
+/**
+ * The report's answers so far (UX1b for the report; `docs/DESIGN.md`, "The three moments", 2): what the borrower typed or
+ * picked, grouped by the step it was asked in, each row a way back to its box. Under the step in hand on the still screen,
+ * as the DSCR, estimate, CMA and eligibility show theirs. Only what was given shows: nothing here is worked out or assumed.
+ */
+import { parseMonth } from '../../../engine/parse';
+import { monthText } from '../dscr/model';
+import type { AnswerGroup } from '../Fold';
+import { HEADS } from '../../../engine/report';
+import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, tidyAmount, type ReportState } from './model';
+
+type Row = AnswerGroup['rows'][number];
+const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
+const plain = (t: string | undefined, unit = '') => (t?.trim() ? `${t.trim()}${unit}` : undefined);
+const picked = <T extends string>(list: { value: T; label: string }[], v: T | undefined) => (v ? list.find((o) => o.value === v)?.label : undefined);
+const row = (label: string, value: string | undefined, id: string): Row | undefined => (value ? [label, value, id] : undefined);
+const kept = (rows: (Row | undefined)[]) => rows.filter((r): r is Row => !!r);
+
+/** The rows each step holds, by the step's id; a step with nothing given has none. */
+export function answerRows(s: ReportState): Record<string, Row[]> {
+  const f = s.doc, l = s.loan, simple = s.mode === 'simple';
+  const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales: growth a year', plain(s.salesGrowth, '%'), 'fld-salesGrowth')])
+    : kept([
+      ...(s.salesBy === 'expansion' ? [row('Today’s sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
+      ...s.products.flatMap((p, k) => [
+        row(p.name.trim() || (s.products.length > 1 ? `Product ${k + 1}` : 'Product'), p.units.trim() && p.price.trim() ? `${p.units.trim()} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${p.units.trim()} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
+      ]),
+    ]);
+  return {
+    business: kept([
+      row('Business’s name', plain(f.name), 'fld-rep-name'), row('What it does', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
+      row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
+      row('Borrower', picked(BORROWER_CHOICES, s.borrower), `fld-borrower-${s.borrower}`),
+    ]),
+    cost: kept(HEADS.map((h) => row(h.label, rupees(s.cost[h.id]), `fld-cost-${h.id}`))),
+    loan: kept([
+      row('Scheme', s.scheme ? picked(SCHEME_CHOICES, s.scheme) : undefined, `fld-scheme-${s.scheme}`),
+      ...(s.scheme === 'pmegp' ? [row('Category', picked(CATEGORY_CHOICES, s.category), `fld-category-${s.category}`), row('Where', picked(AREA_CHOICES, s.area), `fld-area-${s.area}`),
+        row('What it does', picked(ACTIVITY_CHOICES, s.activity), `fld-activity-${s.activity}`)] : []),
+      row('Term loan', rupees(l.amount), 'fld-tl-amount'),
+      row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
+      row('Interest rate', plain(l.ratePct, '% a year'), 'fld-tl-rate'),
+      row('Holiday', plain(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
+      simple ? row('Repayment after it', plain(s.years, ' years'), 'fld-years') : row('Instalments', plain(l.instalments), 'fld-tl-instalments'),
+      ...(simple ? [] : [row('How it is repaid', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`)]),
+      row('Backed by', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
+      row('Collateral’s value', rupees(s.collateral), 'fld-collateral'),
+      row('Working capital', picked(WC_CHOICES, s.wcBy), `fld-wcBy-${s.wcBy}`), row('Limit asked', rupees(s.wcLimit), 'fld-wcLimit'),
+    ]),
+    sales: kept([
+      ...sales,
+      row('Selling from', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
+      row('Variable costs', plain(s.variablePct, '% of sales'), 'fld-variablePct'),
+      row('Fixed costs', s.fixedMonth?.trim() ? `${rupees(s.fixedMonth)} a month` : s.fixed.trim() ? `${rupees(s.fixed)} a year` : undefined, s.fixedMonth?.trim() ? 'fld-fixedMonth' : 'fld-fixed'),
+    ]),
+  };
+}
+
+/** The groups under the step in hand: every other step with an answer, the newest step first, named by `names`. */
+export function answersSoFar(s: ReportState, names: Record<string, string>, here: string): AnswerGroup[] {
+  const rows = answerRows(s);
+  return Object.keys(names).filter((id) => id !== here && rows[id]?.length).map((id) => ({ title: names[id], rows: rows[id] })).reverse();
+}

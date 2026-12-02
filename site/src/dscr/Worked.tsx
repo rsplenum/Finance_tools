@@ -38,6 +38,7 @@ import { ExampleBand, ExampleLink, ExampleScope, useExample } from '../LoadExamp
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
 import { Ways, type WayPart } from '../MakeItWork';
+import { ModeSwitch } from '../worked/ModeSwitch';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 /** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
@@ -411,7 +412,7 @@ export function DscrWorked() {
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} /> : <ClientBand key="client" f={cf} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
-      <ModeSwitch mode={mode} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />
+      <ModeSwitch ways={[['simple', N.mode.simple], ['pro', N.mode.pro]]} at={mode} label={N.mode.label} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />
     </div>
     <nav key="nav" aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
       {own && !pro && <button type="button" data-testid="change-answers" class={QUIET} onClick={() => ask(0, 'report')}>{N.report.change}</button>}
@@ -480,15 +481,6 @@ export function DscrWorked() {
       </Fold>
     </div>
   </div></ExampleScope>;
-}
-
-/** The two ways in, switched on top of the report: Simple (the answer and what we filled in) and Professional (every field). */
-function ModeSwitch({ mode, onPick }: { mode: Mode; onPick: (m: Mode) => void }) {
-  return <div role="group" aria-label={N.mode.label} class="inline-flex rounded-full bg-ink/6 p-1">
-    {(['simple', 'pro'] as const).map((m) => <button key={m} type="button" data-testid={`mode-${m}`} aria-pressed={mode === m}
-      class={`min-h-11 rounded-full px-4 text-base text-ink ${mode === m ? 'bg-canvas font-semibold shadow-sm' : 'font-normal hover:bg-ink/6'}`}
-      onClick={() => mode !== m && onPick(m)}>{m === 'simple' ? N.mode.simple : N.mode.pro}</button>)}
-  </div>;
 }
 
 const KEPT = 'Your answers stay on this device, in this browser only.';
