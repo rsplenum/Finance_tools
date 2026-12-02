@@ -897,7 +897,10 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
   font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
 }
-.logo-a { position: relative; display: inline-grid; overflow: hidden; vertical-align: bottom; width: var(--lw, auto); transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.logo-a { position: relative; display: inline-grid; overflow: hidden; vertical-align: bottom; width: var(--lw, auto); }
+/* The box slides to the new word's width only while the word turns (`data-turn`, logo.ts): a resize that changes the
+   name's size takes the new width at once, so the box never cuts a letter while it catches up (CI, #365). */
+[data-logo][data-turn] .logo-a { transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.6s; }
 /* The box clips the word that slides out, and once it is out it is hidden, so it is never half-faded text a reader (or the
    contrast check) meets. */
