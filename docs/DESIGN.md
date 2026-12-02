@@ -44,11 +44,11 @@ Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish a
 - 1440: the flow on the left (7 of 12); on the right (5 of 12) the answer taking shape, sticky: a figure as soon as one fact allows, marked with what it leaves out (D-UX-358), else the count and chips of what is needed.
 - The footer stays below the screen while asking.
 
-**3. The answer: the figure, what changes it, how it is worked out, the papers.** Four `h2` blocks, in this order in every tool; nothing in them at another level.
-1. *The answer*: the heading is the verdict as a sentence with the one figure large (the DSCR's "Your business can carry up to about ₹12.36 lakh"), its picture against what was asked or the benchmark, the verdict in words (Meets, Falls short), and the one action, Get the papers, which goes to block 4. On 1440 the facts given sit beside it as cards, each a tap to change it.
+**3. The answer: the figure, what changes it, how it is worked out, the report.** Four `h2` blocks, in this order in every tool; nothing in them at another level.
+1. *The answer*: the heading is the verdict as a sentence with the one figure large (the DSCR's "Your business can carry up to about ₹12.36 lakh"), its picture against what was asked or the benchmark, the verdict in words (Meets, Falls short), and the one action, Get the report, which goes to block 4. On 1440 the facts given sit beside it as cards, each a tap to change it.
 2. *What changes it*: every fix and every "if things go worse" in one list (Make it work, scenarios, stresses, the ways to repay, the levels), each with its effect beside it.
 3. *How it is worked out*: the year by year or where the money goes, then what we assumed (drawn where it has a shape), then the forms and tables, the last ones closed.
-4. *Your papers*: the download row, the only one; provisional until its facts are in, and it says so.
+4. *Your report*: the download row, the only one; provisional until its facts are in, and it says so.
 - Said once: the verdict (in block 1, never again before the download); each figure the user gave (the fact cards); Start over (the top line).
 
 ## The look as built (AG2, D-UX-72)
