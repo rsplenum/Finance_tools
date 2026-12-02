@@ -1346,6 +1346,11 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "copy",
           "where": "the scenarios: the section's heading and a card's"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "copy",
+          "where": "estimate Simple: What we assumed and the download, open sections, each an h2 and its line (EST3)"
         }
       ]
     },
@@ -1493,6 +1498,21 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "copy",
           "where": "the scenarios' deck: its scroll, still under reduced motion"
+        },
+        {
+          "file": "site/src/estimate/Craft.tsx",
+          "kind": "shared",
+          "where": "estimate: each part in its craft, its word acting its trade as it comes into view and its bar laid in its material (first screen, the answer, Professional sections)"
+        },
+        {
+          "file": "site/src/estimate/craft.css",
+          "kind": "shared",
+          "where": "estimate: the materials and the word moves Craft.tsx draws; js and settled only, none under reduced motion or print"
+        },
+        {
+          "file": "site/src/estimate/PlanEstimate.tsx",
+          "kind": "shared",
+          "where": "estimate Professional: Compare's five-column rows grow in view through look.ts (EST3)"
         }
       ]
     },
@@ -1830,6 +1850,11 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: a chip opens the box it asks for"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate Simple: the top Download button lands on the download's first box (EST3)"
         }
       ]
     },

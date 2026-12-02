@@ -15,6 +15,7 @@ import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
 import { Drawn } from './Drawn';
+import { CraftBar, LevelMini } from './Craft';
 import { W } from './words';
 import { plain, SHARED, beyond } from '../words';
 import { AnswersColumn, foldGrid, SeeAnswer, useFold, type AnswerGroup } from '../Fold';
@@ -261,7 +262,7 @@ function Answer({ v, toLevel }: { v: PlanView; toLevel: (l: Level) => void }) {
 
 /** The five levels as columns (O2: a run of five totals became a picture): each its total's height on one scale, the
  *  level chosen in ink; each column is the button that switches the package. */
-function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
+export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: (l: Level) => void }) {
   const top = Math.max(1, ...strip.map((x) => x.n));
   const inside = (x: PlanView['strip'][number]) => <>
     <span aria-hidden="true" class="flex h-12 items-end justify-center">
@@ -327,7 +328,7 @@ function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: Update 
                     {own && <> <span data-testid={`pl-own-${x.id}`} class={`ml-1 text-sm ${MUTED}`}>{x.mixed ? x.mixedText : x.levelName}</span></>}</span>
                   <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 tabular-nums ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? 'Off' : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
                 </span>
-                {x.on && x.n > 0 && <span aria-hidden="true" class="mt-1 block h-1.5 rounded-r bg-ink-muted" style={{ width: `${width.get(x.id) ?? 1}%` }} />}
+                {x.on && x.n > 0 && <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />}
               </span>
               {CHEVRON}
             </summary>
@@ -470,51 +471,47 @@ function Drawer({ s, l, d, groups, setGroup, update }: { s: PlanState; l: LineVi
 }
 
 /**
- * Compare (A8; O2: a table of 65 figures became a picture). Each section that changes with the level is a row: its five
- * package amounts as dots on one scale shared by every row, the span from the least to the most drawn, the estimate's own level
- * in ink, with the least and the most at the ends. Rows run from the widest span, so where the level matters most
- * reads first; the sections the same at every level share one line. Every figure is still in the table one tap below.
+ * Compare (A8; O2: a table of 65 figures became a picture; E-3 point 4). Each section that changes with the level is a
+ * row: its five package amounts as five small columns on the section's own scale, so its dearest level is always the
+ * tallest and a Bespoke pick sits at the end; the estimate's own level in ink, the least and the most in words. Rows run
+ * from the widest span, so where the level matters most reads first; the sections the same at every level share one
+ * line. Every figure is in the table one tap below.
  */
 type CompareRow = PlanView['compare']['rows'][number];
-/** The five levels side by side, section by section (Rahul liked it; NEW4 shows it in Simple too): a dot scale a section,
- * where the level matters most first, then the sections the level does not move, then every figure as a table. */
 export function CompareBody({ v }: { v: PlanView }) {
   const moves = (r: CompareRow) => { const ns = r.cells.map((c) => c.n); return Math.max(...ns) - Math.min(...ns); };
   const rows = v.compare.rows.filter((r) => moves(r) >= 1).sort((a, b) => moves(b) - moves(a));
   const same = v.compare.rows.filter((r) => moves(r) < 1);
-  const top = Math.max(1, ...v.compare.rows.flatMap((r) => r.cells.map((c) => c.n)));
-  const at = (n: number) => `${((n / top) * 100).toFixed(2)}%`;
-  const cell = (c: CompareCell, name: string, i: number) => <td key={i} aria-label={`${name}, ${LEVEL_NAMES[i]}: ₹${c.full}${c.mine ? ', your level' : ''}`}
-    class={`px-1 py-1 text-right ${c.mine ? 'rounded-control bg-surface font-semibold' : ''}`}>{c.text}</td>;
   return <div class="@container mt-2">
-      <p class={`flex flex-wrap items-center gap-x-3 text-sm ${MUTED}`}>
-        <span>Where the level matters most first, in ₹ lakh, the least and the most at the ends</span>
-        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />your level</span>
-      </p>
+      <p class={`text-sm ${MUTED}`}>{COMPARE_HEAD}</p>
       {/* A picture of the table below, so hidden from screen readers, which read the table. */}
-      <ul aria-hidden="true" data-testid="pl-compare-picture" class="mt-2 grid gap-x-10 @min-[44rem]:grid-cols-2">
+      <ul aria-hidden="true" data-testid="pl-compare-picture" data-settle data-grow class="mt-2 grid gap-x-10 @min-[44rem]:grid-cols-2">
         {rows.map((r) => {
           const ns = r.cells.map((c) => c.n), lo = Math.min(...ns), hi = Math.max(...ns), mine = r.cells.find((c) => c.mine);
-          return <li key={r.id} class="border-b border-line py-2">
-            <p class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}>
-              <span class="min-w-0">{r.name}{r.yours && <span class={`ml-1.5 ${MUTED}`}>{r.yours}</span>}</span>
-              {mine && <span class="shrink-0 font-semibold tabular-nums">{mine.text}</span>}
-            </p>
-            <div class={`mt-1 grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 text-xs tabular-nums ${MUTED}`}>
-              <span>{lakhOf(r.cells, lo)}</span>
-              <span class="relative h-3">
-                <span class="absolute inset-x-0 top-1/2 h-px bg-line" />
-                <span class="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-ink/15" style={{ left: at(lo), width: `${(((hi - lo) / top) * 100).toFixed(2)}%` }} />
-                {r.cells.map((c, i) => <span key={i} class={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ${c.mine ? 'z-10 size-2.5 bg-ink ring-2 ring-canvas' : 'size-1.5 bg-ink/40'}`} style={{ left: at(c.n) }} />)}
-              </span>
-              <span class="text-right">{lakhOf(r.cells, hi)}</span>
-            </div>
+          return <li key={r.id} class="flex items-end justify-between gap-3 border-b border-line py-2">
+            <span class={`min-w-0 text-sm ${INK}`}>{r.name}{r.yours && <span class={`ml-1.5 ${MUTED}`}>{r.yours}</span>}
+              <span class={`block text-xs tabular-nums ${MUTED}`}>{lakhOf(r.cells, lo)} to {lakhOf(r.cells, hi)}</span></span>
+            <span class="flex shrink-0 items-end gap-3">
+              <LevelMini cells={r.cells} />
+              <span class={`w-12 text-right text-sm font-semibold tabular-nums ${INK}`}>{mine?.text}</span>
+            </span>
           </li>;
         })}
       </ul>
       {same.length > 0 && <p data-testid="pl-compare-same" class={`mt-2 text-sm ${INK}`}><span class={MUTED}>The same at every level:</span> {same.map((r, i) => <Fragment key={r.id}>{i ? ' · ' : ''}{r.name} <span class="whitespace-nowrap tabular-nums">{r.cells[0].text}</span></Fragment>)}</p>}
-      <details class="mt-3">
-        <summary class={SUMMARY}>Every figure, as a table</summary>
+      <CompareTable v={v} />
+    </div>;
+}
+
+/** The head over a row of five columns: what they are, in a line. */
+export const COMPARE_HEAD = 'Each part at the five levels, Basic to Bespoke, in ₹ lakh; yours in ink';
+
+/** Every figure at every level, as a table: the one "More" under the five levels (E-3 point 3). */
+export function CompareTable({ v, id, summary = 'Every figure at every level, as a table' }: { v: PlanView; id?: string; summary?: string }) {
+  const cell = (c: CompareCell, name: string, i: number) => <td key={i} aria-label={`${name}, ${LEVEL_NAMES[i]}: ₹${c.full}${c.mine ? ', your level' : ''}`}
+    class={`px-1 py-1 text-right ${c.mine ? 'rounded-control bg-surface font-semibold' : ''}`}>{c.text}</td>;
+  return <details id={id} class="mt-3">
+        <summary class={SUMMARY}>{summary}</summary>
         <div class="mt-2 overflow-x-auto">
           <table class={`w-full text-sm tabular-nums ${INK}`}>
             <caption class={`text-left text-sm ${MUTED}`}>Each section at each level as a package, in ₹ lakh; yours marked.</caption>
@@ -531,8 +528,7 @@ export function CompareBody({ v }: { v: PlanView }) {
             </tbody>
           </table>
         </div>
-      </details>
-    </div>;
+      </details>;
 }
 
 function Compare({ v }: { v: PlanView }) {

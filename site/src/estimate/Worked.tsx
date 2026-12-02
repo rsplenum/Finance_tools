@@ -1,23 +1,24 @@
 /**
  * The estimate, made new (NEW4, docs/WORKED-PAGE.md §4 and §7): the same five parts as the DSCR. It opens empty on what
  * it answers and two ways in (EMPTY1): Simple asks the six questions one a screen (`worked/Ask.tsx`), then the reading
- * (the cost), the picture (where the money goes, section by section), the one next step (the estimate's files), Fit my
+ * (the cost), the five levels to switch in place, the picture (where the money goes, each part in its craft and at its five
+ * levels, EST3), the one next step (the estimate's files), Fit my
  * budget (the engine's whole options, engine/budget.ts, one tap to take and one to undo) and the answers as one sentence
  * of tappable figures. Professional is the full page of every room, item and rate (PlanEstimate), on the same answers.
  * Every figure is the engine's (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Ask, type AskQuestion } from '../worked/Ask';
-import { AmountBars } from '../worked/Example';
-import { FactLine, Fold, MAIN, QUIET, Reading, openFold, type FactShown } from '../worked/parts';
+import { FactLine, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
 import { Sheet } from '../worked/Sheet';
-import { useKept } from '../fields';
+import { goTo, useKept } from '../fields';
 import { Drawn } from './Drawn';
 import { inr } from '../../../engine/util';
 import { E, EXAMPLE } from './worked-words';
 import { ESTIMATE_EXAMPLE } from './home-case';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, useExample, useExampleOn } from '../LoadExample';
-import { CompareBody, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
+import { CompareTable, LevelColumns, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
+import { CraftBar, CraftList, CraftWord, LevelMini } from './Craft';
 import {
   BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, PART_CHOICES, WORK_CHOICES, areaLabel, builds, floorsQuestion, plainOf,
   withBhk, withKind, withLevel, withPart, type PlanState,
@@ -179,6 +180,8 @@ export function EstimateWorked() {
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
             <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setCleared(undefined); setView({ at: gapOf(cleared.s) < 0 ? 'report' : 'pro' }); }}>{E.undo}</button></p>}
         </div>
+        {/* Beside the title on a desktop, under the ways in on a phone: what it prices, each part in its craft, no figure (EMPTY1). */}
+        <div class="mt-12 lg:mt-0"><CraftList label={E.crafts} /></div>
       </div>
       <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{E.kept}</p>
     </section>;
@@ -217,36 +220,61 @@ function Report({ s, v, p, ask, change, toPro }: {
   s: PlanState; v: PlanView; p: Preview; ask: (id: string) => void; change: (s: PlanState) => void; toPro: () => void;
 }) {
   const [budget, setBudget] = useState(false), example = !!useExampleOn();
-  const rows = [...v.bar].sort((a, b) => b.n - a.n).map((b) => ({ key: b.id, label: b.name, n: b.n, text: inr(b.n / 1e5, 2) }));
-  return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-16">
-    <div>
+  const cells = new Map(v.compare.rows.map((r) => [r.id, r.cells]));
+  const rows = [...v.bar].sort((a, b) => b.n - a.n);
+  return <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-x-16">
+    <div class="min-w-0">
       <div class="mt-6">
         <Reading state="carries" pencil={false} text={<>{`${E.reading(what(s, v.level), '')[0]}`}<span data-testid="reading-total" class="whitespace-nowrap">{v.headline}</span></>}
           banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
         <p data-testid="est-rates" class="mt-1 text-sm text-ink-muted">{v.ratesLine}</p>
       </div>
-      <figure data-testid="est-picture" class="mt-8">
-        <figcaption class="mb-3 flex items-baseline justify-between gap-3"><span class="font-heading text-lg font-semibold text-ink">{E.picture}</span><span class="text-sm text-ink-muted">{E.pictureUnit}</span></figcaption>
-        <AmountBars unit="" rows={rows} />
+      {/* The five levels, open: each total on one scale, a tap switches the level here, Undo in the bar above (E-3 point 3). */}
+      <div data-testid="est-levels" class="mt-6 max-w-xl"><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} />
+        <p class="mt-1 text-sm text-ink-muted">{E.levels}</p></div>
+      {/* Each part in its craft, its bar in its material, and beside it its five levels on its own scale (E-3 points 2 and 4). */}
+      <figure data-testid="est-picture" class="mt-10">
+        <figcaption class="mb-1 flex items-baseline justify-between gap-3"><span class="font-heading text-xl font-semibold text-ink">{E.picture}</span><span class="text-sm text-ink-muted">{E.pictureUnit}</span></figcaption>
+        <p class="text-sm text-ink-muted">{E.pictureSub}</p>
+        <ul class="mt-2 divide-y divide-line">
+          {rows.map((b, i) => {
+            const c = cells.get(b.id);
+            return <li key={b.id} data-testid={`est-part-${b.id}`} data-settle data-grow style={{ '--i': i }} class="flex items-end gap-4 py-3">
+              <span class="min-w-0 flex-1">
+                <span class="flex items-baseline justify-between gap-3">
+                  <CraftWord id={b.id} name={b.name} class="font-heading text-lg leading-tight font-semibold text-ink" />
+                  <span class="shrink-0 text-lg font-semibold text-ink tabular-nums">{inr(b.n / 1e5, 2)}</span>
+                </span>
+                <CraftBar id={b.id} width={b.width} class="mt-2 h-3" />
+              </span>
+              {c && <LevelMini cells={c} class="h-9" />}
+              {c && <span class="sr-only">{c.map((x, k) => `${LEVEL_NAMES[k]} ${x.text}${x.mine ? ', yours' : ''}`).join('; ')}</span>}
+            </li>;
+          })}
+        </ul>
+        <CompareTable v={v} id="est-compare" summary={E.table} />
       </figure>
     </div>
-    <div class="mt-8 lg:mt-6">
+    {/* The actions and the answers, beside the picture on a desktop and staying in view as it scrolls. */}
+    <div class="mt-10 lg:mt-6"><div class="lg:sticky lg:top-24">
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" data-testid="to-download" class={MAIN} onClick={() => openFold('est-download')}>{E.download}</button>
+        <button type="button" data-testid="to-download" class={MAIN} onClick={goTo('est-download')}>{E.download}</button>
         <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
       </div>
       <div class="mt-8"><FactLine facts={factsOf(s)} label={E.facts} onTap={ask} /></div>
       {/* In the worked example, where each answer comes from (EXAMPLE1); nothing otherwise. */}
       {example && <ul data-testid="est-example-hints" class="mt-2 space-y-1">{walkOf(s).map((id) => <li key={id}><ExampleHint id={id} /></li>)}</ul>}
       <div class="mt-2 -ml-3"><button type="button" data-testid="to-pro" class={QUIET} onClick={toPro}>{E.every}</button></div>
-    </div>
-    <div class="mt-10 lg:col-span-2">
-      <Fold id="est-compare" title={E.compare} sub={E.compareSub}><CompareBody v={v} /></Fold>
-      <Fold id="est-assumed" title={E.assumed} sub={E.assumedSub}>
-        <Drawn v={v.drawn} rows={assumedRows(v)} testid="est-drawn" part={v.partWhat} />
-      </Fold>
-      <Fold id="est-download" title={E.download}><PlanDownload s={s} p={p} update={(f) => change(f(s))} bare /></Fold>
-    </div>
+    </div></div>
+    <section id="est-assumed" aria-labelledby="est-assumed-h" class="mt-14 border-t border-line pt-6 lg:col-span-2">
+      <h2 id="est-assumed-h" class="font-heading text-xl font-semibold text-ink">{E.assumed}</h2>
+      <p class="text-sm text-ink-muted">{E.assumedSub}</p>
+      <Drawn v={v.drawn} rows={assumedRows(v)} testid="est-drawn" part={v.partWhat} />
+    </section>
+    <section id="est-download" aria-labelledby="est-download-h" class="mt-14 border-t border-line pt-6 lg:col-span-2">
+      <h2 id="est-download-h" class="font-heading text-xl font-semibold text-ink">{E.downloadTitle}</h2>
+      <PlanDownload s={s} p={p} update={(f) => change(f(s))} bare />
+    </section>
     {budget && <Budget s={s} onClose={() => setBudget(false)} change={change} />}
   </div>;
 }

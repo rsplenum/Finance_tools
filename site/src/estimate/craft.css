@@ -1,0 +1,114 @@
+/*
+ * Each part of the work in its own craft (EST3, E-3 point 2; Craft.tsx). The materials are tokens, light and dark; each
+ * word's move runs once when its row settles in view (look.ts), about a second, and never under reduced motion (no `js`
+ * mark) or in print. Only transforms, clips and visibility move: the word's ink never fades (axe, GOTCHAS UX3).
+ */
+:root {
+  --mat-concrete: #9aa0a6; --mat-concrete-dot: #6f757b; --mat-concrete-lit: #c3c8cd;
+  --mat-brick: #b4553c; --mat-mortar: #ead9c6;
+  --mat-water-a: #6cbbe8; --mat-water-b: #2b78bd;
+  --mat-chrome-a: #f1f4f7; --mat-chrome-b: #8d97a2;
+  --mat-tile: #ece4d4; --mat-grout: #bdb19b;
+  --mat-mosaic-a: #6fa9c2; --mat-mosaic-b: #a8d0de;
+  --mat-paint: #3f9a8c; --mat-paint-lit: #63b6a8;
+  --mat-gypsum: #e4e7ec; --mat-gypsum-line: #b9bec8;
+  --mat-stone: #4c5259; --mat-stone-fleck: #d7d2c8; --mat-stone-dark: #24282d;
+  --mat-steel-a: #c4cad0; --mat-steel-b: #9aa2ab;
+  --mat-laminate: #d8b98c; --mat-laminate-line: #c29f6f;
+  --mat-wood: #a8713f; --mat-wood-grain: #84542b; --mat-wood-lit: #bf8a55;
+  --mat-teak: #8a5a2c; --mat-teak-grain: #6a4220; --mat-teak-lit: #a8723e;
+  --mat-copper-a: #f2b27c; --mat-copper-b: #b3622c;
+  --mat-circuit: #1f3a4a; --mat-circuit-dot: #57d0ae;
+  --mat-grass-a: #6aa84f; --mat-grass-b: #568f3d;
+  --mat-fabric-a: #c98ba1; --mat-fabric-b: #ad6f86;
+  --mat-edge: rgb(15 23 42 / 0.16);
+  --craft-glow: #f6c453;
+}
+.dark {
+  --mat-concrete: #8a9096; --mat-concrete-dot: #5f656b; --mat-concrete-lit: #aab0b6;
+  --mat-brick: #c2654b; --mat-mortar: #d6c3ae;
+  --mat-stone: #6a717a; --mat-stone-fleck: #e4dfd5; --mat-stone-dark: #3a3f46;
+  --mat-circuit: #2a5064; --mat-circuit-dot: #6be0bd;
+  --mat-edge: rgb(255 255 255 / 0.14);
+}
+
+/* ---- The materials: one fill each, on a bar or a swatch. ---- */
+.craft-fill { box-shadow: inset 0 0 0 1px var(--mat-edge); }
+[data-mat='concrete'].craft-fill { background: radial-gradient(circle, var(--mat-concrete-dot) 0.6px, transparent 1.2px) 0 0 / 5px 5px, radial-gradient(circle, var(--mat-concrete-lit) 0.6px, transparent 1.2px) 2px 3px / 7px 6px, var(--mat-concrete); }
+[data-mat='brick'].craft-fill { background: linear-gradient(var(--mat-mortar) 0 1px, transparent 1px) 0 0 / 100% 50%, repeating-linear-gradient(90deg, var(--mat-brick) 0 13px, var(--mat-mortar) 13px 15px) 0 0 / 100% 50% no-repeat, repeating-linear-gradient(90deg, var(--mat-brick) 0 13px, var(--mat-mortar) 13px 15px) 7px 100% / 100% 50% no-repeat, var(--mat-brick); }
+[data-mat='water'].craft-fill { background: radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.45), transparent 60%) 0 0 / 14px 100%, linear-gradient(var(--mat-water-a), var(--mat-water-b)); }
+[data-mat='chrome'].craft-fill { background: linear-gradient(var(--mat-chrome-a), var(--mat-chrome-b) 48%, var(--mat-chrome-a) 58%, var(--mat-chrome-b)); }
+[data-mat='tile'].craft-fill { background: repeating-linear-gradient(90deg, var(--mat-tile) 0 17px, var(--mat-grout) 17px 18px), var(--mat-tile); }
+[data-mat='mosaic'].craft-fill { background: repeating-conic-gradient(var(--mat-mosaic-a) 0 25%, var(--mat-mosaic-b) 0 50%) 0 0 / 6px 6px; }
+[data-mat='paint'].craft-fill { background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.14) 0 1px, transparent 1px 3px), linear-gradient(90deg, var(--mat-paint), var(--mat-paint-lit) 70%, var(--mat-paint)); }
+[data-mat='gypsum'].craft-fill { background: repeating-linear-gradient(90deg, var(--mat-gypsum) 0 23px, var(--mat-gypsum-line) 23px 24px); }
+[data-mat='stone'].craft-fill { background: radial-gradient(circle, var(--mat-stone-fleck) 0.7px, transparent 1.2px) 0 0 / 6px 5px, radial-gradient(circle, var(--mat-stone-dark) 0.9px, transparent 1.5px) 3px 2px / 7px 7px, var(--mat-stone); }
+[data-mat='steel'].craft-fill { background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.22) 0 1px, transparent 1px 3px), linear-gradient(var(--mat-steel-a), var(--mat-steel-b)); }
+[data-mat='laminate'].craft-fill { background: repeating-linear-gradient(90deg, var(--mat-laminate) 0 10px, var(--mat-laminate-line) 10px 11px), var(--mat-laminate); }
+[data-mat='wood'].craft-fill { background: repeating-linear-gradient(97deg, transparent 0 9px, var(--mat-wood-grain) 9px 10px, transparent 10px 17px, var(--mat-wood-lit) 17px 19px), var(--mat-wood); }
+[data-mat='teak'].craft-fill { background: repeating-linear-gradient(94deg, transparent 0 7px, var(--mat-teak-grain) 7px 8px, transparent 8px 15px, var(--mat-teak-lit) 15px 17px, transparent 17px 22px), var(--mat-teak); }
+[data-mat='copper'].craft-fill { background: linear-gradient(var(--mat-copper-a), var(--mat-copper-b) 55%, var(--mat-copper-a)); }
+[data-mat='circuit'].craft-fill { background: radial-gradient(circle, var(--mat-circuit-dot) 0.9px, transparent 1.4px) 0 0 / 6px 6px, linear-gradient(transparent 45%, color-mix(in srgb, var(--mat-circuit-dot) 45%, transparent) 45% 55%, transparent 55%), var(--mat-circuit); }
+[data-mat='grass'].craft-fill { background: repeating-linear-gradient(90deg, var(--mat-grass-a) 0 3px, var(--mat-grass-b) 3px 5px); }
+[data-mat='fabric'].craft-fill { background: repeating-linear-gradient(45deg, var(--mat-fabric-a) 0 2px, var(--mat-fabric-b) 2px 4px), var(--mat-fabric-a); }
+
+/* ---- The words. A word is one inline block, so a clip or a turn moves it whole. ---- */
+.craft { display: inline-block; position: relative; }
+@media screen {
+  .js [data-settle]:not(.settled) .craft { clip-path: inset(0 100% 0 0); }
+  .js [data-settle].settled .craft { animation: var(--craft-run) 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  /* Before its row settles a word waits unseen, by a clip, never a fade. */
+  .js [data-settle]:not(.settled) [data-craft='flicker'], .js [data-settle]:not(.settled) [data-craft='type'] { clip-path: inset(0 100% 0 0); }
+
+  [data-craft='pour'] { --craft-run: craft-pour; }
+  [data-craft='lay'] { --craft-run: craft-lay; }
+  [data-craft='fill'] { --craft-run: craft-fill; }
+  [data-craft='drop'] { --craft-run: craft-drop; }
+  [data-craft='pop'] { --craft-run: craft-pop; }
+  [data-craft='brush'] { --craft-run: craft-reveal; }
+  [data-craft='lower'] { --craft-run: craft-lower; }
+  [data-craft='shine'] { --craft-run: craft-reveal; }
+  [data-craft='slide'] { --craft-run: craft-slide; }
+  [data-craft='swing'] { --craft-run: craft-swing; transform-origin: left center; }
+  [data-craft='plane'] { --craft-run: craft-reveal; }
+  [data-craft='flicker'] { --craft-run: craft-flicker; }
+  [data-craft='type'] { --craft-run: craft-type; }
+  [data-craft='sprout'] { --craft-run: craft-sprout; transform-origin: left bottom; }
+  [data-craft='wave'] { --craft-run: craft-wave; }
+  .js [data-settle].settled [data-craft='flicker'] { animation-timing-function: linear; }
+  .js [data-settle].settled [data-craft='type'] { animation-timing-function: steps(14, end); }
+
+  /* A sweep over the word: the paint brushed on, the stone and steel polished, the wood planed. */
+  [data-craft='brush']::after, [data-craft='shine']::after, [data-craft='plane']::after, [data-craft='flicker']::after, [data-craft='type']::after {
+    content: ''; position: absolute; pointer-events: none; opacity: 0;
+  }
+  [data-craft='brush']::after { inset: 8% -4%; border-radius: 0.3em; background: linear-gradient(90deg, var(--mat-paint), var(--mat-paint-lit)); transform-origin: left; }
+  [data-craft='shine']::after { inset: -10% 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.85) 50%, transparent 70%); mix-blend-mode: overlay; }
+  [data-craft='plane']::after { inset: auto 0 -0.12em; height: 0.18em; border-radius: 1em; background: linear-gradient(90deg, var(--mat-teak-lit), var(--mat-teak)); transform-origin: left; }
+  [data-craft='flicker']::after { inset: -0.2em -0.3em; border-radius: 0.5em; background: radial-gradient(closest-side, color-mix(in srgb, var(--craft-glow) 45%, transparent), transparent); z-index: -1; }
+  [data-craft='type']::after { top: 0.1em; bottom: 0.1em; right: -0.12em; width: 0.08em; background: var(--mat-circuit-dot); }
+  .js [data-settle].settled [data-craft='brush']::after { animation: craft-brush 0.9s cubic-bezier(0.65, 0, 0.35, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .js [data-settle].settled [data-craft='shine']::after { animation: craft-shine 1s ease-out both; animation-delay: calc(var(--i, 0) * 90ms + 0.25s); }
+  .js [data-settle].settled [data-craft='plane']::after { animation: craft-shaving 0.9s ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .js [data-settle].settled [data-craft='flicker']::after { animation: craft-glow 1.1s ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .js [data-settle].settled [data-craft='type']::after { animation: craft-caret 1s steps(1, end) both; animation-delay: calc(var(--i, 0) * 90ms); }
+}
+
+@keyframes craft-reveal { from { clip-path: inset(-20% 100% -20% 0); } 45% { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes craft-brush { 0% { opacity: 1; transform: scaleX(0); transform-origin: left; } 45% { opacity: 1; transform: scaleX(1); transform-origin: left; } 50% { transform-origin: right; } 100% { opacity: 1; transform: scaleX(0); transform-origin: right; } }
+@keyframes craft-shine { 0% { opacity: 1; transform: translateX(-100%); } 100% { opacity: 1; transform: translateX(100%); } }
+@keyframes craft-shaving { 0% { opacity: 1; transform: scaleX(0); } 60% { opacity: 1; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1) translateY(0.4em); } }
+@keyframes craft-pour { from { clip-path: inset(100% 0 0 0); transform: translateY(0.12em); } to { clip-path: inset(-20% 0 -20% 0); transform: none; } }
+@keyframes craft-lay { 0% { clip-path: inset(-20% 0 -20% 0); transform: translateY(0.9em); } 60% { transform: translateY(-0.06em); } 100% { clip-path: inset(-20% 0 -20% 0); transform: none; } }
+@keyframes craft-fill { from { clip-path: inset(100% 0 -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes craft-drop { 0% { clip-path: inset(-20% 0 -20% 0); transform: translateY(-0.9em) rotate(-4deg); } 55% { transform: translateY(0.06em) rotate(0.5deg); } 75% { transform: translateY(-0.04em); } 100% { clip-path: inset(-20% 0 -20% 0); transform: none; } }
+@keyframes craft-pop { 0% { clip-path: inset(-20% -10% -20% -10%); transform: scale(0.4); } 60% { transform: scale(1.08); } 100% { clip-path: inset(-20% -10% -20% -10%); transform: none; } }
+@keyframes craft-lower { 0% { clip-path: inset(-20% 0 -20% 0); transform: translateY(-0.8em); } 70% { transform: translateY(0.05em); } 100% { clip-path: inset(-20% 0 -20% 0); transform: none; } }
+@keyframes craft-slide { from { clip-path: inset(-20% 50% -20% 50%); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes craft-swing { 0% { clip-path: inset(-20% 0 -20% 0); transform: perspective(28em) rotateY(-82deg); } 70% { transform: perspective(28em) rotateY(6deg); } 100% { clip-path: inset(-20% 0 -20% 0); transform: none; } }
+@keyframes craft-flicker { 0%, 14% { clip-path: inset(0 100% 0 0); } 15%, 24% { clip-path: inset(-20% -20% -20% -20%); } 25%, 34% { clip-path: inset(0 100% 0 0); } 35%, 44% { clip-path: inset(-20% -20% -20% -20%); } 45%, 52% { clip-path: inset(0 100% 0 0); } 53%, 100% { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes craft-glow { 0%, 52% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes craft-type { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -10% -20% 0); } }
+@keyframes craft-caret { 0%, 20%, 40%, 60%, 80% { opacity: 1; } 10%, 30%, 50%, 70%, 90%, 100% { opacity: 0; } }
+@keyframes craft-sprout { 0% { clip-path: inset(-20% 0 -20% 0); transform: scaleY(0.05); } 70% { transform: scaleY(1.06); } 100% { clip-path: inset(-20% 0 -20% 0); transform: none; } }
+@keyframes craft-wave { 0% { clip-path: inset(-20% 100% -20% 0); transform: skewX(0); } 35% { clip-path: inset(-20% 0 -20% 0); transform: skewX(-10deg); } 60% { transform: skewX(6deg); } 80% { transform: skewX(-2deg); } 100% { clip-path: inset(-20% 0 -20% 0); transform: none; } }
