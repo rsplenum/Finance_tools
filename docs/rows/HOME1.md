@@ -97,3 +97,11 @@ Rahul: "I meant I wanted it this way but done better", with a video of reboot.st
 - **Reduced motion and no script**: every room open, every tile still, its mark drawn.
 
 Walked at 390 and 1440 px, light and dark, at the top, mid-scroll and at the end, and frame by frame through one spring (70 ms apart). The site check's UX-6.4 lines now find the icon inside its tile and fail a room open at the top or after scrolling back, one not open, in and lit once read, and one not open and still under reduced motion.
+
+## Rahul's review 4 (02-12-2026, after #365 merged), ledger UX-7: built
+
+1. **The gap (UX-7.1).** The tiles start about an eighth of the screen under the headline (`max(5rem, 12svh)` on a phone, `max(6rem, 14svh)` from 1024 px), not 30%; the reading run is the distance to the headline's foot, floor 80 px. The stage keeps 3 rem under the headline so its last line never peeks below the tiles.
+2. **The line under the headline (UX-7.2)** removed: the closing sentence carries it.
+3. **The bottom (UX-7.3).** The closing band is Rahul's sentence alone; it reads to the end by the page's last scroll. The footer on every page is one strip: privacy line; the name, the year; policies and site map in one grid. `Logo.astro` lost its `big` form, `global.css` the `foot-*` and `wordmark` styles.
+
+Walked at 390 and 1440 px, light and dark, home and the DSCR.

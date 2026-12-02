@@ -435,10 +435,6 @@
           "why": "home names the tool in its description; it shows no schedule"
         },
         {
-          "file": "site/src/Base.astro",
-          "why": "the footer names the schedule as the last of the seven tools in its one line; it draws no schedule"
-        },
-        {
           "file": "site/src/tool-cards.ts",
           "why": "the tools' names, questions and colours; it names the schedule tool and draws no schedule"
         }
@@ -3509,7 +3505,7 @@
     {
       "id": "tool-cards",
       "name": "The seven tools: names, colours, icons and order",
-      "what": "One list of the tools (tool-cards.ts), each with its name, short name, question and tile colours, in Rahul's order (report first, UX-4.5); home's tiles, the night band's buttons and the tools menu on every page read it, each chip with its icon from home/tile-icons.ts.",
+      "what": "One list of the tools (tool-cards.ts), each with its name, short name, question and tile colours, in Rahul's order (report first, UX-4.5); home's tiles and the tools menu on every page read it (the night band's buttons went in UX-7.3), each chip with its icon from home/tile-icons.ts.",
       "raised": [
         "UX-4.4",
         "UX-4.5"
@@ -3535,11 +3531,6 @@
           "file": "site/src/home/Tiles.astro",
           "kind": "shared",
           "where": "home: each tile's colours"
-        },
-        {
-          "file": "site/src/pages/index.astro",
-          "kind": "shared",
-          "where": "home: the night band's buttons"
         },
         {
           "file": "site/src/ToolsMenu.astro",

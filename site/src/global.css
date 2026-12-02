@@ -110,9 +110,6 @@
   /* Notes and hints at 14 px read at line height 1.5, not Tailwind's 1.43 (RC1, WCAG 1.4.8). */
   --text-sm--line-height: 1.5;
   /* Sized for Arthaganit, 10 letters about 4.3 em wide (NAME3b): the word fits the column from 320 px to 1440 px. */
-  --text-wordmark: clamp(3rem, 20.5vw, 17rem);
-  --text-wordmark--line-height: 1.2;
-  --text-wordmark--letter-spacing: -0.03em;
   --radius-panel: 1.5rem;
 }
 
@@ -956,9 +953,6 @@ body[data-look='new'] {
 body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 .dark body[data-look='new'] { --logo-2: oklch(0.82 0.15 76); }
 .logo-g { color: var(--logo-2, currentColor); }
-/* Home's foot ends on the name, the width of the page; it stays on one line and the box clips the last sliver. */
-.foot-word { display: block; overflow-x: clip; white-space: nowrap; line-height: 1.35; margin-bottom: -0.12em; }
-
 /* The tools menu (UX-4.4, ToolsMenu.astro): each tool a chip in its tile's colour, its icon in the tile's words' colour. */
 /* In the components layer, so the night colours for the ink, paper and mist looks above still turn the icon. */
 @layer components {
@@ -979,7 +973,3 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 .tool-link:hover .tool-chip { scale: 1.08; }
 @media (prefers-reduced-motion: reduce) { .tools-row .tools-go, .tool-link .tool-chip { transition: none; } }
 
-/* The footer (UX-4.3, Base.astro), in 7a's cloth: caps labels in narrow Anek, the promise's phrase underlined in marigold as
-   the headlines mark theirs. */
-.foot-cap { font-family: var(--font-heading); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; font-stretch: 87.5%; color: var(--color-ink-muted); }
-.foot-mark { background: linear-gradient(oklch(0.82 0.15 76), oklch(0.82 0.15 76)) 0 88% / 100% 0.16em no-repeat; padding-bottom: 0.04em; }
