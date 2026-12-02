@@ -186,6 +186,7 @@ export function CmaPage() {
         <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
           <h1 id="cma-title" ref={heading} tabIndex={-1} class="max-w-[18ch] text-hero text-ink text-balance outline-none">{F.question}</h1>
           <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{F.lead}</p>
+          <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">{F.kept}</p>
           <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
             <button type="button" data-testid="start" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin(false)}>
               <span class="text-lg font-semibold">{F.simple}</span><span class="mt-0.5 text-base">{F.simpleLine}</span></button>
@@ -198,7 +199,6 @@ export function CmaPage() {
         </div>
         <div class="mt-10 lg:mt-0" aria-hidden="true"><CmaPicture s={s} /></div>
       </div>
-      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{F.kept}</p>
     </section>;
   }
 

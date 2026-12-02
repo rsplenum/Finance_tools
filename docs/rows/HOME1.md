@@ -103,5 +103,6 @@ Walked at 390 and 1440 px, light and dark, at the top, mid-scroll and at the end
 1. **The gap (UX-7.1).** The tiles start about an eighth of the screen under the headline (`max(5rem, 12svh)` on a phone, `max(6rem, 14svh)` from 1024 px), not 30%; the reading run is the distance to the headline's foot, floor 80 px. The stage keeps 3 rem under the headline so its last line never peeks below the tiles.
 2. **The line under the headline (UX-7.2)** removed: the closing sentence carries it.
 3. **The bottom (UX-7.3).** The closing band is Rahul's sentence alone; it reads to the end by the page's last scroll. The footer on every page is one strip: privacy line; the name, the year; policies and site map in one grid. `Logo.astro` lost its `big` form, `global.css` the `foot-*` and `wordmark` styles.
+4. **The DSCR's different line (UX-7.4).** The "answers kept" line of the DSCR, project report, estimate and CMA moved from their first screen's foot to under the intro, as `ToolHead.astro` does for the rest: the same bottom on every page.
 
-Walked at 390 and 1440 px, light and dark, home and the DSCR.
+Walked at 390 and 1440 px, light and dark, home and the DSCR; the four first screens at 390 and 1440 px.

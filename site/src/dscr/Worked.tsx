@@ -312,6 +312,8 @@ export function DscrWorked() {
           <div>
           <h1 id="dscr-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{N.title}</h1>
           <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{N.intro.lead(target.average.trim() || '1.50')}</p>
+          {/* Under the lead, as every tool's head puts it (ToolHead.astro), never at the page's foot: the foot is the same on every page (Rahul, UX-7.4). */}
+          <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted"><Kept /></p>
           </div>
           {resume && c.mine.length > 0 && <Resume c={c} p={p} r={r} onGo={() => { setResume(false); setView(viewOf(c)); }} onFresh={() => { setResume(false); startOver(); }} />}
           <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
@@ -326,7 +328,6 @@ export function DscrWorked() {
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
         </div>
       </div>
-      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted"><Kept /></p>
     </section>;
   }
 
