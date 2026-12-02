@@ -12,14 +12,24 @@ async function stepTo(page, loc) {
     const tab = el.closest('[data-step-panel]');
     if (tab) return tab.hidden ? `step-${tab.dataset.stepPanel}` : null;
     const st = el.closest('[data-step]');
-    if (st) return st.hidden ? `rep-step-${st.dataset.step}` : null;
-    return el.closest('[hidden]') && document.querySelector('[data-testid="rep-step-business"]') ? 'rep-step-business' : null;
+    if (st) return st.hidden ? `rep:${st.dataset.step}` : null;
+    return el.closest('[hidden]') && document.querySelector('[data-builder]') ? 'rep:business' : null;
   });
   if (!id) return;
-  await page.getByTestId(id).click();
+  if (id.startsWith('rep:')) await repWalk(page, id.slice(4));
+  else await page.getByTestId(id).click();
   // The step's heading takes the focus on the next frame (`go` in Steps.tsx and Report.tsx): an act sent before that
   // frame loses the focus half-way, so a box filled with '' kept its text about one run in six.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
+}
+/** The project report has no numbered steps since UX1b's still screen: Next or Back, as a reader goes, until it stands on `to`. */
+const REP_ORDER = ['business', 'cost', 'loan', 'sales', 'words', 'check'];
+async function repWalk(page, to) {
+  for (let k = 0; k < 8; k++) {
+    const at = await page.locator('[data-builder]').getAttribute('data-at');
+    if (at === to) return;
+    await page.getByTestId(REP_ORDER.indexOf(at) < REP_ORDER.indexOf(to) ? 'rep-next' : 'rep-back').click();
+  }
 }
 const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   const val = t[k];

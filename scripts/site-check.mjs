@@ -355,6 +355,17 @@ const YEARS_A = ['2026-27', '2027-28', '2028-29', '2029-30'];
  * It reads `textContent`, which joins paragraphs with no space ("…wardrobeWhat it is:"): a pattern puts none before a label that
  * starts one (T1, `docs/archive/LESSONS.md`).
  */
+/** The report's step `id`, reached as a reader does since UX1b's still screen: Next or Back until the builder stands on it. */
+async function repTo(page, id) {
+  const order = ['business', 'cost', 'loan', 'sales', 'words', 'check'];
+  for (let k = 0; k < 8; k++) {
+    const at = await page.locator('[data-builder]').getAttribute('data-at');
+    if (at === id) return;
+    await page.getByTestId(order.indexOf(at) < order.indexOf(id) ? 'rep-next' : 'rep-back').click();
+  }
+  throw new Error(`repTo: did not reach ${id}`);
+}
+
 async function expectText(page, v, what, want, step) {
   const at = typeof what === 'string' ? page.getByTestId(what).first() : what, name = typeof what === 'string' ? what : String(what);
   const read = () => at.textContent({ timeout: 3000 }).then((t) => (t ?? '').replace(/\s+/g, ' ').trim(), () => '(missing)');
@@ -2095,13 +2106,13 @@ if (touched('/project-report/')) {
     if (await page.getByTestId('example-hint').count() < 15) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
     // A figure changed on its step moves the report, and is never kept.
-    await page.getByTestId('rep-step-cost').click();
+    await repTo(page, 'cost');
     if (await page.locator('[data-testid="example-hint"]:visible').count() < 2) v(`${step}: the cost step's figures carry no line`);
     await leave(page, '#fld-cost-machinery', '30 L');
     if ((await state()).device !== before.device) v(`${step}: a figure changed in the example was kept on the device`);
     if (!(await page.getByTestId('example-band').isVisible())) v(`${step}: the band went on a change`);
     // The paper made while it is loaded is marked on every page, and named so; no payment is asked for it.
-    await page.getByTestId('rep-step-check').click();
+    await repTo(page, 'check');
     await confirmReport(page, v, step);
     const save = saver(page, v);
     const pdf = await save('rep-download-pdf');
@@ -2119,7 +2130,7 @@ if (touched('/project-report/')) {
   await round('empty');
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
   await leave(page, '#fld-rep-name', 'My Unit');
-  await page.getByTestId('rep-step-cost').click();
+  await repTo(page, 'cost');
   await page.waitForTimeout(800);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
@@ -2386,7 +2397,7 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-paper', '… 3 …', 'BUILD1, the paper\'s words');
   await page.getByTestId('rep-peek-close').click();
   // "See the report" stands on every step but the Check (Rahul's review of NEW2): the words step for the companion and the phone's walk.
-  await page.getByTestId('rep-step-words').click();
+  await repTo(page, 'words');
   await page.locator('.builder-paper [data-testid="rep-companion"]').waitFor({ timeout: 5000 }).catch(() => v('NEW2: no companion beside the questions at 1280 px'));
   if (await panelAt() !== panelCheck) v(`D-UX-374: the panel moves between the write-up and the check at 1280 px (${await panelAt()}, then ${panelCheck})`);
   if (await page.locator('.builder-paper [data-testid="rep-paper"]').count()) v('NEW2: the paper itself stands beside the questions');
@@ -2738,7 +2749,7 @@ if (touched('/project-report/')) {
   // The check opens, scrolls and then takes the focus: wait for it up to 3 s, since a loaded machine is slower than 400 ms.
   for (let i = 0; i < 30 && await page.evaluate(() => document.activeElement?.id) !== 'make-it-work'; i++) await page.waitForTimeout(100);
   if (await page.evaluate(() => document.activeElement?.id) !== 'make-it-work') v('RC-2: the bar\'s "See the ways to make it work" does not land on Make it work');
-  await page.getByTestId('rep-step-check').click();
+  await repTo(page, 'check');
   if (await page.getByTestId('rep-status').count()) v('CHECK1: every question answered, and the Check step still counts them');
   await expectText(page, v, 'rep-to-work', 'See the ways to make it work', 'CHECK1: the answer leads to the ways');
   await expectFigures(page, v, 'rep-misses-work', '… short …', 'OR11a: cash running out in the verdict');
@@ -2853,7 +2864,7 @@ if (touched('/project-report/')) {
   // The sample's third page, at a glance, quotes the profit and the DSCR (Rahul's review, 16-11-2026); the balance sheet stays locked.
   if (/Total assets|Total liabilities/.test(await page.getByTestId('rep-paper').textContent())) v('NEW2 review: the locked paper still holds the statements');
   await page.getByTestId('rep-peek-close').click();
-  await page.getByTestId('rep-step-words').click();
+  await repTo(page, 'words');
   await expectText(page, v, 'rep-locked', /^Pages 1 to 3 show here\. The other \d+ open with the download\.$/, 'NEW2 review: the pages locked by default');
   await ctx.close();
 }
@@ -2866,7 +2877,7 @@ if (touched('/project-report/')) {
   const shown = () => page.evaluate(() => [...document.querySelectorAll('[data-step]')].filter((x) => !x.hidden).map((x) => x.dataset.step).join());
   const kept = () => page.evaluate(() => [localStorage.getItem('draft:report:v1') !== null, sessionStorage.getItem('draft:report:v1') !== null, localStorage.getItem('report-step')]);
   const names = await page.locator('[data-steps] button').allTextContents();
-  if (await shown() !== 'business' || (await page.getByTestId('rep-step-business').getAttribute('aria-current')) !== 'step') v(`BUILD1: the page opens on ${await shown()}, want the business alone`);
+  if (await shown() !== 'business' || (await page.locator('[data-builder]').getAttribute('data-at')) !== 'business') v(`BUILD1: the page opens on ${await shown()}, want the business alone`);
   if (await page.getByTestId('rep-back').count()) v('BUILD1: Back shows on the first step');
   await leave(page, 'field=Business’s name', 'Meera Foods');
   await page.getByTestId('rep-peek').click();
@@ -2878,7 +2889,7 @@ if (touched('/project-report/')) {
   if (await shown() !== 'cost') v(`BUILD1: Next from the business shows ${await shown()}`);
   await page.getByTestId('rep-back').click();
   if (await shown() !== 'business') v(`BUILD1: Back from the cost shows ${await shown()}`);
-  await page.getByTestId('rep-step-loan').click();
+  await repTo(page, 'loan');
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => document.querySelector('#fld-rep-name')?.value === 'Meera Foods', null, { timeout: 5000 }).catch(() => v('D-UX-341: a reload lost the report\'s answers'));
   if (await shown() !== 'loan') v(`D-UX-341: a reload opens on ${await shown()}, want the loan, the step left`);
@@ -2889,7 +2900,7 @@ if (touched('/project-report/')) {
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', draft: 'reportExample' });
   const kept = () => page.evaluate(() => localStorage.getItem('draft:report:v1') !== null);
-  await page.getByTestId('rep-step-check').click();
+  await repTo(page, 'check');
   await expectText(page, v, 'rep-verdict', /./, 'D-UX-342, the worked example\'s verdict');
   if (await page.getByTestId('rep-misses').count()) v('D-UX-342: the worked example misses a check');
   await expectFigures(page, v, 'rep-reading', '… 2.31 …', 'D-UX-342, the example\'s lowest DSCR beside the questions');

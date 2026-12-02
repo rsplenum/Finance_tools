@@ -167,11 +167,17 @@ export async function measure(page, { phone, keys = true } = {}) {
   const axe = await page.evaluate(async () => {
     await document.fonts.ready;
     const y = scrollY;
+    // The same for a control a sticky bar happens to cover at that scroll (the report's check row under its bar, UX1b): the
+    // bars keep their place in the flow without sticking while axe runs, so they are still measured, where they stand.
+    const stuck = [...document.querySelectorAll('body *')].filter((el) => getComputedStyle(el).position === 'sticky');
+    const was = stuck.map((el) => [el.style.getPropertyValue('position'), el.style.getPropertyPriority('position')]);
+    for (const el of stuck) el.style.setProperty('position', 'relative', 'important');
     scrollTo({ top: 0, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const found = (await window.axe.run(document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }, resultTypes: ['violations'],
     })).violations.map((x) => `${x.id} (${x.impact}, ${x.nodes.length}): ${x.nodes[0]?.target.join(' ')}`);
+    stuck.forEach((el, k) => (was[k][0] ? el.style.setProperty('position', was[k][0], was[k][1]) : el.style.removeProperty('position')));
     scrollTo({ top: y, behavior: 'instant' });
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     return found;

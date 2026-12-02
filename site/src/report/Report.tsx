@@ -9,7 +9,10 @@ import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
-import { verdictWords, workWords } from '../verdict';
+import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
+import { StepsLeft, nowLine } from '../worked/Still';
+import { AnswersRail } from '../Fold';
+import { answersSoFar } from './answers';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
@@ -176,6 +179,8 @@ function useVerdictInView(bar: { current: HTMLElement | null }) {
  * tick, a cross or a dot in a tinted ring, the verdict's words strong and the rest quiet. Its words are barText's, whole. */
 function BarStatus({ s, p }: { s: ReportState; p: ReportPreview }) {
   const said = barText(s, p), vd = p.checks?.length ? verdictOf(p) : undefined, me = useRef<HTMLParagraphElement>(null), away = useVerdictInView(me);
+  // While only answers are awaited, the steps-left line over the step says how many (UX1b): the bar says it once figures stand.
+  if (!p.view && !p.blocked) return null;
   const tone = !vd ? 'none' : vd.work.startsWith('Does not') ? 'bad' : vd.work === 'Works' ? 'good' : 'warn';
   const m = /^(.*?)(: | · |$)(.*)$/.exec(said) as RegExpExecArray;
   return <p ref={me} data-testid="rep-answer-bar" data-answer aria-live="polite" data-tone={tone} data-away={away && vd ? '' : undefined} class="bar-status">
@@ -422,10 +427,15 @@ export function ReportCalculator() {
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
   const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={open ? undefined : SAMPLE} /></div>;
   const left = leftOf(s, p), at = STEPS.findIndex(([id]) => id === step), back = STEPS[at - 1], next = STEPS[at + 1];
+  // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
+  const total = p.needs.length;
+  // The answers given, under the step in hand (UX1b): a tap opens the step it was asked in, at its box.
+  const given = answersSoFar(s, Object.fromEntries(STEPS.map(([id, name]) => [id, name])), step);
+  const toRow = (id: string) => { if (!document.getElementById(id)) return toExpert(id)(new Event("click"));
+    reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
   const stepOf = (id: StepId, body: ComponentChildren) => {
     const i = STEPS.findIndex(([x]) => x === id);
     return <section data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container">
-      <p class={`text-sm ${MUTED}`}>Step {i + 1} of {STEPS.length}</p>
       <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{STEPS[i][1]}</h2>
       {body}
     </section>;
@@ -434,22 +444,10 @@ export function ReportCalculator() {
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {ex.on ? <ExampleBand onClear={ex.clear} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" /></>}
-      <nav aria-label="Steps" data-steps class="mt-4">
-        <ol class="steps" style={{ '--n': STEPS.length, '--i': at }}>{STEPS.map(([id, , name], i) => {
-          const open = figures || p.needs.length ? left[id] : 0, done = id === 'check' ? ok : id === 'words' ? wordsTrue(s.words) && !left.words : typed && !p.blocked && !left[id];
-          return <li key={id} data-state={id === step ? 'now' : done ? 'done' : ''}>
-            <button type="button" data-testid={`rep-step-${id}`} aria-current={id === step ? 'step' : undefined}
-              onClick={() => go(id)}>
-              {/* The name a screen reader says holds the words that show (axe: label-content-name-mismatch): "Step 1: The business, done". */}
-              <span class="sr-only">Step </span>
-              <span class="step-dot">{done && id !== step ? <><span aria-hidden="true">✓</span><span class="sr-only">{i + 1}</span></> : i + 1}</span>
-              <span class="sr-only">: </span>
-              <span class="step-name">{name}</span>
-              <span class="sr-only">{done ? ', done' : open && typed ? `, ${open} still needed` : ''}</span>
-            </button>
-          </li>;
-        })}</ol>
-      </nav>
+      {/* The still screen (UX1b, D-UX-408): how many answers are left, a bar that fills by the steps, and the step in hand
+          with how many follow it, in place of the numbered stepper; the answers given sit under the step, each a way back. */}
+      <div data-steps class="mt-4"><StepsLeft pre="rep" title={total ? questionsLeft(total) : ALL_ANSWERED} done={at} left={STEPS.length - at}
+        now={nowLine(STEPS[at][1], STEPS.length - at - 1, "step")} /></div>
       <div class="mt-6">
         {stepOf('business', <>
           <Facts s={s} update={update} />
@@ -661,6 +659,8 @@ export function ReportCalculator() {
           <Choice name="fld-mode" legend="How much to ask" options={MODE_CHOICES} value={s.mode ?? 'expert'} columns onChange={toMode} />
         </MoreOptions>
       </div>
+      {/* Not on the check: its summary already holds every answer, each with its change (said once). */}
+      {step !== "check" && given.length > 0 && <div class="mt-10"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
       {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
       <div data-builder-bar class="builder-bar">
         <BarStatus s={s} p={p} />

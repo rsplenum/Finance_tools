@@ -26,3 +26,9 @@ The row: `docs/HANDOFF.md` (L, high, in parts). Review UX-1 (`docs/REVIEW-LEDGER
 - **Before and after**: https://claude.ai/artifact/FB3vtnemaND83ZDNt2VCiq (private to Rahul).
 - **Left for UX1c**: the project report still asks in its own form with its Companion beside it; its steps-left line and answers block are not yet on the part. The read-back line under a box (Known, above) is unchanged.
 - **Next**: Rahul's word on UX1b; then the report onto the part, and UX1c, the estimate's first screen and answer with EST3.
+
+## UX1b for the report, built 02-12-2026: for Rahul's word
+- **Rahul, 02-12-2026** (a photo of arthaganit.com/project-report after #362): "Project report still shows the old interface even after merge". #362 was live; the report had been left for this part.
+- **Now**: the numbered stepper (1 to 6) and "Step 1 of 6" are gone; over the step, `StepsLeft` (`rep-left`): "13 questions left", the bar by steps, "Now: The loan, then 3 more steps". The count is the engine's needs, the same number the panel beside says ("The figures show once 13 more answers are in"). Under the step, the answers given so far (`report/answers.ts`, `AnswersRail` `rep-rail`), a group a step, newest first, a tap opening its step at its box. The bar at the foot drops its "13 questions left" until figures stand (said once). The panel beside (`Companion`) stays the report taking shape on a desktop.
+- **Scripts**: the site check's `repTo` and `stepped.mjs` reach a step by Next and Back, as a reader does.
+- **Left**: the report's own first screen (UX1a: "the report has no first screen, it opens on the form"), with UX1c's turn for the report.
