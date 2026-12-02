@@ -10,7 +10,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
 import { focusBox, goTo, keepYears, keypad, Tick } from '../fields';
-import { Ask, type AskQuestion } from '../worked/Ask';
+import { Ask, type AskQuestion, type Still } from '../worked/Ask';
+import { Taking } from '../worked/Still';
 import { useWorkedKept, over } from '../worked/kept';
 import { YearChart, type YearRow } from '../worked/YearChart';
 import { Fold, MAIN, openFold, QUIET, Reading } from '../worked/parts';
@@ -276,7 +277,22 @@ export function DscrWorked() {
     const q = questionOf(c, id);
     // In the worked example, each question says where its figure comes from in the borrower's papers (EXAMPLE1).
     const hint = ex.on ? (EXAMPLE.hints as Record<string, string>)[id] : undefined;
-    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on ? <ExampleBand onClear={ex.clear} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body}
+    // The still screen (UX1b): the steps left over the card, the answers so far under it, newest first, each a tap back to
+    // its question; on a desktop the answer takes shape beside them, the engine's figure or what it still waits on.
+    const said = new Map(factsOf(c).map((f) => [f.id, f.text]));
+    const textOf = (q: FactId) => said.get(q) ?? (q === 'books' ? said.get('profit') : q === 'ahead' ? said.get('growth') : undefined);
+    const toQ = (q: FactId) => { const i = walk.indexOf(q); if (i >= 0) setView({ ...view, i }); };
+    const nameOf = (q: FactId) => N.ask.named[q] ?? N.label[q];
+    const still: Still = {
+      names: walk.map(nameOf),
+      answers: walk.filter((q) => q !== id && c.mine.includes(q) && textOf(q)).map((q) => ({ title: nameOf(q), rows: [[nameOf(q), textOf(q)!, q]] })),
+      onRow: (q) => toQ(q as FactId),
+      aside: <Taking pre="dscr" head={N.ask.taking}>{r.state === 'wait' && !p.blocked
+        ? <Needs c={c} p={p} go={() => toQ(walk.find((q) => !c.mine.includes(q)) ?? id)} />
+        : r.hero ? <Answer hero={r.hero} onTap={toQ} bar={!(p.one && p.one.limits.length > 1)} /> : <Reading text={r.text} state={r.state} pencil={unanswered(c).length > 0} />}</Taking>,
+      over: { label: N.report.over, go: startOver },
+    };
+    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on ? <ExampleBand onClear={ex.clear} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body} still={ex.on ? undefined : still}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}

@@ -376,6 +376,14 @@ export const N = {
   },
   /** One question a screen. */
   ask: {
+    /** Each question by a short name, for the line over the card ("Now: Profit, then 8 more questions") and the answers so far (UX1b). */
+    named: {
+      borrower: "Who borrows", fy: "Audited year", sizing: "Years that size it", books: "The audited accounts", ahead: "The year ahead", profit: "Profit",
+      growth: "Growth", interest: "Working-capital interest", depreciation: "Depreciation", emis: "Loans running", amount: "Loan", rate: "Interest rate",
+      years: "Repaid over", repayment: "How it is repaid",
+    } as Record<string, string>,
+    /** The answer panel beside the questions on a desktop (UX1b). */
+    taking: "Your DSCR",
     q: {
       borrower: 'Who is borrowing?', fy: 'Your latest audited figures are for which year?',
       profit: 'Profit before interest, depreciation and tax?', growth: 'How much will sales grow each year?',

@@ -12,6 +12,9 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAIN, QUIET } from './parts';
 import { amountMask, dateMask, fine, focusBox, keypad } from '../fields';
+import { AnswersRail, type AnswerGroup } from '../Fold';
+import { StepsLeft, nowLine } from './Still';
+import { questionsLeft } from '../verdict';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -47,6 +50,20 @@ export interface AskParts {
   totalLabel: string;
   sum: (parts: string[]) => { text?: string; total?: string; problem?: string; at?: number };
 }
+/**
+ * The still screen (UX1b, ELIG8's shape in every tool; `docs/DESIGN.md`, "The three moments", 2): the steps left as one
+ * line with a bar, the answers given under the card, the newest first, each a tap back to its question, and on a desktop
+ * the answer taking shape beside the questions, sticky. `names`: each step's short name, in the walk's order.
+ */
+export interface Still {
+  names: string[];
+  answers: AnswerGroup[];
+  onRow?: (id: string) => void;
+  /** The answer taking shape (`Taking`), shown from 1024 px. */
+  aside?: ComponentChildren;
+  /** Start over, at the end of the top line. */
+  over?: { label: string; go: () => void };
+}
 export interface AskWords { next: string; done: string; last: string; back: string; none: string; step: (i: number, n: number) => string; reads: (t: string) => string }
 
 /** A mouse or a trackpad: the box may take the focus without a keyboard rising over the screen. */
@@ -78,6 +95,8 @@ export function Ask(p: {
   inline?: boolean; take?: boolean;
   /** RC-10: an inline card right under the page title is a section (h2), never a skipped level. */
   top?: boolean;
+  /** The still screen around a screen of its own (UX1b). */
+  still?: Still;
 }) {
   const q = p.q, [text, setText] = useState(q.value), [said, setSaid] = useState<string>();
   const [split, setSplit] = useState(false), [vals, setVals] = useState<string[]>([]);
@@ -156,15 +175,24 @@ export function Ask(p: {
   const label = p.single ? p.words.done : p.at === p.of ? p.words.last : p.words.next;
   // A card's ids are its question's, so a card in the flow never shares one with another on the page.
   const qId = p.inline ? `${id}-q` : 'ask-q', saidId = p.inline ? `${id}-said` : 'ask-said';
-  const back = p.onBack;
+  const back = p.onBack, still = p.inline ? undefined : p.still, wide = !!still;
   const heading = q.choices || p.body ? q.question : <label for={id}>{q.question}</label>;
   return <section ref={top} data-testid="ask" data-step={q.id} role={p.inline ? 'group' : 'dialog'} aria-modal={p.inline ? undefined : 'true'} aria-labelledby={qId}
     tabIndex={p.inline ? -1 : undefined}
     onKeyDown={(e) => { if (e.key === 'Escape' && back) { e.preventDefault(); back(); } }}
     class={p.inline ? 'scroll-mt-24 scroll-mb-28 rounded-card border border-edge bg-surface p-4 outline-none focus-visible:ring-2 focus-visible:ring-focus sm:p-5'
       : 'fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas'}>
-    <div class={p.inline ? '' : 'mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 sm:pt-12'}>
-    {!p.inline && <><div class="flex min-h-11 items-center justify-between gap-3">
+    <div class={p.inline ? '' : `mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 sm:pt-12 ${wide ? 'lg:grid lg:max-w-6xl lg:grid-cols-12 lg:gap-x-14 lg:px-8' : ''}`}>
+    <div class={wide ? 'min-w-0 lg:col-span-7' : ''}>
+    {still && <div class="flex min-h-11 items-center justify-between gap-3">
+      {back && <button type="button" data-testid="ask-back" class="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6" onClick={back}>
+        <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>}
+      {!p.single && <p class="flex-1 text-center text-sm font-medium text-ink tabular-nums sm:hidden">{questionsLeft(p.of - p.at + 1)}</p>}
+      {still.over && <button type="button" data-testid="ask-over" class="-mr-3 ml-auto inline-flex min-h-11 items-center rounded-full px-3 text-base text-link underline-offset-4 hover:underline" onClick={still.over.go}>{still.over.label}</button>}
+    </div>}
+    {still && !p.single && <span aria-hidden="true" class="block h-1 overflow-hidden rounded-full bg-ink/8 sm:hidden"><span class="block h-full rounded-full bg-ink" style={{ width: `${Math.round(((p.at - 1) / Math.max(1, p.of)) * 100)}%` }} /></span>}
+    {still && !p.single && <div class="mt-1 hidden sm:block"><StepsLeft pre="ask" done={p.at - 1} left={p.of - p.at + 1} now={still.names[p.at - 1] ? nowLine(still.names[p.at - 1], p.of - p.at) : undefined} /></div>}
+    {!p.inline && !still && <><div class="flex min-h-11 items-center justify-between gap-3">
       {back && <button type="button" data-testid="ask-back" class="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6" onClick={back}>
         <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>}
       {!p.single && <p data-testid="ask-step" class="text-sm text-ink-muted tabular-nums">{p.words.step(p.at, p.of)}</p>}
@@ -228,6 +256,10 @@ export function Ask(p: {
     </div>}
     </>}
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}
+    {still && !p.single && still.answers.length > 0 && <div class="mt-12"><AnswersRail pre="ask" class="text-base" groups={[...still.answers].reverse()} onRow={still.onRow}
+      cue={still.onRow ? 'Tap an answer to change it.' : undefined} /></div>}
+    </div>
+    {still?.aside && <div class="hidden min-w-0 lg:col-span-5 lg:block"><div class="sticky top-12 pb-10">{still.aside}</div></div>}
     </div>
   </section>;
 }

@@ -43,6 +43,9 @@ export const E = {
   assumed: 'What we assumed',
   assumedSub: 'Drawn to scale from the figures it prices: the rooms, the height and the rest',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
+  /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
+  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Rooms', level: 'Level' } as Record<string, string>,
+  taking: 'The cost', takingWaits: 'It shows once these are given.',
   facts: 'Your answers. Tap one to change it.',
   budgetSheet: 'Fit my budget',
   budgetAsk: 'Your budget for the work',
