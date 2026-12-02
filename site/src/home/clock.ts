@@ -45,7 +45,8 @@ export function homeClock() {
     hl.style.setProperty('--p', '1');
     const foot = hl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
     if (was) hl.style.setProperty('--p', was); else hl.style.removeProperty('--p');
-    run = Math.max(160, sheetAt - top - foot - 16);
+    // The reading ends as the tiles meet the foot, never later, so no word is still pale when the sheet covers it (UX-7.1).
+    run = Math.max(80, sheetAt - top - foot - 16);
   };
 
   const tick = (now: number) => {
@@ -56,7 +57,11 @@ export function homeClock() {
     for (const s of scrolls) {
       let t: number;
       if (s.stage && run) t = clamp(scrollY / run);
-      else { const r = s.el.getBoundingClientRect(); t = clamp((vh * 0.96 - r.top) / (vh * 0.62)); }
+      else {
+        // A band near the page's end is read by the time the page can scroll no further (UX-7.3: the short foot).
+        const r = s.el.getBoundingClientRect(), left = Math.max(0, document.documentElement.scrollHeight - vh - scrollY);
+        t = clamp((vh * 0.96 - r.top) / Math.max(1, Math.min(vh * 0.62, vh * 0.96 - r.top + left)));
+      }
       // The first frame takes the place as it is; after that a small catch-up smooths a wheel's steps.
       s.p = s.p === null ? t : s.p + (t - s.p) * k;
       if (Math.abs(s.p - t) < 0.0008) s.p = t; else busy = true;

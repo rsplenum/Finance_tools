@@ -125,10 +125,13 @@ html:not(.js) .hl-ic path { stroke-dashoffset: 0; transition: none; }
 
 /* The hero as a stage (Rahul's review 1, UX-4.1): with motion allowed, the headline and its line stand pinned under the top
    bar while the reader scrolls, their marks drawn in step (--p, clock.ts), and the tiles rise over them as one sheet. The
-   room above the tiles is the scroll the marks play over; the sheet's top edge fades, so the words go under it softly.
+   room above the tiles is the scroll the marks play over, kept short (Rahul's review 4, UX-7.1: a gap only as big as it
+   must be, about an eighth of the screen); the sheet's top edge fades, so the words go under it softly.
    Without scripts or under reduced motion the page is the plain column, every mark drawn. */
-.js [data-stage] { position: sticky; z-index: 0; top: calc(var(--bar-h, 3.75rem) + var(--stage-gap)); --stage-gap: clamp(2.25rem, 5vw, 3rem); transition: top 0.25s ease-out; }
+.js [data-stage] { position: sticky; z-index: 0; top: calc(var(--bar-h, 3.75rem) + var(--stage-gap)); --stage-gap: clamp(2.25rem, 5vw, 3rem); transition: top 0.25s ease-out;
+  /* Room under the headline inside its stage, so where the pin ends (the hero's foot) its last line stays under the tiles. */
+  padding-bottom: 3rem; }
 .js:has([data-header][data-away]:not(:focus-within)) [data-stage] { top: var(--stage-gap); }
-.js [data-home='hero'] [data-tiles] { position: relative; z-index: 1; margin-top: max(9rem, 30svh); background: var(--color-canvas); }
+.js [data-home='hero'] [data-tiles] { position: relative; z-index: 1; margin-top: calc(max(5rem, 12svh) - 3rem); background: var(--color-canvas); }
 .js [data-home='hero'] [data-tiles]::before { content: ''; position: absolute; inset: -2.5rem 0 auto; height: 2.5rem; background: linear-gradient(to bottom, transparent, var(--color-canvas)); pointer-events: none; }
-@media (min-width: 64rem) { .js [data-home='hero'] [data-tiles] { margin-top: max(10rem, 30svh); } }
+@media (min-width: 64rem) { .js [data-home='hero'] [data-tiles] { margin-top: calc(max(6rem, 14svh) - 3rem); } }

@@ -515,6 +515,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       <p data-testid="tool-kind" class="caps text-balance text-ink-muted">{W.title}</p>
       <h1 id="rep-title" data-type class="mt-3 max-w-[18ch] text-hero text-ink text-balance">{W.question}</h1>
       <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{W.doorLead}</p>
+      {/* Under the lead, as every tool's head puts it, never at the page's foot (Rahul, UX-7.4). */}
+      <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">{KEPT_DEVICE_LINE}</p>
       <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
         <button type="button" data-testid="rep-door-simple" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => enter('simple')}>
           <span class="text-lg font-semibold">Simple</span><span class="mt-0.5 text-base">{W.doorSimple(asked)}</span></button>
@@ -526,7 +528,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       </div>
       <div class="mt-10 lg:mt-0" aria-hidden="true"><ReportPicture /></div>
       </div>
-      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{KEPT_DEVICE_LINE}</p>
     </section>;
   }
   return <>{children}<ExampleScope c={EXAMPLE} on={ex.on}>

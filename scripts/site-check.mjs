@@ -2650,8 +2650,8 @@ if (touched('/project-report/')) {
 
 // Home (HOME1, Rahul's demo 7a): the headline is the menu, its phrases linking the report, the DSCR, projections and the
 // eligibility, the night band's the CMA, the schedule and the report; seven tiles, each its tool's sample answer, each
-// opening in place with one link to its tool and a close button outside any link; the night band's seven buttons; the
-// footer's one "All tools"; no link opens a tool with a case (H-1 point 15). Rahul's cut line is gone (02-12-2026).
+// opening in place with one link to its tool and a close button outside any link; the closing band's sentence alone; the
+// footer with no tool links (UX-7.3); no link opens a tool with a case (H-1 point 15). Rahul's cut line is gone (02-12-2026).
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
   const TOOLS = { report: '/project-report/', dscr: '/dscr/', cma: '/cma/', estimate: '/estimate/', projections: '/projections/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
@@ -2705,16 +2705,18 @@ if (touched('/')) {
   if (menu.join() !== order.map((id) => TOOLS[id]).join()) v(`the tools menu lists ${menu.join(', ')}; want the seven in the tiles' order, each with its chip (UX-4.4)`);
   const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   if (/No sign-up|stay in your browser/i.test(body)) v('home still says "Free. No sign-up. Your figures stay in your browser" (Rahul, 02-12-2026: remove it)');
-  if (!body.includes('Understand your business. Plan your finances. Prepare for funding.')) v('home has lost the line under its headline');
+  if (body.includes('Understand your business')) v('home still shows the line under its headline, which the closing sentence says better (Rahul, UX-7.2)');
   const tiles = await page.locator('a[data-tile]').evaluateAll((els) => els.map((a) => [a.dataset.tile, a.getAttribute('href'), a.querySelector('[data-fig]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '']));
   if (tiles.map(([id]) => id).join() !== order.join()) v(`home shows the tiles ${tiles.map(([id]) => id).join(', ')}; want ${order.join(', ')}`);
   for (const [id, href, f] of tiles) {
     if (href !== TOOLS[id]) v(`home's ${id} tile links ${href}; want ${TOOLS[id]}`);
     if (!/^(about )?(₹[\d.,]+|[\d.]+%?)( (lakh|crore|a year|×))?$/.test(f.replace(/×$/, ' ×'))) v(`home's ${id} tile shows "${f}"; want one figure, its sample's answer`);
   }
-  const buttons = await page.locator('[data-tool-button]').evaluateAll((els) => els.map((a) => [a.dataset.toolButton, a.getAttribute('href')]));
-  if (buttons.map(([id, h]) => `${id}:${h}`).join() !== order.map((id) => `${id}:${TOOLS[id]}`).join()) v(`the night band's buttons are ${buttons.map(([id]) => id).join(', ')}; want the seven, each to its tool`);
-  if ((await page.locator('footer [data-all-tools]').count()) !== 1 || (await page.locator(`footer a[href="${TOOLS.dscr}"]`).count())) v('the footer should link "All tools" once and no tool by name (HOME1)');
+  // The bottom, no repeats (Rahul's review 4, UX-7.3): the closing band is its sentence alone, no row of tool buttons;
+  // the footer links no tool and no "All tools" (the top bar's menu does), and shows the name once, small.
+  if (await page.locator('[data-tool-button], [data-night] ul').count()) v("home's closing band still lists the tools as buttons under its sentence (UX-7.3)");
+  if ((await page.locator('footer [data-all-tools]').count()) || (await page.locator(Object.values(TOOLS).map((h) => `footer a[href="${h}"]`).join()).count())) v('the footer links the tools; the top bar\'s menu does that (UX-7.3)');
+  if ((await page.locator('footer [data-logo]').count()) !== 1) v('the footer shows the name more or less than once (UX-7.3)');
   if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
   // A tile opens in place: the panel shows, its tile hides, focus goes in; one link, to its tool; the close button sits
   // in no link; Escape closes it and focus comes back to the tile. A phrase opens its tile the same way.

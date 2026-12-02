@@ -184,6 +184,7 @@ export function EstimateWorked() {
         <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
           <h1 id="est-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{E.title}</h1>
           <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{E.lead}</p>
+          <p data-testid="kept-line" class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">{E.kept}</p>
           <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
             <button type="button" data-testid="start" class={`${way} bg-ink text-canvas hover:bg-ink/85`} onClick={() => begin(false)}>
               <span class="text-lg font-semibold">{E.simple}</span><span class="mt-0.5 text-base">{E.simpleLine(6)}</span></button>
@@ -197,7 +198,6 @@ export function EstimateWorked() {
         {/* Beside the title on a desktop, under the ways in on a phone: what it prices, each part in its craft, no figure (EMPTY1). */}
         <div class="mt-12 lg:mt-0"><CraftList label={E.crafts} /></div>
       </div>
-      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{E.kept}</p>
     </section>;
   }
 

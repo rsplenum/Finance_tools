@@ -3,20 +3,20 @@
  * The home (HOME1, docs/rows/HOME1.md; Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html, built "as you
  * recommend", 02-12-2026). It replaces HOME4's wave, fan, typed statement and side-swapping rows.
  * - The headline is the menu (home/Headline.astro): Rahul's sentence, each tool a phrase that links to it and is marked as
- *   its answer is, the marks played and rewound by the scroll. Under it, the three things the tools help with.
+ *   its answer is, the marks played and rewound by the scroll. The line under it is gone (UX-7.2): the closing sentence says
+ *   the same three things, better.
  * - Seven tiles (home/Tiles.astro): each a small film of its sample and one big figure, the engine's answer for that
  *   sample (home/tiles.ts); a tile opens in place with what it asks, what you get, whom it is made for, its sample sheet
  *   and one link to the tool.
- * - A night band to close: Rahul's closing sentence, its phrases the menu again, then a button for each tool.
+ * - A band to close: Rahul's closing sentence, its phrases the menu again. Its seven buttons are gone (UX-7.3): the tiles
+ *   just above and the Tools menu already list them.
  * One clock moves it all, only while the reader does (home/clock.ts). Without scripts or under reduced motion the page
  * stands finished on every last frame; scripts/forbidden-checks.mjs holds what a page must never do.
  */
 import Base from '../Base.astro';
 import Headline from '../home/Headline.astro';
 import Tiles from '../home/Tiles.astro';
-import { iconSvg } from '../home/tile-icons';
 import { tiles } from '../home/tiles';
-import { lookVars } from '../tool-cards';
 import '../home/home.css';
 
 const T = tiles();
@@ -30,20 +30,13 @@ const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking
   <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-16 lg:pb-18`}>
     <div data-stage>
       <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
-      <p data-answer class="mt-5 max-w-3xl text-lg text-pretty text-ink-muted lg:mt-8 lg:text-[22px]">Understand your business. Plan your finances. Prepare for funding.</p>
     </div>
     <Tiles tiles={T} />
   </section>
 
   <section data-home="night" data-night aria-labelledby="night-head" class="text-ink dark:bg-desk dark:text-on-desk">
-    <div class={`${WIDE} px-[18px] pt-11 pb-9 sm:px-8 lg:px-14 lg:pt-24 lg:pb-30`}>
+    <div class={`${WIDE} px-[18px] pt-11 pb-11 sm:px-8 lg:px-14 lg:pt-24 lg:pb-24`}>
       <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty ${H2}`} />
-      <ul class="mt-8 flex flex-wrap gap-2 lg:mt-12 lg:gap-2.5">
-        {T.map((t) => (
-          <li><a href={t.href} data-tool-button={t.id} data-look-t={t.look.bg} style={lookVars(t.look)}
-            class="tile inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-5 text-[15px] font-semibold no-underline lg:px-6 lg:text-base"><Fragment set:html={iconSvg(t.id)} />{t.name}</a></li>
-        ))}
-      </ul>
     </div>
   </section>
 </Base>
