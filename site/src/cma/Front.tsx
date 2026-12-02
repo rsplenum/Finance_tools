@@ -13,7 +13,8 @@ import { inr } from '../../../engine/util';
 import { yearName, type HeadId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { CellInput, HINT, afterDraw, fine, useKept } from '../fields';
-import { Ask, type AskParts, type AskQuestion } from '../worked/Ask';
+import { Ask, type AskParts, type AskQuestion, type Still } from '../worked/Ask';
+import { Taking } from '../worked/Still';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
 import { CmaCalculator } from './Cma';
@@ -149,7 +150,27 @@ export function CmaPage() {
           setBooksSaid(false); next(); }}>{label}</button>
         {booksSaid && off && <p data-testid="cma-books-fix" role="alert" class="mt-2 text-base font-medium text-bad">{F.booksFix}</p>}
       </div> : undefined;
-    return <Ask q={q} at={view.i + 1} of={walk.length} single={view.single} words={F.ask} onBack={back}
+    // The still screen (UX1b): the answers so far under the card, each a tap back to its question; beside them on a desktop,
+    // the limit as the engine has it so far (by the books, else the first figure from sales alone), else what it waits on.
+    const said: Record<Id, string | undefined> = {
+      way: way ? F.ways.find((w) => w.value === way)?.title : undefined,
+      books: typed(s) ? F.namedBooks : undefined,
+      sales: amountOf(salesText(fit)) !== undefined ? rs(amountOf(salesText(fit))!) : undefined,
+      today: s.existingLimit.trim() && amountOf(s.existingLimit) !== undefined ? rs(amountOf(s.existingLimit)!) : undefined,
+    };
+    const lim = books ? p.view?.limits.find((l) => l.key === 'limit') : undefined, one = lim ? undefined : first(fit, ink);
+    const big = 'figure mt-2 block text-[2.75rem] leading-none text-ink';
+    const still: Still = {
+      names: walk.map((x) => F.named[x]),
+      answers: walk.filter((x) => x !== id && said[x]).map((x) => ({ title: F.named[x], rows: [[F.named[x], said[x]!, x]] })),
+      onRow: (x) => setView({ at: 'ask', i: walk.indexOf(x as Id) }),
+      aside: <Taking pre="cma" head={F.taking} waits={lim || one ? undefined : F.takingWaits} needs={lim || one ? undefined : walk.filter((x) => !answered(x)).map((x) => ({ label: F.named[x], id: x }))}
+        go={(x) => setView({ at: 'ask', i: walk.indexOf(x as Id) })}>
+        {lim ? <p class="mt-1"><span class={big}>{lim.text}</span><span class="mt-3 block text-base text-ink-muted">{lim.label}</span></p>
+          : one ? <p class="mt-1"><span class={big}>{rs(one.limit)}</span><span class="mt-3 block text-base text-ink-muted">{F.takingFirst}</span></p> : undefined}</Taking>,
+      over: { label: F.over, go: startOver },
+    };
+    return <Ask q={q} at={view.i + 1} of={walk.length} single={view.single} words={F.ask} onBack={back} still={still}
       problem={(t) => (id === 'sales' ? saySales(t) : id === 'today' ? sayToday(t) : undefined)}
       reads={(t) => { const n = amountOf(t); return n !== undefined && t.replace(/[\s,₹]/g, '') !== String(n) ? rs(n) : undefined; }}
       parts={id === 'sales' ? GST_PARTS : undefined} body={body}

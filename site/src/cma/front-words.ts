@@ -11,6 +11,10 @@ export const F = {
   kept: 'Your answers are kept only in this browser tab, and closing the tab clears them.',
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   modes: 'How to see it', nav: 'Your answers',
+  /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
+  named: { way: 'Your figures', books: 'The audited year', sales: 'Sales next year', today: 'Limit today' } as Record<string, string>,
+  namedBooks: 'Given', taking: 'The working-capital limit', takingWaits: 'It shows once these are given.',
+  takingFirst: 'A first figure, from your sales alone',
   ask: { next: 'Next', done: 'Done', last: 'See the limit', back: 'Back', none: 'None', step: (i: number, n: number) => `Question ${i} of ${n}`, reads: (t: string) => `Reads as ${t}` },
   // The first question: where the figures come from (C-1, point 3: the way without a statement is one of three, not hidden).
   wayQ: 'Where are your figures?',

@@ -8,7 +8,8 @@
  * Every figure is the engine's (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Ask, type AskQuestion } from '../worked/Ask';
+import { Ask, type AskQuestion, type Still } from '../worked/Ask';
+import { Taking } from '../worked/Still';
 import { FactLine, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
 import { Sheet } from '../worked/Sheet';
 import { goTo, useKept } from '../fields';
@@ -146,8 +147,20 @@ export function EstimateWorked() {
       else { setPast([]); setView({ at: 'report' }); }
     };
     const q = questionOf(s, id), hint = ex.on ? EXAMPLE.hints[id] : undefined;
+    // The still screen (UX1b): the answers so far under the card, each a tap back to its question; beside them on a
+    // desktop, the cost once the engine has it, else what it still waits on.
+    const shown = (x: Id) => { const a = questionOf(s, x); return a.choices?.find((c) => c.value === a.value)?.label ?? (a.unit ? `${a.value} ${a.unit}` : a.value); };
+    const still: Still = {
+      names: walk.map((x) => E.named[x] ?? x),
+      answers: walk.filter((x) => x !== id && questionOf(s, x).value !== '').map((x) => ({ title: E.named[x] ?? x, rows: [[E.named[x] ?? x, shown(x), x]] })),
+      onRow: (x) => setView({ at: 'ask', i: walk.indexOf(x as Id) }),
+      aside: <Taking pre="est" head={E.taking} waits={v ? undefined : E.takingWaits} needs={v ? undefined : walk.filter((x) => questionOf(s, x).value === '').map((x) => ({ label: E.named[x] ?? x, id: x }))}
+        go={(x) => setView({ at: 'ask', i: walk.indexOf(x as Id) })}>
+        {v ? <Reading state="carries" pencil={false} text={<>{`${E.reading(what(s, v.level), '')[0]}`}<span class="whitespace-nowrap">{v.headline}</span></>} /> : undefined}</Taking>,
+      over: { label: E.over, go: () => { setCleared({ s }); setPast([]); setS(EMPTY_PLAN); setView({ at: 'intro' }); } },
+    };
     // In the worked example, each question says where its answer comes from in the owner's papers (EXAMPLE1).
-    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back}
+    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
       problem={(t) => (id === 'area' ? (typeof plainOf(t) === 'number' && (plainOf(t) as number) > 0 ? undefined : E.areaBad) : t ? undefined : ' ')}
       reads={(t) => { const n = plainOf(t); return id === 'area' && typeof n === 'number' && t.replace(/[\s,]/g, '') !== String(n) ? `${inr(n)} ${unitWord(s)}` : undefined; }}
       onAnswer={onAnswer} /></ExampleScope>;

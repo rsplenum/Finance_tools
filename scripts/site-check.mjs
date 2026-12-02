@@ -3087,7 +3087,7 @@ if (touched('/cma/')) {
   if (await page.getByTestId('reading').count()) v('NEW3: the CMA page shows a reading before any fact (EMPTY1)');
   await page.getByTestId('start').click();
   await page.getByTestId('cma-way-none').click();
-  await expectText(page, v, 'ask-step', 'Question 2 of 2', 'CMA2: no audited books, the sales alone');
+  await expectText(page, v, 'ask-left-next', 'Now: Sales next year', 'CMA2: no audited books, the sales alone, the last question (UX1b)');
   // The box says back what it cannot take, and no reading rests on it (the DSCR's class; NEW3 review, 27-11-2026).
   for (const [t, want] of [['-5', /more than 0/], ['0', /more than 0/], ['99999999999999999999', /more than this page takes/]]) {
     await page.getByTestId('ask-field').fill(t);

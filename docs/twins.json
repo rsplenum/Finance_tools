@@ -1105,6 +1105,11 @@
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
           "where": "project report, both modes"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "shared",
+          "where": "the still screen (UX1b): the answers so far under the card in the DSCR, estimate and CMA, newest first, each a tap back to its question"
         }
       ]
     },
@@ -1351,6 +1356,11 @@
           "file": "site/src/estimate/Worked.tsx",
           "kind": "copy",
           "where": "estimate Simple: What we assumed and the download, open sections, each an h2 and its line (EST3)"
+        },
+        {
+          "file": "site/src/worked/Still.tsx",
+          "kind": "shared",
+          "where": "the answer taking shape beside the questions: its name over it, quiet"
         }
       ]
     },
@@ -1636,7 +1646,12 @@
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility: the steps left as chips over the card, and what the answer still needs as chips in it"
+          "where": "the eligibility: the steps left on the shared line over the card (StepsLeft), and what the answer still needs as chips in it"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "shared",
+          "where": "the still screen in the DSCR, estimate and CMA: on a phone the count between Back and Start over, StepsLeft from sm up"
         },
         {
           "file": "site/src/fields.tsx",
@@ -1766,6 +1781,12 @@
           "file": "site/src/projections/model.ts",
           "kind": "shared",
           "where": "projections: the count's words"
+        },
+        {
+          "file": "site/src/worked/Still.tsx",
+          "kind": "part",
+          "where": "the still screen: the questions left over the card, and beside it what the answer waits on as chips, each a tap to its question",
+          "at": "StepsLeft, Taking"
         }
       ]
     },
@@ -2314,7 +2335,7 @@
     {
       "id": "steps",
       "name": "Steps and the step bar",
-      "what": "One question a screen, or named steps: a bar in reach with the live answer, Back and Next, Step i of n.",
+      "what": "One question a screen, or named steps: the still screen (UX1b) in every tool, the steps left over the card as one line with a bar (\"Now: X, then N more\"), the answers so far under it, newest first, each a tap back, and on a desktop the answer taking shape beside them; Back and Next.",
       "raised": [
         "D-9 7",
         "PR-5 2"
@@ -2323,18 +2344,22 @@
         "<Steps\\b",
         "function Steps\\b",
         "<Ask\\b",
-        "function Ask\\b"
+        "function Ask\\b",
+        "<StepsLeft\\b",
+        "function StepsLeft\\b",
+        "<Taking\\b",
+        "function Taking\\b"
       ],
       "places": [
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility: one question at a time from the engine’s questions(), the strip of steps left shrinking as answers rule steps out"
+          "where": "the eligibility: one question at a time from the engine’s questions(), the steps left on the shared line (StepsLeft) shrinking as answers rule steps out"
         },
         {
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
-          "where": "estimate Simple: the six questions"
+          "where": "estimate Simple: the six questions, on the still screen"
         },
         {
           "file": "site/src/worked/Steps.tsx",
@@ -2344,7 +2369,7 @@
         {
           "file": "site/src/worked/Ask.tsx",
           "kind": "part",
-          "where": "the part: one question a screen"
+          "where": "the part: one question a screen, and with `still` the still screen around it"
         },
         {
           "file": "site/src/dscr/Calculator.tsx",
@@ -2355,7 +2380,13 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "DSCR Simple"
+          "where": "DSCR Simple, on the still screen"
+        },
+        {
+          "file": "site/src/worked/Still.tsx",
+          "kind": "part",
+          "where": "the part: the steps left and the answer taking shape",
+          "at": "StepsLeft, Taking"
         }
       ],
       "skip": [
@@ -2370,7 +2401,7 @@
         {
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
-          "where": "CMA Simple: the way, the books, the sales (with GST taken out) and the limit today (CMA2)"
+          "where": "CMA Simple: the way, the books, the sales (with GST taken out) and the limit today (CMA2), on the still screen (UX1b)"
         }
       ]
     },

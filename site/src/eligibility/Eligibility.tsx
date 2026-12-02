@@ -19,6 +19,7 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { questionsLeft } from '../verdict';
 import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
+import { StepsLeft, nowLine } from '../worked/Still';
 import { QUIET } from '../worked/parts';
 import { AmountBars } from '../worked/Example';
 import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
@@ -406,11 +407,8 @@ export function EligibilityTool() {
           an answer never pushes the card down; the steps left one line with a bar that fills, never chips that rewrap. */}
       <div id="elig-flow" data-testid="elig-flow" class={`min-w-0 scroll-mt-24 ${asking ? 'lg:min-h-[calc(100svh-var(--bar-h,4.25rem))]' : ''}`}>
         {asking && <>
-          <div data-testid="elig-left" class="text-sm">
-            <p class="font-medium text-ink">{gatePending ? 'Steps left' : questionsLeft(open.length)}</p>
-            <span aria-hidden="true" class="mt-1.5 block h-1 overflow-hidden rounded-full bg-ink/8"><span data-testid="elig-left-bar" class="block h-full rounded-full bg-ink transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.round((done / Math.max(1, done + open.length)) * 100)}%` }} /></span>
-            {left.length > 0 && <p data-testid="elig-left-next" class="mt-1.5 text-ink-muted text-pretty">Now: {stepName(left[0], many)}{left.length > 1 ? `, then ${left.length - 1} more step${left.length > 2 ? 's' : ''}` : ''}</p>}
-          </div>
+          <StepsLeft pre="elig" title={gatePending ? 'Steps left' : questionsLeft(open.length)} done={done} left={open.length}
+            now={left.length > 0 ? nowLine(stepName(left[0], many), left.length - 1, 'step') : undefined} />
           <div class="mt-4">{card(F.cur!, false)}</div>
         </>}
         {groups.length > 0 && <div class={asking ? 'mt-8' : ''}><AnswersRail pre="elig" class="text-base" groups={asking ? [...groups].reverse() : groups} onRow={openRow} open={editing} cue="Tap an answer to change it."
