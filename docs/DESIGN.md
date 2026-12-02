@@ -29,7 +29,7 @@ Each: the friction it removes; its evidence.
     - *Light to carry*: a few kilobytes of code and one canvas, no video, nothing that slows a phone.
 
 ## The three moments, one hierarchy in every tool (UX1)
-Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish at every turn". Every tool has three moments; each takes the same shape and order in the DSCR, the project report, the estimate, the CMA and the eligibility, and adapts only what it holds. Today beside this, all five tools at 390 and 1440 px: the UX1a page, linked in `docs/rows/UX1.md`. Proposed 02-12-2026; Rahul's word before UX1b builds it.
+Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish at every turn". Every tool has three moments; each takes the same shape and order in the DSCR, the project report, the estimate, the CMA and the eligibility, and adapts only what it holds. Today beside this, all five tools at 390 and 1440 px: the UX1a page, linked in `docs/rows/UX1.md`. Rahul's yes 02-12-2026 (D-UX-408). Words on screen: everyday speech with a professional finish, never filler; a heading says what the block holds, as a person would say it to a borrower across the desk.
 
 **1. The first screen: the question, the picture of its answer, one way in.**
 - 1440: two columns sharing one top edge. Left (5 of 12): the tool's question as `h1`, one line on what it gives, one filled action (Start: the questions one at a time), then two text links: "Every figure on one form" (Professional) and "Load a worked example" with its case in a few words. Right (7 of 12): the picture of the answer from that worked case (`Example`), as tall as the left column. Nothing else in the screen but the bar.

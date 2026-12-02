@@ -12,9 +12,10 @@ The row: `docs/HANDOFF.md` (L, high, in parts). Review UX-1 (`docs/REVIEW-LEDGER
 ## Known
 - The read-back line under a box reserves one line; two on a phone would push Next under the keyboard (the DSCR's check). A shorter read-back, or Next beside the box on a phone, would let it stay still.
 
-## UX1a, built 02-12-2026: waiting on Rahul's word
+## UX1a, built 02-12-2026: Rahul said yes on 02-12-2026 (D-UX-408)
 - **The hierarchy**: `docs/DESIGN.md`, "The three moments, one hierarchy in every tool".
 - **Today beside the proposal**: https://claude.ai/artifact/991h5h4iFKb17XG1zD86nc (private to Rahul). The five tools at 1440 and 390 px, light, motion reduced, built from `main` after #360; their states are `STATES` in `scripts/design-checks.mjs` (the DSCR start, ask and result; the report empty, partly and result; the estimate empty, two answers in and simple; the CMA empty, books and result; the eligibility empty, ask and result). The mocks are drawn by hand with the DSCR's engine figures (₹5 lakh profit, ₹10 lakh at 12% over 5 years: carries ₹12.36 lakh, average 2.07, lowest 1.54).
-- **Two calls for Rahul**, my pick yes on both: Start as the only filled button on a first screen, Professional a link; the answer's four blocks named the same in every tool (The answer, What changes it, How it is worked out, Your report).
+- **Two calls, Rahul yes on both**: Start as the only filled button on a first screen, Professional a link; the answer's four blocks named the same in every tool (The answer, What changes it, How it is worked out, Your report).
 - **Found walking today**: the DSCR's desktop first screen has no picture, its right half empty (with motion on too); the report has no first screen, it opens on the form; the CMA's verdict sits beside its statement form; the DSCR's answer has eight `h2`s in a row, two called "Year by year".
-- **Next, on Rahul's yes**: UX1b, the still screen in the four copies (step 2 of the plan), with the first screen's one action carried in the same session where it is a line in the shared door.
+- **Rahul, 02-12-2026**: the last block is "Your report", never "papers"; headings and labels in everyday speech with a professional finish, no filler phrases (D-UX-408).
+- **Next**: UX1b, the still screen in the four copies (step 2 of the plan), with the first screen's one action carried in the same session where it is a line in the shared door.
