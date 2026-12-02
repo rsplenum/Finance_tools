@@ -29,7 +29,7 @@ export type SampleId = 'dscr' | 'report' | 'estimate' | 'cma' | 'eligibility' | 
 export interface Inside { heading: string; what: string }
 export interface Sample { id: SampleId; file: string; href: string; doc: Doc; label: string; inside?: Inside }
 
-/** The four papers on the home's stage, one at a time in this order (HERO2, home/Fan.astro; Rahul, 27-11-2026). */
+/** The four papers on the home's stage, one at a time in this order (HERO2's fan, retired by HOME1; Rahul, 27-11-2026). */
 export const FAN: SampleId[] = ['dscr', 'report', 'estimate', 'cma'];
 
 /** A fictional lender, never a real bank's name (CLAUDE.md 19, 20). */

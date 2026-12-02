@@ -849,14 +849,6 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 }
 @media print { .js [data-sweep] { -webkit-mask: none !important; mask: none !important; } }
 
-/* Home's six tool marks on a sine wave (home/ToolMarks.astro, wave.ts; HOME4): each stands on the wave's shape at rest,
-   y = A·sin(−2π·x/λ), its place across the row (three columns on a phone, six wider) giving x/λ; wave.ts floats them
-   from that same shape and leaves them where they rest. */
-[data-wave] { --amp: 12px; --cols: 3; }
-[data-wave] li { --c: var(--i3); }
-@media (min-width: 40rem) { [data-wave] { --amp: 22px; --cols: 6; } [data-wave] li { --c: var(--i6); } }
-[data-wave] [data-bob] { translate: 0 calc(var(--amp) * sin(calc((var(--c) + 0.5) / var(--cols) * -1turn))); }
-@media print { [data-wave] [data-bob] { translate: none !important; } }
 
 /* A picture of the work on a soft light (antigravity's product shots): a blurred wash of the three new-look colours just
    behind the card's edge, still, never over its figures. */
@@ -899,3 +891,23 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .dark [data-film][data-playing] [data-halo] { --halo-o: 0.7; }
 @media (prefers-reduced-motion: reduce) { [data-halo]::before { transition: none; } }
 @media print { [data-halo]::before { display: none; } }
+
+/* The name in the top bar (HOME1, Base.astro, logo.ts): "Artha" turns to अर्थ and back as the reader scrolls or points; "ganit" stays. The Devanagari is Anek Devanagari (OFL), the same family as Anek, cut to these four letters. */
+@font-face {
+  font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
+}
+.logo-a { position: relative; display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.logo-a > span { grid-area: 1 / 1; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.6s; }
+/* The box clips the word that slides out, and once it is out it is hidden, so it is never half-faded text a reader (or the
+   contrast check) meets. */
+.logo-a > [lang='hi'] { font-family: 'Anek Artha', var(--font-heading); justify-self: end; transform: translateY(100%); visibility: hidden; }
+[data-logo][data-hi] .logo-a > [lang='en'] { transform: translateY(-100%); visibility: hidden; }
+[data-logo][data-hi] .logo-a > [lang='hi'] { transform: none; visibility: visible; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+[data-logo]:not([data-hi]) .logo-a > [lang='en'] { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+
+@media (prefers-reduced-motion: reduce) { .logo-a > span { transition: none !important; } }
+
+/* The quiet theme button's sign (ThemeToggle.astro): only the choice's own. */
+[data-pref] .theme-sign g { display: none; }
+[data-pref="system"] .theme-sign [data-sign="system"], [data-pref="light"] .theme-sign [data-sign="light"], [data-pref="dark"] .theme-sign [data-sign="dark"] { display: inline; }

@@ -2,14 +2,15 @@
 /**
  * Page shell: head (no-flash theme), header with the theme toggle, footer. Logic stays in .ts files (D-TECH-05).
  * `look="new"` is the look of D-UX-66 (AG1, docs/DESIGN.md, "The forbidden list"): the top bar links every tool and hides
- * while reading down, the page runs wide, and the footer lists the tools above the name, and links the site map (MAP1). The DSCR and CMA pages take it
+ * while reading down, the page runs wide, and the footer links all the tools in one link above the name, and the site map (MAP1). The DSCR and CMA pages take it
+ * HOME1 cut the top bar and footer from home's cloth on every page: the name with अर्थ, a quiet theme switch, one ink "Tools" button on a phone.
  * in UX3, the estimate and the report in UX4; the notice of what is new shows on home alone.
  */
 import './global.css';
 import ThemeToggle from './ThemeToggle.astro';
 import { THEME_BOOT } from './theme';
 import Policies from './Policies.astro';
-import { COUNTING, LAUNCH, READY, SITE_NAME, pageTitle } from './site';
+import { COUNTING, READY, SITE_NAME, pageTitle } from './site';
 import { ADS_SRC, CLIENT } from './ads';
 
 /** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
@@ -54,27 +55,28 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     <a href="#main" class={`sr-only px-3 py-2 focus:not-sr-only ${fresh ? 'focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 rounded-full bg-ink text-canvas' : 'focus:absolute focus:top-2 focus:left-2 rounded-control bg-accent text-on-accent'}`}>Skip to content</a>
     {fresh ? (<>
       <header data-header class="sticky top-0 z-40 bg-canvas">
-        <div class="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 sm:px-8">
-          <a href="/" class="min-w-0 truncate text-xl font-semibold tracking-tight text-ink">{SITE_NAME}</a>
-          <nav aria-label="Tools" class="hidden flex-1 gap-1 lg:flex">
-            {READY.map((t) => <a href={t.href} aria-current={on(t.href)} class={`rounded-full px-3 py-2 text-sm hover:bg-surface hover:text-ink ${on(t.href) ? 'font-semibold text-ink underline decoration-2 underline-offset-8' : 'font-medium text-ink-muted'}`}>{t.short}</a>)}
-          </nav>
+        <div class="mx-auto flex h-15 max-w-[90rem] items-center gap-6 pr-3 pl-5 sm:px-8 lg:h-20 lg:gap-11 lg:px-14">
+          {/* The name (HOME1): "Artha" turns to अर्थ and back as the reader scrolls or points at it (logo.ts); "ganit" stays. */}
+          <a href="/" data-logo class="min-w-0 font-heading text-[26px] leading-none font-medium tracking-[-0.02em] text-ink no-underline lg:text-[30px]"><span class="sr-only">{SITE_NAME}</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span><span lang="hi">अर्थ</span></span>ganit</span></a>
+          {/* On a desktop a tool page lists the tools; home does not, its headline is the menu (HOME1). */}
+          {here !== "/" && <nav aria-label="Tools" class="hidden flex-1 gap-1 lg:flex">
+            {READY.map((t) => <a href={t.href} aria-current={on(t.href)} class={`rounded-full px-3 py-2 text-sm hover:bg-surface hover:text-ink ${on(t.href) ? "font-semibold text-ink underline decoration-2 underline-offset-8" : "font-medium text-ink-muted"}`}>{t.short}</a>)}
+          </nav>}
           <div class="ml-auto flex items-center gap-2">
-            {/* Below 1024 px the tools sit behind one button, so the sticky header stays one row however many tools there
-                are (ELIG1: a fifth tool wrapped to a second line and the header grew from 116 to 156 px on every page). The
-                list opens under the header, over the page; Escape or a tap outside closes it (menu.ts). Without scripts the
-                details element still opens and closes. */}
+            {/* Below 1024 px the tools sit behind one ink "Tools" button, so the sticky header stays one row however many
+                tools there are (ELIG1). The list opens under the header, over the page; Escape or a tap outside closes it
+                (menu.ts). Without scripts the details element still opens and closes. */}
             <details data-menu class="group lg:hidden">
-              <summary data-testid="menu-button" class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-edge bg-field px-3.5 text-sm font-medium text-ink hover:bg-surface [&::-webkit-details-marker]:hidden">
-                <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current stroke-[1.75]"><path class="group-open:hidden" d="M2 4h12M2 8h12M2 12h12" /><path class="hidden group-open:block" d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>Tools
+              <summary data-testid="menu-button" class="inline-flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-full bg-ink px-4 text-[15px] font-semibold text-canvas hover:bg-ink/85 [&::-webkit-details-marker]:hidden">
+                Tools<svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current stroke-[1.75] transition-transform group-open:rotate-180"><path d="M4 6l4 4 4-4" /></svg>
               </summary>
               <nav aria-label="Tools" data-testid="menu" class="absolute inset-x-0 top-full border-y border-line bg-canvas shadow-lg">
                 <ul class="mx-auto grid max-w-7xl gap-1 px-4 py-3 sm:grid-cols-2 sm:px-8">
-                  {READY.map((t) => <li><a href={t.href} aria-current={on(t.href)} class={`flex min-h-12 items-center justify-between gap-3 rounded-control px-3 text-base hover:bg-surface ${on(t.href) ? 'bg-surface font-semibold text-ink' : 'font-medium text-ink'}`}>{t.name}{on(t.href) && <span class="text-sm font-normal text-ink-muted">You are here</span>}</a></li>)}
+                  {READY.map((t) => <li><a href={t.href} aria-current={on(t.href)} class={`flex min-h-12 items-center justify-between gap-3 rounded-control px-3 text-base hover:bg-surface ${on(t.href) ? "bg-surface font-semibold text-ink" : "font-medium text-ink"}`}>{t.name}{on(t.href) && <span class="text-sm font-normal text-ink-muted">You are here</span>}</a></li>)}
                 </ul>
               </nav>
             </details>
-            <ThemeToggle tall />
+            <ThemeToggle quiet />
           </div>
         </div>
       </header>
@@ -91,10 +93,10 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
       <footer class="mx-auto max-w-7xl px-4 pt-16 sm:px-8">
         <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <p class="font-heading text-title text-ink lg:col-span-2">Loan papers, ready for the lender.</p>
-          {/* The six tools Rahul set for launch (D-BIZ-32), each linked now that all are ready. */}
+          {/* One link to all the tools (HOME1): the list showed four times on home (critique 13). */}
           <div>
             <p class="text-sm font-medium text-ink-muted">Products</p>
-            <ul class="mt-3 space-y-1">{LAUNCH.filter((t) => t.href).map((t) => <li><a href={t.href} class="inline-flex min-h-7 items-center text-sm font-medium text-ink hover:text-link">{t.name}</a></li>)}</ul>
+            <a href="/#tools" data-all-tools class="mt-3 inline-flex min-h-7 items-center text-sm font-medium text-ink hover:text-link">All tools</a>
           </div>
           <div>
             <p class="text-sm font-medium text-ink-muted">Your figures</p>
@@ -117,6 +119,6 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
         <a href="/site-map/" data-site-map class="inline-flex min-h-6 items-center hover:text-ink">Site map</a>
       </footer>
     )}
-    <script>import { start } from './events'; import { look } from './look'; import { themeToggles } from './theme'; import { menus } from './menu'; start(); themeToggles(); menus(); look();</script>
+    <script>import { start } from './events'; import { look } from './look'; import { themeToggles } from './theme'; import { menus } from './menu'; import { logo } from './logo'; start(); logo(); themeToggles(); menus(); look();</script>
   </body>
 </html>

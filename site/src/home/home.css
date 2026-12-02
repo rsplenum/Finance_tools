@@ -1,0 +1,159 @@
+/*
+ * Home (HOME1, Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html): the headline is the menu, each tool a
+ * phrase whose mark plays and rewinds with the scroll (--p, home/clock.ts); seven tiles, each a film of its sample that
+ * plays while pointed at (--fp) and rests on its last frame; a night band to close. With no script, or under reduced
+ * motion, --p and --fp stay 1: every mark and film shows its last frame and nothing moves.
+ */
+
+@layer components {
+/* The tiles' colours (7a's looks), each a token so the night theme can turn them. */
+body[data-look='new'] {
+  --t-ink: oklch(0.255 0.065 270); --t-paper: oklch(0.975 0.012 85); --t-white: oklch(1 0 0);
+  --t-marigold: oklch(0.82 0.15 76); --t-red: oklch(0.56 0.2 27); --t-mist: oklch(0.9 0.035 268);
+  --t-indigo: oklch(0.42 0.16 268); --t-butter: oklch(0.92 0.08 88); --t-link: oklch(0.45 0.17 268);
+  --t-ring: oklch(0.255 0.065 270);
+  --hl-dim: oklch(0.78 0.02 268); --hl-rule: oklch(0.45 0.17 268 / 0.3);
+}
+/* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
+.dark body[data-look='new'] {
+  --t-ink: oklch(0.31 0.065 270); --t-paper: oklch(0.25 0.05 270); --t-ring: oklch(0.975 0.012 85 / 0.55);
+  --t-marigold: oklch(0.78 0.14 76); --t-red: oklch(0.55 0.18 27); --t-mist: oklch(0.36 0.07 268); --t-indigo: oklch(0.45 0.15 268);
+  --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
+  --hl-dim: oklch(0.46 0.05 268); --hl-rule: oklch(0.975 0.012 85 / 0.24);
+}
+.dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }
+.dark body[data-look='new'] [data-look-t='mist'] { color: var(--ink); --tc: var(--ink); }
+/* Inline styles hold each tile's --fg, so the night theme sets the colour itself: the ink tile's words stay light, and the
+   button inside a tile that turned dark is the page's own ink on canvas. */
+.dark body[data-look='new'] [data-look-t='ink'] { color: oklch(0.975 0.012 85); --tc: oklch(0.975 0.012 85); }
+.dark body[data-look='new'] :is([data-look-t='ink'], [data-look-t='paper'], [data-look-t='mist']) .tile-go { background: var(--ink); color: var(--canvas); }
+/* On the night band, and on a dark page, the ink tile would sink into the ground: a fine light edge holds it. */
+:is(.dark body[data-look='new'], [data-night]) [data-look-t='ink']:is(.tile, .tile-open) { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
+[data-night] { --hl-dim: oklch(0.46 0.05 268); --hl-rule: oklch(0.975 0.012 85 / 0.24); --focus: var(--t-marigold); }
+
+/* ---- The headline ---- */
+/* A phrase's mark is drawn as far as `--pq`, its share of the scroll; a pill's part as far as `--w`, from its place `--i`. */
+.hl { --p: 1; }
+.js .hl { --p: 0; }
+.hl [data-i] { --w: clamp(0, calc((var(--p) * var(--nn) - var(--i)) / 4), 1); }
+.hl-ph { --pq: clamp(0, calc((var(--p) * var(--nn) - var(--n0)) / var(--len)), 1); position: relative; color: inherit; text-decoration: none; transition: color 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.hl-ph:focus-visible { outline-offset: 0.06em; border-radius: 0.08em; }
+.hl[data-hover] .hl-ph:not([data-on]) { color: var(--hl-dim); }
+.hl-u { position: absolute; inset: auto 0 -0.02em 0; height: 0.06em; border-radius: 99px; background: var(--t-marigold); transform: scaleX(0); transform-origin: 100% 50%; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+.hl-ph[data-on] .hl-u, .hl-ph:focus-visible .hl-u { transform: scaleX(1); transform-origin: 0 50%; }
+.hl-d { box-decoration-break: clone; -webkit-box-decoration-break: clone; background-repeat: no-repeat; }
+/* Off-register red and marigold, settling into one print as the mark completes. */
+.hl-d:not([data-deco='sched']) {
+  text-shadow: calc((1 - var(--pq)) * 0.07em) calc((1 - var(--pq)) * -0.05em) 0 oklch(0.56 0.2 27 / 0.55), calc((1 - var(--pq)) * -0.06em) calc((1 - var(--pq)) * 0.05em) 0 oklch(0.82 0.15 76 / 0.7);
+}
+/* Ruled paper with its red margin, for the report. */
+[data-deco='paper'] {
+  padding: 0 0.08em 0 0.36em;
+  background-image: linear-gradient(var(--t-red), var(--t-red)), linear-gradient(var(--t-red), var(--t-red)), repeating-linear-gradient(to bottom, transparent 0 0.5em, var(--hl-rule) 0.5em 0.53em);
+  background-size: 0.03em calc(var(--pq) * 100%), 0.03em calc(var(--pq) * 100%), calc(var(--pq) * 100%) 100%;
+  background-position: 0.06em 0, 0.15em 0, 0.36em 0;
+}
+/* The cover line, red until it crosses the lender's level, then green: the DSCR. */
+[data-deco='cover'] {
+  padding-bottom: 0.12em;
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(to right, var(--t-red) 0 88%, oklch(0.62 0.15 150) 88%), linear-gradient(var(--hl-rule), var(--hl-rule));
+  background-size: 0.03em 0.22em, calc(var(--pq) * 100%) 0.07em, 100% 0.07em;
+  background-position: 88% 100%, 0 calc(100% - 0.075em), 0 calc(100% - 0.075em);
+}
+/* Marigold filling the renewal, as a limit fills. */
+[data-deco='limit'] { padding: 0 0.06em; border-radius: 0.06em; background-image: linear-gradient(oklch(0.82 0.15 76 / 0.6), oklch(0.82 0.15 76 / 0.6)); background-size: calc(var(--pq) * 100%) 100%; }
+/* The eligibility's fill running to its red line. */
+[data-deco='elig'] {
+  padding: 0 0.1em 0 0.06em; border-radius: 0.06em;
+  background-image: linear-gradient(var(--t-red), var(--t-red)), linear-gradient(oklch(0.82 0.15 76 / 0.6), oklch(0.82 0.15 76 / 0.6));
+  background-size: 0.05em 100%, calc(var(--pq) * (100% - 0.05em)) 100%; background-position: 100% 0, 0 0;
+}
+/* A ruler under the figures, for CMA data. */
+[data-deco='ruler'] {
+  padding-bottom: 0.1em;
+  background-image: repeating-linear-gradient(to right, currentColor 0 0.035em, transparent 0.035em 0.5em), linear-gradient(currentColor, currentColor);
+  background-size: calc(var(--pq) * 100%) 0.16em, calc(var(--pq) * 100%) 0.035em; background-position: 0 100%, 0 100%;
+}
+/* The loan turning from interest (red) to principal, for the schedule. */
+/* The words themselves change colour, so they read at every point of the turn (a clipped gradient read as no colour). */
+[data-deco='sched'] { color: color-mix(in oklch, var(--sched-from, var(--t-red)) calc((1 - var(--pq)) * 100%), var(--sched-end, currentColor)); }
+[data-night] [data-deco='sched'] { --sched-from: oklch(0.72 0.17 30); --sched-end: var(--t-marigold); }
+
+/* The pills: a small picture of each tool's answer, sitting in the line. */
+.pill { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 0.74em; margin: 0 0.08em; vertical-align: -0.07em; border-radius: 999px; overflow: hidden; box-shadow: 0 0.1em 0.24em -0.1em oklch(0.1 0.05 270 / 0.45); }
+.dark .pill-ink, [data-night] .pill-ink { box-shadow: inset 0 0 0 0.02em oklch(0.975 0.012 85 / 0.35); }
+.pill-ink { background: oklch(0.255 0.065 270); }
+.pill-mari { background: oklch(0.82 0.15 76); }
+.pill-paper { background: oklch(0.975 0.012 85); }
+.pill-sheet { position: absolute; left: 50%; top: 18%; width: 0.36em; height: 0.5em; margin-left: -0.18em; border-radius: 0.03em; background-color: oklch(0.975 0.012 85);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 0.06em, oklch(0.85 0.02 268) 0.06em 0.075em); background-size: 70% 100%; background-position: 50% 0.08em; background-repeat: no-repeat;
+  box-shadow: 0 0.02em 0.06em oklch(0.1 0.05 270 / 0.4); transform-origin: 50% 120%; transform: rotate(calc(var(--s) * 11deg * var(--w))) translateX(calc(var(--s) * 0.15em * var(--w))); }
+.pill-sheet[data-mid] { background-color: #fff; z-index: 2; }
+.pill-bars { position: absolute; inset: 20% 16%; display: flex; align-items: flex-end; gap: 9%; }
+.pill-bars > span { flex: 1; border-radius: 0.02em; background: oklch(0.975 0.012 85); transform-origin: 50% 100%; transform: scaleY(var(--w)); }
+.pill-bars > span:last-child { background: oklch(0.82 0.15 76); }
+.pill-spin { display: grid; place-items: center; width: 100%; height: 100%; font-size: 0.52em; color: oklch(0.255 0.065 270); transform: rotate(calc(var(--p) * -540deg)); }
+.pill-split { position: absolute; inset: 26% 14%; display: flex; border-radius: 0.04em; overflow: hidden; }
+.pill-split > span:first-child { background: oklch(0.255 0.065 270); width: calc(80% - 62% * var(--w)); }
+.pill-split > span:last-child { flex: 1; background: oklch(0.82 0.15 76); }
+.pill-tick { font-size: 0.46em; color: oklch(0.255 0.065 270); font-weight: 700; transform: scale(calc(0.3 + 0.7 * var(--w))) rotate(calc((1 - var(--w)) * -90deg)); }
+.pill-odo { display: flex; padding: 0 0.22em; font-size: 0.46em; line-height: 1; font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
+.pill-odo > span { line-height: 1em; }
+/* A window on each wheel, its edges soft as a meter's glass, so a digit rolling past fades rather than cuts. */
+.pill-odo > [data-d] { display: inline-block; height: 1em; overflow: hidden; mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent); }
+.pill-odo > [data-d] > span { display: flex; flex-direction: column; transform: translateY(calc(var(--w) * var(--to))); }
+/* A digit rolls in half a pill's time, so the last one lands by the end of the scroll (--nn leaves four steps after the last word). */
+.pill-odo [data-i] { --w: clamp(0, calc((var(--p) * var(--nn) - var(--i)) / 2), 1); }
+
+/* ---- The tiles ---- */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
+@media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(19.375rem, auto); gap: 0.75rem; } }
+.tile { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (hover: hover) { a.tile:hover { translate: 0 -6px; } }
+.tile[data-lift] { translate: 0 -12px; }
+.tile-fig { color: var(--fig); }
+/* The small words by a figure (about, lakh, a year) take the tile's own colour: at their size the figure's colour may not read. */
+.tile { --tc: var(--fg); }
+.tile-fig small { color: var(--tc); }
+.tile-film { background: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 12px 26px -16px oklch(0.05 0.05 270 / 0.55); }
+/* Words in a film show where it is wide enough to read them: on a phone's small tile the shapes speak. */
+.tile .ft { display: none; }
+@media (min-width: 64rem) { .tile .ft { display: inline; } }
+.tile-open .ft, .sheet .ft { display: inline; }
+.tile-open { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); }
+.tile-go { background: var(--fg); color: var(--bg); }
+.tile-go:hover { opacity: 0.88; }
+.sheet { background-color: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 1px 2px oklch(0.16 0.05 270 / 0.2), 0 30px 60px -24px oklch(0.05 0.05 270 / 0.55);
+  background-image: linear-gradient(to right, transparent 28px, oklch(0.56 0.2 27) 28px 29px, transparent 29px 32px, oklch(0.56 0.2 27) 32px 33px, transparent 33px); }
+@media (min-width: 64rem) { .sheet { transform: rotate(-0.8deg); } }
+.sheet .ink { color: oklch(0.255 0.065 270); }
+.sheet .muted { color: oklch(0.46 0.045 268); }
+::view-transition-group(*) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* ---- The films: paused, and scrubbed by the tile's --fp (0 to 1 over 2.6 s); 1 is the last frame. ---- */
+[data-reel] [class*='a-'] {
+  animation-duration: 0.9s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both;
+  animation-play-state: paused; animation-delay: calc(var(--d, 0s) - var(--fp, 1) * 2.6s);
+  transform-box: fill-box;
+}
+[data-reel] .a-gy { animation-name: gy; transform-origin: 50% 100%; }
+[data-reel] .a-gx { animation-name: gx; transform-origin: 0 50%; }
+[data-reel] .a-up { animation-name: up; animation-duration: 0.6s; }
+[data-reel] .a-pop { animation-name: pop; animation-duration: 0.6s; transform-origin: 50% 50%; }
+[data-reel] .a-draw { animation-name: draw; animation-duration: 0.8s; }
+[data-reel] .a-deal { animation-name: deal; animation-duration: 0.7s; transform-origin: 50% 100%; }
+@keyframes gy { from { transform: scaleY(0); } }
+@keyframes gx { from { transform: scaleX(0); } }
+@keyframes up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes deal { from { opacity: 0; transform: translate(-40px, 30px) rotate(-14deg); } }
+@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile, .hl-ph, .hl-u { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+}
+}
+
+/* On a phone the schedule's tile runs two wide at the end; its film keeps the height of its neighbours' rather than growing with the width. */
+@media (max-width: 63.99rem) { [data-tile='schedule'] .tile-film > svg { max-height: 8.5rem; width: auto; margin-inline: auto; } }

@@ -1,7 +1,7 @@
 /**
  * Pictures of the sample papers' pages, drawn when the site is built (HOME2, home/pictures.ts): each sample's first page
  * for the stage, and the page its row shows (found by its heading, home/samples.ts), at two widths; and, for the four
- * papers on the stage (HERO2, home/Fan.astro), the next pages fanned behind the first, at one small width.
+ * papers on the stage (HERO2's fan, retired by HOME1; the pages are still served), the next pages fanned behind the first, at one small width.
  */
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { pdfOf } from '../../doc/pdf';

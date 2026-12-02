@@ -30,3 +30,9 @@ Replaces today's wave, fan, typed statement and side-swapping rows (`site/src/ho
 ## After HOME1: the same cloth on every tool
 
 One row each, in this order, each in its own session: DSCR, project report, eligibility, schedule, estimate, projections, CMA. Each brings its first screen, result and buttons onto HOME1's shared parts (type, colours, tile, sheet card, night band, marks). Rows to add to `docs/HANDOFF.md` when HOME1 merges.
+
+## Built 02-12-2026, for Rahul's word
+
+Before and after: https://claude.ai/artifact/96AEsgajSupQPpejhDShkr (private to Rahul). Parts: `site/src/home/` (`Headline.astro`, `Tiles.astro`, `tiles.ts`, `tile-films.ts`, `tile-icons.ts`, `clock.ts`, `home.css`), the top bar and footer in `Base.astro`, the theme sign in `ThemeToggle.astro`. Each tile's figure is held against a hand computation in `tests/home-tiles.test.ts`; the eligibility's sample gives ₹1.41 crore, so the pill says that, not 7a's ₹48 L. The site check's HOME1 block holds the links, the seven tiles, one link in an open tile, the footer's one "All tools" and the last frame under reduced motion.
+
+Left: `home.ts`, `Scene.astro` and `scene.ts` are no longer on the home; `tests/home-story.test.ts` still reads them, so they go with the first tool row that drops that test. On a desktop the home's top bar has no tool list (the headline is the menu); every other page keeps it.

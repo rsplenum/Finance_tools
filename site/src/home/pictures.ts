@@ -3,7 +3,7 @@
  * pdf.js when the site is built, so the home shows the A4 pages a lender reads, whole and to scale (a live sheet drawn
  * small set its charts at the page's own size and ran a long table on past the page). Nothing is worded or worked out
  * here. pages/samples/[pic].webp.ts serves them: /samples/<file>-first-<width>.webp, /samples/<file>-inside-<width>.webp
- * and, for the pages fanned behind a first page on the stage (HERO2, home/Fan.astro), /samples/<file>-p<page>-<width>.webp.
+ * and, for the pages fanned behind a first page on the stage (HERO2's fan, retired by HOME1; the pages are still served), /samples/<file>-p<page>-<width>.webp.
  */
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api';
