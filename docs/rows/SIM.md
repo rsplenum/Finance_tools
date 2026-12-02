@@ -97,7 +97,7 @@ The paper gains a first chapter, "Is the business worth doing?", the same pictur
 
 ## The rows
 
-Each in a fresh session on its own branch, in this order unless Rahul reorders. Effort: high, or Extra (xhigh). Model: Opus, or Fable where the row designs the money model others build on.
+Each in a fresh session on its own branch, in this order unless Rahul reorders. Effort: high, or Extra (xhigh on Opus; on Fable, start at high and go higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8).
 
 | Row | Deliverable | Size, effort, model | Plan and traps |
 |---|---|---|---|
