@@ -2,7 +2,7 @@
 
 Rahul, 02-12-2026 (ledger PR-6, points 1 to 27; decisions D-POL-43, D-POL-44, D-POL-45, D-UX-410, D-BIZ-43): *"Business simulator. A business simulator like a flight simulator, that is much more than an appraiser."* Before: *"We were not setting out to create a calculator. We wanted to create an engine … Can you design the engine which will teach a person how to understand his business? What are the thresholds that must never be breached?"* After the first plan: *"I want to upgrade the engine from a calculator to a financial wizard with an algorithm that can analyse, appraise, simulate, model businesses and tell their business story to the owner. And a user interface to match the ambition."* And: *"Why do we limit ourself with browser simulations time, a user can wait for a few seconds to get an answer. What if there was no such limitations … I am asking you to aim for the moon."*
 
-**This is the second plan** (02-12-2026, at Rahul's ask). The first (the same day) is in git at `e1bd934`. What changed and why: the table under "What changed". Row ids keep their meaning, so the ledger's and the decisions' references still hold; SIM1 is now three rows (SIM1a, SIM1b, SIM1c) and SIM14 to SIM20 are new. **Build in the order of the table under "The rows", never by number.**
+**This is the second plan** (02-12-2026, at Rahul's ask). The first (the same day) is in git at `e1bd934`. What changed and why: the table under "What changed". Row ids keep their meaning, so the ledger's and the decisions' references still hold; SIM1 is now three rows (SIM1a, SIM1b, SIM1c) and SIM14 to SIM21 are new. **Build in the order of the table under "The rows", never by number.**
 
 **How to read this file when you build a row:** read "What it is", "Words", "Seven rules that hold it together" and your row. Read the engine sections your row names. Do not read the rest.
 
@@ -30,7 +30,8 @@ The cause is the engine's shape, not its maths. The analyses exist (`engine/rati
 |---|---|---|
 | A "spine" wrapped round the yearly report | A kernel that flies month by month on a ledger; the yearly report is its referee | A business runs out of cash in a month. A year divided by twelve cannot show GST falling due before the buyer pays. The later rows (cash, seasons, odds, the companion) all need months, so the first row builds them |
 | "Every figure knows its causes", method left to SIM5 | Three named methods, built in SIM1a: drill, bridge, reason; a fourth, split, in SIM5 | It was the central promise and had no method |
-| Stage 2 fails a business when the **owner's** return after interest is below inflation | Stage 2 tests the **business's own** return, flown with no loan. The owner's return with the loan is tested at stage 4 | Rahul, point 2: "irrespective of the capital structure, it should be a viable project". A sound business with a costly loan is "worth doing, not with this loan", never "not viable". Rahul's point 13 is still tested, under its true cause (D-POL-45) |
+| Stage 2 fails a business when the owner's return after interest is below inflation, and offers the trade's levers | The same test, kept: viable means every cost is paid, interest among them (D-POL-43; Rahul again, D-POL-46). Added: the business is also flown with no loan and at every mix between, to say **which** it is (a trade that does not earn enough, or borrowing that costs more than it brings at this scale) and **how much loan it can take before it stops being viable** | The two have cures that do not overlap: one mends the trade, the other the money. The first plan offered the trade's levers for both |
+| Tests on a few named cases | A second engine, the proving ground, that makes every kind of business and studies how each tool handles it (section 11, SIM21) | Rahul, 02-12-2026 (D-TECH-132) |
 | The reason cash runs out is "the largest drain" | The reason is what is **out of line and, cured alone, removes the crash**. Size never picks | Loan repayments and stock are the largest drains in every healthy business; size would name them wrongly (D-POL-45) |
 | Each line moves one figure alone | The lines, and the envelope: two figures at once, and the nearest crash in all of them | Businesses die of two small things together |
 | Eight pictures down a page | One living picture of the business that he plays and handles; the rest open from it | A scroll of charts is a shorter report |
@@ -58,6 +59,8 @@ Kept whole from the first plan: the order of the questions; symptoms named under
 | **Checkride** | The standard set of events every business is flown through |
 | **Future** | One flight in weather drawn from his own ranges by a fixed seed |
 | **Twin** | The model after the loan, its past months replaced by his real figures |
+| **Leverage** | The loan set against the owner's own money. **The most it can take** is the largest loan at which the business is still viable |
+| **World** | One whole fictional business made by the proving ground, from which each tool's input is read |
 
 ## Seven rules that hold it together
 
@@ -72,6 +75,8 @@ Break one and the rest stops being true. Each has a test.
 7. **A quoted flight is flown again.** Any plan, future or crash the page quotes is flown once more, traced, and passes rules 1 and 4 before it shows. A claim about many flights says how many: "the best of 2,40,000 plans flown", never "the best plan".
 
 ## The engine
+
+**Eleven parts of one design. They are not steps:** the steps to build are the rows, further down.
 
 All under `engine/sim/`, pure TypeScript, no DOM. Build on the shared parts in `docs/TWINS.md` (the loan schedule, tax, months, growth, lakh): import, never copy. Read `loan-cash-model` and `money-maths-checks` first.
 
@@ -144,23 +149,40 @@ appraise(plan: Plan, o?: { levels?: Levels }): Appraisal        // the first sta
 |---|---|---|---|---|
 | 0 | Do we have the facts? | the plan | what is missing (today's Needs) | none |
 | 1 | Does the trade earn? | the paper's years | "Not viable": it loses money on its trade in a steady year (the first year at the plant's level use), before any interest | price, sales, materials, fixed costs |
-| 2 | Does the business earn enough? | a flight with **no loan**, all the money the owner's | "Not viable": the business's own return is below inflation | the same, and the project's cost |
+| 2 | Does it earn enough, after every cost? | the flight with the loan as typed; and, for the cause, a flight with **no loan** and the mixes between | "Not viable": after every cost, interest and tax among them, the owner's money earns less than inflation (D-POL-43, D-POL-46) | by the cause. The trade's: price, sales, materials, fixed costs, the project's cost. The money's: less loan, a lower rate, a longer tenure, a smaller start |
 | 3 | Does the profit become cash? | the calm flight as it comes | "It earns a profit, not cash" (D-POL-44), with `reason`, the amount short, the day and the cure | the lever of the reason found, then the others that cure it |
-| 4a | Does this loan lift him or sink him? | the flight with the loan | "Worth doing, not with this loan": the owner's return with the loan is below inflation, or below the business's own | own money, the rate, the tenure |
-| 4b | Can it carry this loan? | the paper's years, the lenders' benchmarks (`engine/ratios.ts`) | "Viable, not bankable as asked" | loan size, term, holiday, own money, collateral |
+| 4 | Can it carry this loan? | the paper's years, the lenders' benchmarks (`engine/ratios.ts`) | "Viable, not bankable as asked" | loan size, term, holiday, own money, collateral |
 | 5 | How far can things go wrong? | lines, envelope, checkride | never fails: it gives the room | none |
 
-- **Stage 2's return** is the owner's return from `fly(allOwn(plan))`, where `allOwn` replaces every loan with his own money. Its second computation: `worthOf(projectReport(allOwn(x)), allOwn(x))`, the promoters' route of `engine/worth.ts` on the same all-own case; the two must agree. Trap: `worth.ts`'s *project* return on the plan as typed is another figure (it keeps the interest's tax saving); show it nowhere new and never test it for equality with this one.
-- **Inflation** is the hurdle at stages 2 and 4a: 6% (Rahul's, stated) with the RBI's CPI beside, in `engine/data/appraise.json`. The flights are in each year's own rupees (prices and fixed costs grow by the typed growth), so the return and inflation are like for like. Trap: when the user typed nil growth in prices, say on the page that the plan holds its prices flat.
+- **Stage 2's test** (Rahul, 02-12-2026: "viability means all costs accounted for", and "interest is an expense") is the owner's return on the flight with the loan as typed: his own money in; what is left for him after every cost, interest, principal and tax; the business's worth at the end. Its second computation: the promoters' route of `engine/worth.ts` on `projectReport(x)`; the two must agree.
+- **Stage 2's cause** comes from a second flight, `fly(allOwn(plan))`, where `allOwn` replaces every loan with his own money (checked against `worthOf(projectReport(allOwn(x)), allOwn(x))`), and from the mixes between ("How much loan", below). **The trade:** no mix of own money and loan a lender would give makes it viable. **The borrowing at this scale:** it is viable with less loan; the page says the most loan it can take and the own money that needs. Trap: `worth.ts`'s *project* return on the plan as typed is another figure (it keeps the interest's tax saving); never test it for equality with the all-own return.
+- **Inflation** is the hurdle at stage 2: 6% (Rahul's, stated) with the RBI's CPI beside, in `engine/data/appraise.json`. The flights are in each year's own rupees (prices and fixed costs grow by the typed growth), so the return and inflation are like for like. Trap: when the user typed nil growth in prices, say on the page that the plan holds its prices flat.
 - **Symptoms belong to their cause.** When stage 1 or 2 fails, a current ratio below nil, a net worth below nil and a DSCR under 1 are listed under the cause, never as findings of their own.
-- **Three ways a business dies, and the stages follow them:** it never earns (1, 2); it earns but runs out of cash (3: the one the profit hides); it earns but owes too much (4).
-- When stage 1 or 2 fails, **the cause** is the line with the least strain that his own facts do not rule out: "it would earn at a price of ₹X a tonne; that is the nearest". If every line is ruled out, say so and give the nearest pair.
+- **Three ways a business dies, and the stages follow them:** it never earns enough to pay every cost, interest among them (1, 2); it earns but runs out of cash (3: the one the profit hides); it earns and has the cash but owes more than a lender will carry (4).
+- When stage 1 fails, or stage 2 fails on the trade, **the nearest cure** is the line with the least strain that his own facts do not rule out: "it would earn at a price of ₹X a tonne; that is the nearest". If every line is ruled out, say so and give the nearest pair.
+- **How much loan before it stops being viable** (Rahul, 02-12-2026: "Debt is also leverage so how much leverage can a business take before it becomes unviable"). The plan is flown at every mix, from all his own money to the lenders' least margin, on a grid, then by bisection between the two grid points where an answer changes. Four limits, each in rupees of loan and as a share of the project's cost:
+  - **by return:** the most loan at which the owner's return, after interest, still beats inflation;
+  - **by cash:** the most loan at which the calm flight as it comes does not crash (SIM3);
+  - **by the bank:** the most loan the lenders' benchmarks pass (`engine/capacity.ts`, D-UX-353);
+  - **by his odds:** the most loan at which his chance of running out of cash stays under the level he sets (SIM6).
+
+  The leverage it can take is the least of these, and the page names the one that sets it. Beside it, the two figures that explain it: what the business earns on all the money in it (the all-own return), and what the loan costs a year after the tax its interest saves (the rate that sets the loan's draws against its interest, fees and repayments, less the tax the two flights differ by). Where the first is above the second, each rupee of loan lifts his return, and cash, the bank or the odds set the limit. Where it is below, each rupee of loan lowers his return, and the return sets the limit. **Never decide by that rule: fly the grid.** A subsidised rate, a holiday or the tax can turn it, and the owner's return need not move one way. When the scale needs more own money than he typed, say how much more and offer the smaller start (SIM5); never assume he has it (rule 14).
+
+```ts
+interface Leverage {
+  allOwnReturnPct: number; loanCostPct: number;                                              // the two figures that explain it
+  mixes: { loan: number; ownerReturnPct?: number; crash?: Crash; bankPasses?: boolean }[];   // the frontier's points
+  mostLoan: { byReturn?: number; byCash?: number; byBank?: number; byOdds?: number };
+  sets: 'return' | 'cash' | 'bank' | 'odds' | 'none';
+}
+```
 
 ```ts
 interface Appraisal {
-  stage: 'facts' | 'earns' | 'enough' | 'cash' | 'lifts' | 'carries' | 'ready';
+  stage: 'facts' | 'earns' | 'enough' | 'cash' | 'carries' | 'ready';
   viable: boolean; bankable: boolean;
-  business: { returnPct?: number }; owner: { returnPct?: number };
+  owner: { returnPct?: number }; allOwn: { returnPct?: number };
+  cause?: 'trade' | 'borrowing'; leverage?: Leverage;
   stages: { id: StageId; passes?: boolean; evidence: FigureId[]; symptoms: RatioId[] }[];
   reason?: Reason;
   lines: Line[]; levers: LeverId[];   // only levers that can cure the cause found
@@ -171,7 +193,7 @@ interface Appraisal {
 
 ### 5. The lines and the envelope
 
-- **A line** is one figure moved alone, the rest as typed, solved on the whole flight by bisection, each worked a second way (break-even also by its closed form). Each carries up to four targets, so he sees the steps: **to stop losing money** (stage 1), **to beat inflation** (2), **to keep cash flowing** (3), **to meet the bank** (4b).
+- **A line** is one figure moved alone, the rest as typed, solved on the whole flight by bisection, each worked a second way (break-even also by its closed form). Each carries up to four targets, so he sees the steps: **to stop losing money** (stage 1), **to beat inflation** (2), **to keep cash flowing** (3), **to meet the bank** (4).
 
 ```ts
 interface Line {
@@ -228,6 +250,49 @@ Rahul: a user can wait a few seconds for an answer. So nothing here is sized to 
 
 No AI works or writes a figure. The story is the words file filled by the engine. One use is proposed and waits on Rahul (SIM19, "Ask your business"): he asks in his own words, in his own language; an AI turns the question into an engine query (typed changes to the plan, an event, the figure asked); the query is read back for him to confirm ("buyers pay in 60 days; two more workers at ₹15,000 a month"); the engine flies it; the answer is the words file's sentence. Any wording an AI adds passes a check like `engine/narrative.ts`'s, which drops a sentence holding a figure the engine did not return.
 
+### 11. The proving ground: a second engine that tests the first
+
+Rahul, 02-12-2026: *"Also develop a second engine that creates all kinds of cases for the modules, from one end to the other end of the spectrum and studies how simulator engine deals with those cases, whether it breaks or handles it fine or do we need to add more featues that we didn't thought of beforehand."*
+
+A few named cases prove little. The proving ground makes businesses by the hundred thousand, runs every tool on each, and reports what it found. It lives under `engine/prove/`, pure TypeScript, and builds on what exists (`engine/laws.ts`, `tests/laws.sim.test.ts`, `tests/dscr.sim.test.ts`, `npm run sim`): extend, never copy.
+
+```ts
+// engine/prove/world.ts
+worldOf(seed: number, o?: { kind?: KindId; at?: 'least' | 'usual' | 'most' | 'beyond' }): World   // one whole fictional business
+inputsOf(w: World): { report?: ReportInput; dscr?: DscrCase; /* … one entry a tool, in the tool's own input type */ }
+
+// engine/prove/study.ts
+study(worlds: Iterable<World>): Finding[]
+interface Finding { kind: 'breaks' | 'disagrees' | 'refuses' | 'silent' | 'jumps' | 'odd'; tool: ToolId; check: string; seed: number; least: World; count: number }
+```
+
+**It makes whole businesses, never loose fields.** A `World` is one fictional business: what it makes or sells, its scale, its margins, its days, its plant, its people, who runs it, its loans, its past years. Each tool's input is read from the same world, so the tools can be set against each other. Four ways to make them, each from a fixed seed:
+
+1. **The ends.** Each fact at its least, its usual and its most, and one step beyond what is allowed; combined so that every pair of ends meets at least once (every pair, not every combination). `engine/data/prove/space.json` names each fact's ends: ₹1,000 to ₹5,000 Cr; nil to a 100% loan; one loan to twenty; a holiday of nil to 30 years; a margin from a loss to 95%; days from nil to 365; a first year of one month; growth below nil.
+2. **The kinds.** Businesses as they come (`engine/data/prove/kinds.json`, an open list): a maker; a trader on a thin margin; a service with no stock; a seasonal unit; a job-worker paid late by one buyer; a plant-heavy unit; an expansion; a running business with books; a proprietor, a firm, a company. Each kind's ranges are our own, marked illustrative, until a public source gives them (rule 13). Never a real business, never anything from Rahul's office (rules 15, 19).
+3. **The hunt.** From any case, a seeded search that climbs towards trouble: the largest difference between two computations, the slowest flight, the verdict nearest to flipping. This finds the edges nobody listed.
+4. **The pairs that must agree.** For each case, changed copies whose answer is known without working it: every rupee times ten (every ratio and return the same, every rupee times ten); a loan cut into two equal loans (the same); the loans in another order (the same); every date a year later (the same, a year on); a higher price (profit never lower); buyers paying later (cash never higher). These need no outside answer, so they run by the million. Before adding a pair, prove it holds in lending maths (`money-maths-checks`): tax slabs break "times ten" for a proprietor, so that pair runs on a company.
+
+**What it looks for**, each a named check:
+
+- **Breaks:** a throw; NaN, ∞, −0, "₹-"; a negative where none can be (a "largest loan" of ₹-1,26,376); books that do not balance; a flight too slow for its clock.
+- **Disagrees:** the kernel against its referee; fast against traced; a bridge or a split that does not add up; a line's two ways; two seeds; one tool against another on the same world (the DSCR tool on the report's own years must give the report's DSCR); a sentence against the verdict (`loan-cash-model`, rule 10); a breach of `engine/laws.ts`.
+- **Refuses:** the engine says it cannot (Needs, Blocked), tallied by its reason. **The tally is the list of features we did not think of**, ranked by how many businesses need each.
+- **Silent:** it answers and says nothing a person can use: a crash with no reason found, a verdict with no lever, every line ruled out. Each is a gap in an open list (`causes.json`, `events.json`).
+- **Jumps:** a rupee's change in one fact that flips the verdict or moves a figure out of all proportion.
+- **Odd:** answers far from every other (a return of 4,000%, a payback of two days), set out for a person to read: right and strange, or wrong.
+
+**It measures its own reach.** "From one end to the other" is counted on the answers, not the inputs: every stage's verdict, every cause, every `ruledOut`, every convention, every event and every set of `shows` must be reached by some case. The report lists what no case reached: dead code, or a blind spot of the generator.
+
+**What comes out:**
+
+- **The least case.** Every finding is shrunk to the simplest business that still shows it (facts set back to their usual, one at a time, while the finding holds), so the session that mends it starts from a case a person can read.
+- **Kept for good.** Each mended finding's least case goes into `tests/prove/kept/` and runs in every PR.
+- **The report** (`npm run prove`): of N businesses, how many each tool handled, refused (by reason), broke (by check) and left silent; the reach; the least case of each finding. A short run on every PR from a fixed seed, inside `npm run sim`; a long run each night on fresh seeds (the night, section 9).
+- **Rows from it.** A session reads the refusals and the silences and proposes rows to Rahul. That reading may use an AI; no figure is ever an AI's (rule 12).
+
+**What it is not:** it never proves a figure right. Generated cases find breaks and disagreements; a figure is right only against a worked case from outside the model (rule 15). Both stay.
+
 ## The instrument: one living picture
 
 Rahul: "a user interface to match the ambition". The page is not a report with charts. It is **one picture of his business working, that he plays and handles.** Use `show-dont-tell`, `smooth-flow` and `impeccable`; the `designer` builds it, the `critic` reviews it. The principle is an old one: a model of money you can watch flow. It is a principle to draw on, never a look to copy.
@@ -265,47 +330,56 @@ Rahul: "a user interface to match the ambition". The page is not a report with c
 
 The appraisal's `shows` decides the page and the papers alike:
 
-- **Not viable (1, 2):** the verdict and its cause, on the picture; the lines; the money ladder; "Get the report anyway", marked not viable on these figures. Closed: benchmarks, what-if, scenarios, loan sliders, the schedule.
+- **Not viable, the trade (1, 2):** the verdict and its cause, on the picture; the lines; the money ladder; "Get the report anyway", marked not viable on these figures. Closed: benchmarks, what-if, scenarios, loan sliders, the schedule.
+- **Not viable, the borrowing (2):** the verdict and its cause in one sentence ("it earns X% on all the money in it; the loan costs Y%; with this much loan your own money earns Z%"); the frontier with his mix and the most loan marked; the money's levers; the money ladder; "Get the report anyway". Closed: the bank's benchmarks, scenarios, the schedule.
 - **Profit, not cash (3):** the picture stopped on the day; the reason, the amount and the cure; the lines that close it; then the benchmarks.
-- **Worth doing, not with this loan (4a):** the frontier, with his mix marked; the own-money and rate levers.
-- **Not bankable (4b):** the benchmarks once, then the loan levers.
+- **Not bankable (4):** the benchmarks once, then the loan levers.
 - **Viable and bankable:** how much it can carry (D-UX-353), the room (envelope, checkride), the report.
 
 The paper gains a first chapter, "Is the business worth doing?", the same pictures, still (`lender-documents`).
 
 ## The rows
 
-Each in a fresh session on its own branch, **in this order** unless Rahul reorders. Effort: high, or Extra (xhigh on Opus; on Fable, start at high and go higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8). Every row: `brief-first`; a money row adds `money-maths-checks` and `loan-cash-model`; a page row adds `show-dont-tell` and `smooth-flow`. Every row ends with SIM0's walk on what it touched.
+Each in a fresh session on its own branch, **in this order** unless Rahul reorders. Effort: high, or Extra (xhigh on Opus; on Fable, start at high and go higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8). Every row: `brief-first`; a money row adds `money-maths-checks` and `loan-cash-model`; a page row adds `show-dont-tell` and `smooth-flow`. Every row ends with SIM0's walk on what it touched and, from SIM21 on, a proving run with the row's own checks added.
 
 | Order | Row | Deliverable Rahul can open | Size, effort, model |
 |---|---|---|---|
 | 1 | SIM0 | The slider's score in view again, and the extreme-case walk | S, high, Opus |
-| 2 | SIM1a | **The Moradabad case flown:** the failing project told once, with its cause and the month by month behind it; the report still on offer | L, Extra, **Fable** |
-| 3 | SIM14 | **The instrument:** the one living picture, Watch and Debrief, on the project report | L, Extra, Opus |
-| 4 | SIM1b | The lines, the envelope and the money ladder | L, Extra, **Fable** |
-| 5 | SIM3 | Profit is not cash: stage 3 as it comes, its reason, the days, the day it runs out | L, Extra, **Fable** |
-| 6 | SIM1c | Leverage: the frontier, and "worth doing, not with this loan" | M, high, Opus |
-| 7 | SIM4 | Stages 4b and 5: the benchmarks once, the loan levers once | M, high, Opus |
-| 8 | SIM15 | The checkride, Fly, and the nearest crash | L, Extra, Opus |
-| 9 | SIM2 | The owner's own return: drawings, payback, doubling, a goal solved backwards | M, high, Opus |
-| 10 | SIM17 | The wait: workers on every core, the server, an answer that develops | M, high, Opus |
-| 11 | SIM6 | His odds, from his own ranges: a hundred thousand futures | M to L, high, Opus |
-| 12 | SIM5 | The best plan, start smaller, and why two plans differ | L, Extra, **Fable** |
-| 13 | SIM16 | Flown through history | L, high, Opus |
-| 14 | SIM7 | The year as it comes | M, high, Opus |
-| 15 | SIM8 | Money he did not know he had | L, high, Opus |
-| 16 | SIM9 | The lender's view before he walks in | M, high, Opus |
-| 17 | SIM10 | The DSCR, the CMA and the projections on the same kernel | L, high, Opus |
-| 18 | SIM11 | The twin after the loan (the subscription; Rahul's word first) | L, Extra, **Fable** |
-| 19 | SIM18 | The co-pilot | L, Extra, **Fable** |
-| 20 | SIM19 | Ask your business (Rahul's word on AI first) | M, high, Opus |
-| 21 | SIM20 | The film of his own flight | M, high, Opus |
-| 22 | SIM12 | What every user teaches the next | waits on the lawyer |
-| 23 | SIM13 | For professionals | with PRO2 |
+| 2 | SIM21 | **The proving ground:** how today's tools handle a hundred thousand generated businesses: what broke, what was refused and why, each with its least case | L, Extra, Opus |
+| 3 | SIM1a | **The Moradabad case flown:** the failing project told once, with its cause and the month by month behind it; the report still on offer | L, Extra, **Fable** |
+| 4 | SIM14 | **The instrument:** the one living picture, Watch and Debrief, on the project report | L, Extra, Opus |
+| 5 | SIM1b | The lines, the envelope and the money ladder | L, Extra, **Fable** |
+| 6 | SIM3 | Profit is not cash: stage 3 as it comes, its reason, the days, the day it runs out | L, Extra, **Fable** |
+| 7 | SIM1c | Leverage: how much loan it can take before it stops being viable, and what sets the limit | M, high, Opus |
+| 8 | SIM4 | Stages 4 and 5: the benchmarks once, the loan levers once | M, high, Opus |
+| 9 | SIM15 | The checkride, Fly, and the nearest crash | L, Extra, Opus |
+| 10 | SIM2 | The owner's own return: drawings, payback, doubling, a goal solved backwards | M, high, Opus |
+| 11 | SIM17 | The wait: workers on every core, the server, an answer that develops | M, high, Opus |
+| 12 | SIM6 | His odds, from his own ranges: a hundred thousand futures | M to L, high, Opus |
+| 13 | SIM5 | The best plan, start smaller, and why two plans differ | L, Extra, **Fable** |
+| 14 | SIM16 | Flown through history | L, high, Opus |
+| 15 | SIM7 | The year as it comes | M, high, Opus |
+| 16 | SIM8 | Money he did not know he had | L, high, Opus |
+| 17 | SIM9 | The lender's view before he walks in | M, high, Opus |
+| 18 | SIM10 | The DSCR, the CMA and the projections on the same kernel | L, high, Opus |
+| 19 | SIM11 | The twin after the loan (the subscription; Rahul's word first) | L, Extra, **Fable** |
+| 20 | SIM18 | The co-pilot | L, Extra, **Fable** |
+| 21 | SIM19 | Ask your business (Rahul's word on AI first) | M, high, Opus |
+| 22 | SIM20 | The film of his own flight | M, high, Opus |
+| 23 | SIM12 | What every user teaches the next | waits on the lawyer |
+| 24 | SIM13 | For professionals | with PRO2 |
 
 ### SIM0: the score in view, and the extreme-case walk
 
 The score pins at `bottom: var(--builder-bar-h)` (`Report.tsx`, near 1160); the height is read from the first `[data-builder-bar]` (near 386) and since UX1c-report there are two (`Report.tsx` near 749, `worked/Steps.tsx` near 90): read the visible one. Then the walk: absurd cases per tool (nil sales; a loss every year; a 100% loan; a ₹1,000 project and a ₹5,000 Cr one; a 30-year holiday; every benchmark missed; all met with a DSCR of 50; crores beside thousands; several loans; a part-filled case), at 390 and 1440 px, light and dark, each checked by machine: nothing covered by a pinned bar, no line wider than the screen, no NaN, ∞, −0 or "₹-", no negative "largest loan", no sentence against the verdict, no offer that cannot change the result; screenshots kept for Rahul. Project report first, then DSCR, estimate, CMA, projections, eligibility.
+
+### SIM21: the proving ground
+
+**Rahul opens:** a report of how today's tools handle a hundred thousand generated businesses: what broke, what disagreed, what was refused and why, what was left silent, each with its least case; and the first of them mended.
+
+Section 11. It is built before the kernel so the kernel is born into it: SIM1a's referee then runs over every generated business, not four fixtures. First the world, the ends (way 1) and the pairs that must agree (way 4), on today's engines: the project report, the DSCR, the CMA, the projections, the eligibility. Then the kinds and the hunt. Every later row adds its checks, the answers it must reach, and its tool's reading of the world.
+
+**Traps:** a generator that makes only sensible businesses finds nothing: keep "beyond" in. A check that needs the engine's own answer to judge the engine proves nothing: each check is a relation or a second route. When a finding is real, mend the engine, never the generator. When a case is truly not a business (a loan of no amount), the right answer is a clear refusal, and the check asks for that. Budget: mend the breaks that are a line each; list the rest as rows for Rahul.
 
 ### SIM1a: the Moradabad case flown
 
@@ -314,10 +388,10 @@ The score pins at `bottom: var(--builder-bar-h)` (`Report.tsx`, near 1160); the 
 **Build, in this order, and stop to test after each:**
 
 1. `engine/sim/plan.ts`, `kernel.ts`, `ledger.ts`, `engine/data/sim/accounts.json`, `conventions.json` (the paper's only). Rule 1's test.
-2. `engine/sim/referee.ts` and its test over the three specimens (`specimenInput('snacks' | 'laundry' | 'boxes')`, `site/src/report/specimen.ts`) and Moradabad: rule 2, head by head. **Do not go on until this is green.** If a head will not agree, the difference is a finding: name the convention that causes it, never a tolerance.
+2. `engine/sim/referee.ts` and its test over the three specimens (`specimenInput('snacks' | 'laundry' | 'boxes')`, `site/src/report/specimen.ts`) and Moradabad, then over the proving ground's businesses (SIM21): rule 2, head by head. **Do not go on until this is green.** If a head will not agree, the difference is a finding: name the convention that causes it, never a tolerance.
 3. Fast and traced (rule 4); time a fast flight and write the figure in this file.
 4. `engine/sim/why.ts`: `drill`, `bridge`, and `reason` for a crash in the paper's flight. Their adding-up tests.
-5. `engine/sim/appraise.ts`: stages 0, 1, 2 and 4a fully; 3, 4b and 5 return "not yet walked". `engine/data/appraise.json`: inflation 6% (Rahul's, stated) with the RBI's CPI beside, fetched by the `fetcher` after `npm run hosts` (rules 8, 9). `engine/data/sim/words.json` for the story.
+5. `engine/sim/appraise.ts`: stages 0, 1 and 2 fully, with stage 2's cause (the trade or the borrowing) and `Leverage`'s limit by return (its other three limits come with their rows); 3, 4 and 5 return "not yet walked". `engine/data/appraise.json`: inflation 6% (Rahul's, stated) with the RBI's CPI beside, fetched by the `fetcher` after `npm run hosts` (rules 8, 9). `engine/data/sim/words.json` for the story.
 6. The page renders `shows`. `worth`'s status line (`engine/data/report.json`, "it never changes the verdict") changes with D-POL-43.
 
 **The fixture:** the Moradabad case, with a second computation written apart from the engine (a TypeScript script: the first twelve months by hand, and the year's totals). Its inputs beyond the ledger's (tenure, rate, holiday, the plant's split, the ramp) are on Rahul's video screens: **ask him to resend them if they are not in the repo; never guess one** (rule 14).
@@ -338,11 +412,11 @@ Draw from `Flight` only: each channel's width from a month's postings by cause, 
 
 "As it comes" switched on, one convention at a time, each with its difference from the paper shown. Stage 3 in full. The days (30, 30, 30 today: `days` in `engine/data/report.json`) become lines he can move; what a day of stretch ties up and what it costs at the limit's rate; the day cash runs out. `reason` with every cause in section 3. The month view `engine/report-month.ts` (first year only today) is retired into the kernel once the Professional report's monthly chapter reads the flight and its own tests pass. D-POL-44, as amended by D-POL-45.
 
-### SIM1c: leverage, the owner's lever
+### SIM1c: leverage, and how much of it the business can take
 
-Rahul: *"The capital structure adds another expense but it also allows the businessman to scale up so now his return on equity increases manifold."* For every mix from the lenders' least margin to all his own money: the owner's return against the nearest crash. While the business earns more than the loan costs, each rupee of loan lifts his return; below that, each sinks it (the Moradabad case: −5.9% against a loan at 9% gives the owner −78.7%). *"No bank in the world will give 100% project finance"*: a plan below the least margin is told so. Stage 4a's verdict and its page.
+Rahul: *"The capital structure adds another expense but it also allows the businessman to scale up so now his return on equity increases manifold."* And: *"Debt is also leverage so how much leverage can a business take before it becomes unviable."* `Leverage` in full (section 4): the frontier of every mix, the owner's return against the nearest crash, his own mix marked; the limits by return, by cash and by the bank, and the one that sets the most loan (the limit by his odds joins in SIM6); the all-own return beside the loan's cost (the Moradabad case: the project earns −5.9% a year and the owner's money −78.7%). *"No bank in the world will give 100% project finance"*: a plan below the least margin is told so.
 
-### SIM4: stages 4b and 5, each thing once
+### SIM4: stages 4 and 5, each thing once
 
 The benchmark table, the ratio sentences and the charts become one block; what-if, scenarios and "Make it work" become the lines and the loan levers; the walk counts the verdict once a page.
 
@@ -390,7 +464,7 @@ Carry each maths change across in `loan-cash-model`'s table, each repeated part 
 | Ledger PR-6 | Rahul (short) | Row |
 |---|---|---|
 | 1, 6 | a barrage of text; the verdict page a UI nightmare | SIM1a, SIM14, SIM4; SIM0 walks it |
-| 2, 13 | viable first, whatever the capital structure; inflation-beating after every cost | SIM1a (stage 2, the business's own return), SIM1c (stage 4a, the owner's with the loan); D-POL-43, D-POL-45 |
+| 2, 13 | viable first, whatever the capital structure; inflation-beating after every cost | SIM1a: stage 2, the owner's return after every cost, interest among them, with its cause (the trade or the borrowing); D-POL-43, D-POL-46 |
 | 3 | why offer options irrelevant to a failing project? | SIM1a (`levers`, `shows`), SIM4 |
 | 4 | the benchmarks hidden behind another palette | SIM0 |
 | 5 | extreme and edge cases, every module | SIM0, then every row's walk |
@@ -400,7 +474,7 @@ Carry each maths change across in `loan-cash-model`'s table, each repeated part 
 | 12 | the engine cannot appraise or analyse; it has no flow chart | the kernel, the black box and the walk: SIM1a |
 | 14, 15 | the return he expects, doubling, payback; drawings | SIM2 |
 | 17 | not viable, but the report if they want it; the engine decides what shows | SIM1a (D-UX-410) |
-| 19, 22, 26 | how far can you imagine; a fist full of dust; much more than an appraiser | this file: SIM14 to SIM20, SIM5, SIM6, SIM11 |
+| 19, 22, 26 | how far can you imagine; a fist full of dust; much more than an appraiser | this file: SIM14 to SIM21, SIM5, SIM6, SIM11 |
 | 20, 21 | no 100% loan; leverage lifts the owner's return | SIM1c, the frontier |
 | 23 | accounting profit, not cash, and the reason | SIM3 (D-POL-44, D-POL-45) |
 | 24 | the Moradabad case is invented | SIM1a's fixture (D-BIZ-43) |
@@ -408,6 +482,8 @@ Carry each maths change across in `loan-cash-model`'s table, each repeated part 
 | 27 | make everything come together, skip nothing | this table |
 | 02-12-2026, later | a financial wizard that analyses, appraises, simulates, models and tells the story; an interface to match | the kernel, the black box, the instrument |
 | 02-12-2026, later | why limit ourselves to what a browser does at once; aim for the moon | section 9; SIM17, SIM5, SIM6, SIM16, SIM18 |
+| 02-12-2026, later still | viable means every cost accounted for, and interest is a cost; how much leverage before it becomes unviable | stage 2 as D-POL-43 has it, its cause, and `Leverage`: SIM1a, SIM1c (D-POL-46) |
+| 02-12-2026, later still | a second engine that makes every kind of case and studies how the simulator deals with it | section 11, SIM21 (D-TECH-132) |
 
 ## For Rahul
 
@@ -415,7 +491,7 @@ Answered 02-12-2026: no 100% loan (point 20); profit but not cash is told as suc
 
 Yours, none blocking SIM0 or SIM1a's first four steps:
 
-1. **Two changes to what you decided today** (D-POL-45), taken from your "Write the plan": "not viable" is decided by the business's own return with no loan, and a sound business with a costly loan is told "worth doing, not with this loan"; and the reason a business runs out of cash is what is out of line and cures it, never the largest drain. Say no to either and its stage goes back to D-POL-43 or D-POL-44 as written.
+1. **One change to what you decided today** (D-POL-45): the reason a business runs out of cash is what is out of line and cures it, never the largest drain. Say no and stage 3 goes back to D-POL-44 as written. (Answered, D-POL-46: viable counts every cost, interest among them; my proposal that the business's own return alone decide it is withdrawn.)
 2. **The Moradabad case's other inputs** (tenure, rate, holiday, the plant's split, the ramp): from your video screens, for SIM1a.
 3. **Money:** the server's cost for the wait and the night (SIM17), set against what a user pays. One way to sell it: the verdict, the cause and one line free; the instrument's Fly, the envelope, the odds, the best plan and the papers paid; the twin monthly.
 4. **Law, for the lawyer:** how his bank statements and GST returns reach the twin (he uploads them, or a regulated route with his consent), and what consent SIM12 needs (DPDP).
@@ -423,4 +499,4 @@ Yours, none blocking SIM0 or SIM1a's first four steps:
 
 ## The lines that do not bend here
 
-Every figure, line and target from the engine; the story from a words file filled with engine figures, never an AI (rule 12). Inflation, rates, liquidity, the least margin, the events' sizes and every series of history in dated files with sources (rule 13). A missing fact asked, never defaulted; the 6% shown with its reason (rule 14). Every quoted figure worked twice; a chance said with its band and held by a second seed (rule 15). No new question on the default path without Rahul raising the count (rule 17): goals, drawings and ranges sit under More options or on the answer, and a handle on the picture changes a figure he already typed. No rate or material from Rahul's employer bank (rule 20). TypeScript only (rule 24).
+Every figure, line and target from the engine; the story from a words file filled with engine figures, never an AI (rule 12). Inflation, rates, liquidity, the least margin, the events' sizes and every series of history in dated files with sources (rule 13). A missing fact asked, never defaulted; the 6% shown with its reason (rule 14). Every quoted figure worked twice; a chance said with its band and held by a second seed (rule 15). Generated businesses are fictional and find breaks; they never stand in for an outside worked case (rules 15, 19). No new question on the default path without Rahul raising the count (rule 17): goals, drawings and ranges sit under More options or on the answer, and a handle on the picture changes a figure he already typed. No rate or material from Rahul's employer bank (rule 20). TypeScript only (rule 24).
