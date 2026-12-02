@@ -1,0 +1,32 @@
+# HOME1: the home page from Rahul's Claude Design demo
+
+Size L, effort high. Ledger UX-3.2. Design: `docs/design-reference/home1/Home Review.dc.html`, **Turn 7 (7a), "The page moves only when you do"**, at 1440 and 390 px; turns 1 to 6 are its history. Turn 1 (1a) is the critique of today's home, 13 points, with `assets/crit/*.jpg`. `readme.md` is the design project's own notes (its "Ledger" system: Young Serif, Kalam, cream ruled paper is an earlier direction; 7a uses Anek and Figtree, as the site does).
+
+Backup of the old site: git tag `site-before-home1` (main at 2e27acf, 02-12-2026). Cloudflare Pages also keeps every past deploy.
+
+## Rahul's word (02-12-2026)
+
+- Build 7a "as you recommend", with these changes.
+- **Remove** "Free. No sign-up. Your figures stay in your browser" (it shows on the phone in 7a; it does not go on the desktop either).
+- **The headline rewritten** (his ask): the tools are do-it-yourself, so no "we make"; the same four linked phrases.
+- **Keep the old site as a backup**: the tag above.
+- **The modules get the redesign too**: "the whole website should look coherent and cut from the same cloth". HOME1 sets the shared parts and the top bar and footer on every page; then a row per tool (below).
+
+## The page (7a, with the recommended changes)
+
+1. Top bar: the logo, "Artha" alternating English and अर्थ, "ganit" staying English; a quiet theme switch; on a phone one "Tools ▾" button.
+2. Headline as the menu, 80 px desktop, 40 px phone. Words:
+   "Make the *project report* your bank reads [pages], *show a new loan can be repaid* [1.36× odometer], get your *cash credit renewed* [↻] and work out *the home loan you can get* [₹48 L]."
+   Links: report, dscr, projections, eligibility. Scroll plays each phrase's mark and rewinds it (ruled paper under the report, the cover line crossing 1.25 and turning green, marigold filling the renewal, the eligibility fill to its red line); off-register red and marigold settling into one print. Pointing lifts the tile; a click opens it.
+   Under it on the phone (and desktop): "Understand your business. Plan your finances. Prepare for funding."
+3. Seven tiles: 4 columns (report spans 2) / 2 on a phone; name, a small film on white, one big figure. Films play while hovered, or as the tile scrolls into view on a phone; they rest on their last frame.
+   **Each tile's figure is an answer from its tool's fictional sample, worked by the engine** (rule 12): 7a's "3, I–VI, 5, +3, 4, EMI" are counts, not answers; only 1.36 and ₹48 L are. If the eligibility sample does not give ₹48 L, the page shows the engine's figure (headline pill too).
+4. A tile opens in place, full width (view transition): the question, "It asks / You get / Made for", the sample sheet with its film, and **one real "Open the …" link**. No "Click again to open"; the close button is not nested inside a link.
+5. Night closing band: "Read your business's figures, *know your loan*, and *have the papers ready* before you meet the lender." (links cma, schedule, report), then the seven tool buttons. **The footer's own tool list becomes one "All tools" link** (critique 13: the list showed four times).
+6. Dark mode built too; reduced motion shows the final frame; one TypeScript clock, nothing moves unless the reader does.
+
+Replaces today's wave, fan, typed statement and side-swapping rows (`site/src/home/`). Keep the approved DSCR film (FILM1c) where the DSCR tile opens.
+
+## After HOME1: the same cloth on every tool
+
+One row each, in this order, each in its own session: DSCR, project report, eligibility, schedule, estimate, projections, CMA. Each brings its first screen, result and buttons onto HOME1's shared parts (type, colours, tile, sheet card, night band, marks). Rows to add to `docs/HANDOFF.md` when HOME1 merges.

@@ -62,7 +62,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 | # | Point | Answered | Skill |
 |---|---|---|---|
 | UX-3.1 | "I hope you have not made the same mistake on the start screen with the project report module that we have just fixed in every module in UX1 etc. sessions. The journey indicator" | **Found, yes** (walked on #363's preview at 390 and 1440): past Simple, the DSCR, estimate and CMA clear the page and put Back, "11 questions left" and Start over on the top line with the bar under it; the report keeps the site bar, its title, two lines of intro and privacy, the switch and the worked example above the step, so its "13 questions left" sits halfway down the screen, with no Back or Start over beside it, and a step asks two to six boxes together. **Open**: UX1c for the report, its Simple on `Ask` (`docs/rows/UX1.md`) | flow |
-| UX-3.2 | "I am also planning a redesign of the homepage … I need your views on it first" (the Claude Design demo: one sentence naming the jobs, a grid of seven tool tiles each with its figure, a tile opening into the tool's question, its answer and its film, a dark closing band) | **Views given in chat**; row HOME1 proposed in `docs/HANDOFF.md`, for Rahul's word | show, flow, film |
+| UX-3.2 | "I am also planning a redesign of the homepage … I need your views on it first" (the Claude Design demo: one sentence naming the jobs, a grid of seven tool tiles each with its figure, a tile opening into the tool's question, its answer and its film, a dark closing band) | **Views given in chat; Rahul's word 02-12-2026** (trust line removed, headline rewritten, the modules to follow, old site tagged): `docs/rows/HOME1.md` | show, flow, film |
 
 ## DSCR
 
