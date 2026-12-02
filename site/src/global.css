@@ -897,7 +897,9 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
   font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
 }
-.logo-a { position: relative; display: inline-grid; overflow: hidden; vertical-align: bottom; width: var(--lw, auto); }
+/* It clips only above and below, where the words slide in and out: a word a hair wider than its measured box (a font
+   drawn a little differently, a resize, CI at 1024 px, UX-5) shows whole rather than cut at its side. */
+.logo-a { position: relative; display: inline-grid; overflow-x: visible; overflow-y: clip; vertical-align: bottom; width: var(--lw, auto); }
 /* The box slides to the new word's width only while the word turns (`data-turn`, logo.ts): a resize that changes the
    name's size takes the new width at once, so the box never cuts a letter while it catches up (CI, #365). */
 [data-logo][data-turn] .logo-a { transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
