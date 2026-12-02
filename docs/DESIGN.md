@@ -28,6 +28,28 @@ Each: the friction it removes; its evidence.
     - *Whitespace is the stage*: the layers need room; a crowded screen cannot feel alive this way.
     - *Light to carry*: a few kilobytes of code and one canvas, no video, nothing that slows a phone.
 
+## The three moments, one hierarchy in every tool (UX1)
+Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish at every turn". Every tool has three moments; each takes the same shape and order in the DSCR, the project report, the estimate, the CMA and the eligibility, and adapts only what it holds. Today beside this, all five tools at 390 and 1440 px: the UX1a page, linked in `docs/rows/UX1.md`. Rahul's yes 02-12-2026 (D-UX-408). Words on screen: everyday speech with a professional finish, never filler; a heading says what the block holds, as a person would say it to a borrower across the desk.
+
+**1. The first screen: the question, the picture of its answer, one way in.**
+- 1440: two columns sharing one top edge. Left (5 of 12): the tool's question as `h1`, one line on what it gives, one filled action (Start: the questions one at a time), then two text links: "Every figure on one form" (Professional) and "Load a worked example" with its case in a few words. Right (7 of 12): the picture of the answer from that worked case (`Example`), as tall as the left column. Nothing else in the screen but the bar.
+- 390: the question, the line, the picture (about a third of the screen), the action, the two links: all in the first 844 px.
+- Said once: where the figures stay (the footer); "Start over" and "Clear all" are not on this screen (nothing to clear).
+- Not: two big cards for Simple and Professional (two actions); a form or a stepper as the first screen (the report today); a half left empty (the DSCR today on a desktop); a list of words standing in for the picture.
+
+**2. The journey: where I am, this one question, what I have said.**
+- Top line, both widths: Back, a bar of the steps left and "Now: X, then N more" (ELIG8's line; it shrinks as answers rule steps out), Start over at its end. One shape in every tool, replacing "3 of 11", "Question 2 of 4" and the numbered stepper.
+- The card, still: the question (`h2`), what it is for in one line (as the DSCR), the box, a one-line read-back, Next. It holds its place at the top of the flow; the tool's title and intro are gone while asking.
+- Under the card: where to find the figure (the borrower's own paper, `AskHelp`), then the answers so far, newest first, each a tap to change it in place (`AnswersRail`).
+- 1440: the flow on the left (7 of 12); on the right (5 of 12) the answer taking shape, sticky: a figure as soon as one fact allows, marked with what it leaves out (D-UX-358), else the count and chips of what is needed.
+- The footer stays below the screen while asking.
+
+**3. The answer: the figure, what changes it, how it is worked out, the report.** Four `h2` blocks, in this order in every tool; nothing in them at another level.
+1. *The answer*: the heading is the verdict as a sentence with the one figure large (the DSCR's "Your business can carry up to about ₹12.36 lakh"), its picture against what was asked or the benchmark, the verdict in words (Meets, Falls short), and the one action, Get the report, which goes to block 4. On 1440 the facts given sit beside it as cards, each a tap to change it.
+2. *What changes it*: every fix and every "if things go worse" in one list (Make it work, scenarios, stresses, the ways to repay, the levels), each with its effect beside it.
+3. *How it is worked out*: the year by year or where the money goes, then what we assumed (drawn where it has a shape), then the forms and tables, the last ones closed.
+4. *Your report*: the download row, the only one; provisional until its facts are in, and it says so.
+- Said once: the verdict (in block 1, never again before the download); each figure the user gave (the fact cards); Start over (the top line).
 
 ## The look as built (AG2, D-UX-72)
 The brief: `docs/design-reference/finsight.md`. These describe today's look so a new part can match it when matching is wanted; they are a record, not a law, and a design may leave them (several were bent before a look Rahul chose could ship). No check holds the look (CHECKS1, D-TECH-113): *Tested* marks what a check once measured, and `npm run look` prints what a page shows; only money, law, privacy, accessibility and the question ceiling fail a build.
