@@ -35,4 +35,14 @@ One row each, in this order, each in its own session: DSCR, project report, elig
 
 Before and after: https://claude.ai/artifact/96AEsgajSupQPpejhDShkr (private to Rahul). Parts: `site/src/home/` (`Headline.astro`, `Tiles.astro`, `tiles.ts`, `tile-films.ts`, `tile-icons.ts`, `clock.ts`, `home.css`), the top bar and footer in `Base.astro`, the theme sign in `ThemeToggle.astro`. Each tile's figure is held against a hand computation in `tests/home-tiles.test.ts`; the eligibility's sample gives ₹1.41 crore, so the pill says that, not 7a's ₹48 L. The site check's HOME1 block holds the links, the seven tiles, one link in an open tile, the footer's one "All tools" and the last frame under reduced motion.
 
+## Rahul's review 1 (02-12-2026, on #365's preview), ledger UX-4: the plan
+
+Size M, on this branch and PR #365. Fixes, each walked at 390 and 1440 px, light and dark, under reduced motion too:
+
+1. **Scroll drives the marks (UX-4.1).** Nothing in the headline plays on landing: the page opens on each phrase's mark at its start, and each mark advances and rewinds with the scroll, in step with it (`clock.ts`: `--p` from the scroll position alone, no time-eased intro; a pinned headline over a run of scroll if a desktop's first screen leaves too little to scroll). The night band's marks the same. Tile films keep to pointing (desktop) and to the tile's place on the screen (phone), scrubbed by scroll on a phone, not timed. Reduced motion: the last frame, as now. The site check's HOME1 block gains: at scroll 0, every `--p` is 0.
+2. **The logo (UX-4.2).** "Artha" alternates English and अर्थ; "ganit" stays English in a second colour (the marigold or red of the marks, measured AA on light and dark), the same in the top bar and the footer on every page (`Base.astro`, `global.css`).
+3. **The footer (UX-4.3)** redesigned in 7a's cloth (paper, Anek heads, the marks' colours, the logo), on every page; still one "All tools" link.
+4. **The tools menu (UX-4.4)**: the phone's dark "Tools ▾" pill and the list it opens, and the desktop's tool list on the other pages, redesigned in the same cloth: each tool with its icon from `tile-icons.ts`, one part for every page.
+5. **The report first and two wide (UX-4.5)**: the tiles' order report, DSCR, CMA, estimate, projections, eligibility, schedule (`tiles.ts`, `tests/home-tiles.test.ts`), the night band's buttons in the same order.
+
 Left: `home.ts`, `Scene.astro` and `scene.ts` are no longer on the home; `tests/home-story.test.ts` still reads them, so they go with the first tool row that drops that test. On a desktop the home's top bar has no tool list (the headline is the menu); every other page keeps it.
