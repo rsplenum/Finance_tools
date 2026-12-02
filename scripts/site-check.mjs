@@ -599,7 +599,6 @@ async function drawnCheck(page, v, t, rooms, step, total) {
   if (t === 'est-drawn') {
     const [again] = await Promise.all([page.waitForEvent('popup'), page.evaluate(() => { window.open(location.href); })]);
     await again.waitForLoadState('networkidle');
-    await again.locator('#est-assumed > summary').click().catch(() => {});
     const plain = again.getByTestId(`${t}-plan-plain`);
     await plain.waitFor({ timeout: 15000 }).catch(() => {});
     if ((await plain.getAttribute('aria-pressed').catch(() => null)) !== 'true') v(`NEW4 review 8, ${step}: Plain is not kept between visits`);
@@ -1648,12 +1647,14 @@ if (touched('/estimate/')) {
   // the rooms as a plan to scale with the estimate's doors, windows and points, the height as a cut, a picture or a few
   // words for the rest, all in one block (review of 27-11-2026: no "Why, and the sources" tap, no islands).
   if (!(await page.locator('#est-compare').count())) v('NEW4 review: Simple does not compare the five levels, section by section');
-  await page.locator('#est-assumed > summary').click();
+  // EST3 (E-3 points 3 and 4): what we assumed and the download are open sections, the five levels open and switching in
+  // place, and each part beside its five levels on its own scale, its picked level in ink.
+  if (await page.getByTestId('est-levels').getByRole('button').count() !== 5) v('EST3: Simple does not show the five levels open, to switch in place');
+  if (await page.locator('[data-testid="est-picture"] [data-testid="level-mini"]').count() < 5) v('EST3: the parts do not show their five levels beside them');
   await drawnCheck(page, v, 'est-drawn', /^2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony/, 'Simple, 390 px', 'reading-total');
   const said = await page.locator('main').innerText();
   const code = said.match(/.{0,40}(\(D-[A-Z]+-\d|\b[\w/-]+\.(?:md|json)\b|architect).{0,40}/i);
   if (code) v(`NEW4 review: a code, a file name or "architect" on the screen: "${code[0]}"`);
-  await page.locator('#est-assumed > summary').click();
   await page.getByTestId('budget').click();
   await page.getByTestId('budget-in').fill('10 lakh'); await page.getByTestId('budget-see').click();
   await expectText(page, v, 'budget-way-level', /₹18\.3 lakh → ₹8\.4 lakh/, 'NEW4: Fit my budget offers Basic whole');

@@ -387,9 +387,11 @@ describe('ACCT2b: the outside review, fixed', () => {
     expect(keyed).not.toBe(plain);
     expect(keyed).not.toBe(await fingerprint({ CAP_SECRET: 'another' }, 'acct-new', '192.0.2.9', '2026-12-01'));
     expect(keyed).toBe(await fingerprint({ CAP_SECRET: 's3cret-for-the-test' }, 'acct-new', '192.0.2.9', '2026-12-01'));
+    // The counter is named by today's day, so the address is keyed for today here, never a fixed date (it failed on 02-12-2026).
     const { env } = fresh({ CAP_SECRET: 's3cret-for-the-test' });
+    const keyedToday = await fingerprint({ CAP_SECRET: 's3cret-for-the-test' }, 'acct-new', '192.0.2.9');
     await signUp(env, undefined, '192.0.2.9');
-    expect([...env.KV.m.keys()].join()).toContain(keyed);
+    expect([...env.KV.m.keys()].join()).toContain(keyedToday);
     expect([...env.KV.m.keys()].join()).not.toContain('192.0.2.9');
   });
 });

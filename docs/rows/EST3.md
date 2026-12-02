@@ -13,3 +13,34 @@ The row: `docs/HANDOFF.md` (L, high). Review E-3, points 2 to 6 (`docs/REVIEW-LE
 
 ## Checks
 Every figure the engine's; the site check's counts of fields unchanged; the walk's screenshots before and after published for Rahul (brief-first, "before and after first").
+
+## What was done (EST3, 01-12-2026)
+
+**Point 2, the bars.** Each part has a craft (`site/src/estimate/Craft.tsx`, the materials and moves in `craft.css`): its word acts out its trade once as its row comes into view (concrete pours, bricks are laid, water rises, tiles drop, the paint is brushed on, the ceiling lowers, the stone and steel shine, the wardrobe slides open, the door swings, the furniture is planed, the light flickers on, the smart home types itself, the grass sprouts, the fabric waves), about a second, staggered; its bar is laid in its material (stone speckle, wood grain, tile with grout, brick courses, mosaic, copper, chrome, brushed steel, laminate, gypsum panels, circuit, grass, fabric), light and dark, its length the engine's figure. Only transforms, clips and visibility move, so the ink never half-fades (axe); nothing moves under reduced motion or in print. The same parts are the first screen's list (point 5) and Professional's section bars (twin).
+
+**Point 3, the taps** (the answer page, Simple):
+
+| To see | Before | After |
+|---|---|---|
+| The five level totals | 2 (Every room, then the strip) | 0, open under the reading |
+| Switch the level | 2, and it leaves the page | 1, in place; Undo in the bar |
+| A part across the levels | 1 (Compare fold) | 0, five columns beside each part |
+| Every figure at every level, as a table | 2 | 1, the one "More" |
+| What we assumed, drawn | 1 | 0, an open section |
+| The download's boxes | 1 | 0, an open section; the top button lands on its first box |
+| Fit my budget | 1 | 1 |
+| Every room, item and rate | 1 | 1 |
+
+**Point 4, the chart: each part on its own scale.** Five small columns beside each part, Basic to Bespoke, the picked one in ink. A part's tallest column is always its own dearest level, so a Bespoke pick sits at the end and nothing reads as above it; the question a borrower asks of a row ("how much more would this part cost me?") is answered by the row alone. One total scale is kept where it is the right answer: the five level totals, open under the reading, which are also the buttons that switch. Professional's Compare got the same rows (shared `CompareBody`), and its least and most in words under each part.
+
+**Point 5, one side.** On a desktop the first screen's right half holds the parts in their crafts, with no figure (EMPTY1); the answer's right column (download, Fit my budget, the answers, Every room) stays in view beside the long picture.
+
+**Point 6, the edges found** (walk at 390 and 1440, light and dark, both modes, the Pune flat and the Chennai 4 BHK Bespoke; before shots in the PR):
+1. The desktop first screen left its right half empty: fixed (point 5).
+2. The answer's right column ended after three items beside a long picture: it is sticky now.
+3. "Download the estimate" said twice, the button and the fold: the section is now "Your estimate as PDF, Excel or Word".
+4. The levels sat two taps away on Simple and switched only on another page: open and in place.
+5. A Compare row said its amount twice and its scale's head ran to 16 words: one amount, a one-line head.
+6. The bars were grey and alike in both modes: their materials, both modes (point 2).
+7. The parts' word and bar were apart from their five levels (two blocks saying one thing): one row each.
+8. Professional's "Off" rows take a full row's height: noted, left for its own row (it is Professional's list, not the answer).

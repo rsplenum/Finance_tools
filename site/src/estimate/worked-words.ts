@@ -27,6 +27,14 @@ export const E = {
   perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,
   picture: 'Where the money goes',
   pictureUnit: '₹ lakh',
+  /** Under "Where the money goes": the five small columns beside each part. */
+  pictureSub: 'Beside each part, its five levels from Basic to Bespoke; yours in ink.',
+  /** Under the five level totals, which switch the level in place. */
+  levels: 'The whole at each level. Tap one to switch; Undo takes it back.',
+  /** The first screen's list of parts, each in its craft. */
+  crafts: 'Every part of the work, priced room by room',
+  downloadTitle: 'Your estimate as PDF, Excel or Word',
+  table: 'Every figure at every level, as a table',
   download: 'Download the estimate',
   budget: 'Fit my budget',
   every: 'Every room, item and rate',
