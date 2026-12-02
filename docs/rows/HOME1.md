@@ -85,3 +85,15 @@ Rahul accepted the three ideas above, and asked: no navy in light mode, a gap ab
 6. **The name rests (UX-6.1).** After four turns it stays on "Artha"; pointing turns it.
 
 Left: the DSCR film's poster keeps its navy frame (the approved FILM1c; a new render would change it). The DSCR and eligibility tiles keep small marigold figures on ink.
+
+## Rahul's correction (02-12-2026, #365), ledger UX-6.4 reopened: built
+
+Rahul: "I meant I wanted it this way but done better", with a video of reboot.studio (glossy objects open room in the sentence as the reading reaches them). We had read UX-6.4's "spreading" as the fault.
+
+- **The tile.** Each tool phrase ends in a small app-style tile, 0.8 em, in its tool's colour (`tool-cards.ts`, new `tile`: report green, DSCR ink, CMA and estimate red, projections sky, eligibility indigo, schedule amber; pale looks deepened so a white mark reads), lit from the top left with a bright edge, a coloured glow and a contact shadow on the line; the mark from `tile-icons.ts` in white. `aria-hidden`: the phrase is the link.
+- **The motion.** Room opens after the phrase's last word with the reading head (`--h`, scrubbed with the clock's catch-up, eased by a smoothstep over about one word). Once two-thirds open, `clock.ts` marks it `data-in` (out again a quarter-word earlier, so a page at rest never flickers) and the tile springs in on its own 0.8 s clock: from a third of its size, turned 16°, a damped spring with a 9% overshoot (`linear()`, a cubic-bezier where unsupported); its strokes draw after, one by one. Back up the page it drops in 0.2 s and the room closes with the scroll. The report's tile stands in from the first frame (its phrase is in the clause read on landing), so nothing springs on landing.
+- **The line.** The comma or stop after a tile rides in the same unbreakable span, so neither a tile nor a comma starts a line alone. The pinned headline's run is measured with every room open, so the rising tiles stop below the extra line an opened room can make.
+- **Kept**: the reading light, the underline, the light ground, the top gap, the green report.
+- **Reduced motion and no script**: every room open, every tile still, its mark drawn.
+
+Walked at 390 and 1440 px, light and dark, at the top, mid-scroll and at the end, and frame by frame through one spring (70 ms apart). The site check's UX-6.4 lines now find the icon inside its tile and fail a room open at the top or after scrolling back, one not open, in and lit once read, and one not open and still under reduced motion.

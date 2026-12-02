@@ -929,6 +929,7 @@ body[data-look='new'] {
   --t-indigo: oklch(0.42 0.16 268); --t-butter: oklch(0.92 0.08 88); --t-link: oklch(0.45 0.17 268);
   --t-ring: oklch(0.255 0.065 270);
   --t-green: oklch(0.43 0.09 162); --t-mint: oklch(0.9 0.09 158);
+  --t-sky: oklch(0.58 0.13 238); --t-amber: oklch(0.7 0.155 64);
   --hl-dim: oklch(0.78 0.02 268);
 }
 /* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
@@ -937,6 +938,7 @@ body[data-look='new'] {
   --t-marigold: oklch(0.78 0.14 76); --t-red: oklch(0.55 0.18 27); --t-mist: oklch(0.36 0.07 268); --t-indigo: oklch(0.45 0.15 268);
   --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
   --t-green: oklch(0.44 0.085 162); --t-mint: oklch(0.88 0.085 158);
+  --t-sky: oklch(0.56 0.12 238); --t-amber: oklch(0.68 0.145 64);
   --hl-dim: oklch(0.46 0.05 268);
 }
 .dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }

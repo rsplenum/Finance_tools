@@ -140,6 +140,10 @@ HERO2 built Rahul's Apple-inspired fan (each sample paper in front, its own page
 - **Light, not flat opacity.** Colour as soft gradients of several stops; where layers overlap they deepen (multiply on light, screen on dark) instead of washing to chalky pastel; fast edges carry a little motion blur, as a camera's would; a paper sits on a soft contact shadow.
 - **Judged beside the reference, frame by frame, before Rahul sees it**, with the reason each of its effects works. A motion review given no reference checks only the craft we already have.
 
+## A complaint about how an effect is done is not a wish to lose it (02-12-2026)
+
+UX-6.4: "The icon animations appear by spreading the text on each side as one scrolls down. Can we do better icon and better animations." We read "spreading" as the fault and held the line still; Rahul: "I meant I wanted it this way but done better", with a video of reboot.studio. When Rahul names an effect and asks for it better, keep the effect and raise its craft; if the words read both ways, show both in one line before building.
+
 ## The one lesson under all of these
 
 Ten times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender, FILM1's slideshow, HERO2's fan). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.

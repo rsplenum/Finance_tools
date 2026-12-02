@@ -5,7 +5,9 @@
  * at or opens, never from the time since it loaded.
  * - `--p` on each `[data-scroll]` (the headlines), 0 to 1, in step with the scroll both ways. The hero's headline
  *   (`data-scroll="stage"`) stands pinned while the reader scrolls (home.css) and its marks run from the top of the page to
- *   the moment the tiles, rising, reach its foot; the night band's as it comes up the screen.
+ *   the moment the tiles, rising, reach its foot; the night band's as it comes up the screen. From it each tool's tile in
+ *   the headline is marked `data-in` once the reading head (home.css, `--h`) is past its phrase, and unmarked a little
+ *   before on the way back (so a still page never flickers); the tile springs in, and drops out, on its own short clock.
  * - `--fp` on each `[data-f]`: a film's time, 0 to 1. A tile's film on a touch screen follows the tile's place on the
  *   screen (0 as it comes in at the foot, 1 by the middle), back and forth with the scroll. On a desktop it plays over
  *   2.6 s while pointed at, and an open tile's from the top when it opens; both then rest at 1, the last frame.
@@ -15,12 +17,16 @@
 const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const FILM_MS = 2600;
 
-interface Scroll { el: HTMLElement; stage: boolean; p: number | null; out: string }
+interface Room { el: HTMLElement; i: number; on: boolean }
+interface Scroll { el: HTMLElement; stage: boolean; p: number | null; out: string; lead: number; nn: number; tin: number; rooms: Room[] }
 interface Reel { el: HTMLElement; tile: boolean; f: number | null; start: number | null; done: boolean; out: string }
 
 export function homeClock() {
   if (!document.documentElement.classList.contains('js')) return;
-  const scrolls: Scroll[] = [...document.querySelectorAll<HTMLElement>('[data-scroll]')].map((el) => ({ el, stage: el.dataset.scroll === 'stage', p: null, out: '' }));
+  const scrolls: Scroll[] = [...document.querySelectorAll<HTMLElement>('[data-scroll]')].map((el) => ({
+    el, stage: el.dataset.scroll === 'stage', p: null, out: '', lead: Number(el.dataset.lead) || 0, nn: Number(el.dataset.nn) || 1, tin: Number(el.dataset.tin) || 1.2,
+    rooms: [...el.querySelectorAll<HTMLElement>('[data-room]')].map((r) => ({ el: r, i: Number(r.dataset.room), on: r.hasAttribute('data-in') })),
+  }));
   const reels: Reel[] = [...document.querySelectorAll<HTMLElement>('[data-f]')].map((el) => ({ el, tile: el.matches('[data-tile]'), f: null, start: null, done: false, out: '' }));
   const stage = document.querySelector<HTMLElement>('[data-stage]'), sheet = document.querySelector<HTMLElement>('[data-home="hero"] [data-tiles]');
   const touch = matchMedia('(hover: none)').matches;
@@ -34,7 +40,11 @@ export function homeClock() {
     const top = (parseFloat(getComputedStyle(stage).top) || 0) + (bar?.hasAttribute('data-away') ? bar.offsetHeight : 0);
     const sheetAt = sheet.getBoundingClientRect().top + scrollY;
     const hl = stage.querySelector<HTMLElement>('[data-scroll="stage"]') ?? stage;
+    // Read with every tile's room open: the opened rooms can carry a word to one more line, and the tiles must stop below it.
+    const was = hl.style.getPropertyValue('--p');
+    hl.style.setProperty('--p', '1');
     const foot = hl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+    if (was) hl.style.setProperty('--p', was); else hl.style.removeProperty('--p');
     run = Math.max(160, sheetAt - top - foot - 16);
   };
 
@@ -52,6 +62,11 @@ export function homeClock() {
       if (Math.abs(s.p - t) < 0.0008) s.p = t; else busy = true;
       const v = s.p.toFixed(3);
       if (v !== s.out) { s.out = v; s.el.style.setProperty('--p', v); }
+      const h = s.lead + s.p * (s.nn - s.lead);
+      for (const r of s.rooms) {
+        const d = h - r.i, on = r.on ? d >= s.tin - 0.25 : d >= s.tin;
+        if (on !== r.on) { r.on = on; r.el.toggleAttribute('data-in', on); }
+      }
     }
     for (const f of reels) {
       if (f.el.hidden) continue;

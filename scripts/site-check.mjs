@@ -2670,11 +2670,18 @@ if (touched('/')) {
   const at0 = await marks();
   if (at0.some((x) => Number(x) !== 0)) v(`at scroll 0 home's headlines stand at --p ${at0.join(', ')}; want 0, nothing played on landing (UX-4.1)`);
   // Reading light (Rahul's review 3, UX-6.1): on landing the opening clause stands in ink and the words not yet reached
-  // pale; each tool phrase ends on its tool's icon, tied to its last word, and no pill spreads the line (UX-6.4).
+  // pale. Each tool phrase ends on its tool's tile, its icon inside, tied to its last word (UX-6.4, reopened 02-12-2026:
+  // room opens in the line with the reading head and the tile springs into it). Rooms the head has not reached stand shut.
   const light = await page.locator('[data-hl="hero"] .w').evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
   if (!(light[0] > 0.99 && light.at(-1) < 0.75)) v(`at scroll 0 the headline's first word stands at ${light[0]} and its last at ${light.at(-1)}; want the first in ink, the last pale (UX-6.1)`);
-  const icons = await page.locator('[data-hl] a[data-to]').evaluateAll((els) => els.map((a) => !!a.querySelector('.whitespace-nowrap > .w + svg.hl-ic')));
-  if (icons.some((x) => !x)) v("a phrase in home's headlines lacks its tool's icon tied to its last word (UX-6.4)");
+  const icons = await page.locator('[data-hl] a[data-to]').evaluateAll((els) => els.map((a) => !!a.querySelector('.whitespace-nowrap > .w + .hl-room > .hl-tile > svg.hl-ic')));
+  if (icons.some((x) => !x)) v("a phrase in home's headlines lacks its tool's tile, icon inside, tied to its last word (UX-6.4)");
+  const rooms = () => page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => {
+    const t = r.querySelector('.hl-tile'), cs = getComputedStyle(t), fs = parseFloat(getComputedStyle(r).fontSize);
+    return { to: r.closest('a').dataset.to, hl: r.closest('[data-hl]').dataset.hl, open: r.getBoundingClientRect().width / fs, in: r.hasAttribute('data-in'), shown: Number(cs.opacity), lit: cs.backgroundImage !== 'none' };
+  }));
+  const shut = (await rooms()).filter((r) => r.hl === 'night' || r.to !== 'report');
+  for (const r of shut) if (r.open > 0.02 || r.in) v(`at scroll 0 the ${r.hl} headline's ${r.to} tile stands ${r.in ? 'in' : ''} with its room ${r.open.toFixed(2)} em open; want it shut till the reading head reaches it (UX-6.4)`);
   if (await page.locator('[data-hl] .pill').count()) v("home's headlines still carry pills between the words (UX-6.4)");
   // One light ground (UX-6.2): the closing band takes no navy in light mode; the report's tile is no marigold block (UX-6.5).
   const nightBg = await page.locator('[data-home="night"]').evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -2685,10 +2692,12 @@ if (touched('/')) {
   await page.waitForTimeout(900);
   const down = await page.locator('[data-hl="hero"]').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--p')));
   if (down < 0.99) v(`scrolled most of a screen, home's headline marks stand at --p ${down}; want 1 by the time the tiles reach them`);
+  for (const r of (await rooms()).filter((x) => x.hl === 'hero')) if (r.open < 0.95 || !r.in || r.shown < 0.99 || !r.lit) v(`scrolled most of a screen, the hero's ${r.to} tile stands ${r.in ? 'in' : 'out'}, room ${r.open.toFixed(2)} em, opacity ${r.shown}${r.lit ? '' : ', unlit'}; want its room open and the tile in, lit (UX-6.4)`);
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(900);
   const back = await marks();
   if (back.some((x) => Number(x) > 0.01)) v(`back at the top, home's headlines stand at --p ${back.join(', ')}; want 0, rewound with the scroll`);
+  for (const r of (await rooms()).filter((x) => x.hl === 'hero' && x.to !== 'report')) if (r.open > 0.02 || r.in) v(`back at the top, the hero's ${r.to} tile still stands ${r.in ? 'in' : ''} in a room ${r.open.toFixed(2)} em open; want it closed with the scroll (UX-6.4)`);
   // The name and the tools menu, one part on every page (UX-4.2, UX-4.4): "ganit" in the second colour in the top bar and
   // the footer; the menu lists the seven in the tiles' order, each with its chip.
   if ((await page.locator('header [data-logo] .logo-g, footer [data-logo] .logo-g').count()) < 2) v('the name lacks "ganit" in its second colour in the top bar or the footer (UX-4.2)');
@@ -2736,6 +2745,8 @@ if (touched('/')) {
   if (p.some((x) => x !== '1')) v(`under reduced motion home's headlines stand at --p ${p.join(', ')}; want 1, the marks whole`);
   const fp = await page.locator('[data-f]').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--fp').trim() || '1'));
   if (fp.some((x) => x !== '1')) v(`under reduced motion a film on home stands at --fp ${fp.find((x) => x !== '1')}; want its last frame`);
+  const still = await page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => { const t = getComputedStyle(r.querySelector('.hl-tile')); return [r.closest('a').dataset.to, r.getBoundingClientRect().width > 0.5 * parseFloat(getComputedStyle(r).fontSize) && Number(t.opacity) === 1 && t.transform === 'none']; }));
+  for (const [to, ok] of still) if (!ok) v(`under reduced motion home's ${to} tile is not open and still in its room (UX-6.4)`);
   await ctx.close();
 }
 // EMPTY1 (Rahul, 26-11-2026): every tool opens empty: no field holds a value, no example on the page, even from an old
