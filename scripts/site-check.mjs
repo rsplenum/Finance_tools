@@ -30,7 +30,7 @@ import { questionsCheck } from './load-measure.mjs';
 import { forbiddenChecks } from './forbidden-checks.mjs';
 import './field.mjs';
 import { changedFiles, endRun, pagesReached, pagesToOpen, splitPages, startRun } from './site-pages.mjs';
-import { stepped } from './stepped.mjs';
+import { stepped, throughDoor } from './stepped.mjs';
 import { say } from './figures.mjs';
 import { checkBuiltAds } from './ads-check.mjs';
 
@@ -208,7 +208,7 @@ const DRAFTS = Object.fromEntries(Object.entries(SEEDS).map(([name, d]) => {
 
 /** Opens a page at 390 px. `stored` is a saved theme choice; `blockScripts` loads the page without its script files;
  * `draft` names a worked case in tests/fixtures/drafts.json, put back as the user's saved draft (every tool opens empty, EMPTY1). */
-async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent, draft } = {}) {
+async function open(path, { scheme = 'light', stored, blockScripts = false, at = FIXED_AT, events, userAgent, draft, door } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, userAgent });
   // Interaction data (UD1): `events` collects each batch the page sends, as the live Worker would get it.
   if (events) {
@@ -233,6 +233,8 @@ async function open(path, { scheme = 'light', stored, blockScripts = false, at =
   if (!blockScripts) await page.waitForFunction(() => ![...document.querySelectorAll('astro-island[ssr]')].some((i) => !i.closest('details:not([open])')), null, { timeout: 10000 })
     .catch(() => v('an interactive part did not start'));
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
+  // The report's first screen (UX-2.1) is passed as a reader would, unless the check is about it (`door`).
+  if (!blockScripts && !door && /^\/project-report\/(\?|$)/.test(path)) await throughDoor(page);
   return { page: /^\/(project-report|dscr)\//.test(path) ? stepped(page) : page, ctx, v, isDark };
 }
 
@@ -444,10 +446,6 @@ const leave = async (page, sel, value) => {
   await page.fill(sel, value); await page.press(sel, 'Tab');
 };
 /** The detailed form sits under the closed "More options" (P1f): the flows below open it first. */
-const openMore = async (page) => {
-  const more = page.locator('#more-options');
-  if (!(await more.evaluate((d) => d.open))) await more.locator(':scope > summary').click();
-};
 /** The CMA's Professional (CMA2): its tab once past the opening, else the opening's card; every year and form there. */
 const toPro = async (page) => {
   const tab = page.getByTestId('mode-pro');
@@ -2140,12 +2138,17 @@ if (touched('/project-report/')) {
 }
 
 if (touched('/project-report/')) {
-  const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
-  if (!(await page.isChecked('field=Simple…'))) v('the project report opens in expert mode');
+  const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light', door: true });
+  // UX-2.1: the report opens on its first screen, Simple or Professional before any question, as the other tools do.
+  if (!(await page.getByTestId('rep-door-simple').count()) || !(await page.getByTestId('rep-door-pro').count())) v('UX-2.1: the report does not open on Simple or Professional');
+  if (await page.locator('[data-builder] input').count()) v('UX-2.1: the first screen already asks questions');
+  await throughDoor(page);
+  if ((await page.getByTestId('mode-simple').getAttribute('aria-pressed')) !== 'true') v('the project report opens in Professional');
   await ceiling(page, v, REP_DEFAULT, 'the project report');
-  if (!(await page.locator('#more-options >> field=Simple…').count())) v('S12: the choice of how much to ask is not under More options');
+  if (await page.locator('#more-options [name="fld-mode"]').count()) v('UX-2.1: the choice of how much to ask is still under More options');
+  if (!(await page.locator('.builder-ask > :first-child [data-mode-switch]').count())) v('UX-2.1: the switch to Professional is not at the top of the step');
   await page.check('field=Partnership firm or LLP');
-  await openMore(page); await page.check('field=Expert…');
+  await await page.getByTestId('mode-expert').click();
   await page.check('field=Sales I type, with their growth');
   for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Furniture and fixtures', '2 L'], ['field=Preliminary and pre-operative expenses', '1 L'],
     ['field=Term loan you will ask for', '25 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Number of instalments', '60'], ['field=Months from the loan to the first sales (0 if at once)', '0'],
@@ -2425,7 +2428,7 @@ if (touched('/project-report/')) {
 // 48,67,334 short (tests/report-page.test.ts).
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'dark' });
-  await openMore(page); await page.check('field=Expert…');
+  await await page.getByTestId('mode-expert').click();
   await page.check('field=Partnership firm or LLP');
   await page.check('field=PMEGP');
   for (const id of ['field=General', 'field=A village', 'field=Manufacturing', 'field=Equal principal every month', 'field=Each of these holds for my project']) await page.check(id);
@@ -2496,7 +2499,7 @@ if (touched('/project-report/')) {
 // fix.ts: 1,11,40,000 over the 15 years, or 1,72,20,000 over 11 (D-UX-350); the sliders as typed shorten to 17 instalments.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
-  await openMore(page); await page.check('field=Expert…');
+  await await page.getByTestId('mode-expert').click();
   for (const id of ['field=Proprietor', 'field=EMI every month']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '50 L'], ['field=Plant and machinery', '2.5 Cr'], ['field=Term loan you will ask for', '2.5 Cr'], ['field=Interest rate (% a year)', '9.3'],
     ['field=Month the loan is first drawn', '2026-10'], ['#fld-tl-moratorium', '1'], ['field=Number of instalments', '180'], ['#fld-product-0-name', 'Widgets'], ['#fld-product-0-units', '10,000'],
@@ -2525,7 +2528,7 @@ if (touched('/project-report/')) {
 // plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
-  await openMore(page); await page.check('field=Expert…');
+  await await page.getByTestId('mode-expert').click();
   for (const id of ['field=Partnership firm or LLP', 'field=Equal principal every month']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '30 L'], ['field=Plant and machinery', '60 L'], ['field=Furniture and fixtures', '5 L'], ['field=Preliminary and pre-operative expenses', '2 L'],
     ['field=Term loan you will ask for', '75 L'], ['field=Interest rate (% a year)', '11'], ['field=Month the loan is first drawn', '2026-06'], ['#fld-tl-moratorium', '6'], ['field=Number of instalments', '72'],
@@ -2565,8 +2568,8 @@ if (touched('/project-report/')) {
 // for 15 L is 0.55%: 6,600 on the term loan and 1,650 on the limit, 8,250.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/?paper=open', { scheme: 'light' });
-  await openMore(page);
-  for (const id of ['field=Expert…', 'field=Partnership firm or LLP', 'field=Mudra', 'field=Equal principal every month']) await page.check(id);
+  await page.getByTestId('mode-expert').click();
+  for (const id of ['field=Partnership firm or LLP', 'field=Mudra', 'field=Equal principal every month']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '10 L'], ['field=Plant and machinery', '20 L'], ['field=Furniture and fixtures', '2 L'], ['field=Preliminary and pre-operative expenses', '1 L'],
     ['field=Term loan you will ask for', '12 L'], ['field=Interest rate (% a year)', '10'], ['field=Month the loan is first drawn', '2026-04'], ['#fld-tl-moratorium', '0'], ['field=Number of instalments', '60'],
     ['#fld-product-0-name', 'Boxes'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '100'], ['field=Months from the loan to the first sales (0 if at once)', '0'], ['field=Materials and other variable costs (% of sales)', '65'],
@@ -2629,11 +2632,11 @@ if (touched('/project-report/')) {
   await layout(page, v, 'the report in simple mode, 390 px');
   await page.getByTestId('rep-way-use-stepped').click();
   if (!/In use/.test(await page.getByTestId('rep-way-stepped').textContent())) v('"Use this" did not take the stepped way');
-  await openMore(page); await page.check('field=Expert…');
+  await await page.getByTestId('mode-expert').click();
   if (!(await page.isChecked('field=Stepped: less at first, rising each year'))) v('expert mode after simple does not show the stepped way taken');
   const got = await Promise.all(['#fld-tl-moratorium', 'field=Number of instalments', 'field=Months from the loan to the first sales (0 if at once)', 'field=Fixed costs in a full first year'].map((id) => page.inputValue(id)));
   if (got.join('|') !== '3|48|3|12,00,000') v(`expert mode after simple reads ${got.join('|')}, want 3|48|3|12,00,000`);
-  await openMore(page); await page.check('field=Simple…');
+  await await page.getByTestId('mode-simple').click();
   if (await page.getByTestId('rep-changed').count()) v('back in simple mode, values are listed as changed that were not');
   await ctx.close();
 }
@@ -3455,6 +3458,7 @@ for (const t of KEPT.filter((t) => touched(t.path))) {
     for (const id of t.clear) await page.getByTestId(id).click({ timeout: 3000 }).catch(() => v(`UXR2: no ${id} to tap`));
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 10000 }).catch(() => {});
+    await throughDoor(page); // a cleared report opens on its first screen again (UX-2.1)
     const after = await filledCount(page);
     if (after !== blank) v(`UXR2: after Clear all and a reload ${after} fields are filled, not ${blank}`);
     const left = await stored(page);
@@ -3477,7 +3481,9 @@ for (const [path, pre, dl, draft] of SAME.filter(([p]) => touched(p))) for (cons
   if (pre === 'cma') await toPro(page); // CMA2: the same, and Start over in the bar is its Clear all
   const clr = pre === 'cma' ? 'pl' : pre;
   const more = await page.evaluate(() => [...document.querySelectorAll('main details')].filter((d) => !d.parentElement?.closest('details')).filter((d) => /^More options/.test(d.querySelector(':scope > summary')?.textContent.trim() ?? '')).map((d) => d.open));
-  if (more.length !== 1 || more[0]) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; one, closed, is meant`);
+  // The report has none: its every figure is in Professional, behind the switch at the top (UX-2.1), as the DSCR.
+  const meant = pre === 'rep' ? 0 : 1;
+  if (more.length !== meant || more.some(Boolean)) v(`UXR5 (S19): ${more.length} More options, ${more.filter(Boolean).length} open on load; ${meant ? 'one, closed,' : 'none'} is meant`);
   if (!(await anyTyped(page))) v('EMPTY1: the saved draft did not come back');
   if (pre !== 'rep') for (const id of [`${dl}download-pdf`, `${dl}download-xlsx`, `${dl}download-docx`, `${dl}print`]) {
     if (await page.getByTestId(id).count() !== 1) v(`UXR5 (P10): no ${id} once a case is in`);

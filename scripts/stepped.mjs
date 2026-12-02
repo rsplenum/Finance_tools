@@ -31,6 +31,17 @@ async function repWalk(page, to) {
     await page.getByTestId(REP_ORDER.indexOf(at) < REP_ORDER.indexOf(to) ? 'rep-next' : 'rep-back').click();
   }
 }
+/**
+ * The project report's first screen (UX-2.1): Simple or Professional before any question, as a reader picks. The way the
+ * device last used (`report-mode`), Simple when none; a page past it, or another page, is left as it is.
+ */
+export async function throughDoor(page) {
+  const door = page.getByTestId('rep-door');
+  if (!(await door.count())) return;
+  const pro = await page.evaluate(() => { try { return localStorage.getItem('report-mode') === 'expert'; } catch { return false; } });
+  await page.getByTestId(pro ? 'rep-door-pro' : 'rep-door-simple').click();
+  await page.locator('[data-builder]').waitFor();
+}
 const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   const val = t[k];
   if (typeof val !== 'function') return val;

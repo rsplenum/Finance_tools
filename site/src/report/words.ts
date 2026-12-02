@@ -76,6 +76,9 @@ export const W = {
   kind: 'A report for a new term loan',
   title: 'Project report',
   lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
+  /** The first screen's two ways in (UX-2.1), as the DSCR, the estimate and the CMA word theirs. */
+  doorSimple: (n: number) => `${n} questions in four short steps, then the report; the rest assumed and listed.`,
+  doorPro: 'Every figure and the costs by head, step by step, each yours to set.',
   cost: 'Leave a head empty if there is none. The working-capital margin is added for you.',
   promoters: 'The promoters bring in the rest.',
   // FLOW1: PMEGP's own condition (engine/data/report.json): only new units can apply.

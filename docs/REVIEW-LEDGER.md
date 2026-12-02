@@ -49,6 +49,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 | UX-1.3 | "The last page where it all comes together: its a mess on most modules, with so much to communicate, the visual hierarchy is not well figured out, some coherent thought should be developed and it should be applied consistently adapting to the needs and requirement of the module or section in question" | Open, UX1 | show |
 | UX-1.4 | "There are pockets of great UI/UX but not from start to finish at every turn, no sir we are far from that." | Open, UX1: done only on Rahul's word, every tool walked first screen to paper | show, flow |
 
+**UX-2 (02-12-2026), Rahul on #363's preview, a phone photo of the report's first step, dark. **Again**: UX-1.1 and UX-1.2 (UX1a found "the report has no first screen, it opens on the form").**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-2.1 | "The more options reveal simple and expert after the user has filled the form." | **Built, #363**: the report opens on the first screen the DSCR, estimate and CMA have (Simple or Professional, then the worked example); past it, the switch stands at the top of every step, one shared part (`worked/ModeSwitch.tsx`) in all four tools. More options no longer holds it | flow |
+| UX-2.2 | "And it should be professional not expert" | **Built, #363**: "Professional" on every screen word and the privacy page; the saved value stays `expert` so kept drafts open as they were | show |
+| UX-2.3 | "Consistency in workflow is still not acheived." | **Part, #363**: the same door and the same switch. **Open**: the report's Simple still asks a step's questions together, where the other three ask one a screen (`worked/Ask.tsx`); UX1c for the report (`docs/rows/UX1.md`) | flow |
+
 ## DSCR
 
 **D-12 (28-11-2026), an outside forensic audit of the same Tripadi Enterprises paper, sent by Rahul (kept whole: `docs/reviews/2026-11-28-dscr-forensic.md`; the lender's name it carried, typed on the paper's page 1, is removed: no bank is named in this repo, Rahul, 29-11-2026). Row DSCR8 (`docs/rows/DSCR8.md`), which takes in TAX2.** "The loan amortisation mathematics is substantially correct, but the statement has material weaknesses in its accounting presentation, tax assumptions, cash-flow methodology and underlying financial projections … The ₹1,358 surplus is the most important number in this report." Rahul: "we need to make substantial changes." Each money point checked against the paper and the engine, every figure worked a second way from first principles (the scratch script of 28-11-2026; the figures are in DSCR8's tests). Verdict first: **right**, **partly** right or **wrong**, with why.
