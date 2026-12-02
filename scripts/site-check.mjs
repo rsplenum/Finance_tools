@@ -2648,87 +2648,105 @@ if (touched('/project-report/')) {
   await ctx.close();
 }
 
-// Home (HOME2, H-1): the six tools once each (D-BIZ-32), in their groups; each that works with two links, its page opened
-// empty (no case, H-1 point 15) and its sample paper (ELIG1 made the eligibility the fifth; the schedule went live with its sample, D-UX-399). The stage's four sample papers each link
-// a PDF that the site serves, and no button on home opens a tool with a case.
+// Home (HOME1, Rahul's demo 7a): the headline is the menu, its phrases linking the report, the DSCR, projections and the
+// eligibility, the night band's the CMA, the schedule and the report; seven tiles, each its tool's sample answer, each
+// opening in place with one link to its tool and a close button outside any link; the night band's seven buttons; the
+// footer's one "All tools"; no link opens a tool with a case (H-1 point 15). Rahul's cut line is gone (02-12-2026).
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
-  const blocks = await page.locator('#tools [data-tool]').evaluateAll((els) => els.map((e) => [e.dataset.tool, [...e.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))]));
-  const ids = blocks.map(([id]) => id);
-  if (ids.join() !== 'dscr,report,cma,estimate,eligibility,schedule') v(`home shows the tool rows ${ids.join(', ')}; want the six, each once, in their groups`);
-  const page_ = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
-  for (const [id, hrefs] of blocks) {
-    const want = page_[id] ? [page_[id], `/samples/${{ dscr: 'dscr-statement', report: 'project-report', cma: 'cma-data', estimate: 'construction-estimate', eligibility: 'loan-eligibility', schedule: 'repayment-schedule' }[id]}.pdf`] : [];
-    if (hrefs.join() !== want.join()) v(`home's ${id} row links ${hrefs.join(', ') || 'nothing'}; want ${want.join(', ') || 'nothing'}`);
+  const TOOLS = { report: '/project-report/', dscr: '/dscr/', cma: '/cma/', estimate: '/estimate/', projections: '/projections/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
+  const order = Object.keys(TOOLS);
+  const phrases = (which) => page.locator(`[data-hl="${which}"] a[data-to]`).evaluateAll((els) => els.map((a) => [a.dataset.to, a.getAttribute('href')]));
+  for (const [which, want] of [['hero', ['report', 'dscr', 'projections', 'eligibility']], ['night', ['cma', 'schedule', 'report']]]) {
+    const got = await phrases(which);
+    if (got.map(([id]) => id).join() !== want.join()) v(`home's ${which} headline links ${got.map(([id]) => id).join(', ') || 'nothing'}; want ${want.join(', ')}`);
+    for (const [id, href] of got) if (href !== TOOLS[id]) v(`home's ${which} phrase for ${id} links ${href}; want ${TOOLS[id]}`);
   }
-  const papers = await page.locator('[data-sample]').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
-  if (papers.length !== 4) v(`home's stage shows ${papers.length} sample papers; want the four`);
-  for (const href of papers) {
-    const r = await page.request.get(new URL(href, page.url()).href);
-    if (!r.ok() || (await r.body()).subarray(0, 5).toString() !== '%PDF-') v(`home's sample ${href} is not a PDF the site serves (${r.status()})`);
-  }
-  if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
-  // HOME3: a tool's row plays its own film where its files are (site/public/film), else shows a page of its sample; a
-  // film shown is a file the site serves.
-  for (const [id, shows, src, pic] of await page.locator('#tools [data-shows]').evaluateAll((els) => els.map((e) => [e.dataset.tool, e.dataset.shows, e.querySelector('video source[type="video/mp4"]')?.getAttribute('src'), !!e.querySelector('figure img')]))) {
-    if (shows === 'film' && !(src && (await page.request.get(new URL(src, page.url()).href)).ok())) v(`home's ${id} row shows a film the site does not serve (${src})`);
-    if (shows === 'page' && !pic) v(`home's ${id} row has neither its film nor a page of its sample`);
-  }
-  // HOME3, as antigravity.google: only the hero headline, the statement and the closing heading type (Rahul, 26-11-2026:
-  // "Do not overdo"); and none paints whole before it types (the flicker, caught at 390 px). HOME4: small text sweeps
-  // in (`data-sweep`), and none of it paints whole before it sweeps either.
-  const typed = await page.locator('[data-type]').evaluateAll((els) => els.map((e) => e.closest('[data-ag]')?.getAttribute('data-ag')));
-  if (typed.join() !== 'hero,statement,closing') v(`home types the lines in ${typed.join(', ') || 'none'}; want only the hero, the statement and the closing`);
-  // HOME4: the hero's six tools, each its own mark with its name, each linked to its page (ELIG1 adds the eligibility;
-  // the schedule went live, D-UX-399).
-  const marks = await page.locator('[data-quick] li').evaluateAll((els) => els.map((li) => [li.querySelector('a')?.getAttribute('href') ?? 'soon', !!li.querySelector('svg'), li.textContent.replace(/\s+/g, ' ').trim()]));
-  if (marks.map(([h]) => h).join() !== '/dscr/,/project-report/,/cma/,/estimate/,/eligibility/,/repayment-schedule/') v(`home's row of tools links ${marks.map(([h]) => h).join(', ')}; want the six, each to its page`);
-  for (const [h, svg, name] of marks) if (!svg || !name) v(`home's row of tools: ${h} has ${svg ? 'no name' : 'no mark'}`);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    const seen = new Map();
-    const look = () => {
-      const reg = CSS.highlights?.get('unwritten');
-      for (const el of document.querySelectorAll('[data-type], [data-sweep]')) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > innerHeight || !r.height) continue;
-        const s = getComputedStyle(el);
-        let held = el.matches('[data-sweep]') ? (s.maskImage || s.webkitMaskImage || 'none') !== 'none' : s.webkitTextFillColor === 'rgba(0, 0, 0, 0)';
-        if (reg && el.matches('[data-type]')) for (const x of reg) if (el.contains(x.startContainer) && !x.collapsed) held = true;
-        const was = seen.get(el) ?? '';
-        if (was.at(-1) !== (held ? 'H' : 'S')) seen.set(el, was + (held ? 'H' : 'S'));
-      }
-      window.__typed = [...seen.values()];
-      requestAnimationFrame(look);
-    };
-    requestAnimationFrame(look);
-  });
-  await page.reload({ waitUntil: 'networkidle' });
-  const bobs = () => page.locator('[data-bob]').evaluateAll((els) => els.map((b) => getComputedStyle(b).translate).join());
-  const born = Date.now(), at = (ms) => page.waitForTimeout(Math.max(0, ms - (Date.now() - born)));
-  // HOME4: the tool marks float on their wave as the page opens, and rest within 5 s of starting (WCAG 2.2.2), on rAF so
-  // the forbidden checks' animation count cannot see them: hence these lines. Timed from the float's own start
-  // (`data-floating`), never from the page's load, which a busy machine delays.
-  const floatAt = () => document.querySelector('[data-wave][data-floating]')?.getAttribute('data-floating');
-  const began = Number(await page.waitForFunction(floatAt, null, { timeout: 3000 }).then((h) => h.jsonValue(), () => 0));
-  if (!began) v('home\'s tool marks do not float as the page opens (HOME4)');
-  const early = await bobs();
-  await page.waitForTimeout(400);
-  if (began && early === (await bobs())) v('home\'s tool marks carry data-floating but do not move (HOME4)');
-  const rested = began && await page.waitForFunction((b) => !document.querySelector('[data-wave][data-floating]') || performance.now() - b > 5000, began, { timeout: 8000 })
-    .then(() => page.evaluate(() => !document.querySelector('[data-wave][data-floating]')), () => false);
-  if (began && !rested) v('home\'s tool marks still float 5 s after they began (WCAG 2.2.2)');
-  const rest = await bobs();
+  if (!(await page.locator('h1[data-hl="hero"]').count())) v('home\'s headline is not its h1');
+  // The marks follow the scroll (Rahul's review 1, UX-4.1): nothing plays on landing, so at scroll 0 every --p is 0; the
+  // hero's marks are whole once the tiles reach its foot, and rewind to 0 on the way back.
+  const marks = () => page.locator('[data-hl]').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--p').trim()));
   await page.waitForTimeout(600);
-  if (rested && rest !== (await bobs())) v('home\'s tool marks move after their float ended (HOME4)');
-  await at(3000);
-  const runs = await page.evaluate(() => window.__typed ?? []);
-  if (runs.some((r) => /S.*H/.test(r))) v(`a typed or swept line on home paints whole before it is written at 390 px (${runs.join(' ')}): the flicker (HOME3)`);
-  // Scrolled through on a phone, every swept line stands whole, its mask gone (as forbidden-checks.mjs reads `data-settle`).
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 150)); } });
-  await page.waitForTimeout(2500);
-  const unswept = await page.locator('[data-sweep]').evaluateAll((els) => els.filter((e) => { const s = getComputedStyle(e); return (s.maskImage || s.webkitMaskImage || 'none') !== 'none'; }).map((e) => e.textContent.trim().slice(0, 30)));
-  for (const x of unswept.slice(0, 3)) v(`home: "${x}" is still held after scrolling through at 390 px (HOME4)`);
+  const at0 = await marks();
+  if (at0.some((x) => Number(x) !== 0)) v(`at scroll 0 home's headlines stand at --p ${at0.join(', ')}; want 0, nothing played on landing (UX-4.1)`);
+  // Reading light (Rahul's review 3, UX-6.1): on landing the opening clause stands in ink and the words not yet reached
+  // pale. Each tool phrase ends on its tool's tile, its icon inside, tied to its last word (UX-6.4, reopened 02-12-2026:
+  // room opens in the line with the reading head and the tile springs into it). Rooms the head has not reached stand shut.
+  const light = await page.locator('[data-hl="hero"] .w').evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
+  if (!(light[0] > 0.99 && light.at(-1) < 0.75)) v(`at scroll 0 the headline's first word stands at ${light[0]} and its last at ${light.at(-1)}; want the first in ink, the last pale (UX-6.1)`);
+  const icons = await page.locator('[data-hl] a[data-to]').evaluateAll((els) => els.map((a) => !!a.querySelector('.whitespace-nowrap > .w + .hl-room > .hl-tile > svg.hl-ic')));
+  if (icons.some((x) => !x)) v("a phrase in home's headlines lacks its tool's tile, icon inside, tied to its last word (UX-6.4)");
+  const rooms = () => page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => {
+    const t = r.querySelector('.hl-tile'), cs = getComputedStyle(t), fs = parseFloat(getComputedStyle(r).fontSize);
+    return { to: r.closest('a').dataset.to, hl: r.closest('[data-hl]').dataset.hl, open: r.getBoundingClientRect().width / fs, in: r.hasAttribute('data-in'), shown: Number(cs.opacity), lit: cs.backgroundImage !== 'none' };
+  }));
+  const shut = (await rooms()).filter((r) => r.hl === 'night' || r.to !== 'report');
+  for (const r of shut) if (r.open > 0.02 || r.in) v(`at scroll 0 the ${r.hl} headline's ${r.to} tile stands ${r.in ? 'in' : ''} with its room ${r.open.toFixed(2)} em open; want it shut till the reading head reaches it (UX-6.4)`);
+  if (await page.locator('[data-hl] .pill').count()) v("home's headlines still carry pills between the words (UX-6.4)");
+  // One light ground (UX-6.2): the closing band takes no navy in light mode; the report's tile is no marigold block (UX-6.5).
+  const nightBg = await page.locator('[data-home="night"]').evaluate((e) => getComputedStyle(e).backgroundColor);
+  if (!/rgba\(0, 0, 0, 0\)|transparent/.test(nightBg)) v(`home's closing band is ${nightBg} in light mode; want the page's own light ground (UX-6.2)`);
+  const reportBg = await page.locator('a[data-tile="report"]').evaluate((e) => e.dataset.lookT);
+  if (reportBg === 'marigold') v("the report's tile is a marigold block; marigold marks only what opens a tool (UX-6.5)");
+  await page.evaluate(() => scrollTo(0, innerHeight * 0.7));
+  await page.waitForTimeout(900);
+  const down = await page.locator('[data-hl="hero"]').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--p')));
+  if (down < 0.99) v(`scrolled most of a screen, home's headline marks stand at --p ${down}; want 1 by the time the tiles reach them`);
+  for (const r of (await rooms()).filter((x) => x.hl === 'hero')) if (r.open < 0.95 || !r.in || r.shown < 0.99 || !r.lit) v(`scrolled most of a screen, the hero's ${r.to} tile stands ${r.in ? 'in' : 'out'}, room ${r.open.toFixed(2)} em, opacity ${r.shown}${r.lit ? '' : ', unlit'}; want its room open and the tile in, lit (UX-6.4)`);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(900);
+  const back = await marks();
+  if (back.some((x) => Number(x) > 0.01)) v(`back at the top, home's headlines stand at --p ${back.join(', ')}; want 0, rewound with the scroll`);
+  for (const r of (await rooms()).filter((x) => x.hl === 'hero' && x.to !== 'report')) if (r.open > 0.02 || r.in) v(`back at the top, the hero's ${r.to} tile still stands ${r.in ? 'in' : ''} in a room ${r.open.toFixed(2)} em open; want it closed with the scroll (UX-6.4)`);
+  // The name and the tools menu, one part on every page (UX-4.2, UX-4.4): "ganit" in the second colour in the top bar and
+  // the footer; the menu lists the seven in the tiles' order, each with its chip.
+  if ((await page.locator('header [data-logo] .logo-g, footer [data-logo] .logo-g').count()) < 2) v('the name lacks "ganit" in its second colour in the top bar or the footer (UX-4.2)');
+  const menu = await page.locator('[data-testid="menu"] a').evaluateAll((els) => els.map((a) => (a.querySelector('.tool-chip svg') ? '' : '!') + a.getAttribute('href')));
+  if (menu.join() !== order.map((id) => TOOLS[id]).join()) v(`the tools menu lists ${menu.join(', ')}; want the seven in the tiles' order, each with its chip (UX-4.4)`);
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  if (/No sign-up|stay in your browser/i.test(body)) v('home still says "Free. No sign-up. Your figures stay in your browser" (Rahul, 02-12-2026: remove it)');
+  if (!body.includes('Understand your business. Plan your finances. Prepare for funding.')) v('home has lost the line under its headline');
+  const tiles = await page.locator('a[data-tile]').evaluateAll((els) => els.map((a) => [a.dataset.tile, a.getAttribute('href'), a.querySelector('[data-fig]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '']));
+  if (tiles.map(([id]) => id).join() !== order.join()) v(`home shows the tiles ${tiles.map(([id]) => id).join(', ')}; want ${order.join(', ')}`);
+  for (const [id, href, f] of tiles) {
+    if (href !== TOOLS[id]) v(`home's ${id} tile links ${href}; want ${TOOLS[id]}`);
+    if (!/^(about )?(₹[\d.,]+|[\d.]+%?)( (lakh|crore|a year|×))?$/.test(f.replace(/×$/, ' ×'))) v(`home's ${id} tile shows "${f}"; want one figure, its sample's answer`);
+  }
+  const buttons = await page.locator('[data-tool-button]').evaluateAll((els) => els.map((a) => [a.dataset.toolButton, a.getAttribute('href')]));
+  if (buttons.map(([id, h]) => `${id}:${h}`).join() !== order.map((id) => `${id}:${TOOLS[id]}`).join()) v(`the night band's buttons are ${buttons.map(([id]) => id).join(', ')}; want the seven, each to its tool`);
+  if ((await page.locator('footer [data-all-tools]').count()) !== 1 || (await page.locator(`footer a[href="${TOOLS.dscr}"]`).count())) v('the footer should link "All tools" once and no tool by name (HOME1)');
+  if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
+  // A tile opens in place: the panel shows, its tile hides, focus goes in; one link, to its tool; the close button sits
+  // in no link; Escape closes it and focus comes back to the tile. A phrase opens its tile the same way.
+  for (const [how, click, id] of [['tile', 'a[data-tile="cma"]', 'cma'], ['phrase', '[data-hl="hero"] a[data-to="dscr"]', 'dscr']]) {
+    await page.locator(click).click();
+    const panel = page.locator(`[data-panel="${id}"]`);
+    await panel.waitFor({ state: 'visible', timeout: 3000 }).catch(() => v(`a click on home's ${id} ${how} does not open it in place`));
+    const s = await panel.evaluate((p) => ({ links: [...p.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')), nested: !!p.querySelector('a [data-close], [data-close] a'), focus: p.contains(document.activeElement), tile: document.querySelector(`[data-tile="${p.dataset.panel}"]`)?.hidden }));
+    if (s.links.join() !== TOOLS[id]) v(`home's open ${id} tile links ${s.links.join(', ') || 'nothing'}; want one link, to ${TOOLS[id]}`);
+    if (s.nested) v(`home's open ${id} tile nests its close button in a link`);
+    if (!s.focus) v(`opening home's ${id} ${how} leaves focus outside the open tile`);
+    if (!s.tile) v(`home's ${id} tile still shows beside its open self`);
+    if (/click again/i.test(await panel.innerText())) v(`home's open ${id} tile says "Click again"`);
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => v(`Escape does not close home's open ${id} tile`));
+    await page.waitForTimeout(300);
+    if (how === 'tile' && !(await page.evaluate((i) => document.activeElement?.getAttribute('data-tile') === i, id))) v(`closing home's ${id} tile does not bring focus back to it`);
+  }
+  await ctx.close();
+}
+// Under reduced motion (and without scripts) home stands finished: each headline's marks drawn whole (--p 1), each film on
+// its last frame (--fp 1), nothing scrubbed back.
+if (touched('/')) {
+  const { ctx, page, v } = await open('/', { scheme: 'dark' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload({ waitUntil: 'networkidle' });
+  const p = await page.locator('[data-hl]').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--p').trim()));
+  if (p.some((x) => x !== '1')) v(`under reduced motion home's headlines stand at --p ${p.join(', ')}; want 1, the marks whole`);
+  const fp = await page.locator('[data-f]').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--fp').trim() || '1'));
+  if (fp.some((x) => x !== '1')) v(`under reduced motion a film on home stands at --fp ${fp.find((x) => x !== '1')}; want its last frame`);
+  const still = await page.locator('[data-hl] .hl-room').evaluateAll((els) => els.map((r) => { const t = getComputedStyle(r.querySelector('.hl-tile')); return [r.closest('a').dataset.to, r.getBoundingClientRect().width > 0.5 * parseFloat(getComputedStyle(r).fontSize) && Number(t.opacity) === 1 && t.transform === 'none']; }));
+  for (const [to, ok] of still) if (!ok) v(`under reduced motion home's ${to} tile is not open and still in its room (UX-6.4)`);
   await ctx.close();
 }
 // EMPTY1 (Rahul, 26-11-2026): every tool opens empty: no field holds a value, no example on the page, even from an old

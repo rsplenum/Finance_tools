@@ -56,6 +56,7 @@ export function themeToggles() {
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')];
   const show = () => buttons.forEach((b) => {
     b.title = `${LABEL[pref]}. Click for ${NEXT_THEME[pref]}.`;
+    b.dataset.pref = pref;
     b.querySelector('[data-icon]')!.textContent = ICON[pref];
     b.querySelector('[data-word]')!.textContent = WORD[pref];
   });

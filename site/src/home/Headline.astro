@@ -1,0 +1,68 @@
+---
+/**
+ * The headline that is the menu (HOME1, Rahul's words of 02-12-2026; demo 7a): each tool a phrase, a real link to its tool.
+ * One reading head runs through the sentence with the scroll (`--p`, home/clock.ts), in step with it both ways:
+ * - Reading light (Rahul's review 3, UX-6.1): a word not yet reached stands pale and turns full ink as the head reaches it,
+ *   so the eye has one place to be. The opening clause stands read on landing; nothing plays by itself.
+ * - One mark (UX-5.1): a marigold line drawn under each tool phrase as the head crosses it.
+ * - The tool's own tile (UX-6.4, Rahul's correction of 02-12-2026: "I wanted it this way but done better", after
+ *   reboot.studio): as the head reaches a phrase's end, room opens in the line, eased with the scroll, and a small
+ *   app-style tile in the tool's colour springs into it with a slight turn, its white mark drawing after. It is tied to
+ *   the phrase's last word, so it never wraps alone, and closes again on the way back (home.css; data-in, clock.ts).
+ * Pointing at a phrase lifts its tile; a click opens the tile in place (home/clock.ts). Without script, or under reduced
+ * motion, `--p` stays 1: every word in ink, every mark drawn, every tile open and still.
+ */
+import type { Tile, TileId } from './tiles';
+import { ICON_PATHS } from './tile-icons';
+
+interface Seg { w: string; tool?: TileId; tail?: string }
+
+/** `stage`: the headline stands pinned and its reading head runs over the scroll before the tiles (clock.ts, home.css). */
+interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string; stage?: boolean }
+const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.props;
+const T = new Map(tiles.map((t) => [t.id, t]));
+
+// Rahul's sentences, word for word (docs/rows/HOME1.md, 02-12-2026).
+const SEGS: Seg[] = which === 'hero' ? [
+  { w: 'Make the' },
+  { w: 'project report', tool: 'report' },
+  { w: 'your bank reads', tail: ',' },
+  { w: 'show a new loan can be repaid', tool: 'dscr', tail: ',' },
+  { w: 'get your' },
+  { w: 'cash credit renewed', tool: 'projections' },
+  { w: 'and work out' },
+  { w: 'the home loan you can get', tool: 'eligibility', tail: '.' },
+] : [
+  { w: 'Read your business’s figures', tool: 'cma', tail: ',' },
+  { w: 'know your loan', tool: 'schedule', tail: ',' },
+  { w: 'and' },
+  { w: 'have the papers ready', tool: 'report' },
+  { w: 'before you meet the lender', tail: '.' },
+];
+// The words read on landing: the hero's opening clause, so the first screen opens on a sentence begun, not a pale page.
+const LEAD = which === 'hero' ? 7 : 0;
+
+// Each word its place in the reading order (--i). A tool phrase's word carries the space after it, so the line under the
+// phrase runs on unbroken from word to word; its last word holds the tile and the comma or stop after it, so none of them
+// ever starts a line alone (a tile, like any inline box, would otherwise let the line break on either side of it).
+let n = 0;
+const parts = SEGS.map((g) => {
+  const ws = g.w.split(' ');
+  const words = ws.map((w, k) => ({ i: n + k, last: k === ws.length - 1, text: g.tool && k !== ws.length - 1 ? `${w} ` : w }));
+  n += ws.length;
+  return { ...g, words, end: n - 1 };
+});
+const NN = n + 2;
+// A tile stands in from the first frame where the clause read on landing has passed it, so nothing springs on landing.
+const TILE_IN = 1.2;
+const Tag = tag;
+---
+<Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} data-lead={LEAD} data-nn={NN} data-tin={TILE_IN} style={`--nn:${NN};--lead:${LEAD}`}>
+  {parts.map((g) => g.tool ? (
+    <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph">{g.words.map((w) => w.last ? (
+      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><span class="hl-room" aria-hidden="true" data-room={w.i} data-in={LEAD - w.i >= TILE_IN ? '' : undefined} style={`--i:${w.i}`}><span class="hl-tile" style={`--c:var(--t-${T.get(g.tool!)!.tile})`}><svg viewBox="0 0 24 24" class="hl-ic" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{ICON_PATHS[g.tool!].map((d, j) => <path d={d} pathLength="1" style={`--k:${j}`} />)}</svg></span></span>{g.tail && <span class="w hl-tail" style={`--i:${g.end}`}>{g.tail}</span>}</span>
+    ) : <span class="w" style={`--i:${w.i}`}>{w.text}</span>)}</a>{' '}</>
+  ) : (
+    <>{g.words.map((w) => <><span class="w" style={`--i:${w.i}`}>{w.text}</span>{w.last ? '' : ' '}</>)}{g.tail && <span class="w" style={`--i:${g.end}`}>{g.tail}</span>}{' '}</>
+  ))}
+</Tag>

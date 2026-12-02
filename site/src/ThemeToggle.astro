@@ -2,13 +2,24 @@
 /**
  * Header button: System → Light → Dark. Plain HTML, stepped by `themeToggles()` (site/src/theme.ts): as a Preact island it
  * brought Preact's runtime, about 20 KB, to home for this one button (UX3, F15). `tall`: the new look's 44 px (F4 in docs/DESIGN.md).
+ * `quiet` (HOME1, Rahul's demo 7a): a round 44 px button with its sign alone, no frame; its word is still read out.
  * The first render says Auto, as the pre-built HTML must; the stored choice is shown once the script runs.
  * Its name starts "Theme:" and ends with the word shown, so a voice command of what is seen reaches it (WCAG 2.5.3).
  */
-interface Props { tall?: boolean }
-const { tall = false } = Astro.props;
+interface Props { tall?: boolean; quiet?: boolean }
+const { tall = false, quiet = false } = Astro.props;
 ---
-<button type="button" data-testid="theme-toggle" data-theme-toggle title="Theme: as system. Click for light."
-  class:list={['inline-flex items-center gap-1 rounded-full border border-edge bg-field py-1.5 text-sm font-medium text-ink hover:bg-surface', tall ? 'min-h-11 px-3.5' : 'min-h-8 px-2.5']}>
-  <span aria-hidden="true" class="leading-none" data-icon>◐</span><span class="sr-only">Theme: </span><span data-word>Auto</span>
+<button type="button" data-testid="theme-toggle" data-theme-toggle data-pref="system" title="Theme: as system. Click for light."
+  class:list={quiet
+    ? 'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-lg text-ink-muted hover:bg-surface hover:text-ink'
+    : ['inline-flex items-center gap-1 rounded-full border border-edge bg-field py-1.5 text-sm font-medium text-ink hover:bg-surface', tall ? 'min-h-11 px-3.5' : 'min-h-8 px-2.5']}>
+  {/* The quiet button draws its sign, as a font's ◐ ☀ ☾ vary from phone to phone; theme.ts sets data-pref. */}
+  {quiet ? (<>
+    <span data-icon hidden></span>
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="theme-sign size-[22px]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <g data-sign="system"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></g>
+      <g data-sign="light"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" /></g>
+      <g data-sign="dark"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></g>
+    </svg>
+  </>) : <span aria-hidden="true" class="leading-none" data-icon>◐</span>}<span class="sr-only">Theme: </span><span data-word class:list={quiet && 'sr-only'}>Auto</span>
 </button>

@@ -9,7 +9,7 @@ import { openAt } from './design-checks.mjs';
 
 /**
  * The headings and counted figures, the running animations and a picture of each field, to compare over time. A loop
- * (`[data-loop]`, home's fan, HERO2) may run past 5 s only with its Pause button in sight, as a film may (WCAG 2.2.2);
+ * (`[data-loop]`, as HERO2's fan was) may run past 5 s only with its Pause button in sight, as a film may (WCAG 2.2.2);
  * `strict` counts it all the same, for reduced motion, where nothing may move.
  */
 const still = (page, strict = false) => page.evaluate((strict) => {

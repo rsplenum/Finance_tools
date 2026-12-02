@@ -1,0 +1,14 @@
+---
+/**
+ * The name (HOME1; Rahul's review 1, UX-4.2: "ganit is different color, artha is in hindi, english"): "Artha" turns to
+ * अर्थ and back on its own clock, never with the scroll (UX-5.2), and as the reader points at it (logo.ts);
+ * "ganit" stays English, in the second colour (`--logo-2`: the marks' red on paper, 5.2:1; their marigold at night, 10:1).
+ * One part for the top bar and the footer, on every page. `big`: home's foot, a wordmark, not a link.
+ */
+import { SITE_NAME } from './site';
+
+interface Props { class?: string; big?: boolean }
+const { class: cls = '', big = false } = Astro.props;
+const Tag = big ? 'p' : 'a';
+---
+<Tag href={big ? undefined : '/'} data-logo aria-hidden={big ? 'true' : undefined} class:list={['logo font-heading leading-none font-medium no-underline', cls]}>{!big && <span class="sr-only">{SITE_NAME}</span>}<span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span><span lang="hi">अर्थ</span></span><span class="logo-g">ganit</span></span></Tag>

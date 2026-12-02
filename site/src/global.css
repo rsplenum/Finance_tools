@@ -240,10 +240,12 @@ body[data-look='new'] .paper { background-color: var(--paper); color: var(--on-p
 [data-tool] .shadow-paper { --tw-shadow: var(--shadow-sheet); }
 .dark body[data-look='new'] [data-tool] .paper.shadow-paper { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), var(--shadow-sheet); }
 [data-desk] { --focus: var(--marigold); }
-/* A band of the ink desk across a page (DSCR-D): inside it the page's tokens turn to the desk's, so whatever is drawn with
-   them (a chart, a heading, a focus ring, the tightest year's amber) reads on ink, in both themes; in dark mode it is a
-   step above the page. Its colour runs to the window's edges by a shadow, with no wider box, so nothing scrolls sideways. */
-body[data-look='new'] .band-desk {
+/* A band of the ink desk across a page (DSCR-D), now in dark mode only (Rahul, 02-12-2026, UX-6.2: "Remove the navy blue
+   background in light mode, make it all the same light color"): in light mode the band is the page. In dark mode the
+   page's tokens turn to the desk's inside it, a step above the page, so whatever is drawn with them (a chart, a heading,
+   a focus ring, the tightest year's amber) reads on it. Its colour runs to the window's edges by a shadow, with no wider
+   box, so nothing scrolls sideways. */
+.dark body[data-look='new'] .band-desk {
   background-color: var(--desk); color: var(--on-desk); box-shadow: 0 0 0 100vmax var(--desk); clip-path: inset(0 -100vmax);
   --ink: var(--on-desk); --ink-muted: var(--on-desk-muted); --canvas: var(--desk); --surface: oklch(0.31 0.06 270);
   --line: oklch(0.4 0.05 270); --link: oklch(0.84 0.09 268); --accent: var(--link); --focus: var(--marigold);
@@ -849,14 +851,6 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 }
 @media print { .js [data-sweep] { -webkit-mask: none !important; mask: none !important; } }
 
-/* Home's six tool marks on a sine wave (home/ToolMarks.astro, wave.ts; HOME4): each stands on the wave's shape at rest,
-   y = A·sin(−2π·x/λ), its place across the row (three columns on a phone, six wider) giving x/λ; wave.ts floats them
-   from that same shape and leaves them where they rest. */
-[data-wave] { --amp: 12px; --cols: 3; }
-[data-wave] li { --c: var(--i3); }
-@media (min-width: 40rem) { [data-wave] { --amp: 22px; --cols: 6; } [data-wave] li { --c: var(--i6); } }
-[data-wave] [data-bob] { translate: 0 calc(var(--amp) * sin(calc((var(--c) + 0.5) / var(--cols) * -1turn))); }
-@media print { [data-wave] [data-bob] { translate: none !important; } }
 
 /* A picture of the work on a soft light (antigravity's product shots): a blurred wash of the three new-look colours just
    behind the card's edge, still, never over its figures. */
@@ -899,3 +893,93 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 .dark [data-film][data-playing] [data-halo] { --halo-o: 0.7; }
 @media (prefers-reduced-motion: reduce) { [data-halo]::before { transition: none; } }
 @media print { [data-halo]::before { display: none; } }
+
+/* The name in the top bar (HOME1, Base.astro, logo.ts): "Artha" turns to अर्थ and back on its own clock or as the reader points; "ganit" stays. The Devanagari is Anek Devanagari (OFL), the same family as Anek, cut to these four letters. */
+@font-face {
+  font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
+}
+/* It clips only above and below, where the words slide in and out: a word a hair wider than its measured box (a font
+   drawn a little differently, a resize, CI at 1024 px, UX-5) shows whole rather than cut at its side. */
+.logo-a { position: relative; display: inline-grid; overflow-x: visible; overflow-y: clip; vertical-align: bottom; width: var(--lw, auto); }
+/* The box slides to the new word's width only while the word turns (`data-turn`, logo.ts): a resize that changes the
+   name's size takes the new width at once, so the box never cuts a letter while it catches up (CI, #365). */
+[data-logo][data-turn] .logo-a { transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.logo-a > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.6s; }
+/* The box clips the word that slides out, and once it is out it is hidden, so it is never half-faded text a reader (or the
+   contrast check) meets. */
+.logo-a > [lang='hi'] { font-family: 'Anek Artha', var(--font-heading); transform: translateY(100%); visibility: hidden; }
+[data-logo][data-hi] .logo-a > [lang='en'] { transform: translateY(-100%); visibility: hidden; }
+[data-logo][data-hi] .logo-a > [lang='hi'] { transform: none; visibility: visible; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+[data-logo]:not([data-hi]) .logo-a > [lang='en'] { transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+
+@media (prefers-reduced-motion: reduce) { .logo-a, .logo-a > span { transition: none !important; } }
+
+/* The quiet theme button's sign (ThemeToggle.astro): only the choice's own. */
+[data-pref] .theme-sign g { display: none; }
+[data-pref="system"] .theme-sign [data-sign="system"], [data-pref="light"] .theme-sign [data-sign="light"], [data-pref="dark"] .theme-sign [data-sign="dark"] { display: inline; }
+
+/* The seven tools' colours (HOME1, Rahul's demo 7a; tool-cards.ts): home's tiles, the night band's buttons and the tools
+   menu on every page (UX-4.4). Each is a token, so the night theme can turn them. */
+@layer components {
+/* The tiles' colours (7a's looks), each a token so the night theme can turn them. */
+body[data-look='new'] {
+  --t-ink: oklch(0.255 0.065 270); --t-paper: oklch(0.975 0.012 85); --t-white: oklch(1 0 0);
+  --t-marigold: oklch(0.82 0.15 76); --t-red: oklch(0.56 0.2 27); --t-mist: oklch(0.9 0.035 268);
+  --t-indigo: oklch(0.42 0.16 268); --t-butter: oklch(0.92 0.08 88); --t-link: oklch(0.45 0.17 268);
+  --t-ring: oklch(0.255 0.065 270);
+  --t-green: oklch(0.43 0.09 162); --t-mint: oklch(0.9 0.09 158);
+  --t-sky: oklch(0.58 0.13 238); --t-amber: oklch(0.7 0.155 64);
+  --hl-dim: oklch(0.78 0.02 268);
+}
+/* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
+.dark body[data-look='new'] {
+  --t-ink: oklch(0.31 0.065 270); --t-paper: oklch(0.25 0.05 270); --t-ring: oklch(0.975 0.012 85 / 0.55);
+  --t-marigold: oklch(0.78 0.14 76); --t-red: oklch(0.55 0.18 27); --t-mist: oklch(0.36 0.07 268); --t-indigo: oklch(0.45 0.15 268);
+  --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
+  --t-green: oklch(0.44 0.085 162); --t-mint: oklch(0.88 0.085 158);
+  --t-sky: oklch(0.56 0.12 238); --t-amber: oklch(0.68 0.145 64);
+  --hl-dim: oklch(0.46 0.05 268);
+}
+.dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }
+.dark body[data-look='new'] [data-look-t='mist'] { color: var(--ink); --tc: var(--ink); }
+/* Inline styles hold each tile's --fg, so the night theme sets the colour itself: the ink tile's words stay light, and the
+   button inside a tile that turned dark is the page's own ink on canvas. */
+.dark body[data-look='new'] [data-look-t='ink'] { color: oklch(0.975 0.012 85); --tc: oklch(0.975 0.012 85); }
+.dark body[data-look='new'] :is([data-look-t='ink'], [data-look-t='paper'], [data-look-t='mist']) .tile-go { background: var(--ink); color: var(--canvas); }
+/* On a dark page the ink tile would sink into the ground: a fine light edge holds it. */
+.dark body[data-look='new'] [data-look-t='ink']:is(.tile, .tile-open) { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
+}
+
+/* The name's second colour (UX-4.2, Logo.astro): "ganit" in the marks' red on paper (5.2:1 on white) and their marigold at
+   night (10:1 on the night canvas), the same in the top bar and the footer on every page. */
+body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
+.dark body[data-look='new'] { --logo-2: oklch(0.82 0.15 76); }
+.logo-g { color: var(--logo-2, currentColor); }
+/* Home's foot ends on the name, the width of the page; it stays on one line and the box clips the last sliver. */
+.foot-word { display: block; overflow-x: clip; white-space: nowrap; line-height: 1.35; margin-bottom: -0.12em; }
+
+/* The tools menu (UX-4.4, ToolsMenu.astro): each tool a chip in its tile's colour, its icon in the tile's words' colour. */
+/* In the components layer, so the night colours for the ink, paper and mist looks above still turn the icon. */
+@layer components {
+  .tool-chip { display: inline-grid; place-items: center; flex: none; background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); }
+  .dark body[data-look='new'] .tool-chip[data-look-t='ink'] { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
+}
+.tools-sheet { z-index: 50; padding: 1rem 0.75rem 0.875rem; background: var(--color-canvas); border-bottom: 1px solid var(--color-line);
+  box-shadow: 0 24px 48px -24px oklch(0.2 0.05 270 / 0.35); }
+@media (min-width: 40rem) {
+  .tools-sheet { margin-top: 0.5rem; padding: 1.25rem 1rem 1rem; border: 1px solid var(--color-line); border-radius: 22px; }
+}
+.tools-sheet > p { padding-inline: 0.625rem; }
+.tools-row { transition: background-color 0.2s ease-out; }
+.tools-row:hover { background: var(--color-surface); }
+.tools-row .tools-go { transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.tools-row:hover .tools-go { translate: 3px 0; color: var(--color-ink); }
+.tool-link .tool-chip { transition: scale 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.tool-link:hover .tool-chip { scale: 1.08; }
+@media (prefers-reduced-motion: reduce) { .tools-row .tools-go, .tool-link .tool-chip { transition: none; } }
+
+/* The footer (UX-4.3, Base.astro), in 7a's cloth: caps labels in narrow Anek, the promise's phrase underlined in marigold as
+   the headlines mark theirs. */
+.foot-cap { font-family: var(--font-heading); font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; font-stretch: 87.5%; color: var(--color-ink-muted); }
+.foot-mark { background: linear-gradient(oklch(0.82 0.15 76), oklch(0.82 0.15 76)) 0 88% / 100% 0.16em no-repeat; padding-bottom: 0.04em; }

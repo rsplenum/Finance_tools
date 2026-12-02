@@ -288,6 +288,11 @@
           "file": "site/src/projections/words.ts",
           "kind": "shared",
           "where": "projections: every ratio, year by year, through RatioYears"
+        },
+        {
+          "file": "site/src/home/tile-films.ts",
+          "kind": "copy",
+          "where": "home: the report tile's film, its DSCR a year against the lender's level"
         }
       ]
     },
@@ -418,6 +423,24 @@
           "file": "site/src/home/samples.ts",
           "kind": "shared",
           "where": "home: the schedule's sample paper, its own scheduleDoc (D-UX-399)"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/home/tiles.ts",
+          "why": "home's tile names the schedule and reads one EMI from its sample; it draws no schedule (its film is home/tile-films.ts)"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "why": "home names the tool in its description; it shows no schedule"
+        },
+        {
+          "file": "site/src/Base.astro",
+          "why": "the footer names the schedule as the last of the seven tools in its one line; it draws no schedule"
+        },
+        {
+          "file": "site/src/tool-cards.ts",
+          "why": "the tools' names, questions and colours; it names the schedule tool and draws no schedule"
         }
       ]
     },
@@ -894,6 +917,10 @@
         {
           "file": "site/src/report/choices.ts",
           "why": "the report’s choice map names the holiday only to rule out its interest when there is none; it asks and draws nothing"
+        },
+        {
+          "file": "site/src/home/tiles.ts",
+          "why": "home's schedule tile names its sample's holiday in its label; it asks nothing"
         }
       ]
     },
@@ -1322,16 +1349,6 @@
           "where": "the worked pages' parts: DSCR, project report"
         },
         {
-          "file": "site/src/pages/index.astro",
-          "kind": "copy",
-          "where": "home"
-        },
-        {
-          "file": "site/src/home/Fan.astro",
-          "kind": "copy",
-          "where": "home: the stage's papers"
-        },
-        {
           "file": "site/src/pages/project-report/specimen.astro",
           "kind": "copy",
           "where": "project report: the specimen"
@@ -1381,6 +1398,11 @@
           "file": "site/src/worked/Still.tsx",
           "kind": "shared",
           "where": "the answer taking shape beside the questions: its name over it, quiet"
+        },
+        {
+          "file": "site/src/home/Tiles.astro",
+          "kind": "copy",
+          "where": "home: an open tile's question"
         }
       ]
     },
@@ -1499,26 +1521,6 @@
           "where": "home: the scene"
         },
         {
-          "file": "site/src/home/ToolMarks.astro",
-          "kind": "shared",
-          "where": "home: the six tools' row"
-        },
-        {
-          "file": "site/src/pages/index.astro",
-          "kind": "shared",
-          "where": "home: each section rises in"
-        },
-        {
-          "file": "site/src/home/Fan.astro",
-          "kind": "copy",
-          "where": "home: the fan, its own turns, still under reduced motion"
-        },
-        {
-          "file": "site/src/home/fan.ts",
-          "kind": "copy",
-          "where": "home: the fan's turns, only with motion allowed, held by its Pause button"
-        },
-        {
           "file": "site/src/worked/Cases.tsx",
           "kind": "shared",
           "where": "every tool: the ladder settles and its bars grow once in view",
@@ -1543,6 +1545,21 @@
           "file": "site/src/estimate/PlanEstimate.tsx",
           "kind": "shared",
           "where": "estimate Professional: Compare's five-column rows grow in view through look.ts (EST3)"
+        },
+        {
+          "file": "site/src/home/clock.ts",
+          "kind": "copy",
+          "where": "home: one clock scrubs the headline marks and the tiles' films while the reader scrolls or points, still under reduced motion"
+        },
+        {
+          "file": "site/src/home/home.css",
+          "kind": "copy",
+          "where": "home: the tiles' film keyframes, paused and scrubbed, each on its last frame by 2.6 s"
+        },
+        {
+          "file": "site/src/logo.ts",
+          "kind": "shared",
+          "where": "every page: the name turning on its own clock, still under reduced motion (UX-5.2)"
         }
       ]
     },
@@ -2133,6 +2150,11 @@
           "file": "site/src/clients/Firm.tsx",
           "kind": "copy",
           "where": "Your clients, the firm: Change takes the focus after Undo puts the firm back"
+        },
+        {
+          "file": "site/src/home/clock.ts",
+          "kind": "copy",
+          "where": "home: a tile opens in place, focus goes in and back, Escape closes"
         }
       ]
     },
@@ -3481,6 +3503,53 @@
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
           "where": "project report: after What if"
+        }
+      ]
+    },
+    {
+      "id": "tool-cards",
+      "name": "The seven tools: names, colours, icons and order",
+      "what": "One list of the tools (tool-cards.ts), each with its name, short name, question and tile colours, in Rahul's order (report first, UX-4.5); home's tiles, the night band's buttons and the tools menu on every page read it, each chip with its icon from home/tile-icons.ts.",
+      "raised": [
+        "UX-4.4",
+        "UX-4.5"
+      ],
+      "signatures": [
+        "lookVars",
+        "CARDS\\.map",
+        "tool-cards'",
+        "export function iconSvg"
+      ],
+      "places": [
+        {
+          "file": "site/src/tool-cards.ts",
+          "kind": "part",
+          "where": "every page: the list, its order and its colours"
+        },
+        {
+          "file": "site/src/home/tiles.ts",
+          "kind": "shared",
+          "where": "home: the seven tiles"
+        },
+        {
+          "file": "site/src/home/Tiles.astro",
+          "kind": "shared",
+          "where": "home: each tile's colours"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "kind": "shared",
+          "where": "home: the night band's buttons"
+        },
+        {
+          "file": "site/src/ToolsMenu.astro",
+          "kind": "shared",
+          "where": "every page: the tools menu, the sheet and the desktop list"
+        },
+        {
+          "file": "site/src/home/tile-icons.ts",
+          "kind": "shared",
+          "where": "each tool's icon"
         }
       ]
     }

@@ -3,7 +3,7 @@
  * grid, as antigravity.google draws its row of feature icons: one stroke weight, round ends, no fill. Each says what its
  * tool works out, never a brand: the DSCR a gauge of cover, the project report a page with its bars, CMA data the grid of
  * years, the estimate a house with its measure, eligibility a shield with its tick, the schedule a calendar.
- * Drawn on home's floating row (ToolMarks.astro) and beside each tool's name in its row; always beside the name in words.
+ * Drawn on HOME4's floating row and beside each tool's name in its row (both retired by HOME1, whose tiles draw home/tile-icons.ts); always beside the name in words.
  */
 export type MarkId = 'dscr' | 'report' | 'cma' | 'estimate' | 'eligibility' | 'schedule';
 

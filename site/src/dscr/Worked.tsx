@@ -448,7 +448,7 @@ export function DscrWorked() {
         </div>
       </div>
       // Simple (DSCR-D): two bands. On the page, the reading and the two figures a lender reads first, large, beside the next
-      // step; then a band of the ink desk, year by year, the page's twin of page 1 of the paper; then what we filled in.
+      // step; then a band of the ink desk (dark mode only, UX-6.2), year by year, the page's twin of page 1 of the paper; then what we filled in.
       : <div key="simple" class="mt-6 sm:mt-10">
         <div class="lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-16">
           <div>

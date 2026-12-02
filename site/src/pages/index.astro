@@ -1,148 +1,50 @@
 ---
 /**
- * The home (HOME4, docs/rows/HOME4.md, after HOME3; from HOME2 and H-1 in docs/REVIEW-LEDGER.md), held beside
- * antigravity.google (docs/design-reference/antigravity.md) for its space, type scale, pacing and motion, in our own look
- * and words. As theirs: the lead lines type (write.ts: the hero headline, the statement and the closing heading), small
- * text sweeps in left to right (`data-sweep`), and everything else slides up softly as it comes into view (`data-settle="rise"`).
- * - The hero: the headline, the three things the tools help with, that they are free and for whom, what stays on the
- *   device, said truly (the step counts are named when they are on, H-1 7), and all six tools (D-BIZ-32), each its own
- *   mark, floating on a sine wave as theirs float (home/ToolMarks.astro, home/wave.ts).
- * - The stage: the four sample papers one at a time, each its real first page with its own next pages fanning open
- *   behind it in the glow's colours, each a link to its PDF (HERO2, home/Fan.astro). The hero film of all the tools
- *   (HERO1, D-UX-390) stays off home while HERO_FILM is 'replace'; 'open' puts it under the fan once its files are there.
- * - The statement: one sentence, why the figures can be trusted (Rahul's words, 27-11-2026).
- * - The tools in three groups (H-1 14): each row its name, what it gives, for whom, a button that opens it empty (H-1
- *   15), its sample paper, and its picture: its own film where the film's files are, played only on tap (H-1 16); else a
- *   telling page of its own sample. The two coming have no button. Each film and picture sits on the page itself, no
- *   panel, set apart by a soft colourful glow (HOME5, global.css `[data-halo]`); on a desktop the rows take turns, the
- *   picture right then left, and a paper lies a little turned, as papers do.
- * - The closing desk, with a button for each tool that works (H-1 6).
- * Without scripts or under reduced motion the page stands finished; scripts/forbidden-checks.mjs holds what a page must
- * never do.
+ * The home (HOME1, docs/rows/HOME1.md; Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html, built "as you
+ * recommend", 02-12-2026). It replaces HOME4's wave, fan, typed statement and side-swapping rows.
+ * - The headline is the menu (home/Headline.astro): Rahul's sentence, each tool a phrase that links to it and is marked as
+ *   its answer is, the marks played and rewound by the scroll. Under it, the three things the tools help with.
+ * - Seven tiles (home/Tiles.astro): each a small film of its sample and one big figure, the engine's answer for that
+ *   sample (home/tiles.ts); a tile opens in place with what it asks, what you get, whom it is made for, its sample sheet
+ *   and one link to the tool.
+ * - A night band to close: Rahul's closing sentence, its phrases the menu again, then a button for each tool.
+ * One clock moves it all, only while the reader does (home/clock.ts). Without scripts or under reduced motion the page
+ * stands finished on every last frame; scripts/forbidden-checks.mjs holds what a page must never do.
  */
 import Base from '../Base.astro';
-import Film from '../home/Film.astro';
-import Fan from '../home/Fan.astro';
-import ToolMarks from '../home/ToolMarks.astro';
-import { markSvg } from '../home/marks';
-import { GROUPS } from '../home/story';
-import { filmFor, type FilmId } from '../home/films';
-import { samples, type SampleId } from '../home/samples';
-import { a4, picHref, picSet, WIDTHS } from '../home/pictures';
-import { COUNTING, READY } from '../site';
+import Headline from '../home/Headline.astro';
+import Tiles from '../home/Tiles.astro';
+import { iconSvg } from '../home/tile-icons';
+import { tiles } from '../home/tiles';
+import { lookVars } from '../tool-cards';
+import '../home/home.css';
 
-const WRAP = 'mx-auto max-w-7xl px-4 sm:px-8';
-const INK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 py-2.5 text-center text-balance font-medium text-canvas hover:bg-ink/85';
-// On the ink desk: a pill drawn in paper's colour, each tool's alike, none above the others (H-1 6).
-const DESK = 'inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 font-medium text-on-desk ring-1 ring-on-desk/40 hover:bg-on-desk/10';
-// Display lines in the book weight with tight tracking, as theirs (antigravity.md: 450, negative tracking).
-const BOOK = '[font-weight:var(--font-weight-book)]!';
-// Each tool's own mark beside its name (home/marks.ts), as on the hero's row.
-const MARK = 'grid size-12 shrink-0 place-items-center rounded-full bg-surface text-ink';
-
-const S = samples();
-// The tools that work, in order down the page: odd ones put their picture first on a desktop (HOME5).
-const SIDE = new Map(GROUPS.flatMap((g) => g.tools.filter((t) => t.go)).map((t, k) => [t.id, k % 2]));
-const W = WIDTHS[0], BIG = WIDTHS[WIDTHS.length - 1];
-const isSample = (id: string): id is SampleId => id in S;
-// HERO2, Rahul's to decide (docs/rows/HERO2.md, For Rahul): the fan replaces the hero film ('replace'), or opens it and
-// the film follows under it ('open'), shown once its files are there (home/films.ts).
-const HERO_FILM = 'replace' as 'replace' | 'open';
-const hero = HERO_FILM === 'open' ? filmFor('hero') : undefined;
-const filmOf = (id: string) => (['dscr', 'report', 'estimate', 'cma'].includes(id) ? filmFor(id as FilmId) : undefined);
+const T = tiles();
+const SIDE = 'px-4 sm:px-8 lg:px-14';
+const WIDE = 'mx-auto max-w-[90rem]';
+// 40 px at 390, 80 px at 1440 (7a), in between by the window's width.
+const H1 = 'text-[clamp(2.5rem,1.571rem+3.81vw,5rem)] leading-[1.04] tracking-[-0.03em]';
+const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking-[-0.03em]';
 ---
-<Base look="new" description="Free tools for borrowers and their accountants: DSCR statements, project reports, CMA data and construction estimates, in the format lenders expect.">
-  <section data-ag="hero">
-    <div class={`${WRAP} flex flex-col items-center pt-16 pb-14 text-center sm:pt-28 sm:pb-20 lg:min-h-[min(46rem,calc(100svh-5rem))] lg:justify-center lg:pt-24 lg:pb-24`}>
-      <h1 data-type class={`max-w-4xl text-balance text-hero text-ink ${BOOK}`}>Know your loan before the bank does</h1>
-      <p data-answer data-sweep class="mt-7 max-w-2xl text-pretty text-lead text-ink">Understand your business. Plan your finances. Prepare for funding.</p>
-      <p data-privacy-line data-sweep class="mt-3 max-w-2xl text-pretty text-ink-muted">
-        Free tools for entrepreneurs, accountants and families building a home. No sign-up: the figures you type stay in your browser{COUNTING ? '; we count only which steps are used, never what you type' : ''}.{' '}
-        <a href="/privacy/" class="inline-flex min-h-6 items-center font-medium whitespace-nowrap text-ink underline underline-offset-4">How we handle them</a>
-      </p>
-      <ToolMarks />
+<Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
+  <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-16 lg:pb-18`}>
+    <div data-stage>
+      <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
+      <p data-answer class="mt-5 max-w-3xl text-lg text-pretty text-ink-muted lg:mt-8 lg:text-[22px]">Understand your business. Plan your finances. Prepare for funding.</p>
     </div>
+    <Tiles tiles={T} />
   </section>
 
-  <Fan />
-  {hero && (
-    <section data-ag="hero-film" data-hero-film aria-label="The tools, in a film" class={`${WRAP} pb-20 sm:pb-32`}>
-      <Film film={hero} name="Four tools, one loan" wide />
-    </section>
-  )}
-
-  <section data-ag="statement" class={`${WRAP} pb-24 sm:pb-36`}>
-    <p data-type class={`mx-auto max-w-5xl text-center text-balance text-statement text-ink ${BOOK}`}>Figures you can trust: every one follows a written rule and every rule is checked twice.</p>
-  </section>
-
-  <section id="tools" data-ag="tools" class={`${WRAP} space-y-28 pb-24 sm:space-y-40 sm:pb-36`}>
-    {GROUPS.map((g) => (
-      <section data-group={g.id} aria-labelledby={`group-${g.id}`}>
-        <div class="max-w-3xl">
-          <h2 id={`group-${g.id}`} data-settle="rise" class={`text-balance text-section text-ink ${BOOK}`}>{g.name}</h2>
-          <p data-sweep class="mt-4 text-pretty text-lead text-ink-muted">{g.line}</p>
-        </div>
-        {g.tools.some((t) => t.go) ? g.tools.map((t) => {
-          // A tool still coming, in a group with one that works: its card, as below, never a row without a picture.
-          if (!t.go) return <article data-tool={t.id} data-soon class="mt-14 rounded-panel border border-dashed border-line p-6 sm:p-8 lg:mt-20">
-            <p class="text-sm font-medium text-ink-muted">Coming soon</p>
-            <h3 class="mt-1 text-balance text-title text-ink">{t.name}</h3>
-            <p class="mt-4 max-w-xl text-pretty text-ink">{t.gives}</p>
-            <p class="mt-3 max-w-xl text-pretty text-ink-muted">{t.forWhom}</p>
-          </article>;
-          const s = isSample(t.id) ? S[t.id] : undefined, inside = s?.inside, f = filmOf(t.id), flip = SIDE.get(t.id) === 1;
-          return (
-            <article data-tool={t.id} data-shows={f ? 'film' : 'page'} class="mt-14 grid gap-8 border-t border-line pt-14 lg:mt-20 lg:grid-cols-12 lg:items-center lg:gap-16 lg:pt-20">
-              <div class:list={['lg:col-span-5', flip && 'lg:order-2']}>
-                <div data-settle="rise" class="flex items-center gap-4">
-                  <span data-tool-mark class={MARK} set:html={markSvg(t.id, 'size-6')} />
-                  <h3 class="text-balance text-title text-ink">{t.name}</h3>
-                </div>
-                <p data-sweep class="mt-5 max-w-xl text-pretty text-lead text-ink">{t.gives}</p>
-                <p data-sweep class="mt-3 max-w-xl text-pretty text-ink-muted">{t.forWhom}</p>
-                <div data-settle="rise" style="--i:2" class="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
-                  {t.go && <a href={t.go.href} class={INK}>{t.go.text}</a>}
-                  {s && <a href={s.href} data-sample-link={t.id} class="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">See a sample paper (PDF)</a>}
-                </div>
-              </div>
-              <div data-settle="rise" style="--i:1" class:list={['flex justify-center px-2 py-4 sm:px-10 lg:col-span-7 lg:py-8', flip && 'lg:order-1']}>
-                {f ? <Film film={f} name={t.name} /> : s && inside && (
-                  <figure class="m-0 mx-auto w-full max-w-[20rem] sm:max-w-[24rem]">
-                    <div data-halo="paper" class={flip ? 'lg:-rotate-[1.5deg]' : 'lg:rotate-[1.5deg]'}>
-                      <img src={picHref(s.file, 'inside', W)} srcset={picSet(s.file, 'inside')} sizes="(min-width: 640px) 24rem, min(20rem, 100vw - 3rem)"
-                        width={BIG} height={a4(BIG)} alt="" loading="lazy" decoding="async" class="block h-auto w-full rounded-[2px] bg-white shadow-paper" />
-                    </div>
-                    <figcaption data-sweep class="mt-8 text-pretty text-ink-muted">From the sample: {inside.what[0].toLowerCase() + inside.what.slice(1)}.</figcaption>
-                  </figure>
-                )}
-              </div>
-            </article>
-          );
-        }) : (
-          <div class="mt-12 grid gap-6 sm:grid-cols-2">
-            {g.tools.map((t, k) => (
-              <article data-tool={t.id} data-soon data-settle="rise" style={`--i:${k}`} class="rounded-panel border border-dashed border-line p-6 sm:p-8">
-                <span data-tool-mark class={`${MARK} bg-transparent text-ink-muted ring-1 ring-line`} set:html={markSvg(t.id, 'size-6')} />
-                <p class="mt-5 text-sm font-medium text-ink-muted">Coming soon</p>
-                <h3 class="mt-1 text-balance text-title text-ink">{t.name}</h3>
-                <p data-sweep class="mt-4 text-pretty text-ink">{t.gives}</p>
-                <p data-sweep class="mt-3 text-pretty text-ink-muted">{t.forWhom}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    ))}
-  </section>
-
-  <section data-ag="closing" class="px-4 py-12 sm:px-8 sm:py-16">
-    <div data-desk class="relative isolate mx-auto max-w-7xl overflow-hidden rounded-panel px-6 py-28 text-center sm:py-40">
-      <canvas data-field="stage" aria-hidden="true" class="absolute inset-0 -z-10 size-full"></canvas>
-      <h2 data-type class={`mx-auto max-w-4xl text-balance text-statement text-on-desk ${BOOK}`}>Have the figures ready before you meet the lender</h2>
-      <ul class="mt-12 flex flex-wrap justify-center gap-3">
-        {READY.map((t, k) => <li data-settle="rise" style={`--i:${k + 1}`}><a href={t.href} class={DESK}>{t.name}</a></li>)}
+  <section data-home="night" data-night aria-labelledby="night-head" class="text-ink dark:bg-desk dark:text-on-desk">
+    <div class={`${WIDE} px-[18px] pt-11 pb-9 sm:px-8 lg:px-14 lg:pt-24 lg:pb-30`}>
+      <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty ${H2}`} />
+      <ul class="mt-8 flex flex-wrap gap-2 lg:mt-12 lg:gap-2.5">
+        {T.map((t) => (
+          <li><a href={t.href} data-tool-button={t.id} data-look-t={t.look.bg} style={lookVars(t.look)}
+            class="tile inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-5 text-[15px] font-semibold no-underline lg:px-6 lg:text-base"><Fragment set:html={iconSvg(t.id)} />{t.name}</a></li>
+        ))}
       </ul>
     </div>
   </section>
 </Base>
-<script>import { start } from '../home/home'; import { film } from '../home/film'; import { wave } from '../home/wave'; import { fan } from '../home/fan'; start(); film(); wave(); fan();</script>
+<script>import { homeClock, openTiles } from '../home/clock'; import { film } from '../home/film'; openTiles(); homeClock(); film();</script>
