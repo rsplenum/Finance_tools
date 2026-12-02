@@ -2,7 +2,7 @@
 
 Size L, effort high. Ledger UX-3.2. Design: `docs/design-reference/home1/Home Review.dc.html`, **Turn 7 (7a), "The page moves only when you do"**, at 1440 and 390 px; turns 1 to 6 are its history. Turn 1 (1a) is the critique of today's home, 13 points, with `assets/crit/*.jpg`. `readme.md` is the design project's own notes (its "Ledger" system: Young Serif, Kalam, cream ruled paper is an earlier direction; 7a uses Anek and Figtree, as the site does).
 
-Backup of the old site: git tag `site-before-home1` (main at 2e27acf, 02-12-2026). Cloudflare Pages also keeps every past deploy.
+Backup of the old site: main at **2e27acf** (02-12-2026), restorable from git at any time; Cloudflare Pages keeps every past deploy (one-click rollback). The session's proxy refused to push a tag `site-before-home1` (git push and the API both); a backup branch waits on Rahul's yes.
 
 ## Rahul's word (02-12-2026)
 
