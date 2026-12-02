@@ -4,7 +4,7 @@
  */
 import type { TileId } from '../tool-cards';
 
-const PATHS: Record<TileId | 'sun', string[]> = {
+export const ICON_PATHS: Record<TileId | 'sun', string[]> = {
   dscr: ['M4 17a8 8 0 1 1 16 0', 'M12 17l4.5-5', 'M7 17h.01M17 17h.01'],
   report: ['M7 3h7l4 4v14H7z', 'M14 3v4h4', 'M10 18v-3M13 18v-5M16 18v-2'],
   cma: ['M4 6h16v13H4z', 'M4 10.5h16M4 14.75h16M9.5 6v13M14.5 6v13'],
@@ -16,5 +16,5 @@ const PATHS: Record<TileId | 'sun', string[]> = {
 };
 
 export function iconSvg(id: TileId | 'sun', cls = 'size-5'): string {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24" class="${cls} shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${PATHS[id].map((d) => `<path d="${d}"/>`).join('')}</svg>`;
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" class="${cls} shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[id].map((d) => `<path d="${d}"/>`).join('')}</svg>`;
 }

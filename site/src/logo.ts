@@ -7,19 +7,20 @@
  * turns together. The box takes the width of the word it shows, so अर्थ sits against "ganit" with no gap on its left
  * (`--lw`, in em, read once the fonts are in and again on each resize, since a word's width does not scale exactly with its
  * size; rounded up so the box never cuts a letter). It slides to the new width only while the word turns (`data-turn`),
- * never as a resize changes the size.
+ * never as a resize changes the size. After four turns by itself it rests on "Artha" for good (Rahul's review 3, UX-6.1:
+ * so it never pulls the eye while people read); pointing at it still turns it.
  */
-const FIRST_MS = 2400, EN_MS = 5200, HI_MS = 2800;
+const FIRST_MS = 2400, EN_MS = 5200, HI_MS = 2800, TURNS = 4;
 
 export function logo() {
   const names: (() => void)[] = [];
-  let auto = false, clock = 0;
+  let auto = false, clock = 0, turns = 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const turnAll = () => names.forEach((set) => set());
   const tick = (ms: number) => {
     window.clearTimeout(clock);
-    if (still.matches || document.hidden) return;
-    clock = window.setTimeout(() => { auto = !auto; turnAll(); tick(auto ? HI_MS : EN_MS); }, ms);
+    if (still.matches || document.hidden || turns >= TURNS) return;
+    clock = window.setTimeout(() => { auto = !auto; turns++; turnAll(); tick(auto ? HI_MS : EN_MS); }, ms);
   };
 
   for (const a of document.querySelectorAll<HTMLElement>('[data-logo]')) {

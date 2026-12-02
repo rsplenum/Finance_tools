@@ -35,8 +35,6 @@ export type FilmData =
 export interface Tile extends Card {
   what: string; asks: string; gives: string; forWhom: string; go: string;
   fig: Figure; film: FilmData;
-  /** The phrase a pill in the headline shows, short (₹1.41 Cr), when the headline carries one for this tool. */
-  pill?: string;
 }
 
 /** The DSCR benchmark for the lowest year, from the dated data file (engine/data/ratios.json). */
@@ -103,7 +101,6 @@ export function tiles(): Tile[] {
   const s = answerOf(SAMPLE_SCHEDULE_CASE);
   if ('needs' in s || !s.view) return fail('schedule');
 
-  const big = (f: Figure) => `${f.big}${f.unit ? ` ${f.unit === 'crore' ? 'Cr' : 'L'}` : ''}`;
   const eligFig = amount(way.largest, 'The largest home loan two incomes carry, in the sample');
   const schedFig = /^(₹[\d,]+)$/.exec(s.hero.figure);
   if (!schedFig) return fail('schedule');
@@ -122,8 +119,7 @@ export function tiles(): Tile[] {
       gives: 'Each year’s cover, the weakest year and the largest loan that passes, as PDF, Excel or Word.',
       forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: 'Open the DSCR statement',
       fig: { big: d.lowest, unit: '×', label: `The weakest year’s cover, ${d.lowestYear}, in the sample`, full: `${d.lowest} in ${d.lowestYear}` },
-      film: { id: 'dscr', years: d.statement.years, values: dn, part: d.statement.years.map((_, i) => i === 0 || i === dn.length - 1), level: LEVEL, lowest },
-      pill: `${d.lowest}×` },
+      film: { id: 'dscr', years: d.statement.years, values: dn, part: d.statement.years.map((_, i) => i === 0 || i === dn.length - 1), level: LEVEL, lowest } },
     { ...card('cma'),
       what: 'The forms a bank uses to set a working-capital limit, such as cash credit, from a business’s figures.',
       asks: 'Five years of balance-sheet and profit-and-loss figures, and the limit you are asking for.',
@@ -152,8 +148,7 @@ export function tiles(): Tile[] {
       forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: 'Open loan eligibility',
       fig: eligFig,
       film: { id: 'eligibility', incomes: g.lines.map((l) => ({ label: l.kind === 'business' ? 'Business' : l.kind === 'profession' ? 'Fees' : l.label, text: `${lakhCrore(l.amount)} a ${l.period}` })),
-        tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} a month` })), largest: rs(way.largest) },
-      pill: big(eligFig) },
+        tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} a month` })), largest: rs(way.largest) } },
     { ...card('schedule'),
       what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
       asks: 'The amount, rate and term, how you want to repay, and any holiday, prepayment or rate change.',

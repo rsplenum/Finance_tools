@@ -49,7 +49,7 @@ describe('home\'s tiles, each figure worked a second way', () => {
     expect(lowest.fy).toBe('2033-34');
     expect(lowest.dscr).toBeCloseTo(1.359173, 6);
     const d = tile('dscr');
-    expect([d.fig.big, d.fig.unit, d.pill]).toEqual([lowest.dscr.toFixed(2), '×', `${lowest.dscr.toFixed(2)}×`]);
+    expect([d.fig.big, d.fig.unit]).toEqual([lowest.dscr.toFixed(2), '×']);
     expect(d.fig.label).toContain(lowest.fy);
   });
 
@@ -99,7 +99,6 @@ describe('home\'s tiles, each figure worked a second way', () => {
     expect(pv).toBeCloseTo(1_40_52_044.26, 1);
     const largest = Math.floor(pv / 1000) * 1000, g = tile('eligibility');
     expect([g.fig.about, g.fig.big, g.fig.unit, g.fig.full]).toEqual([true, `₹${(largest / 1e7).toFixed(2)}`, 'crore', inr(largest)]);
-    expect(g.pill).toBe(`₹${(largest / 1e7).toFixed(2)} Cr`);
   });
 
   it('the schedule: ₹44,359 a month, by closed form and up to the rupee', () => {

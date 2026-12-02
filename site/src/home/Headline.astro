@@ -1,17 +1,22 @@
 ---
 /**
- * The headline that is the menu (HOME1, Rahul's words of 02-12-2026; demo 7a): each tool a phrase, a real link to its tool,
- * underlined in marigold as far as the reader has scrolled (`--p`, home/clock.ts), in step with it, rewinding on the way
- * back, with a small pill of its answer; nothing plays on landing. One mark for every phrase, the words always full ink
- * (Rahul's review 2, UX-5: no shadows, no blocks of colour; each tool's own picture is its pill). Pointing at a phrase lifts its tile; a click opens the tile in place (home/open.ts). Without script, or
- * under reduced motion, every mark stands drawn. The pills' figures are the engine's, from each tool's sample (tiles.ts).
+ * The headline that is the menu (HOME1, Rahul's words of 02-12-2026; demo 7a): each tool a phrase, a real link to its tool.
+ * One reading head runs through the sentence with the scroll (`--p`, home/clock.ts), in step with it both ways:
+ * - Reading light (Rahul's review 3, UX-6.1): a word not yet reached stands pale and turns full ink as the head reaches it,
+ *   so the eye has one place to be. The opening clause stands read on landing; nothing plays by itself.
+ * - One mark (UX-5.1): a marigold line drawn under each tool phrase as the head crosses it.
+ * - The tool's own icon (UX-6.4), the one on its tile and in the tools menu, raised after the phrase like a footnote's
+ *   mark: the pen that drew the line goes on and draws it, stroke by stroke. Its room is held from the first frame and it
+ *   is tied to the phrase's last word, so nothing in the line moves or spreads and it never wraps alone.
+ * Pointing at a phrase lifts its tile; a click opens the tile in place (home/clock.ts). Without script, or under reduced
+ * motion, `--p` stays 1: every word in ink, every mark and icon drawn.
  */
 import type { Tile, TileId } from './tiles';
+import { ICON_PATHS } from './tile-icons';
 
-type Pill = 'pages' | 'bars' | 'spin' | 'split' | 'tick' | 'odo';
-interface Seg { w: string; tool?: TileId; pill?: Pill; tail?: string }
+interface Seg { w: string; tool?: TileId; tail?: string }
 
-/** `stage`: the headline stands pinned and its marks run over the scroll before the tiles (clock.ts, home.css). */
+/** `stage`: the headline stands pinned and its reading head runs over the scroll before the tiles (clock.ts, home.css). */
 interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string; stage?: boolean }
 const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.props;
 const T = new Map(tiles.map((t) => [t.id, t]));
@@ -20,52 +25,40 @@ const T = new Map(tiles.map((t) => [t.id, t]));
 const SEGS: Seg[] = which === 'hero' ? [
   { w: 'Make the' },
   { w: 'project report', tool: 'report' },
-  { w: 'your bank reads', pill: 'pages', tail: ',' },
-  { w: 'show a new loan can be repaid', tool: 'dscr', pill: 'odo', tail: ',' },
+  { w: 'your bank reads', tail: ',' },
+  { w: 'show a new loan can be repaid', tool: 'dscr', tail: ',' },
   { w: 'get your' },
-  { w: 'cash credit renewed', tool: 'projections', pill: 'spin' },
+  { w: 'cash credit renewed', tool: 'projections' },
   { w: 'and work out' },
-  { w: 'the home loan you can get', tool: 'eligibility', pill: 'odo', tail: '.' },
+  { w: 'the home loan you can get', tool: 'eligibility', tail: '.' },
 ] : [
-  { w: 'Read your business’s figures', tool: 'cma', pill: 'bars', tail: ',' },
-  { w: 'know your loan', tool: 'schedule', pill: 'split', tail: ',' },
+  { w: 'Read your business’s figures', tool: 'cma', tail: ',' },
+  { w: 'know your loan', tool: 'schedule', tail: ',' },
   { w: 'and' },
-  { w: 'have the papers ready', tool: 'report', pill: 'pages' },
-  { w: 'before you meet the lender', pill: 'tick', tail: '.' },
+  { w: 'have the papers ready', tool: 'report' },
+  { w: 'before you meet the lender', tail: '.' },
 ];
+// The words read on landing: the hero's opening clause, so the first screen opens on a sentence begun, not a pale page.
+const LEAD = which === 'hero' ? 7 : 0;
 
-// Each word, pill and tail takes a place in the sweep; a phrase's mark runs over its words and three places more (7a).
+// Each word its place in the reading order (--i). A tool phrase's word carries the space after it, so the line under the
+// phrase runs on unbroken from word to word; its last word holds the icon, so the two never part at a line's end.
 let n = 0;
 const parts = SEGS.map((g) => {
-  const len = g.w.split(' ').length, n0 = n;
-  n += len;
-  const pillAt = g.pill ? n++ : -1, tailAt = g.tail ? n++ : -1;
-  const odo = g.pill === 'odo' ? (g.tool && T.get(g.tool)?.pill) : undefined;
-  if (g.pill === 'odo' && !odo) throw new Error(`The ${g.tool} tile has no pill figure.`);
-  return { ...g, n0, len, pillAt, tailAt, odo };
+  const ws = g.w.split(' ');
+  const words = ws.map((w, k) => ({ i: n + k, last: k === ws.length - 1, text: g.tool && k !== ws.length - 1 ? `${w} ` : w }));
+  n += ws.length;
+  return { ...g, words, end: n - 1 };
 });
-const NN = n + 4;
+const NN = n + 2;
 const Tag = tag;
 ---
-<Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} style={`--nn:${NN}`}>
-  {parts.map((g) => {
-    const deco = <span class="hl-d">{g.w}</span>;
-    const pill = g.pill && (
-      <span aria-hidden="true" data-i class:list={['pill', g.pill === 'pages' || g.pill === 'bars' ? 'pill-ink w-[1.45em]' : '', g.pill === 'spin' || g.pill === 'tick' ? 'pill-mari' : '', g.pill === 'split' ? 'pill-paper w-[1.45em]' : '', g.pill === 'spin' ? 'w-[0.9em]' : '', g.pill === 'tick' ? 'w-[0.74em]' : '', g.pill === 'odo' && (g.tool === 'dscr' ? 'pill-ink text-[oklch(0.82_0.15_76)]' : 'pill-mari text-[oklch(0.255_0.065_270)]')]} style={`--i:${g.pillAt}`}>
-        {g.pill === 'pages' && [-1, 0, 1].map((s) => <span class="pill-sheet" data-mid={s === 0 || undefined} data-i style={`--s:${s};--i:${g.pillAt + 0.6}`} />)}
-        {g.pill === 'bars' && <span class="pill-bars">{[40, 54, 66, 80, 94].map((h, j) => <span data-i style={`height:${h}%;--i:${g.pillAt + 0.4 + j * 0.4}`} />)}</span>}
-        {g.pill === 'spin' && <span class="pill-spin">↻</span>}
-        {g.pill === 'split' && <span class="pill-split"><span /><span /></span>}
-        {g.pill === 'tick' && <span class="pill-tick">✓</span>}
-        {g.pill === 'odo' && <span class="pill-odo">{[...g.odo!].map((ch, ci) => /\d/.test(ch)
-          ? <span data-d><span data-i style={`--i:${(g.pillAt + ci * 0.3).toFixed(1)};--to:-${Number(ch) * 10}%`}>{[...'0123456789'].map((d) => <span class="h-[1em] leading-[1em]">{d}</span>)}</span></span>
-          : <span>{ch === ' ' ? ' ' : ch}</span>)}</span>}
-      </span>
-    );
-    return g.tool ? (
-      <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph" style={`--n0:${g.n0};--len:${g.len + 3}`}>{deco}{pill && ' '}{pill}</a>{g.tail}{' '}</>
-    ) : (
-      <><span class="hl-ph" style={`--n0:${g.n0};--len:${g.len + 3}`}>{g.w}{pill && ' '}{pill}</span>{g.tail}{' '}</>
-    );
-  })}
+<Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} style={`--nn:${NN};--lead:${LEAD}`}>
+  {parts.map((g) => g.tool ? (
+    <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph">{g.words.map((w) => w.last ? (
+      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><svg aria-hidden="true" viewBox="0 0 24 24" class="hl-ic" style={`--i:${w.i}`} fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">{ICON_PATHS[g.tool!].map((d, j) => <path d={d} pathLength="1" style={`--k:${j}`} />)}</svg></span>
+    ) : <span class="w" style={`--i:${w.i}`}>{w.text}</span>)}</a>{g.tail && <span class="w" style={`--i:${g.end}`}>{g.tail}</span>}{' '}</>
+  ) : (
+    <>{g.words.map((w) => <><span class="w" style={`--i:${w.i}`}>{w.text}</span>{w.last ? '' : ' '}</>)}{g.tail && <span class="w" style={`--i:${g.end}`}>{g.tail}</span>}{' '}</>
+  ))}
 </Tag>

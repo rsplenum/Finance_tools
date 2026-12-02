@@ -72,3 +72,16 @@ Ideas not built, for Rahul's word (UX-5.4):
 - **Reading light**: words not yet reached in a paler ink, darkening in reading order as the scroll reaches them, so the eye has one place to be. Cost: the first screen opens half pale.
 - **Marigold for one meaning on the whole page**: the report's tile is a marigold block as large as the headline; in ink or paper it would leave marigold to "opens a tool".
 - **The name rests after a few turns** (say four, then only on pointing), if its turning keeps catching the eye while reading.
+
+## Rahul's review 3 (02-12-2026, #365), ledger UX-6: built
+
+Rahul accepted the three ideas above, and asked: no navy in light mode, a gap above the headline, better icons than the pills that spread the line, and a new colour for the report. Walked at 390 and 1440 px, light and dark, at rest and mid-scroll.
+
+1. **Reading light (UX-6.1).** `Headline.astro` gives each word its place (`--i`); one reading head `--h` runs from the clause read on landing (the hero's first seven words) to past the last word with the scroll. A word not yet reached stands at half ink (the floor for 3:1 contrast on a large headline, both modes; 24% failed the site check) and comes to full ink half a word ahead of the head. Punctuation follows its word. Without script or under reduced motion every word stands in ink.
+2. **Icons, not pills (UX-6.4).** Each tool phrase ends with its tool's icon (`tile-icons.ts`, `ICON_PATHS`), raised like a footnote mark, 0.46 em, its room held from the first frame and tied to the last word. The marigold line is drawn per word (a background, so it breaks with the lines), and the icon draws itself stroke by stroke after it. Nothing moves the line.
+3. **One light ground (UX-6.2).** The night band and the DSCR's years band take navy only in dark mode.
+4. **The gap (UX-6.3).** The pinned headline sits 2.25 to 3 rem under the bar, and as far from the top when the bar hides.
+5. **The report in green (UX-6.5).** New tokens `--t-green` and `--t-mint`; marigold on home is now only "this opens a tool".
+6. **The name rests (UX-6.1).** After four turns it stays on "Artha"; pointing turns it.
+
+Left: the DSCR film's poster keeps its navy frame (the approved FILM1c; a new render would change it). The DSCR and eligibility tiles keep small marigold figures on ink.

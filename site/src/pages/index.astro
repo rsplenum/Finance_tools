@@ -27,7 +27,7 @@ const H1 = 'text-[clamp(2.5rem,1.571rem+3.81vw,5rem)] leading-[1.04] tracking-[-
 const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking-[-0.03em]';
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
-  <section data-home="hero" class={`${WIDE} ${SIDE} pt-5 pb-7 lg:pt-10 lg:pb-18`}>
+  <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-16 lg:pb-18`}>
     <div data-stage>
       <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
       <p data-answer class="mt-5 max-w-3xl text-lg text-pretty text-ink-muted lg:mt-8 lg:text-[22px]">Understand your business. Plan your finances. Prepare for funding.</p>
@@ -35,8 +35,8 @@ const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking
     <Tiles tiles={T} />
   </section>
 
-  <section data-home="night" data-night aria-labelledby="night-head" class="bg-desk text-on-desk">
-    <div class={`${WIDE} px-[18px] pt-11 pb-9 sm:px-8 lg:px-14 lg:py-30`}>
+  <section data-home="night" data-night aria-labelledby="night-head" class="text-ink dark:bg-desk dark:text-on-desk">
+    <div class={`${WIDE} px-[18px] pt-11 pb-9 sm:px-8 lg:px-14 lg:pt-24 lg:pb-30`}>
       <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty ${H2}`} />
       <ul class="mt-8 flex flex-wrap gap-2 lg:mt-12 lg:gap-2.5">
         {T.map((t) => (

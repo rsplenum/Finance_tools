@@ -12,7 +12,7 @@ export interface Look { bg: string; fg: string; fig: string; ring?: boolean }
 export interface Card { id: TileId; name: string; short: string; href: string; q: string; look: Look }
 
 export const CARDS: Card[] = [
-  { id: 'report', name: 'Project report', short: 'Project report', href: '/project-report/', q: 'Will my project pay for itself?', look: { bg: 'marigold', fg: 'ink', fig: 'ink' } },
+  { id: 'report', name: 'Project report', short: 'Project report', href: '/project-report/', q: 'Will my project pay for itself?', look: { bg: 'green', fg: 'white', fig: 'mint' } },
   { id: 'dscr', name: 'DSCR statement', short: 'DSCR', href: '/dscr/', q: 'Can my business repay this loan?', look: { bg: 'ink', fg: 'paper', fig: 'marigold' } },
   { id: 'cma', name: 'CMA data', short: 'CMA data', href: '/cma/', q: 'My bank has asked for CMA data', look: { bg: 'paper', fg: 'ink', fig: 'red', ring: true } },
   { id: 'estimate', name: 'Construction estimate', short: 'Estimate', href: '/estimate/', q: 'What should my building work cost?', look: { bg: 'red', fg: 'white', fig: 'white' } },

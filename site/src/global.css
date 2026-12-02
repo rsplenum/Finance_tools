@@ -240,10 +240,12 @@ body[data-look='new'] .paper { background-color: var(--paper); color: var(--on-p
 [data-tool] .shadow-paper { --tw-shadow: var(--shadow-sheet); }
 .dark body[data-look='new'] [data-tool] .paper.shadow-paper { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.07), var(--shadow-sheet); }
 [data-desk] { --focus: var(--marigold); }
-/* A band of the ink desk across a page (DSCR-D): inside it the page's tokens turn to the desk's, so whatever is drawn with
-   them (a chart, a heading, a focus ring, the tightest year's amber) reads on ink, in both themes; in dark mode it is a
-   step above the page. Its colour runs to the window's edges by a shadow, with no wider box, so nothing scrolls sideways. */
-body[data-look='new'] .band-desk {
+/* A band of the ink desk across a page (DSCR-D), now in dark mode only (Rahul, 02-12-2026, UX-6.2: "Remove the navy blue
+   background in light mode, make it all the same light color"): in light mode the band is the page. In dark mode the
+   page's tokens turn to the desk's inside it, a step above the page, so whatever is drawn with them (a chart, a heading,
+   a focus ring, the tightest year's amber) reads on it. Its colour runs to the window's edges by a shadow, with no wider
+   box, so nothing scrolls sideways. */
+.dark body[data-look='new'] .band-desk {
   background-color: var(--desk); color: var(--on-desk); box-shadow: 0 0 0 100vmax var(--desk); clip-path: inset(0 -100vmax);
   --ink: var(--on-desk); --ink-muted: var(--on-desk-muted); --canvas: var(--desk); --surface: oklch(0.31 0.06 270);
   --line: oklch(0.4 0.05 270); --link: oklch(0.84 0.09 268); --accent: var(--link); --focus: var(--marigold);
@@ -926,6 +928,7 @@ body[data-look='new'] {
   --t-marigold: oklch(0.82 0.15 76); --t-red: oklch(0.56 0.2 27); --t-mist: oklch(0.9 0.035 268);
   --t-indigo: oklch(0.42 0.16 268); --t-butter: oklch(0.92 0.08 88); --t-link: oklch(0.45 0.17 268);
   --t-ring: oklch(0.255 0.065 270);
+  --t-green: oklch(0.43 0.09 162); --t-mint: oklch(0.9 0.09 158);
   --hl-dim: oklch(0.78 0.02 268);
 }
 /* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
@@ -933,6 +936,7 @@ body[data-look='new'] {
   --t-ink: oklch(0.31 0.065 270); --t-paper: oklch(0.25 0.05 270); --t-ring: oklch(0.975 0.012 85 / 0.55);
   --t-marigold: oklch(0.78 0.14 76); --t-red: oklch(0.55 0.18 27); --t-mist: oklch(0.36 0.07 268); --t-indigo: oklch(0.45 0.15 268);
   --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
+  --t-green: oklch(0.44 0.085 162); --t-mint: oklch(0.88 0.085 158);
   --hl-dim: oklch(0.46 0.05 268);
 }
 .dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }
@@ -941,8 +945,8 @@ body[data-look='new'] {
    button inside a tile that turned dark is the page's own ink on canvas. */
 .dark body[data-look='new'] [data-look-t='ink'] { color: oklch(0.975 0.012 85); --tc: oklch(0.975 0.012 85); }
 .dark body[data-look='new'] :is([data-look-t='ink'], [data-look-t='paper'], [data-look-t='mist']) .tile-go { background: var(--ink); color: var(--canvas); }
-/* On the night band, and on a dark page, the ink tile would sink into the ground: a fine light edge holds it. */
-:is(.dark body[data-look='new'], [data-night]) [data-look-t='ink']:is(.tile, .tile-open) { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
+/* On a dark page the ink tile would sink into the ground: a fine light edge holds it. */
+.dark body[data-look='new'] [data-look-t='ink']:is(.tile, .tile-open) { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
 }
 
 /* The name's second colour (UX-4.2, Logo.astro): "ganit" in the marks' red on paper (5.2:1 on white) and their marigold at

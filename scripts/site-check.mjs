@@ -2669,6 +2669,18 @@ if (touched('/')) {
   await page.waitForTimeout(600);
   const at0 = await marks();
   if (at0.some((x) => Number(x) !== 0)) v(`at scroll 0 home's headlines stand at --p ${at0.join(', ')}; want 0, nothing played on landing (UX-4.1)`);
+  // Reading light (Rahul's review 3, UX-6.1): on landing the opening clause stands in ink and the words not yet reached
+  // pale; each tool phrase ends on its tool's icon, tied to its last word, and no pill spreads the line (UX-6.4).
+  const light = await page.locator('[data-hl="hero"] .w').evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
+  if (!(light[0] > 0.99 && light.at(-1) < 0.75)) v(`at scroll 0 the headline's first word stands at ${light[0]} and its last at ${light.at(-1)}; want the first in ink, the last pale (UX-6.1)`);
+  const icons = await page.locator('[data-hl] a[data-to]').evaluateAll((els) => els.map((a) => !!a.querySelector('.whitespace-nowrap > .w + svg.hl-ic')));
+  if (icons.some((x) => !x)) v("a phrase in home's headlines lacks its tool's icon tied to its last word (UX-6.4)");
+  if (await page.locator('[data-hl] .pill').count()) v("home's headlines still carry pills between the words (UX-6.4)");
+  // One light ground (UX-6.2): the closing band takes no navy in light mode; the report's tile is no marigold block (UX-6.5).
+  const nightBg = await page.locator('[data-home="night"]').evaluate((e) => getComputedStyle(e).backgroundColor);
+  if (!/rgba\(0, 0, 0, 0\)|transparent/.test(nightBg)) v(`home's closing band is ${nightBg} in light mode; want the page's own light ground (UX-6.2)`);
+  const reportBg = await page.locator('a[data-tile="report"]').evaluate((e) => e.dataset.lookT);
+  if (reportBg === 'marigold') v("the report's tile is a marigold block; marigold marks only what opens a tool (UX-6.5)");
   await page.evaluate(() => scrollTo(0, innerHeight * 0.7));
   await page.waitForTimeout(900);
   const down = await page.locator('[data-hl="hero"]').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--p')));
@@ -2685,11 +2697,6 @@ if (touched('/')) {
   const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   if (/No sign-up|stay in your browser/i.test(body)) v('home still says "Free. No sign-up. Your figures stay in your browser" (Rahul, 02-12-2026: remove it)');
   if (!body.includes('Understand your business. Plan your finances. Prepare for funding.')) v('home has lost the line under its headline');
-  // The odometer pill shows the eligibility tile's figure (Rahul: the engine's, never ₹48 L).
-  // Each wheel reads as the digit it lands on (its --to), not the ten it carries.
-  const pill = (await page.locator('[data-hl="hero"] a[data-to="eligibility"] .pill-odo').evaluate((el) => [...el.children].map((c) => c.matches('[data-d]') ? String(-parseFloat(c.firstElementChild.style.getPropertyValue('--to')) / 10) : c.textContent).join('')))?.replace(/\s+/g, '');
-  const fig = (await page.locator('[data-fig="eligibility"]').first().textContent())?.replace(/\s+/g, '').replace(/^about/, '');
-  if (!pill || !fig || pill.replace('Cr', '') !== fig.replace('crore', '')) v(`the headline's home-loan pill reads ${pill}; the tile says ${fig}`);
   const tiles = await page.locator('a[data-tile]').evaluateAll((els) => els.map((a) => [a.dataset.tile, a.getAttribute('href'), a.querySelector('[data-fig]')?.textContent?.replace(/\s+/g, ' ').trim() ?? '']));
   if (tiles.map(([id]) => id).join() !== order.join()) v(`home shows the tiles ${tiles.map(([id]) => id).join(', ')}; want ${order.join(', ')}`);
   for (const [id, href, f] of tiles) {

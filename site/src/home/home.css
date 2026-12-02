@@ -7,50 +7,34 @@
 
 @layer components {
 /* The tiles' colours (--t-…) live in global.css: the tools menu on every page wears them too (UX-4.4). */
-[data-night] { --hl-dim: oklch(0.46 0.05 268); --focus: var(--t-marigold); }
+.dark [data-night] { --focus: var(--t-marigold); }
 
 /* ---- The headline ---- */
-/* A phrase's mark is drawn as far as `--pq`, its share of the scroll; a pill's part as far as `--w`, from its place `--i`. */
-.hl { --p: 1; }
+/* One reading head runs through the sentence with the scroll: --h, in words, from the clause read on landing (--lead) at
+   --p 0 to past the last word at --p 1. A word's --r is how far the head has crossed it, 0 to 1. */
+.hl { --p: 1; --h: calc(var(--lead, 0) + var(--p) * (var(--nn) - var(--lead, 0))); }
 .js .hl { --p: 0; }
-.hl [data-i] { --w: clamp(0, calc((var(--p) * var(--nn) - var(--i)) / 4), 1); }
-.hl-ph { --pq: clamp(0, calc((var(--p) * var(--nn) - var(--n0)) / var(--len)), 1); position: relative; color: inherit; text-decoration: none; transition: color 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.hl .w { --r: clamp(0, calc(var(--h) - var(--i)), 1); }
+.hl-ph { position: relative; color: inherit; text-decoration: none; transition: color 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 .hl-ph:focus-visible { outline-offset: 0.06em; border-radius: 0.08em; }
 .hl[data-hover] .hl-ph:not([data-on]) { color: var(--hl-dim); }
-/* One mark for every tool phrase (Rahul's review 2, UX-5.1 and UX-5.3): a marigold line drawn under its words as far as
-   the scroll has come, in reading order. The words stay full ink: no shadow, no block of colour behind them, nothing that
-   blurs a word while it is read. Marigold means one thing here, "this opens a tool"; each tool's own picture is its pill.
-   Pointing at a phrase (or focusing it) turns its line to ink and dims the others. */
-.hl-d { --hl-mark: oklch(0.8 0.16 74); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding-bottom: 0.06em;
+/* Reading light (Rahul's review 3, UX-6.1): a word not yet reached stands pale and comes to full ink as the head reaches it,
+   half a word ahead of its line, so the eye has one place to be. Pale is half ink: a large headline's words keep 3:1
+   against the page in both modes (WCAG 1.4.3), read or not. */
+.hl .w { opacity: calc(0.5 + 0.5 * clamp(0, calc(var(--h) - var(--i) + 0.5), 1)); }
+/* One mark for every tool phrase (UX-5.1): a marigold line drawn under each word as the head crosses it, so it runs the way
+   the eye reads, line by line. The words stay ink: no shadow, no block of colour. Marigold means one thing on home, "this
+   opens a tool". Pointing at a phrase (or focusing it) turns its line to ink and dims the others. */
+.hl-ph .w { --hl-mark: oklch(0.8 0.16 74); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding-bottom: 0.06em;
   background-image: linear-gradient(var(--hl-mark), var(--hl-mark)); background-repeat: no-repeat;
-  background-size: calc(var(--pq) * 100%) 0.075em; background-position: 0 100%; }
-.hl-ph[data-on] .hl-d, .hl-ph:focus-visible .hl-d { --hl-mark: currentColor; }
-
-/* The pills: a small picture of each tool's answer, sitting in the line. */
-.pill { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 0.74em; margin: 0 0.08em; vertical-align: -0.07em; border-radius: 999px; overflow: hidden; box-shadow: 0 0.1em 0.24em -0.1em oklch(0.1 0.05 270 / 0.45); }
-.dark .pill-ink, [data-night] .pill-ink { box-shadow: inset 0 0 0 0.02em oklch(0.975 0.012 85 / 0.35); }
-.pill-ink { background: oklch(0.255 0.065 270); }
-.pill-mari { background: oklch(0.82 0.15 76); }
-.pill-paper { background: oklch(0.975 0.012 85); }
-.pill-sheet { position: absolute; left: 50%; top: 18%; width: 0.36em; height: 0.5em; margin-left: -0.18em; border-radius: 0.03em; background-color: oklch(0.975 0.012 85);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 0.06em, oklch(0.85 0.02 268) 0.06em 0.075em); background-size: 70% 100%; background-position: 50% 0.08em; background-repeat: no-repeat;
-  box-shadow: 0 0.02em 0.06em oklch(0.1 0.05 270 / 0.4); transform-origin: 50% 120%; transform: rotate(calc(var(--s) * 11deg * var(--w))) translateX(calc(var(--s) * 0.15em * var(--w))); }
-.pill-sheet[data-mid] { background-color: #fff; z-index: 2; }
-.pill-bars { position: absolute; inset: 20% 16%; display: flex; align-items: flex-end; gap: 9%; }
-.pill-bars > span { flex: 1; border-radius: 0.02em; background: oklch(0.975 0.012 85); transform-origin: 50% 100%; transform: scaleY(var(--w)); }
-.pill-bars > span:last-child { background: oklch(0.82 0.15 76); }
-.pill-spin { display: grid; place-items: center; width: 100%; height: 100%; font-size: 0.52em; color: oklch(0.255 0.065 270); transform: rotate(calc(var(--p) * -540deg)); }
-.pill-split { position: absolute; inset: 26% 14%; display: flex; border-radius: 0.04em; overflow: hidden; }
-.pill-split > span:first-child { background: oklch(0.255 0.065 270); width: calc(80% - 62% * var(--w)); }
-.pill-split > span:last-child { flex: 1; background: oklch(0.82 0.15 76); }
-.pill-tick { font-size: 0.46em; color: oklch(0.255 0.065 270); font-weight: 700; transform: scale(calc(0.3 + 0.7 * var(--w))) rotate(calc((1 - var(--w)) * -90deg)); }
-.pill-odo { display: flex; padding: 0 0.22em; font-size: 0.46em; line-height: 1; font-family: var(--font-heading); font-variant-numeric: tabular-nums; }
-.pill-odo > span { line-height: 1em; }
-/* A window on each wheel, its edges soft as a meter's glass, so a digit rolling past fades rather than cuts. */
-.pill-odo > [data-d] { display: inline-block; height: 1em; overflow: hidden; mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent); }
-.pill-odo > [data-d] > span { display: flex; flex-direction: column; transform: translateY(var(--to)); }
-/* The figure stands in its pill from the first frame, the engine's and nothing else (UX-5.3): it used to roll up from
-   "0.00×" and "₹0.00Cr", figures no tool gave, and an empty pill read as broken. */
+  background-size: calc(var(--r) * 100%) 0.075em; background-position: 0 100%; }
+.hl-ph[data-on] .w, .hl-ph:focus-visible .w { --hl-mark: currentColor; }
+/* The tool's own icon (UX-6.4), the one on its tile and in the menu, raised after its phrase like a footnote's mark, its top at the capitals'; its
+   room is held from the first frame, so the line never moves. The pen that drew the line goes on to draw it, one stroke
+   after another (--k), over the next word and a half of the head. */
+.hl-ic { --w: clamp(0, calc((var(--h) - var(--i) - 0.7) / 1.6), 1); display: inline-block; width: 0.46em; height: 0.46em; margin-left: 0.05em;
+  vertical-align: 0.28em; overflow: visible; opacity: calc(0.5 + 0.5 * var(--w)); }
+.hl-ic path { stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - clamp(0, calc(var(--w) * 1.6 - var(--k) * 0.3), 1)); }
 
 /* ---- The tiles ---- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
@@ -97,7 +81,7 @@
 @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile, .hl-ph, .hl-u { transition: none; }
+  .tile, .hl-ph { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
 }
 }
@@ -109,8 +93,8 @@
    bar while the reader scrolls, their marks drawn in step (--p, clock.ts), and the tiles rise over them as one sheet. The
    room above the tiles is the scroll the marks play over; the sheet's top edge fades, so the words go under it softly.
    Without scripts or under reduced motion the page is the plain column, every mark drawn. */
-.js [data-stage] { position: sticky; z-index: 0; top: calc(var(--bar-h, 3.75rem) + 0.75rem); transition: top 0.25s ease-out; }
-.js:has([data-header][data-away]:not(:focus-within)) [data-stage] { top: 0.75rem; }
+.js [data-stage] { position: sticky; z-index: 0; top: calc(var(--bar-h, 3.75rem) + var(--stage-gap)); --stage-gap: clamp(2.25rem, 5vw, 3rem); transition: top 0.25s ease-out; }
+.js:has([data-header][data-away]:not(:focus-within)) [data-stage] { top: var(--stage-gap); }
 .js [data-home='hero'] [data-tiles] { position: relative; z-index: 1; margin-top: max(9rem, 30svh); background: var(--color-canvas); }
 .js [data-home='hero'] [data-tiles]::before { content: ''; position: absolute; inset: -2.5rem 0 auto; height: 2.5rem; background: linear-gradient(to bottom, transparent, var(--color-canvas)); pointer-events: none; }
 @media (min-width: 64rem) { .js [data-home='hero'] [data-tiles] { margin-top: max(10rem, 30svh); } }
