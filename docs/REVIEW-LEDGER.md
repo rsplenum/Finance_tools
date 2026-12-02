@@ -279,7 +279,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Project report
 
-**PR-6 (02-12-2026), Rahul's video of a failing project, then two messages: "Do we need to re-imagine the engine?"** A ₹2.70 Cr steel handicrafts unit in Moradabad (100 tonnes a month at ₹25,000 a tonne, 60% materials, ₹5 L a month fixed, ₹2 Cr term loan): the project's return −5.9% a year, worth ₹1,30,06,018 less than it costs, 7 of 8 benchmarks missed. Plan: `docs/rows/SIM.md`. Decisions: D-POL-43, D-UX-410.
+**PR-6 (02-12-2026), Rahul's video of a failing project, then two messages: "Do we need to re-imagine the engine?"** A ₹2.70 Cr steel handicrafts unit in Moradabad (100 tonnes a month at ₹25,000 a tonne, 60% materials, ₹5 L a month fixed, ₹2 Cr term loan): the project's return −5.9% a year, worth ₹1,30,06,018 less than it costs, 7 of 8 benchmarks missed. Plan: `docs/rows/SIM.md`. Decisions: D-POL-43, D-POL-45, D-POL-46, D-TECH-132, D-UX-410.
 
 | # | Point (Rahul's words) | Answered | Skill |
 |---|---|---|---|
@@ -310,6 +310,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 25 | "Business simulator." (the name) | Recorded D-BIZ-43; my pick for where it shows, in SIM1: the project report's tool is called "Business simulator", its paper still the project report | — |
 | 26 | "A business simulator like a flight simulator, that is much more than an appraiser. Right?" | Yes: the appraiser is its instrument panel, the papers are what it prints. `docs/rows/SIM.md`, "What it is" | — |
 | 27 | "Now make everything come together. Don't skip anything i have said. Make the plan and give me the handoff." | `docs/rows/SIM.md`: one plan, rows SIM0 to SIM13, and a table of every point 1 to 27 against its row; HANDOFF rows SIM0 and SIM1 | — |
+| 28 | "I want to upgrade the engine from a calculator to a financial wizard with an algorithm that can analyse, appraise, simulate, model businesses and tell their business story to the owner … And a user interface to match the ambition." (the same day, after the first plan) | Planned: the plan rewritten (`docs/rows/SIM.md`, "What changed from the first plan"): a kernel that flies month by month on a ledger, the black box that explains a flight, one living picture. SIM1 is now SIM1a, SIM1b and SIM1c, so "SIM1" in the rows above reads as those three; D-POL-45 | maths, show |
+| 29 | "Why do we limit ourself with browser simulations time, a user can wait for a few seconds to get an answer. What if there was no such limitations … I am asking you to aim for the moon." | Planned: three clocks and the night (`docs/rows/SIM.md`, section 9): SIM17, with SIM5, SIM6, SIM16 and SIM18 | — |
+| 30 | "A business can be viable to run but it is also said that viable business is one which can return generate sufficient cash after paying all its expenses and interest is an expense. So if the scale … requires borrowed money then that comes at a cost and viability means all costs accounted for." | Decided D-POL-46: D-POL-43 stands, the owner's return after every cost decides; my proposal (the business's own return alone) withdrawn. Planned SIM1a: the verdict also names its cause, the trade or the borrowing | maths |
+| 31 | "Debt is also leverage so how much leverage can a business take before it becomes unviable." | Planned SIM1a (the limit by return), SIM1c (by cash and the bank, and which sets it), SIM6 (by his odds); D-POL-46 | maths |
+| 32 | "Also develop a second engine that creates all kinds of cases for the modules, from one end to the other end of the spectrum and studies how simulator engine deals with those cases, whether it breaks or handles it fine or do we need to add more featues that we didn't thought of beforehand." | Planned SIM21, the proving ground, built before the kernel (`docs/rows/SIM.md`, section 11); D-TECH-132 | maths |
+| 33 | "Explain the opus plan has 13 steps and yours have 10." | Answered in chat: the first plan's 13 were rows to build; the 10 were parts of the engine's design, not steps; the plan now says so and its rows are a table in build order | — |
 
 **PR-5 (26-11-2026), Rahul's notebook, pages 2 to 5.** Taken on 26-11-2026; launch or after launch proposed to Rahul, not yet built. "Launch" means needed before launch; "after" means added after launch.
 
