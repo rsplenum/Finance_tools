@@ -1,51 +1,73 @@
 /**
- * Home's one clock (HOME1, Rahul's demo 7a's `loop7`): a single animation frame loop, woken by the reader (a scroll, a
- * resize, the pointer) and asleep again once every value has settled, so nothing moves unless the reader does.
- * - `--p` on each `[data-scroll]` (the headlines): how far the reader has scrolled it into view, eased in once over 1.4 s
- *   when it first shows, smoothed, and run back as the reader scrolls up.
- * - `--fp` on each `[data-f]` (a tile, an open tile): its film's time, 0 to 1 over 2.6 s, played while the pointer is on
- *   it (on a touch screen while the tile is in the middle of the screen), then resting at 1, its last frame.
+ * Home's one clock (HOME1; Rahul's review 1, UX-4.1: "their animation reveal is linked to scroll down"): a single
+ * animation frame loop, woken by the reader (a scroll, a resize, the pointer) and asleep again once every value has
+ * settled. Nothing plays on landing: every value is read from where the page is scrolled to, or from what the reader points
+ * at or opens, never from the time since it loaded.
+ * - `--p` on each `[data-scroll]` (the headlines), 0 to 1, in step with the scroll both ways. The hero's headline
+ *   (`data-scroll="stage"`) stands pinned while the reader scrolls (home.css) and its marks run from the top of the page to
+ *   the moment the tiles, rising, reach its foot; the night band's as it comes up the screen.
+ * - `--fp` on each `[data-f]`: a film's time, 0 to 1. A tile's film on a touch screen follows the tile's place on the
+ *   screen (0 as it comes in at the foot, 1 by the middle), back and forth with the scroll. On a desktop it plays over
+ *   2.6 s while pointed at, and an open tile's from the top when it opens; both then rest at 1, the last frame.
  * Under reduced motion Base.astro leaves out the `js` mark: nothing here runs, and every value stays at 1 (home.css).
  * Also here: pointing at a phrase lifts its tile, and a phrase or a tile opens its tile in place (`openTiles`).
  */
 const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const ease = (x: number) => 1 - (1 - x) ** 3;
 const FILM_MS = 2600;
 
-interface Scroll { el: HTMLElement; p: number | null; shown: number; out: string }
-interface Reel { el: HTMLElement; f: number; start: number | null; done: boolean; out: string }
+interface Scroll { el: HTMLElement; stage: boolean; p: number | null; out: string }
+interface Reel { el: HTMLElement; tile: boolean; f: number | null; start: number | null; done: boolean; out: string }
 
 export function homeClock() {
   if (!document.documentElement.classList.contains('js')) return;
-  const scrolls: Scroll[] = [...document.querySelectorAll<HTMLElement>('[data-scroll]')].map((el) => ({ el, p: null, shown: -1, out: '' }));
-  const reels: Reel[] = [...document.querySelectorAll<HTMLElement>('[data-f]')].map((el) => ({ el, f: 1, start: null, done: false, out: '1' }));
+  const scrolls: Scroll[] = [...document.querySelectorAll<HTMLElement>('[data-scroll]')].map((el) => ({ el, stage: el.dataset.scroll === 'stage', p: null, out: '' }));
+  const reels: Reel[] = [...document.querySelectorAll<HTMLElement>('[data-f]')].map((el) => ({ el, tile: el.matches('[data-tile]'), f: null, start: null, done: false, out: '' }));
+  const stage = document.querySelector<HTMLElement>('[data-stage]'), sheet = document.querySelector<HTMLElement>('[data-home="hero"] [data-tiles]');
   const touch = matchMedia('(hover: none)').matches;
-  let pointed: HTMLElement | null = null, raf = 0, last = 0;
+  let pointed: HTMLElement | null = null, raf = 0, last = 0, run = 0;
+
+  // The pinned headline's run: the scroll at which the tiles' top, rising over the line under it, meets the headline's foot
+  // while the top bar shows. Read once and on each resize, from the layout at rest, so it never shifts as the bar hides.
+  const measure = () => {
+    if (!stage || !sheet) return;
+    const bar = document.querySelector<HTMLElement>('[data-header]');
+    const top = (parseFloat(getComputedStyle(stage).top) || 0) + (bar?.hasAttribute('data-away') ? bar.offsetHeight : 0);
+    const sheetAt = sheet.getBoundingClientRect().top + scrollY;
+    const hl = stage.querySelector<HTMLElement>('[data-scroll="stage"]') ?? stage;
+    const foot = hl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+    run = Math.max(160, sheetAt - top - foot - 16);
+  };
 
   const tick = (now: number) => {
     raf = 0;
-    const vh = innerHeight || 800, dt = last ? Math.min(64, now - last) : 16.67, k = 1 - 0.82 ** (dt / 16.67);
+    const vh = innerHeight || 800, dt = last ? Math.min(64, now - last) : 16.67, k = 1 - 0.75 ** (dt / 16.67);
     last = now;
     let busy = false;
     for (const s of scrolls) {
-      const r = s.el.getBoundingClientRect();
-      let t = clamp((vh * 0.96 - r.top) / (vh * 0.62));
-      if (s.shown < 0) s.shown = r.top < vh ? now : 0;
-      if (s.shown) { const e = ease(clamp((now - s.shown - 150) / 1400)); if (e < 1) busy = true; t = Math.min(t, e); }
-      s.p = s.p === null ? 0 : s.p + (t - s.p) * k;
+      let t: number;
+      if (s.stage && run) t = clamp(scrollY / run);
+      else { const r = s.el.getBoundingClientRect(); t = clamp((vh * 0.96 - r.top) / (vh * 0.62)); }
+      // The first frame takes the place as it is; after that a small catch-up smooths a wheel's steps.
+      s.p = s.p === null ? t : s.p + (t - s.p) * k;
       if (Math.abs(s.p - t) < 0.0008) s.p = t; else busy = true;
       const v = s.p.toFixed(3);
       if (v !== s.out) { s.out = v; s.el.style.setProperty('--p', v); }
     }
     for (const f of reels) {
       if (f.el.hidden) continue;
-      let go = pointed === f.el;
-      if (touch) { const r = f.el.getBoundingClientRect(); go = r.top < vh * 0.8 && r.bottom > vh * 0.2; }
-      if (f.start !== null) {
-        f.f = clamp((now - f.start) / FILM_MS);
-        if (f.f >= 1) { f.f = 1; f.start = null; f.done = go; } else busy = true;
-      } else if (go && !f.done) { f.start = now; f.f = 0; busy = true; }
-      if (!go) f.done = false;
+      if (f.tile && touch) {
+        const r = f.el.getBoundingClientRect(), t = clamp((vh * 0.95 - r.top) / (vh * 0.45));
+        f.f = f.f === null ? t : f.f + (t - f.f) * k;
+        if (Math.abs(f.f - t) < 0.0008) f.f = t; else busy = true;
+      } else {
+        const go = f.tile && pointed === f.el;
+        if (f.start !== null) {
+          f.f = clamp((now - f.start) / FILM_MS);
+          if (f.f >= 1) { f.f = 1; f.start = null; f.done = go; } else busy = true;
+        } else if (go && !f.done) { f.start = now; f.f = 0; busy = true; }
+        else if (f.f === null) f.f = 1;
+        if (!go) f.done = false;
+      }
       const v = f.f.toFixed(3);
       if (v !== f.out) { f.out = v; f.el.style.setProperty('--fp', v); }
     }
@@ -55,19 +77,22 @@ export function homeClock() {
   const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
   addEventListener('scroll', wake, { passive: true });
-  addEventListener('resize', wake, { passive: true });
+  addEventListener('resize', () => { measure(); wake(); }, { passive: true });
   addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    const f = (e.target as Element | null)?.closest<HTMLElement>('[data-f]') ?? null;
+    const f = (e.target as Element | null)?.closest<HTMLElement>('[data-tile]') ?? null;
     if (f !== pointed) { pointed = f; wake(); }
   }, { passive: true });
   document.addEventListener('pointerleave', () => { pointed = null; wake(); });
-  // A tile that opens starts its film from the top.
+  // A tile that opens starts its film from the top: the reader asked for it.
   document.addEventListener('tile:open', (e) => {
     const el = (e as CustomEvent<HTMLElement>).detail, f = reels.find((r) => r.el === el);
     if (f) { f.start = performance.now(); f.f = 0; f.done = false; }
     wake();
   });
+  // The fonts change the headline's height, so the run is read again once they are in.
+  measure();
+  document.fonts?.ready.then(() => { measure(); wake(); });
   wake();
 }
 

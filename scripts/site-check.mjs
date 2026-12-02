@@ -2654,7 +2654,7 @@ if (touched('/project-report/')) {
 // footer's one "All tools"; no link opens a tool with a case (H-1 point 15). Rahul's cut line is gone (02-12-2026).
 if (touched('/')) {
   const { ctx, page, v } = await open('/', { scheme: 'light' });
-  const TOOLS = { dscr: '/dscr/', report: '/project-report/', cma: '/cma/', estimate: '/estimate/', projections: '/projections/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
+  const TOOLS = { report: '/project-report/', dscr: '/dscr/', cma: '/cma/', estimate: '/estimate/', projections: '/projections/', eligibility: '/eligibility/', schedule: '/repayment-schedule/' };
   const order = Object.keys(TOOLS);
   const phrases = (which) => page.locator(`[data-hl="${which}"] a[data-to]`).evaluateAll((els) => els.map((a) => [a.dataset.to, a.getAttribute('href')]));
   for (const [which, want] of [['hero', ['report', 'dscr', 'projections', 'eligibility']], ['night', ['cma', 'schedule', 'report']]]) {
@@ -2663,6 +2663,25 @@ if (touched('/')) {
     for (const [id, href] of got) if (href !== TOOLS[id]) v(`home's ${which} phrase for ${id} links ${href}; want ${TOOLS[id]}`);
   }
   if (!(await page.locator('h1[data-hl="hero"]').count())) v('home\'s headline is not its h1');
+  // The marks follow the scroll (Rahul's review 1, UX-4.1): nothing plays on landing, so at scroll 0 every --p is 0; the
+  // hero's marks are whole once the tiles reach its foot, and rewind to 0 on the way back.
+  const marks = () => page.locator('[data-hl]').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--p').trim()));
+  await page.waitForTimeout(600);
+  const at0 = await marks();
+  if (at0.some((x) => Number(x) !== 0)) v(`at scroll 0 home's headlines stand at --p ${at0.join(', ')}; want 0, nothing played on landing (UX-4.1)`);
+  await page.evaluate(() => scrollTo(0, innerHeight * 0.7));
+  await page.waitForTimeout(900);
+  const down = await page.locator('[data-hl="hero"]').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--p')));
+  if (down < 0.99) v(`scrolled most of a screen, home's headline marks stand at --p ${down}; want 1 by the time the tiles reach them`);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(900);
+  const back = await marks();
+  if (back.some((x) => Number(x) > 0.01)) v(`back at the top, home's headlines stand at --p ${back.join(', ')}; want 0, rewound with the scroll`);
+  // The name and the tools menu, one part on every page (UX-4.2, UX-4.4): "ganit" in the second colour in the top bar and
+  // the footer; the menu lists the seven in the tiles' order, each with its chip.
+  if ((await page.locator('header [data-logo] .logo-g, footer [data-logo] .logo-g').count()) < 2) v('the name lacks "ganit" in its second colour in the top bar or the footer (UX-4.2)');
+  const menu = await page.locator('[data-testid="menu"] a').evaluateAll((els) => els.map((a) => (a.querySelector('.tool-chip svg') ? '' : '!') + a.getAttribute('href')));
+  if (menu.join() !== order.map((id) => TOOLS[id]).join()) v(`the tools menu lists ${menu.join(', ')}; want the seven in the tiles' order, each with its chip (UX-4.4)`);
   const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   if (/No sign-up|stay in your browser/i.test(body)) v('home still says "Free. No sign-up. Your figures stay in your browser" (Rahul, 02-12-2026: remove it)');
   if (!body.includes('Understand your business. Plan your finances. Prepare for funding.')) v('home has lost the line under its headline');

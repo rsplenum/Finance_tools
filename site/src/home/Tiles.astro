@@ -1,8 +1,8 @@
 ---
 /**
  * The seven tools as tiles (HOME1, Rahul's demo 7a): each its name, a small film of its sample on white and one big
- * figure, every figure the engine's answer for that sample (tiles.ts). Four across on a desktop, the report two wide;
- * two across on a phone, in the same order, the schedule two wide at the end. A film plays while pointed at, or on a phone as its tile comes into view, and rests on its last
+ * figure, every figure the engine's answer for that sample (tiles.ts). The report first and two wide (Rahul, UX-4.5), on
+ * a desktop four across, on a phone two. A film plays while pointed at, or on a phone as its tile comes into view, and rests on its last
  * frame (home/clock.ts). A tile opens in place, the whole width (home/open.ts): the question, what it asks, what you get,
  * who it is made for, the sample sheet with its film (the DSCR's is FILM1c, Film.astro), and one link that opens the
  * tool. The close button stands apart from the link. Without script a tile is a link to its tool.
@@ -12,18 +12,19 @@ import { filmFor } from './films';
 import { filmSvg } from './tile-films';
 import { iconSvg } from './tile-icons';
 import type { Tile } from './tiles';
+import { lookVars } from '../tool-cards';
 
 interface Props { tiles: Tile[] }
 const { tiles } = Astro.props;
 const dscrFilm = filmFor('dscr');
-const vars = (t: Tile) => `--bg:var(--t-${t.look.bg});--fg:var(--t-${t.look.fg});--fig:var(--t-${t.look.fig});${t.look.ring ? '--ring:inset 0 0 0 2px var(--t-ring);' : ''}view-transition-name:tile-${t.id}`;
+const vars = (t: Tile) => `${lookVars(t.look)}view-transition-name:tile-${t.id}`;
 const figText = (t: Tile) => `${t.fig.about ? 'about ' : ''}${t.fig.big}${t.fig.unit ? (t.fig.unit === '×' ? '×' : ` ${t.fig.unit}`) : ''}`;
 const CAPS = 'font-heading text-[13px] tracking-[0.12em] uppercase [font-stretch:87.5%]';
 ---
 <div id="tools" data-tiles class="tiles mt-6 scroll-mt-24 lg:mt-12">
   {tiles.map((t, k) => (<>
     <a href={t.href} data-tile={t.id} data-f data-look-t={t.look.bg} aria-controls={`open-${t.id}`}
-      class:list={['tile flex flex-col gap-2.5 overflow-hidden rounded-[18px] p-3 lg:rounded-[22px] no-underline lg:gap-3.5 lg:px-5 lg:pt-5 lg:pb-[18px]', t.id === 'report' && 'lg:col-span-2', t.id === 'schedule' && 'max-lg:col-span-2']} style={vars(t)}>
+      class:list={['tile flex flex-col gap-2.5 overflow-hidden rounded-[18px] p-3 lg:rounded-[22px] no-underline lg:gap-3.5 lg:px-5 lg:pt-5 lg:pb-[18px]', t.id === 'report' && 'col-span-2']} style={vars(t)}>
       <span class="flex items-center justify-between gap-2.5">
         <span class="flex min-w-0 items-center gap-2 text-[14px] leading-tight font-semibold lg:gap-2.5 lg:text-[17px]"><Fragment set:html={iconSvg(t.id, 'size-[18px] lg:size-5')} />{t.name}</span>
         <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-full text-[15px] shadow-[inset_0_0_0_1.5px_currentColor] lg:size-9 lg:text-base">+</span>

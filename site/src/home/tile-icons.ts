@@ -2,7 +2,7 @@
  * Each tool's small line icon on its tile and its button (HOME1, Rahul's demo 7a's `icon()`): a 24-unit box, strokes in
  * the text's colour, beside the name in words, never in its place.
  */
-import type { TileId } from './tiles';
+import type { TileId } from '../tool-cards';
 
 const PATHS: Record<TileId | 'sun', string[]> = {
   dscr: ['M4 17a8 8 0 1 1 16 0', 'M12 17l4.5-5', 'M7 17h.01M17 17h.01'],

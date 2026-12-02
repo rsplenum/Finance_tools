@@ -3,7 +3,7 @@
  * The headline that is the menu (HOME1, Rahul's words of 02-12-2026; demo 7a): each tool a phrase, a real link to its tool,
  * marked as its answer is (ruled paper for the report, the cover line crossing the lender's level for the DSCR, marigold
  * filling the renewal, the eligibility's fill running to its line), with a small pill of that answer. The marks draw as
- * far as the reader has scrolled (`--p`, home/clock.ts) and rewind on the way back; off-register red and marigold settle
+ * far as the reader has scrolled (`--p`, home/clock.ts), in step with it, and rewind on the way back; nothing plays on landing; off-register red and marigold settle
  * into one print. Pointing at a phrase lifts its tile; a click opens the tile in place (home/open.ts). Without script, or
  * under reduced motion, every mark stands drawn. The pills' figures are the engine's, from each tool's sample (tiles.ts).
  */
@@ -13,8 +13,9 @@ type Pill = 'pages' | 'bars' | 'spin' | 'split' | 'tick' | 'odo';
 type Deco = 'paper' | 'cover' | 'limit' | 'elig' | 'ruler' | 'sched';
 interface Seg { w: string; tool?: TileId; deco?: Deco; pill?: Pill; tail?: string }
 
-interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string }
-const { which, tiles, tag = 'h1', class: cls = '', id } = Astro.props;
+/** `stage`: the headline stands pinned and its marks run over the scroll before the tiles (clock.ts, home.css). */
+interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string; stage?: boolean }
+const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.props;
 const T = new Map(tiles.map((t) => [t.id, t]));
 
 // Rahul's sentences, word for word (docs/rows/HOME1.md, 02-12-2026).
@@ -48,7 +49,7 @@ const parts = SEGS.map((g) => {
 const NN = n + 4;
 const Tag = tag;
 ---
-<Tag id={id} data-scroll data-hl={which} class={`hl ${cls}`} style={`--nn:${NN}`}>
+<Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} style={`--nn:${NN}`}>
   {parts.map((g) => {
     const deco = g.deco && <span class="hl-d" data-deco={g.deco}>{g.w}</span>;
     const pill = g.pill && (

@@ -14,12 +14,11 @@ import { planPreview } from '../estimate/plan-model';
 import { preview as cmaPreview } from '../cma/model';
 import { emptyState, preview as projPreview, type ProjState } from '../projections/model';
 import { answerOf } from '../schedule/model';
+import { card, type Card, type TileId } from '../tool-cards';
 import { SAMPLE_CMA_CASE, SAMPLE_DSCR_CASE, SAMPLE_ELIGIBILITY_CASE, SAMPLE_ESTIMATE_CASE, SAMPLE_REPORT_CASE, SAMPLE_SCHEDULE_CASE } from './samples';
 
-export type TileId = 'dscr' | 'report' | 'cma' | 'estimate' | 'projections' | 'eligibility' | 'schedule';
+export type { TileId, Look } from '../tool-cards';
 
-/** A tile's colours (7a's `look`), named from the site's tokens so the dark theme can turn them (global.css `--tile-…`). */
-export interface Look { bg: string; fg: string; fig: string; ring?: boolean }
 /** The big figure: `about` when it is rounded (engine/util.ts lakhCrore), the figure, its unit, and what it is. */
 export interface Figure { about?: boolean; big: string; unit?: string; label: string; full: string }
 
@@ -33,9 +32,9 @@ export type FilmData =
   | { id: 'eligibility'; incomes: { label: string; text: string }[]; tiers: { from: number; to: number; room: number; text: string }[]; largest: string }
   | { id: 'schedule'; years: string[]; interest: number[]; principal: number[] };
 
-export interface Tile {
-  id: TileId; name: string; href: string; q: string; what: string; asks: string; gives: string; forWhom: string; go: string;
-  look: Look; fig: Figure; film: FilmData;
+export interface Tile extends Card {
+  what: string; asks: string; gives: string; forWhom: string; go: string;
+  fig: Figure; film: FilmData;
   /** The phrase a pill in the headline shows, short (₹1.41 Cr), when the headline carries one for this tool. */
   pill?: string;
 }
@@ -68,7 +67,7 @@ export const SAMPLE_PROJ_STATE: ProjState = (() => {
 const work = (title: string) => { const w = title.replace(/^Estimate of (the )?cost of /i, ''); return w[0].toUpperCase() + w.slice(1); };
 const fail = (id: string): never => { throw new Error(`The ${id} sample gives no answer for its tile.`); };
 
-/** The seven tiles, in 7a's order, each worked from its sample. */
+/** The seven tiles, the report first and two wide (Rahul, UX-4.5), each worked from its sample. */
 export function tiles(): Tile[] {
   // The DSCR: the sample's weakest year.
   const d = dscrPreview(SAMPLE_DSCR_CASE), dl = d.statement?.lines.find((l) => l.label.startsWith('DSCR'));
@@ -110,63 +109,56 @@ export function tiles(): Tile[] {
   if (!schedFig) return fail('schedule');
 
   return [
-    { id: 'dscr', name: 'DSCR statement', href: '/dscr/', q: 'Can my business repay this loan?',
-      what: 'How many times a business’s yearly earnings cover its loan repayments.',
-      asks: 'Each year’s profit, depreciation and interest, and the loan’s amount, rate and term.',
-      gives: 'Each year’s cover, the weakest year and the largest loan that passes, as PDF, Excel or Word.',
-      forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: 'Open the DSCR statement',
-      look: { bg: 'ink', fg: 'paper', fig: 'marigold' },
-      fig: { big: d.lowest, unit: '×', label: `The weakest year’s cover, ${d.lowestYear}, in the sample`, full: `${d.lowest} in ${d.lowestYear}` },
-      film: { id: 'dscr', years: d.statement.years, values: dn, part: d.statement.years.map((_, i) => i === 0 || i === dn.length - 1), level: LEVEL, lowest },
-      pill: `${d.lowest}×` },
-    { id: 'report', name: 'Project report', href: '/project-report/', q: 'Will my project pay for itself?',
+    { ...card('report'),
       what: 'The report a lender reads before a term loan: what the project costs, how it is paid for, whether it can repay.',
       asks: 'What the project costs, how you will fund it, the sales and costs you expect, and the loan’s terms.',
       gives: 'Projected profit and loss, balance sheet and cash flow, every figure worked out twice, as PDF, Excel or Word.',
       forWhom: 'For a business starting or growing a unit, and the CA who prepares its papers.', go: 'Open the project report',
-      look: { bg: 'marigold', fg: 'ink', fig: 'ink' },
       fig: { big: irr.value, unit: irr.unit, label: 'The project’s return in the sample, its cost paid back and more', full: `${irr.value} ${irr.unit}` },
       film: { id: 'report', cost: cost.value, loan: row('Term loan'), own: row('Promoters'), years: ry, values: (rd.n as number[]).slice(0, ry.length), level: LEVEL } },
-    { id: 'cma', name: 'CMA data', href: '/cma/', q: 'My bank has asked for CMA data',
+    { ...card('dscr'),
+      what: 'How many times a business’s yearly earnings cover its loan repayments.',
+      asks: 'Each year’s profit, depreciation and interest, and the loan’s amount, rate and term.',
+      gives: 'Each year’s cover, the weakest year and the largest loan that passes, as PDF, Excel or Word.',
+      forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: 'Open the DSCR statement',
+      fig: { big: d.lowest, unit: '×', label: `The weakest year’s cover, ${d.lowestYear}, in the sample`, full: `${d.lowest} in ${d.lowestYear}` },
+      film: { id: 'dscr', years: d.statement.years, values: dn, part: d.statement.years.map((_, i) => i === 0 || i === dn.length - 1), level: LEVEL, lowest },
+      pill: `${d.lowest}×` },
+    { ...card('cma'),
       what: 'The forms a bank uses to set a working-capital limit, such as cash credit, from a business’s figures.',
       asks: 'Five years of balance-sheet and profit-and-loss figures, and the limit you are asking for.',
       gives: 'Forms I to VI, the ratios and the turnover-method limit, from five years’ figures.',
       forWhom: 'For a business asking for cash credit or renewing it, and its CA.', go: 'Open CMA data',
-      look: { bg: 'paper', fg: 'ink', fig: 'red', ring: true },
       fig: amount(cl.n, `The cash-credit limit by the turnover method, ${cl.label.slice(-7)}, in the sample`),
       film: { id: 'cma', bars: c.limits.map((l) => ({ label: l.key === 'limit' ? 'The limit, turnover method' : l.key === 'today' ? 'The limit today' : 'Bank borrowing planned', n: l.n, text: l.text, ...(l.main ? { main: true } : {}) })) } },
-    { id: 'estimate', name: 'Construction estimate', href: '/estimate/', q: 'What should my building work cost?',
+    { ...card('estimate'),
       what: 'What your building, renovation or interior work should cost, before you collect contractors’ quotes.',
       asks: 'Your city, the rooms and their sizes, and the quality level you want.',
       gives: 'Room by room at five quality levels, a check of each quote against reported prices, and a bill of quantities.',
       forWhom: 'For a family building, renovating or doing up interiors, before the contractors’ quotes.', go: 'Open the estimate',
-      look: { bg: 'red', fg: 'white', fig: 'white' },
       fig: { ...amount(Number(e.total.replace(/[^\d]/g, '')), `${work(e.title)} of ${e.area.replace(/ \(.*\)$/, '')}, ${e.level.toLowerCase()} level, in the sample`, 1), full: `₹${e.total}` },
       film: { id: 'estimate', parts: e.bar.filter((b) => b.n > 0.5).map((b) => ({ name: b.name, n: b.n, text: `₹${b.amount}` })), total: `₹${e.total}` } },
-    { id: 'projections', name: 'Projections', href: '/projections/', q: 'How will my next three years look?',
+    { ...card('projections'),
       what: 'A business’s next three years in figures, from last year’s books and one growth rate, for a cash-credit renewal.',
       asks: 'Last year’s books and one growth rate.',
       gives: 'This year’s estimate and three projected years, every ratio against its benchmark, and the turnover-method limit, as PDF, Excel or Word.',
       forWhom: 'For a business renewing its cash credit, and its CA.', go: 'Open projections',
-      look: { bg: 'mist', fg: 'ink', fig: 'link' },
       fig: amount(p.view.limit.n, `The cash-credit limit for ${p.view.limit.fy}, in the sample`, 1),
       film: { id: 'projections', years: py.map((y) => y.fy), sales: py.map((y) => y.books.sales), past: 1 } },
-    { id: 'eligibility', name: 'Loan eligibility', href: '/eligibility/', q: 'How much can I borrow?',
+    { ...card('eligibility'),
       what: 'The largest loan your income carries, from every kind of income.',
       asks: 'Each applicant’s income by kind, the EMIs they already pay, and the loan’s rate and term.',
       gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, as PDF, Excel or Word.',
       forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: 'Open loan eligibility',
-      look: { bg: 'indigo', fg: 'white', fig: 'marigold' },
       fig: eligFig,
       film: { id: 'eligibility', incomes: g.lines.map((l) => ({ label: l.kind === 'business' ? 'Business' : l.kind === 'profession' ? 'Fees' : l.label, text: `${lakhCrore(l.amount)} a ${l.period}` })),
         tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} a month` })), largest: rs(way.largest) },
       pill: big(eligFig) },
-    { id: 'schedule', name: 'Repayment schedule', href: '/repayment-schedule/', q: 'What will each EMI be?',
+    { ...card('schedule'),
       what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
       asks: 'The amount, rate and term, how you want to repay, and any holiday, prepayment or rate change.',
       gives: 'Month by month, with a holiday, prepayments and rate changes, as PDF, Excel or Word.',
       forWhom: 'For a borrower weighing ways to repay, and the CA who plans them.', go: 'Open the schedule',
-      look: { bg: 'butter', fg: 'ink', fig: 'red' },
       fig: { big: schedFig[1], label: `The EMI ${s.hero.per}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month holiday, in the sample`, full: `${s.hero.figure} ${s.hero.per}` },
       film: { id: 'schedule', years: s.view.years.map((y) => y.fy), interest: s.view.years.map((y) => y.n.interest), principal: s.view.years.map((y) => y.n.principal) } },
   ];

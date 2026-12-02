@@ -6,29 +6,7 @@
  */
 
 @layer components {
-/* The tiles' colours (7a's looks), each a token so the night theme can turn them. */
-body[data-look='new'] {
-  --t-ink: oklch(0.255 0.065 270); --t-paper: oklch(0.975 0.012 85); --t-white: oklch(1 0 0);
-  --t-marigold: oklch(0.82 0.15 76); --t-red: oklch(0.56 0.2 27); --t-mist: oklch(0.9 0.035 268);
-  --t-indigo: oklch(0.42 0.16 268); --t-butter: oklch(0.92 0.08 88); --t-link: oklch(0.45 0.17 268);
-  --t-ring: oklch(0.255 0.065 270);
-  --hl-dim: oklch(0.78 0.02 268); --hl-rule: oklch(0.45 0.17 268 / 0.3);
-}
-/* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
-.dark body[data-look='new'] {
-  --t-ink: oklch(0.31 0.065 270); --t-paper: oklch(0.25 0.05 270); --t-ring: oklch(0.975 0.012 85 / 0.55);
-  --t-marigold: oklch(0.78 0.14 76); --t-red: oklch(0.55 0.18 27); --t-mist: oklch(0.36 0.07 268); --t-indigo: oklch(0.45 0.15 268);
-  --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
-  --hl-dim: oklch(0.46 0.05 268); --hl-rule: oklch(0.975 0.012 85 / 0.24);
-}
-.dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }
-.dark body[data-look='new'] [data-look-t='mist'] { color: var(--ink); --tc: var(--ink); }
-/* Inline styles hold each tile's --fg, so the night theme sets the colour itself: the ink tile's words stay light, and the
-   button inside a tile that turned dark is the page's own ink on canvas. */
-.dark body[data-look='new'] [data-look-t='ink'] { color: oklch(0.975 0.012 85); --tc: oklch(0.975 0.012 85); }
-.dark body[data-look='new'] :is([data-look-t='ink'], [data-look-t='paper'], [data-look-t='mist']) .tile-go { background: var(--ink); color: var(--canvas); }
-/* On the night band, and on a dark page, the ink tile would sink into the ground: a fine light edge holds it. */
-:is(.dark body[data-look='new'], [data-night]) [data-look-t='ink']:is(.tile, .tile-open) { box-shadow: inset 0 0 0 1.5px oklch(0.975 0.012 85 / 0.3); }
+/* The tiles' colours (--t-…) live in global.css: the tools menu on every page wears them too (UX-4.4). */
 [data-night] { --hl-dim: oklch(0.46 0.05 268); --hl-rule: oklch(0.975 0.012 85 / 0.24); --focus: var(--t-marigold); }
 
 /* ---- The headline ---- */
@@ -155,5 +133,15 @@ body[data-look='new'] {
 }
 }
 
-/* On a phone the schedule's tile runs two wide at the end; its film keeps the height of its neighbours' rather than growing with the width. */
-@media (max-width: 63.99rem) { [data-tile='schedule'] .tile-film > svg { max-height: 8.5rem; width: auto; margin-inline: auto; } }
+/* On a phone the report's tile runs two wide; its film keeps the height of its neighbours' rather than growing with the width. */
+@media (max-width: 63.99rem) { [data-tile='report'] .tile-film > svg { max-height: 8.5rem; width: auto; margin-inline: auto; } }
+
+/* The hero as a stage (Rahul's review 1, UX-4.1): with motion allowed, the headline and its line stand pinned under the top
+   bar while the reader scrolls, their marks drawn in step (--p, clock.ts), and the tiles rise over them as one sheet. The
+   room above the tiles is the scroll the marks play over; the sheet's top edge fades, so the words go under it softly.
+   Without scripts or under reduced motion the page is the plain column, every mark drawn. */
+.js [data-stage] { position: sticky; z-index: 0; top: calc(var(--bar-h, 3.75rem) + 0.75rem); transition: top 0.25s ease-out; }
+.js:has([data-header][data-away]:not(:focus-within)) [data-stage] { top: 0.75rem; }
+.js [data-home='hero'] [data-tiles] { position: relative; z-index: 1; margin-top: max(9rem, 30svh); background: var(--color-canvas); }
+.js [data-home='hero'] [data-tiles]::before { content: ''; position: absolute; inset: -2.5rem 0 auto; height: 2.5rem; background: linear-gradient(to bottom, transparent, var(--color-canvas)); pointer-events: none; }
+@media (min-width: 64rem) { .js [data-home='hero'] [data-tiles] { margin-top: max(10rem, 30svh); } }

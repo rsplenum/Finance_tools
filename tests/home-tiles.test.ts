@@ -31,9 +31,9 @@ const T = tiles(), tile = (id: string) => T.find((t) => t.id === id)!;
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 describe('home\'s tiles, each figure worked a second way', () => {
-  it('seven tiles in 7a\'s order, each linking its tool', () => {
-    expect(T.map((t) => t.id)).toEqual(['dscr', 'report', 'cma', 'estimate', 'projections', 'eligibility', 'schedule']);
-    expect(T.map((t) => t.href)).toEqual(['/dscr/', '/project-report/', '/cma/', '/estimate/', '/projections/', '/eligibility/', '/repayment-schedule/']);
+  it('seven tiles, the report first (Rahul, UX-4.5), each linking its tool', () => {
+    expect(T.map((t) => t.id)).toEqual(['report', 'dscr', 'cma', 'estimate', 'projections', 'eligibility', 'schedule']);
+    expect(T.map((t) => t.href)).toEqual(['/project-report/', '/dscr/', '/cma/', '/estimate/', '/projections/', '/eligibility/', '/repayment-schedule/']);
   });
 
   it('the DSCR: the weakest year 2033-34 at 1.36, by closed form', () => {

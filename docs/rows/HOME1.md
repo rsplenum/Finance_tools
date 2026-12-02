@@ -45,4 +45,17 @@ Size M, on this branch and PR #365. Fixes, each walked at 390 and 1440 px, light
 4. **The tools menu (UX-4.4)**: the phone's dark "Tools ▾" pill and the list it opens, and the desktop's tool list on the other pages, redesigned in the same cloth: each tool with its icon from `tile-icons.ts`, one part for every page.
 5. **The report first and two wide (UX-4.5)**: the tiles' order report, DSCR, CMA, estimate, projections, eligibility, schedule (`tiles.ts`, `tests/home-tiles.test.ts`), the night band's buttons in the same order.
 
+
+## Rahul's review 1: built (02-12-2026, #365)
+
+All five on this branch, walked at 390 and 1440 px, light and dark, the dark menu and the tool pages too:
+
+1. **Marks with the scroll.** The hero headline and its line stand pinned under the bar (`[data-stage]`, `home.css`); the tiles rise over them as one opaque sheet. `--p` is the scroll over the measured run (`clock.ts`: the tiles' top meeting the headline's foot, about 0.38 of a phone's screen and 0.4 of a desktop's), so it is 0 on landing, whole as the tiles arrive, and rewinds. Tile films: pointed at on a desktop, scrubbed by place on a phone.
+2. **The name**, one part (`Logo.astro`, `logo.ts`): "Artha" and अर्थ turn each 160 px and on pointing; "ganit" in `--logo-2`, red on paper (5.2:1), marigold at night (10:1); the box fits each word.
+3. **The footer** on every page: the name, the promise in Anek with a marigold underline, caps labels, the ink "All tools →" pill, the privacy line; home ends on the name, page-wide.
+4. **The tools menu**, one part (`ToolsMenu.astro`) from one list (`tool-cards.ts`, which the tiles now read too): chips in the tiles' colours with their icons; a sheet from the ink pill below 1280 px (1024 on home), the bar's list above it on tool pages.
+5. **Order**: report, DSCR, CMA, estimate, projections, eligibility, schedule; the report two wide on every width.
+
+The site check now fails a mark above 0 at scroll 0, one not whole after most of a screen, one not rewound, a name without its second colour, and a menu out of order or without chips.
+
 Left: `home.ts`, `Scene.astro` and `scene.ts` are no longer on the home; `tests/home-story.test.ts` still reads them, so they go with the first tool row that drops that test. On a desktop the home's top bar has no tool list (the headline is the menu); every other page keeps it.

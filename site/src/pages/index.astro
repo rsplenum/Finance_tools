@@ -16,6 +16,7 @@ import Headline from '../home/Headline.astro';
 import Tiles from '../home/Tiles.astro';
 import { iconSvg } from '../home/tile-icons';
 import { tiles } from '../home/tiles';
+import { lookVars } from '../tool-cards';
 import '../home/home.css';
 
 const T = tiles();
@@ -27,8 +28,10 @@ const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
   <section data-home="hero" class={`${WIDE} ${SIDE} pt-5 pb-7 lg:pt-10 lg:pb-18`}>
-    <Headline which="hero" tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
-    <p data-answer class="mt-5 max-w-3xl text-lg text-pretty text-ink-muted lg:mt-8 lg:text-[22px]">Understand your business. Plan your finances. Prepare for funding.</p>
+    <div data-stage>
+      <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
+      <p data-answer class="mt-5 max-w-3xl text-lg text-pretty text-ink-muted lg:mt-8 lg:text-[22px]">Understand your business. Plan your finances. Prepare for funding.</p>
+    </div>
     <Tiles tiles={T} />
   </section>
 
@@ -37,7 +40,7 @@ const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking
       <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty ${H2}`} />
       <ul class="mt-8 flex flex-wrap gap-2 lg:mt-12 lg:gap-2.5">
         {T.map((t) => (
-          <li><a href={t.href} data-tool-button={t.id} data-look-t={t.look.bg} style={`--bg:var(--t-${t.look.bg});--fg:var(--t-${t.look.fg});${t.look.ring ? '--ring:inset 0 0 0 2px var(--t-ring);' : ''}`}
+          <li><a href={t.href} data-tool-button={t.id} data-look-t={t.look.bg} style={lookVars(t.look)}
             class="tile inline-flex min-h-[52px] items-center gap-2.5 rounded-full px-5 text-[15px] font-semibold no-underline lg:px-6 lg:text-base"><Fragment set:html={iconSvg(t.id)} />{t.name}</a></li>
         ))}
       </ul>
