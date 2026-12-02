@@ -2142,6 +2142,13 @@ if (touched('/project-report/')) {
   // UX-2.1: the report opens on its first screen, Simple or Professional before any question, as the other tools do.
   if (!(await page.getByTestId('rep-door-simple').count()) || !(await page.getByTestId('rep-door-pro').count())) v('UX-2.1: the report does not open on Simple or Professional');
   if (await page.locator('[data-builder] input').count()) v('UX-2.1: the first screen already asks questions');
+  // UX1c-report: the first screen leads with the question, as the others; Simple asks one question a screen on the still
+  // screen (the answers under the card), with the page head gone while asking, as the DSCR, the estimate and the CMA ask.
+  if (!/repay/i.test(await page.locator('h1').first().textContent())) v('UX1c-report: the first screen does not lead with its question');
+  await page.getByTestId('rep-door-simple').click();
+  if (!(await page.getByTestId('ask').count()) || await page.locator('[data-builder]').count()) v('UX1c-report: Simple does not ask one question a screen');
+  if (await page.locator('[data-tool-head]').isVisible().catch(() => false)) v('UX1c-report: the page head stays while Simple asks');
+  await page.goto(page.url());
   await throughDoor(page);
   if ((await page.getByTestId('mode-simple').getAttribute('aria-pressed')) !== 'true') v('the project report opens in Professional');
   await ceiling(page, v, REP_DEFAULT, 'the project report');

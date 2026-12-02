@@ -77,7 +77,19 @@ export const W = {
   title: 'Project report',
   lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
   /** The first screen's two ways in (UX-2.1), as the DSCR, the estimate and the CMA word theirs. */
-  doorSimple: (n: number) => `${n} questions in four short steps, then the report; the rest assumed and listed.`,
+  /** The first screen (UX1c-report): the question it answers, as the DSCR and the CMA open on theirs, and what follows from it. */
+  question: 'Will your project repay its loan?',
+  doorLead: 'A few questions about the cost, the loan and the sales give the DSCR a lender reads. The project report they ask for with a new term loan follows from the same answers.',
+  /** The picture beside it: what the questions ask, and the report's sections in the order the paper prints them. */
+  picture: {
+    in: ['The cost', 'The loan', 'Sales and costs'],
+    out: [['At a glance', 'bars'], ['The business', 'line'], ['Cost and finance', 'table'], ['Basis of the figures', 'line'], ['Statements', 'table'], ['DSCR and ratios', 'bars'], ['Repayment', 'table']] as [string, 'line' | 'table' | 'bars'][],
+  },
+  doorSimple: (n: number) => `${n} questions, one at a time, then the report; the rest assumed and listed.`,
+  /** The Simple walk (UX1c-report): one question a screen on the shared Ask, as the other tools word theirs. */
+  ask: { next: 'Next', done: 'Done', last: 'See the report', back: 'Back', none: 'None', step: (i: number, n: number) => `Question ${i} of ${n}`, reads: (t: string) => `Reads as ${t}` },
+  later: 'Answer later',
+  over: 'Start over',
   doorPro: 'Every figure and the costs by head, step by step, each yours to set.',
   cost: 'Leave a head empty if there is none. The working-capital margin is added for you.',
   promoters: 'The promoters bring in the rest.',

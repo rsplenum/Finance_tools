@@ -883,6 +883,11 @@
           "file": "site/src/report/answers.ts",
           "kind": "shared",
           "where": "project report: the holiday and the repayment read back in the answers so far (UX1b)"
+        },
+        {
+          "file": "site/src/report/walk.ts",
+          "kind": "copy",
+          "where": "project report Simple: the holiday asked one question a screen, left empty it runs until the first sales (holidayAssumed), UX1c-report"
         }
       ],
       "skip": [
@@ -963,7 +968,7 @@
         "D-9 7",
         "PR-5 11"
       ],
-      "merge": "One switch now (`worked/ModeSwitch.tsx`) in all four tools; the project report still asks Simple a step at a time where the others ask one question a screen (`worked/Ask.tsx`).",
+      "merge": "One switch now (`worked/ModeSwitch.tsx`) in all four tools, and Simple asks one question a screen in each (`worked/Ask.tsx`); the project report since UX1c-report, its questions in `report/walk.ts`, its builder the view after them.",
       "signatures": [
         "Professional",
         "'expert'",
@@ -2406,7 +2411,7 @@
         {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
-          "where": "project report: the steps-left line over the step (StepsLeft, UX1b), Back and Next in the bar"
+          "where": "project report: Simple one question a screen on the still screen (UX1c-report), the Companion beside; the builder's steps-left line over the step (StepsLeft, UX1b), Back and Next in the bar"
         }
       ],
       "skip": [
@@ -2575,6 +2580,11 @@
           "file": "site/src/cma/front-words.ts",
           "kind": "copy",
           "where": "CMA Simple: “Reads as” under each question’s box, the Ask’s words (CMA2)"
+        },
+        {
+          "file": "site/src/report/words.ts",
+          "kind": "copy",
+          "where": "project report Simple: “Reads as” under each question’s box, the Ask’s words (UX1c-report)"
         }
       ]
     },
