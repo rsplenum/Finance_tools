@@ -892,7 +892,7 @@ summary.tune-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem
 @media (prefers-reduced-motion: reduce) { [data-halo]::before { transition: none; } }
 @media print { [data-halo]::before { display: none; } }
 
-/* The name in the top bar (HOME1, Base.astro, logo.ts): "Artha" turns to अर्थ and back as the reader scrolls or points; "ganit" stays. The Devanagari is Anek Devanagari (OFL), the same family as Anek, cut to these four letters. */
+/* The name in the top bar (HOME1, Base.astro, logo.ts): "Artha" turns to अर्थ and back on its own clock or as the reader points; "ganit" stays. The Devanagari is Anek Devanagari (OFL), the same family as Anek, cut to these four letters. */
 @font-face {
   font-family: 'Anek Artha'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('/fonts/anek-artha.woff2') format('woff2'); unicode-range: U+0905, U+0925, U+0930, U+094D;
@@ -924,14 +924,14 @@ body[data-look='new'] {
   --t-marigold: oklch(0.82 0.15 76); --t-red: oklch(0.56 0.2 27); --t-mist: oklch(0.9 0.035 268);
   --t-indigo: oklch(0.42 0.16 268); --t-butter: oklch(0.92 0.08 88); --t-link: oklch(0.45 0.17 268);
   --t-ring: oklch(0.255 0.065 270);
-  --hl-dim: oklch(0.78 0.02 268); --hl-rule: oklch(0.45 0.17 268 / 0.3);
+  --hl-dim: oklch(0.78 0.02 268);
 }
 /* At night the ink tile and the paper tile step above the page, each with a fine edge; the others keep their colour, a little lower. */
 .dark body[data-look='new'] {
   --t-ink: oklch(0.31 0.065 270); --t-paper: oklch(0.25 0.05 270); --t-ring: oklch(0.975 0.012 85 / 0.55);
   --t-marigold: oklch(0.78 0.14 76); --t-red: oklch(0.55 0.18 27); --t-mist: oklch(0.36 0.07 268); --t-indigo: oklch(0.45 0.15 268);
   --t-butter: oklch(0.86 0.08 88); --t-link: oklch(0.86 0.08 268);
-  --hl-dim: oklch(0.46 0.05 268); --hl-rule: oklch(0.975 0.012 85 / 0.24);
+  --hl-dim: oklch(0.46 0.05 268);
 }
 .dark body[data-look='new'] [data-look-t='paper'] { color: var(--ink); --tc: var(--ink); }
 .dark body[data-look='new'] [data-look-t='mist'] { color: var(--ink); --tc: var(--ink); }

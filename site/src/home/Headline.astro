@@ -1,17 +1,15 @@
 ---
 /**
  * The headline that is the menu (HOME1, Rahul's words of 02-12-2026; demo 7a): each tool a phrase, a real link to its tool,
- * marked as its answer is (ruled paper for the report, the cover line crossing the lender's level for the DSCR, marigold
- * filling the renewal, the eligibility's fill running to its line), with a small pill of that answer. The marks draw as
- * far as the reader has scrolled (`--p`, home/clock.ts), in step with it, and rewind on the way back; nothing plays on landing; off-register red and marigold settle
- * into one print. Pointing at a phrase lifts its tile; a click opens the tile in place (home/open.ts). Without script, or
+ * underlined in marigold as far as the reader has scrolled (`--p`, home/clock.ts), in step with it, rewinding on the way
+ * back, with a small pill of its answer; nothing plays on landing. One mark for every phrase, the words always full ink
+ * (Rahul's review 2, UX-5: no shadows, no blocks of colour; each tool's own picture is its pill). Pointing at a phrase lifts its tile; a click opens the tile in place (home/open.ts). Without script, or
  * under reduced motion, every mark stands drawn. The pills' figures are the engine's, from each tool's sample (tiles.ts).
  */
 import type { Tile, TileId } from './tiles';
 
 type Pill = 'pages' | 'bars' | 'spin' | 'split' | 'tick' | 'odo';
-type Deco = 'paper' | 'cover' | 'limit' | 'elig' | 'ruler' | 'sched';
-interface Seg { w: string; tool?: TileId; deco?: Deco; pill?: Pill; tail?: string }
+interface Seg { w: string; tool?: TileId; pill?: Pill; tail?: string }
 
 /** `stage`: the headline stands pinned and its marks run over the scroll before the tiles (clock.ts, home.css). */
 interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string; stage?: boolean }
@@ -21,18 +19,18 @@ const T = new Map(tiles.map((t) => [t.id, t]));
 // Rahul's sentences, word for word (docs/rows/HOME1.md, 02-12-2026).
 const SEGS: Seg[] = which === 'hero' ? [
   { w: 'Make the' },
-  { w: 'project report', tool: 'report', deco: 'paper' },
+  { w: 'project report', tool: 'report' },
   { w: 'your bank reads', pill: 'pages', tail: ',' },
-  { w: 'show a new loan can be repaid', tool: 'dscr', deco: 'cover', pill: 'odo', tail: ',' },
+  { w: 'show a new loan can be repaid', tool: 'dscr', pill: 'odo', tail: ',' },
   { w: 'get your' },
-  { w: 'cash credit renewed', tool: 'projections', deco: 'limit', pill: 'spin' },
+  { w: 'cash credit renewed', tool: 'projections', pill: 'spin' },
   { w: 'and work out' },
-  { w: 'the home loan you can get', tool: 'eligibility', deco: 'elig', pill: 'odo', tail: '.' },
+  { w: 'the home loan you can get', tool: 'eligibility', pill: 'odo', tail: '.' },
 ] : [
-  { w: 'Read your business’s figures', tool: 'cma', deco: 'ruler', pill: 'bars', tail: ',' },
-  { w: 'know your loan', tool: 'schedule', deco: 'sched', pill: 'split', tail: ',' },
+  { w: 'Read your business’s figures', tool: 'cma', pill: 'bars', tail: ',' },
+  { w: 'know your loan', tool: 'schedule', pill: 'split', tail: ',' },
   { w: 'and' },
-  { w: 'have the papers ready', tool: 'report', deco: 'paper', pill: 'pages' },
+  { w: 'have the papers ready', tool: 'report', pill: 'pages' },
   { w: 'before you meet the lender', pill: 'tick', tail: '.' },
 ];
 
@@ -51,7 +49,7 @@ const Tag = tag;
 ---
 <Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} style={`--nn:${NN}`}>
   {parts.map((g) => {
-    const deco = g.deco && <span class="hl-d" data-deco={g.deco}>{g.w}</span>;
+    const deco = <span class="hl-d">{g.w}</span>;
     const pill = g.pill && (
       <span aria-hidden="true" data-i class:list={['pill', g.pill === 'pages' || g.pill === 'bars' ? 'pill-ink w-[1.45em]' : '', g.pill === 'spin' || g.pill === 'tick' ? 'pill-mari' : '', g.pill === 'split' ? 'pill-paper w-[1.45em]' : '', g.pill === 'spin' ? 'w-[0.9em]' : '', g.pill === 'tick' ? 'w-[0.74em]' : '', g.pill === 'odo' && (g.tool === 'dscr' ? 'pill-ink text-[oklch(0.82_0.15_76)]' : 'pill-mari text-[oklch(0.255_0.065_270)]')]} style={`--i:${g.pillAt}`}>
         {g.pill === 'pages' && [-1, 0, 1].map((s) => <span class="pill-sheet" data-mid={s === 0 || undefined} data-i style={`--s:${s};--i:${g.pillAt + 0.6}`} />)}
@@ -65,7 +63,7 @@ const Tag = tag;
       </span>
     );
     return g.tool ? (
-      <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph" style={`--n0:${g.n0};--len:${g.len + 3}`}>{deco}{pill && ' '}{pill}<span class="hl-u" aria-hidden="true" /></a>{g.tail}{' '}</>
+      <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph" style={`--n0:${g.n0};--len:${g.len + 3}`}>{deco}{pill && ' '}{pill}</a>{g.tail}{' '}</>
     ) : (
       <><span class="hl-ph" style={`--n0:${g.n0};--len:${g.len + 3}`}>{g.w}{pill && ' '}{pill}</span>{g.tail}{' '}</>
     );

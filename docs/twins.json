@@ -1555,6 +1555,11 @@
           "file": "site/src/home/home.css",
           "kind": "copy",
           "where": "home: the tiles' film keyframes, paused and scrubbed, each on its last frame by 2.6 s"
+        },
+        {
+          "file": "site/src/logo.ts",
+          "kind": "shared",
+          "where": "every page: the name turning on its own clock, still under reduced motion (UX-5.2)"
         }
       ]
     },

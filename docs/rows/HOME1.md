@@ -59,3 +59,16 @@ All five on this branch, walked at 390 and 1440 px, light and dark, the dark men
 The site check now fails a mark above 0 at scroll 0, one not whole after most of a screen, one not rewound, a name without its second colour, and a menu out of order or without chips.
 
 Left: `home.ts`, `Scene.astro` and `scene.ts` are no longer on the home; `tests/home-story.test.ts` still reads them, so they go with the first tool row that drops that test. On a desktop the home's top bar has no tool list (the headline is the menu); every other page keeps it.
+
+## Rahul's review 2 (02-12-2026, #365), ledger UX-5: built
+
+Rahul: the text's motion and colour must lower the load and draw focus, not distract; the name turns on its own, not with the scroll; are the underlines, shadows and yellow blocks focus or noise? Walked mid-scroll at 390 and 1440 px, light and dark, before and after.
+
+1. **One mark (UX-5.1, UX-5.3).** Six kinds of mark in one sentence (ruled paper, the cover line, two marigold blocks, a ruler, words changing colour) and red and marigold shadows doubling each marked word while it drew are gone (they set aside 7a's per-phrase marks). Every tool phrase now has one marigold underline, drawn under its words with the scroll in reading order (`home.css`, `.hl-d`); pointing or focus turns it to ink and dims the other phrases. The words stay full ink. Each tool's own picture is its pill.
+2. **The pills' figures (UX-5.3).** The odometer rolled from "0.00×" and "₹0.00Cr", figures no tool gave: each pill now shows its engine figure from the first frame.
+3. **The name (UX-5.2).** `logo.ts`: its own clock, Artha 5.2 s, अर्थ 2.8 s, the first turn at 2.4 s; pointing or focus holds it (WCAG 2.2.2's pause); it rests while the tab is hidden and, under reduced motion, does not turn by itself. It no longer reads the scroll.
+
+Ideas not built, for Rahul's word (UX-5.4):
+- **Reading light**: words not yet reached in a paler ink, darkening in reading order as the scroll reaches them, so the eye has one place to be. Cost: the first screen opens half pale.
+- **Marigold for one meaning on the whole page**: the report's tile is a marigold block as large as the headline; in ink or paper it would leave marigold to "opens a tool".
+- **The name rests after a few turns** (say four, then only on pointing), if its turning keeps catching the eye while reading.
