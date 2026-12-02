@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-10T13:30:42.940Z",
         "reason": "agent: the detector reads the dark colour set against the light page; a browser render at 390 and 1280 px, light and dark, found every text at 4.5:1 or more"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "site/src/global.css"
+        ],
+        "createdAt": "2026-12-02T12:09:09.310Z",
+        "reason": "Rahul decided D-UX-405 (01-12-2026, 'Keep yellow edge'): the sheet's marigold left edge, docs/DECISIONS.md"
       }
     ]
   }
