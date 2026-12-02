@@ -40,7 +40,15 @@ export async function throughDoor(page) {
   if (!(await door.count())) return;
   const pro = await page.evaluate(() => { try { return localStorage.getItem('report-mode') === 'expert'; } catch { return false; } });
   await page.getByTestId(pro ? 'rep-door-pro' : 'rep-door-simple').click();
+  // Simple asks a question a screen (UX1c-report): passed as a reader leaving each for later (an empty box's Next, a
+  // choice's "Answer later", a card's Next, or a choice already standing, like the scheme's None, tapped again), then on
+  // the builder's first step, where the checks fill the boxes.
+  for (let k = 0; !pro && k < 40 && await page.getByTestId('ask').count(); k++) {
+    const later = page.getByTestId('ask-later'), next = page.getByTestId('ask-next');
+    await (await later.count() ? later : await next.count() ? next : page.locator('[data-testid="ask"] [role="radio"][aria-checked="true"]')).first().click();
+  }
   await page.locator('[data-builder]').waitFor();
+  await repWalk(page, 'business');
 }
 const steppedLocator = (page, loc) => new Proxy(loc, { get(t, k) {
   const val = t[k];

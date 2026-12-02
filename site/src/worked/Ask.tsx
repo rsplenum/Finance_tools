@@ -97,6 +97,9 @@ export function Ask(p: {
   top?: boolean;
   /** The still screen around a screen of its own (UX1b). */
   still?: Still;
+  /** A choice that may wait (the report's, whose every answer can be given later and stays listed as needed): a quiet
+   * button under the choices passes the question unanswered. A box needs none: an empty box passes when the tool allows. */
+  later?: { label: string; go: () => void };
 }) {
   const q = p.q, [text, setText] = useState(q.value), [said, setSaid] = useState<string>();
   const [split, setSplit] = useState(false), [vals, setVals] = useState<string[]>([]);
@@ -206,12 +209,14 @@ export function Ask(p: {
     {q.hint && <p id={hintId} class="mt-1.5 text-base text-ink-muted">{q.hint}</p>}
     {p.body ? <div class="mt-4">{p.body(label)}</div> : <>
     {q.choices
-      ? <div role="radiogroup" aria-labelledby={qId} aria-describedby={q.hint ? hintId : undefined} class={`mt-4 grid gap-2 ${p.inline && q.choices.length > 3 ? 'sm:grid-cols-2' : ''}`}>
+      ? <><div role="radiogroup" aria-labelledby={qId} aria-describedby={q.hint ? hintId : undefined} class={`mt-4 grid gap-2 ${p.inline && q.choices.length > 3 ? 'sm:grid-cols-2' : ''}`}>
         {q.choices.map((c, i) => <button key={c.value} ref={i === 0 ? first : undefined} type="button" role="radio" aria-checked={text === c.value}
           data-testid={`ask-choice-${c.value}`} onClick={() => { setText(c.value); go(c.value); }}
           class={`min-h-14 rounded-control border px-4 py-2 text-left text-lg ${text === c.value ? 'border-ink bg-ink font-semibold text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}>{c.label}
           {c.hint && <span class={`block text-sm font-normal ${text === c.value ? 'text-canvas/80' : 'text-ink-muted'}`}>{c.hint}</span>}</button>)}
       </div>
+      {p.later && !p.inline && !q.choices.some((c) => c.value === text) && <button type="button" data-testid="ask-later" class={`${QUIET} mt-3`} onClick={p.later.go}>{p.later.label}</button>}
+      </>
       : split && p.parts ? <div role="group" aria-labelledby={qId} data-testid="ask-parts" class="mt-4 overflow-hidden rounded-control border border-edge bg-field">
         {p.parts.items.map((label, i) => <div key={label} class="border-b border-line px-4 py-2">
           <div class="flex min-h-11 items-center gap-3">

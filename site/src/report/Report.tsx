@@ -13,13 +13,15 @@ import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict
 import { ModeSwitch } from '../worked/ModeSwitch';
 import { StepsLeft, nowLine } from '../worked/Still';
 import { AnswersRail } from '../Fold';
-import { answersSoFar } from './answers';
+import { answerRows, answersSoFar } from './answers';
+import { Ask, type Still } from '../worked/Ask';
+import { keptOf, problemOf, walkAt, walkOf } from './walk';
 import { Paper, sheetCount, sheetId, still } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useKept, keepYears } from '../fields';
+import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, LINK_BUTTON, useStart, StartLine, useKept, keepYears, KEPT_DEVICE_LINE } from '../fields';
 import { EXAMPLE, PLAIN, SHORT, W } from './words';
 import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, markExample, useExample, useExampleOn } from '../LoadExample';
 import { SHARED } from '../words';
@@ -237,7 +239,8 @@ const saveMode = (m: Mode) => { try { localStorage.setItem(MODE_KEY, m); } catch
 /** What the worked example takes over on the page, kept on load and put back on Clear (EXAMPLE1). */
 type ExampleView = { step: StepId; used: PlanChange[]; fixNote?: { on: PlanChange[]; text: string }; checked?: string; seen: boolean };
 
-export function ReportCalculator() {
+/** `children`: the page head (ToolHead, from the page), shown over the builder; the first screen leads with its own question instead. */
+export function ReportCalculator({ children }: { children?: ComponentChildren }) {
   // Opens empty (EMPTY1); the borrower's own case, kept on the device. The worked example (EXAMPLE1) is a case of its own,
   // loaded on a tap: the page reads and changes it while it is loaded, and the borrower's case and draft wait untouched.
   const [own, setOwn] = useState<ReportState>({ ...EMPTY, mode: 'simple' });
@@ -248,8 +251,8 @@ export function ReportCalculator() {
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
-  // How many answers Simple's figures wait on from the start: the first screen's count, the steps-left line's first.
-  const asked = useMemo(() => preview({ ...EMPTY, mode: 'simple' }).needs.length, []);
+  // The questions Simple's walk asks on a blank case, as its "questions left" counts them from the first one.
+  const asked = useMemo(() => walkOf({ ...EMPTY, mode: 'simple' }).length, []);
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]);
   const simple = s.mode === 'simple', blank = { ...EMPTY, mode: s.mode };
   const typed = JSON.stringify(s) !== JSON.stringify(blank);
@@ -262,7 +265,10 @@ export function ReportCalculator() {
   // The first screen (UX-2.1): Simple or Professional before any question, as the DSCR, the estimate and the CMA open;
   // passed once a way is picked, the example is loaded or the borrower's own answers are kept on the device.
   const [started, setStarted] = useState(false);
-  const enter = (m: Mode) => { toMode(m); setStarted(true); focusNext('#step-business-h'); };
+  // Simple asks one question a screen (UX1c-report, ledger UX-3.1): the walk's place, while it is on; Professional keeps
+  // its form, a step of boxes at a time.
+  const [walking, setWalking] = useState<number>();
+  const enter = (m: Mode) => { toMode(m); if (m === 'simple') { setWalking(0); return; } setStarted(true); focusNext('#step-business-h'); };
   // A box only expert mode has: switch to it, then focus the box.
   // Opens the step a box is in before the focus goes to it (set once the steps are drawn, below).
   const into = useRef<(el: Element) => void>(() => {});
@@ -447,10 +453,69 @@ export function ReportCalculator() {
       {body}
     </section>;
   };
+  if (walking !== undefined && simple && !ex.on) {
+    const list = walkOf(s), at = Math.min(walking, list.length - 1), w = list[at];
+    // The last answer leads to the answer itself, on the check, the write-up a step back (`docs/DESIGN.md`, the three moments).
+    const done = () => { setWalking(undefined); setStarted(true); go('check'); };
+    const next = () => (at < list.length - 1 ? setWalking(at + 1) : done());
+    const back = () => { if (at > 0) { setWalking(at - 1); return; } setWalking(undefined); };
+    const answerIt = (t: string) => { const k = keptOf(w, t); if (w.set && k !== w.value.trim()) update((x) => w.set!(x, k)); next(); };
+    const toStepOf = (id: StepId) => { const k = list.findIndex((x) => x.step === id); if (k >= 0) setWalking(k); else { setWalking(undefined); setStarted(true); go(id); } };
+    const rows = answerRows(s);
+    const still: Still = {
+      names: list.map((x) => x.name),
+      answers: STEPS.slice(0, 4).filter(([id]) => rows[id]?.length).map(([id, name]) => ({ title: name, rows: rows[id] })),
+      onRow: (id) => { const k = walkAt(list, id); if (k >= 0) setWalking(k); },
+      aside: wide ? <Companion s={s} p={p} cv={cv} left={left} ok={ok} step={w.step} go={toStepOf} paper={paper} pages={pages} open={open} onOpen={openPaper} /> : undefined,
+      over: { label: W.over, go: () => { c.clear(); setWalking(0); } },
+    };
+    const product = (k: number) => {
+      const pr = s.products[k], u = soldBy(pr.unit);
+      const set = (f: keyof typeof pr) => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, i) => (i === k ? { ...q, [f]: t } : q)) });
+      return <div data-testid={`rep-product-${k}`} class="grid gap-4">
+        <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />
+        <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />
+        {percent(`fld-product-${k}-units`, `How many ${u.many} a month at full running`, pr.units, set('units'))}
+        {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
+        <div class="flex flex-wrap gap-x-5">
+          <button type="button" data-testid="rep-product-add" class={LINK_BUTTON} onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
+          {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class={LINK_BUTTON} onClick={() => { update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) })); setWalking(at - 1); }}>Remove this one</button>}
+        </div>
+      </div>;
+    };
+    const card = (label: string, inner: ComponentChildren) => <div>{inner}<button type="button" data-testid="ask-next" class={`${NEXT} mt-6`} onClick={next}>{label}</button></div>;
+    const body = w.id === 'pmegp' ? (label: string) => card(label, <>
+        <ul data-testid="rep-pmegp-conditions" class="list-disc space-y-1 pl-5 text-base text-ink">{pmegpConditions(s).map((x) => <li key={x}>{x}</li>)}</ul>
+        {tick('fld-pmegp-confirmed', 'Each of these holds for my project', !!s.pmegpConfirmed, (x, pmegpConfirmed) => ({ ...x, pmegpConfirmed }))}
+      </>)
+      : w.kind === 'card' ? (label: string) => card(label, product(+w.id.slice('product-'.length))) : undefined;
+    const help = w.id === 'amount' && s.scheme === 'mudra' ? <div data-testid="rep-mudra" class="text-base">
+        <p data-testid="rep-mudra-level" class="font-medium text-ink">{mudraLine(s)}</p>
+        <p class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year.</p>
+        {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }))}
+      </div>
+      : w.id === 'wcBy' && wbars ? <div data-testid="rep-worked" class="max-w-md"><p class="sr-only">{worked}</p><div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div></div>
+      : undefined;
+    return <Ask q={{ id: w.id, question: w.question, hint: w.hint, value: w.value, unit: w.unit, inputMode: w.kind === 'text' ? 'text' : 'decimal', choices: w.choices,
+        mask: w.kind === 'month' ? 'month' : undefined, placeholder: w.kind === 'month' ? 'mm-yyyy' : undefined }}
+      at={at + 1} of={list.length} words={W.ask} onBack={back} still={still} body={body} help={help}
+      later={w.kind === 'choice' ? { label: W.later, go: next } : undefined}
+      problem={(t) => problemOf(w, t)}
+      reads={(t) => { const n = w.kind === 'amount' ? amountOf(t) : undefined; const m = w.kind === 'month' ? parseMonth(t) : undefined;
+        return m ? monthText(m) : n !== undefined && t.replace(/[\s,₹]/g, '') !== String(n) ? `₹${tidyAmount(String(n))}` : undefined; }}
+      onAnswer={answerIt} />;
+  }
   if (door) {
     const card = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
-    return <section data-testid="rep-door" aria-label="How to start" class="pt-4 pb-8">
-      <div role="group" aria-label="How to start" class="grid max-w-[44rem] gap-3 sm:grid-cols-2">
+    // The first screen leads with the question (UX1c-report), as the DSCR, the estimate and the CMA open on theirs; the
+    // picture of the report beside it on a desktop, under it on a phone.
+    return <section data-testid="rep-door" aria-labelledby="rep-title" class="relative isolate pb-16 pt-6 sm:py-10">
+      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:gap-x-16">
+      <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
+      <p data-testid="tool-kind" class="caps text-balance text-ink-muted">{W.title}</p>
+      <h1 id="rep-title" data-type class="mt-3 max-w-[18ch] text-hero text-ink text-balance">{W.question}</h1>
+      <p data-testid="intro-lead" class="mt-5 max-w-[34rem] text-lg text-ink-muted text-pretty sm:text-xl">{W.doorLead}</p>
+      <div role="group" aria-label="How to start" class="mt-9 grid max-w-[44rem] gap-3 sm:grid-cols-2">
         <button type="button" data-testid="rep-door-simple" class={`${card} bg-ink text-canvas hover:bg-ink/85`} onClick={() => enter('simple')}>
           <span class="text-lg font-semibold">Simple</span><span class="mt-0.5 text-base">{W.doorSimple(asked)}</span></button>
         <button type="button" data-testid="rep-door-pro" class={`${card} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => enter('expert')}>
@@ -458,9 +523,13 @@ export function ReportCalculator() {
       </div>
       <div class="mt-6"><ClientBand f={cf} /><ClientLink f={cf} /></div>
       <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" />
+      </div>
+      <div class="mt-10 lg:mt-0" aria-hidden="true"><ReportPicture /></div>
+      </div>
+      <p data-testid="kept-line" class="mt-10 text-sm text-ink-muted">{KEPT_DEVICE_LINE}</p>
     </section>;
   }
-  return <ExampleScope c={EXAMPLE} on={ex.on}>
+  return <>{children}<ExampleScope c={EXAMPLE} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
@@ -705,7 +774,7 @@ export function ReportCalculator() {
         ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{sheets}</div></div>
         : <div class="peek-body">{!wide && companion}</div>}
     </dialog>
-  </div></ExampleScope>;
+  </div></ExampleScope></>;
 }
 
 const head = (label: string, key: string | number) => <p key={key} class={`pt-2 text-xs font-semibold tracking-wide uppercase ${MUTED}`}>{label}</p>;
@@ -1298,5 +1367,25 @@ function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeo
       <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The longest lenders commonly allow</span>
     </p>
     {checks.map((c) => <p key={c.text} class={`mt-1 ${c.within ? 'text-ink-muted' : 'text-bad'}`}>{c.within ? '' : '✗ '}{c.text}</p>)}
+  </figure>;
+}
+
+/** The report at a glance, on its first screen (UX1c-report), as the CMA's picture draws its forms: what goes in (the three
+ * things the questions ask) and the report it makes, its sections in order as the paper prints them. No figure. */
+function ReportPicture() {
+  const P = W.picture;
+  return <figure data-testid="rep-picture" class="m-0">
+    <ol class="grid grid-cols-3 gap-1.5">{P.in.map((n) => <li key={n} class="flex min-h-16 items-end rounded-control bg-ink p-2 text-sm font-semibold text-canvas">{n}</li>)}</ol>
+    <div aria-hidden="true" class="mx-auto my-2 h-5 w-px bg-line" />
+    <div class="rounded-card border border-line bg-surface p-4 shadow-sm">
+      <p class="font-heading text-base font-semibold text-ink">{W.title}</p>
+      <ol class="mt-2 divide-y divide-line">{P.out.map(([n, look], i) => <li key={n} class="flex items-center gap-3 py-1.5">
+        <span class="w-5 text-xs tabular-nums text-ink-muted">{i + 1}</span>
+        <span class="flex-1 text-sm text-ink">{n}</span>
+        <span aria-hidden="true" class="flex h-3 w-16 items-end gap-0.5">{look === 'bars' ? [5, 7, 9, 11, 12].map((h) => <span key={h} class="w-full rounded-sm bg-ink/25" style={{ height: `${h * 8}%` }} />)
+          : look === 'table' ? <span class="h-full w-full rounded-sm border border-ink/25 bg-[repeating-linear-gradient(0deg,transparent_0_3px,rgb(0_0_0/0.08)_3px_4px)]" />
+          : <span class="h-1 w-full self-center rounded-full bg-ink/12" />}</span>
+      </li>)}</ol>
+    </div>
   </figure>;
 }
