@@ -11,8 +11,10 @@ import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Le
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
 
-/** What a change does: the levels missed as typed that it meets, and those still missed with it. */
-export interface Outcome { fixes: RatioId[]; still: RatioId[]; cashNeed?: number }
+/** What a change does: the levels missed as typed that it meets, and those still missed with it. `setBy`: what sets the
+ * answer, the levels that miss one step short of it and the year each misses in (SIM1p, point 6), so a suggestion names
+ * its test and its year. */
+export interface Outcome { fixes: RatioId[]; still: RatioId[]; cashNeed?: number; setBy?: { id: RatioId; fy?: string }[] }
 /** Sales scaled by a factor, on the 0.1% grid: in every year, by the drivers (the price) or as typed. */
 export interface SalesLever extends Outcome {
   /** The change in sales, in tenths of a per cent: +184 is 18.4% more; −120 is 12.0% less (the room to fall). */
@@ -67,19 +69,20 @@ const onePrice = (x: ReportInput) => (x.products ? (x.products.length === 1 ? x.
 const fullYear = (r: Report) => r.years.find((y) => y.months === 12) ?? r.years[0];
 
 /** A run of the report: the report and the levels it misses, or nothing when it cannot be worked. */
-interface Run { r: Report; misses: Set<RatioId>; known: Set<RatioId> }
+interface Run { r: Report; misses: Set<RatioId>; known: Set<RatioId>; at: Map<RatioId, string | undefined> }
 const runAt = (lv?: Levels) => (x: ReportInput): Run | undefined => {
   const r = projectReport(x);
   if (!isReport(r)) return undefined;
   const d = diagnose(r, x, 'fresh', lv);
-  return { r, misses: new Set(d.misses), known: new Set(d.checks.filter((c) => c.meets !== undefined).map((c) => c.id)) };
+  return { r, misses: new Set(d.misses), known: new Set(d.checks.filter((c) => c.meets !== undefined).map((c) => c.id)), at: new Map(d.checks.map((c) => [c.id, c.fy])) };
 };
 /** The levels a change can reach: those that meet at its farthest. */
 const reach = (far: Run | undefined) => (far ? [...far.known].filter((id) => !far.misses.has(id)) : []);
 const meetsAll = (t: RatioId[]) => (u: Run | undefined) => !!u && t.every((id) => !u.misses.has(id));
-const outcome = (missed: RatioId[], u: Run): Outcome => ({
-  fixes: missed.filter((id) => !u.misses.has(id)), still: [...u.misses], ...(u.r.cashShort ? { cashNeed: u.r.cashShort.need } : {}),
-});
+const outcome = (missed: RatioId[], u: Run, short?: Run, t?: RatioId[]): Outcome => {
+  const setBy = short && t ? t.filter((id) => short.misses.has(id)).map((id) => ({ id, ...(short.at.get(id) ? { fy: short.at.get(id) } : {}) })) : [];
+  return { fixes: missed.filter((id) => !u.misses.has(id)), still: [...u.misses], ...(u.r.cashShort ? { cashNeed: u.r.cashShort.need } : {}), ...(setBy.length ? { setBy } : {}) };
+};
 
 /** `lv`: the benchmarks the user changed (BEN1), over the fresh loan's defaults. */
 export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blocked {
@@ -118,7 +121,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
       const y = fullYear(u.r), y0 = base.years.find((b) => b.fy === y.fy) as Report['years'][number], f = 1 + hi / GRID;
       const most = LEVELS.capacity.mostUsePct, use = base.years.map((b) => (b.utilisationPct as number) * f);
       out.sales = {
-        tenths: hi, fy: y.fy, now: y0.sales, needed: y.sales, ...outcome(missed, u),
+        tenths: hi, fy: y.fy, now: y0.sales, needed: y.sales, ...outcome(missed, u, at(hi - 1), target),
         ...(x.salesBy !== 'typed' ? {
           ...(onePrice(x) !== undefined ? { price: { now: onePrice(x) as number, needed: (onePrice(x) as number) * f } } : {}),
           use: { now: base.years.map((b) => b.utilisationPct as number), needed: use, overFull: use.some((p) => p > 100 + 1e-9), overMost: use.some((p) => p > most + 1e-9) },
@@ -157,7 +160,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
     }
     if ([0.75, 0.5, 0.25].some((p) => !okA(Math.max(floor, Math.floor(a * p))))) return 'No single answer: some smaller amounts miss again, because a weak year pulls the ratios around.';
     const u = run(set(a)) as Run;
-    return { now, largest: a, more: u.r.finance.promoter - base.finance.promoter, ...outcome(missed, u) };
+    return { now, largest: a, more: u.r.finance.promoter - base.finance.promoter, ...outcome(missed, u, run(set(a + 1)), t) };
   };
   const tl = x.loan.amount as number, floor = base.scheme ? Math.floor(base.scheme.subsidy) + 1 : 1;
   const loan = smaller(tl, floor, (a) => ({ ...x, loan: { ...x.loan, amount: a } }), 'A smaller term loan');
@@ -178,7 +181,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
     if (!missed.some((id) => t.includes(id))) return `${what} within ${longest} months meets none of the levels missed.`;
     for (let v = now + 1; v <= most; v++) {
       const u = run(set(v));
-      if (meetsAll(t)(u)) return { now, needed: v, ...outcome(missed, u as Run) };
+      if (meetsAll(t)(u)) return { now, needed: v, ...outcome(missed, u as Run, run(set(v - 1)), t) };
     }
     return `${what} within ${longest} months meets none of the levels missed.`;
   };

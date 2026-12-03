@@ -10,6 +10,7 @@
 import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
+import { monthAfter } from '../../../engine/loan';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
 import { ASSUMED_SET, METHOD, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
 import { GUARANTEES } from '../../../engine/guarantee';
@@ -216,7 +217,10 @@ function basis(s0: ReportState): [string, string][] {
     pairs.push(['The prices', `Growing ${plainOf(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ' once the new line is full' : ''}`]);
     pairs.push([s.salesBy === 'expansion' ? 'The new line\'s use' : 'Use of the capacity', `${s.utilisation.split(/[,\s]+/).filter(Boolean).join('%, ')}% by year from the first sales`]);
   }
-  pairs.push(['Months from the loan to the first sales', months === undefined ? 'Still needed' : `${months}`]);
+  // Both months beside the count (SIM1p point 5): 12 months of holiday typed from a December draw left the first sale in
+  // the 13th month, so the count read apart from the holiday; the months say which.
+  const drawn = parseMonth(e.loan.disbursed), sale = drawn && months !== undefined ? monthAfter(drawn, Number(months)) : undefined;
+  pairs.push(['Months from the loan to the first sales', months === undefined ? 'Still needed' : `${months}${drawn && sale ? `: first drawn in ${monthText(drawn)}, first sale in ${monthText(`${sale.year}-${String(sale.month).padStart(2, '0')}`)}` : ''}`]);
   pairs.push(['Materials and other variable costs', `${plainOf(s.variablePct)}% of sales`]);
   pairs.push(['Fixed costs in a full first year', `${amount(e.fixed)}${growth === undefined ? '' : `, growing ${growth}% a year`}`]);
   pairs.push(['Stock, debtors and creditors', `${plainOf(s.days.stock)}, ${plainOf(s.days.debtors)} and ${plainOf(s.days.creditors)} days`]);
@@ -384,6 +388,7 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
         ...(coverChart(s, p) ? [{ kind: 'chart', chart: coverChart(s, p) } as Block] : []),
         { kind: 'heading', text: '1.1 The proposal' },
         { kind: 'pairs', pairs: [...(promoters ? [[promoters.label, `₹${promoters.values[0]}`] as [string, string]] : []), ...proposal(s)] },
+        ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
         ...tableOf(glance, '1.2'),
       ]),
       sec(2, PARTS.business, [

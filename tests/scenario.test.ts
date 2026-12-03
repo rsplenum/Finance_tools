@@ -339,25 +339,29 @@ describe('O19\'s review (30-11-2026)', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   /** The report example's first year, 2027-28, by hand apart from the engine: sales 5,000 kg a month × 12 × 60% at the
-   * price; variable 68%, fixed ₹12,00,000; depreciation 15% of ₹20,00,000 and 10% of ₹6,00,000; the holiday's six months
-   * of interest spread over five years (the preliminary write-off); the EMI over 60 months and the year's interest month
-   * by month; the working-capital limit (D-UX-112) at the loan's rate; tax 31.2%. Cash available adds back depreciation,
-   * the write-off and the term loan's interest, against twelve EMIs. */
+   * price; variable 68%, fixed ₹12,00,000; the holiday's six months of interest (18,00,000 × the rate ÷ 12 × 6) go into
+   * the building and machinery by their cost, 6 : 20 (SIM1p, D-POL-47; no preliminary write-off now), so depreciation is
+   * 15% of (₹20,00,000 + 20/26 of it) and 10% of (₹6,00,000 + 6/26 of it), a full year in the books and for the tax (sales
+   * start in April); the EMI over 60 months and the year's interest month by month; the working-capital limit (D-UX-112)
+   * at the loan's rate; tax 31.2%. Cash available adds back depreciation and the term loan's interest, against twelve
+   * EMIs. */
   const firstYear = (price: number, rate: number) => {
     const sales = 5_000 * 12 * 0.6 * price, variable = sales * 0.68, ebitda = sales - variable - 12_00_000;
     const r = rate / 1200, emi = (18_00_000 * r) / (1 - (1 + r) ** -60);
     let left = 18_00_000, interest = 0;
     for (let m = 0; m < 12; m++) { const i = left * r; interest += i; left -= emi - i; }
-    const dep = 0.15 * 20_00_000 + 0.1 * 6_00_000, writeOff = (((18_00_000 * rate) / 100) * 6) / 12 / 5;
+    const holiday = 18_00_000 * r * 6, dep = 0.15 * (20_00_000 + (holiday * 20) / 26) + 0.1 * (6_00_000 + (holiday * 6) / 26);
     const limit = 0.75 * ((sales * 30) / 365 + (variable * 30) / 365) - (variable * 30) / 365;
-    const pbt = ebitda - dep - writeOff - interest - (limit * rate) / 100;
-    return (pbt * (1 - 0.312) + dep + writeOff + interest) / (12 * emi);
+    const pbt = ebitda - dep - interest - (limit * rate) / 100;
+    return (pbt * (1 - 0.312) + dep + interest) / (12 * emi);
   };
 
   it('point 2: the report\'s rate and sales scenarios equal their first year worked by hand', () => {
-    // Worked: as planned 2.3142; rate 11%, EMI ₹39,136.36, interest ₹1,83,878, limit interest ₹41,531, 2.2685;
-    // sales 10% lower (₹198), EBITDA ₹10,80,960, limit ₹3,39,801, 1.9400.
-    expect([firstYear(220, 10), firstYear(220, 11), firstYear(198, 10)].map((x) => x.toFixed(4))).toEqual(['2.3142', '2.2685', '1.9400']);
+    // Worked: as planned, holiday interest ₹90,000, depreciation ₹3,72,461.54, PBT ₹7,57,329.29, cash available
+    // ₹10,60,357.64 over 12 × ₹38,244.68: 2.3105; rate 11%, EMI ₹39,136.36, interest ₹1,83,878, holiday interest ₹99,000,
+    // depreciation ₹3,73,707.69, limit interest ₹41,531, cash available ₹10,63,460.42: 2.2644; sales 10% lower (₹198),
+    // EBITDA ₹10,80,960, limit ₹3,39,801, PBT ₹5,07,664.86, cash available ₹8,88,588.51: 1.9362.
+    expect([firstYear(220, 10), firstYear(220, 11), firstYear(198, 10)].map((x) => x.toFixed(4))).toEqual(['2.3105', '2.2644', '1.9362']);
     const v = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'b', name: 'Rate 11', ratePct: '11' }, { id: 'a', name: 'Sales down', salesPct: '-10' }] })!;
     const [rate, sales] = v.rows;
     expect([v.typed.lowest?.fy, rate.lowest?.fy, sales.lowest?.fy]).toEqual(['2027-28', '2027-28', '2027-28']);
@@ -585,11 +589,28 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
   it('1: the report\'s What if rows that miss another ratio keep a lowest year that meets its own line', () => {
     // The rows the ladder draws (CheckPage.tsx WhatIf): a row whose misses leave out the lowest year has a lowest DSCR at or
     // above its benchmark, so its figure and bar stay in ink (O20: "Costs 10% higher — Misses interest cover", 1.32 red).
-    const rows = whatIf(inputOf(reportExample()))!;
-    const other = rows.filter((r) => r.misses.length && !r.misses.includes('dscrLowest'));
-    expect(other.length).toBeGreaterThan(0);
-    for (const r of other) expect(r.lowest!, r.id).toBeGreaterThanOrEqual(1.25);
-    for (const r of rows.filter((x) => x.misses.includes('dscrLowest'))) expect(r.lowest!, r.id).toBeLessThan(1.25);
+    // The example draws its loan in today's month (simple mode), so the day is now set: 15-10-2026, as the report's own
+    // tests, where O20's row is. (Run on the real day it moved: since the holiday's interest went into the assets,
+    // D-POL-47, a loan drawn in December 2026 or later has a holiday too short for costs 10% higher to miss interest
+    // cover, and no row missed a ratio but the lowest year; the test had nothing left to test.)
+    // By hand, 2027-28 at costs 10% higher (variable 74.8%, fixed 13,20,000; the limit held at 3,77,556.16): PBDIT
+    // 79,20,000 × 25.2% − 13,20,000 = 6,75,840; depreciation 3,72,461.54 (the 90,000 of the six months' holiday in the
+    // building and machinery, 6 : 20, at 10% and 15%); term-loan interest 1,66,853.55, working capital 37,755.62. Interest
+    // cover (6,75,840 − 3,72,461.54) ÷ (1,66,853.55 + 37,755.62) = 3,03,378.46 ÷ 2,04,609.17 = 1.4827, under 1.50. PBT
+    // 98,769.29, tax 31.2% 30,816.02; cash available 67,953.27 + 3,72,461.54 + 1,66,853.55 = 6,07,268.36 ÷ 4,58,936.17 =
+    // 1.3232, over 1.25.
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00'));
+    try {
+      const rows = whatIf(inputOf(reportExample()))!;
+      const other = rows.filter((r) => r.misses.length && !r.misses.includes('dscrLowest'));
+      expect(other.length).toBeGreaterThan(0);
+      for (const r of other) expect(r.lowest!, r.id).toBeGreaterThanOrEqual(1.25);
+      for (const r of rows.filter((x) => x.misses.includes('dscrLowest'))) expect(r.lowest!, r.id).toBeLessThan(1.25);
+      const costs = rows.find((r) => r.id === 'costs')!;
+      expect(costs.misses).toEqual(['interestCover']);
+      expect(costs.lowest!).toBeCloseTo(607268.36 / 458936.17, 6);
+      expect(((675840 - 372461.54) / (166853.55 + 37755.62)).toFixed(4)).toBe('1.4827');
+    } finally { vi.useRealTimers(); }
   });
 
   it('4: the report\'s card names the ratio that falls short', () => {
@@ -809,20 +830,31 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
   });
 
   it('W3: every line that misses carries the ✕, a line missing only the average or interest cover too', () => {
-    const r = reportExample(), view = (l: ScenarioText[]) => reportScenariosOf({ ...r, scenarios: l });
-    const pages = {
-      dscr: ladder(owners),
-      whatIf: renderToString(el(WhatIf, { s: r, names: {} })),
-      scenarios: renderToString(el(Scenarios, { list: [{ id: 'a', name: 'Costs', costsPct: '10' }], view, onChange: () => {} })),
-    };
-    for (const [page, html] of Object.entries(pages)) {
-      const failing = lis(html).filter((x) => /\bmisses\b|falls short/i.test(x.replace(/<span class="sr-only">[^<]*<\/span>/g, '')));
-      expect(failing.length, page).toBeGreaterThan(0);
-      for (const x of failing) expect(x, page).toContain('Misses the benchmark');
-    }
-    // The ones O22 named: the report's costs 10% higher misses interest cover alone, on What if and on a scenario.
-    expect(lis(pages.whatIf).find((x) => /interest cover/i.test(x))).toContain('Misses the benchmark');
-    expect(view([{ id: 'a', name: 'Costs', costsPct: '10' }])!.rows[0].misses).toMatch(/interest cover/);
+    const dscr = ladder(owners);
+    // The report's example draws its loan in today's month (simple mode), so its day is set: 15-10-2026, as the report's
+    // own tests. From December 2026 on, with the holiday's interest in the assets (D-POL-47), costs 10% higher no longer
+    // misses interest cover, and the page had no such line to test. By hand on that day (the test '1:' above): What if's
+    // costs 10% higher, the limit held, 3,03,378.46 ÷ 2,04,609.17 = 1.4827; the scenario's, the limit worked again at
+    // 74.8% variable costs, 0.75 × (6,50,958.90 + 4,86,917.26) − 4,86,917.26 = 3,66,489.86 at 10% = 36,648.99, so
+    // 3,03,378.46 ÷ (1,66,853.55 + 36,648.99) = 1.4908: each under 1.50.
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00'));
+    try {
+      const r = reportExample(), view = (l: ScenarioText[]) => reportScenariosOf({ ...r, scenarios: l });
+      const pages = {
+        dscr,
+        whatIf: renderToString(el(WhatIf, { s: r, names: {} })),
+        scenarios: renderToString(el(Scenarios, { list: [{ id: 'a', name: 'Costs', costsPct: '10' }], view, onChange: () => {} })),
+      };
+      for (const [page, html] of Object.entries(pages)) {
+        const failing = lis(html).filter((x) => /\bmisses\b|falls short/i.test(x.replace(/<span class="sr-only">[^<]*<\/span>/g, '')));
+        expect(failing.length, page).toBeGreaterThan(0);
+        for (const x of failing) expect(x, page).toContain('Misses the benchmark');
+      }
+      // The ones O22 named: the report's costs 10% higher misses interest cover alone, on What if and on a scenario.
+      expect(lis(pages.whatIf).find((x) => /interest cover/i.test(x))).toContain('Misses the benchmark');
+      expect(view([{ id: 'a', name: 'Costs', costsPct: '10' }])!.rows[0].misses).toMatch(/interest cover/);
+      expect(((675840 - 372461.54) / (166853.55 + 36648.99)).toFixed(4)).toBe('1.4908');
+    } finally { vi.useRealTimers(); }
   });
 
   it('the owners\' loans line is worked twice with its average without 2031-32, and the paper says that one', () => {

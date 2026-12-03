@@ -112,6 +112,8 @@ describe("the map's figures are the engine's", () => {
       expect(line, `${f.id}: its row must sit on one line in ${MAP}`).toBeTruthy();
       const was = [f.value, ...(JSON.parse(`{${/"was": (\[[^\]]*\])/.exec(line!)?.[0] ?? '"was": []'}}`).was as number[])].filter((x, i, a) => x && a.indexOf(x) === i && x !== now);
       const next = line!.replace(/"value": [-\d.]+/, `"value": ${said(f, now)}`).replace(/, "was": \[[^\]]*\]/, '').replace(/ \}(,?)$/, `, "was": [${was.join(', ')}] }$1`);
+      // A row spread over lines (as twins.json is written) holds its value on another line: say so, never pass having taken nothing.
+      expect(next, `${f.id}: its row in ${MAP} spreads over lines, so its value was not taken; set it there by hand`).not.toBe(line);
       text = text.replace(line!, next);
     }
     fs.writeFileSync(file, text);

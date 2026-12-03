@@ -1026,6 +1026,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         </Counter>}
         {p.blocked && <p role="alert" class={`mt-3 ${answerRule(true)} text-ink`}>{p.blocked}</p>}
         {p.ready && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
+        {p.beforeSale && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
         {p.flags.length > 0 && <ul data-testid="rep-flags" class="mt-3 list-disc space-y-0.5 pl-5 text-sm text-warn">{p.flags.map((n) => <li key={n}>{n}</li>)}</ul>}
       </div>
   </>;

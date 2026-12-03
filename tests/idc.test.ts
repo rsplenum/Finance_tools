@@ -79,6 +79,9 @@ describe('who pays the interest before the first sale', () => {
     expect(r.idc.total).toBeCloseTo(62500, 2);
     expect(r.idc.promoters).toBeCloseTo(62500, 2);
     expect(r.finance.interestAdded).toBe(0);
+    // All of it goes to the cost of the building, plant and furniture (SIM1p, D-POL-47): 32,00,000 + 62,500.
+    expect(r.idc.assets).toBeCloseTo(62500, 2);
+    expect(r.years[0].grossBlock).toBeCloseTo(3262500, 2);
     addsUp(r);
   });
   it('a new unit, added: the loan, ₹63,022.28; the promoters bring the cost less the loan grown by it', () => {

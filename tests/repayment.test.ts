@@ -13,11 +13,28 @@
  *   Interest over the loan:      equal principal 47,46,875.00; EMI 49,08,086.34; stepped 50,77,669.53.
  *   First and last instalments:  8,88,194.44 and 6,99,826.39; 7,98,488.51 each; 7,27,975.06 and 8,80,849.83.
  *   Debt service in 2028-29 (instalments 7 to 18): 99,15,625.00; 95,81,862.11; 91,72,485.80.
- * Without 2030-31 (D-POL-25), by hand: the holiday's interest after the first month (in the project's cost, D-UX-350),
- * 5 × 1,93,750 = 9,68,750, and the first 30 instalments. Equal principal: 30 × 6,94,444.44 = 2,08,33,333.33 of principal;
- * interest 0.775% × (30 × 2,50,00,000 − 6,94,444.44 × (0 + 1 + … + 29 = 435)) = 0.775% × 44,79,16,666.67 = 34,71,354.17;
- * in all 2,52,73,437.50 (2027-28 62,17,187.50, 2028-29 99,15,625, 2029-30 91,40,625). EMI: 30 × 7,98,488.51 + 9,68,750
- * = 2,49,23,405.30.
+ * Without 2030-31 (D-POL-25), by hand: the holiday's interest after the first month (April's is in the cost of the
+ * building and machinery, D-POL-47), 5 × 1,93,750 = 9,68,750, and the first 30 instalments. Equal principal:
+ * 30 × 6,94,444.44 = 2,08,33,333.33 of principal; interest 0.775% × (30 × 2,50,00,000 − 6,94,444.44 × (0 + 1 + … + 29
+ * = 435)) = 0.775% × 44,79,16,666.67 = 34,71,354.17; in all 2,52,73,437.50 (2027-28 62,17,187.50, 2028-29 99,15,625,
+ * 2029-30 91,40,625). EMI: 30 × 7,98,488.51 + 9,68,750 = 2,49,23,405.30.
+ *
+ * The cash available, by hand too (`byHand` below, first principles, never the engine; SIM1p, D-POL-47). Sales start in
+ * May 2027 (one month after the loan), so 2027-28 has 11 months. Each year: sales 10,000 × ₹1,500 × use (60%, 70%, 80%,
+ * 80%) × its months; PBDIT 40% of them less the fixed costs × 1.05^k × months/12; working-capital interest 53,00,000 ×
+ * 9.3% × months/12. April's interest, 1,93,750, goes into the assets by cost: building 50,00,000 + 32,291.67, machinery
+ * 2,50,00,000 + 1,61,458.33. The books charge 10% and 15% of them for 11 months in 2027-28 (39,20,993.92), then on their
+ * own written-down value; the tax charges the full rate in 2027-28 (1 May 2027 to 1 April 2028 is 336 days, over 180):
+ * 42,77,447.92. The profit the tax sees is PBDIT − tax depreciation − term-loan interest − working-capital interest, taxed
+ * at the proprietor's slabs (0, 5, 10, 15, 20, 25, 30% from 0, 4, 8, 12, 16, 20, 24 lakh; the rebate does not arise, each
+ * year is above 12 lakh), the surcharge (10% above 50 lakh, 15% above 1 crore, held by marginal relief to the tax at the
+ * step plus the income above it) and 4% cess. Cash available = PAT + depreciation + term-loan interest = PBDIT −
+ * working-capital interest − tax. At ₹3.22 crore of fixed costs, equal principal: 2027-28 PBDIT 3,96,00,000 −
+ * 2,95,16,666.67 = 1,00,83,333.33; term-loan interest 9,68,750 + 0.775% × (6 × 2,50,00,000 − 6,94,444.44 × 15) =
+ * 20,50,520.83; taxable 1,00,83,333.33 − 42,77,447.92 − 20,50,520.83 − 4,51,825 = 33,03,539.58; tax by the slabs
+ * 20,000 + 40,000 + 60,000 + 80,000 + 1,00,000 + 30% × 9,03,539.58 = 5,71,061.87, with cess 5,93,904.35; cash available 1,00,83,333.33 − 4,51,825 − 5,93,904.35 = 90,37,603.98. Then 1,27,05,070.77 and 1,57,70,782.71: in all
+ * 3,75,13,457.46 over 2,52,73,437.50 = 1.4843. EMI: 90,40,629.65 + 1,27,28,806.09 + 1,57,96,281.97 = 3,75,65,717.71 over
+ * 2,49,23,405.30 = 1.5072.
  */
 import { describe, it, expect } from 'vitest';
 import { F } from './fix.test';
@@ -33,6 +50,51 @@ const BY_HAND = {
 };
 /** Debt service in the years before 2030-31, the last part year, by hand (above). */
 const BEFORE_LAST = { 'equal-principal': 25273437.5, emi: 24923405.3 };
+type Way = 'equal-principal' | 'emi' | 'stepped';
+/** The proprietor's tax, by hand from the slabs, surcharge and cess (above); the rebate does not arise here. */
+const proprietorTax = (income: number) => {
+  const slabs: [number, number][] = [[0, 0], [400000, 0.05], [800000, 0.1], [1200000, 0.15], [1600000, 0.2], [2000000, 0.25], [2400000, 0.3]];
+  const slab = (x: number) => slabs.reduce((t, [from, r], j) => t + Math.max(0, Math.min(x, slabs[j + 1]?.[0] ?? Infinity) - from) * r, 0);
+  const steps: [number, number][] = [[20000000, 0.25], [10000000, 0.15], [5000000, 0.1]], step = steps.find(([from]) => income > from);
+  if (!step) return slab(income) * 1.04;
+  const below = steps.find(([from]) => from < step[0])?.[1] ?? 0;
+  return Math.min(slab(income) * (1 + step[1]), slab(step[0]) * (1 + below) + (income - step[0])) * 1.04;
+};
+/**
+ * Case G worked year by year from first principles (above), never through the engine: 2027-28 to 2030-31, each year's cash
+ * available, debt service, and the net block and loan left at its end. The instalments: EMI by the annuity formula;
+ * stepped, rising 10% each 12, from P = a × Σ 1.1^⌊j/12⌋ ÷ (1 + i)^(j+1) (the same first instalment as the bisection above);
+ * equal principal at P ÷ 36. Instalment 1 falls in October 2027.
+ */
+const byHand = (fixedCosts: number, way: Way) => {
+  const P = 25000000, i = 0.093 / 12, n = 36, step = (j: number) => 1.1 ** Math.floor(j / 12);
+  const a = way === 'emi' ? (P * i) / (1 - (1 + i) ** -n) : P / Array.from({ length: n }, (_, j) => step(j) / (1 + i) ** (j + 1)).reduce((t, x) => t + x, 0);
+  const fyOf = (j: number) => (j < 6 ? 0 : 1 + Math.floor((j - 6) / 12));
+  const interest = [5 * P * i, 0, 0, 0], principal = [0, 0, 0, 0], left = [0, 0, 0, 0];
+  let owed = P;
+  for (let j = 0; j < n; j++) {
+    const due = owed * i, repaid = way === 'equal-principal' ? P / n : (way === 'emi' ? a : a * step(j)) - due;
+    interest[fyOf(j)] += due; principal[fyOf(j)] += repaid; owed -= repaid; left[fyOf(j)] = owed;
+  }
+  // Each head's cost with its share of April's interest (P × i), written down apart in the books and for the tax.
+  const heads = [[5000000, 0.1], [25000000, 0.15]].map(([cost, rate]) => ({ rate, books: cost + (P * i * cost) / 30000000, tax: cost + (P * i * cost) / 30000000 }));
+  const months = [11, 12, 12, 12], use = [0.6, 0.7, 0.8, 0.8];
+  return months.map((m, k) => {
+    const pbdit = 0.4 * 10000 * 1500 * use[k] * m - (fixedCosts * 1.05 ** k * m) / 12, wc = (5300000 * 0.093 * m) / 12;
+    let taxDep = 0;
+    for (const h of heads) {
+      h.books -= h.books * h.rate * (k === 0 ? m / 12 : 1);
+      taxDep += h.tax * h.rate; h.tax -= h.tax * h.rate;
+    }
+    const tax = proprietorTax(pbdit - taxDep - interest[k] - wc);
+    return { available: pbdit - wc - tax, service: interest[k] + principal[k], netBlock: heads.reduce((t, h) => t + h.books, 0), left: left[k] };
+  });
+};
+/** The average without 2030-31, worked wholly by hand. */
+const withoutAllByHand = (fixedCosts: number, way: Way) => {
+  const y = byHand(fixedCosts, way).slice(0, 3);
+  return y.reduce((t, q) => t + q.available, 0) / y.reduce((t, q) => t + q.service, 0);
+};
 /** The average without 2030-31, a second way: the engine's cash available in the years before it over the hand-worked service. */
 const withoutByHand = (k: ReturnType<typeof compareRepayments> & {}, style: 'equal-principal' | 'emi') => {
   const r = k.ways.find((w) => w.style === style)!.report, before = r.years.filter((y) => y.counted && y.fy < '2030-31');
@@ -62,34 +124,56 @@ describe('the repayment compared (OR5)', () => {
     expect(ep.average!).toBeGreaterThan(1.5);
     expect(ep.report.without).toMatchObject({ fy: '2030-31' });
     expect(ep.report.without!.average).toBeCloseTo(withoutByHand(w, 'equal-principal'), 6);
-    expect(ep.report.without!.average.toFixed(4)).toBe('1.4849');
+    // Wholly by hand (above): 3,75,13,457.46 over 2,52,73,437.50 = 1.4843; EMI 3,75,65,717.71 over 2,49,23,405.30 = 1.5072.
+    expect(ep.report.without!.average).toBeCloseTo(withoutAllByHand(32200000, 'equal-principal'), 10);
+    expect(ep.report.without!.average.toFixed(4)).toBe('1.4843');
     expect(ep.misses).toEqual(['dscrAverage']);
     expect(emi.report.without!.average).toBeCloseTo(withoutByHand(w, 'emi'), 6);
-    expect(emi.report.without!.average.toFixed(4)).toBe('1.5079');
+    expect(emi.report.without!.average).toBeCloseTo(withoutAllByHand(32200000, 'emi'), 10);
+    expect(emi.report.without!.average.toFixed(4)).toBe('1.5072');
     expect(emi.misses).toEqual([]);
-    // Stepped leaves more of the loan outstanding, so the plant's net block covers it less than 1.20.
-    expect(st.misses).toEqual(['facr']);
+    // The hand function's service before 2030-31 is the hand-worked one above.
+    for (const way of ['equal-principal', 'emi'] as const)
+      expect(byHand(32200000, way).slice(0, 3).reduce((t, q) => t + q.service, 0)).toBeCloseTo(BEFORE_LAST[way], 1);
+    // Stepped leaves the most of the loan outstanding: 2,17,31,900.47 after its first 6 instalments (by hand). It missed the
+    // fixed-asset cover until the April interest went into the plant (D-POL-47) and the books charged 2027-28's 11 months
+    // alone: the net block at March 2028 is 3,01,93,750 − 39,20,993.92 = 2,62,72,756.08, which covers it 1.2089 times, over
+    // 1.20. So stepped misses nothing now either, and EMI, less interest than stepped, is still the one proposed.
+    const cover = byHand(32200000, 'stepped')[0];
+    expect(st.report.years[0].facr!).toBeCloseTo(cover.netBlock / cover.left, 8);
+    expect((cover.netBlock / cover.left).toFixed(4)).toBe('1.2089');
+    expect(st.misses).toEqual([]);
+    expect(emi.interest).toBeLessThan(st.interest);
     expect(w.proposed?.style).toBe('emi');
     expect(w.now.style).toBe('emi');
   });
 
   it('proposes equal principal when it meets, stepped when only it meets, and none when every way misses', () => {
     expect(compareRepayments(G(32000000))!.proposed?.style).toBe('equal-principal');
-    // The fixed-asset cover the user set at 1.00 (BEN1): only the stepped way's average without 2030-31 clears 1.50.
+    // The fixed-asset cover the user set at 1.00 (BEN1): only the stepped way's average without 2030-31 clears 1.50. (Its
+    // cover of 1.2089 in 2027-28, above, now meets the 1.20 too: the cover set by the user no longer decides it.)
     const st = compareRepayments(G(32400000), { facr: 1 })!;
     expect(st.ways.map((k) => k.misses)).toEqual([['dscrAverage'], ['dscrAverage'], []]);
-    expect(st.ways.map((k) => k.report.without!.average.toFixed(4))).toEqual(['1.4690', '1.4917', '1.5137']);
+    for (const k of st.ways) expect(k.report.without!.average).toBeCloseTo(withoutAllByHand(32400000, k.style), 10);
+    expect(st.ways.map((k) => k.report.without!.average.toFixed(4))).toEqual(['1.4684', '1.4911', '1.5131']);
     expect(st.proposed?.style).toBe('stepped');
     expect(compareRepayments(G(34000000))!.proposed).toBeUndefined();
     // At ₹3.30 crore every way misses the average without 2030-31; equal principal the lowest year too. The month of
-    // interest before the first sales (April 2027: 2,50,00,000 × 0.775% = 1,93,750) is in the project's cost and written
-    // off over five years (D-UX-350): 38,750 less profit in 2028-29 takes it under ₹1 crore, where the surcharge steps
-    // down, so the cash available is 1,23,06,074.78 over the hand-worked 99,15,625 = 1.2411.
+    // interest before the first sales (April 2027: 2,50,00,000 × 0.775% = 1,93,750) is now in the cost of the building and
+    // machinery (D-POL-47), claimed through their depreciation. 2028-29 by hand: PBDIT 40% × 12,60,00,000 − 3,30,00,000 ×
+    // 1.05 = 1,57,50,000; tax depreciation 10% × 50,32,291.67 × 0.9 + 15% × 2,51,61,458.33 × 0.85 = 4,52,906.25 +
+    // 32,08,085.94 = 36,60,992.19; term-loan interest 0.775% × (12 × 2,50,00,000 − 6,94,444.44 × (6 + … + 17 = 138)) =
+    // 15,82,291.67; working-capital interest 4,92,900. The tax sees 1,00,13,816.15, just over ₹1 crore: marginal relief holds
+    // the 15% surcharge to the tax at ₹1 crore with 10% (25,80,000 × 1.10 = 28,38,000) plus the 13,816.15 above it,
+    // 28,51,816.15, with cess 29,65,888.79. Cash available 1,57,50,000 − 4,92,900 − 29,65,888.79 = 1,22,91,211.21, over the
+    // hand-worked 99,15,625 = 1.2396. Stepped no longer misses the fixed-asset cover (1.2089, above).
     const all = compareRepayments(G(33000000))!, ep = all.ways[0];
-    expect(12306074.78 / BY_HAND['equal-principal'].service).toBeCloseTo(ep.lowest!.dscr, 8);
-    expect(ep.lowest!.dscr.toFixed(4)).toBe('1.2411');
+    expect(12291211.21 / BY_HAND['equal-principal'].service).toBeCloseTo(ep.lowest!.dscr, 8);
+    expect(byHand(33000000, 'equal-principal')[1].available).toBeCloseTo(12291211.21, 2);
+    expect(ep.lowest!.dscr.toFixed(4)).toBe('1.2396');
     expect(ep.report.without!.average).toBeCloseTo(withoutByHand(all, 'equal-principal'), 6);
-    expect(all.ways.map((k) => k.misses)).toEqual([['dscrAverage', 'dscrLowest'], ['dscrAverage'], ['dscrAverage', 'facr']]);
+    expect(ep.report.without!.average).toBeCloseTo(withoutAllByHand(33000000, 'equal-principal'), 10);
+    expect(all.ways.map((k) => k.misses)).toEqual([['dscrAverage', 'dscrLowest'], ['dscrAverage'], ['dscrAverage']]);
     expect(all.proposed).toBeUndefined();
   });
 

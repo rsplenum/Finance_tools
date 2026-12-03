@@ -58,16 +58,17 @@ export function addedInterestLaw(years: AddedYear[], whole: boolean): Breach[] {
   return out;
 }
 
-/** T17 and T2 together: the profit the tax sees is the book profit with the added interest back and the repaid part off. */
-export interface ProfitLawYear { fy: string; pbdit: number; assetIncome: number; depreciation: number; nonCash: number; interestTL: number; interestOther: number; pbt: number; interestAdded: number; released: number; partnersAdded?: number; taxProfit: number }
+/** T17 and T2 together: the profit the tax sees is the book profit with the added interest back and the repaid part off,
+ * and, where the tax's depreciation differs from the books' (a part first year, SIM1p), the books' back and the tax's off. */
+export interface ProfitLawYear { fy: string; pbdit: number; assetIncome: number; depreciation: number; nonCash: number; interestTL: number; interestOther: number; pbt: number; interestAdded: number; released: number; partnersAdded?: number; taxDepreciation?: number; taxProfit: number }
 export function profitLaw(years: ProfitLawYear[]): Breach[] {
   const out: Breach[] = [];
   for (const y of years) {
     // Principal is never in the profit (T17): the profit is PBDIT less depreciation, non-cash charges and interest alone.
     const pbt = y.pbdit + y.assetIncome - y.depreciation - y.nonCash - y.interestTL - y.interestOther;
     if (!near(y.pbt, pbt, 0.01)) out.push({ rule: 'T17', fy: y.fy, text: `profit before tax ${f2(y.pbt)}, but its parts give ${f2(pbt)}` });
-    const partners = y.partnersAdded ?? 0;
-    if (!near(y.taxProfit, y.pbt + y.interestAdded - y.released + partners, 0.01)) out.push({ rule: 'T2', fy: y.fy, text: `the profit the tax sees is ${f2(y.taxProfit)}, not profit before tax ${f2(y.pbt)} + added ${f2(y.interestAdded)} − repaid ${f2(y.released)} + partners ${f2(partners)}` });
+    const partners = y.partnersAdded ?? 0, apart = y.depreciation - (y.taxDepreciation ?? y.depreciation);
+    if (!near(y.taxProfit, y.pbt + y.interestAdded - y.released + partners + apart, 0.01)) out.push({ rule: 'T2', fy: y.fy, text: `the profit the tax sees is ${f2(y.taxProfit)}, not profit before tax ${f2(y.pbt)} + added ${f2(y.interestAdded)} − repaid ${f2(y.released)} + partners ${f2(partners)}${apart ? ` + books' less tax's depreciation ${f2(apart)}` : ''}` });
   }
   return out;
 }

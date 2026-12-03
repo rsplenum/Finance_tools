@@ -117,15 +117,16 @@ describe('a paper made while the example is loaded', () => {
 
 /**
  * The project report's example, Meera Foods (site/src/report/example.ts, D-UX-342), as the page loads it: its figures are
- * worked by hand, by a second route, in tests/report-example.test.ts (opened on 15-10-2026: cost ₹29,63,403, DSCR 2.91 on
- * average and 2.31 at its lowest); loaded, the engine gives the very same.
+ * worked by hand, by a second route, in tests/report-example.test.ts (opened on 15-10-2026: cost ₹29,63,403, DSCR 2.90 on
+ * average, 66,53,572.09 ÷ 22,94,680.83 since SIM1p put the interest before sales in the assets' cost, and 2.31 at its
+ * lowest); loaded, the engine gives the very same.
  */
 describe('the project report’s worked example, loaded', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00')); });
   afterEach(() => { vi.useRealTimers(); });
   it('gives the tested figures and needs nothing more', () => {
     const s = reportExample(new Date()), p = reportPreview(s);
-    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.91', 'Lowest DSCR: 2.31']);
+    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.90', 'Lowest DSCR: 2.31']);
     expect([p.misses, p.blocked, reportNeeds(s, p)]).toEqual([undefined, undefined, []]);
   });
   it('quotes in each hint the very figure the case holds', () => {

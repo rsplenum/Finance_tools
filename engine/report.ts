@@ -7,7 +7,7 @@
  */
 import DATA from './data/report.json';
 import DEFAULTS from './data/defaults.json';
-import { PRESETS, amortization, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
+import { PRESETS, amortization, firstUseShare, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
 import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
 import { MOST } from './schedule';
 import { monthsOf, series } from './project';
@@ -125,7 +125,10 @@ export interface ReportYear {
   sales: number; variable: number; fixed: number;
   /** The variable and fixed costs by head, when they were given by head: they add up to `variable` and `fixed`. */
   heads?: { variable: HeadAmount[]; fixed: HeadAmount[] };
-  pbdit: number; depreciation: number; preliminary: number; tlInterest: number; wcInterest: number;
+  pbdit: number; depreciation: number;
+  /** The depreciation the tax allows: the books' (`depreciation`) are for the months run in a part first year, the tax's
+   * half a year's under 180 days; each on its own written-down value from then on (SIM1p). */
+  taxDepreciation: number; preliminary: number; tlInterest: number; wcInterest: number;
   /** `tlInterest` in two (O3): on the new term loan and on the loans already running; they add up to it. */
   tlInterestNew: number; tlInterestRunning: number;
   /** The guarantee fee in the year, a finance cost (0 without a guarantee). `interestAdded`, the part of `tlInterest` added
@@ -170,6 +173,10 @@ export interface Report {
   /** Cash below nil: `first` the first year under nil, `fy` the year at its lowest, and `need` the promoters' money more that
    * keeps every year at nil or above (OR11a2, D-UX-247). */
   cashShort?: { first: string; fy: string; lowest: number; need: number };
+  /** A new unit's first year of sales when it has fewer than 12 months of them (SIM1p, D-POL-47): its interest cover is
+   * shown, worked on its own months, and judged from the next year, the first full one; an 11-month year is still a part
+   * year. None for an expansion, whose business sells all year. */
+  partFirst?: { fy: string; months: number };
   cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number;
   /** The means of finance: the term loan as drawn; `interestAdded`, the interest before the first sale added to it;
    * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest. */
@@ -179,7 +186,10 @@ export interface Report {
    * after the first sale added to the loan, a cost of its year never paid in cash, deducted for tax only as the
    * instalments repay it (D-POL-29). `short`: an expansion whose spare cash
    * in its first year in the report, after its loans, is less than its part. */
-  idc: { way: HolidayInterest; total: number; loan: number; promoters: number; business: number; later: number; short?: { fy: string; spare: number } };
+  idc: { way: HolidayInterest; total: number; loan: number; promoters: number; business: number; later: number;
+    /** The part of it put to the cost of the assets (all of it, unless there is no asset but land), claimed through
+     * their depreciation (SIM1p); the rest is written off with the preliminary expenses. */
+    assets: number; short?: { fy: string; spare: number } };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
   collateral?: { market: number; rsv: number; dsv: number };
   wcLimit: number; years: ReportYear[]; average?: number; lowest?: { dscr: number; fy: string }; plan: Plan;
@@ -412,9 +422,9 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   }
   const loan: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
 
-  // Interest before the first sales is paid from the cost of the project and written off with the preliminary expenses,
-  // month by month: the year sales begin bears only the interest from their first month (the owner's answer of
-  // 10-11-2026, D-UX-350). `early` is the part of it that falls in that year.
+  // Interest before the first sales is paid from the cost of the project and goes to the cost of the assets it built
+  // (SIM1p, D-POL-47), month by month: the year sales begin bears only the interest from their first month (the owner's
+  // answer of 10-11-2026, D-UX-350). `early` is the part of it that falls in that year.
   const debt = amortization(loan);
   if (!('years' in debt)) return debt;
   const interestBeforeStart = debt.months.reduce((t, m) => t + (m.month < start ? m.interest : 0), 0);
@@ -422,14 +432,14 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // The holiday's interest added to the loan (D-POL-13): before the first sale it funds that part of the cost; after it,
   // a cost of its year that is never paid in cash (`later`), deducted for tax only as the instalments repay it, earliest
   // first (D-POL-29, through planStatement); the part before the first sale is never deducted as interest, as it is
-  // written off with the preliminary expenses.
+  // part of the assets' cost, claimed through their depreciation.
   const interestAdded = debt.months.reduce((t, m) => t + (m.month < start ? m.added ?? 0 : 0), 0);
   const earlyAdded = debt.months.reduce((t, m) => t + (m.month < start && m.fy === first ? m.added ?? 0 : 0), 0);
   const later = debt.months.reduce((t, m) => t + (m.month >= start ? m.added ?? 0 : 0), 0);
-  // A first year of sales shorter than 180 days takes half the year's depreciation (report.json, depreciationSource).
-  const [sy, sm] = start.split('-').map(Number), marchEnd = Date.UTC(sm >= 4 ? sy + 1 : sy, 3, 1), DAY = 86400000;
-  const daysOfSales = Math.round((marchEnd - Date.UTC(sy, sm - 1, 1)) / DAY), FIRST = DATA.firstYearDepreciation;
-  const firstShare = daysOfSales < FIRST.belowDays ? FIRST.sharePct / 100 : 1;
+  // The first year of sales, its assets put to use when sales begin (SIM1p, report.json `firstYear`): the books depreciate
+  // them for the months run (Companies Act 2013, Schedule II); the tax takes half a year's under 180 days (s.32(1), second
+  // proviso, the DSCR's own rule for interest before use). Each keeps its own written-down value from then on.
+  const [sy, sm] = start.split('-').map(Number), booksShare = months[0] / 12, taxShare = firstUseShare(sy, sm);
 
   // The guarantee fee (SCH1): CGFMU's on a Mudra loan, CGTMSE's when ticked; a finance cost each year, and before the first
   // sales paid from the cost of the project with the interest then. Worked twice: guarantee.ts and report-check.ts.
@@ -448,25 +458,34 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     guarantee = { id: gid, label: GUARANTEES[gid].label, ratePct, typed, cover, guaranteed: fee.guaranteed + fee.limit, collateral: onLoan + onLimit, concessions, beforeStart: byYear.filter((y) => y.fy < first).reduce((t, y) => t + y.total, 0), total: byYear.reduce((t, y) => t + y.total, 0), years: byYear };
   }
   const feeBeforeStart = guarantee?.beforeStart ?? 0, feeOf = (fy: string) => guarantee?.years.find((y) => y.fy === fy)?.total ?? 0;
-  const prelimAll = prelim + interestBeforeStart + feeBeforeStart, years = DATA.preliminaryYears;
+  // The interest before the first sale joins the cost of the assets it built, shared among them by their cost, land apart
+  // (ready when bought: report.json `interestToAssets`), and comes back as their depreciation (AS 16, Ind AS 23, s.36(1)(iii)
+  // proviso). With no asset but land it stays with the preliminary expenses. The guarantee fee before the first sale stays
+  // there too, written off over five years (report.json `feeBeforeStart`).
+  const built = HEADS.reduce((t, h) => t + (h.id === 'preliminary' || h.id === 'land' ? 0 : cost[h.id]), 0), toAssets = built > 0 ? interestBeforeStart : 0;
+  const prelimAll = prelim + interestBeforeStart - toAssets + feeBeforeStart, years = DATA.preliminaryYears, blockCost = fixedAssets + toAssets;
+  const basis = (id: string) => cost[id] + (id === 'land' || !built ? 0 : (toAssets * cost[id]) / built);
 
-  // Profit before interest, depreciation and tax; depreciation on the written-down value, head by head.
-  const wdv = new Map(HEADS.filter((h) => h.id !== 'preliminary').map((h) => [h.id, cost[h.id]]));
+  // Profit before interest, depreciation and tax; depreciation on the written-down value, head by head: the books' and the
+  // tax's apart, two written-down values, never one adjusted.
+  const wdv = new Map(HEADS.filter((h) => h.id !== 'preliminary').map((h) => [h.id, basis(h.id)])), taxWdv = new Map(wdv);
   const rows = fys.map((fy, k) => {
     // An expansion's business runs all year: today's sales and the fixed costs whole, the new line for its months.
     const line = expansion ? part(lineS[k], k) : 0, sales = expansion ? today[k] + line : part(runS[k], k), variable = (sales * v) / 100;
     const fixed = expansion ? fixedS[k] : part(fixedS[k], k);
-    let depreciation = 0;
+    let depreciation = 0, taxDepreciation = 0;
     for (const h of HEADS) {
       if (h.id === 'preliminary') continue;
-      const d = ((wdv.get(h.id) as number) * h.depreciationPct * (k ? 1 : firstShare)) / 100;
+      const d = ((wdv.get(h.id) as number) * h.depreciationPct * (k ? 1 : booksShare)) / 100, t = ((taxWdv.get(h.id) as number) * h.depreciationPct * (k ? 1 : taxShare)) / 100;
       wdv.set(h.id, (wdv.get(h.id) as number) - d);
-      depreciation += d;
+      taxWdv.set(h.id, (taxWdv.get(h.id) as number) - t);
+      depreciation += d; taxDepreciation += t;
     }
-    return { fy, ...(expansion ? { today: today[k], line } : {}), sales, variable, fixed, pbdit: sales - variable - fixed, depreciation, preliminary: k < years ? prelimAll / years : 0, wcInterest: part((limit * wcRate) / 100, k), guaranteeFee: feeOf(fy) };
+    return { fy, ...(expansion ? { today: today[k], line } : {}), sales, variable, fixed, pbdit: sales - variable - fixed, depreciation, taxDepreciation, preliminary: k < years ? prelimAll / years : 0, wcInterest: part((limit * wcRate) / 100, k), guaranteeFee: feeOf(fy) };
   });
+  const apart = rows.some((r) => !money(r.depreciation, r.taxDepreciation));
   const proj: ProjectionYear[] = rows.map((r) => ({
-    fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
+    fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, ...(apart ? { taxDepreciation: r.taxDepreciation } : {}), nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
     otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}),
   }));
   if (early > 0) proj[0].interestFromCost = early;
@@ -483,7 +502,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const sum = (f: (m: { month: string; added: number }) => boolean) => monthsCheck(loan as LoanTerms).reduce((t, m) => t + (f(m) ? m.added : 0), 0);
   if (!money(sum((m) => m.month < start), interestAdded) || !money(sum((m) => m.month >= start), later)) return blocked('the interest added to the loan');
 
-  const projectCost = fixedAssets + prelimAll + marginMoney;
+  const projectCost = blockCost + prelimAll + marginMoney;
   // Who pays the interest before the first sale that is not added to the loan: a new unit's promoters, from their own
   // money, since nothing is sold yet; an expansion's business, from what it already earns (D-POL-13).
   const earnings = expansion ? interestBeforeStart - interestAdded : 0;
@@ -529,7 +548,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const flow: Flow = {
       capital: k ? 0 : capital, subsidy: k ? 0 : subsidy, unsecured: k ? 0 : unsecured, termLoan: (k ? 0 : termLoan) + grew(k),
       pat: p.pat, depreciation: r.depreciation, preliminary: r.preliminary, wcLoan: k ? 0 : limit, creditors: lv.creditors - prev.creditors, sources: 0,
-      fixedAssets: k ? 0 : fixedAssets, preliminarySpent: k ? 0 : prelimAll, stock: lv.stock - prev.stock, debtors: lv.debtors - prev.debtors, repaid: principal, uses: 0,
+      fixedAssets: k ? 0 : blockCost, preliminarySpent: k ? 0 : prelimAll, stock: lv.stock - prev.stock, debtors: lv.debtors - prev.debtors, repaid: principal, uses: 0,
       net: 0, opening: cash, closing: 0,
     };
     flow.sources = flow.capital + flow.subsidy + flow.unsecured + flow.termLoan + flow.pat + flow.depreciation + flow.preliminary + flow.wcLoan + flow.creditors;
@@ -537,7 +556,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     flow.net = flow.sources - flow.uses;
     cash += flow.net;
     flow.closing = cash;
-    const netWorth = capital + subsidy + retained, netBlock = fixedAssets - accumulated, preliminaryLeft = prelimAll - written;
+    const netWorth = capital + subsidy + retained, netBlock = blockCost - accumulated, preliminaryLeft = prelimAll - written;
     const liabilities = netWorth + unsecured + tlLeft + limit + lv.creditors, assets = netBlock + preliminaryLeft + lv.stock + lv.debtors + cash;
     const fixedAll = r.fixed + r.depreciation + r.preliminary + p.interestTL + r.wcInterest + r.guaranteeFee, contribution = r.sales - r.variable;
     const interest = p.interestTL + r.wcInterest + r.guaranteeFee, currentAssets = lv.stock + lv.debtors;
@@ -561,10 +580,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       grossMarginPct: side('grossMarginPct'), ebitdaMarginPct: side('ebitdaMarginPct'), roce: side('roce'), roe: side('roe'), assetTurnover: side('assetTurnover'),
     }, val = (k: keyof typeof set) => (set[k]?.value !== undefined ? { [k]: set[k]?.value } : {});
     out.push({
-      fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, preliminary: r.preliminary,
+      fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, taxDepreciation: r.taxDepreciation, preliminary: r.preliminary,
       tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
       capital, subsidy, retained, netWorth, unsecured, termLoan: tlLeft, wcLoan: limit, creditors: lv.creditors, liabilities,
-      grossBlock: fixedAssets, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
+      grossBlock: blockCost, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
       ...val('currentRatio'), ...val('debtEquity'), ...val('tolTnw'), ...val('interestCover'),
@@ -582,7 +601,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const unbalanced = out.find((y) => !money(y.assets, y.liabilities));
   if (unbalanced) return blocked(`the balance sheet for ${unbalanced.fy}`);
   const check = reportCheck({
-    cost: { ...cost, preliminary: prelimAll }, promoter: capital, subsidy, unsecured, limit, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
+    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, unsecured, limit, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
     ...(drivers ? { drivers: { ...(x.products ? { products: x.products.map((p) => ({ unitsMonth: p.unitsMonth as number, price: p.price as number })) } : { capacity: x.capacity as number, price: x.price as number }),
       utilisationPct: util, priceGrowthPct: x.priceGrowthPct as number, fullAt } } : {}),
     ...(expansion ? { today: { sales: x.sales as number, growthPct: x.salesGrowthPct as number } } : {}),
@@ -591,7 +610,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   });
   for (const [k, y] of out.entries()) {
     const c = check[k];
-    const off = (['sales', 'depreciation', 'netBlock', 'stock', 'debtors', 'creditors', 'netWorth', 'termLoan', 'cash'] as const).find((f) => !money(y[f], c[f]))
+    const off = (['sales', 'depreciation', 'taxDepreciation', 'netBlock', 'stock', 'debtors', 'creditors', 'netWorth', 'termLoan', 'cash'] as const).find((f) => !money(y[f], c[f]))
       ?? ((y.bepSales === undefined) !== (c.bepSales === undefined) || (y.bepSales !== undefined && !money(y.bepSales, c.bepSales as number)) ? 'bepSales' : undefined);
     if (off) return blocked(`${off} in ${y.fy}`);
   }
@@ -599,7 +618,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // year's cash after its loans (the DSCR's available less its service) is less than its part.
   const st0 = plan.statement.rows[0], spare = st0 ? st0.available - st0.service : 0;
   const idc: Report['idc'] = { way: loan.holidayInterest === 'added' ? 'added' : 'paid', total: interestBeforeStart, loan: interestAdded,
-    promoters: interestBeforeStart - interestAdded - earnings, business: earnings, later,
+    promoters: interestBeforeStart - interestAdded - earnings, business: earnings, later, assets: toAssets,
     ...(earnings > 0.005 && spare < earnings - 0.005 ? { short: { fy: fys[0], spare } } : {}) };
   // Cash below nil: the promoters' money more, brought in at the start, that keeps every year's cash at nil or above. It
   // lifts each year's cash by the same amount and changes no profit, so it is the lowest cash turned positive.
@@ -608,6 +627,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   return {
     start, ...(scheme ? { scheme } : {}), interestBeforeStart, ...(guarantee ? { guarantee } : {}),
     ...(x.scheme?.id === 'mudra' ? { mudra: { level: mudraLevel(sanctioned + limit) as MudraLevel, total: sanctioned + limit, collateralFreeUpTo: MUDRA.collateralFreeUpTo, apply: MUDRA.apply } } : {}),
+    ...(!expansion && months[0] < 12 ? { partFirst: { fy: fys[0], months: months[0] } } : {}),
     ...(low.cash < -0.005 ? { cashShort: { first: (out.find((y) => y.cash < -0.005) as ReportYear).fy, fy: low.fy, lowest: low.cash, need: -low.cash } } : {}),
     cost: [...HEADS.filter((h) => cost[h.id] > 0).map((h) => ({ id: h.id, label: h.label, amount: cost[h.id] })),
       ...(interestBeforeStart > 0 ? [{ id: 'idc' as const, label: 'Interest on the term loan before sales start', amount: interestBeforeStart }] : []),

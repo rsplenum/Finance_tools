@@ -1,7 +1,9 @@
 /**
  * The project report's paper made from the report factory's tree (PAPER2a: site/src/report/paper.ts), on the page's
  * worked example (tests/report-example.test.ts works its first year by hand: sales 79,20,000, debt service 4,58,936,
- * cash available 10,62,086, DSCR 2.31). The three files are read back by readers written by others.
+ * DSCR 2.31). Its cash available is 10,60,357.64 since the holiday's interest went into the assets (SIM1p, D-POL-47; it
+ * was 10,62,086 while that interest sat in the preliminary expenses): worked again below, by hand and by `byHand`.
+ * The three files are read back by readers written by others.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { docText } from '../site/src/doc/doc';
@@ -21,6 +23,31 @@ import DEFAULTS from '../engine/data/defaults.json';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
 const TODAY = '2026-10-15', MADE = new Date('2026-10-15T10:00:00Z');
+
+/**
+ * The worked example year by year from first principles, never through the engine (rule 15). On the fake day,
+ * 15-10-2026: ₹18,00,000 at 10% drawn in October 2026, 6 months' holiday with its interest paid, then 60 EMIs from
+ * April 2027; sales from April 2027, 5,000 a month × ₹220 × use 60, 70, 80, 80, 80%; variable costs 68%; fixed costs
+ * 12,00,000 growing 5% a year; the working-capital limit 75% of (debtors + stock, 30 days each of sales and of variable
+ * costs) less the creditors' 30 days: 0.75 × (6,50,958.90 + 4,42,652.05) − 4,42,652.05 = 3,77,556.16, at 10%; a firm's
+ * 31.2% tax. The holiday's interest, 18,00,000 × 10% ÷ 12 × 6 = 90,000, goes into the building (6,00,000 at 10%) and
+ * the machinery (20,00,000 at 15%) by their cost (D-POL-47): 6,20,769.23 and 20,69,230.77, written down from there;
+ * 2027-28 is a full year, so the books and the tax charge the same. Cash available = PAT + depreciation + term-loan
+ * interest.
+ */
+const byHand = () => {
+  const q = 10 / 1200, emi = (1800000 * q) / (1 - (1 + q) ** -60), limit = 0.75 * ((7920000 * 30) / 365 + (7920000 * 0.68 * 30) / 365) - (7920000 * 0.68 * 30) / 365;
+  let left = 1800000, building = 600000 + (90000 * 6) / 26, machinery = 2000000 + (90000 * 20) / 26;
+  return [0.6, 0.7, 0.8, 0.8, 0.8].map((use, k) => {
+    const sales = 5000 * 12 * use * 220, pbdit = sales * 0.32 - 1200000 * 1.05 ** k;
+    let interest = 0;
+    for (let m = 0; m < 12; m++) { const i = left * q; interest += i; left -= emi - i; }
+    const dep = building * 0.1 + machinery * 0.15;
+    building *= 0.9; machinery *= 0.85;
+    const wc = limit * 0.1, pbt = pbdit - dep - interest - wc, tax = pbt * 0.312;
+    return { sales, pbdit, dep, interest, wc, pbt, available: pbt - tax + dep + interest, service: 12 * emi, bepPct: ((1200000 * 1.05 ** k + dep + interest + wc) / (sales * 0.32)) * 100 };
+  });
+};
 
 describe('the project report’s paper, from the tree (PAPER2a)', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00')); });
@@ -67,37 +94,44 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('how far from the benchmark (DSCR8d): the break points and all borrowings, worked again by hand, in the brief and section 6', () => {
     const { s, p, doc } = made(), r = projectReport(inputOf(s)) as Report, b = p.readings!.breaks!, a = p.readings!.all!;
-    // By hand from the first year above: cash available 10,62,086 and debt service 4,58,936; the benchmark 1.25.
-    // Headroom: 10,62,086 − 1.25 × 4,58,936 = 10,62,086 − 5,73,670 = 4,88,416 (the figures are rounded, so within 2).
+    // The first year by hand (as `byHand` above): PBDIT 79,20,000 × 32% − 12,00,000 = 13,34,400; depreciation 10% ×
+    // 6,20,769.23 + 15% × 20,69,230.77 = 62,076.92 + 3,10,384.62 = 3,72,461.54 (no preliminary written off now: the
+    // holiday's interest is in the assets); term-loan interest in the 12 EMIs 4,58,936.17 − the principal repaid,
+    // 23,244.68 × ((1 + q)^12 − 1) ÷ q = 2,92,082.62, so 1,66,853.55; working-capital interest 37,755.62. PBT 7,57,329.29,
+    // tax 31.2% 2,36,286.74; cash available 5,21,042.55 + 3,72,461.54 + 1,66,853.55 = 10,60,357.64; debt service
+    // 4,58,936.17; the benchmark 1.25.
+    // Headroom: 10,60,357.64 − 1.25 × 4,58,936.17 = 10,60,357.64 − 5,73,670.21 = 4,86,687.43.
     // PBDIT may fall by the headroom over what a rupee of PBDIT leaves after a firm's 31.2% tax, the year staying taxed:
-    // 4,88,416 ÷ 0.688 = 7,09,907; 7,09,907 ÷ 13,34,400 = 53.2%.
+    // 4,86,687.43 ÷ 0.688 = 7,07,394.52; 7,07,394.52 ÷ 13,34,400 = 53.0%.
+    const y1 = byHand()[0];
+    expect([y1.pbdit, y1.dep, y1.interest, y1.wc, y1.available, y1.service].map((v) => v.toFixed(2))).toEqual(['1334400.00', '372461.54', '166853.55', '37755.62', '1060357.64', '458936.17']);
     expect(b.fy).toBe('2027-28');
-    expect(Math.abs(b.n.headroom - (1062086 - 1.25 * 458936))).toBeLessThan(2);
-    expect(Math.abs(b.n.pbdit! - (1062086 - 1.25 * 458936) / (1 - 0.312))).toBeLessThan(3);
-    expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,88,415', { by: '₹7,09,906', way: 'fall', pct: '53.2%' }, { beyond: '20.00 points' }]);
+    expect(Math.abs(b.n.headroom - (1060357.64 - 1.25 * 458936.17))).toBeLessThan(0.02);
+    expect(Math.abs(b.n.pbdit! - (1060357.64 - 1.25 * 458936.17) / (1 - 0.312))).toBeLessThan(0.02);
+    expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,86,687', { by: '₹7,07,395', way: 'fall', pct: '53.0%' }, { beyond: '20.00 points' }]);
     expect(b.tax).toBeUndefined(); // the report taxes by who runs it, never a flat rate (taxBy)
     // "Beyond 20 points" worked a second way (rule 15, review of #327): at 10% + 20 = 30% the EMI by its closed form,
     // L × q ÷ (1 − (1 + q)^−60) with q = 0.30 ÷ 12 = 0.025, is 58,236, so a year's 12 instalments are 6,98,834. A higher
     // rate never lowers cash available (the interest is added back; only its tax saving changes, and that only adds),
-    // so each counted year's DSCR at 30% is at least its cash available today over 6,98,834: the lowest, 10,61,150 ÷
-    // 6,98,834 = 1.52, clears 1.25. The closed form is checked first on today's rate: 12 × EMI at 10% = 4,58,936.
+    // so each counted year's DSCR at 30% is at least its cash available today over 6,98,834: the lowest, 2027-28's
+    // 10,60,357.64 ÷ 6,98,834 = 1.52, clears 1.25. The closed form is checked first on today's rate: 12 × EMI at 10% = 4,58,936.
     const emi = (rate: number) => { const q = rate / 1200; return (1800000 * q) / (1 - (1 + q) ** -60); };
     expect(Math.abs(12 * emi(10) - 458936)).toBeLessThan(1);
     expect(r.years.map((y) => y.fy)).toEqual(['2027-28', '2028-29', '2029-30', '2030-31', '2031-32']);
     expect(r.years.every((y) => Math.abs((y.service as number) - 12 * emi(10)) < 1)).toBe(true);
     expect(Math.abs(12 * emi(30) - 698834)).toBeLessThan(1);
     expect(Math.min(...r.years.map((y) => (y.available as number) / (12 * emi(30))))).toBeGreaterThan(1.25);
-    // Over all borrowings: the limit's interest (₹3,77,556 at 10% = 37,756) added to both sides. The lowest year by hand,
-    // (10,62,086 + 37,756) ÷ (4,58,936 + 37,756) = 10,99,842 ÷ 4,96,692 = 2.2143; the average a second way, from the
-    // report's own years rather than the plan run again: their totals, the interest added to both.
-    expect(Math.abs(a.n.lowest - 1099842 / 496692)).toBeLessThan(0.0001);
+    // Over all borrowings: the limit's interest (₹3,77,556.16 at 10% = 37,755.62) added to both sides. The lowest year by
+    // hand, (10,60,357.64 + 37,755.62) ÷ (4,58,936.17 + 37,755.62) = 10,98,113.26 ÷ 4,96,691.79 = 2.2109; the average a
+    // second way, from the report's own years rather than the plan run again: their totals, the interest added to both.
+    expect(Math.abs(a.n.lowest - 1098113.26 / 496691.79)).toBeLessThan(0.0001);
     const sum = (k: 'available' | 'service') => r.years.reduce((t, y) => t + (y[k] as number) + y.wcInterest, 0);
     expect(a.n.average).toBeCloseTo(sum('available') / sum('service'), 6);
     expect([a.average, a.lowest, a.lowestYear]).toEqual(['2.76', '2.21', '2027-28']);
     const lines = docText(doc).split('\n'), old = docText(pageDoc(s, p, TODAY)!).split('\n');
     for (const t of [lines, old]) {
-      expect(t).toContain('Headroom in 2027-28: ₹4,88,415 above the cash 1.25 needs');
-      expect(t).toContain('PBDIT may fall by: ₹7,09,906 53.2%, in 2027-28');
+      expect(t).toContain('Headroom in 2027-28: ₹4,86,687 above the cash 1.25 needs');
+      expect(t).toContain('PBDIT may fall by: ₹7,07,395 53.0%, in 2027-28');
       expect(t).toContain('The rate may rise: over 20.00 points before a year falls to 1.25');
       expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.76 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
     }
@@ -123,7 +157,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const lines = docText(made().doc).split('\n');
     expect(lines.find((l) => l.startsWith('Sales | 79,20,000 | '))).toBeDefined();
     expect(lines.find((l) => l.startsWith('Debt service (B) | 4,58,936 | '))).toBeDefined();
-    expect(lines.find((l) => l.startsWith('Cash available (A) | 10,62,086 | '))).toBeDefined();
+    // 10,60,357.64 by hand (the break points' test above, and `byHand`), printed to the rupee.
+    expect(byHand()[0].available.toFixed(2)).toBe('1060357.64');
+    expect(lines.find((l) => l.startsWith('Cash available (A) | 10,60,358 | '))).toBeDefined();
     expect(lines.find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
     expect(lines).toContain('2027-28: 2.31 | Benchmark 1.25');
   });
@@ -144,7 +180,13 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const chart = part.blocks.find((b) => b.kind === 'chart');
     const rows = chart?.kind === 'chart' ? chart.chart.rows.map((r) => `${r.label}: ${r.texts.join(' | ')}`) : [];
     expect(rows[0]).toBe('2027-28: 2.31 | Benchmark 1.25');
-    expect(rows[rows.length - 1]).toBe('Over the loan: 2.91 | Benchmark 1.50');
+    // By hand (`byHand`): cash available 10,60,357.64 + 12,83,683.57 + 15,06,318.84 + 14,37,098.25 + 13,66,113.78 =
+    // 66,53,572.08 over 5 × 4,58,936.17 = 22,94,680.83: 2.8996 (2.91 while the holiday's interest was written off as a
+    // preliminary expense and the assets held none of it, D-POL-47).
+    const years = byHand(), over = years.reduce((t, y) => t + y.available, 0) / years.reduce((t, y) => t + y.service, 0);
+    expect(years.map((y) => y.available.toFixed(2))).toEqual(['1060357.64', '1283683.57', '1506318.84', '1437098.25', '1366113.78']);
+    expect(over.toFixed(4)).toBe('2.8996');
+    expect(rows[rows.length - 1]).toBe('Over the loan: 2.90 | Benchmark 1.50');
   });
 
   it('a borrower’s own report: no heading over an empty list or table; the names still to be written are listed', () => {
@@ -175,7 +217,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // The break-even chart's note keeps its figure (cut at the label column's width, it lost it: PAPER2a review).
     // Its name is said once, in the chart's unit (FLOW1), the figure beside its year.
     expect(all).toContain('beside each year, break-even, share of sales');
-    expect(all).toContain('70.3%');
+    // 2027-28 by hand: (12,00,000 + 3,72,461.54 + 1,66,853.55 + 37,755.62) ÷ (79,20,000 × 32%) = 17,77,070.71 ÷
+    // 25,34,400 = 70.12% (70.3% while the holiday's interest was a preliminary expense, D-POL-47).
+    expect(byHand()[0].bepPct.toFixed(1)).toBe('70.1');
+    expect(all).toContain('70.1%');
     for (const page of pages.slice(1)) expect(page).toMatch(/Report no\. FS-2026-SNK-0001, version 1/);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
