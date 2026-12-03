@@ -407,7 +407,7 @@ Section 11. It is built before the kernel so the kernel is born into it: SIM1a's
 - **The page's stated assumptions, as shown** (it said nine; eight were in view): interest in the holiday paid each month; stock, debtors and creditors 30 days each; the limit fully used; no drawings; tax paid when due; a year's loss set off later; the profit the tax sees as the books give it; the price a unit held flat.
 - **What the page then showed, for the fixture to reach, never to type:** interest on the term loan before sales start ₹19,50,000; total cost ₹2,69,50,000; the promoter's contribution ₹69,50,000 (25.79%); 7 of 8 benchmarks missed, stock and dues −1.79 against 1.10; cash runs out in 2029-30.
 - **Left out on purpose:** the business's name, the lender's and the preparer's on the screens. No figure rests on them (rules 19, 20).
-- **Still not on the screens:** the month the loan is first drawn, and the months from the loan to the first sales. **Ask Rahul; never guess one** (rule 14).
+- **Not on the screens, Rahul's word of 03-12-2026:** the loan is first drawn in December 2026; sales start 12 months after it. Anything else the engine needs and this list lacks: **ask Rahul; never guess one** (rule 14).
 
 **Traps:** the report's yearly conventions hide in several places (`wcUsed`, `days`, `utilisation`, tax paid in its year, the preliminary spread, interest before the first sale): list them from `engine/data/report.json` and `engine/report.ts` before writing the kernel. The first year is a part year (`monthsToStart`). An expansion mixes today's business with the new line: the kernel refuses it for now, as `engine/worth.ts` does, and says so. Carry each maths change into `loan-cash-model`'s table.
 
@@ -504,8 +504,8 @@ Answered 02-12-2026: no 100% loan (point 20); profit but not cash is told as suc
 
 Yours, none blocking SIM0 or SIM1a's first four steps:
 
-1. **One change to what you decided today** (D-POL-45): the reason a business runs out of cash is what is out of line and cures it, never the largest drain. Say no and stage 3 goes back to D-POL-44 as written. Rahul, 03-12-2026: "The cash question, I didn't understand"; put again in plain words with an example, still open. (Answered, D-POL-46: viable counts every cost, interest among them; my proposal that the business's own return alone decide it is withdrawn.)
-2. **The Moradabad case's other inputs:** answered 03-12-2026, four screens (SIM1a, "The fixture"). Two are still not on them: the month the loan is first drawn, and the months from the loan to the first sales.
+1. **One change to what you decided today** (D-POL-45): the reason a business runs out of cash is what is out of line and cures it, never the largest drain. Say no and stage 3 goes back to D-POL-44 as written. Rahul, 03-12-2026: "The cash question, I didn't understand"; put again in plain words with an example. **Answered 03-12-2026: "Yes for cash".** (Answered, D-POL-46: viable counts every cost, interest among them; my proposal that the business's own return alone decide it is withdrawn.)
+2. **The Moradabad case's other inputs:** answered 03-12-2026, four screens (SIM1a, "The fixture"). The two not on them, answered the same day: the loan drawn in December 2026, sales 12 months after.
 3. **Money:** the server's cost for the wait and the night (SIM17), set against what a user pays. One way to sell it: the verdict, the cause and one line free; the instrument's Fly, the envelope, the odds, the best plan and the papers paid; the twin monthly.
 4. **Law, for the lawyer:** how his bank statements and GST returns reach the twin (he uploads them, or a regulated route with his consent), and what consent SIM12 needs (DPDP).
 5. **AI:** whether "Ask your business" (SIM19) may turn his question into an engine query. No figure would ever be the AI's.
