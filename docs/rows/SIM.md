@@ -462,7 +462,7 @@ Wrong on the live site for any project whose first year of sales is short. **Rah
 
 ### SIM23: the conventions read against their sources
 
-**Built 03-12-2026:** `docs/CONVENTIONS.md`: 95 conventions, 28 right, 10 wrong, 46 a choice, 11 not sure; eleven questions for Rahul and twelve points for a CA in it; fix rows CONV1 to CONV4 (two more are LAW1’s and TAX1’s); questions 9 to 16 of section 12 are its fault classes. Mended: two sentences in `dscr.json`. Not opened, so their rows are "not sure": Schedules II and III, the Income-tax Rules, the CGST Act, the Nayak circular’s figures. Left: each "right" row’s source into its data file where it is not there yet (`report.json` cites Schedule II unread).
+**Built and merged 03-12-2026 (#373):** `docs/CONVENTIONS.md`: 95 conventions, 28 right, 10 wrong, 46 a choice, 11 not sure; eleven questions for Rahul and twelve points for a CA in it; fix rows CONV1 to CONV4 (two more are LAW1’s and TAX1’s); questions 9 to 16 of section 12 are its fault classes. Mended: two sentences in `dscr.json`. Not opened, so their rows are "not sure": Schedules II and III, the Income-tax Rules, the CGST Act, the Nayak circular’s figures. Left: each "right" row’s source into its data file where it is not there yet (`report.json` cites Schedule II unread).
 
 **Rahul opens:** one table in plain words (`docs/CONVENTIONS.md`): every accounting, tax and lending convention the engines use, what the engine does, what the source says, and one of four words: right; wrong (with its fix row); a choice (Rahul's, with my pick); not sure (for a CA).
 
