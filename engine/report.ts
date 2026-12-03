@@ -8,7 +8,8 @@
 import DATA from './data/report.json';
 import DEFAULTS from './data/defaults.json';
 import { PRESETS, amortization, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
-import { fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
+import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
+import { MOST } from './schedule';
 import { monthsOf, series } from './project';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } from './guarantee';
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
@@ -268,6 +269,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!isNum(l.moratoriumMonths)) needs.push('The term loan: the moratorium in months (0 if none)');
   if (!(isNum(l.instalments) && l.instalments > 0)) needs.push('The term loan: the number of instalments');
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
+  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the holiday`));
   for (const [v, what] of [[x.subsidy, 'Capital subsidy'], [x.unsecured, 'Unsecured loans']] as const) if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${what}: a figure of 0 or more`);
   const expansion = x.salesBy === 'expansion';
   if (x.salesBy === 'typed') {

@@ -123,12 +123,16 @@ export const isSchedule = (r: Result): r is Schedule => !('needs' in r);
 const ok = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 const whole = (n: number | undefined): n is number => ok(n) && Number.isInteger(n);
 
+/** The furthest the schedule works: a rate a year, and a term in months with the holiday. Each tool's own list of what
+ * it needs asks within these first, so terms past them are asked again, never worked into an error (SIM0's walk). */
+export const MOST = { ratePct: 60, tenureMonths: 600 } as const;
+
 /** The facts missing or wrong, in the order the page asks them; none when the schedule can be worked. */
 export function needsOf(p: Plan): Need[] {
   const out: Need[] = [];
   if (!ok(p.amount) || p.amount <= 0) out.push('amount');
-  if (!ok(p.ratePct) || p.ratePct < 0 || p.ratePct > 60) out.push('rate');
-  if (!whole(p.tenureMonths) || p.tenureMonths < 1 || p.tenureMonths > 600) out.push('tenure');
+  if (!ok(p.ratePct) || p.ratePct < 0 || p.ratePct > MOST.ratePct) out.push('rate');
+  if (!whole(p.tenureMonths) || p.tenureMonths < 1 || p.tenureMonths > MOST.tenureMonths) out.push('tenure');
   if (!whole(p.holidayMonths) || p.holidayMonths < 0) out.push('holiday');
   if ((p.holidayMonths ?? 0) > 0 && !p.holidayInterest) out.push('holidayInterest');
   if (!p.every || !EVERY.includes(p.every)) out.push('every');

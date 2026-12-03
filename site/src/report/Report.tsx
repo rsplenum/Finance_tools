@@ -12,6 +12,7 @@ import { SOLD_BY, soldBy } from '../../../engine/sold-by';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { ModeSwitch } from '../worked/ModeSwitch';
 import { StepsLeft, nowLine } from '../worked/Still';
+import { barHeight } from '../worked/barHeight';
 import { AnswersRail } from '../Fold';
 import { answerRows, answersSoFar } from './answers';
 import { Ask, type Still } from '../worked/Ask';
@@ -380,15 +381,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   };
   // The first screen (UX-2.1): Simple or Professional before any question, while nothing is kept or loaded.
   const door = !ex.on && !started && !c.typed && !c.undoable;
-  // The answer bar's height, for what pins itself just above it (the sliders' score, CHECK1): the bar wraps on a phone.
-  // Read again once the first screen gives way to the steps, where the bar stands.
-  useEffect(() => {
-    const bar = root.current?.querySelector<HTMLElement>('[data-builder-bar]'), html = document.documentElement;
-    if (!bar || typeof ResizeObserver === 'undefined') return;
-    const o = new ResizeObserver(() => html.style.setProperty('--builder-bar-h', `${bar.offsetHeight}px`));
-    o.observe(bar);
-    return () => { o.disconnect(); html.style.removeProperty('--builder-bar-h'); };
-  }, [door]);
   // The step last open comes back with the answers saved on this device.
   useEffect(() => { const t = savedStep(); if (t) flip(t, false); }, []);
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
@@ -747,7 +739,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {/* Not on the check: its summary already holds every answer, each with its change (said once). */}
       {step !== "check" && given.length > 0 && <div class="mt-10"><AnswersRail pre="rep" class="text-base" groups={given} onRow={toRow} cue="Tap an answer to change it." /></div>}
       {/* The answer on every step (D-UX-84), read out as it changes, with the way on: Back, the paper on a phone, Next. */}
-      <div data-builder-bar class="builder-bar">
+      {/* Its height is measured whenever it is drawn, for the sliders' score pinned just above it (barHeight, SIM0). */}
+      <div data-builder-bar ref={barHeight} class="builder-bar">
         <BarStatus s={s} p={p} />
         {/* A red answer leads to its way forward from every step (RC-2): the ways to make it work open on the check. */}
         {step !== 'check' && figures && mendable(p) && <a href="#make-it-work" data-testid="rep-bar-to-work" class="mt-1 inline-flex min-h-6 items-center text-sm font-medium text-link underline underline-offset-4"
