@@ -371,6 +371,10 @@ Each in a fresh session on its own branch, **in this order** unless Rahul reorde
 
 ### SIM0: the score in view, and the extreme-case walk
 
+**Done (SIM0's PR), the project report:** the score's cause and fix are in ledger PR-6 point 4; `npm run walk` (`scripts/walk.mjs`) walks the report's twelve cases. **SIM0b, left:** the same walk for the DSCR, estimate, CMA, projections and eligibility (a `CASES` table per tool beside `REPORT_CASES`, the same `screen()` checks), and two things the report's walk saw that its checks do not catch, for Rahul: with cash running out, the score shows negative ratios (short-term cushion −1.79, interest cover −2.29 on Moradabad), and the carry line's "year with the least to spare" (2036-37) beside the verdict's "cash runs out in 2029-30" reads as two answers (SIM1a tells the failing case once).
+
+The plan as written:
+
 The score pins at `bottom: var(--builder-bar-h)` (`Report.tsx`, near 1160); the height is read from the first `[data-builder-bar]` (near 386) and since UX1c-report there are two (`Report.tsx` near 749, `worked/Steps.tsx` near 90): read the visible one. Then the walk: absurd cases per tool (nil sales; a loss every year; a 100% loan; a ₹1,000 project and a ₹5,000 Cr one; a 30-year holiday; every benchmark missed; all met with a DSCR of 50; crores beside thousands; several loans; a part-filled case), at 390 and 1440 px, light and dark, each checked by machine: nothing covered by a pinned bar, no line wider than the screen, no NaN, ∞, −0 or "₹-", no negative "largest loan", no sentence against the verdict, no offer that cannot change the result; screenshots kept for Rahul. Project report first, then DSCR, estimate, CMA, projections, eligibility.
 
 ### SIM21: the proving ground

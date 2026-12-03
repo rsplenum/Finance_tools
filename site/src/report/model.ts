@@ -1407,7 +1407,11 @@ export function carryView(s: ReportState): CarryView | undefined {
     // RC-3: the year's figures are the ones at the loan carried; the tables' are at the loan asked, so say which.
     const atLoan = c.carries > 0 && c.carries !== c.asked ? `At a loan of ${rs(c.carries)}, ` : '';
     const lead = (t: string) => (atLoan ? atLoan + t[0].toLowerCase() + t.slice(1) : t);
-    const l = c.limitedBy, h = c.how, pays = `can pay up to ${rs(Math.floor(h.forInstalments))} of instalments and interest`;
+    const l = c.limitedBy, h = c.how;
+    // Nothing left for the loan is said in words (SIM0's walk: "has ₹-1,57,969 for the loan … can pay up to ₹-1,26,376"
+    // on the Moradabad case, Rahul's video): the shortfall as a positive figure, and no "can pay up to" below nil.
+    const short = h.available <= 0, gone = short ? `nothing for the loan${h.available < 0 ? `: its cash falls ${rs(-h.available)} short before any instalment or interest` : ''}` : '';
+    const pays = `can pay up to ${rs(Math.floor(h.forInstalments))} of instalments and interest`;
     const why = (l.why ?? '').replace(/\.$/, '');
     const how = l.check === 'cash' ? `A larger loan runs the cash short in ${l.fy}.`
       // The project's cost caps it (Rahul's second look, 16-11-2026: "no more can be borrowed" under a larger figure read
@@ -1415,9 +1419,9 @@ export function carryView(s: ReportState): CarryView | undefined {
       : l.check === 'cost' && /more than the cost of the project/.test(why) ? `The project’s cost stops it there, not the repaying: at ${rs(c.carries)} the loan, subsidy and unsecured loans pay the whole cost, and you would bring none of your own money.`
       : l.check === 'cost' ? `No more can be borrowed: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`
       // D-POL-25: the average without the last part year stops it; the cash and the service are the years' before it.
-      : h.part ? lead(`Over the years before ${h.part}, the last part year, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times on average with that year and without it, so it ${pays} in those years.`)
-      : h.fy ? lead(`In ${h.fy}, the year with the least to spare, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times what it pays, so it ${pays} that year.`)
-      : lead(`Over the loan the business has ${rs(h.available)} for it; a bank wants ${h.level} times on average, so it ${pays} in all.`);
+      : h.part ? lead(short ? `Over the years before ${h.part}, the last part year, the business has ${gone}.` : `Over the years before ${h.part}, the last part year, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times on average with that year and without it, so it ${pays} in those years.`)
+      : h.fy ? lead(short ? `In ${h.fy}, the year with the least to spare, the business has ${gone}.` : `In ${h.fy}, the year with the least to spare, the business has ${rs(h.available)} for the loan; a bank wants ${h.level} times what it pays, so it ${pays} that year.`)
+      : lead(short ? `Over the loan the business has ${gone}.` : `Over the loan the business has ${rs(h.available)} for it; a bank wants ${h.level} times on average, so it ${pays} in all.`);
     const textOf = (k: Carry['closers'][number]): string => {
       const y = k.input ?? x;
       switch (k.id) {

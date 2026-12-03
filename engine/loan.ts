@@ -3,7 +3,7 @@
  * ("planning", and "stepped" for the step). Checked by an independent computation in dscr-check.ts.
  */
 import DATA from './data/dscr.json';
-import { isSchedule, repaymentSchedule, type Plan } from './schedule';
+import { MOST, isSchedule, repaymentSchedule, type Plan } from './schedule';
 import { least } from './util';
 
 export type Frequency = 'monthly' | 'quarterly';
@@ -210,6 +210,17 @@ export function planOf(t: LoanTerms): Plan {
     holidayInterest: t.holidayInterest ?? 'paid', exact: true, interestMonthly: true, ...(t.draws?.length ? { draws: drawsOf(t) } : {}),
     ...(t.style === 'stepped' ? { kind: 'step' as const, stepPct: stepOf(t) * 100 } : { kind: t.style }),
   };
+}
+
+/** Which of the loan's typed terms lie past what the schedule works (`MOST` in engine/schedule.ts): a rate, or a term
+ * with its holiday. Each tool's list of what it needs asks these again, in its own words, so a term of 3,000 years is a
+ * question, never an error on the page (SIM0's walk, 03-12-2026). Terms not yet typed are another need's business. */
+export function beyondSchedule(t: Partial<Pick<LoanTerms, 'ratePct' | 'moratoriumMonths' | 'instalments' | 'frequency'>>): ('rate' | 'term')[] {
+  const out: ('rate' | 'term')[] = [], fine = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+  if (fine(t.ratePct) && t.ratePct > MOST.ratePct) out.push('rate');
+  const every = t.frequency ? PERIOD_MONTHS[t.frequency] : undefined;
+  if (fine(t.instalments) && every && t.instalments * every + (fine(t.moratoriumMonths) ? Math.max(0, t.moratoriumMonths) : 0) > MOST.tenureMonths) out.push('term');
+  return out;
 }
 
 /** The schedule's refusal of terms it cannot work (a rate or a tenure past its bounds): a caller that works terms the

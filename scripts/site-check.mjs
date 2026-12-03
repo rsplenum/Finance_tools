@@ -2150,6 +2150,15 @@ if (touched('/project-report/')) {
   if (await page.locator('[data-tool-head]').isVisible().catch(() => false)) v('UX1c-report: the page head stays while Simple asks');
   await page.goto(page.url());
   await throughDoor(page);
+  // SIM0 (ledger PR-6, point 4): the bar mounts only after Simple's one-question screens, and the pinned score stands on
+  // its measured height; read once on entering, the height stayed unset and the score sat under the bar.
+  {
+    const h = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+      const b = document.querySelector('[data-builder-bar]');
+      done(b ? [getComputedStyle(document.documentElement).getPropertyValue('--builder-bar-h').trim(), `${b.offsetHeight}px`] : null);
+    })));
+    if (!h || h[0] !== h[1]) v(`SIM0: after Simple's questions the pinned score does not stand on the answer bar's height: ${JSON.stringify(h)}`);
+  }
   if ((await page.getByTestId('mode-simple').getAttribute('aria-pressed')) !== 'true') v('the project report opens in Professional');
   await ceiling(page, v, REP_DEFAULT, 'the project report');
   if (await page.locator('#more-options [name="fld-mode"]').count()) v('UX-2.1: the choice of how much to ask is still under More options');

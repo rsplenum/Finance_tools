@@ -8,9 +8,10 @@ import { leastWhole } from './util';
 import DATA from './data/dscr.json';
 import RATIOS from './data/ratios.json';
 import {
-  PERIOD_MONTHS, afterHoliday, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
+  PERIOD_MONTHS, afterHoliday, beyondSchedule, balanceAt, fyOf, levelInstalment, monthAfter, months, monthsFrom, runningLoanTerms, schedule, termMonths,
   type LoanDraw, type LoanTerms, type MonthRow, type RunningTerms, type YearDebt,
 } from './loan';
+import { MOST } from './schedule';
 import { holidayCheck, levelCheck, monthsCheck, pastCheck, planCheck, runningCheck, scheduleCheck, statementCheck, type CheckResult } from './dscr-check';
 import { anyLoss, borrowerOf, LOSSES, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type LossesBefore, type Partners, type SetOffYear } from './tax';
 
@@ -226,6 +227,7 @@ export function loanNeeds(l: LoanInput): string[] {
   if (l.style !== 'equal-principal' && l.style !== 'emi' && l.style !== 'stepped') needs.push(L.style);
   else if (l.style === 'emi' && l.frequency === 'quarterly') needs.push('Monthly instalments for an EMI (it is worked monthly only), or equal instalments of principal');
   else if (l.style === 'stepped' && l.frequency === 'quarterly') needs.push('Monthly instalments for a stepped repayment (it is worked monthly only), or equal instalments of principal');
+  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `${L.ratePct}, ${MOST.ratePct}% a year at most` : `${L.instalments}, ${MOST.tenureMonths / 12} years at most with the holiday`));
   if (l.holidayInterest !== undefined && l.holidayInterest !== 'paid' && l.holidayInterest !== 'added' && l.holidayInterest !== 'lump') needs.push(HOLIDAY_INTEREST_LABEL);
   if (l.purpose !== undefined && l.purpose !== 'in-use' && l.purpose !== 'new-asset') needs.push(PURPOSE_LABEL);
   if (l.draws?.length) needs.push(...drawNeeds(l));

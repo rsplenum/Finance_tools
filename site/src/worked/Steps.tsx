@@ -14,6 +14,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { afterDraw, BUTTON, FILLED } from '../fields';
+import { barHeight } from './barHeight';
 
 export interface Step { id: string; name: string; body: ComponentChildren }
 export interface StepWords { label: string; step: (i: number, n: number) => string; next: (name: string) => string; back: string; done: string }
@@ -87,7 +88,7 @@ export function Steps({ steps, words, bar, lead, end, onStep }: {
         {s.body}
       </section>)}
     </div>
-    {(n > 1 || bar || end) && <div data-builder-bar class="builder-bar">
+    {(n > 1 || bar || end) && <div data-builder-bar ref={barHeight} class="builder-bar">
       {bar}
       <div class="mt-1.5 flex items-center gap-2">
         {at > 0 && <button type="button" data-testid={`back-${id}`} class={BUTTON} onClick={() => go(at - 1)}><span><span aria-hidden="true">← </span>{words.back}</span></button>}

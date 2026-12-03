@@ -105,6 +105,16 @@ describe('a missing fact is never assumed', () => {
   it('says so when the loans come to more than the project', () => {
     expect((projectReport({ ...CASE_R, loan: { ...CASE_R.loan, amount: 4000000 } }) as Needs).needs).toEqual(['The term loan, subsidy and unsecured loans come to more than the cost of the project']);
   });
+  // SIM0's walk, 03-12-2026: "3,000 years" typed on the Simple path reached the schedule, which refused it with an error
+  // on the page and a "See the report" that did nothing. Terms past the schedule's bounds are asked again instead.
+  it('asks again for terms past what the schedule works, never throws', () => {
+    const ask = (loan: Partial<ReportInput['loan']>) => (projectReport({ ...CASE_R, loan: { ...CASE_R.loan, ...loan } }) as Needs).needs;
+    expect(ask({ instalments: 36000 })).toEqual(['The term loan: its repayment, 50 years at most with the holiday']);
+    expect(ask({ ratePct: 100 })).toEqual(['The term loan: its interest rate, 60% a year at most']);
+    // The edge: 600 months in all, the holiday inside, is worked; one more month is asked again.
+    expect('years' in projectReport({ ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 588 } })).toBe(true);
+    expect(ask({ moratoriumMonths: 13, instalments: 588 })).toEqual(['The term loan: its repayment, 50 years at most with the holiday']);
+  });
 });
 
 /**
