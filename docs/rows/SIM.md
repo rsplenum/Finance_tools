@@ -383,12 +383,13 @@ The paper gains a first chapter, "Is the business worth doing?", the same pictur
 
 ## The rows
 
-Each in a fresh session on its own branch, **in this order** unless Rahul reorders. Effort: high, or Extra (Opus only: a Fable row runs at high, and goes higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8). Every row: `brief-first`; a money row adds `money-maths-checks` and `loan-cash-model`; a page row adds `show-dont-tell` and `smooth-flow`. Every row ends with SIM0's walk on what it touched and, from SIM21 on, a proving run with the row's own checks added.
+Each in a fresh session on its own branch, **in this order** unless Rahul reorders. Effort: high, or Extra (Opus only: a Fable row runs at high, and goes higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8). Every row: `brief-first`; a money row adds `money-maths-checks` and `loan-cash-model`; a page row adds `show-dont-tell` and `smooth-flow`. Every money row first names each accounting, tax or lending convention it adds or leans on, with its source, and says where it is not sure (SIM23). Every row ends with SIM0's walk on what it touched and, from SIM21 on, a proving run with the row's own checks added.
 
 | Order | Row | Deliverable Rahul can open | Size, effort, model |
 |---|---|---|---|
 | 1 | SIM0 | The slider's score in view again, and the extreme-case walk | S, high, Opus |
 | 1a | SIM1p | **A part first year, done correctly:** interest cover judged from the first full year, its interest checked in cash, pre-sales interest in the assets, books and tax depreciation apart (D-POL-47; wrong on the live site) | M, Extra, Opus |
+| 1b | SIM23 | **The conventions read against their sources:** every accounting, tax and lending convention the engines use, marked right, wrong, a choice or not sure | M, high, **Fable** |
 | 2 | SIM21 | **The proving ground:** how today's tools handle a hundred thousand generated businesses: what broke, what was refused and why, each with its least case | L, Extra, Opus |
 | 2a | SIM22 | **The examiner:** eight questions asked of every generated business, and a paper's text Rahul can paste into an outside AI | M, high, Opus |
 | 3 | SIM1a | **The Moradabad case flown:** the failing project told once, with its cause and the month by month behind it; the report still on offer | L, high, **Fable** |
@@ -448,6 +449,19 @@ Wrong on the live site for any project whose first year of sales is short. **Rah
 8. **The figures this moves:** `npm run map:take`, then every typed copy `npm run twins` names. Second computation: a script apart from the engine, year by year. Model-worked until an outside worked case of interest during construction and a part first year is found (rule 15).
 
 **Traps:** two written-down values, never one adjusted; preliminary expenses that are not interest keep their five-year spread, a stated assumption; the tests D-UX-350 names were re-worked for "judged": re-work them, never loosen them; a part first year of eleven months is still a part year: say on the page what counts as full.
+
+### SIM23: the conventions read against their sources
+
+**Rahul opens:** one table in plain words (`docs/CONVENTIONS.md`): every accounting, tax and lending convention the engines use, what the engine does, what the source says, and one of four words: right; wrong (with its fix row); a choice (Rahul's, with my pick); not sure (for a CA).
+
+Rahul, 03-12-2026: *"I think we are discovering bugs not in code but in financial mathematics, accounting etc. … these are things claude should be able to help with."* So far each such fault was found by Rahul working a case; the checks hold the arithmetic, never the accounting. This row reads every engine once as a CA and a credit officer would, **before the kernel is refereed against the paper** (SIM1a's rule 2 would otherwise make the kernel agree with a wrong convention, head by head).
+
+1. **List them:** from `engine/data/report.json`, `defaults.json`, `dscr.json`, `ratios.json`, `engine/report.ts` and `loan-cash-model`'s table, its open cells first. The report's first, then the DSCR's, the CMA's, the projections', the eligibility's. Expect sixty to a hundred.
+2. **Each one's kind and source:** the books (AS and Ind AS, Schedules II and III to the Companies Act 2013), the tax (the Income-tax Act), or lending practice (RBI's circulars, a published appraisal manual). Read by the `fetcher` after `npm run hosts` (rules 8, 9, 13): never from memory, never a figure from WebFetch.
+3. **Where to look hardest:** periods (first and last part years); timing (when tax, interest and GST are paid against when booked); capital against revenue (pre-operative costs, interest during construction, trial runs); books against tax (depreciation, s. 43B, s. 35D, losses); working capital (the limit against drawing power, the margin, days on cost or on sales); what each ratio counts (instalments due within twelve months, unsecured loans, the promoters' own); growth (prices held flat beside costs that grow); subsidy.
+4. **Out of it:** each "wrong" a row in the handoff; each "choice" one plain question to Rahul; each "right" keeps its source in its data file; each fault's class becomes a coded question for SIM22.
+
+**Traps:** it mends only what is a line with its second computation; the rest are rows. A lender's practice differs by lender: flag, never restrict (lesson 16). Nothing from Rahul's employer (rule 20). Where sources disagree, or the reading is unsure, the word is "not sure": that short list is worth a CA's hour, Rahul's to arrange. An AI's reading of a standard can be wrong with confidence: this file's own note of 03-12-2026 told Rahul his ruling stood, an hour before he changed it.
 
 ### SIM22: the examiner
 
@@ -575,6 +589,7 @@ Carry each maths change across in `loan-cash-model`'s table, each repeated part 
 | 02-12-2026, later | why limit ourselves to what a browser does at once; aim for the moon | section 9; SIM17, SIM5, SIM6, SIM16, SIM18 |
 | 02-12-2026, later still | viable means every cost accounted for, and interest is a cost; how much leverage before it becomes unviable | stage 2 as D-POL-43 has it, its cause, and `Leverage`: SIM1a, SIM1c (D-POL-46) |
 | 02-12-2026, later still | a second engine that makes every kind of case and studies how the simulator deals with it | section 11, SIM21 (D-TECH-132) |
+| 03-12-2026 | the bugs are in the financial mathematics and accounting, not the code; Claude should help | SIM23, and the first step of every money row |
 | 03-12-2026 | an agent engine to analyse the main engine's results; three engines | section 12, SIM22 (D-TECH-133); the fault it would have found, SIM1p |
 
 ## For Rahul
