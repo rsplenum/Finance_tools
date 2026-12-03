@@ -44,7 +44,24 @@ export const MISSING: Record<Missing, string> = {
   margin: 'The margin you pay yourselves',
   rate: 'The rate of interest',
   commute: 'Whether part of the pension will be commuted, and what share',
+  pensionBy: 'Whether you give the pension a month or the basic pay + DA',
+  bullets: 'Each lump sum: how much, and when',
 };
+
+/** A way's lump sums (ELIG7), a few words each: when, and the EMI after it; with the last EMI, said so. */
+export const bulletShort = (w: Way) => (w.bullets ?? []).map((b) => (b.atEnd ? `${rs(b.amount)} with the last EMI`
+  : `${rs(b.amount)} repaid in month ${b.month}${b.after !== undefined ? `, then ${rs(b.after)} a month` : ''}`)).join(' · ');
+/** What a way's lump sums leave out, said, never hidden (ELIG7): one after the way's last EMI is not in it; one before the
+ * first EMI, or at a retirement no salary here reaches, counts in none; and an EMI below its interest till a lump sum. */
+export function bulletNotes(w: Way | undefined, e: Eligibility): string[] {
+  const bs = e.bullets ?? [], inIt = w?.bullets ?? [], n = (k: number) => (bs.length > 1 ? `Lump sum ${k + 1}` : 'The lump sum');
+  const out: string[] = bs.filter((b) => b.out).map((b) => (b.out === 'before'
+    ? `${n(b.k)} falls before the first EMI: not counted`
+    : `${n(b.k)} is at retirement, but no salary here retires: give its month to count it`));
+  if (w) for (const b of bs.filter((b) => !b.out && !inIt.some((x) => x.k === b.k))) out.push(`${n(b.k)} falls after this way’s last EMI: not in it`);
+  if (w?.rises) out.push(`Till the lump sum, the EMI is less than the interest: the balance rises from month ${w.rises}. Ask the lender if it allows this`);
+  return out;
+}
 
 /** What tiers add to the interest over the loan, in words: "₹x more interest" or "₹x less interest". */
 export const interestWords = (n: number) => (n >= 0 ? `${rs(n)} more interest` : `${rs(-n)} less interest`);
@@ -130,9 +147,75 @@ export const noTenureLine = (e: Eligibility) =>
 /** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
 export const NOTHING_LINE = 'A lender counts none of the income given: cash income never counts, as no record proves it, and future rent counts only when you live in a home you own. Add an income that bank entries, Form 26AS or an agreement prove.';
 
-/** How many tiers, and where each starts: by exit age, or also where a running loan ends (EL-9). */
+/** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');
-export const tiersHere = (w: Way) => `${w.tiers.length} tiers here: up to four, one where ${tierWhere(w)}.`;
+
+/** What a borrower pays and when, the answer's way, page and paper alike (EL-15, Rahul 03-12-2026: "Why are we telling the
+ * user "up to four" … Use better language, that leaves no room for confusion"): till possession; each stretch's EMI, the
+ * income that pays it and the most that income allows; each lump sum in its month, cutting a stretch where it falls inside
+ * one; the last EMI where it differs. Every figure is read from the engine's way and schedule, none worked here (rule 12). */
+export interface PlanStep {
+  kind: 'hold' | 'emi' | 'lump';
+  from: number; to: number;
+  /** The tier it is in (an EMI's), from 0. */
+  tier?: number;
+  /** The interest a month till possession, the EMI (its first), or the lump sum. */
+  amount?: number;
+  /** On the page, beside the months: "₹1,12,600 a month", "₹40,00,000 at once". */
+  pay: string;
+  /** Under it: what it is, and for an EMI how long, the income paying it and what that income allows. */
+  note: string;
+}
+
+const INCOME_SHORT: Partial<Record<CountedLine['kind'], string>> = { salary: 'salary', director: 'director’s salary', business: 'business profit',
+  profession: 'professional income', share: 'share of the firm’s profit', remuneration: 'remuneration from the firm', capital: 'interest on capital',
+  commission: 'commission', exempt: 'exempt profit', pension: 'pension', oldPension: 'pension', farm: 'farm income', interest: 'interest and dividends',
+  rent: 'rent', other: 'other income', lease: 'lease rent' };
+
+/** The incomes counted in month m, named: "your salary and this home’s rent"; past three, whose income it is. */
+function paidFrom(e: Eligibility, m: number, who: number[], many: number): string {
+  const ls = e.lines.filter((l) => l.counted > 0 && l.kind !== 'addback' && l.from <= m && (l.to === undefined || l.to >= m));
+  const names = [...new Set(ls.map((l) => (l.kind === 'future' ? 'this home’s rent'
+    : `${many > 1 ? `applicant ${l.who}’s` : 'your'} ${INCOME_SHORT[l.kind] ?? l.label.toLowerCase()}`)))];
+  if (!names.length || names.length > 3) return many > 1 ? `the income of ${whose(who, many)}` : 'your income';
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export function repayPlan(w: Way, e: Eligibility, many: number): PlanStep[] {
+  const rows = w.schedule.rows, paid = (k: number) => rows.find((r) => r.k === k)?.paid;
+  const out: PlanStep[] = [];
+  if (e.hold > 0) {
+    const a = paid(1) ?? 0, b = paid(e.hold) ?? 0, added = w.schedule.added > 0;
+    out.push(added ? { kind: 'hold', from: 1, to: e.hold, pay: 'No EMI', note: 'Till possession: the interest is added to the loan.' }
+      : { kind: 'hold', from: 1, to: e.hold, amount: a, pay: `${Math.abs(a - b) < 0.5 ? rs(a) : `${rs(a)} to ${rs(b)}`} a month`, note: 'Till possession: the interest only, no EMI.' });
+  }
+  // Lump sums: each bullet (ELIG7), the part repaid at retirement, a balloon or the sum repaid at the end.
+  const end = w.tiers[w.tiers.length - 1]?.to ?? 0, endSum = w.balloon || w.lump;
+  const lumps = [...(w.bullets ?? []).map((b) => ({ month: b.month, amount: b.amount, before: b.atEnd ? b.before : undefined,
+      note: b.atEnd ? 'With the last EMI.' : `${e.bullets?.find((x) => x.k === b.k)?.at === 'retire' ? 'At retirement, on' : 'On'} top of that month’s EMI.` })),
+    ...(w.retire ? [{ month: w.retire.month, amount: w.retire.prepaid, before: undefined, note: `At retirement, from the retirement benefits${w.retire.lump > 0 ? ' and the commuted pension’s lump sum' : ''}.` }] : []),
+    ...(endSum ? [{ month: end, amount: endSum, before: undefined, note: w.balloon ? 'With the last EMI.' : 'With the last month’s interest.' }] : []),
+  ].sort((x, y) => x.month - y.month);
+  w.tiers.forEach((t, k) => {
+    const starts = [t.from, ...lumps.filter((l) => l.month >= t.from && l.month < t.to).map((l) => l.month + 1)];
+    starts.forEach((from, j) => {
+      const to = j + 1 < starts.length ? starts[j + 1] - 1 : t.to, first = paid(from);
+      if (first === undefined) return;
+      const atEnd = lumps.find((l) => l.month === to && (l.before !== undefined || (endSum && to === end)));
+      const inner = rows.filter((r) => r.k >= from && r.k < to && r.instalment);
+      const flat = inner.every((r) => Math.abs(r.paid - first) < 0.5);
+      const last = atEnd ? atEnd.before : paid(to);
+      const ended = j === 0 && k > 0 && t.running < w.tiers[k - 1].running ? '; a running loan has ended' : '';
+      const allows = Math.abs(first - t.room) < 1 ? 'All your income allows' : `Your income allows up to ${rs(t.room)}`;
+      const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
+      out.push({ kind: 'emi', from, to, tier: k, amount: first,
+        pay: flat || last === undefined ? `${rs(first)} a month` : `${rs(first)} a month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
+        note: `${span(to - from + 1)}, from ${paidFrom(e, from, t.who, many)}${ended}. ${allows}.${lastWords}` });
+      for (const l of lumps.filter((l) => l.month === to)) out.push({ kind: 'lump', from: l.month, to: l.month, amount: l.amount, pay: `${rs(l.amount)} at once`, note: l.note });
+    });
+  });
+  return out;
+}
 
 /** The option of tiers at a running loan’s end (EL-9): what it adds over the way it is weighed against, the EMIs that
  * end and free room, and whether it is recommended: only when it adds `tiers.endsFromPct` or more. */

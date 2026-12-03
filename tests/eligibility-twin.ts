@@ -128,6 +128,8 @@ export interface TwinIncome {
   hasBonus?: boolean; bonus?: { all3?: boolean; amount?: number }; depreciation?: number; all3?: boolean;
   hasPrior?: boolean; prior?: { profit?: number; depreciation?: number; tax?: number; total?: number };
   commute?: boolean; commutePct?: number; rentTax?: number;
+  /** A guaranteed pension (03-12-2026): given as the pension a month or as the basic pay + DA; its tax rate when typed. */
+  pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
 }
 export interface TwinApplicant { profile?: string; dob?: string; age?: number; retireAge?: number; incomes: TwinIncome[]; itr?: TwinItr }
 /** The last ITR's tax and gross total income (ELIG6c). */
@@ -337,12 +339,16 @@ function counted(l: TwinIncome, home: string | undefined, hold: number, retires?
     if (retires === undefined || !ok(retireAge)) return undefined;
     const c = l.commute === false ? 0 : l.commute === true && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= N.commutation.largestPct ? l.commutePct : undefined;
     if (c === undefined) return undefined;
-    const gross = mul(m, pct(N.oldPension.sharePct)), cut = mul(gross, pct(c));
-    const out: { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } = { month: mul(afterTax(sub(gross, cut)), full), from: retires + 1 };
+    // Given as the pension itself, or as the pay (its share); taxed at the rate typed, else the slabs on the pension alone.
+    if (l.pensionBy !== 'pension' && l.pensionBy !== 'pay') return undefined;
+    const tp = ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct : undefined;
+    const net = (x: Q) => (tp !== undefined ? sub(x, mul(x, pct(tp))) : afterTax(x));
+    const gross = l.pensionBy === 'pension' ? m : mul(m, pct(N.oldPension.sharePct)), cut = mul(gross, pct(c));
+    const out: { month: Q; from: number; to?: number; lump?: bigint; then?: { month: Q; from: number } } = { month: mul(net(sub(gross, cut)), full), from: retires + 1 };
     if (c > 0) {
       const factor = N.commutation.factors[String(retireAge + 1)];
       if (factor !== undefined) out.lump = nearestQ(mul(mul(cut, rat(12)), num(factor))) * 100n;
-      out.then = { month: mul(afterTax(gross), full), from: retires + 1 + N.commutation.restoreYears * 12 };
+      out.then = { month: mul(net(gross), full), from: retires + 1 + N.commutation.restoreYears * 12 };
     }
     return out;
   }
@@ -1080,7 +1086,9 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
         a.incomes.push(l);
       }
       // ELIG6: an old-scheme pension says whether a share is commuted, and what share.
-      for (const l of a.incomes) if (l.kind === 'oldPension') { l.commute = R.random() < 0.6; if (l.commute) l.commutePct = R.choice([10, 25, 33.33, 40]); }
+      // 03-12-2026: given as the pension or the pay, half the time each; a tax rate typed on a third.
+      for (const l of a.incomes) if (l.kind === 'oldPension') { l.commute = R.random() < 0.6; if (l.commute) l.commutePct = R.choice([10, 25, 33.33, 40]);
+        l.pensionBy = R.random() < 0.5 ? 'pension' : 'pay'; if (R.random() < 0.33) l.pensionTaxPct = R.choice([0, 5, 10.5, 20, 30]); }
       // ELIG6c: the last ITR's tax, nil on a fifth of the cases; its gross total income up to twice the incomes in it.
       if (R.random() < 0.2) a.itr = { tax: 0 }; else { const tax = R.range(0, 1500000); a.itr = { tax, total: R.range(1, 12000000) }; }
       c.applicants.push(a);

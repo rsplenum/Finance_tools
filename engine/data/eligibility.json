@@ -86,7 +86,7 @@
     "what": "A pension after retirement under the old pension scheme, counted from the month after the salary stops",
     "sharePct": 50,
     "why": "The pension is 50% of the last basic pay + DA; it counts in full from the month after retirement to the age the loan must end by (75), as a pension is paid for life",
-    "source": "Rahul, 01-12-2026 (verbatim): \"He will get guaranteed pension after retirement under old pension scheme\"; \"The pension is 50% of last drawn( basic + Dearness allowance)\"; not read here against the pension rules"
+    "source": "Rahul, 01-12-2026 (verbatim): \"He will get guaranteed pension after retirement under old pension scheme\"; \"The pension is 50% of last drawn( basic + Dearness allowance)\"; not read here against the pension rules. Rahul, 03-12-2026 (verbatim): \"For salaried persons with guaranteed pension income after retirement, ask for pension amount per month or last drawn basic plus DA\": the 50% applies only to the pay"
   },
   "commutation": {
     "sure": "review",
@@ -163,6 +163,15 @@
     "benefits": "When the retirement benefits expected are given, the share repaid must fit in them, and the loan is lowered until it does; when not given, the page says the sum to be met from them",
     "source": "Rahul, 01-12-2026 (verbatim): \"We can ask for 50% of loan outstanding to be paid on retirement from retirement benefits and then emi will be reset for the remaining outstanding till the age of 75 years\"; \"There will be two emi one till retirement and the other after repayment of 50% outstanding and then the reduced emi paid from pension income\""
   },
+  "bullets": {
+    "sure": "illustrative",
+    "what": "Bullet repayments (ELIG7): one or more lump sums on top of the EMIs, each at retirement, with the last EMI or in a month; the EMI is worked again on the balance after each",
+    "why": "A bullet repays part of the loan in its month, so the loan can be larger by what the bullet is worth at the loan's start; the EMI after it is reset on the balance left for the months left",
+    "ways": ["emi", "tiered", "ends"],
+    "waysWhy": "With bullets the loan is repaid by one EMI or in tiers; the other ways change the EMI by their own rule, and are offered without bullets",
+    "source": "Rahul, 01-12-2026 (verbatim, ELIG7): \"an option for bullet repayment as a general option that can be used in every repayment ... one or more bullet repayment either in any month during the tenure or at the end of the tenure and then we can reset the emi after that for outstanding balance for the remaining tenure. User can opt for bullet repayment.\"; 03-12-2026: \"Add feature for bullet repayment for all category of applicants\". The ways it goes with are this build's choice",
+    "date": "2026-12-03"
+  },
   "tiers": {
     "what": "Repaying in tiers by the applicants' exit ages: each tier's EMI is what the income it counts leaves after the take-home and the running EMIs",
     "most": 4,
@@ -186,7 +195,7 @@
     { "id": "commission", "label": "Commission", "period": "year", "counts": "full", "exit": "self", "hint": "Commission a year, as Form 26AS shows it", "why": "Commission counts in full when Form 26AS or bank entries show it" },
     { "id": "exempt", "label": "Exempt profit", "period": "year", "counts": "full", "exit": "self", "hint": "Profit exempt from tax a year, as the return shows it", "why": "Exempt profit counts in full when the return and bank entries show it" },
     { "id": "pension", "label": "Pension", "period": "month", "counts": "full", "exit": "self", "hint": "Pension credited a month", "why": "A pension counts in full when bank entries show it" },
-    { "id": "oldPension", "label": "Pension after retirement (old pension scheme)", "period": "month", "counts": "afterRetire", "exit": "self", "hint": "Basic pay + DA a month today, as the salary slip shows: the pension is half of it, from the month after retirement", "why": "Under the old pension scheme the pension is 50% of the last basic pay + DA, paid for life from the month after retirement" },
+    { "id": "oldPension", "label": "Guaranteed pension after retirement", "period": "month", "counts": "afterRetire", "exit": "self", "hint": "The pension a month, or the basic pay + DA a month today as the salary slip shows (the pension is then half of it): counted after its tax from the month after retirement", "why": "A guaranteed pension (the old pension scheme, or one like it) is paid for life from the month after retirement; it counts after its tax" },
     { "id": "farm", "label": "Farm income", "period": "year", "counts": "full", "exit": "self", "hint": "A year's farm income, as the return and bank entries show it", "why": "Farm income counts in full when the return and bank entries show it" },
     { "id": "interest", "label": "Interest and dividends", "period": "year", "counts": "full", "exit": "self", "hint": "A year's interest and dividends, from Form 26AS", "why": "Interest and dividends count in full when Form 26AS shows them" },
     { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less the municipal taxes paid on the property and its income tax" },

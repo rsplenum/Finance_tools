@@ -441,6 +441,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-15 (03-12-2026), Rahul in chat on this session's work (ELIG7 with his four asks of that day), quoting the answer to his case: "How you repay it Two tiers by exit age A lump sum of 40,00,000 in month 101, the EMI then 83,407; the EMI is then worked again on the balance. 2 tiers here: up to four, one where each applicant's income stops. What you pay a month The room your income leaves 1,12,600".**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Future rental also to be considered for the example case" | Done: his case with the home bought let out after possession (its market value ₹2,29,00,000; the rent counts only when the applicant lives in a home he owns, so that is taken and said): 60% of 4% a year, ₹45,800 a month from month 13. Interest paid till possession: one EMI ₹1,67,63,000, tiers ₹1,68,90,000 held by the interest till possession; interest added: one EMI ₹1,54,79,000, tiers ₹1,71,75,000 held by RBI's 75%. Engine, check and hand agree (`tests/eligibility-bullets.test.ts`) | maths |
+| 2 | "Why are we telling the user "up to four". Does the user need to know? Use better language, that leaves no room for confusion." **Again** in kind: EL-7 point 4 ("Tier can be as many as 4") was the engine's cap, and we put it on the screen; the lump sum's line said the EMI twice | Done: "How you repay it" is now one plan, month by month, page and paper alike (`repayPlan` in `words.ts`): till possession, each stretch's EMI and the income that pays it, each lump sum in its month, the last EMI where it differs. "Up to four", the lump sum's sentence and "room" in the chart's key are gone ("Your EMI", "The most your income allows"); the site check fails "up to four", "tiers here" or "room your income leaves" anywhere on the page. The class: each way’s row says its lump sums the same way ("₹40,00,000 repaid in month 101, then ₹83,407 a month"), and the paper’s table, built from the same plan, no longer says each stretch’s length twice | show |
+
 **EL-14 (01-12-2026), Rahul in chat with five videos of the eligibility: three on a desktop (Safari, light), two of one phone recording (dark, the preview). Concepts first, asked before any build.**
 
 | # | Point | Answered | Skill |

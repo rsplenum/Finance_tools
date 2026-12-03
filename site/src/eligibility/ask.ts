@@ -6,7 +6,7 @@
 import { parseAmount, parseDate, parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
 import {
-  COMMUTATION, LOANS, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule, wayRows,
+  BULLETS, COMMUTATION, LOANS, assumedPensionTaxPct, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, purposeRule, wayRows,
   type Applicant, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -43,7 +43,7 @@ export const stepName = (s: { id: Step['id']; who?: number }, many: number) =>
   s.id === 'applicant' ? (many > 1 ? `Applicant ${s.who}` : 'You') : STEP[s.id];
 
 /** A question's place: its id, the applicant, the income line (or its kind while the line is not made yet) and the loan. */
-export const key = (q: Question) => [q.id, q.who ?? 0, q.line ?? q.kind ?? '', q.loan ?? ''].join('|');
+export const key = (q: Question) => [q.id, q.who ?? 0, q.line ?? q.kind ?? '', q.loan ?? '', ...(q.bullet !== undefined ? [q.bullet] : [])].join('|');
 
 const app = (I: EligInput, w: number): Applicant => {
   while (I.applicants.length < w) I.applicants.push({ incomes: [] });
@@ -57,6 +57,20 @@ function lineOf(I: EligInput, q: Question): IncomeLine {
   let l = a.incomes.find((x) => x.kind === q.kind);
   if (!l) { l = { kind: q.kind as IncomeKind }; a.incomes.push(l); }
   return l;
+}
+function bulletOf(I: EligInput, q: Question): NonNullable<EligInput['bullets']>[number] {
+  I.bullets ??= [];
+  while (I.bullets.length <= (q.bullet ?? 0)) I.bullets.push({});
+  return I.bullets[q.bullet ?? 0];
+}
+/** A rate as the page says it: two places at most, 10.65. */
+export const pctWords = (x: number) => String(Math.round(x * 100) / 100);
+/** The tax rate assumed on a pension when none is given (Rahul, 03-12-2026: "say right then and there that we are assuming
+ * x rate"): the engine's rate, and the one once a commuted part is restored. */
+export function assumedTaxWords(l: IncomeLine): string | undefined {
+  const t = assumedPensionTaxPct(l);
+  if (!t) return undefined;
+  return `${pctWords(t.pct)}%${t.restored !== undefined && Math.abs(t.restored - t.pct) >= 0.005 ? `, ${pctWords(t.restored)}% once the commuted part is restored` : ''}`;
 }
 function loanAt(I: EligInput, q: Question): RunningLoan {
   I.loans ??= [];
@@ -154,13 +168,44 @@ export function D(q: Question, I: EligInput, today: string): Def {
         hint: 'Rent, a pension, interest and others; cash income never counts',
       };
     }
-    case 'amount': { const r = incomeRule(q.kind!); x = line('amount'); return money(r.label, r.label, x.get, x.set, PER[r.period], r.hint); }
+    case 'amount': {
+      const r = incomeRule(q.kind!); x = line('amount');
+      // A guaranteed pension (Rahul, 03-12-2026): the pension a month, or the basic pay + DA, as said just before.
+      if (q.kind === 'oldPension') {
+        const by = lineOf(I, q).pensionBy;
+        if (by === 'pension') return money('The pension a month after retirement', 'Pension a month', x.get, x.set, 'a month', 'As the pension order or the rules give it; counted after its tax from the month after retirement');
+        if (by === 'pay') return money('Basic pay + DA a month today', 'Basic pay + DA', x.get, x.set, 'a month', 'As the salary slip shows: the pension is taken as half of it, from the month after retirement');
+      }
+      return money(r.label, r.label, x.get, x.set, PER[r.period], r.hint);
+    }
+    case 'pensionBy': x = line('pensionBy'); return choice('The pension after retirement: what do you know?', 'Pension given as',
+      [{ v: 'pension', label: 'The pension a month' }, { v: 'pay', label: 'The basic pay + DA', hint: 'The pension is taken as half of it' }], x.get, x.set, 'A guaranteed pension, such as the old pension scheme', true);
+    case 'pensionTaxPct': {
+      x = line('pensionTaxPct');
+      const said = assumedTaxWords(lineOf(I, q));
+      return { ...num('The tax rate on the pension', 'Tax on the pension', x.get, x.set, '%', said ? `Not known? We assume ${said}: the new regime’s slabs on the pension alone` : 'The new regime’s slabs on the pension alone, when not known'), skip: said ? `We assume ${said}` : 'The slabs’ rate' };
+    }
+    // Bullets (ELIG7; Rahul, 03-12-2026): for every applicant, one or more lump sums on top of the EMIs.
+    case 'anyBullets': return { ...choice('Will you repay part in lump sums, on top of the EMIs?', 'Bullet repayments', yn, () => I.anyBullets,
+      (v) => { I.anyBullets = v as boolean; if (v && !I.bullets?.length) I.bullets = [{}]; if (!v) I.bullets = []; }, 'At retirement, in a month or with the last EMI; the EMI is reset on the balance after each', true), skip: 'No lump sums' };
+    case 'bulletAmount': { const k = (q.bullet ?? 0) + 1; return money(`Lump sum ${k}: how much?`, `Lump sum ${k}`, () => bulletOf(I, q).amount, (v) => { bulletOf(I, q).amount = v as number; }, undefined, 'A sum you will have then: savings, retirement benefits, a sale'); }
+    case 'bulletAt': {
+      const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
+      const salaried = I.applicants.some((a) => a.incomes.some((l) => ruleOf(l.kind).exit === 'retire'));
+      const opts: Option[] = [...(salaried ? [{ v: 'retire', label: 'At retirement', hint: 'The month the first salary stops' }] : []), { v: 'end', label: 'With the last EMI' }, { v: 'month', label: 'In a month I choose' }];
+      return { ...choice(`Lump sum ${k}: when?`, `Lump sum ${k}: when`, opts, () => { const at = b().at; return at === 'retire' || at === 'end' || at === undefined ? at : 'month'; },
+        (v) => { const x = b(); if (v === 'month') { if (x.at === 'retire' || x.at === 'end' || x.at === undefined) x.at = 'month'; } else x.at = v as 'retire' | 'end'; }), gate: true };
+    }
+    case 'bulletMonth': { const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
+      return { label: `Lump sum ${k}: the month`, short: `Lump sum ${k}: month`, type: 'month', get: () => (b().at === 'month' ? undefined : b().at), set: (v) => { b().at = v as string; }, hint: 'After possession: one before the first EMI does not count' }; }
     case 'taxes': x = line('taxes'); return money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year', '0 if none');
     case 'rentTax': x = line('rentTax'); return { ...money('Income tax you pay on that rent', 'Tax on the rent', x.get, x.set, 'a year', 'Or we take the rent’s share of the tax on your whole income'), skip: 'Its share of my whole tax' };
     case 'anyRunning': return choice('Any loans running now?', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);
     case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'a month');
-    case 'loanEnds': x = loan('ends'); return { label: `Loan ${n}: the month of its last EMI`, short: `Loan ${n}: last EMI`, type: 'month', get: x.get, set: x.set, hint: 'The room rises when it ends' };
+    // Rahul, 03-12-2026: the end may be skipped; said below the box that tiers at its end are then not available.
+    case 'loanEnds': x = loan('ends'); return { label: `Loan ${n}: the month of its last EMI`, short: `Loan ${n}: last EMI`, type: 'month', get: x.get, set: x.set,
+      ...(q.optional ? { hint: 'The room rises when it ends. Not known? Skip it: tiers at this loan’s end will not be available', skip: 'Not known: runs through the new loan' } : { hint: 'The room rises when it ends' }) };
     case 'loanWho': x = loan('who'); return choice(`Loan ${n}: who pays it?`, `Loan ${n}: paid by`, I.applicants.map((_, k) => ({ v: k + 1, label: `Applicant ${k + 1}` })), x.get, x.set);
     case 'loanPays': x = loan('pays'); return choice(`Loan ${n}: is all of its EMI paid by the applicants?`, `Loan ${n}: share paid`, [{ v: 'all', label: 'All of it' }, { v: 'part', label: 'A part', hint: 'Shared with someone not applying' }], x.get, x.set, undefined, true);
     case 'loanPart': x = loan('part'); return money(`Loan ${n}: the part the applicants pay`, `Loan ${n}: part paid`, x.get, x.set, 'a month');
@@ -281,6 +326,15 @@ export function removeLine(I: EligInput, skipped: string[], who: number, line: n
     const at = Number(l);
     return at === line ? [] : at > line ? [[id, w, at - 1, n].join('|')] : [k];
   });
+}
+
+/** Removes a lump sum (ELIG7): with none left, "repay part in lump sums?" is asked again. Returns the skips to keep. */
+export function removeBullet(I: EligInput, skipped: string[], k: number): string[] {
+  if (!I.bullets?.[k]) return skipped;
+  I.bullets.splice(k, 1);
+  if (I.bullets.length) return skipped;
+  I.anyBullets = undefined;
+  return skipped.filter((s) => s.split('|')[0] !== 'anyBullets');
 }
 
 /** Removes a running loan added by mistake, the same class as an income (Rahul, 01-12-2026): its answers and skips go,

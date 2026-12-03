@@ -9,7 +9,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { MISSING, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, tiersHere, costLine, emiWords, mapLine, rowName } from './words';
+import { bulletNotes, repayPlan, MISSING, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costLine, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -20,14 +20,15 @@ function missingWays(i: EligInput, e: Eligibility) {
 }
 const money = (n: number): Cell => ({ text: rs(n), figure: { value: n, kind: 'amount', decimals: 0 } });
 
-/** A way's tiers as a table: the months, the EMI and whose income pays it; the months to possession first. */
+/** What is paid and when, the page's plan (`repayPlan`, EL-15): till possession, each EMI with the income paying it, each
+ * lump sum in its month. The figure stays a number for the Excel copy; its words say a month or at once. */
 function tierTable(w: Way, e: Eligibility, applicants: number): Block {
-  const rows = [
-    ...(e.hold > 0 ? [{ cells: [{ text: 'To possession' }, { text: `1 to ${e.hold}` }, { text: span(e.hold) }, { text: w.schedule.added > 0 ? 'Interest added' : 'Interest paid' }, { text: '' }] }] : []),
-    ...w.tiers.flatMap((t, k) => [...(w.retire && k === 1 ? [{ cells: [{ text: 'At retirement' }, { text: `${w.retire.month}` }, { text: '' }, money(w.retire.prepaid), { text: `${pct(w.retire.sharePct)} of the balance, from the retirement benefits` }] }] : []), { cells: [{ text: w.retire ? (k ? 'From the pension' : 'To retirement') : w.tiers.length > 1 ? `Tier ${k + 1}` : 'EMI' }, { text: `${t.from} to ${t.to}` }, { text: span(t.months) }, money(t.first),
-      { text: `${whose(t.who, applicants).replace(/^./, (c) => c.toUpperCase())}${t.last !== t.first ? `; the last ${rs(t.last)}` : ''}` }] }]),
-  ];
-  return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'For' }, { label: 'EMI a month' }, { label: 'Paid from', wrap: 30 }], rows } };
+  const rows = repayPlan(w, e, applicants).map((p) => ({ cells: [
+    { text: p.kind === 'hold' ? 'To possession' : p.kind === 'lump' ? 'Lump sum' : w.retire ? (p.tier ? 'EMI from the pension' : 'EMI to retirement') : w.tiers.length > 1 ? `Tier ${(p.tier ?? 0) + 1}` : 'EMI' },
+    { text: p.from === p.to ? `${p.from}` : `${p.from} to ${p.to}` },
+    p.amount === undefined ? { text: p.pay } : { text: p.pay, figure: { value: p.amount, kind: 'amount' as const, decimals: 0 } },
+    { text: p.note }] as Cell[] }));
+  return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'Pays', wrap: 26 }, { label: 'What it is', wrap: 48 }], rows } };
 }
 
 /** The limits on the loan, each a row, the one that holds it named: what the income carries, what the property allows, what is wanted. */
@@ -67,15 +68,17 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
-    ...(main ? [{ kind: 'heading' as const, text: main.id === 'tiered' || main.id === 'ends' ? 'Repaid in tiers: each tier’s EMI, and whose income pays it' : main.retire ? 'The EMI to retirement, the part repaid then, and the EMI from the pension' : 'The EMI, and whose income pays it' }, tierTable(main, e, many)] : []),
+    ...(main ? [{ kind: 'heading' as const, text: 'What is paid, and when' }, tierTable(main, e, many)] : []),
     ...(main?.retire ? [{ kind: 'text' as const, text: `At retirement, month ${main.retire.month}, ${rs(main.retire.prepaid)} of the ${rs(main.retire.balance)} left is repaid${main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the lump sum of the pension commuted` : ' from the retirement benefits'}${i.benefits ? '' : ': check that the gratuity, provident fund and leave pay expected cover it'}; the EMI is then reset on the rest, ${rs(main.tiers[1].first)} a month from the pension, to month ${main.tiers[1].to}.` }] : []),
-    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `${tiersHere(main)} Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}; they cost ${interestWords(e.moreInterest!)} over the loan, ${rs(main.interest)} against ${rs(one.interest)}.` }] : []),
+    // Lump sums (ELIG7) are rows of the table above; what they leave out is said, as on the page.
+    ...bulletNotes(main, e).map((t) => ({ kind: 'text' as const, text: `${t}.` })),
+    ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `Tiers carry ${rs(e.more!)} more, ${pct(e.morePct!)}, than one EMI for the whole loan, which carries ${rs(one.largest)}; they cost ${interestWords(e.moreInterest!)} over the loan, ${rs(main.interest)} against ${rs(one.interest)}.` }] : []),
     ...(main?.id === 'emi' && tiers && e.more && !e.chosen ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
       { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)} in ${tiers.tiers.length} tiers, a new one where ${tierWhere(tiers)}. Each tier’s EMI is the least room in its months. The interest over the loan: ${rs(tiers.interest)} in tiers against ${rs(one!.interest)} with one EMI, ${interestWords(e.moreInterest!)}.` },
       tierTable(tiers, e, many)] : []),
     // The tiers at a running loan’s end go on the paper only when picked (EL-13, Rahul 01-12-2026: "The tiers with running
     // emi ending dates should go in to report if user chooses it in the options"); their table is then the answer's, above.
-    ...(main?.id === 'ends' && e.ends ? [{ kind: 'text' as const, text: `${endsLine(e)} ${tiersHere(main)}` }] : []),
+    ...(main?.id === 'ends' && e.ends ? [{ kind: 'text' as const, text: endsLine(e)! }] : []),
     // Each way to repay (ELIG8, EL-14), as the page lists them: one table, what each gives and costs against one EMI; the
     // loan and the interest of each drawn on one scale, the answer marked; and the ways another beats on both, named.
     ...(rows.length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay: what it gives, and what it costs' },

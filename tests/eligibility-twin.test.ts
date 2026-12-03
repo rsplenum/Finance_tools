@@ -201,7 +201,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
   it('G1, Rahul’s government employee (ELIG5): half the balance repaid at retirement, a smaller EMI from the pension', () => {
     const G1: TwinInput = { loan: 'home', purpose: 'ready', today: '2026-12-01', home: 'own-live', letting: true, letValue: 20000000,
       asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5, running: 0, applicants: [{ profile: 'salaried', dob: '1970-05-15', retireAge: 60, incomes: [
-        { kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', amount: 100000, commute: false }, { kind: 'future', amount: 20000000 }] }] };
+        { kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', pensionBy: 'pay', amount: 100000, commute: false }, { kind: 'future', amount: 20000000 }] }] };
     const { t, way } = figures(G1);
     expect(way('retire')).toMatchObject({ largest: 12113000, worth: 12113726.87, first: 110000 });
     expect([way('tiered')?.largest, way('emi')?.largest, t.main]).toEqual([8007000, 6021000, 'retire']);
@@ -214,7 +214,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     const X = (c: object): TwinInput => ({ loan: 'home', purpose: 'under-construction', today: '2026-12-01', joint: false, build: { months: 24, interest: 'paid' },
       home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 }, ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0,
       applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
-        { kind: 'oldPension', amount: 208640, ...c }, { kind: 'future', amount: 24000000 }] }] });
+        { kind: 'oldPension', pensionBy: 'pay', amount: 208640, ...c }, { kind: 'future', amount: 24000000 }] }] });
     const none = figures(X({ commute: false })), forty = figures(X({ commute: true, commutePct: 40 }));
     expect([none.way('retire')?.largest, none.way('retire')?.first, none.way('tiered')?.largest, none.way('emi')?.largest]).toEqual([18000000, 147896, 13077000, 11688000]);
     expect([rupees(none.t.ways.tiered!.interest), rupees(none.t.ways.emi!.interest)]).toEqual([10468540, 10186043]);
@@ -226,7 +226,7 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     const X = (rent: object): TwinInput => ({ loan: 'home', purpose: 'under-construction', today: '2026-12-01', joint: false, build: { months: 24, interest: 'paid' },
       home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 }, ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0,
       applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, incomes: [{ kind: 'salary', amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
-        { kind: 'oldPension', amount: 208640, commute: false }, { kind: 'future', amount: 24000000 }, { kind: 'rent', amount: 40000, taxes: 24000, ...rent }] }] });
+        { kind: 'oldPension', pensionBy: 'pay', amount: 208640, commute: false }, { kind: 'future', amount: 24000000 }, { kind: 'rent', amount: 40000, taxes: 24000, ...rent }] }] });
     // The rent a month in the room, the take-home floor met by the salary (by hand, tests/eligibility.test.ts ELIG6b):
     // 33,211.3326 shared; 33,833.33 given 50,000.
     const shared = figures(X({})), given = figures(X({ rentTax: 50000 }));
