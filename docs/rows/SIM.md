@@ -320,6 +320,14 @@ A question is a relation between figures the engine already returned, never a ne
 6. **Books and tax apart.** A rule the law gives for tax (half depreciation under 180 days) used in the books' profit: named.
 7. **A suggestion reads what is on screen.** A fix worked from the typed figures while the sliders hold others (SIM1a's note (c)).
 8. **Every figure names its maker:** typed, a slider, a stated assumption, or the engine. (The outside AI could not tell which moved the loan.)
+9. **Twins define alike** (SIM23). The same named ratio from two tools on the same books is one figure. Raised when the report’s and the CMA’s current ratio, interest cover or debt to equity differ.
+10. **What paid for the asset.** With a subsidy among the funds, the cost the tax depreciates is below the books’ by the subsidy’s share. Raised when the two are equal.
+11. **Money moves on its date.** Each of tax, interest and GST: when booked, when paid. Raised when a due never shows owing at any year end and no line says why.
+12. **One base for growth.** Prices and costs both in today’s rupees, or both grown. Raised when one grows and the other is held.
+13. **Nothing grows alone.** Sales, stock and debtors up while the limit or its interest stays flat: raised, with the year the gap passes a tenth.
+14. **Before the first sale, every cost lands once:** in an asset, in the five-year head, or in the year’s costs. Raised when one lands nowhere, or the head passes the law’s ceiling untested.
+15. **A year is counted by one rule.** A year with no instalment of principal due that is still a counted year (a lump of holiday interest booked as principal): named.
+16. **The words say what the code does.** Each rule’s sentence in a data file against the engine on a made-up case. Raised by `planning` rule 5 as it stood before SIM23.
 
 Thresholds ("many times") sit in `engine/data/prove/examine.json`, ours, marked illustrative. Each question's own test is a made-up paper that must raise it and one that must not. The questions come out in `npm run prove`'s report beside the findings, each shrunk to its least case. A question is not a verdict: "right and strange, or wrong" is a person's call, and Rahul's when it is a lending rule.
 
@@ -453,6 +461,8 @@ Wrong on the live site for any project whose first year of sales is short. **Rah
 **Traps:** two written-down values, never one adjusted; preliminary expenses that are not interest keep their five-year spread, a stated assumption; the tests D-UX-350 names were re-worked for "judged": re-work them, never loosen them; a part first year of eleven months is still a part year: say on the page what counts as full.
 
 ### SIM23: the conventions read against their sources
+
+**Built 03-12-2026:** `docs/CONVENTIONS.md`: 95 conventions, 28 right, 10 wrong, 46 a choice, 11 not sure; eleven questions for Rahul and twelve points for a CA in it; fix rows CONV1 to CONV4 (two more are LAW1’s and TAX1’s); questions 9 to 16 of section 12 are its fault classes. Mended: two sentences in `dscr.json`. Not opened, so their rows are "not sure": Schedules II and III, the Income-tax Rules, the CGST Act, the Nayak circular’s figures. Left: each "right" row’s source into its data file where it is not there yet (`report.json` cites Schedule II unread).
 
 **Rahul opens:** one table in plain words (`docs/CONVENTIONS.md`): every accounting, tax and lending convention the engines use, what the engine does, what the source says, and one of four words: right; wrong (with its fix row); a choice (Rahul's, with my pick); not sure (for a CA).
 
