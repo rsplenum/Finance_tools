@@ -39,7 +39,7 @@ const age = (ms = FRESH_MS + 1000) => vi.useFakeTimers({ toFake: ['Date'], now: 
 afterEach(() => { vi.useRealTimers(); });
 
 describe('accounts open on the live site by Rahul\'s switch, never to an origin not ours', () => {
-  it('answers the live origin as the switch says (on since 01-12-2026), and refuses an origin not ours', async () => {
+  it('answers the live origin as the switch says (on since 03-12-2026), and refuses an origin not ours', async () => {
     const { env } = fresh();
     expect((await call(env, '/account/challenge', {}, undefined, 'https://arthaganit.com')).status).toBe(ACCOUNTS.live ? 200 : 403);
     expect((await call(env, '/account/challenge', {}, undefined, 'https://evil.example')).status).toBe(403);

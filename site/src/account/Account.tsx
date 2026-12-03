@@ -118,7 +118,8 @@ function InStep() {
 function AccountSheet({ stage, go, me, sync, close }: { stage: Stage; go: (s: Stage) => void; me: Me | null; sync: SyncState; close: () => void }) {
   const [busy, setBusy] = useState<string>();
   const [err, setErr] = useState<string>();
-  // A refusal shows where the eye is: on a phone the sheet's end is below the button just tapped (ACCT2b walk).
+  // A refusal shows where the eye is: on a phone the sheet's end is below the button just tapped (ACCT2b walk), with room
+  // under it, as it sat on the sheet's rounded edge (ACCT2c walk).
   const refusal = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (err) refusal.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [err]);
   const run = (what: string, f: () => Promise<void>) => async () => {
@@ -136,7 +137,7 @@ function AccountSheet({ stage, go, me, sync, close }: { stage: Stage; go: (s: St
     {stage.at === 'needs' && <NeedsCode busy={busy} run={run} open={stage.open} close={close} />}
     {stage.at === 'mix' && <Mix clients={stage.clients} answer={stage.answer} />}
     {stage.at === 'in' && me && <SignedIn me={me} sync={sync} busy={busy} run={run} close={close} />}
-    {err && <p ref={refusal} role="alert" data-testid="account-error" class="mt-4 text-sm text-bad">{err}</p>}
+    {err && <p ref={refusal} role="alert" data-testid="account-error" class="mt-4 scroll-mb-8 text-sm text-bad">{err}</p>}
   </Sheet>;
 }
 
