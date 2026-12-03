@@ -340,30 +340,30 @@ The paper gains a first chapter, "Is the business worth doing?", the same pictur
 
 ## The rows
 
-Each in a fresh session on its own branch, **in this order** unless Rahul reorders. Effort: high, or Extra (xhigh on Opus; on Fable, start at high and go higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8). Every row: `brief-first`; a money row adds `money-maths-checks` and `loan-cash-model`; a page row adds `show-dont-tell` and `smooth-flow`. Every row ends with SIM0's walk on what it touched and, from SIM21 on, a proving run with the row's own checks added.
+Each in a fresh session on its own branch, **in this order** unless Rahul reorders. Effort: high, or Extra (Opus only: a Fable row runs at high, and goes higher only where it shows a gain). Model: Opus, or Fable where the row designs the money model others build on; chosen when the session starts and kept (rule 8). Every row: `brief-first`; a money row adds `money-maths-checks` and `loan-cash-model`; a page row adds `show-dont-tell` and `smooth-flow`. Every row ends with SIM0's walk on what it touched and, from SIM21 on, a proving run with the row's own checks added.
 
 | Order | Row | Deliverable Rahul can open | Size, effort, model |
 |---|---|---|---|
 | 1 | SIM0 | The slider's score in view again, and the extreme-case walk | S, high, Opus |
 | 2 | SIM21 | **The proving ground:** how today's tools handle a hundred thousand generated businesses: what broke, what was refused and why, each with its least case | L, Extra, Opus |
-| 3 | SIM1a | **The Moradabad case flown:** the failing project told once, with its cause and the month by month behind it; the report still on offer | L, Extra, **Fable** |
+| 3 | SIM1a | **The Moradabad case flown:** the failing project told once, with its cause and the month by month behind it; the report still on offer | L, high, **Fable** |
 | 4 | SIM14 | **The instrument:** the one living picture, Watch and Debrief, on the project report | L, Extra, Opus |
-| 5 | SIM1b | The lines, the envelope and the money ladder | L, Extra, **Fable** |
-| 6 | SIM3 | Profit is not cash: stage 3 as it comes, its reason, the days, the day it runs out | L, Extra, **Fable** |
+| 5 | SIM1b | The lines, the envelope and the money ladder | L, high, **Fable** |
+| 6 | SIM3 | Profit is not cash: stage 3 as it comes, its reason, the days, the day it runs out | L, high, **Fable** |
 | 7 | SIM1c | Leverage: how much loan it can take before it stops being viable, and what sets the limit | M, high, Opus |
 | 8 | SIM4 | Stages 4 and 5: the benchmarks once, the loan levers once | M, high, Opus |
 | 9 | SIM15 | The checkride, Fly, and the nearest crash | L, Extra, Opus |
 | 10 | SIM2 | The owner's own return: drawings, payback, doubling, a goal solved backwards | M, high, Opus |
 | 11 | SIM17 | The wait: workers on every core, the server, an answer that develops | M, high, Opus |
 | 12 | SIM6 | His odds, from his own ranges: a hundred thousand futures | M to L, high, Opus |
-| 13 | SIM5 | The best plan, start smaller, and why two plans differ | L, Extra, **Fable** |
+| 13 | SIM5 | The best plan, start smaller, and why two plans differ | L, high, **Fable** |
 | 14 | SIM16 | Flown through history | L, high, Opus |
 | 15 | SIM7 | The year as it comes | M, high, Opus |
 | 16 | SIM8 | Money he did not know he had | L, high, Opus |
 | 17 | SIM9 | The lender's view before he walks in | M, high, Opus |
 | 18 | SIM10 | The DSCR, the CMA and the projections on the same kernel | L, high, Opus |
-| 19 | SIM11 | The twin after the loan (the subscription; Rahul's word first) | L, Extra, **Fable** |
-| 20 | SIM18 | The co-pilot | L, Extra, **Fable** |
+| 19 | SIM11 | The twin after the loan (the subscription; Rahul's word first) | L, high, **Fable** |
+| 20 | SIM18 | The co-pilot | L, high, **Fable** |
 | 21 | SIM19 | Ask your business (Rahul's word on AI first) | M, high, Opus |
 | 22 | SIM20 | The film of his own flight | M, high, Opus |
 | 23 | SIM12 | What every user teaches the next | waits on the lawyer |
@@ -394,7 +394,20 @@ Section 11. It is built before the kernel so the kernel is born into it: SIM1a's
 5. `engine/sim/appraise.ts`: stages 0, 1 and 2 fully, with stage 2's cause (the trade or the borrowing) and `Leverage`'s limit by return (its other three limits come with their rows); 3, 4 and 5 return "not yet walked". `engine/data/appraise.json`: inflation 6% (Rahul's, stated) with the RBI's CPI beside, fetched by the `fetcher` after `npm run hosts` (rules 8, 9). `engine/data/sim/words.json` for the story.
 6. The page renders `shows`. `worth`'s status line (`engine/data/report.json`, "it never changes the verdict") changes with D-POL-43.
 
-**The fixture:** the Moradabad case, with a second computation written apart from the engine (a TypeScript script: the first twelve months by hand, and the year's totals). Its inputs beyond the ledger's (tenure, rate, holiday, the plant's split, the ramp) are on Rahul's video screens: **ask him to resend them if they are not in the repo; never guess one** (rule 14).
+**The fixture:** the Moradabad case, with a second computation written apart from the engine (a TypeScript script: the first twelve months by hand, and the year's totals). Its inputs, from Rahul's four screens of 03-12-2026 (ledger PR-6 point 34; invented, D-BIZ-43), as typed:
+
+- **The business:** a proprietor; no government scheme; the loan backed by property; the collateral's market value ₹2,00,00,000.
+- **Cost of the project:** building and civil works ₹50,00,000; plant and machinery ₹2,00,00,000.
+- **Means of finance:** term loan ₹2,00,00,000; the rest the promoter's.
+- **The term loan:** 9% a year; 10 years in all: a holiday of 12 months, then 9 years of instalments (108); an EMI every month.
+- **Production and sales:** one line, stainless steel handicrafts, 100 tonnes a month at full running, at ₹25,000 a tonne.
+- **Use of the capacity:** 60% in 2027-28, 70% in 2028-29, 80% from 2029-30.
+- **Costs:** materials and other variable costs 60% of sales; fixed costs ₹60,00,000 in a full first year, growing 5% a year.
+- **Working capital:** the limit ₹50,00,000, as typed; 9% a year.
+- **The page's stated assumptions, as shown** (it said nine; eight were in view): interest in the holiday paid each month; stock, debtors and creditors 30 days each; the limit fully used; no drawings; tax paid when due; a year's loss set off later; the profit the tax sees as the books give it; the price a unit held flat.
+- **What the page then showed, for the fixture to reach, never to type:** interest on the term loan before sales start ₹19,50,000; total cost ₹2,69,50,000; the promoter's contribution ₹69,50,000 (25.79%); 7 of 8 benchmarks missed, stock and dues −1.79 against 1.10; cash runs out in 2029-30.
+- **Left out on purpose:** the business's name, the lender's and the preparer's on the screens. No figure rests on them (rules 19, 20).
+- **Still not on the screens:** the month the loan is first drawn, and the months from the loan to the first sales. **Ask Rahul; never guess one** (rule 14).
 
 **Traps:** the report's yearly conventions hide in several places (`wcUsed`, `days`, `utilisation`, tax paid in its year, the preliminary spread, interest before the first sale): list them from `engine/data/report.json` and `engine/report.ts` before writing the kernel. The first year is a part year (`monthsToStart`). An expansion mixes today's business with the new line: the kernel refuses it for now, as `engine/worth.ts` does, and says so. Carry each maths change into `loan-cash-model`'s table.
 
@@ -491,8 +504,8 @@ Answered 02-12-2026: no 100% loan (point 20); profit but not cash is told as suc
 
 Yours, none blocking SIM0 or SIM1a's first four steps:
 
-1. **One change to what you decided today** (D-POL-45): the reason a business runs out of cash is what is out of line and cures it, never the largest drain. Say no and stage 3 goes back to D-POL-44 as written. (Answered, D-POL-46: viable counts every cost, interest among them; my proposal that the business's own return alone decide it is withdrawn.)
-2. **The Moradabad case's other inputs** (tenure, rate, holiday, the plant's split, the ramp): from your video screens, for SIM1a.
+1. **One change to what you decided today** (D-POL-45): the reason a business runs out of cash is what is out of line and cures it, never the largest drain. Say no and stage 3 goes back to D-POL-44 as written. Rahul, 03-12-2026: "The cash question, I didn't understand"; put again in plain words with an example, still open. (Answered, D-POL-46: viable counts every cost, interest among them; my proposal that the business's own return alone decide it is withdrawn.)
+2. **The Moradabad case's other inputs:** answered 03-12-2026, four screens (SIM1a, "The fixture"). Two are still not on them: the month the loan is first drawn, and the months from the loan to the first sales.
 3. **Money:** the server's cost for the wait and the night (SIM17), set against what a user pays. One way to sell it: the verdict, the cause and one line free; the instrument's Fly, the envelope, the odds, the best plan and the papers paid; the twin monthly.
 4. **Law, for the lawyer:** how his bank statements and GST returns reach the twin (he uploads them, or a regulated route with his consent), and what consent SIM12 needs (DPDP).
 5. **AI:** whether "Ask your business" (SIM19) may turn his question into an engine query. No figure would ever be the AI's.
