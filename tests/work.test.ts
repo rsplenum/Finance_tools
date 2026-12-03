@@ -33,16 +33,45 @@ const dscrR = (s: number, v: number) => {
   const pbt = s * (1 - v / 100) - 1800000 - 420000 - 20000 - 227083.33 - 55000;
   return (pbt - (pbt > 0 ? pbt * 0.312 : 0) + 420000 + 20000 + 227083.33) / 727083.33;
 };
-/** Case P's 2026-27 by hand (sales for three months from January 2027, under 180 days, so half the year's depreciation
- * of 3,60,000; the loan drawn in October: its interest on the loan less PMEGP's margin money, kept aside, is three months
- * in the project's cost, written off with the 50,000 of preliminary expenses over five years, and three months in the
- * year, D-UX-350; the limit's interest for three months): interest cover = EBIT ÷ interest. The margin money is 25% of
- * PMEGP's cost, without land and that interest, which holds a year's debtors at the running rate, 30 days of sales
- * (stock and creditors, 30 days of the variable cost each, cancel). `use` is the first year's, `v` the variable cost. */
-const icP = (units: number, price: number, use = 85, v = 70) => {
-  const run = (units * use * price) / 100, loan = ((2400000 - 0.25 * (2650000 + (run * 30) / 365)) * 0.1 * 3) / 12;
-  return (((run * 3) / 12) * (1 - v / 100) - 300000 - 180000 - (50000 + loan) / 5) / (loan + (300000 * 0.11 * 3) / 12);
+/** Case P by hand over its five years, 2026-27 to 2030-31 (D-POL-47), never through the engine:
+ * - PMEGP's margin money, 25% of its cost: 26,00,000 of building and machinery, 50,000 of preliminary expenses and one
+ *   cycle of working capital, the debtors at 30 days of the first year's running sales or the 3,00,000 limit if more
+ *   (stock and creditors, 30 days of the variable cost each, cancel). It is set off against the loan: L is left.
+ * - Interest before the first sale, October to December 2026 on L at 10%: 2.5% of L, into the cost of the building and
+ *   machinery by their cost, so each head's cost is f = 1 + 2.5% L ÷ 26,00,000 times what was typed.
+ * - Books depreciation, 10% on the building, 15% on the machinery, on the written-down value: 2026-27 three months of
+ *   (60,000 + 3,00,000) = 90,000; then 5,85,000 × 10% + 19,25,000 × 15% = 3,47,250; 52,650 + 2,45,437.50 = 2,98,087.50;
+ *   47,385 + 2,08,621.875 = 2,56,006.875; 42,646.50 + 1,77,328.59375 = 2,19,975.09375; each × f.
+ * - Tax depreciation: half a year's in 2026-27, used under 180 days, 1,80,000; then 5,70,000 × 10% + 18,50,000 × 15% =
+ *   3,34,500; 51,300 + 2,35,875 = 2,87,175; 46,170 + 2,00,493.75 = 2,46,663.75; 41,553 + 1,70,419.6875 = 2,11,972.6875; × f.
+ * - The loan's interest: January to March 2027 on L, 2.5% of L; then 48 equal instalments of L ÷ 48 from April 2027, a
+ *   year's interest (12 L − (66, 210, 354, 498) × L ÷ 48) × 10% ÷ 12. The limit's: 33,000 a year, 8,250 for three months.
+ * - Fixed costs 3,00,000 for three months, then 12,60,000 growing 5%; preliminary 50,000 ÷ 5 = 10,000 a year.
+ * - Tax 31.2% (a firm) on the profit before tax + books − tax depreciation, a loss carried and set off the next year.
+ * - Interest cover = (PBT + interest) ÷ interest. The DSCR (the common method) = (PAT + depreciation + 10,000 + the
+ *   loan's interest) ÷ (principal + the loan's interest); the average by totals over the four years of instalments.
+ * `use` by year (the last typed holds), `v` the variable cost %, `loan` the sanctioned loan. */
+const handP = ({ units = 50000, price = 150, use = [60, 70, 80], v = 70, loan = 2400000 } = {}) => {
+  const run = (k: number) => (units * use[Math.min(k, use.length - 1)] * price) / 100;
+  const L = loan - 0.25 * (2650000 + Math.max((run(0) * 30) / 365, 300000)), p = L / 48, f = 1 + (0.025 * L) / 2600000;
+  const books = [90000, 347250, 298087.5, 256006.875, 219975.09375].map((d) => d * f);
+  const taxDep = [180000, 334500, 287175, 246663.75, 211972.6875].map((d) => d * f);
+  const tl = [0.025 * L, ...[66, 210, 354, 498].map((s) => ((12 * L - s * p) * 0.1) / 12)];
+  let carried = 0, available = 0, service = 0;
+  const dscr: number[] = [], ic: number[] = [];
+  for (let k = 0; k < 5; k++) {
+    const sales = k ? run(k) : (run(0) * 3) / 12, fixed = k ? 1200000 * 1.05 ** k : 300000, wc = k ? 33000 : 8250;
+    const pbt = sales * (1 - v / 100) - fixed - books[k] - 10000 - tl[k] - wc, profit = pbt + books[k] - taxDep[k];
+    const set = Math.min(carried, Math.max(0, profit));
+    carried += Math.max(0, -profit) - set;
+    const a = pbt - 0.312 * Math.max(0, profit - set) + books[k] + 10000 + tl[k], s = (k ? 12 * p : 0) + tl[k];
+    ic.push((pbt + tl[k] + wc) / (tl[k] + wc));
+    dscr.push(a / s);
+    if (k) { available += a; service += s; }
+  }
+  return { L, dscr, ic, average: available / service };
 };
+const partFirst = (x: ReportInput) => diagnose(projectReport(x) as Report, x).checks.find((c) => c.id === 'interestCover')!.partFirst;
 
 describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
   const w = work(R);
@@ -105,32 +134,61 @@ describe('Make it work on case R at ₹70,00,000 (D-UX-249, D-UX-250)', () => {
 
 describe('Make it work on case P at ₹150 a unit (D-UX-249: the price and the plant, by hand)', () => {
   const w = work(P);
-  it('says more use cannot reach, then a price of ₹178.70 at 85% use', () => {
-    expect(w.useCannot?.still).toEqual(['dscrAverage', 'dscrLowest', 'interestCover']);
+  it('says more use cannot reach, then a price of ₹177.56 at 85% use', () => {
+    // D-POL-47: at 85% in every year interest cover now meets, 1.6542 in 2027-28 by hand (its part year shown, 1.5850),
+    // the interest before the first sale in the assets; only the DSCRs stay short, the average 0.98877 and 2030-31 0.86598.
+    // It was ['dscrAverage', 'dscrLowest', 'interestCover'] while the part year was judged.
+    expect(w.useCannot?.still).toEqual(['dscrAverage', 'dscrLowest']);
+    const most = handP({ use: [85, 85, 85] });
+    expect([most.ic[1].toFixed(4), most.ic[0].toFixed(4), most.average.toFixed(5), most.dscr[4].toFixed(5)]).toEqual(['1.6542', '1.5850', '0.98877', '0.86598']);
+    expect(check({ ...P, utilisationPct: [85, 85, 85] }, 'interestCover')).toBeCloseTo(most.ic[1], 9);
+    expect(check({ ...P, utilisationPct: [85, 85, 85] }, 'dscrAverage')).toBeCloseTo(most.average, 9);
+    expect(check({ ...P, utilisationPct: [85, 85, 85] }, 'dscrLowest')).toBeCloseTo(most.dscr[4], 9);
     // FIX1: the use it would need passes 100% of the plant, so none is named; nor does any way's change.
     expect(w.useCannot?.needed).toBeUndefined();
     for (const k of [...w.keep, ...w.change, ...w.not]) for (const u of k.change.utilisationPct ?? []) expect(u).toBeLessThanOrEqual(100);
-    const p = way(w.keep, 'price');
-    expect(p.change).toEqual({ utilisationPct: [85, 85, 85], price: 178.7 });
-    expect([icP(50000, 178.7).toFixed(5), icP(50000, 178.69).toFixed(5)]).toEqual(['1.50042', '1.49974']);
-    expect(check(withChange(P, p.change), 'interestCover')).toBeCloseTo(icP(50000, 178.7), 9);
-    expect(check({ ...P, utilisationPct: [85, 85, 85], price: 178.69 }, 'interestCover')).toBeCloseTo(icP(50000, 178.69), 9);
+    // The price is now held by the average DSCR, no longer by the part year's interest cover (₹178.70 before D-POL-47).
+    const p = way(w.keep, 'price'), at = (price: number) => handP({ use: [85, 85, 85], price }).average;
+    expect(p.change).toEqual({ utilisationPct: [85, 85, 85], price: 177.56 });
+    expect([at(177.56).toFixed(5), at(177.55).toFixed(5)]).toEqual(['1.50012', '1.49993']);
+    expect(check(withChange(P, p.change), 'dscrAverage')).toBeCloseTo(at(177.56), 9);
+    expect(check({ ...P, utilisationPct: [85, 85, 85], price: 177.55 }, 'dscrAverage')).toBeCloseTo(at(177.55), 9);
   });
 
-  it('or a plant of 59,565 units a year at 85% use, its cost asked', () => {
-    const c = way(w.keep, 'capacity');
-    expect([c.change, c.ask]).toEqual([{ utilisationPct: [85, 85, 85], capacity: 59565 }, { id: 'plantCost' }]);
-    expect([icP(59565, 150).toFixed(5), icP(59564, 150).toFixed(5)]).toEqual(['1.50008', '1.49988']);
-    expect(check(withChange(P, c.change), 'interestCover')).toBeCloseTo(icP(59565, 150), 9);
+  it('or a plant of 59,185 units a year at 85% use, its cost asked', () => {
+    // Held by the average DSCR too (59,565 units before D-POL-47, by the part year's interest cover).
+    const c = way(w.keep, 'capacity'), at = (units: number) => handP({ units, use: [85, 85, 85] }).average;
+    expect([c.change, c.ask]).toEqual([{ utilisationPct: [85, 85, 85], capacity: 59185 }, { id: 'plantCost' }]);
+    expect([at(59185).toFixed(5), at(59184).toFixed(5)]).toEqual(['1.50003', '1.49997']);
+    expect(check(withChange(P, c.change), 'dscrAverage')).toBeCloseTo(at(59185), 9);
+    expect(check({ ...P, utilisationPct: [85, 85, 85], capacity: 59184 }, 'dscrAverage')).toBeCloseTo(at(59184), 9);
   });
 
-  it('has no change of the loan that meets alone: three months at 60% use earn less than their own costs, whatever the loan', () => {
+  it('has no change of the loan that meets alone: 2027-28, the first full year, earns less than its costs at 70% use, whatever the loan', () => {
     expect(w.change).toEqual([]);
     expect(way(w.not, 'loan').still).toEqual(['interestCover']);
-    // By hand at the typed 60%: 11,25,000 of sales × 30% = 3,37,500 against 3,00,000 fixed and 1,80,000 depreciation.
-    expect(icP(50000, 150, 60)).toBeLessThan(0);
-    expect(way(w.keep, 'variable').change).toEqual({ variablePct: 49.1 });
-    expect([icP(50000, 150, 60, 49.1).toFixed(5), icP(50000, 150, 60, 49.2).toFixed(5)]).toEqual(['1.50681', '1.48402']);
+    // D-POL-47: the part year is shown, no longer judged; 2027-28 is. By hand at 70%: 52,50,000 of sales × 30% = 15,75,000
+    // against 12,60,000 fixed, 3,47,250 × f of depreciation and 10,000 of preliminary: −42,250 before interest even with
+    // no interest in the assets (f = 1), so the cover is below nil whatever the loan. As typed, L = 16,45,034.25 and
+    // f = 1.0158176: −47,742.67 ÷ (1,45,654.07 + 33,000) = −0.26724; with the loan way's ₹14,21,353, −0.48341.
+    expect(1575000 - 1260000 - 347250 - 10000).toBe(-42250);
+    const typed = handP(), less = handP({ loan: 1421353 });
+    expect([typed.ic[1].toFixed(5), less.ic[1].toFixed(5)]).toEqual(['-0.26724', '-0.48341']);
+    expect(check(P, 'interestCover')).toBeCloseTo(typed.ic[1], 9);
+    expect(check(withChange(P, way(w.not, 'loan').change), 'interestCover')).toBeCloseTo(less.ic[1], 9);
+    expect(partFirst(P)).toEqual({ fy: '2026-27', months: 3, value: expect.closeTo(typed.ic[0], 9) });
+    expect(typed.ic[0].toFixed(5)).toBe('-1.29463');
+    // Lower variable costs keep the loan: 60.5% (49.1% before, for the part year's cover), held by the average DSCR,
+    // 1.50509 by hand and 1.49719 at 60.6%. 2026-27's loss is set off in 2027-28. The way meets every level though the
+    // part year's cover, shown, reads 0.86989.
+    const v = way(w.keep, 'variable'), at = (pct: number) => handP({ v: pct });
+    expect(v.change).toEqual({ variablePct: 60.5 });
+    expect([at(60.5).average.toFixed(5), at(60.6).average.toFixed(5)]).toEqual(['1.50509', '1.49719']);
+    expect(check(withChange(P, v.change), 'dscrAverage')).toBeCloseTo(at(60.5).average, 9);
+    expect(check({ ...P, variablePct: 60.6 }, 'dscrAverage')).toBeCloseTo(at(60.6).average, 9);
+    expect(misses(withChange(P, v.change))).toEqual([]);
+    expect(partFirst(withChange(P, v.change))).toEqual({ fy: '2026-27', months: 3, value: expect.closeTo(at(60.5).ic[0], 9) });
+    expect(at(60.5).ic[0].toFixed(5)).toBe('0.86989');
   });
 });
 

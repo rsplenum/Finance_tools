@@ -2512,7 +2512,9 @@ if (touched('/project-report/')) {
 
 // Case F (OR2b, tests/fix.test.ts by hand): a building of 50 L and plant of 2.5 Cr, a 2.5 Cr loan at 9.3% over 15 years
 // after a month's holiday, misses only the fixed-asset cover. Make it work keeps no loan as asked, and changes it by
-// fix.ts: 1,11,40,000 over the 15 years, or 1,72,20,000 over 11 (D-UX-350); the sliders as typed shorten to 17 instalments.
+// fix.ts: 1,13,10,000 over the 15 years, or 1,75,20,000 over 11 (D-UX-350; since D-POL-47 October's interest sits in the
+// assets, so each is a little more: tests/fix.test.ts and facrF in tests/report-page.test.ts by hand); the sliders as typed
+// shorten to 17 instalments.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
   await await page.getByTestId('mode-expert').click();
@@ -2522,10 +2524,10 @@ if (touched('/project-report/')) {
     ['#fld-product-0-price', '1,500'], ['field=Months from the loan to the first sales (0 if at once)', '1'], ['field=Materials and other variable costs (% of sales)', '60'], ['field=Fixed costs in a full first year', '1.2 Cr'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '53 L'], ['field=Its interest rate (% a year)', '9.3']])
     await leave(page, id, value);
   await expectText(page, v, 'rep-cause-assets', /^The assets wear out faster than the loan is repaid/, 'case F\'s cause');
-  await expectFigures(page, v, 'rep-work-text-fix-0', '1,11,40,000 2,50,00,000', 'case F: the smaller loan over 15 years');
-  await expectFigures(page, v, 'rep-work-text-fix-1', '1,72,20,000 2,50,00,000 11 15', 'case F: the smaller loan over 11 years');
+  await expectFigures(page, v, 'rep-work-text-fix-0', '1,13,10,000 2,50,00,000', 'case F: the smaller loan over 15 years');
+  await expectFigures(page, v, 'rep-work-text-fix-1', '1,75,20,000 2,50,00,000 11 15', 'case F: the smaller loan over 11 years');
   await page.getByTestId('rep-work-use-fix-1').click();
-  await expectFigures(page, v, 'rep-used', '… 1,72,20,000 … 180 … 132 …', 'case F\'s change used');
+  await expectFigures(page, v, 'rep-used', '… 1,75,20,000 … 180 … 132 …', 'case F\'s change used');
   if (await page.getByTestId('rep-misses').count()) v('case F still misses after Use this');
   await page.getByTestId('rep-undo').click();
   await page.getByTestId('rep-levers').click();
@@ -2538,10 +2540,11 @@ if (touched('/project-report/')) {
 
 // Fix it for me (FIX1, D-UX-346, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json; the plans
 // by hand in tests/solve.test.ts, the page's words in tests/report-page.test.ts): a new unit whose first year holds
-// three months of sales misses six of eight checks and cash runs out. One tap gives the plans that pass: Earn more
-// (the use at 85% in every year, the price at ₹251.25) and Balanced (a loan of sample-metals.loan, from the map, a limit of
-// ₹17,00,000, 54 instalments and the use from 80.6%: the average met with and without the last part year, D-POL-25); Borrow less alone leaves interest cover short, so it is not offered. Use this
-// plan writes it, every check then passes, and Undo gives the answers back.
+// three months of sales misses four of eight checks and cash runs out. Since D-POL-47 those three months' interest cover
+// is shown, not judged, and their interest sits in the assets, so every plan asks less and all three pass: Borrow less
+// (₹54,03,000, ₹1,90,000 kept, a holiday of 10 months), Earn more (a holiday of 10 months, the use from 56.8%) and
+// Balanced (a loan of sample-metals.loan, from the map, ₹1,74,000 kept, a holiday of 9 months and the use from 55.3%).
+// Use this plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
   await await page.getByTestId('mode-expert').click();
@@ -2551,24 +2554,24 @@ if (touched('/project-report/')) {
     ['#fld-product-0-name', 'Castings'], ['#fld-product-0-units', '10,000'], ['#fld-product-0-price', '250'], ['field=Months from the loan to the first sales (0 if at once)', '7'], ['field=Use of the capacity by year (%)', '50, 65, 80'],
     ['field=The price: growth a year (%)', '0'], ['field=Materials and other variable costs (% of sales)', '68'], ['field=Fixed costs in a full first year', '36 L'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Days of debtors', '45'], ['field=Working-capital limit you will ask for', '20 L'], ['field=Its interest rate (% a year)', '11.5']])
     await leave(page, id, value);
-  await expectFigures(page, v, 'rep-misses', '… misses … 6 … 8 …', 'FIX1: the case as typed');
+  await expectFigures(page, v, 'rep-misses', '… misses … 4 … 8 …', 'FIX1: the case as typed');
   await expectFigures(page, v, 'rep-short', '… 2026-27 …', 'FIX1: cash runs out as typed');
   await mixes(page);
-  await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 50% … 65% … 80% … 85% … 85% … 85% … 250 … 251.25 …', 'FIX1: Earn more');
-  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 20,00,000 … 17,00,000 … 72 … 54 … 50% … 65% … 80% … 80.6% … 85% … 85% …`, 'FIX1: Balanced');
+  await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 6 … 10 … 50% … 65% … 80% … 56.8% … 71.8% … 85% …', 'FIX1: Earn more');
+  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 1,74,000 … 6 … 9 … 50% … 65% … 80% … 55.3% … 70.3% … 85% …`, 'FIX1: Balanced');
   await expectFigures(page, v, 'rep-fix-passes-balanced', '8', 'FIX1: a plan passes every check');
   await expectText(page, v, 'rep-fix-brings-balanced', /^You bring ₹[\d,]+ more\.$/, 'FIX1: what the promoters bring');
-  if (await page.getByTestId('rep-fix-plan-borrowLess').count()) v('FIX1: a plan that leaves a check short is offered');
+  if (!await page.getByTestId('rep-fix-plan-borrowLess').count()) v('FIX1: Borrow less, which passes since D-POL-47, is not offered');
   await layout(page, v, 'Fix it for me, the plans');
   await page.getByTestId('rep-fix-use-balanced').click();
-  await expectFigures(page, v, 'rep-used-counts', '2 8 8 8', 'FIX1: the checks before and now');
+  await expectFigures(page, v, 'rep-used-counts', '4 8 8 8', 'FIX1: the checks before and now');
   await expectFigures(page, v, 'rep-used', `… ${FIG.metalsLoan} …`, 'FIX1: the plan written under the undo');
   await expectText(page, v, 'rep-verdict', /./, 'FIX1: the verdict once the plan is used');
   if (await page.getByTestId('rep-misses').count() || await page.getByTestId('rep-short').count() || await page.getByTestId('rep-work').count()) v('FIX1: the plan used still misses a check, runs out of cash or shows Make it work');
   if (await page.inputValue('field=Term loan you will ask for') !== FIG.metalsLoan) v(`FIX1: the plan wrote a term loan of ${await page.inputValue('field=Term loan you will ask for')}, want ${FIG.metalsLoan}`);
   await page.getByTestId('rep-undo').click();
   if (!['75 L', '75,00,000'].includes(await page.inputValue('field=Term loan you will ask for')) || await page.inputValue('field=Use of the capacity by year (%)') !== '50, 65, 80') v('FIX1: Undo did not put the answers back');
-  await expectFigures(page, v, 'rep-misses', '… misses … 6 … 8 …', 'FIX1: the case back as typed after Undo');
+  await expectFigures(page, v, 'rep-misses', '… misses … 4 … 8 …', 'FIX1: the case back as typed after Undo');
   // No plan within the limits: one card, the nearest, with what stays short and a button to its box.
   await leave(page, 'field=Materials and other variable costs (% of sales)', '97');
   await mixes(page);
