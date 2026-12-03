@@ -441,6 +441,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Eligibility
 
+**EL-16 (03-12-2026), Rahul in chat, sending the paper LE-2026-EBE8XU v4 (his EL-15 case, the home let, the pension taxed at 25%): "Why we haven't taken the full income available in every tier?"**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| 1 | "Why we haven't taken the full income available in every tier?" | Answered in chat: the interest till possession holds the loan (₹1,12,600 of room in months 1 to 12, salary only, ÷ 8%/12 = ₹1,68,90,000), below the ₹1,75,39,174 the two tiers and the lump sum repay at full income, so `scaleOf` lowers both tiers' EMIs by the same 4.24% (₹1,58,400 to ₹1,51,690; ₹1,03,400 to ₹99,020) and the loan still runs to 75. Worked twice (engine, and a script apart from it). Open for Rahul: where the spare room goes when a limit holds the loan; full room to retirement, the pension years lighter (₹89,172, to 75, ₹5.85 lakh less interest), or full room in every tier (closes at 73, ₹12.91 lakh less), or as now. The class: every way scaled by `scaleOf` (tiers, ends, retire, one EMI with lump sums), under either limit (the asset's, the interest till possession) | maths |
+| 2 | Found on the same paper, not said by Rahul: it hides why. The limits table calls ₹1,68,90,000 "What the income carries" (the EMIs carry ₹1,75,39,174; the interest till possession holds it); the room table starts at month 13, leaving out months 1 to 12, the very months that hold the loan; "How the loan is worked out" pairs ₹1,58,400 with ₹1,01,57,814 (the worth of ₹1,51,690) and leaves out the lump sum's ₹22,14,286, in the tiers' line and the one EMI's, so its parts do not add to the total; the pension's why reads "50% of ₹1,80,000 is ₹1,80,000 a month" | Open: to fix with point 1, on the page and the paper alike | show |
+
 **EL-15 (03-12-2026), Rahul in chat on this session's work (ELIG7 with his four asks of that day), quoting the answer to his case: "How you repay it Two tiers by exit age A lump sum of 40,00,000 in month 101, the EMI then 83,407; the EMI is then worked again on the balance. 2 tiers here: up to four, one where each applicant's income stops. What you pay a month The room your income leaves 1,12,600".**
 
 | # | Point | Answered | Skill |
