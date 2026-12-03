@@ -3655,8 +3655,9 @@ if (touched('/eligibility/')) {
   if (!(await page.getByTestId('elig-gap-wanted').count())) v('RC-2: the gap offers no smaller loan');
   const text = async (l) => ((await l.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const tiers = await text(page.getByTestId('elig-tiers'));
-  if (!/Months 1 to 180.*1,25,000.*Months 181 to 300.*59,999 to ₹59,809/.test(tiers)) v(`case R1's tiers read "${tiers.slice(0, 200)}"`);
-  if (!/up to four, one where each applicant’s income stops/.test(await text(page.getByTestId('elig-tiers-line')))) v('the eligibility does not say tiers run up to four (EL-7 point 3)');
+  if (!/Months 1 to 180.*1,25,000 a month.*Months 181 to 300.*59,999 a month.*The last EMI is ₹59,809/.test(tiers)) v(`case R1's tiers read "${tiers.slice(0, 200)}"`);
+  // EL-15 point 2 ("Why are we telling the user up to four? Does the user need to know?"): the answer says what is paid and when, never how many tiers the engine may draw.
+  if (/tiers here|up to four, one where|room your income leaves/i.test(await text(page.locator('main')))) v('the eligibility tells the user how many tiers it may draw, or the room its income leaves (EL-15 point 2)');
   const one = await text(page.locator('[data-testid="elig-ways"] [data-way="emi"]'));
   if (!/1,26,93,000/.test(one)) v(`case R1's one EMI reads "${one.slice(0, 160)}", want 1,26,93,000`);
   // ELIG8 (EL-14 point 2, "tapping One EMI did nothing"): one list, a tap makes the way the answer, the headline follows;
@@ -3691,7 +3692,7 @@ if (touched('/eligibility/')) {
   const book = await workbook((await save('elig-download-xlsx')).bytes).catch((e) => v(`the eligibility's Excel copy is not read: ${e.message}`)) ?? [];
   if (book.map((x) => x.sheet).join('|') !== 'Eligibility|Asked|Income') v(`the eligibility's Excel copy holds ${JSON.stringify(book.map((x) => x.sheet))}`);
   const { lines, messages } = await docxLines((await save('elig-download-docx')).bytes).catch((e) => ({ lines: [], messages: [{ message: e.message }] }));
-  if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| 10 years \| ₹59,999/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
+  if (messages.length || !lines.some((l) => /Tier 2 \| 181 to 300 \| ₹59,999 a month \| 10 years, from applicant 1’s business profit/.test(l))) v(`the eligibility's Word copy reads back ${JSON.stringify(lines.slice(0, 6))} ${JSON.stringify(messages).slice(0, 120)}`);
   await ctx.close();
 }
 

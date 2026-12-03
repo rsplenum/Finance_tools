@@ -618,3 +618,6 @@ ELIG3 (review EL-7) built on `elig2-loans`, #299. ELIG5 built (01-12-2026): an o
 | UX1c-report | **The report asks as the others do** (ledger UX-3.1, UX-2.3): its Simple one question a screen on `Ask`, the page head gone while asking, Back, questions left and Start over on top; its first screen leads with the question, the report drawn beside it. **Built 02-12-2026, PR open for Rahul's word** (`docs/rows/UX1.md`, the last part) | M, high | "Read `docs/rows/UX1.md`, the last part, then build UX1c-report." |
 
 **03-12-2026, taken off the handoff's state line:** Merged 01-12-2026: #351 (ACCT2: items 1 to 19 and 22, the CSP on every page, Time Travel tried, migration 0002 on the remote database; `live` still false).
+
+- ELIG8 (01-12-2026, review EL-14, `docs/rows/ELIG8.md`): every way a row with its EMI drawn over the years and its cost against one EMI, a tap makes it the answer, the picked way large, the map of loan against interest, the same rows on the paper; the still screen.
+- ELIG7 (03-12-2026): a running loan's end optional, lump sums for every applicant, a guaranteed pension given as the pension or the pay, its tax rate asked with the rate assumed said (`docs/rows/ELIG2.md`).

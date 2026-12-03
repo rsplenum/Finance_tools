@@ -83,6 +83,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   runCount: ['Runs whose instalments add up to all the instalments', 'fld-run-0-count'], runPrincipal: ['The principal of each run but the last', 'fld-run-0-amount'],
   runsOver: ['Agreed principal no more than the loan', 'fld-run-0-amount'],
   draws: ['Each later draw’s month, inside the holiday, and its share, the shares under 100%', 'fld-holiday'],
+  endLump: ['A lump at the end, less than the loan, on an instalment that stays level', 'fld-kind'],
   prepay: ['Each prepayment’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
 };
 

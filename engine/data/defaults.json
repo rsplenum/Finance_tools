@@ -252,12 +252,24 @@
       "decided": "Rahul, 01-12-2026, for a government employee under the old pension scheme"
     },
     {
+      "id": "runningEnd",
+      "page": "eligibility",
+      "what": "When a running loan ends, left blank",
+      "value": null,
+      "shown": "runs through the new loan",
+      "why": "A running loan whose end is not given is taken to run through the whole new loan: its EMI comes off the room every month. Tiers that rise when it ends are not available until its end is given",
+      "brief": "runs through",
+      "reason": "Taking off its EMI every month errs low",
+      "basis": "Rahul, 03-12-2026 (verbatim): \"Make the running loan end date optional, ask it as we do now but user can skip it, mention below that tierd based on running loans end date will not be available\"",
+      "decided": "Rahul, 03-12-2026"
+    },
+    {
       "id": "lastPay",
       "page": "eligibility",
       "what": "The last basic pay + DA, for the pension",
       "value": null,
       "shown": "today's basic pay + DA, with no rise to retirement",
-      "why": "The pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out. Whether part is commuted is asked (ELIG6)",
+      "why": "Given as the basic pay + DA, the pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out. The pension a month can be given instead (Rahul, 03-12-2026). Whether part is commuted is asked (ELIG6)",
       "brief": "today's pay",
       "reason": "Leaving out the rises errs low",
       "basis": "ELIG5's reading of Rahul's rule of 01-12-2026; the commutation asked since ELIG6 (Rahul, D-POL-37)",
@@ -268,11 +280,11 @@
       "page": "eligibility",
       "what": "The tax on the pension",
       "value": null,
-      "shown": "the pension taxed alone, in the new regime",
+      "shown": "the slabs' rate on the pension alone, in the new regime",
       "why": "After retirement the pension is taxed as salary: less the standard deduction, at an individual's slabs in the new regime, with the rebate. It is taxed as the only taxable income then: future rent already counts at 60%, which allows for its own tax",
       "brief": "taxed alone",
       "reason": "The pension is the income that carries the EMI after retirement; the other incomes counted are taken as the page shows them",
-      "basis": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"",
+      "basis": "Rahul, D-POL-37: \"count the pension after tax at the slabs in force\"; since 03-12-2026 the rate is asked, and when not given the slabs' rate is said at the question: \"Ask for applicable tax rate for pension if not provided, say right then and there that we are assuming x rate\"",
       "decided": "Rahul, 01-12-2026 (D-POL-38): \"we are already taking only 60% of future rental so that covers taxes on rent income\""
     },
     {

@@ -90,6 +90,10 @@ export const OLD_PENSION = DATA.oldPension;
 /** The pension read from today's basic pay + DA, nothing commuted (ELIG5, for Rahul to confirm). */
 export const LAST_PAY = DEFAULTS.assumptions.find((a) => a.id === 'lastPay') as { id: string; what: string; shown: string; brief: string; why: string; reason: string };
 export const RETIRE = DATA.retire;
+/** A running loan's end left blank (Rahul, 03-12-2026): it runs through the new loan; tiers at its end not available. */
+export const RUNNING_END = DEFAULTS.assumptions.find((a) => a.id === 'runningEnd') as { id: string; what: string; shown: string; brief: string; why: string; reason: string };
+/** Bullet repayments (ELIG7): what they are, and the ways they go with. */
+export const BULLETS = DATA.bullets;
 /** Commuting the old scheme's pension (ELIG6): the largest share, the years till it is restored, the factors by the age
  * next birthday (CCS (Commutation of Pension) Rules, 1981; engine/data/eligibility.json `commutation`). */
 export const COMMUTATION = DATA.commutation as typeof DATA.commutation & { factors: Record<string, number> };
@@ -168,6 +172,9 @@ export interface IncomeLine {
   loan?: number;
   /** The old scheme's pension (ELIG6, D-POL-37): will part of it be commuted for a lump sum, and what share in %. */
   commute?: boolean; commutePct?: number;
+  /** A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month (`pension`), or as the last basic pay + DA, the
+   * pension its share (`pay`); and the tax on it, in % of it, when known (blank: the slabs, a stated assumption). */
+  pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
   /** Rent (ELIG6b): the income tax paid on it, a year, asked under More options; blank: its share of the tax on the total
    * income today. */
   rentTax?: number;
@@ -255,11 +262,25 @@ export interface EligInput {
    * exit age when they add `tiers.mainFromPct` (10%) or more, at the most tiers there are. Any other way by its id (ELIG8,
    * EL-14: "A with B's cost line"): a tap on a way makes it the answer, the headline, the chart and the paper. */
   repay?: number | WayId;
+  /** Bullets (ELIG7; Rahul, 03-12-2026: "Add feature for bullet repayment for all category of applicants"): sums repaid on
+   * top of the EMIs, each at retirement, with the last EMI or in a month; the EMI is worked again on the balance after each. */
+  anyBullets?: boolean;
+  bullets?: Bullet[];
 }
+
+/** A bullet: its amount, and when: 'retire' (the month the salary stops: the earliest applicant's retirement), 'end' (with the
+ * loan's last EMI) or a month, 'YYYY-MM'. */
+export interface Bullet { amount?: number; at?: 'retire' | 'end' | 'month' | string }
+/** A bullet as read: its place in `bullets`, its amount, when (`month` from the loan's start; none at the end), and why it
+ * counts in no way: it falls before the first EMI, or at a retirement no applicant has. */
+export interface BulletAt { k: number; amount: number; at: 'retire' | 'end' | 'month'; month?: number; out?: 'before' | 'noRetire' }
+/** The ways a bullet works with: one EMI and the tiers; the EMI is worked again after each bullet. */
+export const BULLET_WAYS = DATA.bullets.ways as WayId[];
 
 export type Missing = 'income' | 'loan' | 'age' | 'retire' | 'rate' | 'running' | 'taxes' | 'home' | 'build' | 'ends'
   | 'purpose' | 'forWhom' | 'value' | 'plot' | 'margin' | 'leaseRent' | 'leaseTaxes' | 'leaseLeft' | 'price' | 'months' | 'card' | 'fee'
-  | 'deductions' | 'variable' | 'bonus' | 'depreciation' | 'itr' | 'all3' | 'prior' | 'loans' | 'part' | 'terms' | 'let' | 'letValue' | 'commute';
+  | 'deductions' | 'variable' | 'bonus' | 'depreciation' | 'itr' | 'all3' | 'prior' | 'loans' | 'part' | 'terms' | 'let' | 'letValue' | 'commute'
+  | 'pensionBy' | 'bullets';
 
 /** A salary counted after tax (EL-1): the gross a month less its deductions, plus the variable pay, plus last year's
  * bonus a month when it came in each of the last three years; `net` once the deductions are typed. */
@@ -298,7 +319,7 @@ export interface CountedLine {
   /** The first and last month it counts; `to` once the applicant's age (and retirement age) is known. */
   from: number; to?: number; exitAge?: number;
   /** Why a line counts nothing (yet): a fact missing, or interest added back to a profit that does not count. */
-  out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'itr' | 'all3' | 'not3' | 'profit' | 'retire' | 'commute';
+  out?: 'taxes' | 'home' | 'notHome' | 'cash' | 'build' | 'deductions' | 'itr' | 'all3' | 'not3' | 'profit' | 'retire' | 'commute' | 'pensionBy';
   /** A salary's parts, a profit's parts, the running loan whose interest is added back, the old scheme's pension's parts. */
   salary?: SalaryParts; profit?: ProfitParts; loan?: number; pension?: PensionParts; rent?: RentParts;
   /** An income from the last ITR other than a profit (ELIG6c): its share of the ITR's tax. */
@@ -311,8 +332,11 @@ export interface CountedLine {
  * sum (the commuted pension a month × 12 × the factor at the age next birthday), the rest paid till the commuted part is
  * restored; each taxed at an individual's slabs, a year, and counted after the tax. */
 export interface PensionParts {
-  /** Basic pay + DA a month as typed, and the pension: its share. */
-  pay: number; gross: number;
+  /** How it was typed (Rahul, 03-12-2026): the pension a month, or the basic pay + DA a month (`pay`, the amount typed), the
+   * pension its share. */
+  by: 'pension' | 'pay'; pay: number; gross: number;
+  /** The tax in % of the pension, as typed; blank: the slabs. `ratePct`: the tax in % of the pension paid, either way. */
+  taxPct?: number; ratePct: number;
   /** The share commuted (%; 0 when none), the pension commuted a month, the lump sum, its factor and the age it is read at. */
   commutePct: number; commuted: number; lump: number; factor?: number; ageNext?: number;
   /** The pension paid a month while commuted (all of it when none is), the tax on it a year, and after tax a month. */
@@ -381,6 +405,11 @@ export interface Way {
   retire?: { month: number; balance: number; sharePct: number; prepaid: number; before: number; after: number; byBenefits: boolean;
     /** Of the sum repaid then: from the benefits (the share of the balance), and the commuted pension's lump sum (ELIG6). */
     fromBenefits: number; lump: number };
+  /** Bullets in this way (ELIG7): each with its month, the EMI that month and the one after, and its worth at the loan's start
+   * (in the loan); one with the last EMI has no EMI after it. A bullet after the way's last month is not in it. */
+  bullets?: { k: number; month: number; amount: number; before: number; after?: number; value: number; atEnd: boolean }[];
+  /** With bullets: the first month whose EMI is below its interest, the balance rising till a bullet repays it (said, never hidden). */
+  rises?: number;
 }
 
 /** What the asset allows: its cost less the lender's margin, and for a bank's home loan RBI's ceiling, the lower holding. */
@@ -421,7 +450,9 @@ export interface Eligibility {
   byCount?: Partial<Record<number, Way>>;
   /** The borrower picked the way the answer leads with (`repay`), over the rule. */
   chosen?: boolean;
-  wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean };
+  wanted?: { amount: number; fits: boolean; emi: number; months: number; need: number; incomeNeeded: number; more: number; income: number; running: number; overCap?: boolean;
+    /** With bullets (ELIG7): what the bullets in its months are worth at the loan's start; the EMI repays the rest. */
+    bullets?: number };
   missing: Missing[];
   provisional: boolean;
   noRoom?: boolean;
@@ -440,7 +471,9 @@ export interface Eligibility {
   /** A way the loan allows that waits for its own fact. */
   needs: Partial<Record<WayId, WayFact>>;
   /** Stated assumptions taken (rule 14's exception): Rahul's 85% of the net rent; the year of the profit figures. */
-  assumed: ('lrdShare' | 'profitYear' | 'retireShare' | 'lastPay' | 'pensionTax')[];
+  assumed: ('lrdShare' | 'profitYear' | 'retireShare' | 'lastPay' | 'pensionTax' | 'runningEnd')[];
+  /** The bullets as read (ELIG7), those that count in no way with their reason. */
+  bullets?: BulletAt[];
   /** Each applicant's age today (from the date of birth when given). */
   ages?: (number | undefined)[];
   /** The running loans by their terms, and the year of the profit figures whose interest is added back. */
@@ -564,7 +597,7 @@ const booksOf = (a: Applicant) => a.profile === 'business' || a.profile === 'pro
 /** The facts by date and by terms (ELIG2) turned into what the months need: a possession month into months; the letting
  * answer into future rent on the first applicant's card; the running loans into the EMIs taken off (the applicants' part)
  * and their ends, and each loan in a payer's books into last year's interest, added back to that payer's profit. */
-export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { input: EligInput; loans?: LoanView[]; profitYear?: number; assumedYear?: boolean } {
+export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { input: EligInput; loans?: LoanView[]; profitYear?: number; assumedYear?: boolean; noEnd?: boolean } {
   if (i.loan === 'nce' || i.loan === 'lrd') return { input: i };
   const x: EligInput = { ...i, applicants: i.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'addback') })) };
   if (i.build?.ready !== undefined) {
@@ -589,7 +622,8 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
   const views = loans.map((l, k): LoanView => {
     const who = many ? (ok(l.who) ? l.who : undefined) : 1;
     const v: LoanView = { k, who: who ?? 0 };
-    if (!(ok(l.emi) && l.emi > 0) || !l.ends || !l.pays || who === undefined) need('loans');
+    // Its last EMI's month may be skipped (Rahul, 03-12-2026): the EMI then runs through the loan, a stated assumption.
+    if (!(ok(l.emi) && l.emi > 0) || !l.pays || who === undefined) need('loans');
     if (!(ok(l.emi) && l.emi > 0)) return v;
     const share = shareOf(l);
     if (l.pays === 'part' && share === undefined) need('part');
@@ -612,6 +646,8 @@ export function prepare(i: EligInput, need: (m: Missing) => void = () => {}): { 
   return {
     input: { ...x, running: live.reduce((s, v) => s + (v.counted as number), 0), ends: live.filter((v) => v.monthsLeft !== undefined).map((v) => ({ emi: v.counted, monthsLeft: v.monthsLeft })) },
     loans: views, profitYear: fyEnd, assumedYear,
+    // A live EMI with its end skipped runs through the loan: said among the assumptions (`runningEnd`).
+    noEnd: live.some((v) => v.monthsLeft === undefined),
   };
 }
 
@@ -659,11 +695,13 @@ export function countLines(i: EligInput, missing: Missing[] = []): CountedLine[]
         // The old scheme's pension: its share of the last basic pay + DA (today's, a stated assumption), from the month after
         // the applicant retires; that month needs the retirement age.
         // ELIG6: whether part is commuted is asked, never taken as none; the pension is counted after its tax.
+        // Rahul, 03-12-2026: the pension a month or the last basic pay + DA, as the applicant knows it; its tax rate if known.
         const R = retireMonth(a, i.today), c = commuteOf(l);
         if (R === undefined) { line.out = 'retire'; need('retire'); }
+        else if (!l.pensionBy) { line.out = 'pensionBy'; need('pensionBy'); line.from = R + 1; }
         else if (c === undefined) { line.out = 'commute'; need('commute'); line.from = R + 1; }
         else {
-          const p = (line.pension = pensionParts(m, c, a.retireAge as number, R));
+          const p = (line.pension = pensionParts(m, c, a.retireAge as number, R, l.pensionBy, taxPctOf(l)));
           line.counted = (p.net * COUNTED.verifiablePct) / 100; line.from = R + 1;
           if (p.restored) line.restored = { from: p.restored.from, counted: (p.restored.net * COUNTED.verifiablePct) / 100 };
         }
@@ -713,17 +751,40 @@ export const commuteFactor = (ageNext: number): number | undefined => COMMUTATIO
 /** The tax a year on a pension a month: as salary, less the standard deduction, at an individual's slabs (taxOn). */
 export const pensionTax = (monthly: number) => taxOn(Math.max(0, monthly * 12 - STANDARD_DEDUCTION.amount), INDIVIDUAL);
 
-/** The old scheme's pension, its parts (ELIG6): half of the basic pay + DA a month; a share c commuted at retirement (the
- * month after month R), read at the age next birthday then (the retirement age + 1), restored after its years; each
- * stretch taxed a year and counted after the tax. */
-export function pensionParts(pay: number, c: number, retireAge: number, R: number): PensionParts {
-  const gross = (pay * OLD_PENSION.sharePct) / 100, commuted = (gross * c) / 100, paid = gross - commuted, tax = pensionTax(paid);
-  const p: PensionParts = { pay, gross, commutePct: c, commuted, lump: 0, paid, tax, net: paid - tax / 12 };
+/** The tax on a pension in % of it, as typed (0 to under 100); undefined when blank or out of range. */
+export function taxPctOf(l: IncomeLine): number | undefined {
+  return ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct : undefined;
+}
+/** The tax a year on a pension a month: at the rate typed, or at the slabs (`pensionTax`). */
+const pensionTaxAt = (monthly: number, taxPct?: number) => (taxPct !== undefined ? (monthly * 12 * taxPct) / 100 : pensionTax(monthly));
+/** The pension a month a line gives (Rahul, 03-12-2026): as typed, or the share of the basic pay + DA; undefined while either
+ * is blank. */
+export function pensionOf(l: IncomeLine): number | undefined {
+  if (!ok(l.amount) || l.amount <= 0 || !l.pensionBy) return undefined;
+  return l.pensionBy === 'pension' ? l.amount : (l.amount * OLD_PENSION.sharePct) / 100;
+}
+/** The rate assumed on a pension when its tax is not typed, shown at the question (Rahul, 03-12-2026: "say right then and
+ * there that we are assuming x rate"): the slabs' tax a year in % of the pension paid at first (after the share commuted,
+ * once typed) and, when commuted, once restored. Undefined until the pension is known. */
+export function assumedPensionTaxPct(l: IncomeLine): { pct: number; restored?: number } | undefined {
+  const gross = pensionOf(l);
+  if (gross === undefined) return undefined;
+  const c = commuteOf(l) ?? 0, paid = gross - (gross * c) / 100;
+  const rate = (m: number) => (m > 0 ? (pensionTax(m) / (m * 12)) * 100 : 0);
+  return c > 0 ? { pct: rate(paid), restored: rate(gross) } : { pct: rate(paid) };
+}
+
+/** A guaranteed pension, its parts (ELIG6; Rahul, 03-12-2026): the pension a month as typed, or half of the basic pay + DA; a
+ * share c commuted at retirement (the month after month R), read at the age next birthday then (the retirement age + 1),
+ * restored after its years; each stretch taxed a year, at the rate typed or the slabs, and counted after the tax. */
+export function pensionParts(amount: number, c: number, retireAge: number, R: number, by: 'pension' | 'pay' = 'pay', taxPct?: number): PensionParts {
+  const gross = by === 'pension' ? amount : (amount * OLD_PENSION.sharePct) / 100, commuted = (gross * c) / 100, paid = gross - commuted, tax = pensionTaxAt(paid, taxPct);
+  const p: PensionParts = { by, pay: amount, gross, ...(taxPct !== undefined ? { taxPct } : {}), ratePct: paid > 0 ? (tax / (paid * 12)) * 100 : 0, commutePct: c, commuted, lump: 0, paid, tax, net: paid - tax / 12 };
   if (c > 0) {
     const ageNext = retireAge + 1, factor = commuteFactor(ageNext);
     p.ageNext = ageNext;
     if (factor !== undefined) { p.factor = factor; p.lump = Math.round(commuted * 12 * factor); }
-    const full = pensionTax(gross);
+    const full = pensionTaxAt(gross, taxPct);
     p.restored = { from: R + 1 + COMMUTATION.restoreYears * 12, tax: full, net: gross - full / 12 };
   }
   return p;
@@ -851,14 +912,21 @@ function stretchesOf(L: Layout): Stretch[] {
 }
 
 /** The loan each way carries before rounding, with its tenure (months from the start) and, for tiers, the cuts. */
-interface Raw { L: number; T: number; free: number; low?: number; cuts?: { from: number; to: number; emi: number }[]; R?: number; low2?: number; byBenefits?: boolean }
+interface Raw { L: number; T: number; free: number; low?: number; cuts?: { from: number; to: number; emi: number }[]; R?: number; low2?: number; byBenefits?: boolean;
+  /** The bullets' worth in the loan (× the holiday's factor), when there are any. */
+  pvb?: number }
+/** The bullets in months (from the loan's start), each with its place in `bullets`, and the sum repaid with the last EMI. */
+interface Bullets { mids: { k: number; m: number; B: number }[]; end: number; ends: { k: number; B: number }[] }
 /** Part repaid at retirement: the month of retirement and the share (0 to 1), the benefits when given, and the lump sum of
  * a pension commuted then (0 when none), repaid on top of the share (ELIG6). */
 interface RetireAt { R: number; p: number; benefits?: number; lump: number }
 
-function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f: Facts, allowed: WayId[], ret?: RetireAt): Partial<Record<WayId, Raw>> & { byCount?: Raw[] } {
+function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f: Facts, allowed: WayId[], ret?: RetireAt, bl?: Bullets): Partial<Record<WayId, Raw>> & { byCount?: Raw[] } {
   const M = L.hold, H = L.H, v = 1 / (1 + r);
   const hol = M > 0 && interest === 'added' ? Math.pow(v, M) : 1;
+  // Bullets (ELIG7): in a way whose last EMI falls in month T, each sum is worth B × v^(m − M) at the loan's start (its month m,
+  // or T with the last EMI); one after T is not in that way. The loan is what the EMIs and the bullets repay.
+  const pvb = (T: number) => (!bl ? 0 : bl.mids.reduce((x, b) => x + (b.m <= T ? b.B * Math.pow(v, b.m - M) : 0), 0) + bl.end * Math.pow(v, T - M));
   // Interest paid till possession must fit each month's room then: L × r ≤ room.
   let paidCap = Infinity;
   if (M > 0 && interest === 'paid') for (let t = 1; t <= M; t++) paidCap = Math.min(paidCap, r > 0 ? Math.max(0, L.roomAt(t)) / r : Infinity);
@@ -872,8 +940,8 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
   for (let T = M + 1, low = Infinity; T <= H; T++) {
     low = Math.min(low, room[T]);
     if (low <= 0) break;
-    const free = low * annuityFactor(r, T - M) * hol, x = cap(free);
-    if (x > best.L - 1e-6) best = { L: x, T, free, low };
+    const b = pvb(T), free = (low * annuityFactor(r, T - M) + b) * hol, x = cap(free);
+    if (x > best.L - 1e-6) best = { L: x, T, free, low, ...(bl ? { pvb: b * hol } : {}) };
   }
   if (best.L > 0) out.emi = best;
 
@@ -905,18 +973,21 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
       const x = val[k - 1][i - 1] + lowOf(i, j) * span(i, j);
       if (x > val[k][j] + 1e-6) { val[k][j] = x; from[k][j] = i; }
     }
+    // With bullets, a tenure is weighed with the bullets that fall in it (`pvb`); the cuts themselves do not move them.
+    const tot = (k: number, j: number) => val[k][j] + pvb(runs[j].to);
     const cut = (bk: number, bj: number): Raw => {
       const cuts: { from: number; to: number; emi: number }[] = [];
       for (let k = bk, j = bj; k >= 1; k--) { const i = from[k][j]; cuts.unshift({ from: runs[i].from, to: runs[j].to, emi: lowOf(i, j) }); j = i - 1; }
-      return { L: cap(val[bk][bj] * hol), T: runs[bj].to, free: val[bk][bj] * hol, cuts };
+      const b = pvb(runs[bj].to);
+      return { L: cap(tot(bk, bj) * hol), T: runs[bj].to, free: tot(bk, bj) * hol, cuts, ...(bl ? { pvb: b * hol } : {}) };
     };
     if (each) for (let k = 2; k <= K; k++) {
       let bj = -1;
-      for (let j = 0; j < S; j++) if (Number.isFinite(val[k][j]) && (bj < 0 || val[k][j] > val[k][bj] + 1e-6)) bj = j;
+      for (let j = 0; j < S; j++) if (Number.isFinite(val[k][j]) && (bj < 0 || tot(k, j) > tot(k, bj) + 1e-6)) bj = j;
       if (bj >= 0) each[k] = cut(k, bj);
     }
     let bk = 1, bj = 0;
-    for (let k = 1; k <= K; k++) for (let j = 0; j < S; j++) if (val[k][j] > val[bk][bj] + 1e-6) { bk = k; bj = j; }
+    for (let k = 1; k <= K; k++) for (let j = 0; j < S; j++) if (tot(k, j) > tot(bk, bj) + 1e-6) { bk = k; bj = j; }
     return cut(bk, bj);
   };
   if (on('tiered')) { const each: Raw[] = [], x = tiersOf(byExit, each); if (x) { out.tiered = x; out.byCount = each; } }
@@ -1009,7 +1080,7 @@ function rawWays(L: Layout, r: number, interest: 'paid' | 'added' | undefined, f
 
 /** The way's schedule (REPAY1's engine), the loan rounded down to the thousand (held to `target`, the asset's limit,
  * when given) and lowered until every instalment, and any interest paid till possession, fits its month's room. */
-function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid' | 'added' | undefined, f: Facts, target?: number, ret?: RetireAt): Way | undefined {
+function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid' | 'added' | undefined, f: Facts, target?: number, ret?: RetireAt, bl?: Bullets): Way | undefined {
   const r = ratePct / 1200, hol = L.hold > 0 && interest === 'added' ? Math.pow(1 + r, -L.hold) : 1;
   const M = L.hold, T = raw.T;
   // Held to the limit, or to the interest paid till possession, a tier's EMI is scaled down as much as the loan.
@@ -1034,6 +1105,25 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
       const at = isSchedule(s0) ? s0.rows.find((row) => row.instalment === n1) : undefined;
       if (at && at.closing > 0) p.prepay = [{ at: n1, amount: Math.min(at.closing, Math.round(at.closing * ret.p) + ret.lump), then: 'smaller' }];
     }
+    if (bl) {
+      // Bullets (ELIG7): one before the last month is a prepayment, the EMI worked again on the balance after it; the
+      // EMIs before the last one in the last tier are held at the room (a tier of their own), as the loan was sized on them.
+      // A bullet in the last month is paid with the last EMI, the level worked with it.
+      const mids = bl.mids.filter((b) => b.m < T), end = bl.end + bl.mids.filter((b) => b.m === T).reduce((x, b) => x + b.B, 0);
+      if (end > 0) p.endLump = end;
+      if (mids.length) {
+        const last = Math.max(...mids.map((b) => b.m));
+        if (id === 'emi') { p.kind = 'tiered'; p.tiers = [{ count: last - M, instalment: Math.floor((raw.low as number) * k) }, { count: T - last }]; }
+        else if (p.kind === 'tiered' && raw.cuts) {
+          const c = raw.cuts[raw.cuts.length - 1];
+          if (last >= c.from && last < c.to) p.tiers = [...(p.tiers ?? []).slice(0, -1), { count: last - c.from + 1, instalment: Math.floor(c.emi * k) }, { count: c.to - last }];
+        }
+        p.tiersMost = TIERS.most + 1;
+        const at = new Map<number, number>();
+        for (const b of mids) at.set(b.m - M, (at.get(b.m - M) ?? 0) + b.B);
+        p.prepay = [...at].map(([j, amount]) => ({ at: j, amount, then: 'smaller' as const }));
+      }
+    }
     return p;
   };
   const roomFor = (t: number) => {
@@ -1045,7 +1135,8 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
   const fits = (s: Schedule, p: Plan) => {
     const lastK = s.rows[s.rows.length - 1]?.k;
     return s.rows.every((row) => {
-      const asks = id === 'bullet' ? row.paid - row.principal : id === 'balloon' && row.k === lastK ? row.paid - (p.balloon as number) : row.paid;
+      const asks = id === 'bullet' ? row.paid - row.principal : id === 'balloon' && row.k === lastK ? row.paid - (p.balloon as number)
+        : p.endLump && row.instalment === T - M ? row.paid - p.endLump : row.paid;
       return asks <= roomFor(row.k) + 1e-9 && (id !== 'bullet' || row.principal <= (f.lump as number) + 1e-9)
         && (id !== 'retire' || ret?.benefits === undefined || (row.prepaid ?? 0) - ret.lump <= ret.benefits + 1e-9);
     }) && (id !== 'retire' || (p.prepay ?? []).length === 1);
@@ -1054,7 +1145,7 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
   let amount = top, tries = 0;
   while (amount > 0) {
     const p = plan(amount), s = repaymentSchedule(p);
-    if (isSchedule(s) && fits(s, p)) return wayOf(id, amount, s, p, L, raw, r, hol, amount < top, k < 1 ? (target as number) : undefined, ret);
+    if (isSchedule(s) && fits(s, p)) return wayOf(id, amount, s, p, L, raw, r, hol, amount < top, k < 1 ? (target as number) : undefined, ret, bl);
     amount -= tries++ < 100 ? ROUND_TO : Math.max(ROUND_TO, Math.floor(amount / 100 / ROUND_TO) * ROUND_TO);
   }
   return undefined;
@@ -1062,9 +1153,17 @@ function fitWay(id: WayId, raw: Raw, L: Layout, ratePct: number, interest: 'paid
 
 /** How far a tier's EMI is scaled down: held to the limit, the limit over the loan; else held to the interest paid till
  * possession, the loan over what the room carries. */
-const scaleOf = (raw: Raw, target?: number) => (target !== undefined && target < raw.L ? target / raw.L : raw.free > 0 && raw.L < raw.free ? raw.L / raw.free : 1);
+const scaleOf = (raw: Raw, target?: number) => {
+  // With bullets, only the EMIs scale: the bullets are sums the borrower will have, held whole (ELIG7).
+  const b = raw.pvb ?? 0;
+  if (b > 0) {
+    const x = target !== undefined && target < raw.L ? target : raw.L < raw.free ? raw.L : raw.free;
+    return raw.free - b > 0 ? Math.max(0, (x - b) / (raw.free - b)) : 1;
+  }
+  return target !== undefined && target < raw.L ? target / raw.L : raw.free > 0 && raw.L < raw.free ? raw.L / raw.free : 1;
+};
 
-function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw: Raw, r: number, hol: number, lowered: boolean, target?: number, ret?: RetireAt): Way {
+function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw: Raw, r: number, hol: number, lowered: boolean, target?: number, ret?: RetireAt, bl?: Bullets): Way {
   const M = L.hold, k = scaleOf(raw, target);
   const inst = s.rows.filter((r) => r.instalment);
   // The tiers: the cuts for the tiered way; else each stretch of income the instalments fall in.
@@ -1095,7 +1194,49 @@ function wayOf(id: WayId, largest: number, s: Schedule, p: Plan, L: Layout, raw:
     w.retire = { month: raw.R, balance: (at?.closing ?? 0) + prepaid, sharePct: ret.p * 100, prepaid, before: at?.paid ?? 0, after: next?.paid ?? 0, byBenefits: Boolean(raw.byBenefits),
       fromBenefits: prepaid - ret.lump, lump: ret.lump };
   }
+  if (bl) {
+    // Each bullet in this way: its month, the EMI that month (the last one less the lump paid with it) and the one after.
+    const T = raw.T, list = [...bl.mids.map((b) => ({ k: b.k, m: b.m, B: b.B })), ...bl.ends.map((b) => ({ k: b.k, m: T, B: b.B }))].filter((b) => b.m <= T);
+    w.bullets = list.sort((a, b) => a.m - b.m || a.k - b.k).map((b) => {
+      const row = s.rows.find((x) => x.k === b.m), next = s.rows.find((x) => x.k === b.m + 1 && x.instalment), atEnd = b.m === T;
+      return { k: b.k, month: b.m, amount: b.B, before: (row?.paid ?? 0) - (atEnd ? (p.endLump ?? 0) : 0), ...(next && !atEnd ? { after: next.paid } : {}),
+        value: b.B * Math.pow(1 + r, -(b.m - M)) * hol, atEnd };
+    });
+    const up = s.rows.find((x) => x.instalment && x.principal < 0);
+    if (up) w.rises = up.k;
+  }
   return w;
+}
+
+/** The bullets read (ELIG7): each at its month from the loan's start (month 1 is next month); at retirement, the month the
+ * earliest salary stops (the retire way's month). One before the first EMI (month M + 1) or at a retirement no applicant
+ * has counts in no way and says so; one not yet typed whole waits (`bullets`). Undefined when no bullet is asked. */
+export function bulletsAt(i: EligInput, M: number, need: (m: Missing) => void = () => {}): BulletAt[] | undefined {
+  if (!i.anyBullets) return undefined;
+  const list: Bullet[] = i.bullets?.length ? i.bullets : [{}];
+  const salaried = i.applicants.filter((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire'));
+  const rs = salaried.map((a) => retireMonth(a, i.today)).filter(ok), R = rs.length ? Math.min(...rs) : undefined;
+  const out: BulletAt[] = [];
+  list.forEach((b, k) => {
+    const at = b.at, month = at && at !== 'retire' && at !== 'end' ? monthsTo(i.today, at) : undefined;
+    if (!ok(b.amount) || b.amount <= 0 || !at || (at !== 'retire' && at !== 'end' && month === undefined)) { need('bullets'); return; }
+    if (at === 'end') { out.push({ k, amount: b.amount, at: 'end' }); return; }
+    if (at === 'retire') {
+      // The retirement age not typed yet: the month waits for it (`retire`), never taken as none.
+      if (R === undefined) { if (salaried.length) need('retire'); else out.push({ k, amount: b.amount, at: 'retire', out: 'noRetire' }); return; }
+      out.push({ k, amount: b.amount, at: 'retire', month: R, ...(R < M + 1 ? { out: 'before' as const } : {}) });
+      return;
+    }
+    out.push({ k, amount: b.amount, at: 'month', month, ...((month as number) < M + 1 ? { out: 'before' as const } : {}) });
+  });
+  return out;
+}
+/** The bullets that count, as the ways read them. */
+function bulletsFor(list?: BulletAt[]): Bullets | undefined {
+  const on = (list ?? []).filter((b) => !b.out);
+  if (!on.length) return undefined;
+  const ends = on.filter((b) => b.at === 'end').map((b) => ({ k: b.k, B: b.amount }));
+  return { mids: on.filter((b) => b.at !== 'end').map((b) => ({ k: b.k, m: b.month as number, B: b.amount })), end: ends.reduce((x, b) => x + b.B, 0), ends };
 }
 
 const monthsOk = (n?: number): n is number => ok(n) && Number.isInteger(n) && n >= 1 && n <= loanRule('nce').maxYears * 12;
@@ -1148,8 +1289,8 @@ export function eligibility(input: EligInput): Eligibility {
   const add = (m: Missing) => { if (!missing.includes(m)) missing.push(m); };
   // By the user's path (questions()): the loan, the applicants, their running loans, the home, the property, the new loan.
   const order: Missing[] = ['loan', 'purpose', 'forWhom', 'build', 'leaseRent', 'leaseTaxes', 'leaseLeft', 'price', 'months', 'card', 'fee', 'income',
-    'age', 'retire', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'itr', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
-    'letValue', 'value', 'plot', 'margin', 'rate'];
+    'age', 'retire', 'pensionBy', 'commute', 'deductions', 'variable', 'bonus', 'depreciation', 'all3', 'itr', 'prior', 'taxes', 'running', 'loans', 'part', 'terms', 'ends', 'let', 'home',
+    'letValue', 'value', 'plot', 'margin', 'rate', 'bullets'];
   const done = (o: Eligibility) => { o.missing.sort((a, b) => order.indexOf(a) - order.indexOf(b)); o.provisional = o.missing.length > 0; return o; };
   const lrd = i.loan === 'lrd', rule = i.loan ? loanRule(i.loan) : undefined;
   const base = (hold = 0): Eligibility => ({ lines: [], hold, stretches: [], ways: {}, missing, provisional: true, needs: {}, assumed: [] });
@@ -1202,10 +1343,13 @@ export function eligibility(input: EligInput): Eligibility {
   }
   if (i.ratePct === undefined) add('rate');
   const M = ok(hold) ? hold : 0;
-  const out: Eligibility = { ...base(M), lines };
+  // Bullets (ELIG7): read once the months to possession are known; with any that count, the ways are one EMI and the tiers.
+  const bAt = lrd ? undefined : bulletsAt(i, M, add), bl = bulletsFor(bAt);
+  const out: Eligibility = { ...base(M), lines, ...(bAt ? { bullets: bAt } : {}) };
   if (!lrd) out.ages = i.applicants.map((a) => (a.dob ? ageOn(a.dob, i.today) : ok(a.age) ? a.age : undefined));
   if (prep.loans) { out.loans = prep.loans; out.profitYear = prep.profitYear; }
   if (prep.assumedYear) out.assumed.push('profitYear');
+  if (prep.noEnd) out.assumed.push('runningEnd');
   const cap = capOf(i);
   if (cap) out.cap = cap;
   if (lrd) {
@@ -1213,7 +1357,7 @@ export function eligibility(input: EligInput): Eligibility {
     if (s.assumed) out.assumed.push('lrdShare');
     if (lines[0] && !lines[0].out) out.lease = { net: lines[0].counted, sharePct: s.pct, assumed: s.assumed };
   }
-  const allowed = waysFor(i.loan), f = factsOf(i);
+  const allowed = waysFor(i.loan).filter((id) => !bl || BULLET_WAYS.includes(id)), f = factsOf(i);
   for (const id of allowed) { const a = wayRule(id).asks; if (a && f[a] === undefined) out.needs[id] = a; }
   if (!lines.length) return done(out);
   if (lines.every((l) => l.out === 'cash' || l.out === 'notHome')) out.nothingCounts = true;
@@ -1250,17 +1394,19 @@ export function eligibility(input: EligInput): Eligibility {
     ret = { R, p: sh.pct / 100, ...(ok(i.benefits) && i.benefits >= 0 ? { benefits: i.benefits } : {}), lump };
     if (sh.assumed) out.assumed.push('retireShare');
   }
-  if (pensions.length) out.assumed.push('lastPay', 'pensionTax');
-  const raw = rawWays(L, r, interest, f, allowed, ret);
+  // Today's pay stands for the last only when the pension is worked from the pay; the slabs only when no rate is typed.
+  if (pensions.some((l) => l.pension?.by === 'pay')) out.assumed.push('lastPay');
+  if (pensions.some((l) => l.pension && l.pension.taxPct === undefined)) out.assumed.push('pensionTax');
+  const raw = rawWays(L, r, interest, f, allowed, ret, bl);
   const rate: number = i.ratePct;
   const fit = (id: WayId, x: Raw): Way | undefined => {
     // One tier is the one EMI: tiers only when they cut the loan into two or more.
     if ((id === 'tiered' || id === 'ends') && (!x.cuts || x.cuts.length < 2)) return undefined;
-    const w = fitWay(id, x, L, rate, interest, f, undefined, ret);
+    const w = fitWay(id, x, L, rate, interest, f, undefined, ret, bl);
     if (!w) return undefined;
     // Over the asset's limit: the way at the limit, saying what the income alone carries.
     if (cap && w.largest > cap.amount) {
-      const c = fitWay(id, x, L, rate, interest, f, cap.amount, ret);
+      const c = fitWay(id, x, L, rate, interest, f, cap.amount, ret, bl);
       if (c) { c.capped = true; c.carries = w.largest; return c; }
     }
     return w;
@@ -1336,12 +1482,16 @@ export function eligibility(input: EligInput): Eligibility {
     const p: Plan = { amount: i.wanted, ratePct: i.ratePct, tenureMonths: T, holidayMonths: M, every: 1, kind: 'emi', ...(M > 0 ? { holidayInterest: interest } : {}) };
     const s = repaymentSchedule(p);
     if (isSchedule(s)) {
+      // With bullets, the EMI repays only what the bullets in its months leave: (loan ÷ hol − their worth) ÷ a(n), up to the rupee.
+      const v = 1 / (1 + r), hol = M > 0 && interest === 'added' ? Math.pow(v, M) : 1;
+      const pvb = !bl ? 0 : bl.mids.reduce((x, b) => x + (b.m <= T ? b.B * Math.pow(v, b.m - M) : 0), 0) + bl.end * Math.pow(v, T - M);
+      const emi = bl ? Math.ceil(Math.max(0, i.wanted / hol - pvb) / annuityFactor(r, T - M) - 1e-9) : s.first;
       let low = L.at(M + 1);
       for (let k = M + 1; k <= T; k++) { const x = L.at(k); if (x.room < low.room) low = x; }
       const main = out.main ? out.ways[out.main]! : undefined;
-      const need = s.first + low.running;
+      const need = emi + low.running;
       const incomeNeeded = Math.ceil((lrd ? need / (leaseShare(i).pct / 100) : incomeFor(need)) - 1e-9);
-      out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi: s.first, months: T, need, incomeNeeded,
+      out.wanted = { amount: i.wanted, fits: Boolean(main && i.wanted <= main.largest), emi, months: T, need, incomeNeeded, ...(bl ? { bullets: pvb * hol } : {}),
         more: Math.max(0, Math.ceil(incomeNeeded - low.income - 1e-9)), income: low.income, running: low.running,
         ...(cap && i.wanted > cap.amount ? { overCap: true } : {}) };
     }
@@ -1376,11 +1526,14 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'interest'
   | 'dob' | 'profile' | 'retireAge' | 'gross' | 'deductions' | 'hasVariable' | 'variable' | 'hasBonus' | 'bonusAll3' | 'bonus'
   | 'profit' | 'depreciation' | 'all3' | 'itrTax' | 'itrTotal' | 'hasPrior' | 'priorProfit' | 'priorDepreciation' | 'priorTax' | 'priorTotal' | 'hasMore' | 'hasOther' | 'amount' | 'taxes'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
-  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax' | 'repay';
+  | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'rentTax' | 'repay'
+  | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
   who?: number; line?: number; kind?: IncomeKind; loan?: number;
+  /** A bullet's place in `bullets`. */
+  bullet?: number;
   answered: boolean;
   /** Left blank, the answer still stands (an assumption shown, or less counted). */
   optional?: boolean;
@@ -1442,7 +1595,8 @@ export function questions(i: EligInput): Step[] {
       let books = false;
       loans.forEach((l, k) => {
         const q = { loan: k };
-        ask(sr, 'loanEmi', pos(l.emi), q); ask(sr, 'loanEnds', monthOf(l.ends) !== undefined, q);
+        // The last EMI's month may be skipped, save for a loan in the books, whose interest needs it (Rahul, 03-12-2026).
+        ask(sr, 'loanEmi', pos(l.emi), q); ask(sr, 'loanEnds', monthOf(l.ends) !== undefined, { ...q, optional: l.inBooks !== true });
         if (n > 1) ask(sr, 'loanWho', ok(l.who) && l.who >= 1 && l.who <= n, q);
         ask(sr, 'loanPays', Boolean(l.pays), q);
         if (l.pays === 'part') ask(sr, 'loanPart', pos(l.part) && (!ok(l.emi) || (l.part as number) <= l.emi), q);
@@ -1475,13 +1629,26 @@ export function questions(i: EligInput): Step[] {
   ask(sn, 'years', pos(i.years), { optional: true });
   ask(sn, 'wanted', pos(i.wanted), { optional: true });
   const sx = step('ways'), f = factsOf(i);
+  // Bullets (ELIG7; Rahul, 03-12-2026), for every applicant: asked first; each one's amount and when, once asked for. With
+  // bullets the ways are one EMI and the tiers, so the other ways' facts and the retire way's are not asked.
+  const bullets = i.loan !== 'lrd';
+  if (bullets) {
+    ask(sx, 'anyBullets', i.anyBullets !== undefined, { optional: true });
+    if (i.anyBullets) (i.bullets?.length ? i.bullets : [{}]).forEach((b, k) => {
+      ask(sx, 'bulletAmount', pos(b.amount), { bullet: k });
+      // When: at retirement, with the last EMI, or in a month ('month' until the month is typed, then 'YYYY-MM').
+      ask(sx, 'bulletAt', Boolean(b.at), { bullet: k });
+      if (b.at && b.at !== 'retire' && b.at !== 'end') ask(sx, 'bulletMonth', monthOf(b.at) !== undefined, { bullet: k });
+    });
+  }
+  const shown = (id: WayId) => !(bullets && i.anyBullets) || BULLET_WAYS.includes(id);
   // One EMI or tiers, and how many (EL-13): asked once the answer offers a choice, two counts or more, or tiers at a running
   // loan's end; blank, the rule leads (tiers when they add 10% or more, at the fewest that carry the most).
   if (offersRepay(i)) ask(sx, 'repay', i.repay !== undefined, { optional: true });
-  for (const id of waysFor(i.loan)) { const q = wayRule(id).asks as keyof Facts | undefined; if (q) ask(sx, q as QuestionId, f[q] !== undefined, { optional: true }); }
+  for (const id of waysFor(i.loan).filter(shown)) { const q = wayRule(id).asks as keyof Facts | undefined; if (q) ask(sx, q as QuestionId, f[q] !== undefined, { optional: true }); }
   // Part repaid at retirement: asked only when an old-scheme pension is given and the loan allows the way; blank, Rahul's 50%
   // stands and the benefits are not held against the sum repaid then.
-  if (waysFor(i.loan).includes('retire') && i.applicants.some((a) => a.incomes.some((l) => l.kind === 'oldPension' && ok(l.amount) && l.amount > 0))) {
+  if (waysFor(i.loan).includes('retire') && shown('retire') && i.applicants.some((a) => a.incomes.some((l) => l.kind === 'oldPension' && ok(l.amount) && l.amount > 0))) {
     ask(sx, 'retirePct', retireShare(i).assumed === false, { optional: true });
     ask(sx, 'benefits', ok(i.benefits) && i.benefits > 0, { optional: true });
   }
@@ -1582,6 +1749,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
     const kinds = otherKinds(a.profile);
     a.incomes.forEach((l, k) => {
       if (!kinds.includes(l.kind)) return;
+      // A guaranteed pension (Rahul, 03-12-2026): typed as the pension a month or as the last basic pay + DA, asked first.
+      if (l.kind === 'oldPension') ask(s, 'pensionBy', Boolean(l.pensionBy), { line: k, kind: l.kind });
       ask(s, 'amount', pos(l.amount), { line: k, kind: l.kind });
       // ELIG6c: an income from the last ITR, in each of the last three years? Rent let now is not asked (Rahul).
       if (fromItr(l.kind)) ask(s, 'all3', l.all3 !== undefined, { line: k, kind: l.kind });
@@ -1594,6 +1763,8 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
       if (l.kind === 'oldPension' && pos(l.amount)) {
         ask(s, 'commute', l.commute !== undefined, { line: k, kind: l.kind });
         if (l.commute) ask(s, 'commutePct', commuteOf(l) !== undefined, { line: k, kind: l.kind });
+        // Its tax in % of it, if known; skipped, the rate the slabs give is said at the question (`assumedPensionTaxPct`).
+        ask(s, 'pensionTaxPct', taxPctOf(l) !== undefined, { line: k, kind: l.kind, optional: true });
       }
     });
   }

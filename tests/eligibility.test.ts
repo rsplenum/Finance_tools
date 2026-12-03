@@ -435,7 +435,7 @@ describe('ELIG2: the facts by date and terms, the asset’s limit and every loan
     expect(ids({ loan: 'home' })).toEqual(['loan: loan', 'purpose: purpose?']);
     expect(ids({ loan: 'home', purpose: 'under-construction' })).toEqual(['loan: loan', 'purpose: purpose ready? interest?', 'who: joint?']);
     expect(ids({ loan: 'lrd' })).toEqual(['loan: loan', 'lease: leaseRent? leaseTaxes? leaseLeft? leaseShare?', 'property: value? margin?', 'newLoan: rate? years? wanted?', 'ways: stepPct?']);
-    expect(ids({ loan: 'personal', joint: true })).toEqual(['loan: loan', 'who: joint', 'applicant1: dob? profile?', 'applicant2: dob? profile?', 'running: anyRunning?', 'newLoan: rate? years? wanted?', 'ways: stepPct? downPct?']);
+    expect(ids({ loan: 'personal', joint: true })).toEqual(['loan: loan', 'who: joint', 'applicant1: dob? profile?', 'applicant2: dob? profile?', 'running: anyRunning?', 'newLoan: rate? years? wanted?', 'ways: anyBullets? stepPct? downPct?']);
     const one = (a: object, more: Partial<EligInput> = {}) => questions({ loan: 'personal', joint: false, applicants: [{ incomes: [], ...a }], ...more } as EligInput).find((s) => s.id === 'applicant')!;
     const q = (a: object, more?: Partial<EligInput>) => one(a, more).questions.map((x) => x.id + (x.answered ? '' : '?')).join(' ');
     expect(q({ age: 40, profile: 'salaried' })).toBe('dob profile retireAge? gross? deductions? hasVariable? hasBonus? hasOther?');
@@ -476,7 +476,9 @@ describe('ELIG1 paper', async () => {
       ...(e.counts ?? []).flatMap((c) => [c.largest, c.interest, c.first, c.last, c.more]),
       ...wayRows(e).flatMap((r) => [r.repaid, ...(r.vs ? [Math.abs(r.vs.loan), Math.abs(r.vs.interest)] : [])]),
       ...(e.split ? Object.values(e.split) : []), ...(e.wanted ? [e.wanted.amount, e.wanted.emi, e.wanted.need, e.wanted.incomeNeeded, e.wanted.more, e.wanted.income, e.wanted.running] : []),
-      ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last])])];
+      ...[...Object.values(e.ways), ...Object.values(e.byCount ?? {})].flatMap((w) => [w!.largest, w!.worth, w!.first, w!.last, w!.room, w!.interest, w!.atPossession, w!.paidCap, ...(w!.retire ? [w!.retire.balance, w!.retire.prepaid, w!.retire.before, w!.retire.after, w!.retire.fromBenefits, w!.retire.lump] : []), ...w!.tiers.flatMap((t) => [t.room, t.value, t.first, t.last]),
+        // EL-15: the plan reads each month's payment off the way's own schedule, and each lump sum with the EMI around it.
+        ...w!.schedule.rows.map((r) => r.paid), ...(w!.bullets ?? []).flatMap((b) => [b.amount, b.before, b.after])])];
     return n.filter((x): x is number => typeof x === 'number');
   };
   const onlyEngine = (i: EligInput) => {
@@ -490,7 +492,7 @@ describe('ELIG1 paper', async () => {
 
   it('R1: the tiers with their months, EMI and whose income, every way, and no figure the engine did not give', () => {
     const t = onlyEngine(R1);
-    for (const f of ['₹1,40,52,000', '₹1,25,000', '₹59,999', '₹59,809', '1 to 180', '181 to 300', 'Applicants 1 and 2', 'Applicant 1', '₹13,59,000 more',
+    for (const f of ['₹1,40,52,000', '₹1,25,000', '₹59,999', '₹59,809', '1 to 180', '181 to 300', 'from applicant 1’s business profit and applicant 2’s professional income', 'from applicant 1’s business profit.', '₹13,59,000 more',
       '₹1,26,93,000', '₹1,04,49,000', '₹1,69,21,000', '₹1,96,948', '₹2,46,948', '₹71,948', '₹1,26,93,000']) expect(t).toContain(f);
     expect(t).not.toContain('Provisional');
   });
@@ -509,10 +511,10 @@ describe('ELIG1 paper', async () => {
     expect(onlyEngine(B1('added'))).toContain('To possession');
   });
 
-  it('R1 (ELIG3): the limits with the one that holds it, the tiers capped at four in words, and what we asked', () => {
+  it('R1 (ELIG3, EL-15): the limits with the one that holds it, what is paid and when, and what we asked', () => {
     const t = onlyEngine(R1);
     for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Holds the loan', 'Does not fit',
-      '2 tiers here: up to four, one where each applicant’s income stops.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
+      'What is paid, and when', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {
@@ -537,7 +539,7 @@ const G1: EligInput = { loan: 'home', purpose: 'ready', today: '2026-12-01', hom
     asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5, running: 0, anyRunning: false, joint: false,
     applicants: [{ profile: 'salaried', dob: '1970-05-15', retireAge: 60, hasOther: true, incomes: [
       { kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false },
-      { kind: 'oldPension', amount: 100000, commute: false }, { kind: 'future', amount: 20000000 }] }] } as EligInput;
+      { kind: 'oldPension', pensionBy: 'pay', amount: 100000, commute: false }, { kind: 'future', amount: 20000000 }] }] } as EligInput;
 
 describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01-12-2026)', () => {
   it('G1: EMI to retirement, half the balance repaid then, a smaller EMI from the pension: the hand figures', () => {
@@ -606,7 +608,7 @@ const X = (pension: { commute?: boolean; commutePct?: number }): EligInput => ({
   joint: false, build: { months: 24, interest: 'paid' }, home: 'own-live', letting: true, letValue: 24000000, asset: { value: 24000000, marginPct: 20 },
   ratePct: 7.35, wanted: 18000000, anyRunning: false, running: 0, applicants: [{ dob: '1970-05-17', profile: 'salaried', retireAge: 60, hasOther: true, incomes: [
     { kind: 'salary', amount: 255460, deductions: 64890, hasVariable: false, hasBonus: false },
-    { kind: 'oldPension', amount: 208640, ...pension }, { kind: 'future', amount: 24000000 }] }] }) as EligInput;
+    { kind: 'oldPension', pensionBy: 'pay', amount: 208640, ...pension }, { kind: 'future', amount: 24000000 }] }] }) as EligInput;
 
 describe('ELIG6: the pension commuted, taxed, and the interest the tiers cost (Rahul, D-POL-37)', () => {
   it('X, nothing commuted: the pension taxed nil, so the figures stand as before', () => {

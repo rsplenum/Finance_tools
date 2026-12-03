@@ -1,7 +1,7 @@
 /**
  * The ways to repay (ELIG8, EL-14; Rahul 01-12-2026: "A with B's cost line, and the still screen too and C, D as well"):
- *  - C, `WayPicture`: the way that is the answer, drawn large: what is paid each month over the years, against the room the
- *    income leaves, each tier's EMI on it, and what it gives and costs against one EMI.
+ *  - C, `WayPicture`: the way that is the answer, drawn large: what is paid each month over the years, against the most the
+ *    income allows, each tier's EMI on it, what it gives and costs against one EMI, and the plan month by month (EL-15).
  *  - A with B's cost line, `WayList`: every way one row, a tap makes it the answer; its shape on one shared time scale, the
  *    loan, the EMI, and what it repays in all against one EMI.
  *  - D, `WayMap`: each way a dot, the loan up and the interest across, the ways worth weighing joined; a hollow dot is beaten
@@ -10,7 +10,7 @@
  */
 import { lakhCrore, rs } from '../../../engine/util';
 import type { Way, WayRow } from '../../../engine/eligibility';
-import { WAY_HOW, costLine, emiWords, mapLine, rowName, span, whose } from './words';
+import { WAY_HOW, bulletShort, costLine, emiWords, mapLine, rowName, span, type PlanStep } from './words';
 export { costLine, emiWords, mapLine, rowName };
 const lakh = (n: number) => lakhCrore(Math.abs(n), { about: false });
 
@@ -26,7 +26,8 @@ function paths(w: Way, months: number, top: number) {
   const y = (v: number) => 1 - Math.min(v, top) / top, x = (k: number) => k / months;
   let d = '', last = NaN;
   const rows = w.schedule.rows;
-  const end = (w.balloon || w.lump) ? rows.length - 1 : rows.length;
+  // A sum paid with the last EMI (a balloon, a lump, a lump sum) would stand above every EMI: the last month is left out.
+  const end = (w.balloon || w.lump || w.bullets?.some((b) => b.atEnd)) ? rows.length - 1 : rows.length;
   for (let k = 0; k < end; k++) {
     const r = rows[k], v = r.paid;
     if (k === 0) d = `M${x(r.k - 1)} 1L${x(r.k - 1)} ${y(v)}`;
@@ -59,12 +60,12 @@ function Axis({ months }: { months: number }) {
 }
 
 /** C: the answer's way, large. */
-export function WayPicture({ r, rows, many, hold }: { r: WayRow; rows: WayRow[]; many: number; hold: number }) {
+export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan: PlanStep[] }) {
   const { months, top } = scaleOf(rows), w = r.way;
   return <div data-testid="elig-picture">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
-      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-sm bg-ink/85" />What you pay a month</span>
-      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-dashed border-marigold" />The room your income leaves</span>
+      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-sm bg-ink/85" />Your EMI</span>
+      <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-dashed border-marigold" />The most your income allows</span>
     </div>
     <div class="relative mt-3">
       <Shape w={w} months={months} top={top} h="h-40 sm:h-48" on />
@@ -72,6 +73,10 @@ export function WayPicture({ r, rows, many, hold }: { r: WayRow; rows: WayRow[];
       {w.tiers.filter((t) => (t.to - t.from + 1) / months > 0.16).map((t, k) => <span key={k} aria-hidden="true"
         class="absolute -translate-y-full rounded bg-surface/85 px-1 pb-0.5 text-sm font-medium tabular-nums text-ink"
         style={{ left: `${((t.from - 1) / months) * 100 + 1}%`, top: `${(1 - Math.min(t.first, top) / top) * 100}%` }}>{rs(t.first)}</span>)}
+      {/* Each lump sum (ELIG7) marked where it is paid, its sum on a chip at the foot; one with the last EMI at the end. */}
+      {(w.bullets ?? []).map((b) => { const at = (Math.min(b.month, months) - 0.5) / months; return <span key={b.k} aria-hidden="true" data-testid="elig-bullet-mark"
+        class="absolute inset-y-0 border-l-2 border-dashed border-marigold" style={{ left: `${at * 100}%` }}>
+        <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium tabular-nums text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
     </div>
     <Axis months={months} />
     {r.vs && <dl data-testid="elig-picture-vs" class="mt-4 grid grid-cols-3 gap-2 text-sm">
@@ -80,11 +85,12 @@ export function WayPicture({ r, rows, many, hold }: { r: WayRow; rows: WayRow[];
           <dd class="font-semibold tabular-nums text-ink">{Math.abs(v) < (k === 'Years' ? 1 : 1000) ? 'Same' : `${v > 0 ? '+' : '−'}${f(v)}`}</dd></div>)}
       <p class="col-span-3 text-ink-muted">Against one EMI.</p>
     </dl>}
-    <ol data-testid="elig-tiers" class="mt-4 grid gap-1 text-sm">
-      {hold > 0 && <li class="flex justify-between gap-3 text-ink-muted"><span>Months 1 to {hold}</span><span>to possession</span></li>}
-      {w.tiers.map((t, k) => <li key={k} class="flex flex-wrap justify-between gap-x-3 border-t border-line pt-1">
-        <span class="text-ink">Months {t.from} to {t.to} <span class="text-ink-muted">· {span(t.months)} · {whose(t.who, many)}</span></span>
-        <span class="tabular-nums text-ink"><span class="sr-only">EMI </span>{t.last === t.first ? rs(t.first) : `${rs(t.first)} to ${rs(t.last)}`}<span class="text-ink-muted"> of {rs(t.room)} room</span></span></li>)}
+    {/* What you pay and when, in plain words (EL-15): the same plan as the paper's, from `repayPlan`. */}
+    <ol data-testid="elig-tiers" class="mt-4 grid text-sm">
+      {plan.map((p, k) => <li key={k} data-kind={p.kind} class={`grid grid-cols-[1fr_auto] gap-x-3 py-1.5 ${k ? 'border-t border-line' : ''}`}>
+        <span class="text-ink">{p.kind === 'lump' && <span aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full bg-marigold" />}{p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}</span>
+        <span class={`text-right tabular-nums text-ink ${p.kind === 'lump' ? 'font-medium' : ''}`}>{p.pay}</span>
+        <span class="col-span-2 text-ink-muted text-pretty">{p.note}</span></li>)}
     </ol>
   </div>;
 }
@@ -107,6 +113,8 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           <span data-testid="elig-way-cost" class={`mt-0.5 block text-sm text-pretty ${r.vs && r.vs.loan < 0 && r.vs.interest > 0 ? 'text-bad' : 'text-ink'}`}><span class="sr-only">, </span>{costLine(r)}</span>
           {(r.way.balloon || r.way.lump) ? <span class="block text-sm text-ink">{r.way.balloon ? `${rs(r.way.balloon)} with the last EMI` : `${rs(r.way.lump)} repaid at the end`}</span> : null}
           {r.way.retire && <span class="block text-sm text-ink">{rs(r.way.retire.prepaid)} repaid at retirement from the benefits</span>}
+          {r.way.bullets?.length ? <span data-testid="elig-way-bullets" class="block text-sm text-ink text-pretty">{bulletShort(r.way)}</span> : null}
+          {r.way.rises ? <span class="block text-sm text-bad text-pretty">The balance rises from month {r.way.rises} till the lump sum</span> : null}
           {note?.(r) && <span class="block text-sm text-ink-muted text-pretty">{note(r)}</span>}
           {r.main && <span class="mt-0.5 block text-sm text-ink-muted text-pretty">{WAY_HOW[r.id]}.</span>}
         </button></li>)}

@@ -67,6 +67,11 @@ export interface Plan {
   shares?: number[];
   /** `balloon`: the amount paid on top of the last instalment. */
   balloon?: number;
+  /** A level kind's lump paid on top of the tenure's last instalment (a bullet at the loan's end, ELIG7): the level is
+   * worked with it, as a balloon's is. */
+  endLump?: number;
+  /** The most tiers a tiered plan may have, when a caller splits a tier (a bullet inside one, ELIG7); else `tiersMost`. */
+  tiersMost?: number;
   runs?: Run[];
   prepay?: Prepay[];
   rates?: RateChange[];
@@ -78,7 +83,7 @@ export interface Plan {
 export type Need =
   | 'amount' | 'rate' | 'tenure' | 'holiday' | 'holidayInterest' | 'every' | 'kind' | 'fit'
   | 'step' | 'tiers' | 'tierCount' | 'tierAmount' | 'shares' | 'sharesSum' | 'balloon' | 'runs' | 'runCount' | 'runPrincipal' | 'runsOver'
-  | 'prepay' | 'rates' | 'draws';
+  | 'prepay' | 'rates' | 'draws' | 'endLump';
 
 export interface Row {
   /** Month of the loan, from 1 (the month drawn). */
@@ -147,7 +152,7 @@ export function needsOf(p: Plan): Need[] {
   if (p.kind === 'step' && (!ok(p.stepPct) || p.stepPct <= -100 || p.stepPct > 100)) out.push('step');
   if (p.kind === 'tiered') {
     const t = p.tiers ?? [];
-    if (t.length < 2 || t.length > TIERS_MOST) out.push('tiers');
+    if (t.length < 2 || t.length > Math.max(TIERS_MOST, p.tiersMost ?? 0)) out.push('tiers');
     else if (t.some((x) => !whole(x.count) || x.count < 1) || t.reduce((a, x) => a + x.count, 0) !== n) out.push('tierCount');
     else if (t.slice(0, -1).some((x) => !ok(x.instalment) || (x.instalment as number) <= 0)) out.push('tierAmount');
   }
@@ -157,6 +162,7 @@ export function needsOf(p: Plan): Need[] {
     else if (Math.abs(s.reduce((a, x) => a + x, 0) - 100) > 0.001) out.push('sharesSum');
   }
   if (p.kind === 'balloon' && (!ok(p.balloon) || p.balloon <= 0 || p.balloon >= base)) out.push('balloon');
+  if (p.endLump !== undefined && (!ok(p.endLump) || p.endLump < 0 || p.endLump >= base || !isLevel(p.kind as Kind))) out.push('endLump');
   if (p.kind === 'negotiated') {
     const r = p.runs ?? [];
     if (r.length < 1) out.push('runs');
@@ -167,6 +173,10 @@ export function needsOf(p: Plan): Need[] {
   if ((p.rates ?? []).some((x) => !whole(x.at) || x.at < 1 || x.at > n || !ok(x.ratePct) || x.ratePct < 0 || x.ratePct > 60)) out.push('rates');
   return out;
 }
+
+/** The lump paid on top of instalment `j`: a balloon's or a bullet's at the tenure's last (`n`), else none. */
+export const lumpAt = (p: Plan, j: number, n: number) =>
+  j === n ? (p.kind === 'balloon' ? (p.balloon as number) : 0) + (p.endLump ?? 0) : 0;
 
 /** Instalments in the tenure: the months after the holiday, in periods of `every` months (not whole: the tenure does not fit). */
 export const count = (p: Pick<Plan, 'tenureMonths' | 'holidayMonths' | 'every'>) =>
@@ -213,7 +223,7 @@ export function levelFrom(p: Plan, balance: number, j0: number, n: number, q: nu
   }
   // The balloon falls with the tenure's last instalment only: a level worked to a nearer end (a prepayment kept the
   // instalment) has none in it.
-  const balloon = p.kind === 'balloon' && n === count(p) ? (p.balloon as number) * v : 0;
+  const balloon = lumpAt(p, n, count(p)) * v;
   return weights > 0 ? (balance - fixed - balloon) / weights : 0;
 }
 
@@ -298,7 +308,7 @@ export function repaymentSchedule(p: Plan): Result {
     let b = balance;
     for (let t = j; t <= n; t++) {
       const s = shapeOf(p, t);
-      b = b * (1 + q) - (s.fixed ?? lvl * s.weight) - (t === n && p.kind === 'balloon' ? (p.balloon as number) : 0);
+      b = b * (1 + q) - (s.fixed ?? lvl * s.weight) - lumpAt(p, t, n);
       if (b <= 1e-6) return t;
     }
     return n;
@@ -328,7 +338,7 @@ export function repaymentSchedule(p: Plan): Result {
         if (level) {
           const s = shapeOf(p, j);
           const due = s.fixed ?? roundUp(lvl * s.weight);
-          principal = due - accrued + (j === n && p.kind === 'balloon' ? (p.balloon as number) : 0);
+          principal = due - accrued + lumpAt(p, j, n);
         } else principal = plannedPrincipal(j);
         if (last || principal >= balance) principal = balance;
         if (principal < 0) grows.push(k);

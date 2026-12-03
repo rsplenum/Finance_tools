@@ -8,7 +8,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { lakhCrore, rs } from '../../../engine/util';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, PENSION_TAX, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { readBack } from '../amount';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
@@ -22,10 +22,10 @@ import { Ask, type AskQuestion, type AskWords } from '../worked/Ask';
 import { StepsLeft, nowLine } from '../worked/Still';
 import { QUIET } from '../worked/parts';
 import { AmountBars } from '../worked/Example';
-import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, removable, removeLine, removeLoan, shown, stepName, type Def } from './ask';
+import { D, applicantsOf, boxText, dateWords, flowOf, key, readAnswer, pctWords, removable, removeBullet, removeLine, removeLoan, shown, stepName, type Def } from './ask';
 import { eligibilityDoc } from './document';
 import { WayList, WayMap, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { MISSING, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tiersHere } from './words';
+import { MISSING, NOTHING_LINE, PER, booksYear, commuteNote, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, bulletNotes, repayPlan } from './words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
@@ -42,7 +42,7 @@ const SAMPLES: Record<string, () => In> = {
   salaried: () => ({ loan: 'home', purpose: 'resale', today: TODAY, joint: false, applicants: [{ dob: '1991-05-10', profile: 'salaried', retireAge: 60, hasOther: false,
     incomes: [{ kind: 'salary', amount: 200000, deductions: 30000, hasVariable: false, hasBonus: false }] }], anyRunning: false, letting: false, asset: { value: 8000000, marginPct: 20 }, ratePct: 8.5 }),
   pension: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1970-05-15', profile: 'salaried', retireAge: 60, hasOther: true,
-    incomes: [{ kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }] }],
+    incomes: [{ kind: 'salary', amount: 150000, deductions: 30000, hasVariable: false, hasBonus: false }, { kind: 'oldPension', pensionBy: 'pay', amount: 100000, commute: true, commutePct: 40 }, { kind: 'future', amount: 20000000 }] }],
   anyRunning: false, home: 'own-live', letting: true, letValue: 20000000, asset: { value: 20000000, marginPct: 20 }, ratePct: 8.5 }),
   books: () => ({ loan: 'home', purpose: 'ready', today: TODAY, joint: false, applicants: [{ dob: '1986-06-15', profile: 'business', hasOther: false,
     incomes: [{ kind: 'business', amount: 1200000, depreciation: 0, all3: true, hasPrior: false }], itr: { tax: 0 } }], anyRunning: true,
@@ -66,11 +66,13 @@ function caseOf(id: string): S {
 }
 
 const PENSION_TAX_WHY = PENSION_TAX.why;
+/** The pension's tax rate assumed (Rahul, 03-12-2026: "say right then and there that we are assuming x rate"): the engine's rate on the first pension whose rate is not typed. */
+const taxWords = (e: Eligibility) => { const p = e.lines.find((l) => l.pension && l.pension.taxPct === undefined)?.pension; return p ? `${pctWords(p.ratePct)}%, the slabs` : undefined; };
 const NEED: Record<WayFact, string> = { stepPct: 'Give the rise a year', downPct: 'Give the fall a year', balloonPct: 'Give the share paid at the end', lump: 'Give the sum you will have' };
 const OUT: Record<NonNullable<CountedLine['out']>, string> = {
   taxes: 'Give the municipal taxes for it to count', home: 'Say whether you own the home you live in', notHome: 'You do not live in a home you own',
   build: 'Give the month of possession', deductions: 'Give the deductions', itr: 'Give the tax in the last ITR', all3: 'Say whether it came in each of the last three years', not3: 'Not in each of the last three years: it does not count',
-  profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Say whether part is commuted',
+  profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Say whether part is commuted', pensionBy: 'Say how the pension is given',
 };
 const H3 = 'font-display text-lg font-semibold text-ink text-balance';
 const sign = (n: number, f: (n: number) => string) => `${n >= 0 ? '+' : '−'}${f(Math.abs(n))}`;
@@ -130,7 +132,7 @@ export function EligibilityTool() {
   /** Back from a card in the flow: the answer before it opens in its place, to change. */
   const before = (q: Question) => { const k = key(q), at = F.all.findIndex((z) => key(z) === k); return F.all.slice(0, Math.max(at, 0)).reverse().find((z) => z.answered || s.skipped.includes(key(z))); };
   const remove = (q: Question) => {
-    set((p) => { const I = structuredClone(p.I) as EligInput; return { I, skipped: q.loan !== undefined ? removeLoan(I, p.skipped, q.loan) : removeLine(I, p.skipped, q.who!, q.line!) }; });
+    set((p) => { const I = structuredClone(p.I) as EligInput; return { I, skipped: q.bullet !== undefined ? removeBullet(I, p.skipped, q.bullet) : q.loan !== undefined ? removeLoan(I, p.skipped, q.loan) : removeLine(I, p.skipped, q.who!, q.line!) }; });
     setEditing(undefined); setTake(true);
   };
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
@@ -163,7 +165,7 @@ export function EligibilityTool() {
       onAnswer={(t) => (empty(t) ? commit(q, undefined, true) : commit(q, readAnswer(d, t, input.today!).v, false))}
       onBack={editingIt ? () => { setEditing(undefined); setTake(false); afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="elig-row"][data-row="${CSS.escape(k)}"]`)?.focus({ preventScroll: true })); }
         : prev ? () => openRow(key(prev)) : undefined}
-      extra={(q.loan !== undefined || removable(input, q)) && <button type="button" data-testid="elig-remove" class={QUIET} onClick={() => remove(q)}>{q.loan !== undefined ? 'Remove this loan' : 'Remove this income'}</button>} />;
+      extra={(q.bullet !== undefined || q.loan !== undefined || removable(input, q)) && <button type="button" data-testid="elig-remove" class={QUIET} onClick={() => remove(q)}>{q.bullet !== undefined ? 'Remove this lump sum' : q.loan !== undefined ? 'Remove this loan' : 'Remove this income'}</button>} />;
   };
 
   // What adds to a step once its answers are in (EL-13 point 4, Rahul 01-12-2026: "There is no way to add another applicant
@@ -180,6 +182,8 @@ export function EligibilityTool() {
     const other = st.id === 'applicant' ? st.questions.find((q) => q.id === 'hasOther' && (q.answered || s.skipped.includes(key(q)))) : undefined;
     if (other) return addLink('elig-add-income', many > 1 ? `Add another income for applicant ${st.who}` : 'Add another income', () => openRow(key(other)));
     if (st.id === 'running' && input.anyRunning && st.questions.every((q) => q.answered || s.skipped.includes(key(q)))) return addLink('elig-add-loan', 'Add another running loan', () => { set((p) => { const I = structuredClone(p.I) as EligInput; (I.loans ??= []).push({}); return { ...p, I }; }); setTake(true); });
+    if (st.id === 'ways' && input.anyBullets && st.questions.filter((q) => q.bullet !== undefined).every((q) => q.answered || s.skipped.includes(key(q))))
+      return addLink('elig-add-bullet', 'Add another lump sum', () => { set((p) => { const I = structuredClone(p.I) as EligInput; (I.bullets ??= []).push({}); return { ...p, I }; }); setTake(true); });
     return undefined;
   };
   // The answers so far, a group a step: a money figure's period said once in the group's head where most share it.
@@ -269,8 +273,10 @@ export function EligibilityTool() {
       ? { id, what: 'Repaid at retirement', value: `${e.ways.retire?.retire?.sharePct ?? RETIRE_SHARE.value}% of the balance`, reason: 'The share a lender asks from the retirement benefits; the EMI is then reset on the rest.', own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retirePct'); } }
       : id === 'lastPay'
       ? { id, what: 'The pension', value: `${OLD_PENSION.sharePct}% of today’s basic + DA`, reason: 'No pay or DA rise to retirement, so it errs low.', why: LAST_PAY.why, own: 'Our rule: what is known today.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'amount' && z.kind === 'oldPension'); if (q) openRow(key(q)); } }
+      : id === 'runningEnd'
+      ? { id, what: 'A running loan’s end, not given', value: RUNNING_END.brief, reason: 'Its EMI comes off the room every month, so it errs low; the tiers as it ends are not available.', why: RUNNING_END.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'loanEnds' && !z.answered); if (q) openRow(key(q)); } }
       : id === 'pensionTax'
-      ? { id, what: 'The tax on the pension', value: 'taxed alone, new regime', reason: 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed: future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX_WHY, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'commute'); if (q) openRow(key(q)); } }
+      ? { id, what: 'The tax on the pension', value: taxWords(e) ?? 'taxed alone, new regime', reason: 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed: future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX_WHY, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'pensionTaxPct') ?? F.all.find((z) => z.id === 'commute'); if (q) openRow(key(q)); } }
       : id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
@@ -301,13 +307,12 @@ export function EligibilityTool() {
       <section class="mt-7" aria-labelledby="elig-room-h">
         <h3 id="elig-room-h" tabIndex={-1} class={H3}>How you repay it<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
         {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}: {rs(main.retire.prepaid)} of the {rs(main.retire.balance)} left is repaid{main.retire.lump > 0 ? `: ${rs(main.retire.fromBenefits)} from the retirement benefits and ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
-        {(main.id === 'tiered' || main.id === 'ends') && <p data-testid="elig-tiers-line" class="mt-1 text-sm text-ink-muted">{tiersHere(main)}</p>}
-        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} many={many} hold={e.hold} />}</div>
-        {e.hold > 0 && <p class="mt-2 text-sm text-ink-muted">Months 1 to {e.hold}, to possession: no instalment, the interest {main.schedule.added > 0 ? 'added to the loan' : 'paid each month'}.</p>}
+        {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
+        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many)} />}</div>
       </section>
       {(rows.length > 1 || needs.length > 0) && <section class="mt-9" aria-labelledby="elig-ways-h">
         <h3 id="elig-ways-h" class={H3}>Each way to repay</h3>
-        <p class="mt-1 text-sm text-ink-muted text-pretty">Each drawn on one time scale against the room. Tap one to make it the answer{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
+        <p class="mt-1 text-sm text-ink-muted text-pretty">Each drawn on one time scale against the most your income allows. Tap one to make it the answer{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
         {rows.length > 1 && <WayList rows={rows} onPick={pickWay} note={(x) => (x.id === 'ends' && e.ends ? endsLine(e) : undefined)} />}
         {needs.length > 0 && <ul class="mt-3 grid gap-2 sm:grid-cols-2">{needs.map((id) => { const need = e.needs[id]; return <li key={id} data-way={id}><button type="button" data-testid="elig-way-need" onClick={() => need && openQ(need)}
           class="h-full w-full rounded-card border border-dashed border-edge bg-field px-3 py-2.5 text-left hover:bg-ink/6 focus-visible:outline-2 focus-visible:outline-focus">

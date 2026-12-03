@@ -21,25 +21,27 @@ export function closedForm(p: Plan): { base: number; first?: number; interest: n
   const base = added ? all.reduce((s, d) => s + d.a * Math.pow(1 + r, H - d.k + 1), 0) : amount;
   const holiday = added ? base - amount : r * all.reduce((s, d) => s + d.a * (H - d.k + 1), 0);
   const v = 1 / (1 + q);
+  // A bullet at the loan's end (ELIG7): paid with the last instalment, its present value off what the instalments repay.
+  const E = p.endLump ?? 0;
   // Σ of the balance at the start of each period, for the principal kinds: a run of m equal principals d from B.
   const runSum = (B: number, m: number, d: number) => m * B - (d * m * (m - 1)) / 2;
   switch (p.kind) {
-    case 'emi': { const L = q === 0 ? base / n : (base * q) / (1 - Math.pow(v, n)); return { base, first: L, interest: holiday + n * L - base }; }
+    case 'emi': { const owe = base - E * Math.pow(v, n), L = q === 0 ? owe / n : (owe * q) / (1 - Math.pow(v, n)); return { base, first: L, interest: holiday + n * L + E - base }; }
     case 'balloon': { const B = p.balloon as number, L = (base - B * Math.pow(v, n)) / ann(q, n); return { base, first: L, interest: holiday + n * L + B - base }; }
     case 'step': {
       const m = 12 / every, Y = Math.floor(n / m), rem = n - Y * m, g = 1 + (p.stepPct as number) / 100, x = g * Math.pow(v, m);
       const geo = x === 1 ? Y : (1 - Math.pow(x, Y)) / (1 - x);
       const pv = ann(q, m) * geo + Math.pow(g, Y) * Math.pow(v, Y * m) * ann(q, rem);
-      const L = base / pv;
+      const L = (base - E * Math.pow(v, n)) / pv;
       const paid = L * (m * (g === 1 ? Y : (Math.pow(g, Y) - 1) / (g - 1)) + rem * Math.pow(g, Y));
-      return { base, first: L, interest: holiday + paid - base };
+      return { base, first: L, interest: holiday + paid + E - base };
     }
     case 'tiered': {
       const t = p.tiers as Tier[];
       let pv = 0, c = 0, paid = 0;
       t.slice(0, -1).forEach((x) => { pv += (x.instalment as number) * Math.pow(v, c) * ann(q, x.count); paid += (x.instalment as number) * x.count; c += x.count; });
-      const lastN = t[t.length - 1].count, L = (base - pv) / (Math.pow(v, c) * ann(q, lastN));
-      return { base, first: (t[0].instalment as number), interest: holiday + paid + L * lastN - base };
+      const lastN = t[t.length - 1].count, L = (base - pv - E * Math.pow(v, n)) / (Math.pow(v, c) * ann(q, lastN));
+      return { base, first: (t[0].instalment as number), interest: holiday + paid + L * lastN + E - base };
     }
     case 'equal-principal': return { base, interest: holiday + (q * base * (n + 1)) / 2 };
     case 'bullet': return { base, interest: holiday + q * base * n };
