@@ -293,6 +293,49 @@ interface Finding { kind: 'breaks' | 'disagrees' | 'refuses' | 'silent' | 'jumps
 
 **What it is not:** it never proves a figure right. Generated cases find breaks and disagreements; a figure is right only against a worked case from outside the model (rule 15). Both stay.
 
+### 12. The examiner: a third engine that reads the answers
+
+Rahul, 03-12-2026, after an outside AI read our note on his slider paper: *"I think we need an agent engine to analyse the results of the main engine so as to identify faults like chatgpt did. So we could have three engines, one the main engine second the engine for generating cases, third the engine for analysing the reports of main engine."* (D-TECH-133.)
+
+**Three engines:** one flies the business (the tools today, the kernel from SIM1a); one makes businesses (section 11); one reads the answers.
+
+**Why a third.** An answer can be right in three ways: the sum is right, the finance is right, the advice is right. Second computations and the referee hold the first; outside worked cases hold the second (rule 15); nothing holds the third. The price of ₹37,234 a tonne was right to the rupee, with every check green, and it was bad advice: one year of three months set the price for ten. The proving ground would not have found it: nothing broke, disagreed, or jumped.
+
+**What found it, honestly.** No check, and not the outside AI: Rahul made a real case and did not believe a 49% answer; then his paper was read year by year and worked a second way. The outside AI was given that reading and explained it well. It also put the loan in January 2027 (typed: December 2026), could not say what moved the loan (his slider), and advised leaving the first part year out of interest cover, which Rahul had ruled against on 10-11-2026 (D-UX-350). So: a reader is worth having, a reader fills gaps with a confident guess, and a reader does not know what is settled. The design follows from those three.
+
+**Part one: the questions, as code** (`engine/prove/examine.ts`, pure TypeScript). The doubts an appraiser brings to a paper, each written once and asked of every generated business, by the hundred thousand, the same answer every run, at no cost.
+
+```ts
+examine(paper: Paper): Question[]                 // a Paper is what a tool returned for one World: its years, tests, targets, suggestions and sentences
+interface Question { ask: QuestionId; tool: ToolId; year?: string; what: string; seed: number; least: World }
+```
+
+A question is a relation between figures the engine already returned, never a new figure by a new method. The first eight, each of which would have raised its hand on Rahul's paper:
+
+1. **What binds.** For every target, suggestion, largest loan and verdict: the test and the year that set it. Raised when that year is a part year, or when the move it asks is many times what every full year needs.
+2. **A part year carries its own months.** Each cost in a year of m months against m twelfths of a full year's. Raised when a cost is counted for more months than the sales (half a year's depreciation and a whole year's write-off against three months of sales).
+3. **One kind of year, one treatment.** Each ratio's rule for a first and a last part year, side by side. Raised when two ratios treat the same kind of year differently with no decision named (the DSCR leaves the last part year out, D-POL-25; interest cover counts the first, D-UX-350: both decided, so both named, and the question is quiet).
+4. **As typed, as printed.** Every fact typed is on the paper as typed, or with what moved it. Raised on 12 months typed and 13 printed.
+5. **The order of things.** An instalment or interest due before the first sale, with no cash shown to pay it and no line saying so.
+6. **Books and tax apart.** A rule the law gives for tax (half depreciation under 180 days) used in the books' profit: named.
+7. **A suggestion reads what is on screen.** A fix worked from the typed figures while the sliders hold others (SIM1a's note (c)).
+8. **Every figure names its maker:** typed, a slider, a stated assumption, or the engine. (The outside AI could not tell which moved the loan.)
+
+Thresholds ("many times") sit in `engine/data/prove/examine.json`, ours, marked illustrative. Each question's own test is a made-up paper that must raise it and one that must not. The questions come out in `npm run prove`'s report beside the findings, each shrunk to its least case. A question is not a verdict: "right and strange, or wrong" is a person's call, and Rahul's when it is a lending rule.
+
+**Part two: the reader, an AI agent** (`.claude/agents/examiner.md`; for our work only, never on the site). It finds the doubts nobody has written yet.
+
+- **It reads the paper, never the code.** `npm run paper -- <case>` prints one business's paper as text: every typed fact, every stated assumption, the years, the tests, the suggestions, the sentences, as the borrower's download holds them. The reader sees only that, and reads as a lender's credit officer and a CA would: is each answer what the business needs, or what a formula forced?
+- **What it reads:** each finding's least case, the odd ones, and a handful of every kind, some dozens a night; never a hundred thousand.
+- **It returns questions, at most ten a paper,** each quoting the paper's own lines. It never hands over a figure to use (rule 12): where it works one to make its point, a script apart from the engine works it again before anyone acts (rule 15).
+- **Then three gates.** (a) A grep of `docs/DECISIONS.md`: a question Rahul has already answered is dropped, with its id (lesson 10). (b) The second working: a question that does not hold is dropped. (c) What is left is a bug (mend it), or a rule (one plain question to Rahul).
+- **The ratchet.** Every question that holds is written into part one, with its least case kept in `tests/prove/kept/`. The AI is paid once for each class of fault; code holds it after that.
+- **A model from another maker** sees what ours does not, as a second route does in the maths. `npm run paper -- <case> --pack` writes the paper with the reader's brief as one text to paste into any AI: generated businesses only, which are fictional (rule 19). A nightly read by an outside model through its API costs money each night: Rahul's word first.
+
+**What it is not.** Nothing a user sees: no words or figures of the reader reach a page or a paper (rule 12). No judge of whether a figure is right (rule 15 stays). No replacement for Rahul making a real case: that found this one.
+
+**What the outside reading adds to other rows.** A suggestion says what set it ("to keep interest cover at 1.50 in 2027-28, a year of 3 months' sales"): SIM4, and SIM1p for the price. One calendar of months under every tool: the kernel (SIM1a, SIM10). Its "leave the part year out of the cover but still pay its interest": the second half is stage 3's cash check; the first is settled otherwise (D-UX-350).
+
 ## The instrument: one living picture
 
 Rahul: "a user interface to match the ambition". The page is not a report with charts. It is **one picture of his business working, that he plays and handles.** Use `show-dont-tell`, `smooth-flow` and `impeccable`; the `designer` builds it, the `critic` reviews it. The principle is an old one: a model of money you can watch flow. It is a principle to draw on, never a look to copy.
@@ -345,7 +388,9 @@ Each in a fresh session on its own branch, **in this order** unless Rahul reorde
 | Order | Row | Deliverable Rahul can open | Size, effort, model |
 |---|---|---|---|
 | 1 | SIM0 | The slider's score in view again, and the extreme-case walk | S, high, Opus |
+| 1a | SIM1p | **A part first year on its own months:** interest cover and the price the engine suggests, on the live site (waits on Rahul's one answer) | S, high, Opus |
 | 2 | SIM21 | **The proving ground:** how today's tools handle a hundred thousand generated businesses: what broke, what was refused and why, each with its least case | L, Extra, Opus |
+| 2a | SIM22 | **The examiner:** the questions asked of every generated business, and the reader's notes on some dozens of papers, each question worked a second time | L, high, Opus |
 | 3 | SIM1a | **The Moradabad case flown:** the failing project told once, with its cause and the month by month behind it; the report still on offer | L, high, **Fable** |
 | 4 | SIM14 | **The instrument:** the one living picture, Watch and Debrief, on the project report | L, Extra, Opus |
 | 5 | SIM1b | The lines, the envelope and the money ladder | L, high, **Fable** |
@@ -385,6 +430,20 @@ Section 11. It is built before the kernel so the kernel is born into it: SIM1a's
 
 **Traps:** a generator that makes only sensible businesses finds nothing: keep "beyond" in. A check that needs the engine's own answer to judge the engine proves nothing: each check is a relation or a second route. When a finding is real, mend the engine, never the generator. When a case is truly not a business (a loan of no amount), the right answer is a clear refusal, and the check asks for that. Budget: mend the breaks that are a line each; list the rest as rows for Rahul.
 
+### SIM1p: a part first year on its own months
+
+**Rahul opens:** the Moradabad case at his slider settings on the project report; the engine's price to meet interest cover is near ₹26,600 a tonne, not ₹37,234, and the line says which year and test set it.
+
+Wrong on the live site for any project whose first year of sales is short. D-UX-350 stands: the part first year is judged, on its own months (Rahul, 10-11-2026: "How can we ignore the ICR for first part year, when interest has to be paid in those months too"). The fault is narrower: two costs are not on its months. Depreciation takes the tax's half year (`engine/data/report.json` `firstYearDepreciation`, marked illustrative "until Rahul or a CA checks"), and the write-off of preliminary expenses and pre-sales interest takes a whole fifth (`preliminaryYears`), against three months of sales. **Waits on Rahul's one answer** (For Rahul, 6): in the books of a part first year, both by the months run; the tax keeps its own half-year rule. Then: (1) the books' depreciation and write-off by months in a part first year, the tax's depreciation apart (`money-maths-checks`: "depreciation at tax rates, not the books'"); read the books' rule from its source (Schedule II to the Companies Act 2013, by rule 13, never from memory); (2) the paper's 13 months from the loan to the first sale against 12 typed, and the first instalment before the first sale: find the cause, mend or say it; (3) the suggestion names the test and year that set it; (4) the same in the DSCR's and the CMA's first part year, named in `loan-cash-model`'s table; (5) the worked figures this moves, through `npm run map:take`. Second computation: the script of 03-12-2026's reading, written again apart from the engine (₹26,626 for 2027-28 by months, ₹26,345 for 2028-29, ₹25,411 for 2029-30).
+
+### SIM22: the examiner
+
+**Rahul opens:** `npm run prove`'s report with a new part, "Questions": how many businesses raised each of the eight, each with its least case; and the reader's notes on some dozens of papers, each question marked settled (with its decision), does not hold, a bug, or for Rahul.
+
+Section 12. After SIM21, on its worlds. Order: `Paper` and `npm run paper` (one text of a tool's whole answer; the project report first, then the DSCR, the CMA, the projections, the eligibility); the eight questions with their two made-up papers each; the questions in the proving report; `.claude/agents/examiner.md` and its three gates; `--pack`. **The proof it works:** on the engine as it stood before SIM1p (a kept paper of that shape), questions 1, 2, 4 and 5 are raised with nobody telling it where to look; and the reader, given only that paper, asks about the price.
+
+**Traps:** a question that needs the engine's answer to judge the engine proves nothing: each is a relation, or names two figures side by side. A threshold tuned until today's papers pass hides the next fault: set it from the made-up papers. The reader given the code, or our notes, repeats our reasoning: the paper alone. A reader's figure is never used (rule 12). A question already decided is dropped by its id, never put to Rahul again (lesson 10): the first reading of the slider paper asked him one. Budget: the eight and the reader's first night; new questions become rows.
+
 ### SIM1a: the Moradabad case flown
 
 **Rahul opens:** the project report's check page on the Moradabad case. One verdict, "Not viable", with its cause in one sentence and its nearest line; under it the cash month by month as a plain film he can play (bars, the tightest month marked; SIM14 replaces it with the instrument); "Get the report anyway". The ratios, what-if, scenarios, loan sliders and schedule are closed.
@@ -413,7 +472,7 @@ Section 11. It is built before the kernel so the kernel is born into it: SIM1a's
 - **Left out on purpose:** the business's name, the lender's and the preparer's on the screens. No figure rests on them (rules 19, 20).
 - **Not on the screens, Rahul's word of 03-12-2026:** the loan is first drawn in December 2026; sales start 12 months after it. Anything else the engine needs and this list lacks: **ask Rahul; never guess one** (rule 14).
 
-**Rahul made the Moradabad case viable himself, 03-12-2026:** with the sliders, more sales, a higher price a tonne, lower fixed costs and a smaller term loan, every benchmark but interest cover met; then, keeping his slider moves, the engine's suggestion ("price from 25,000 to some 37,000 a tonne") met the last. Rahul: *"It behoves us to think that the engine could not figure it out, turns out those sliders were a real value add."* What it means here: (a) a failing verdict leads into the sliders ("Try to make it work"), closed but one tap from the verdict, never dropped; (b) the engine's suggestions (`engine/viable.ts`, `engine/fix.ts`) move one lever at a time with the rest as typed, so they ask for one large move where several small ones do it: the combined search is SIM5's, and SIM4 offers the smallest joint move it can find; (c) check whether the suggestion reads the sliders' state: `viableOf(s)` (`site/src/report/model.ts`) works on `inputOf(s)`, the typed figures, while the sliders are `Levers` until "Use this"; "from 25,000" may be the typed price under a slider-raised one. His paper of 03-12-2026 gives them (kept out of the repo, rule 19): term loan ₹1,41,58,808 (from ₹2,00,00,000), use 85% every year (from 60, 70, 80), fixed costs ₹45,24,000 (from ₹60,00,000), and the engine's price ₹37,234.34 a tonne (from ₹25,000); everything else as typed. **What it shows:** the price is set wholly by interest cover in 2027-28, a year of 3 months' sales that carries half a year's depreciation (₹17,50,000, the tax's half rate under 180 days) and a full year's write-off of the pre-sales interest (₹2,76,097): PBIT ₹6,40,806 ÷ interest ₹4,27,204 = 1.50 exactly. The first full year needs only ₹26,345 a tonne for 1.50, 2029-30 ₹25,411; 2027-28 with depreciation and the write-off by time, ₹26,626 (worked a second way, a script apart from the engine, matching the paper to the rupee). The DSCR leaves the last part year out; interest cover counts the first. For Rahul: in which year is interest cover judged, and are the book's depreciation and write-off by time in a part year? Also: the paper says 13 months from the loan to the first sale, Rahul's word was 12; the first instalment (December 2027) falls before the first sale.
+**Rahul made the Moradabad case viable himself, 03-12-2026:** with the sliders, more sales, a higher price a tonne, lower fixed costs and a smaller term loan, every benchmark but interest cover met; then, keeping his slider moves, the engine's suggestion ("price from 25,000 to some 37,000 a tonne") met the last. Rahul: *"It behoves us to think that the engine could not figure it out, turns out those sliders were a real value add."* What it means here: (a) a failing verdict leads into the sliders ("Try to make it work"), closed but one tap from the verdict, never dropped; (b) the engine's suggestions (`engine/viable.ts`, `engine/fix.ts`) move one lever at a time with the rest as typed, so they ask for one large move where several small ones do it: the combined search is SIM5's, and SIM4 offers the smallest joint move it can find; (c) check whether the suggestion reads the sliders' state: `viableOf(s)` (`site/src/report/model.ts`) works on `inputOf(s)`, the typed figures, while the sliders are `Levers` until "Use this"; "from 25,000" may be the typed price under a slider-raised one. His paper of 03-12-2026 gives them (kept out of the repo, rule 19): term loan ₹1,41,58,808 (from ₹2,00,00,000), use 85% every year (from 60, 70, 80), fixed costs ₹45,24,000 (from ₹60,00,000), and the engine's price ₹37,234.34 a tonne (from ₹25,000); everything else as typed. **What it shows:** the price is set wholly by interest cover in 2027-28, a year of 3 months' sales that carries half a year's depreciation (₹17,50,000, the tax's half rate under 180 days) and a full year's write-off of the pre-sales interest (₹2,76,097): PBIT ₹6,40,806 ÷ interest ₹4,27,204 = 1.50 exactly. The first full year needs only ₹26,345 a tonne for 1.50, 2029-30 ₹25,411; 2027-28 with depreciation and the write-off by time, ₹26,626 (worked a second way, a script apart from the engine, matching the paper to the rupee). The DSCR leaves the last part year out; interest cover counts the first. For Rahul, one question (the year is settled: D-UX-350, the part first year is judged, on its own months; asking it again was this note's mistake): are the book's depreciation and write-off by the months run in a part first year? Row SIM1p. Also: the paper says 13 months from the loan to the first sale, Rahul's word was 12; the first instalment (December 2027) falls before the first sale.
 
 **Traps:** the report's yearly conventions hide in several places (`wcUsed`, `days`, `utilisation`, tax paid in its year, the preliminary spread, interest before the first sale): list them from `engine/data/report.json` and `engine/report.ts` before writing the kernel. The first year is a part year (`monthsToStart`). An expansion mixes today's business with the new line: the kernel refuses it for now, as `engine/worth.ts` does, and says so. Carry each maths change into `loan-cash-model`'s table.
 
@@ -503,6 +562,7 @@ Carry each maths change across in `loan-cash-model`'s table, each repeated part 
 | 02-12-2026, later | why limit ourselves to what a browser does at once; aim for the moon | section 9; SIM17, SIM5, SIM6, SIM16, SIM18 |
 | 02-12-2026, later still | viable means every cost accounted for, and interest is a cost; how much leverage before it becomes unviable | stage 2 as D-POL-43 has it, its cause, and `Leverage`: SIM1a, SIM1c (D-POL-46) |
 | 02-12-2026, later still | a second engine that makes every kind of case and studies how the simulator deals with it | section 11, SIM21 (D-TECH-132) |
+| 03-12-2026 | an agent engine to analyse the main engine's results; three engines | section 12, SIM22 (D-TECH-133); the fault it would have found, SIM1p |
 
 ## For Rahul
 
@@ -514,6 +574,8 @@ Yours, none blocking SIM0 or SIM1a's first four steps:
 2. **The Moradabad case's other inputs:** answered 03-12-2026, four screens (SIM1a, "The fixture"). The two not on them, answered the same day: the loan drawn in December 2026, sales 12 months after.
 3. **Money:** the server's cost for the wait and the night (SIM17), set against what a user pays. One way to sell it: the verdict, the cause and one line free; the instrument's Fly, the envelope, the odds, the best plan and the papers paid; the twin monthly.
 4. **Law, for the lawyer:** how his bank statements and GST returns reach the twin (he uploads them, or a regulated route with his consent), and what consent SIM12 needs (DPDP).
+6. **One lending rule, for SIM1p (it is wrong on the live site until answered).** In a first year of only a few months of sales, should the books count depreciation and the write-off of pre-sales costs for the months actually run (3 of 12), and leave the half-year rule to the tax sum alone? My pick: yes. The year itself stays judged, as you ruled on 10-11-2026.
+7. **Money, for SIM22, not blocking it:** a nightly read of generated papers by a model from another maker, through its paid API. Until you say, the pack to paste by hand.
 5. **AI:** whether "Ask your business" (SIM19) may turn his question into an engine query. No figure would ever be the AI's.
 
 ## The lines that do not bend here

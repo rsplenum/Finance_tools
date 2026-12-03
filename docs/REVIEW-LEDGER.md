@@ -320,6 +320,8 @@ Every point of every review, one line each, so none is lost and none need be sai
 | 35 | "The cash question, I didn't understand" (D-POL-45's one change) | Answered in chat in plain words with an example | maths |
 | 37 | "Yes for cash. Moradabad case: loan drawn in dec 2026, sales start in 12 months" | Decided: D-POL-45's (2) stands. Recorded: the two inputs, in SIM1a's fixture | maths |
 | 36 | "Also give me the model and effort to use for each row. Like opus or fable and effort high or extra" | Answered in chat; the rows table says it plainly: a Fable row runs at high, Extra is for Opus rows | — |
+| 38 | An outside AI's reading of our note on the slider paper (03-12-2026): the fault is a part first year judged on mismatched costs; three standards (the sum, the finance, the decision) | Taken: a suggestion names what set it (SIM4, SIM1p); one calendar under every tool (the kernel). Not taken: leaving the part first year out of interest cover, settled otherwise on 10-11-2026 (D-UX-350) | maths |
+| 39 | "I think we need an agent engine to analyse the results of the main engine so as to identify faults like chatgpt did. So we could have three engines" | Decided: D-TECH-133. Planned: `docs/rows/SIM.md` section 12, row SIM22; the fault itself, row SIM1p, waiting on one answer (For Rahul, 6) | maths |
 
 **PR-5 (26-11-2026), Rahul's notebook, pages 2 to 5.** Taken on 26-11-2026; launch or after launch proposed to Rahul, not yet built. "Launch" means needed before launch; "after" means added after launch.
 
