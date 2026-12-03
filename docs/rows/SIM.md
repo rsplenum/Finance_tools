@@ -413,6 +413,8 @@ Section 11. It is built before the kernel so the kernel is born into it: SIM1a's
 - **Left out on purpose:** the business's name, the lender's and the preparer's on the screens. No figure rests on them (rules 19, 20).
 - **Not on the screens, Rahul's word of 03-12-2026:** the loan is first drawn in December 2026; sales start 12 months after it. Anything else the engine needs and this list lacks: **ask Rahul; never guess one** (rule 14).
 
+**Rahul made the Moradabad case viable himself, 03-12-2026:** with the sliders, more sales, a higher price a tonne, lower fixed costs and a smaller term loan, every benchmark but interest cover met; then, keeping his slider moves, the engine's suggestion ("price from 25,000 to some 37,000 a tonne") met the last. Rahul: *"It behoves us to think that the engine could not figure it out, turns out those sliders were a real value add."* What it means here: (a) a failing verdict leads into the sliders ("Try to make it work"), closed but one tap from the verdict, never dropped; (b) the engine's suggestions (`engine/viable.ts`, `engine/fix.ts`) move one lever at a time with the rest as typed, so they ask for one large move where several small ones do it: the combined search is SIM5's, and SIM4 offers the smallest joint move it can find; (c) check whether the suggestion reads the sliders' state: `viableOf(s)` (`site/src/report/model.ts`) works on `inputOf(s)`, the typed figures, while the sliders are `Levers` until "Use this"; "from 25,000" may be the typed price under a slider-raised one. Re-fly his slider path as a fixture once Rahul gives the slider positions (rule 14: ask, never guess).
+
 **Traps:** the report's yearly conventions hide in several places (`wcUsed`, `days`, `utilisation`, tax paid in its year, the preliminary spread, interest before the first sale): list them from `engine/data/report.json` and `engine/report.ts` before writing the kernel. The first year is a part year (`monthsToStart`). An expansion mixes today's business with the new line: the kernel refuses it for now, as `engine/worth.ts` does, and says so. Carry each maths change into `loan-cash-model`'s table.
 
 ### SIM14: the instrument
@@ -435,7 +437,7 @@ Rahul: *"The capital structure adds another expense but it also allows the busin
 
 ### SIM4: stages 4 and 5, each thing once
 
-The benchmark table, the ratio sentences and the charts become one block; what-if, scenarios and "Make it work" become the lines and the loan levers; the walk counts the verdict once a page.
+The benchmark table, the ratio sentences and the charts become one block; what-if, scenarios and "Make it work" become the lines and the loan levers; the suggestion moves several levers together, the smallest joint move first, beside the one-lever answers (Rahul's Moradabad sliders, SIM1a); the walk counts the verdict once a page.
 
 ### SIM15: the checkride, Fly, the nearest crash
 
