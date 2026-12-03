@@ -28,14 +28,22 @@ describe('fictional case E, today\'s sales and a new line', () => {
   // 2026-27: variable 65% = 67,84,375; fixed 18,00,000 for the whole year (the business runs all year); PBDIT 18,53,125.
   // The loan is case R's, 2,27,083.33 of interest in the year: April to September, before the line sells, is paid from
   // the project's cost (D-UX-350): 25,00,000 × 10/1200 × 6 less the five months' principal behind it, 1,25,000 −
-  // 41,666.67 × 15 × 10/1200 = 1,19,791.67; the year bears October to March, 1,07,291.67. Less depreciation 4,20,000
-  // (182 days of sales: a full year's), preliminary (1,00,000 + 1,19,791.67) ÷ 5 = 43,958.33, that interest and
-  // working-capital interest for the line's six months, 5,00,000 × 11% × 6/12 = 27,500: PBT 12,54,375; tax at 31.2%
-  // 3,91,365; PAT 8,63,010. DSCR (8,63,010 + 4,20,000 + 43,958.33 + 1,07,291.67) ÷ (1,07,291.67 + 5,00,000) =
-  // 14,34,260 ÷ 6,07,291.67 = 2.3617.
+  // 41,666.67 × 15 × 10/1200 = 1,19,791.67; the year bears October to March, 1,07,291.67. That 1,19,791.67 goes to the
+  // cost of the building, plant and furniture by their cost, 10, 20 and 2 of 32 lakh (SIM1p, D-POL-47): 37,434.90,
+  // 74,869.79 and 7,486.98, so a full year's depreciation is 1,03,743.49 + 3,11,230.47 + 20,748.70 = 4,35,722.66 (4,20,000
+  // + 1,19,791.67 × 4.2/32). The new assets run from October: the books take six months of it, 2,17,861.33; the tax a full
+  // year's (182 days, not under 180), 4,35,722.66. Less the books' depreciation, preliminary 1,00,000 ÷ 5 = 20,000, the
+  // interest and working-capital interest for the line's six months, 5,00,000 × 11% × 6/12 = 27,500: PBT 18,53,125 −
+  // 2,17,861.33 − 20,000 − 1,07,291.67 − 27,500 = 14,80,472.01 (to the paisa from the unrounded parts); the tax sees
+  // 14,80,472.01 + 2,17,861.33 − 4,35,722.66 = 12,62,610.68, tax at 31.2% 3,93,934.53; PAT 10,86,537.47. DSCR (10,86,537.47
+  // + 2,17,861.33 + 20,000 + 1,07,291.67) ÷ (1,07,291.67 + 5,00,000) = 14,31,690.47 ÷ 6,07,291.67 = 2.3575, again PBDIT less
+  // the limit's interest and the tax: 18,53,125 − 27,500 − 3,93,934.53.
   it('the first year\'s profit and DSCR', () => {
-    expect([y1.variable, y1.fixed, y1.pbdit, y1.wcInterest, y1.pbt, y1.tax, y1.pat].map(rs)).toEqual([6784375, 1800000, 1853125, 27500, 1254375, 391365, 863010]);
-    expect([y1.available.toFixed(2), y1.dscr?.toFixed(4)]).toEqual(['1434260.00', '2.3617']);
+    expect([y1.variable, y1.fixed, y1.pbdit, y1.wcInterest, y1.pbt, y1.tax, y1.pat].map(rs)).toEqual([6784375, 1800000, 1853125, 27500, 1480472.01, 393934.53, 1086537.47]);
+    expect([y1.depreciation, y1.taxDepreciation, y1.preliminary, y1.taxProfit, e.idc.assets].map(rs)).toEqual([217861.33, 435722.66, 20000, 1262610.68, 119791.67]);
+    expect([y1.available.toFixed(2), y1.dscr?.toFixed(4)]).toEqual(['1431690.47', '2.3575']);
+    // An expansion's business sells all year: no part year, its interest cover judged in 2026-27 too (D-POL-47).
+    expect(e.partFirst).toBeUndefined();
   });
   // Working capital on the whole business's first-year rate, 70,00,000 + 68,75,000 = 1,38,75,000: debtors 30 days
   // 11,40,410.96, stock and creditors 30 days of its 65% 7,41,267.12 each; the margin 11,40,410.96 − 5,00,000 = 6,40,410.96.

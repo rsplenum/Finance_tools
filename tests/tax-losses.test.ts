@@ -1,17 +1,35 @@
 /**
  * TAX1 (D-POL-28): a loss carried forward and set off as the Income-tax Acts allow, through the one tax engine
  * (engine/tax.ts setOffLosses, worked again by engine/dscr-check.ts lossesCheck). Fictional cases, model-worked by hand
- * and again by a short Python loop; none from any office or employer (CLAUDE.md 15).
+ * and again by a short loop (PAPER2's, since SIM1p, in TypeScript in its third test); none from any office or employer
+ * (CLAUDE.md 15).
  *
- * PAPER2's much-worse case, the project report's sample (Meera Foods, a firm at 30% and 4% cess, 31.2%) with sales 20%
- * lower, materials 4 points more of sales and the first sales 3 months late, made on 15 October 2026:
- * - 2027-28: profit before tax −1,12,646.01, after depreciation of 3,60,000. The loss is less than the year's
- *   depreciation, so all of it is unabsorbed depreciation (no time limit); nil tax.
- * - 2028-29: profit before tax 2,91,801.61, less the 1,12,646.01 brought forward, leaves 1,79,155.61 taxed; tax at 31.2%
- *   55,896.55 (it was 91,042.10 on the whole profit). Profit after tax 2,35,905.06, + depreciation 3,09,000 + preliminary
- *   expenses written off 27,000 + term-loan interest 1,44,202.77 = cash available 7,16,107.83, against debt service
- *   4,58,936.17: DSCR 1.5604 (it was 6,80,962.28 ÷ 4,58,936.17 = 1.4838, low by the tax on the loss, 35,145.55).
- * - Over the loan: 39,63,323.97 ÷ 22,94,680.83 = 1.7272 (it was 1.7119).
+ * PAPER2's much-worse case, the project report's sample (Meera Foods, a firm at 30% and 4% cess, 31.2%: a building of
+ * 6,00,000 at 10% and plant of 20,00,000 at 15%; 18,00,000 at 10% drawn October 2026, its interest paid in a holiday to
+ * the first sale, then 60 EMIs of 38,244.68) with sales 20% lower, materials 4 points more of sales (72%) and the first
+ * sales 3 months late (July 2027), made on 15 October 2026. Reworked for SIM1p (D-POL-47): the interest before the first
+ * sale goes into the assets' cost, and the books and the tax depreciate the first year each their own way.
+ * - The interest before the first sale, 9 months × 15,000 = 1,35,000, goes into the building and plant by their cost:
+ *   6,00,000 + 1,35,000 × 6/26 = 6,31,153.85 and 20,00,000 + 1,35,000 × 20/26 = 21,03,846.15 (it was written off
+ *   27,000 a year with the preliminary expenses; now there are none). A year's depreciation: 63,115.38 + 3,15,576.92 =
+ *   3,78,692.31.
+ * - 2027-28, nine months of sales: 4,000 kg × 220 × 60% × 9 = 47,52,000; less 72% and 9/12 of 12,00,000 fixed, PBDIT
+ *   4,30,560. The books' depreciation 3,78,692.31 × 9/12 = 2,84,019.23; the tax's a full year's, 3,78,692.31, the plant
+ *   used 275 days to 31 March 2028, not under 180. Term-loan interest 1,27,889.29 (the nine EMIs' share), working
+ *   capital 3,77,556.16 × 10% × 9/12 = 28,316.71. Profit before tax 4,30,560 − 2,84,019.23 − 1,27,889.29 − 28,316.71 =
+ *   −9,665.24; the tax sees −9,665.24 + 2,84,019.23 − 3,78,692.31 = −1,04,338.31, less than its own depreciation, so all
+ *   of it is unabsorbed depreciation (no time limit); nil tax.
+ * - 2028-29: PBDIT 73,92,000 × 28% − 12,60,000 = 8,09,760. The books' depreciation on their written-down values
+ *   (5,83,817.31 and 18,67,163.46) 58,381.73 + 2,80,074.52 = 3,38,456.25; the tax's on its own (5,68,038.46 and
+ *   17,88,269.23) 56,803.85 + 2,68,240.38 = 3,25,044.23. Profit before tax 8,09,760 − 3,38,456.25 − 1,44,202.77 −
+ *   37,755.62 = 2,89,345.36; the tax sees 2,89,345.36 + 3,38,456.25 − 3,25,044.23 = 3,02,757.38, less the 1,04,338.31
+ *   brought forward, leaves 1,98,419.07 taxed; tax at 31.2% 61,906.75 (94,460.30 on the whole of it). Profit after tax
+ *   2,27,438.61, + depreciation 3,38,456.25 + term-loan interest 1,44,202.77 = cash available 7,10,097.63, against debt
+ *   service 4,58,936.17: DSCR 1.5473 (6,77,544.08 ÷ 4,58,936.17 = 1.4763 without the set-off, low by the tax on the
+ *   loss, 32,553.55).
+ * - Over the loan, 2027-28 to 2032-33: 39,45,938.72 ÷ 22,94,680.83 = 1.7196 (1.7054 without the set-off). Each year's
+ *   cash available is its PBDIT less the working-capital interest and the tax; the third test works all six years again
+ *   from the typed facts alone, in a loop that never calls the engine.
  *
  * Case T, by constitution (the DSCR's own engine, engine/dscr.ts plan()): profit before interest, depreciation and tax
  * 50,000 in 2026-27 and 20,00,000 a year after; depreciation 3,00,000 in 2026-27 and none after; a new loan of
@@ -40,45 +58,107 @@ import { CASE_A, TARGETS } from './fixtures/case-a';
 
 const SEVERE = { volumePct: -20, variablePts: 4, lateMonths: 3 };
 
-describe("PAPER2's much-worse case: the loss of 2027-28 lowers the tax of 2028-29", () => {
-  let base: Report, much: Report;
+/**
+ * The report example's years worked from its typed facts alone, never the engine (rule 15): sales of `units` kg a month
+ * at 220 from April 2027 plus `late` months, at 60%, 70%, then 80% of it; variable costs `variablePct` of sales; fixed
+ * 12,00,000 a year growing 5%, for the months run; the working-capital limit as the page worked it (`limit`), at 10%;
+ * 18,00,000 at 10% drawn October 2026, its interest paid in the holiday to the first sale, then 60 EMIs. The holiday's
+ * interest goes into the building (6,00,000 at 10%) and plant (20,00,000 at 15%) by their cost; the books depreciate the
+ * first year for its months, the tax a full year's from 180 days of use to 31 March (half under); each on its own
+ * written-down value after. The tax (a firm, 31.2%) is on the profit with the tax's depreciation, a loss carried and set
+ * off next (all of it unabsorbed depreciation here, as the test checks); cash available is PBDIT less the
+ * working-capital interest and the tax.
+ */
+function meeraByHand(late: number, units: number, variablePct: number, limit: number) {
+  const P = 1800000, RATE = 10 / 1200, N = 60, TAX = 0.312, HEADS = [[600000, 10], [2000000, 15]], BUILT = 2600000;
+  const idc = P * RATE * (6 + late), first = 12 - late, start = 4 + late;
+  const days = (Date.UTC(2028, 3, 1) - Date.UTC(2027, start - 1, 1)) / 86400000, taxShare = days < 180 ? 0.5 : 1;
+  const books = HEADS.map(([c]) => c + (idc * c) / BUILT), taxWdv = [...books];
+  const emi = (P * RATE) / (1 - (1 + RATE) ** -N), interest: number[] = [], service: number[] = [];
+  let balance = P;
+  for (let i = 0; i < N; i++) {
+    const k = Math.floor((late + i) / 12), int = balance * RATE;
+    balance -= emi - int;
+    interest[k] = (interest[k] ?? 0) + int; service[k] = (service[k] ?? 0) + emi;
+  }
+  let carried = 0;
+  const years = interest.map((int, k) => {
+    const months = k ? 12 : first, sales = (units * 220 * months * [60, 70, 80][Math.min(k, 2)]) / 100;
+    const pbdit = sales * (1 - variablePct / 100) - (1200000 * 1.05 ** k * months) / 12, wc = (limit * 0.1 * months) / 12;
+    let dep = 0, taxDep = 0;
+    HEADS.forEach(([, pct], j) => {
+      const b = (books[j] * pct * (k ? 1 : first / 12)) / 100, t = (taxWdv[j] * pct * (k ? 1 : taxShare)) / 100;
+      books[j] -= b; taxWdv[j] -= t; dep += b; taxDep += t;
+    });
+    const pbt = pbdit - dep - int - wc, taxProfit = pbdit - taxDep - int - wc, off = taxProfit > 0 ? Math.min(carried, taxProfit) : 0;
+    carried += taxProfit < 0 ? -taxProfit : -off;
+    const tax = Math.max(0, taxProfit - off) * TAX;
+    return { dep, taxDep, pbt, taxProfit, tax, available: pbdit - wc - tax, service: service[k] };
+  });
+  return { years, average: years.reduce((t, y) => t + y.available, 0) / years.reduce((t, y) => t + y.service, 0) };
+}
+
+describe("PAPER2's much-worse case: the tax's loss of 2027-28, its full year's depreciation against the books' nine months, lowers the tax of 2028-29", () => {
+  let base: Report, much: Report, limit: number;
   beforeAll(() => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-15T12:00:00'));
     const x = inputOf(reportExample());
+    limit = x.wcLimit as number;
     base = projectReport(x) as Report; much = projectReport(worse(x, SEVERE)) as Report;
   });
   afterAll(() => { vi.useRealTimers(); });
 
-  it('sets the 2027-28 loss off against 2028-29, as worked by hand', () => {
+  it("sets the tax's 2027-28 loss off against 2028-29, as worked by hand", () => {
     const [y28, y29] = much.years;
     expect([y28.fy, y29.fy]).toEqual(['2027-28', '2028-29']);
-    expect(y28.pbt).toBeCloseTo(-112646.01, 2);
+    expect(much.idc.assets).toBeCloseTo(135000, 2);
+    expect([y28.depreciation, y28.taxDepreciation]).toEqual([expect.closeTo(284019.23, 2), expect.closeTo(378692.31, 2)]);
+    expect(y28.pbt).toBeCloseTo(-9665.24, 2);
+    expect(y28.taxProfit).toBeCloseTo(-104338.31, 2);
     expect(y28.tax).toBe(0);
-    expect(y29.pbt).toBeCloseTo(291801.61, 2);
-    expect(y29.tax).toBeCloseTo(55896.55, 2);
+    expect([y29.depreciation, y29.taxDepreciation]).toEqual([expect.closeTo(338456.25, 2), expect.closeTo(325044.23, 2)]);
+    expect(y29.pbt).toBeCloseTo(289345.36, 2);
+    expect(y29.taxProfit).toBeCloseTo(302757.38, 2);
+    expect(y29.tax).toBeCloseTo(61906.75, 2);
     const [l28, l29] = much.plan.losses!;
-    expect([l28.lossDepreciation, l28.lossBusiness, l28.carried]).toEqual([expect.closeTo(112646.01, 2), 0, expect.closeTo(112646.01, 2)]);
-    expect([l29.brought, l29.setOffDepreciation, l29.taxable, l29.carried]).toEqual([expect.closeTo(112646.01, 2), expect.closeTo(112646.01, 2), expect.closeTo(179155.61, 2), 0]);
+    expect([l28.lossDepreciation, l28.lossBusiness, l28.carried]).toEqual([expect.closeTo(104338.31, 2), 0, expect.closeTo(104338.31, 2)]);
+    expect([l29.brought, l29.setOffDepreciation, l29.taxable, l29.carried]).toEqual([expect.closeTo(104338.31, 2), expect.closeTo(104338.31, 2), expect.closeTo(198419.07, 2), 0]);
     const row = much.plan.statement.rows[1];
-    expect(row.available).toBeCloseTo(716107.83, 2);
+    expect(row.available).toBeCloseTo(710097.63, 2);
     expect(row.service).toBeCloseTo(458936.17, 2);
-    expect(row.dscr!).toBeCloseTo(1.560365, 6);
-    expect(much.average).toBeCloseTo(1.727179, 6);
+    expect(row.dscr!).toBeCloseTo(1.547269, 6);
+    expect(much.average).toBeCloseTo(1.7196024, 6);
   });
 
-  it('works the same figures a second way: from the profits alone, and the cash from its parts', () => {
+  it("works the same figures a second way: the tax's profit from the books' and the two depreciations, and the cash from its parts", () => {
     const [y28, y29] = much.years, rate = 0.312;
-    // The loss is under the year's depreciation, so all of it carries with no time limit and the next profit takes it.
-    expect(-y28.pbt).toBeLessThan(y28.depreciation);
-    const taxable = y29.pbt + y28.pbt, tax = taxable * rate;
+    // The profit the tax sees is the books' with the books' depreciation back and the tax's off (s.32; T2).
+    const taxProfit = (y: Report['years'][number]) => y.pbt + y.depreciation - y.taxDepreciation;
+    expect(y28.taxProfit).toBeCloseTo(taxProfit(y28), 6);
+    expect(y29.taxProfit).toBeCloseTo(taxProfit(y29), 6);
+    // The tax's loss is under the tax's own depreciation, so all of it carries with no time limit and the next profit takes it.
+    expect(-taxProfit(y28)).toBeLessThan(y28.taxDepreciation);
+    const taxable = taxProfit(y29) + taxProfit(y28), tax = taxable * rate;
     expect(y29.tax).toBeCloseTo(tax, 6);
     const row = much.plan.statement.rows[1];
     expect(row.available).toBeCloseTo(y29.pbt - tax + y29.depreciation + y29.preliminary + y29.tlInterest, 6);
-    // Before TAX1 the whole profit was taxed: lower by the tax on the loss, 1.4838 and 1.7119 over the loan.
-    const before = row.available - -y28.pbt * rate;
-    expect(before / row.service!).toBeCloseTo(1.483784, 6);
+    // Without the set-off the whole of the tax's profit would be taxed: lower by the tax on the loss, 1.4763 and 1.7054 over the loan.
+    const before = row.available - -taxProfit(y28) * rate;
+    expect(before / row.service!).toBeCloseTo(1.476336, 6);
     const t = much.plan.statement.total!;
-    expect((t.available + y28.pbt * rate) / t.service).toBeCloseTo(1.711863, 6);
+    expect((t.available + taxProfit(y28) * rate) / t.service).toBeCloseTo(1.705416, 6);
+  });
+
+  it('works every year a third way, from the typed facts alone, in a loop that never calls the engine', () => {
+    for (const [r, hand] of [[much, meeraByHand(3, 4000, 72, limit)], [base, meeraByHand(0, 5000, 68, limit)]] as const) {
+      expect(r.years.length).toBe(hand.years.length);
+      r.years.forEach((y, k) => {
+        const h = hand.years[k], row = r.plan.statement.rows[k];
+        expect([y.depreciation, y.taxDepreciation, y.pbt, y.taxProfit, y.tax]).toEqual([h.dep, h.taxDep, h.pbt, h.taxProfit, h.tax].map((v) => expect.closeTo(v, 6)));
+        expect([row.available, row.service]).toEqual([expect.closeTo(h.available, 6), expect.closeTo(h.service, 6)]);
+      });
+      expect(r.average).toBeCloseTo(hand.average, 9);
+    }
   });
 
   it('shows the loss lines under the profit before tax in the profit and loss, beside the sum, never in it', () => {
@@ -88,15 +168,24 @@ describe("PAPER2's much-worse case: the loss of 2027-28 lowers the tax of 2028-2
     const memo = pl.rows.filter((r) => r.memo);
     expect(memo.every((r) => !r.kind)).toBe(true);
     const taxed = pl.rows.find((r) => r.label === LOSS_LINES.taxable)!;
-    expect(taxed.values.slice(0, 2)).toEqual(['0', '1,79,156']);
-    expect(pl.rows.find((r) => r.label === LOSS_LINES.carried)!.values.slice(0, 2)).toEqual(['1,12,646', '0']);
+    expect(taxed.values.slice(0, 2)).toEqual(['0', '1,98,419']);
+    expect(pl.rows.find((r) => r.label === LOSS_LINES.carried)!.values.slice(0, 2)).toEqual(['1,04,338', '0']);
   });
 
-  it('leaves a run with no loss as it was: no loss lines, each year taxed on its own profit', () => {
+  // The run as typed, sales from April 2027, twelve months in 2027-28: the holiday's 6 × 15,000 = 90,000 goes into the
+  // building and plant, 6,20,769.23 and 20,69,230.77, a year's depreciation 62,076.92 + 3,10,384.62 = 3,72,461.54 in the
+  // books and the tax alike (a full first year; it was 3,60,000 with 18,000 of the 90,000 written off). PBDIT 79,20,000 ×
+  // 32% − 12,00,000 = 13,34,400, less 3,72,461.54, term-loan interest 1,66,853.55 and working capital 37,755.62: profit
+  // before tax 7,57,329.29, tax at 31.2% 2,36,286.74 (1,728.00 more than the 2,34,558.74 before: 5,538.46 less charged).
+  // Over the loan 66,53,572.09 ÷ 22,94,680.83 = 2.8996 (it was 2.9054); the third test works it again.
+  it('leaves a run with no loss as it was: no loss lines, each year taxed on its own profit, the books and the tax depreciating alike', () => {
     expect(base.plan.losses).toBeUndefined();
+    expect(base.years.every((y) => Math.abs(y.depreciation - y.taxDepreciation) < 1e-6)).toBe(true);
+    expect(base.years[0].depreciation).toBeCloseTo(372461.54, 2);
+    expect(base.years[0].pbt).toBeCloseTo(757329.29, 2);
     expect(base.years[0].tax).toBeCloseTo(base.years[0].pbt * 0.312, 6);
-    expect(base.years[0].tax).toBeCloseTo(234558.74, 2);
-    expect(base.average).toBeCloseTo(2.905407, 6);
+    expect(base.years[0].tax).toBeCloseTo(236286.74, 2);
+    expect(base.average).toBeCloseTo(2.899563, 6);
     expect(viewOf(base).tables.find((t) => t.id === 'pl')!.rows.some((r) => r.memo)).toBe(false);
   });
 });

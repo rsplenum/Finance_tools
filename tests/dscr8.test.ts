@@ -145,10 +145,20 @@ describe("the holiday's ledger by year (addedInterest, shown on the paper): what
 describe('the project report: added interest before the first sale is never deducted again as interest', () => {
   // Fictional case R as a new unit, sales from July 2026 (three months to start), a six-month holiday added. By hand, 10%
   // ÷ 12 a month on the growing balance: April to June adds 20,833.33 + 21,006.94 + 21,181.99 = 63,022.28, which goes into
-  // the project's cost and is written off with the preliminary expenses; July to September adds 64,611.00 (`later`), a
-  // cost of 2026-27. The balance 26,27,633.28 is repaid in 60 equal instalments of 43,793.89 from October; earliest first,
-  // they repay the 63,022.28 first and the 64,611.00 by December (3 × 43,793.89 − 63,022.28 = 68,359.38 ≥ 64,611.00), so
-  // all of it is deducted in 2026-27, the year it was charged, and none again later.
+  // the cost of the assets it built (SIM1p, D-POL-47): the building, plant and furniture by their cost, 10 : 20 : 2 of
+  // 32,00,000 (land and the preliminary expenses take none), and comes back as their depreciation; July to September adds
+  // 64,611.00 (`later`), a cost of 2026-27. The balance 26,27,633.28 is repaid in 60 equal instalments of 43,793.89 from
+  // October; earliest first, they repay the 63,022.28 first and the 64,611.00 by December (3 × 43,793.89 − 63,022.28 =
+  // 68,359.38 ≥ 64,611.00), so all of it is deducted in 2026-27, the year it was charged, and none again later.
+  //
+  // Depreciation, the books' and the tax's apart (SIM1p): the assets' cost with the 63,022.28 in it is 10,19,694.46,
+  // 20,39,388.93 and 2,03,938.89; a year's at 10%, 15% and 10% is 4,20,000 on the 32,00,000 + 63,022.28 × 13.125% (the
+  // three rates weighted by cost, (10 × 10 + 20 × 15 + 2 × 10) ÷ 32) = 8,271.67, so 4,28,271.67. In 2026-27 the books
+  // charge 9 months of it, 3,21,203.76 (Companies Act 2013, Schedule II); the tax the whole year, as the plant is used 274
+  // days to 31 March, not under 180 (s.32(1), second proviso): 4,28,271.67, a gap of −1,07,067.92. Each from its own
+  // written-down value after: 2027-28 the books 94,321.74 + 2,71,493.65 + 18,864.35 = 3,84,679.74 (each head's rate ×
+  // cost × (1 − 9/12 × rate)), the tax 91,772.50 + 2,60,022.09 + 18,354.50 = 3,70,149.09 (rate × cost × (1 − rate)), a
+  // gap of +14,530.65; then +12,504.00, +10,766.06, +9,275.05, +7,995.29.
   const x: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 6, holidayInterest: 'added' } };
   const r = projectReport(x) as Report;
   it('works', () => expect('years' in r).toBe(true));
@@ -159,8 +169,33 @@ describe('the project report: added interest before the first sale is never dedu
     expect(sum(r.years.map((y) => y.interestAdded))).toBeCloseTo(r.idc.later, 2);
     expect(sum(r.years.map((y) => y.released))).toBeCloseTo(r.idc.later, 2);
   });
-  it('the profit the tax sees is book profit + added − released, every year', () => {
-    for (const y of r.years) expect(y.taxProfit).toBeCloseTo(y.pbt + y.interestAdded - y.released, 6);
+  it("puts the interest before the first sale in the assets' cost, and works the books' and the tax's depreciation apart, as by hand", () => {
+    expect(r.idc.assets).toBeCloseTo(63022.28, 2);
+    expect(r.years[0].grossBlock).toBeCloseTo(3263022.28, 2);
+    expect([r.years[0].depreciation, r.years[0].taxDepreciation]).toEqual([expect.closeTo(321203.76, 2), expect.closeTo(428271.67, 2)]);
+    expect([r.years[1].depreciation, r.years[1].taxDepreciation]).toEqual([expect.closeTo(384679.74, 2), expect.closeTo(370149.09, 2)]);
+    // A second way, a loop from the typed costs and rates alone (no engine): the 63,022.28 compounded from 10% ÷ 12 on
+    // 25,00,000 over three months, shared by cost; two written-down values, the books' first year 9/12, the tax's whole.
+    const idc = 2500000 * ((1 + 0.1 / 12) ** 3 - 1), heads = [[1000000, 10], [2000000, 15], [200000, 10]];
+    const books = heads.map(([c]) => c + (idc * c) / 3200000), tax = [...books];
+    r.years.forEach((y, k) => {
+      let b = 0, t = 0;
+      heads.forEach(([, pct], j) => {
+        const db = (books[j] * pct * (k ? 1 : 9 / 12)) / 100, dt = (tax[j] * pct) / 100;
+        books[j] -= db; tax[j] -= dt; b += db; t += dt;
+      });
+      expect([y.depreciation, y.taxDepreciation]).toEqual([expect.closeTo(b, 6), expect.closeTo(t, 6)]);
+    });
+  });
+  it("the profit the tax sees is book profit + added − released + the books' less the tax's depreciation (T2, s.32), every year", () => {
+    // The law's term, not a fudge: the profit is charged the books' depreciation, the tax allows its own (SIM1p).
+    for (const y of r.years) expect(y.taxProfit).toBeCloseTo(y.pbt + y.interestAdded - y.released + y.depreciation - y.taxDepreciation, 6);
+    // 2026-27 by hand: nine months of sales 90,00,000, less 65% variable and 13,50,000 fixed, PBDIT 18,00,000; less the
+    // books' 3,21,203.76, preliminary 20,000, term-loan interest 64,611.00 added + 1,25,907.43 paid October to March
+    // (10% ÷ 12 × (6 × 26,27,633.28 − 15 × 43,793.89)), working capital 5,00,000 × 11% × 9/12 = 41,250: profit before tax
+    // 12,27,027.81. The tax sees 12,27,027.81 + 64,611.00 − 64,611.00 − 1,07,067.92 = 11,19,959.89.
+    expect(r.years[0].pbt).toBeCloseTo(1227027.81, 2);
+    expect(r.years[0].taxProfit).toBeCloseTo(1119959.89, 2);
   });
   it('the debt service counts only the interest paid', () => {
     for (const y of r.years) expect(y.serviceInterest).toBeCloseTo(y.tlInterest - y.interestAdded, 6);
@@ -181,7 +216,7 @@ describe('the same inputs give the same tax in the DSCR and in the project repor
     const r = projectReport(x) as Report;
     expect('years' in r).toBe(true);
     const proj: ProjectionYear[] = r.years.map((y) => ({
-      fy: y.fy, pbdit: y.pbdit, assetIncome: 0, depreciation: y.depreciation, nonCash: y.preliminary, interestOther: y.wcInterest + y.guaranteeFee,
+      fy: y.fy, pbdit: y.pbdit, assetIncome: 0, depreciation: y.depreciation, taxDepreciation: y.taxDepreciation, nonCash: y.preliminary, interestOther: y.wcInterest + y.guaranteeFee,
       otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy,
     }));
     const d = planStatement(proj, x.loan as LoanInput, COMMON) as Plan;

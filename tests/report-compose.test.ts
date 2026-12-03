@@ -220,8 +220,13 @@ describe('the figures, as printed: worked a second way by hand', () => {
       expect(Math.abs(y.service - (y.tlInterest + y.principal))).toBeLessThan(0.01);
     }
     const t = chapter(c, 'repay').blocks.find((b) => b.piece.startsWith('table.cash-for-loan')) as Extract<Block, { kind: 'table' | 'picture' }>;
-    // Profit, depreciation, preliminary expenses, interest added back; the cash; interest, instalments, owed: no other line.
-    expect(t.rows).toHaveLength(8);
+    // Profit, depreciation, interest added back; the cash; interest, instalments, owed: no other line. The laundry has no
+    // preliminary expenses, and since SIM1p (D-POL-47) its interest before the first sale, 26,00,000 × 10.5/1200 × 5 =
+    // 1,13,750, is in the building's and plant's cost, not written off: nothing to write off in any year, so no such line.
+    expect(r.years.every((y) => y.preliminary === 0)).toBe(true);
+    expect(r.idc.assets).toBeCloseTo(113750, 6);
+    expect(t.rows.map((w) => [w.kind, text(w.cells[0])])).toEqual([[undefined, 'Profit after tax'], [undefined, 'add back depreciation, which is not paid out'],
+      [undefined, 'add back interest on the term loan'], ['total', 'Cash left to pay the loan'], [undefined, 'Interest on the term loan'], [undefined, 'Instalments of the loan'], ['total', 'Owed to the bank in the year']]);
   });
 
   it('A.5: each ratio’s lines add to its two sides as printed, and the ratio printed is the sum done again', () => {
@@ -383,11 +388,18 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
       expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, benchmark at most /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);
     }
-    // The laundry's first full year: interest cover 0.84 and a DSCR of 1.24, both under their levels, as the check reads them.
+    // The laundry's first full year (sales from April 2027), by hand: sales (9,000 × 38 + 4,000 × 48) × 12 × 60% =
+    // 38,44,800, PBDIT 38,44,800 × 60% − 15,60,000 = 7,46,880; the interest before sales, 1,13,750, in the cost of the
+    // building and plant, 4 and 30 of 34 lakh (SIM1p): 4,13,382.35 and 31,00,367.65, depreciation 41,338.24 + 4,65,055.15 =
+    // 5,06,393.38, nothing written off; term loan interest month by month on the EMI of 48,825.32, 2,57,493.53; the limit's
+    // 2,05,407.12 × 10.5% = 21,567.75. Profit before tax 7,46,880 − 5,06,393.38 − 2,57,493.53 − 21,567.75 = −38,574.66;
+    // interest cover (−38,574.66 + 2,79,061.28) ÷ 2,79,061.28 = 0.8618 (0.84 when the 1,13,750 was written off over five
+    // years beside 4,90,000 of depreciation), and a DSCR of (7,46,880 − 21,567.75) ÷ (12 × 48,825.32) = 1.24, no tax:
+    // both under their levels, as the check reads them.
     const t = chapter(composeReport(L) as Composed, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const row = (label: string) => t.rows.find((w) => text(w.cells[0]).startsWith(`${label} `))!;
     expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, benchmark at least 1.50');
-    expect(text(row('Interest cover').cells[1])).toBe('↓ 0.84');
+    expect(text(row('Interest cover').cells[1])).toBe('↓ 0.86');
     expect(lines(row('DSCR').cells[0])[1]).toBe('Falls short, benchmark at least 1.25');
     expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
     expect(text(row('DSCR').cells[2])).toBe('1.76');
