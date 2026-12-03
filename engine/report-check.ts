@@ -1,6 +1,7 @@
 /**
  * Independent second computation of the project report's figures (CLAUDE.md), written apart from report.ts on purpose:
- * depreciation and the net block in closed form ((1 − rate)^years), stock, debtors and creditors from sales by another
+ * depreciation and the net block in closed form ((1 − rate)^years), the books' and the tax's apart, the interest before the
+ * first sale shared among the assets afresh, stock, debtors and creditors from sales by another
  * order, the term loan's balance from dscr-check.ts's closed form, the net worth from the profits summed afresh, cash as
  * the figure that balances the balance sheet (report.ts takes it from the cash flow), and break-even sales from the
  * contribution ratio; the guarantee fee bill by bill (guarantee.ts works it a month at a time). report.ts shows no figure
@@ -11,10 +12,11 @@ import type { LoanTerms } from './loan';
 import { monthsCheck, scheduleCheck } from './dscr-check';
 
 export interface ReportCheckIn {
-  cost: Record<string, number>; promoter: number; subsidy: number; unsecured: number; limit: number;
+  /** `beforeStart`: the interest before the first sale put to the assets' cost, shared here among the heads but land. */
+  cost: Record<string, number>; beforeStart?: number; promoter: number; subsidy: number; unsecured: number; limit: number;
   /** A full year's sales at each year's rate (typed), or the drivers to work it out afresh; the months of sales a year. */
   run: number[]; months: number[];
-  /** The month of the first sales ('YYYY-MM'): a first year of fewer than 180 days of them takes half the depreciation. */
+  /** The month of the first sales ('YYYY-MM'): the books depreciate a first year for its months; the tax takes half under 180 days. */
   start: string;
   /** `fullAt`: the year (from 0) after which the price grows, the new line's last typed use in an expansion, else 0. */
   drivers?: { capacity?: number; price?: number; products?: { unitsMonth: number; price: number }[]; utilisationPct: number[]; priceGrowthPct: number; fullAt?: number };
@@ -25,26 +27,29 @@ export interface ReportCheckIn {
   /** The guarantee fee a year, a finance cost (none without a guarantee). */
   fee?: number[]; loan: LoanTerms; fys: string[];
 }
-export interface ReportCheckYear { sales: number; depreciation: number; netBlock: number; stock: number; debtors: number; creditors: number; netWorth: number; termLoan: number; cash: number; bepSales?: number }
+export interface ReportCheckYear { sales: number; depreciation: number; taxDepreciation: number; netBlock: number; stock: number; debtors: number; creditors: number; netWorth: number; termLoan: number; cash: number; bepSales?: number }
 
 export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
   const debt = new Map(scheduleCheck(x.loan).map((d) => [d.fy, d.closing]));
   const n = DATA.preliminaryYears, prelim = x.cost.preliminary ?? 0;
   // The days of sales in the first year, counted month by month to March (report.ts takes two dates apart).
   const [sy, sm] = x.start.split('-').map(Number), F = DATA.firstYearDepreciation;
-  let days = 0;
-  for (let m = sm, y = sy; ; m = m === 12 ? 1 : m + 1, y += m === 1 ? 1 : 0) { days += new Date(Date.UTC(y, m, 0)).getUTCDate(); if (m === 3) break; }
-  const share = days < F.belowDays ? F.sharePct / 100 : 1;
+  let days = 0, run = 0;
+  for (let m = sm, y = sy; ; m = m === 12 ? 1 : m + 1, y += m === 1 ? 1 : 0) { days += new Date(Date.UTC(y, m, 0)).getUTCDate(); run += 1; if (m === 3) break; }
+  const share = days < F.belowDays ? F.sharePct / 100 : 1, books = run / 12;
+  // Each head's cost with its part of the interest before the first sale, by its cost among the heads but land.
+  const heads = DATA.heads.filter((h) => h.id !== 'preliminary'), base = heads.reduce((t, h) => t + (h.id === 'land' ? 0 : x.cost[h.id] ?? 0), 0);
+  const costOf = (id: string) => (x.cost[id] ?? 0) + (id !== 'land' && base > 0 ? ((x.beforeStart ?? 0) / base) * (x.cost[id] ?? 0) : 0);
   let profits = 0;
   return x.fys.map((fy, k) => {
     profits += x.pat[k];
-    let depreciation = 0, netBlock = 0;
-    for (const h of DATA.heads) {
-      if (h.id === 'preliminary') continue;
-      const c = x.cost[h.id] ?? 0, r = h.depreciationPct / 100;
+    let depreciation = 0, taxDepreciation = 0, netBlock = 0;
+    for (const h of heads) {
+      const c = costOf(h.id), r = h.depreciationPct / 100;
       // The first year at its share of the rate; each later year on what the first left, in closed form.
-      depreciation += k ? c * (1 - r * share) * r * Math.pow(1 - r, k - 1) : c * r * share;
-      netBlock += c * (1 - r * share) * Math.pow(1 - r, k);
+      const year = (f: number) => (k ? c * (1 - r * f) * r * Math.pow(1 - r, k - 1) : c * r * f);
+      depreciation += year(books); taxDepreciation += year(share);
+      netBlock += c * (1 - r * books) * Math.pow(1 - r, k);
     }
     // By the drivers: each product's units a year at the year's use, times its price that year, summed; else as typed. An
     // expansion adds today's sales, compounded afresh, for the whole year.
@@ -56,7 +61,7 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
     const netWorth = x.promoter + x.subsidy + profits, termLoan = debt.get(fy) ?? 0, left = prelim * Math.max(0, 1 - (k + 1) / n);
     const cash = netWorth + x.unsecured + termLoan + x.limit + creditors - netBlock - left - stock - debtors;
     const fixedAll = x.fixed[k] + depreciation + (k < n ? prelim / n : 0) + x.tlInterest[k] + x.wcInterest[k] + (x.fee?.[k] ?? 0), ratio = 1 - x.variablePct / 100;
-    return { sales, depreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, cash, ...(ratio > 0 ? { bepSales: fixedAll / ratio } : {}) };
+    return { sales, depreciation, taxDepreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, cash, ...(ratio > 0 ? { bepSales: fixedAll / ratio } : {}) };
   });
 }
 

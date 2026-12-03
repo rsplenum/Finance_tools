@@ -19,7 +19,7 @@ import { AS_TYPED, LEVER_IDS, makePlan, withLevers, type LeverId, type Levers } 
 import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way as WorkWay, type WayId } from '../../../engine/work';
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
-import { scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
+import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
 import { PERIOD_MONTHS, STEPPED, ScheduleRefused, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
@@ -712,6 +712,9 @@ export interface ReportPreview {
   benchmarks?: string;
   /** A new unit paying the interest before its first sale: the amount to keep ready (D-POL-13). */
   ready?: string;
+  /** An instalment before the first sale (SIM1p point 5): the holiday ends before sales start; the month, the sum and the
+   *  year whose cash pays it, from the engine's schedule. */
+  beforeSale?: string;
   /** The project's worth and return, and the promoters' return, in words (NPV1, engine/worth.ts). */
   worth?: string;
   /** The same as tiles, when the engine gives a figure. */
@@ -724,6 +727,13 @@ export interface ReportPreview {
 }
 
 
+/** An instalment due before the first sale (SIM1p point 5): a holiday typed that ends before sales start (12 months from a
+ * December draw, the first sale in the January after) puts instalments in months with no sales. Said, with the cash that
+ * pays them; never mended silently, as the holiday is the lender's term. */
+const beforeSaleOf = (r: Report) => {
+  const due = r.debt.months.filter((m) => m.instalment && m.month < r.start), first = due[0];
+  return first ? { beforeSale: `Your first instalment, ₹${rupees(first.paid)} in ${monthText(first.month)}, falls before your first sale in ${monthText(r.start)}: the holiday ends before sales start${due.length > 1 ? `, and ${due.length - 1} more ${due.length > 2 ? 'fall' : 'falls'} before it too` : ''}. ${first.fy}'s cash pays ${due.length > 1 ? 'them' : 'it'}, and the cash check counts ${due.length > 1 ? 'them' : 'it'}; a holiday to the month of the first sale moves ${due.length > 1 ? 'them' : 'it'} after.` } : {};
+};
 /** Cash running out in words (D-UX-247): the first year under nil, then the amount short at the lowest, and its year when later. */
 const runsOut = (c: NonNullable<Report['cashShort']>, rs: (n: number) => string) =>
   `Cash runs out in ${c.first}: ₹${rs(c.need)} short at its lowest${c.fy === c.first ? '' : `, in ${c.fy}`}.`;
@@ -742,6 +752,7 @@ export function preview(s0: ReportState): ReportPreview {
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
     needs: open, view: viewOf(r, x), schedule: lifeOf(r), taxYears: taxYearsOf(r.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
+    ...beforeSaleOf(r),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(r.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...readingsOf(r, lv),
@@ -878,6 +889,8 @@ const years = (n: number, perYear: number) => {
 /** Cash running out that a change leaves. */
 const cashLeft = (o: Outcome) => (o.cashNeed ? `Cash still runs out: the promoters would need ₹${upRupees(o.cashNeed)} more.` : undefined);
 const chips = (o: Outcome) => ({ fixes: o.fixes.map(labelOf), still: o.still.map(labelOf) });
+/** What sets a change's answer: the tests that miss one step short of it, each with its year (SIM1p, point 6). */
+const setByOf = (o: Outcome) => (o.setBy?.length ? ` Set by ${o.setBy.map((b) => `${labelOf(b.id)}${b.fy ? ` in ${b.fy}` : ''}`).join(' and ')}.` : '');
 
 export function viableOf(s: ReportState): ViableView | undefined {
   const lv = levelsOf(s.benchmarks), v = makeViable(inputOf(s), lv);
@@ -885,7 +898,7 @@ export function viableOf(s: ReportState): ViableView | undefined {
   const lines: ViableLine[] = [], sl = v.sales, push = (l: Omit<ViableLine, 'by'>, by: ViableLine['by'] = 'borrower') => lines.push({ ...l, by });
   const none = { fixes: [], still: [] }, rs = (x: number) => `₹${rupees(x)}`;
   const smaller = (id: string, head: string, l: NonNullable<typeof v.loan>, text: string) =>
-    push({ id, head, text, move: `${rs(l.now - l.largest)} less`, bars: { now: l.now, to: l.largest, nowText: rs(l.now), toText: rs(l.largest) }, note: cashLeft(l), ...chips(l) });
+    push({ id, head, text: `${text}${setByOf(l)}`, move: `${rs(l.now - l.largest)} less`, bars: { now: l.now, to: l.largest, nowText: rs(l.now), toText: rs(l.largest) }, note: cashLeft(l), ...chips(l) });
   if (sl && v.meets) {
     push({ id: 'sales', head: 'Sales can fall', ...none, ...(sl.tenths < 0 ? {
       move: `${(-sl.tenths / 10).toFixed(1)}%`, at: -sl.tenths / 10, bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: `₹${upRupees(sl.needed)}` },
@@ -917,7 +930,7 @@ export function viableOf(s: ReportState): ViableView | undefined {
     const u = sl.use, distinct = u ? u.needed.filter((x, k) => k === 0 || Math.abs(x - u.needed[k - 1]) > 1e-9) : [], top = u ? Math.max(...u.needed) : 0;
     push({ id: 'sales', head: 'Higher sales', move: `+${(sl.tenths / 10).toFixed(1)}%`, ...chips(sl),
       bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: `₹${upRupees(sl.needed)}` },
-      text: `Sales ${(sl.tenths / 10).toFixed(1)}% higher in every year: ₹${upRupees(sl.needed)} in ${sl.fy} instead of ₹${rupees(sl.now)}.`,
+      text: `Sales ${(sl.tenths / 10).toFixed(1)}% higher in every year: ₹${upRupees(sl.needed)} in ${sl.fy} instead of ₹${rupees(sl.now)}.${setByOf(sl)}`,
       ...(u?.overFull ? { reach: { out: true, text: `Out of reach at this capacity: it needs ${upPct(top)}% of it. Only a higher price or a larger capacity can carry it.` } }
         : u?.overMost ? { reach: { out: false, text: `Above the ${LEVELS.capacity.mostUsePct}% use of the capacity a plan takes at most: give the reason it can.` } } : {}),
       note: [
@@ -938,7 +951,7 @@ export function viableOf(s: ReportState): ViableView | undefined {
   }
   const longest = LEVELS.term.longestMonths;
   const longer = (id: string, head: string, l: Longer, unit: string, text: string) =>
-    push({ id, head, text, move: `+${l.needed - l.now} ${unit}${l.needed - l.now > 1 ? 's' : ''}`, bars: { now: l.now, to: l.needed, nowText: String(l.now), toText: String(l.needed) }, note: cashLeft(l), ...chips(l) }, 'lender');
+    push({ id, head, text: `${text}${setByOf(l)}`, move: `+${l.needed - l.now} ${unit}${l.needed - l.now > 1 ? 's' : ''}`, bars: { now: l.now, to: l.needed, nowText: String(l.now), toText: String(l.needed) }, note: cashLeft(l), ...chips(l) }, 'lender');
   if (v.moratorium) longer('moratorium', 'A longer holiday', v.moratorium, 'month', `A holiday of ${v.moratorium.needed} months before the first instalment (now ${v.moratorium.now}), the whole loan within ${longest} months.`);
   else if (v.moratoriumNone) push({ id: 'moratorium', head: 'A longer holiday', text: v.moratoriumNone, ...none }, 'lender');
   if (v.instalments) {

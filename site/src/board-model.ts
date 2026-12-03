@@ -58,9 +58,14 @@ const averageText = (k: RatioCheck, w: NonNullable<RatioCheck['without']>, over:
 export const labelOf = (id: RatioId) => inSentence(LEVELS.ratios.find((r) => r.id === id)?.label ?? id);
 
 /** A ratio's row; `over`, the years an average is read over, in words. */
+/** A new unit's part first year of sales, beside interest cover read from the first full year (SIM1p, D-POL-47). */
+const partFirstText = (k: RatioCheck) => {
+  const p = k.partFirst;
+  return p ? `; ${p.fy}, ${p.months} month${p.months > 1 ? 's' : ''} of sales${p.value !== undefined ? `: ${p.value.toFixed(2)},` : ':'} shown, not judged, as a year counts in full from 12 months` : '';
+};
 export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),
-  worst: k.na ? k.na : k.why ? `Net worth at or below nil in ${k.fy}` : k.worst === undefined ? (k.id === 'securityCover' ? 'Type the collateral’s value' : '—') : k.without ? averageText(k, k.without, over) : `${ratioAt(k.worst, k)}${k.fy ? ` in ${k.fy}` : ` ${over}`}${k.own ? ' on the project’s own assets' : ''}`,
+  worst: k.na ? k.na : k.why ? `Net worth at or below nil in ${k.fy}` : k.worst === undefined ? (k.id === 'securityCover' ? 'Type the collateral’s value' : '—') : k.without ? averageText(k, k.without, over) : `${ratioAt(k.worst, k)}${k.fy ? ` in ${k.fy}` : ` ${over}`}${partFirstText(k)}${k.own ? ' on the project’s own assets' : ''}`,
   verdict: k.meets === undefined ? 'wait' : k.meets ? 'meets' : 'misses', bar: barOf(k), at: k.at,
   ...(k.na || k.why || k.worst === undefined ? {} : { value: ratioAt(decides(k) as number, k) }),
   ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy } : {}),

@@ -41,6 +41,10 @@ export interface ProjectionYear {
   /** Of `interestFromCost`, the part added to the loan in the holiday (D-POL-13): the rest of the year's added interest
    * is a cost of the year that is not paid, a non-cash charge. */
   addedFromCost?: number;
+  /** The depreciation the tax allows in the year, when it differs from the books' `depreciation` (the project report's part
+   * first year, SIM1p: the books for the months run, the tax half under 180 days, each on its own written-down value). The
+   * profit reads the books'; the tax adds back the difference and sets off its own. None: the tax takes the books'. */
+  taxDepreciation?: number;
   /** EMIs paid in the year on loans already running, interest and principal together. */
   existingEmis?: number;
   /** A tax rate, or instead who the borrower is (`taxBy`, an id in engine/data/tax.json), which sets the tax. */
@@ -78,7 +82,9 @@ export interface ProfitYear { fy: string; pbdit: number; assetIncome: number; de
   partnersAdded?: number;
   /** The new loans' interest before the asset they buy is first put to use, paid in the year (DSCR8c, A7, T4): charged in the
    * profit, added back for the tax; and the depreciation the tax allows on all of it, added to the asset's cost. */
-  beforeUse?: number; beforeUseDepreciation?: number; taxProfit: number; tax: number; pat: number }
+  beforeUse?: number; beforeUseDepreciation?: number;
+  /** The depreciation the tax allows, when the projection gives one apart from the books' (`ProjectionYear.taxDepreciation`). */
+  taxDepreciation?: number; taxProfit: number; tax: number; pat: number }
 export type ProfitTotals = Omit<ProfitYear, 'fy'>;
 /** A year before the figures start (operations start later): no instalment falls in it, and its interest is paid from the project cost. */
 export interface BeforeStart { fy: string; interest: number }
@@ -114,7 +120,7 @@ export const BENCHMARKS = DATA.benchmarks;
 export const OPTIONS = DATA.options;
 export const COMPONENTS = DATA.components;
 
-export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost' | 'lossesBefore' | 'partners'>, string> = {
+export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners'>, string> = {
   pbdit: 'Profit before interest, depreciation and tax',
   assetIncome: 'Extra income from the new asset',
   depreciation: 'Depreciation',
@@ -428,6 +434,15 @@ const NONE: YearSum = { interest: 0, principal: 0, added: 0 };
  * schedule (`released`, engine/loan.ts), less `cost`, its added interest that went into the project's cost, which the
  * instalments repay first as it was added first and which is never deducted as interest.
  */
+/** The share of a year's depreciation the tax allows on an asset first put to use in a month (`year`, `month` 1 to 12): half
+ * when fewer than 180 days remain to 31 March (Income-tax Act 1961, s.32(1), second proviso; dscr.json `beforeUse`), else
+ * whole. The DSCR's interest before use and the project report's first year of sales read it (SIM1p). */
+export function firstUseShare(year: number, month: number): number {
+  // Days from the first of the month of use to 31 March: under 180 from November on.
+  const days = (Date.UTC(month <= 3 ? year : year + 1, 3, 1) - Date.UTC(year, month - 1, 1)) / 86400000;
+  return days < DATA.beforeUse.halfBelowDays ? 0.5 : 1;
+}
+
 /**
  * The new loans' interest before the asset they buy is first put to use (DSCR8c, A7; docs/LAWS-DRAFT.md T4; dscr.json
  * `beforeUse`), when a loan's purpose is a new asset, put to use when its holiday ends: the holiday's interest paid in each
@@ -453,12 +468,10 @@ function beforeUse(loans: LoanTerms[], proj: ProjectionYear[]): { paid: Map<stri
       if (p > 0) add(paid, fy, p);
       cost += p + a;
     }
-    const use = monthAfter(t.disbursed, t.moratoriumMonths), from = fyOf(use.year, use.month), rate = DATA.beforeUse.depreciationPct / 100;
-    // Days from the first of the month of use to 31 March: under 180 from November on.
-    const days = (Date.UTC(use.month <= 3 ? use.year : use.year + 1, 3, 1) - Date.UTC(use.year, use.month - 1, 1)) / 86400000;
+    const use = monthAfter(t.disbursed, t.moratoriumMonths), from = fyOf(use.year, use.month), rate = DATA.beforeUse.depreciationPct / 100, share = firstUseShare(use.year, use.month);
     let left = cost;
     proj.filter((y) => y.fy >= from).forEach((y, j) => {
-      const d = left * rate * (j === 0 && days < DATA.beforeUse.halfBelowDays ? 0.5 : 1);
+      const d = left * rate * (j === 0 ? share : 1);
       left -= d;
       if (d > 0) add(dep, y.fy, d);
     });
@@ -519,16 +532,18 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     const pbt = p.pbdit + p.assetIncome - p.depreciation - p.nonCash - interestTL - p.interestOther, booked = pbt + added - released;
     // A firm's partners paid above the year's Act's limits (T13, LAW1b): the part above is added back for the tax only.
     const withPartners = booked + partnersAddBack(y.fy, booked, y.partners, y.taxBy), partnersAdded = withPartners - booked, beforeUsePaid = use.paid.get(y.fy) ?? 0, beforeUseDep = use.dep.get(y.fy) ?? 0;
-    const taxProfit = withPartners + beforeUsePaid - beforeUseDep;
-    return { y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep };
+    // The tax's own depreciation, where it differs from the books': the books' is added back and the tax's deducted.
+    const taxDep = y.taxDepreciation ?? p.depreciation, taxProfit = withPartners + beforeUsePaid - beforeUseDep + p.depreciation - taxDep;
+    return { y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep, taxDep };
   });
   // A loss is carried forward and set off as the tax law allows (TAX1, D-POL-28), on the profit the tax sees, and the tax
   // is on what is left.
-  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.p.depreciation + x.beforeUseDep })), before);
-  const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep }, i) => {
+  const apart = proj.some((y) => y.taxDepreciation !== undefined);
+  const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.taxDep + x.beforeUseDep })), before);
+  const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep, taxDep }, i) => {
     const taxable = losses[i].taxable;
     const by = borrowerOf(y.taxBy), tax = by ? taxOn(taxable, by) : taxable > 0 ? taxable * p.taxPct / 100 : 0, pat = pbt - tax;
-    profit.push({ fy: y.fy, pbdit: p.pbdit, assetIncome: p.assetIncome, depreciation: p.depreciation, nonCash: p.nonCash, interestTL, interestNew, interestRunning, interestOther: p.interestOther, pbt, interestAdded: added, released, partnersAdded, ...(use.never.some(Boolean) ? { beforeUse: beforeUsePaid, beforeUseDepreciation: beforeUseDep } : {}), taxProfit, tax, pat });
+    profit.push({ fy: y.fy, pbdit: p.pbdit, assetIncome: p.assetIncome, depreciation: p.depreciation, nonCash: p.nonCash, interestTL, interestNew, interestRunning, interestOther: p.interestOther, pbt, interestAdded: added, released, partnersAdded, ...(use.never.some(Boolean) ? { beforeUse: beforeUsePaid, beforeUseDepreciation: beforeUseDep } : {}), ...(apart ? { taxDepreciation: taxDep } : {}), taxProfit, tax, pat });
     split.push({ fy: y.fy, interestNew: interestNew - addedNew, interestRunning: interestRunning - u.added, principalNew: n.principal, principalRunning: u.principal + p.otherLoansPrincipal });
     return {
       fy: y.fy, pat, depreciation: p.depreciation, nonCash: p.nonCash, interestAdded: added, interestTL: interestTL - added, principalTL, interestOther: p.interestOther, existingEmis: p.existingEmis,
@@ -616,7 +631,7 @@ function beforeStartOf(early: YearDebt[]): BeforeStart[] {
 
 /** Each line of the profit added up over the years the statement counts. */
 function profitTotalOf(profit: ProfitYear[], s: Statement): ProfitTotals {
-  const t: ProfitTotals = { pbdit: 0, assetIncome: 0, depreciation: 0, nonCash: 0, interestTL: 0, interestNew: 0, interestRunning: 0, interestOther: 0, pbt: 0, interestAdded: 0, released: 0, partnersAdded: 0, ...(profit.some((y) => y.beforeUse !== undefined) ? { beforeUse: 0, beforeUseDepreciation: 0 } : {}), taxProfit: 0, tax: 0, pat: 0 };
+  const t: ProfitTotals = { pbdit: 0, assetIncome: 0, depreciation: 0, nonCash: 0, interestTL: 0, interestNew: 0, interestRunning: 0, interestOther: 0, pbt: 0, interestAdded: 0, released: 0, partnersAdded: 0, ...(profit.some((y) => y.beforeUse !== undefined) ? { beforeUse: 0, beforeUseDepreciation: 0 } : {}), ...(profit.some((y) => y.taxDepreciation !== undefined) ? { taxDepreciation: 0 } : {}), taxProfit: 0, tax: 0, pat: 0 };
   profit.forEach((y, i) => {
     if (s.rows[i]?.counted) for (const k of Object.keys(t) as (keyof ProfitTotals)[]) t[k] = (t[k] ?? 0) + (y[k] ?? 0);
   });
@@ -647,7 +662,7 @@ function splitTotalOff(t: Omit<DebtSplit, 'fy'> | undefined, s: Statement): stri
 function profitTotalOff(t: ProfitTotals | undefined, s: Statement, c: CheckResult): string {
   if (!t) return '';
   const pbt = t.pbdit + t.assetIncome - t.depreciation - t.nonCash - t.interestTL - t.interestOther;
-  return money(t.pbt, c.total?.pbt ?? NaN) && money(t.tax, c.total?.tax ?? NaN) && money(pbt, t.pbt) && money(t.pbt + t.interestAdded - t.released + (t.partnersAdded ?? 0) + (t.beforeUse ?? 0) - (t.beforeUseDepreciation ?? 0), t.taxProfit) && money(t.pbt - t.tax, t.pat)
+  return money(t.pbt, c.total?.pbt ?? NaN) && money(t.tax, c.total?.tax ?? NaN) && money(pbt, t.pbt) && money(t.pbt + t.interestAdded - t.released + (t.partnersAdded ?? 0) + (t.beforeUse ?? 0) - (t.beforeUseDepreciation ?? 0) + t.depreciation - (t.taxDepreciation ?? t.depreciation), t.taxProfit) && money(t.pbt - t.tax, t.pat)
     && money(t.pat, s.total?.figures.pat ?? NaN) ? '' : 'the totals';
 }
 

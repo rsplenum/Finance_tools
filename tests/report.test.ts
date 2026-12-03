@@ -121,7 +121,9 @@ describe('a missing fact is never assumed', () => {
  * Fictional cases P and Q (D-UX-49: sales from the drivers, the months to the first sales, PMEGP), worked apart from the
  * engine by a short script from first principles (the scheme's rules as engine/data/report.json reads them; worked again
  * on 10-11-2026 for the fair part year, D-UX-350: interest before the first sales goes to the project's cost month by
- * month, and a first year of sales under 180 days takes half the depreciation):
+ * month; and again on 03-12-2026 for SIM1p, D-POL-47: that interest goes to the cost of the assets that wear out, shared
+ * by their cost, land none, and comes back as their depreciation; the books depreciate the first year for its months of
+ * sales, the tax takes half a year's under 180 days, each on its own written-down value):
  * P, a firm making 50,000 units a year at ₹200, used 60%, 70%, then 80%; land 2 lakh, building 6 lakh, plant 20 lakh,
  * preliminary 50,000; a loan of 24 lakh sanctioned at 10%, drawn October 2026, 6 months' moratorium, 48 monthly
  * instalments of equal principal; sales from January 2027 (3 months on); variable costs 70%; fixed costs 12 lakh a full
@@ -149,22 +151,38 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
       .toEqual(['193150.68', '3143150.68', '785787.67', '1614212.33', '3083505.99', '683505.99', '14.10', '15.69']);
     expect([sc?.ratePct, sc?.flags, p.interestBeforeStart.toFixed(2), p.cashShort]).toEqual([25, [PMEGP.notice], '40355.31', undefined]);
   });
-  // 2026-27, three months (90 days of sales): sales 15,00,000, fixed 3,00,000, depreciation 1,80,000 (half of 3,60,000),
-  // write-off (50,000 + 40,355.31) ÷ 5 = 18,071.06; term loan interest January to March 16,14,212.33 × 10/1200 × 3 =
-  // 40,355.31; cash credit 33,000 × 3/12 = 8,250; a loss of 96,676.37, no tax; cash 1,01,394.69; DSCR (−96,676.37 +
-  // 1,80,000 + 18,071.06 + 40,355.31) ÷ 40,355.31 = 3.5125. The loss is less than the year's depreciation, so all of it is
-  // unabsorbed depreciation, carried forward (TAX1). 2027-28: sales 70,00,000, fixed 12,60,000, depreciation 3,34,500 (on
-  // what the half year left), interest 1,42,925.05, profit before tax 3,11,503.89; less the 96,676.37 carried, taxed
-  // 2,14,827.52 at 31.2%: tax 67,026.19 (97,189.21 before TAX1), profit after tax 2,14,314.68 + 30,163.02 = 2,44,477.70,
-  // cash 2,12,698.59; DSCR 1.2989 × 7,39,973.81 ÷ 7,09,810.79 = 1.3541. The later years are as before.
+  // The interest before January 2027, 40,355.31, goes to the building and plant by their cost, 6 and 20 of 26 lakh, land
+  // none (SIM1p): 9,312.76 and 31,042.54, so they stand at 6,09,312.76 and 20,31,042.54, the gross block 28,40,355.31; the
+  // write-off is the preliminary expenses alone, 50,000 ÷ 5 = 10,000. A full year's depreciation on them is 60,931.28 +
+  // 3,04,656.38 = 3,65,587.66.
+  // 2026-27, three months (90 days of sales): sales 15,00,000, fixed 3,00,000, PBDIT 15,00,000 × 30% − 3,00,000 =
+  // 1,50,000; the books' depreciation for the three months, 3,65,587.66 × 3/12 = 91,396.91; the tax's, half a year's
+  // under 180 days, 1,82,793.83; term loan interest January to March 16,14,212.33 × 10/1200 × 3 = 40,355.31; cash credit
+  // 33,000 × 3/12 = 8,250; profit before tax 1,50,000 − 91,396.91 − 10,000 − 40,355.31 − 8,250 = −2.22, no tax. The tax
+  // sees −2.22 + 91,396.91 − 1,82,793.83 = −91,399.14, less than its depreciation, so all of it is unabsorbed depreciation,
+  // carried forward (TAX1). Cash 1,50,000 − 40,355.31 − 8,250 = 1,01,394.69 (the margin and the limit fund the stock and
+  // debtors less the creditors); DSCR (−2.22 + 91,396.91 + 10,000 + 40,355.31) ÷ 40,355.31 = 1,41,750 ÷ 40,355.31 = 3.5125.
+  // 2027-28: sales 70,00,000, fixed 12,60,000, PBDIT 8,40,000; the books' depreciation on what the three months left,
+  // 5,94,079.94 × 10% + 19,54,878.45 × 15% = 59,407.99 + 2,93,231.77 = 3,52,639.76; the tax's on what its half year left,
+  // 5,78,847.13 × 10% + 18,78,714.35 × 15% = 57,884.71 + 2,81,807.15 = 3,39,691.87; interest 1,42,925.05; profit before tax
+  // 8,40,000 − 3,52,639.76 − 10,000 − 1,42,925.05 − 33,000 = 3,01,435.19; the tax sees 3,01,435.19 + 3,52,639.76 −
+  // 3,39,691.87 = 3,14,383.08, less the 91,399.14 carried, 2,22,983.95 at 31.2%: tax 69,570.99, profit after tax
+  // 2,31,864.20. Cash 1,01,394.69 + (8,40,000 − 1,42,925.05 − 33,000 − 69,570.99 − 12 × 33,629.42) − the debtors' rise
+  // 10,00,000 × 30/365 (stock and creditors move alike) = 1,01,394.69 + 1,90,950.88 − 82,191.78 = 2,10,153.79; DSCR
+  // (2,31,864.20 + 3,52,639.76 + 10,000 + 1,42,925.05) ÷ (4,03,553.08 + 1,42,925.05) = 7,37,429.01 ÷ 5,46,478.13 = 1.3494.
+  // 2028-29 to 2030-31 by the same steps: 8,44,383.04 ÷ 5,06,122.82 = 1.6683; 7,73,445.30 ÷ 4,65,767.52 = 1.6606;
+  // 7,02,076.07 ÷ 4,25,412.21 = 1.6503.
   it('the years, by the months of sales', () => {
     expect(p.years.map((y) => y.months)).toEqual([3, 12, 12, 12, 12]);
     expect(p.years.map((y) => y.utilisationPct)).toEqual([60, 70, 80, 80, 80]);
+    expect(p.partFirst).toEqual({ fy: '2026-27', months: 3 });
+    expect(two([p.idc.assets, p.years[0].grossBlock])).toEqual(['40355.31', '2840355.31']);
     const [a, b] = p.years;
-    expect(two([a.sales, a.fixed, a.depreciation, a.preliminary, a.tlInterest, a.wcInterest, a.pbt, a.tax, a.cash]))
-      .toEqual(['1500000.00', '300000.00', '180000.00', '18071.06', '40355.31', '8250.00', '-96676.37', '0.00', '101394.69']);
-    expect(two([b.sales, b.fixed, b.tlInterest, b.tax, b.pat, b.cash])).toEqual(['7000000.00', '1260000.00', '142925.05', '67026.19', '244477.70', '212698.59']);
-    expect(p.years.map((y) => y.dscr?.toFixed(4))).toEqual(['3.5125', '1.3541', '1.6706', '1.6634', '1.6538']);
+    expect(two([a.sales, a.fixed, a.depreciation, a.taxDepreciation, a.preliminary, a.tlInterest, a.wcInterest, a.pbt, a.taxProfit, a.tax, a.cash]))
+      .toEqual(['1500000.00', '300000.00', '91396.91', '182793.83', '10000.00', '40355.31', '8250.00', '-2.22', '-91399.14', '0.00', '101394.69']);
+    expect(two([b.sales, b.fixed, b.depreciation, b.taxDepreciation, b.tlInterest, b.pbt, b.taxProfit, b.tax, b.pat, b.cash]))
+      .toEqual(['7000000.00', '1260000.00', '352639.76', '339691.87', '142925.05', '301435.19', '314383.08', '69570.99', '231864.20', '210153.79']);
+    expect(p.years.map((y) => y.dscr?.toFixed(4))).toEqual(['3.5125', '1.3494', '1.6683', '1.6606', '1.6503']);
     for (const y of p.years) expect(Math.abs(y.assets - y.liabilities)).toBeLessThan(0.01);
   });
 });
@@ -175,9 +193,12 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
  * at ₹200; 96,00,000 a year at full running. At 60%: 57,60,000, variable 40,32,000; stock and creditors 3,31,397.26,
  * debtors 4,73,424.66; the margin 1,73,424.66. PMEGP's cost 31,23,424.66, the margin money 7,80,856.16, the loan repaid
  * 16,19,143.84, its interest before the first sales 40,478.60; the project 30,63,903.25, the promoters 6,63,903.25, their
- * own share 13.56%. 2026-27 (three months): chana 4,500 packs, 9,00,000; peanuts 2,700 packs, 5,40,000; sales 14,40,000;
- * term loan interest 40,478.60; a loss of 1,14,824.32; cash 83,271.40. 2027-28 at 70%: chana 21,000 packs, 42,00,000;
- * peanuts 12,600, 25,20,000.
+ * own share 13.56%. 2026-27 (three months): chana 4,500 packs, 9,00,000; peanuts 2,700 packs, 5,40,000; sales 14,40,000,
+ * PBDIT 14,40,000 × 30% − 3,00,000 = 1,32,000; term loan interest 40,478.60. The interest before the first sales goes to
+ * the building and plant (SIM1p): 9,341.21 and 31,137.38, so 6,09,341.21 and 20,31,137.38, whose full year's depreciation
+ * 60,934.12 + 3,04,670.61 = 3,65,604.73 the books take for three months, 91,401.18; the write-off 50,000 ÷ 5 = 10,000; so a
+ * loss of 1,32,000 − 91,401.18 − 10,000 − 40,478.60 − 8,250 = 18,129.78; cash 1,32,000 − 40,478.60 − 8,250 = 83,271.40.
+ * 2027-28 at 70%: chana 21,000 packs, 42,00,000; peanuts 12,600, 25,20,000.
  */
 const CASE_P_LINES: ReportInput = { ...CASE_P, capacity: undefined, price: undefined,
   products: [{ name: 'Roasted chana', unitsMonth: 2500, price: 200 }, { name: 'Roasted peanuts', unitsMonth: 1500, price: 200 }] };
@@ -188,7 +209,7 @@ describe('fictional case P by products: the lines add up to sales', () => {
       .toEqual(['173424.66', '3123424.66', '780856.16', '1619143.84', '3063903.25', '663903.25', '13.56']);
     expect(a.products?.map((l) => [l.name, l.units.toFixed(2), l.price.toFixed(2), l.sales.toFixed(2)]))
       .toEqual([['Roasted chana', '4500.00', '200.00', '900000.00'], ['Roasted peanuts', '2700.00', '200.00', '540000.00']]);
-    expect(two([a.sales, a.tlInterest, a.pbt, a.cash])).toEqual(['1440000.00', '40478.60', '-114824.32', '83271.40']);
+    expect(two([a.sales, a.tlInterest, a.depreciation, a.preliminary, a.pbt, a.cash])).toEqual(['1440000.00', '40478.60', '91401.18', '10000.00', '-18129.78', '83271.40']);
     expect(b.products?.map((l) => [l.units.toFixed(2), l.sales.toFixed(2)])).toEqual([['21000.00', '4200000.00'], ['12600.00', '2520000.00']]);
   });
   it('asks each line\'s three facts, by its number', () => {
@@ -202,9 +223,15 @@ describe('fictional case P by products: the lines add up to sales', () => {
 // units at ₹150; variable 55%; fixed 9 lakh; 26 lakh sanctioned at 10%, drawn October 2026, 9 months' moratorium, 48
 // monthly instalments; sales from May 2027 (7 months on). PMEGP's cost 33,95,890.41 is above the ₹20 lakh ceiling, so
 // the margin money is 25% of 20 lakh, 5,00,000, and the loan repaid 21,00,000; its interest before May 2027 (October to
-// April) is 21,00,000 × 10/1200 × 7 = 1,22,500, in the project of 35,18,390.41. 2027-28 has 11 months of sales, a full
-// year's depreciation: sales 33,00,000, interest from May 1,79,375, write-off (1,00,000 + 1,22,500) ÷ 5 = 44,500, profit
-// before tax 36,125, after tax 24,854, cash 75,604, DSCR 1.1319.
+// April) is 21,00,000 × 10/1200 × 7 = 1,22,500, in the project of 35,18,390.41; it goes to the building and plant by
+// their cost, 1 to 2 (SIM1p): 40,833.33 and 81,666.67, so 10,40,833.33 and 20,81,666.67, a full year's depreciation
+// 1,04,083.33 + 3,12,250 = 4,16,333.33. 2027-28 has 11 months of sales (336 days): the books' depreciation for them,
+// 4,16,333.33 × 11/12 = 3,81,638.89, the tax's a full year's, 4,16,333.33; sales 33,00,000, PBDIT 33,00,000 × 45% −
+// 9,00,000 × 11/12 = 6,60,000, interest from May 1,79,375, write-off 1,00,000 ÷ 5 = 20,000; profit before tax 6,60,000 −
+// 3,81,638.89 − 20,000 − 1,79,375 = 78,986.11; the tax sees 78,986.11 + 3,81,638.89 − 4,16,333.33 = 44,291.67, tax at 31.2%
+// 13,819; after tax 65,167.11; cash 6,60,000 − 1,79,375 − 13,819 − 9 instalments of 43,750 = 73,056 (no limit; the
+// promoters' margin funds the debtors, stock and creditors alike); DSCR (6,60,000 − 13,819) ÷ (3,93,750 + 1,79,375) =
+// 6,46,181 ÷ 5,73,125 = 1.1275.
 const CASE_Q: ReportInput = {
   taxBy: 'firm', cost: { building: 1000000, machinery: 2000000, preliminary: 100000 },
   loan: { amount: 2600000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 9, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
@@ -220,16 +247,23 @@ describe('fictional case Q: sales start in the next year, above the ceiling, cas
     expect(q.cost.find((c) => c.id === 'idc')?.amount).toBeCloseTo(122500, 6);
     expect(q.scheme?.flags).toEqual([PMEGP.notice, 'The project cost of ₹33,95,890 is above PMEGP\'s ₹20,00,000 for a service: the margin money is worked on ₹20,00,000, and the bank may lend the rest without it.']);
     const a = q.years[0];
-    expect([a.months, ...two([a.sales, a.pat, a.cash, a.dscr])]).toEqual([11, '3300000.00', '24854.00', '75604.00', '1.13']);
+    expect([a.months, ...two([a.sales, a.pat, a.cash, a.dscr])]).toEqual([11, '3300000.00', '65167.11', '73056.00', '1.13']);
+    expect([a.dscr?.toFixed(4), ...two([a.depreciation, a.taxDepreciation, a.preliminary, a.pbt, a.taxProfit, a.tax, q.idc.assets])])
+      .toEqual(['1.1275', '381638.89', '416333.33', '20000.00', '78986.11', '44291.67', '13819.00', '122500.00']);
+    // An 11-month first year is still a part year (D-POL-47).
+    expect(q.partFirst).toEqual({ fy: '2027-28', months: 11 });
     expect(q.cashShort).toBeUndefined();
   });
-  // With fixed costs of 15 lakh, cash goes lowest in 2030-31, at −11,74,130.14. The losses of 2027-28 (5,13,875: depreciation
-  // 4,00,000 and a business loss of 1,13,875) and 2028-29 (2,21,062.50, all depreciation) are carried forward (TAX1), so the
-  // profits of 2029-30 (69,937.50) and 2030-31 (80,362.50) pay no tax: the business loss first, then the depreciation. Before
-  // TAX1 they paid 21,820.50 and 25,073.10, so the lowest cash is 12,21,023.74 − 46,893.60. It runs out first in 2027-28 (OR11a2,
-  // D-UX-247), by hand: 11 months of fixed costs rise by 6,00,000 × 11/12 = 5,50,000; case Q's profit before tax of 36,125
-  // (24,854 after tax at 31.2%, tax 11,271) turns to a loss of 5,13,875 with no tax, so cash is 75,604 − 5,50,000 + 11,271
-  // = −4,63,125.
+  // With fixed costs of 15 lakh, cash goes lowest in 2030-31, at −11,74,130.14. The losses the tax sees in 2027-28
+  // (5,05,708.33: its depreciation 4,16,333.33 and a business loss of 6,60,000 − 5,50,000 − 20,000 − 1,79,375 = −89,375) and
+  // 2028-29 (2,10,650: 3,15,000 − 20,000 − 1,46,562.50 less its depreciation 3,59,087.50, all depreciation) are carried
+  // forward (TAX1), so what it sees in 2029-30 (82,279.38) and 2030-31 (94,362.72) pays no tax: the business loss first,
+  // then the depreciation. It runs out first in 2027-28 (OR11a2, D-UX-247), by hand: 11 months of fixed costs rise by
+  // 6,00,000 × 11/12 = 5,50,000; case Q's cash of 73,056 (after its tax of 13,819) turns, with a loss and no tax, to
+  // 73,056 − 5,50,000 + 13,819 = −4,63,125. Then, no tax paid and 12 instalments of 43,750 a year: 2028-29 adds 3,15,000 −
+  // 1,46,562.50 − 5,25,000 = −3,56,562.50; 2029-30, 5,06,250 − 94,062.50 − 5,25,000 = −1,12,812.50; 2030-31, 4,23,562.50 −
+  // 41,562.50 − 5,25,000 = −1,43,000; and the debtors rise from 36,00,000 to 48,00,000 of sales × 30/365, 98,630.14 (stock
+  // and creditors move alike): −4,63,125 − 3,56,562.50 − 1,12,812.50 − 1,43,000 − 98,630.14 = −11,74,130.14.
   it('names the promoters\' money more that keeps cash at nil or above, and the first year under nil', () => {
     const s = projectReport({ ...CASE_Q, fixedCosts: 1500000 }) as Report;
     expect([s.cashShort?.fy, ...two([s.cashShort?.lowest, s.cashShort?.need])]).toEqual(['2030-31', '-1174130.14', '1174130.14']);

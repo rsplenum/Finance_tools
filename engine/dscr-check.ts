@@ -271,7 +271,9 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
   const addedOf = (y: ProjectionYear) => fresh(y.fy).added - (y.addedFromCost ?? 0) + old(y.fy).added;
   const set = lossesCheck(proj.map((y) => {
     const booked = pbtOf(y) + addedOf(y) - (release.get(y.fy) ?? 0);
-    return { fy: y.fy, pbt: booked + partnersCheck(y.fy, booked, y.partners, y.taxBy) + use.paid(y.fy) - use.dep(y.fy), depreciation: (y as Required<ProjectionYear>).depreciation + use.dep(y.fy) };
+    // The tax's own depreciation where the projection gives one apart from the books' (SIM1p): the books' back, the tax's off.
+    const books = (y as Required<ProjectionYear>).depreciation, tax = y.taxDepreciation === undefined ? books : y.taxDepreciation;
+    return { fy: y.fy, pbt: booked + partnersCheck(y.fy, booked, y.partners, y.taxBy) + use.paid(y.fy) - use.dep(y.fy) + books - tax, depreciation: tax + use.dep(y.fy) };
   }), before);
   return summarise(proj.map((y, i) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);

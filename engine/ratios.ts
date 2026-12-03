@@ -29,6 +29,9 @@ export interface RatioCheck {
    * `lastPartYear`), said beside the average: the check meets only when both do. `meets` this one's own reading,
    * `averageMeets` the average's with that year, so each is read to the places that keep it true. */
   without?: { fy: string; average: number; meets: boolean; averageMeets: boolean };
+  /** Interest cover in a new unit's part first year of sales, worked on its own months, shown and never judged (SIM1p,
+   * D-POL-47): the check reads from the first full year. */
+  partFirst?: { fy: string; months: number; value?: number };
   /** Undefined while it cannot be read: the security cover before the collateral is typed and short of its level on the
    * project's own assets, or no year to read. */
   meets?: boolean;
@@ -163,8 +166,12 @@ export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
       push(w && w.v >= level - EPS ? { ...base, worst: w.v, fy: w.fy, meets: true, own: true } : base);
       continue;
     }
-    const w = worstOf(ys, (y) => y[d.id as 'currentRatio' | 'tolTnw' | 'debtEquity' | 'interestCover' | 'facr' | 'securityCover'], at);
-    push(w ? { ...base, worst: w.v, fy: w.fy, meets: at === 'least' ? w.v >= level - EPS : w.v <= level + EPS } : base);
+    // Interest cover is judged from the first full year of sales: a new unit's part first year is shown on its own months
+    // and sets nothing (SIM1p, D-POL-47). Cash running short is still judged in every year (`cashShort`).
+    const judged = d.id === 'interestCover' && r.partFirst ? ys.filter((y) => y.fy !== r.partFirst?.fy) : ys;
+    const w = worstOf(judged, (y) => y[d.id as 'currentRatio' | 'tolTnw' | 'debtEquity' | 'interestCover' | 'facr' | 'securityCover'], at);
+    const pf = judged !== ys && r.partFirst ? { partFirst: { ...r.partFirst, ...(year(r.partFirst.fy)?.interestCover !== undefined ? { value: year(r.partFirst.fy)?.interestCover } : {}) } } : {};
+    push(w ? { ...base, ...pf, worst: w.v, fy: w.fy, meets: at === 'least' ? w.v >= level - EPS : w.v <= level + EPS } : { ...base, ...pf });
   }
   return {
     checks, misses: checks.filter((k) => k.meets === false).map((k) => k.id),
