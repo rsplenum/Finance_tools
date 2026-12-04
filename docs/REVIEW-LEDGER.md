@@ -25,6 +25,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-12 (04-12-2026), Rahul in chat on ANSWER1's proposal (the statement page). Four points. Row ANSWER2 (`docs/rows/ANSWER2.md`). **Again**: UX-11.5 ("by studying the first principles of web design and financial reports design"), brief-first ("like what we have is so sacred", 03-11-2026; HOME1c "you just spruced up"). Why it came back: ANSWER1 opened no outside source, set no benchmark, and read "things left out" as "put everything back", a brief Rahul never gave.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-12.1 | "Have you done any research? on what great design would be for our project." | **No, and said so 04-12-2026.** ANSWER2 starts with research from named sources, looked at and quoted | brief-first |
+| UX-12.2 | "How do you come up with these designs? What is the benchmark?" | **Open, ANSWER2**: there was none outside today's page; the row writes the benchmark down and shows ours beside it | show |
+| UX-12.3 | "What are we trying to achieve? What is our vision?" | **Open, ANSWER2**: the product's promise is `docs/PROJECT.md`; no design vision is written. A draft is in the row, for Rahul's word | brief-first |
+| UX-12.4 | "I didn't say I want you to keep everything that we have today as it is. You imagined that yourself. I want you to reimagine how we can present it." | **Open, ANSWER2**: ANSWER1's proposal set aside; nothing of today's answer page is owed a place; start from the borrower's questions | brief-first, show |
+
 **UX-11 (04-12-2026), Rahul in chat on the "Answer page demos" before and after (every tool's last page, 4 to 11 phone screens cut to 2 to 3). Eight points. Row ANSWER1 (`docs/rows/ANSWER1.md`). **Again**: EST3 point 3 ("too many links and layers"), the estimate's assumptions 27-11-2026 ("you have just hid it under the rug"), O2 ("not using graphics for the sake of using them"), HOME1 ("say each thing once"). Why it came back: the proposal measured the page in screens of scroll, so it got short by putting 21 things behind a tap across the seven tools and dressed the rest in the parts every calculator has (a big figure, a pill, three tiles, chips). Length was never the load; saying a thing three times in three shapes was.**
 
 | # | Point | Answered | Skill |
