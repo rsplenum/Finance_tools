@@ -4,10 +4,11 @@
  * settled. Nothing plays on landing: every value is read from where the page is scrolled to, or from what the reader points
  * at or opens, never from the time since it loaded.
  * - `--p` on each `[data-scroll]` (the headlines), 0 to 1, in step with the scroll both ways. The hero's headline
- *   (`data-scroll="stage"`) stands pinned while the reader scrolls (home.css) and its marks run from the top of the page to
- *   the moment the tiles, rising, reach its foot; the night band's as it comes up the screen. From it each tool's tile in
- *   the headline is marked `data-in` once the reading head (home.css, `--h`) is past its phrase, and unmarked a little
- *   before on the way back (so a still page never flickers); the tile springs in, and drops out, on its own short clock.
+ *   (`data-scroll="stage"`) is read as it is scrolled up the screen (UX-10: at the scroll's own pace, no longer pinned):
+ *   from the top of the page to where its last line stands three-tenths of the way down the screen; the night band's as
+ *   it comes up the screen. From it each tool's object in the headline is marked `data-in` once the reading head
+ *   (home.css, `--h`) is past its phrase, and unmarked a little before on the way back (so a still page never flickers);
+ *   the object lands and acts its answer, and drops out, on its own short clock.
  * - `--fp` on each `[data-f]`: a film's time, 0 to 1. A tile's film on a touch screen follows the tile's place on the
  *   screen (0 as it comes in at the foot, 1 by the middle), back and forth with the scroll. On a desktop it plays over
  *   2.6 s while pointed at, and an open tile's from the top when it opens; both then rest at 1, the last frame.
@@ -28,25 +29,23 @@ export function homeClock() {
     rooms: [...el.querySelectorAll<HTMLElement>('[data-room]')].map((r) => ({ el: r, i: Number(r.dataset.room), on: r.hasAttribute('data-in') })),
   }));
   const reels: Reel[] = [...document.querySelectorAll<HTMLElement>('[data-f]')].map((el) => ({ el, tile: el.matches('[data-tile]'), f: null, start: null, done: false, out: '' }));
-  const stage = document.querySelector<HTMLElement>('[data-stage]'), sheet = document.querySelector<HTMLElement>('[data-home="hero"] [data-tiles]');
+  const stage = document.querySelector<HTMLElement>('[data-scroll="stage"]');
   const touch = matchMedia('(hover: none)').matches;
   let pointed: HTMLElement | null = null, raf = 0, last = 0, run = 0;
 
-  // The pinned headline's run: the scroll at which the tiles' top, rising over the line under it, meets the headline's foot
-  // while the top bar shows. Read once and on each resize, from the layout at rest, so it never shifts as the bar hides.
+  // The first headline's run: the scroll that brings its last line to three-tenths of the way down the screen, so the line
+  // being read stays in the upper part of the screen from the first word to the last, and never less than about a fifth
+  // of a screen. Read once and on each resize, with every object's room open: the opened rooms can carry a word to one
+  // more line, and that height is then held, so the tiles under the headline never move as the rooms open.
   const measure = () => {
-    if (!stage || !sheet) return;
-    const bar = document.querySelector<HTMLElement>('[data-header]');
-    const top = (parseFloat(getComputedStyle(stage).top) || 0) + (bar?.hasAttribute('data-away') ? bar.offsetHeight : 0);
-    const sheetAt = sheet.getBoundingClientRect().top + scrollY;
-    const hl = stage.querySelector<HTMLElement>('[data-scroll="stage"]') ?? stage;
-    // Read with every tile's room open: the opened rooms can carry a word to one more line, and the tiles must stop below it.
-    const was = hl.style.getPropertyValue('--p');
-    hl.style.setProperty('--p', '1');
-    const foot = hl.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
-    if (was) hl.style.setProperty('--p', was); else hl.style.removeProperty('--p');
-    // The reading ends as the tiles meet the foot, never later, so no word is still pale when the sheet covers it (UX-7.1).
-    run = Math.max(80, sheetAt - top - foot - 16);
+    if (!stage) return;
+    const was = stage.style.getPropertyValue('--p');
+    stage.style.minHeight = '';
+    stage.style.setProperty('--p', '1');
+    const r = stage.getBoundingClientRect(), vh = innerHeight || 800;
+    if (was) stage.style.setProperty('--p', was); else stage.style.removeProperty('--p');
+    stage.style.minHeight = `${Math.ceil(r.height)}px`;
+    run = Math.max(vh * 0.22, r.bottom + scrollY - vh * 0.3);
   };
 
   const tick = (now: number) => {

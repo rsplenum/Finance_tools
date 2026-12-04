@@ -5,19 +5,20 @@
  * - Reading light (Rahul's review 3, UX-6.1): a word not yet reached stands pale and turns full ink as the head reaches it,
  *   so the eye has one place to be. The opening clause stands read on landing; nothing plays by itself.
  * - One mark (UX-5.1): a marigold line drawn under each tool phrase as the head crosses it.
- * - The tool's own tile (UX-6.4, Rahul's correction of 02-12-2026: "I wanted it this way but done better", after
- *   reboot.studio): as the head reaches a phrase's end, room opens in the line, eased with the scroll, and a small
- *   app-style tile in the tool's colour springs into it with a slight turn, its white mark drawing after. It is tied to
- *   the phrase's last word, so it never wraps alone, and closes again on the way back (home.css; data-in, clock.ts).
+ * - The tool's own object (UX-6.4, "I wanted it this way but done better", after reboot.studio; UX-10, the same site
+ *   recorded whole): as the head reaches a phrase's end, room opens in the line, eased with the scroll, and the thing
+ *   the phrase names lands in it and acts its answer once (home/objects.ts): pages that take a tick, a ring that
+ *   sweeps to the cover, a calendar that turns its year. It is tied to the phrase's last word, so it never wraps alone,
+ *   and goes again on the way back (home.css; data-in, clock.ts).
  * Pointing at a phrase lifts its tile; a click opens the tile in place (home/clock.ts). Without script, or under reduced
- * motion, `--p` stays 1: every word in ink, every mark drawn, every tile open and still.
+ * motion, `--p` stays 1: every word in ink, every mark drawn, every object whole and still.
  */
 import type { Tile, TileId } from './tiles';
-import { TILE_MARKS } from './tile-icons';
+import { headObject } from './objects';
 
 interface Seg { w: string; tool?: TileId; tail?: string }
 
-/** `stage`: the headline stands pinned and its reading head runs over the scroll before the tiles (clock.ts, home.css). */
+/** `stage`: the page's first headline; its reading head runs from the top of the page as the reader scrolls it up the screen (clock.ts). */
 interface Props { which: 'hero' | 'night'; tiles: Tile[]; tag?: 'h1' | 'h2'; class?: string; id?: string; stage?: boolean }
 const { which, tiles, tag = 'h1', class: cls = '', id, stage = false } = Astro.props;
 const T = new Map(tiles.map((t) => [t.id, t]));
@@ -55,12 +56,13 @@ const parts = SEGS.map((g) => {
 const NN = n + 2;
 // A tile stands in from the first frame where the clause read on landing has passed it, so nothing springs on landing.
 const TILE_IN = 1.2;
+const O = new Map(parts.filter((g) => g.tool).map((g) => [g.end, headObject(T.get(g.tool!)!, which)]));
 const Tag = tag;
 ---
 <Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} data-lead={LEAD} data-nn={NN} data-tin={TILE_IN} style={`--nn:${NN};--lead:${LEAD}`}>
   {parts.map((g) => g.tool ? (
     <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph">{g.words.map((w) => w.last ? (
-      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><span class="hl-room" aria-hidden="true" data-room={w.i} data-in={LEAD - w.i >= TILE_IN ? '' : undefined} style={`--i:${w.i}`}><span class="hl-tile" style={`--c:var(--t-${T.get(g.tool!)!.tile})`}><svg viewBox="0 0 24 24" class="hl-ic" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">{TILE_MARKS[g.tool!].lines.map((d, j) => <path d={d} pathLength="1" style={`--k:${j}`} />)}<path class="hl-fill" d={TILE_MARKS[g.tool!].fill} data-rise={TILE_MARKS[g.tool!].rise ? '' : undefined} style={`--k:${TILE_MARKS[g.tool!].lines.length}`} /></svg></span></span>{g.tail && <span class="w hl-tail" style={`--i:${g.end}`}>{g.tail}</span>}</span>
+      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><span class="hl-room" aria-hidden="true" data-room={w.i} data-obj={g.tool} data-in={LEAD - w.i >= TILE_IN ? '' : undefined} style={`--i:${w.i};--w:${O.get(w.i)!.w}`}><svg class="hl-obj" viewBox={`0 0 ${O.get(w.i)!.w} 48`} set:html={O.get(w.i)!.svg} /></span>{g.tail && <span class="w hl-tail" style={`--i:${g.end}`}>{g.tail}</span>}</span>
     ) : <span class="w" style={`--i:${w.i}`}>{w.text}</span>)}</a>{' '}</>
   ) : (
     <>{g.words.map((w) => <><span class="w" style={`--i:${w.i}`}>{w.text}</span>{w.last ? '' : ' '}</>)}{g.tail && <span class="w" style={`--i:${g.end}`}>{g.tail}</span>}{' '}</>

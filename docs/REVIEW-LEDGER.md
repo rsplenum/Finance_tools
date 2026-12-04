@@ -25,6 +25,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-10 (04-12-2026), Rahul in chat with a phone recording of reboot.studio, scrolled top to foot (22 s). One point. Row HOME1, "Rahul's review 5" (`docs/rows/HOME1.md`). **Again**: UX-8.1 ("more refinement in terms of the animated icons") and UX-6.4 ("better icon and better animations"; "I wanted it this way but done better"). Why it came back: both fixes polished the tile (a bolder mark, a glint) and kept what it was, four same squares with a line mark, told apart by colour; reboot's small things are each the thing its sentence names, doing what the sentence says. And our sentence was read in about 100 px of scroll, a third of reboot's pace, then covered by the tiles.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-10.1 | "What refinement can you do on the home screen." (with the recording of reboot.studio) | Built (this PR; done when Rahul says it is better): each tool phrase ends on its own object, a different shape each, acting its answer from its tool's sample figures (`home/objects.ts`): the report's pages fan and take a tick, the DSCR's ring sweeps past the benchmark to 1.36×, a calendar turns to the limit's year, a house rises, a lens rests on the limit, the loan's years stand as bars. The headline is no longer pinned: it is read at the scroll's own pace and the tiles follow. Both headlines, light and dark, still under reduced motion. Open: the marigold lines under the phrases kept (they say "this opens a tool"); the tiles below untouched | show (film-craft) |
+
 **UX-9 (04-12-2026), Rahul in chat after using the live site. Seven points. Row FLOW2 (this branch). **Again**: UX-2.1 (the switch "at the top of every step": it reached Professional's steps and the last screen, never Simple's question screens, which replace the page's frame), UX-2.3 and UX-3.1 ("consistency in workflow is still not achieved"), O10, O15, `smooth-flow` 2 (nothing shows before it is true). Why it came back: the parts are shared, but each tool's page decides by itself where and when a part shows; that is a copy the twins map did not list, and no check walked it.**
 
 | # | Point | Answered | Skill |

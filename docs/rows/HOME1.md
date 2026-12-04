@@ -106,3 +106,16 @@ Walked at 390 and 1440 px, light and dark, at the top, mid-scroll and at the end
 4. **The DSCR's different line (UX-7.4).** The "answers kept" line of the DSCR, project report, estimate and CMA moved from their first screen's foot to under the intro, as `ToolHead.astro` does for the rest: the same bottom on every page.
 
 Walked at 390 and 1440 px, light and dark, home and the DSCR; the four first screens at 390 and 1440 px.
+
+## Rahul's review 5 (04-12-2026, a recording of reboot.studio scrolled whole), ledger UX-10: built
+
+"What refinement can you do on the home screen." A repeat of UX-8.1 and UX-6.4. Read beside the recording, frame by frame, two things set reboot apart from ours:
+
+1. **Its small things are the thing itself, doing what the sentence says** (a score ring that fills to 100, a calendar that turns its month, the team's faces), each a different shape. Ours were one rounded square in seven colours with a line mark. Now `home/objects.ts` draws an object a tool from its tile's sample, every length and figure the engine's: the report's pages fan and take a tick; the DSCR's ring sweeps past the benchmark's notch to 1.36×, the figure standing from the first frame (UX-5.3); a calendar's leaf turns from 26-27 to 27-28 and a renewal mark lands; a house rises, its roof drops on, its door lights; a lens comes to rest on the CMA's limit; the loan's years stand as bars of principal and interest. An object lands on the old spring, then its parts act once, each at its own time, and stand still (under a second and a half). `TILE_MARKS` is gone; the menu's icons are untouched.
+2. **It is read at the scroll's own pace.** Ours was pinned, read in about 100 px of scroll, then covered by the tiles (UX-4.1's stage, UX-7.1's short gap). Now the headline goes up the screen with the scroll; its reading head runs until its last line stands three-tenths of the way down (about 190 px on a phone, 200 on a desktop), so the line being read stays in the upper part of the screen; the tiles follow. The headline keeps the height it has with every room open, so an opening room never moves the tiles.
+
+Kept: the marigold line under each phrase (it says "this opens a tool"; reboot has none), pale words at half ink (the contrast floor), nothing playing on landing, the report's object standing on landing. The lines' leading went from 1.04 to 1.08 (the night band's 1.02 to 1.06) to seat the objects, now 1.04em tall.
+
+Not touched, open for Rahul's word: the tiles below; a fixed foot button like reboot's pill.
+
+The site check now holds: each phrase ends on its own object, no two tools the same; the headline goes up with the scroll, never pinned. Walked at 390 and 1440 px, light and dark, reduced motion; a clip of today beside the new, the same scroll, went to Rahul with the PR.

@@ -145,6 +145,10 @@ HERO2 built Rahul's Apple-inspired fan (each sample paper in front, its own page
 
 UX-6.4: "The icon animations appear by spreading the text on each side as one scrolls down. Can we do better icon and better animations." We read "spreading" as the fault and held the line still; Rahul: "I meant I wanted it this way but done better", with a video of reboot.studio. When Rahul names an effect and asks for it better, keep the effect and raise its craft; if the words read both ways, show both in one line before building.
 
+## Asked twice for "better", the kind of thing is wrong, not its finish (04-12-2026)
+
+UX-6.4, UX-8.1, then UX-10 with reboot.studio recorded whole: "what refinement can you do". Twice we polished the icon tile (a spring, a bolder mark, a glint) and kept it a square with a glyph. The reference's small things are each the thing its sentence names, doing what it says. When the same ask comes back, set ours beside the reference frame by frame and ask what kind of thing each part is before touching its finish.
+
 ## A person mixing small moves beat the engine's one big move (03-12-2026)
 
 On the Moradabad case Rahul moved four sliders a little each (sales, price, fixed costs, the loan) and met every benchmark but one; the engine's own suggestion, one lever at a time, wanted the price up by about half. *"It behoves us to think that the engine could not figure it out, turns out those sliders were a real value add."* A tool that lets the owner try is worth as much as one that answers; and a suggestion should search moves together, not one at a time (SIM1a, SIM4, SIM5).
