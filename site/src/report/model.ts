@@ -350,7 +350,7 @@ export function changedOf(s0: ReportState): string[] {
   const s = fitted(s0);
   if (!simple(s)) return [];
   const out: string[] = [], x = inputOf(s);
-  const others = HEADS.filter((h) => !SIMPLE_COST.includes(h.id) && s.cost[h.id].trim());
+  const others = HEADS.filter((h) => !simpleCostOf(s).includes(h.id) && s.cost[h.id].trim());
   if (others.length) out.push(`The cost of the project: ${others.map((h) => `${h.label.toLowerCase()} ₹${s.cost[h.id]}`).join(', ')}`);
   if (s.scheme !== 'pmegp' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
   if (s.unsecured.trim()) out.push(`Unsecured loans of ₹${s.unsecured}`);

@@ -24,7 +24,7 @@ import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
 import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, reachItems, statusText, withInstalments, type AssumedLine, type Preview, type State, type TargetRow } from './model';
 import {
-  applyOption, barsOf, pastBarsOf, blankCase, exampleLoaded, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
+  applyOption, barsOf, pastBarsOf, blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, FACTS, factProblem, factsOf, factText,
   AUDITED_WALK, askedBy, GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, optionsFor, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
   writeFact, writeLoans, writeRepayment, writeSizing, writeYears,
   type Case, type FactId, type OptionCard,
@@ -33,8 +33,12 @@ import { amountOf, runOf, yearsOf } from './model';
 import { AskHelp } from './AskHelp';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
 import { Limits, Room } from './Pictures';
-import { EXAMPLE, N, W } from './words';
-import { ExampleBand, ExampleLink, ExampleScope, useExample } from '../LoadExample';
+import { N, W } from './words';
+import { ExampleBand, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
+import { DSCR_EXAMPLES } from './examples';
+
+/** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
+const LIB = libraryOf(DSCR_EXAMPLES);
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
 import { Ways, type WayPart } from '../MakeItWork';
@@ -123,7 +127,7 @@ export function DscrWorked() {
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was, view and undo alike.
   const ex = useExample<Case, { view: View; mode: Mode; resume: boolean; past: Case[]; used?: { title: string }; cleared?: Case; open?: FactId; emptied?: Case }>(ownCase, setOwnCase, {
-    make: () => exampleLoaded(thisMonth()),
+    make: (id) => entryOf(DSCR_EXAMPLES, id).make(thisMonth()),
     snap: () => ({ view, mode, resume, past, used, cleared, open, emptied }),
     restore: (v) => { setView(v.view); setMode(v.mode); setResume(v.resume); setPast(v.past); setUsed(v.used); setCleared(v.cleared); setOpen(v.open); setEmptied(v.emptied); },
     enter: () => { setView({ at: 'report' }); setMode('simple'); setResume(false); setPast([]); setUsed(undefined); setCleared(undefined); setOpen(undefined); setEmptied(undefined); },
@@ -279,7 +283,7 @@ export function DscrWorked() {
                 : undefined;
     const q = questionOf(c, id);
     // In the worked example, each question says where its figure comes from in the borrower's papers (EXAMPLE1).
-    const hint = ex.on ? (EXAMPLE.hints as Record<string, string>)[id] : undefined;
+    const hint = ex.on ? caseIn(LIB, ex.id).hints[id] : undefined;
     // The still screen (UX1b): the steps left over the card, the answers so far under it, newest first, each a tap back to
     // its question; on a desktop the answer takes shape beside them, the engine's figure or what it still waits on.
     const said = new Map(factsOf(c).map((f) => [f.id, f.text]));
@@ -295,7 +299,7 @@ export function DscrWorked() {
         : r.hero ? <Answer hero={r.hero} onTap={toQ} bar={!(p.one && p.one.limits.length > 1)} /> : <Reading text={r.text} state={r.state} pencil={unanswered(c).length > 0} />}</Taking>,
       over: { label: N.report.over, go: startOver },
     };
-    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on ? <ExampleBand onClear={ex.clear} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body} still={ex.on ? undefined : still}
+    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body} still={ex.on ? undefined : still}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
@@ -324,7 +328,7 @@ export function DscrWorked() {
             <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin('pro')}>
               <span class="text-lg font-semibold">{N.intro.pro}</span><span class="mt-0.5 text-base text-ink-muted">{N.intro.proLine()}</span></button>
           </div>
-          <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-6" />
+          <ExampleLink lib={LIB} onLoad={ex.load} class="mt-6" />
           {cf.client || cf.lost ? <div class="mt-6"><ClientBand f={cf} /></div> : null}{!cf.client && cf.clients?.length ? <div class="text-base"><ClientLink f={cf} /></div> : null}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.report.overDone}
             <button type="button" data-testid="clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(cleared); setView(viewOf(cleared)); setCleared(undefined); }}>{N.report.undo}</button></p>}
@@ -411,8 +415,8 @@ export function DscrWorked() {
     {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
   </>;
 
-  return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
-    {ex.on ? <ExampleBand key="example" onClear={ex.clear} /> : <ClientBand key="client" f={cf} />}
+  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
+    {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
       <ModeSwitch ways={[['simple', N.mode.simple], ['pro', N.mode.pro]]} at={mode} label={N.mode.label} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />

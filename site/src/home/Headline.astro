@@ -13,7 +13,7 @@
  * motion, `--p` stays 1: every word in ink, every mark drawn, every tile open and still.
  */
 import type { Tile, TileId } from './tiles';
-import { ICON_PATHS } from './tile-icons';
+import { TILE_MARKS } from './tile-icons';
 
 interface Seg { w: string; tool?: TileId; tail?: string }
 
@@ -60,7 +60,7 @@ const Tag = tag;
 <Tag id={id} data-scroll={stage ? 'stage' : ''} data-hl={which} class={`hl ${cls}`} data-lead={LEAD} data-nn={NN} data-tin={TILE_IN} style={`--nn:${NN};--lead:${LEAD}`}>
   {parts.map((g) => g.tool ? (
     <><a href={T.get(g.tool)!.href} data-to={g.tool} class="hl-ph">{g.words.map((w) => w.last ? (
-      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><span class="hl-room" aria-hidden="true" data-room={w.i} data-in={LEAD - w.i >= TILE_IN ? '' : undefined} style={`--i:${w.i}`}><span class="hl-tile" style={`--c:var(--t-${T.get(g.tool!)!.tile})`}><svg viewBox="0 0 24 24" class="hl-ic" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{ICON_PATHS[g.tool!].map((d, j) => <path d={d} pathLength="1" style={`--k:${j}`} />)}</svg></span></span>{g.tail && <span class="w hl-tail" style={`--i:${g.end}`}>{g.tail}</span>}</span>
+      <span class="whitespace-nowrap"><span class="w" style={`--i:${w.i}`}>{w.text}</span><span class="hl-room" aria-hidden="true" data-room={w.i} data-in={LEAD - w.i >= TILE_IN ? '' : undefined} style={`--i:${w.i}`}><span class="hl-tile" style={`--c:var(--t-${T.get(g.tool!)!.tile})`}><svg viewBox="0 0 24 24" class="hl-ic" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">{TILE_MARKS[g.tool!].lines.map((d, j) => <path d={d} pathLength="1" style={`--k:${j}`} />)}<path class="hl-fill" d={TILE_MARKS[g.tool!].fill} data-rise={TILE_MARKS[g.tool!].rise ? '' : undefined} style={`--k:${TILE_MARKS[g.tool!].lines.length}`} /></svg></span></span>{g.tail && <span class="w hl-tail" style={`--i:${g.end}`}>{g.tail}</span>}</span>
     ) : <span class="w" style={`--i:${w.i}`}>{w.text}</span>)}</a>{' '}</>
   ) : (
     <>{g.words.map((w) => <><span class="w" style={`--i:${w.i}`}>{w.text}</span>{w.last ? '' : ' '}</>)}{g.tail && <span class="w" style={`--i:${g.end}`}>{g.tail}</span>}{' '}</>

@@ -554,9 +554,10 @@
     {
       "id": "load-example",
       "name": "Load a worked example",
-      "what": "One quiet link on an empty tool fills it with its fictional, tested case and its output; a band names it and clears it back; a grey line under each filled figure; every paper made while it is loaded is marked.",
+      "what": "One quiet link on an empty tool opens its library of fictional, tested cases in groups (one case loads at once); a band names the case on screen, offers Load another and clears it back; a grey line under each filled figure; every paper made while it is loaded is marked.",
       "raised": [
-        "EXAMPLE1"
+        "EXAMPLE1",
+        "UX-8.5"
       ],
       "signatures": [
         "<ExampleLink\\b",
@@ -565,18 +566,22 @@
         "\\buseExample\\(",
         "\\bmarkExample\\(",
         "function ExampleLink\\b",
-        "<Band\\b"
+        "<Band\\b",
+        "<ExampleList\\b",
+        "\\blibraryOf\\(",
+        "\\bcaseIn\\(",
+        "\\bExampleCase\\b"
       ],
       "places": [
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility: Rahul’s two applicants, and four quieter cases, while nothing is typed"
+          "where": "the eligibility: six cases in two groups (home loans, other loans), picked from the library while nothing is typed; Load another on the band"
         },
         {
           "file": "site/src/LoadExample.tsx",
           "kind": "part",
-          "where": "the part: the link, the band, the hint, the case kept apart from the user's, the mark"
+          "where": "the part: the link, the library in groups, the band with Load another, the hint, the case kept apart from the user's, the mark"
         },
         {
           "file": "site/src/Downloads.tsx",
@@ -607,6 +612,24 @@
           "file": "site/src/clients/ForClient.tsx",
           "kind": "shared",
           "where": "the client band on every tool: the same Band and its buttons, beside the example band"
+        },
+        {
+          "file": "site/src/dscr/examples.ts",
+          "kind": "shared",
+          "where": "DSCR: five cases in three groups (a new business, buying an asset, by who borrows), each worked again in tests/dscr-examples.test.ts",
+          "at": "ExampleCase"
+        },
+        {
+          "file": "site/src/estimate/examples.ts",
+          "kind": "shared",
+          "where": "estimate: five cases (flats, houses built new), each worked again in tests/estimate-examples.test.ts",
+          "at": "ExampleCase"
+        },
+        {
+          "file": "site/src/report/examples.ts",
+          "kind": "shared",
+          "where": "project report: its cases by sector, each worked again in tests/report-examples.test.ts",
+          "at": "ExampleCase"
         }
       ]
     },
@@ -917,6 +940,14 @@
         {
           "file": "site/src/home/tiles.ts",
           "why": "home's schedule tile names its sample's holiday in its label; it asks nothing"
+        },
+        {
+          "file": "site/src/dscr/examples.ts",
+          "why": "the DSCR's worked examples type a holiday into a fictional case; they ask and draw nothing"
+        },
+        {
+          "file": "site/src/report/examples.ts",
+          "why": "the project report's worked examples type a holiday into a fictional case; they ask and draw nothing"
         }
       ]
     },
@@ -1085,6 +1116,10 @@
         {
           "file": "site/src/privacy.ts",
           "why": "the privacy page names the view kept on the device, in words; no switch"
+        },
+        {
+          "file": "site/src/report/examples.ts",
+          "why": "the project report's worked examples load in the simple way in; no switch"
         }
       ]
     },
@@ -1399,6 +1434,12 @@
           "file": "site/src/home/Tiles.astro",
           "kind": "copy",
           "where": "home: an open tile's question"
+        },
+        {
+          "file": "site/src/LoadExample.tsx",
+          "kind": "copy",
+          "where": "every tool: the example library's group names (an h3 each)",
+          "at": "<h[23]\\b"
         }
       ]
     },
@@ -3540,7 +3581,7 @@
         {
           "file": "site/src/home/tile-icons.ts",
           "kind": "shared",
-          "where": "each tool's icon"
+          "where": "each tool's icon (the menu's fine line, ICON_PATHS) and the headline tile's bolder mark with its solid part (TILE_MARKS, UX-8.1)"
         }
       ]
     }

@@ -621,3 +621,5 @@ ELIG3 (review EL-7) built on `elig2-loans`, #299. ELIG5 built (01-12-2026): an o
 
 - ELIG8 (01-12-2026, review EL-14, `docs/rows/ELIG8.md`): every way a row with its EMI drawn over the years and its cost against one EMI, a tap makes it the answer, the picked way large, the map of loan against interest, the same rows on the paper; the still screen.
 - ELIG7 (03-12-2026): a running loan's end optional, lump sums for every applicant, a guaranteed pension given as the pension or the pay, its tax rate asked with the rate assumed said (`docs/rows/ELIG2.md`).
+
+04-12-2026, moved from the state line: ELIG7 merged (#372; lump sums, the pension two ways; `docs/rows/ELIG2.md`). MERGE1: git merges the notes (D-TECH-122). 

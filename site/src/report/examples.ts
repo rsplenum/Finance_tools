@@ -1,0 +1,140 @@
+/**
+ * The report's worked examples (UX-8.5, Rahul 04-12-2026: a worked-example library for each tool), in groups by the kind of
+ * business: Meera Foods first, the page's own case (example.ts), then three more, all fictional, each a new business in
+ * simple mode with its sales start set from today as Meera's is (`exampleSellFrom`), so that each passes every check
+ * whichever month it is opened in. tests/report-examples.test.ts works each new case's first year by hand.
+ */
+import type { ExampleCase } from '../LoadExample';
+import { exampleSellFrom, reportExample } from './example';
+import { EMPTY, withPurpose, type ReportState } from './model';
+import { EXAMPLE } from './words';
+
+export interface ReportExample { case: ExampleCase; make: (today: Date) => ReportState }
+
+/** A new business in simple mode, every other answer as the page starts. */
+const fresh = (kind: ReportState['kind'], x: Partial<ReportState>, today: Date): ReportState =>
+  withPurpose({ ...EMPTY, mode: 'simple', kind, sellFrom: exampleSellFrom(today), wcBy: 'worked', security: 'neither', ...x }, 'new');
+
+export const REPORT_EXAMPLES: ReportExample[] = [
+  { case: { id: 'meera', group: 'Making goods', ...EXAMPLE }, make: (today) => reportExample(today) },
+  {
+    case: {
+      id: 'salon', group: 'Services', name: 'Kavya Beauty Studio',
+      line: 'Kavya Beauty Studio, a fictional salon in Indore run by its owner, borrowing ₹11 lakh',
+      hints: {
+        'fld-rep-name': 'From the Udyam registration or the shop licence, in English letters.',
+        'fld-rep-activity': 'What it offers, as the Udyam registration puts it.',
+        'fld-rep-address': 'Where the salon runs: from the rent agreement.',
+        'fld-purpose': 'A salon that does not run yet: start a new business.',
+        'fld-kind': 'A salon sells a service.',
+        'fld-borrower': 'One person running it in her own name: a proprietor.',
+        'fld-cost-machinery': 'The suppliers’ quotations for the chairs, wash units, dryers and skin-care machines, added up: type 8 L.',
+        'fld-cost-building': 'The contractor’s quotation for the fit-out of the rented space, plumbing and wiring: type 6 L.',
+        'fld-tl-amount': 'The project’s cost less the owner’s own money, as the bank’s offer puts it: 11 L.',
+        'fld-tl-rate': 'From the bank’s offer or sanction letter: type 10.5 for 10.5%.',
+        'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
+        'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
+        'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
+        'fld-product-0-name': 'Each service the salon will bill, as its bills will name it.',
+        'fld-product-0-unit': 'How it is billed: by the job, one haircut or styling at a time.',
+        'fld-product-0-units': 'A month’s jobs when every chair is busy: 900.',
+        'fld-product-0-price': 'The average bill before GST, from the rate card: 250.',
+        'fld-product-1-name': 'A second service: tap Add another product or service.',
+        'fld-product-1-unit': 'How it is billed: by the job.',
+        'fld-product-1-units': 'A month’s treatments when the rooms are full: 300.',
+        'fld-product-1-price': 'The average bill before GST, from the rate card: 900.',
+        'fld-sellFrom': 'The month the salon opens, once the fit-out is done.',
+        'fld-variablePct': 'Products used, power and the stylists’ share as a part of sales: type 25.',
+        'fld-fixedMonth': 'Salaries, rent and the other costs that come every month whatever is sold: 1.8 L.',
+      },
+    },
+    make: (today) => fresh('service', {
+      borrower: 'proprietor',
+      cost: { ...EMPTY.cost, machinery: '8 L', building: '6 L' },
+      products: [{ name: 'Haircuts and styling', units: '900', price: '250', unit: 'job' }, { name: 'Skin and beauty treatments', units: '300', price: '900', unit: 'job' }],
+      variablePct: '25', fixedMonth: '1.8 L',
+      loan: { ...EMPTY.loan, amount: '11 L', ratePct: '10.5' }, years: '5',
+      doc: { name: 'Kavya Beauty Studio', activity: 'Salon and beauty services', address: 'Example road, Indore', lender: '', preparedBy: '' },
+    }, today),
+  },
+  {
+    case: {
+      id: 'wholesale', group: 'Buying and selling', name: 'Patil Grain Traders',
+      line: 'Patil Grain Traders, a fictional rice and pulses wholesaler in Kolhapur borrowing ₹10 lakh',
+      hints: {
+        'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
+        'fld-rep-activity': 'What it sells, as the Udyam registration puts it.',
+        'fld-rep-address': 'Where the godown is: from the rent agreement or the property papers.',
+        'fld-purpose': 'A wholesale business that does not run yet: start a new business.',
+        'fld-kind': 'A wholesaler buys and sells.',
+        'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
+        'fld-cost-building': 'The contractor’s quotation for the godown’s floor, shutters and civil work: type 10 L.',
+        'fld-cost-furniture': 'The quotations for the racks, pallets, weighing scale and the counter, added up: type 4 L.',
+        'fld-tl-amount': 'The project’s cost less the partners’ own money, as the bank’s offer puts it: 10 L.',
+        'fld-tl-rate': 'From the bank’s offer or sanction letter: type 10 for 10%.',
+        'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
+        'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
+        'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
+        'fld-product-0-name': 'Each thing the business will sell, as its bills will name it.',
+        'fld-product-0-unit': 'How it is billed: by the tonne here.',
+        'fld-product-0-units': 'A month’s sales when the godown turns over in full: 20 tonnes.',
+        'fld-product-0-price': 'The price to the shops before GST, from the market rates: 55,000 a tonne.',
+        'fld-product-1-name': 'A second line: tap Add another product or service.',
+        'fld-product-1-unit': 'How it is billed: by the tonne here.',
+        'fld-product-1-units': 'A month’s sales in full: 10 tonnes.',
+        'fld-product-1-price': 'The price to the shops before GST: 1,10,000 a tonne.',
+        'fld-sellFrom': 'The month of the first bill, once the godown is ready.',
+        'fld-variablePct': 'The goods bought, with freight and loading, as a share of sales: type 87.',
+        'fld-fixedMonth': 'Salaries, rent and the other costs that come every month whatever is sold: 1.1 L.',
+      },
+    },
+    make: (today) => fresh('trading', {
+      borrower: 'firm',
+      cost: { ...EMPTY.cost, building: '10 L', furniture: '4 L' },
+      products: [{ name: 'Rice', units: '20', price: '55,000', unit: 'tonne' }, { name: 'Pulses', units: '10', price: '1,10,000', unit: 'tonne' }],
+      variablePct: '87', fixedMonth: '1.1 L',
+      loan: { ...EMPTY.loan, amount: '10 L', ratePct: '10' }, years: '5',
+      doc: { name: 'Patil Grain Traders', activity: 'Wholesale of rice and pulses', address: 'Example market yard, Kolhapur', lender: '', preparedBy: '' },
+    }, today),
+  },
+  {
+    case: {
+      id: 'studio', group: 'Own skill', name: 'Frameline Studios',
+      line: 'Frameline Studios, a fictional photo and video company in Kochi borrowing ₹15 lakh',
+      hints: {
+        'fld-rep-name': 'From the certificate of incorporation, in English letters.',
+        'fld-rep-activity': 'What it does, as the Udyam registration puts it.',
+        'fld-rep-address': 'Where the studio is: from the rent agreement.',
+        'fld-purpose': 'A studio that does not run yet: start a new business.',
+        'fld-kind': 'Photography and film are the founders’ own skill.',
+        'fld-borrower': 'A private limited company.',
+        'fld-cost-furniture': 'The contractor’s quotation for the studio’s fit-out, lights on the ceiling and furniture: type 5 L.',
+        'fld-cost-otherAssets': 'The dealers’ quotations for the cameras, lenses, drones and editing computers, added up: type 15 L.',
+        'fld-tl-amount': 'The project’s cost less the founders’ own money, as the bank’s offer puts it: 15 L.',
+        'fld-tl-rate': 'From the bank’s offer or sanction letter: type 10.5 for 10.5%.',
+        'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
+        'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
+        'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
+        'fld-product-0-name': 'Each service the studio will bill, as its bills will name it.',
+        'fld-product-0-unit': 'How it is billed: by the job, one wedding at a time.',
+        'fld-product-0-units': 'A month’s weddings in a full season: 6.',
+        'fld-product-0-price': 'The package before GST, from the rate card: 1,20,000.',
+        'fld-product-1-name': 'A second service: tap Add another product or service.',
+        'fld-product-1-unit': 'How it is billed: by the day.',
+        'fld-product-1-units': 'A month’s studio days for products and portraits: 12.',
+        'fld-product-1-price': 'The day’s rate before GST, from the rate card: 15,000.',
+        'fld-sellFrom': 'The month of the first bill, once the studio is fitted out.',
+        'fld-variablePct': 'The crew paid by the shoot, travel, albums and prints as a share of sales: type 35.',
+        'fld-fixedMonth': 'Salaries, rent and the other costs that come every month whatever is sold: 2.8 L.',
+      },
+    },
+    make: (today) => fresh('profession', {
+      borrower: 'company',
+      cost: { ...EMPTY.cost, furniture: '5 L', otherAssets: '15 L' },
+      products: [{ name: 'Wedding shoots', units: '6', price: '1,20,000', unit: 'job' }, { name: 'Product and portrait shoots', units: '12', price: '15,000', unit: 'day' }],
+      variablePct: '35', fixedMonth: '2.8 L',
+      loan: { ...EMPTY.loan, amount: '15 L', ratePct: '10.5' }, years: '5',
+      doc: { name: 'Frameline Studios', activity: 'Photography and video', address: 'Example lane, Kochi', lender: '', preparedBy: '' },
+    }, today),
+  },
+];

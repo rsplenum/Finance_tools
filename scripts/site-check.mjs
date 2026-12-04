@@ -1279,11 +1279,16 @@ if (touched('/dscr/')) {
     if ((await page.getByTestId('example-link').innerText()).split('\n').filter(Boolean).length !== 2) v(`${step}: the link is not one line and the case's line`);
     await settle();
     const before = await state();
+    // UX-8.5: the link opens the cases in groups, each a card; the first is the tool's long-standing case.
     await page.getByTestId('example-load').click();
+    await page.getByTestId('example-list').waitFor();
+    if (await page.locator('[data-testid="example-list"] h3').count() < 2) v(`${step}: the cases are not in groups`);
+    if (await page.getByTestId('example-band').count()) v(`${step}: the band showed before a case was picked`);
+    await page.getByTestId('example-pick-asha').click();
     await page.getByTestId('example-band').waitFor();
     await settle();
     if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
-    if (!/^Worked example: Asha Traders \(fictional\)\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
+    if (!/^Worked example: Asha Traders \(fictional\)\s+Load another\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 12lakh …`, step);
     if (!(await page.getByTestId('years-chart').isVisible())) v(`${step}: no DSCR by year`);
     if (await page.locator('[data-testid="example-hint"]:visible').count() < 5) v(`${step}: the filled figures carry no line on where each comes from`);
@@ -1309,6 +1314,11 @@ if (touched('/dscr/')) {
       const word = (await save('download-docx')).bytes;
       if (!(await docxPart(word, 'word/header1.xml'))?.includes('Worked example: fictional')) v(`${step}: the Word copy's header is not marked`);
     }
+    await page.getByTestId('example-another').click();
+    await page.locator('#example-others [data-testid^="example-pick-"]').first().click();
+    await settle();
+    if (/^Worked example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: Load another left the first case on screen`);
+    if (await page.getByTestId('example-list').count()) v(`${step}: the list stayed open after a case was picked`);
     await page.getByTestId('example-clear').click();
     await page.getByTestId('example-load').waitFor();
     await settle();
@@ -2097,11 +2107,16 @@ if (touched('/project-report/')) {
     if ((await page.getByTestId('example-link').innerText()).split('\n').filter(Boolean).length !== 2) v(`${step}: the link is not one line and the case's line`);
     await settle();
     const before = await state();
+    // UX-8.5: the link opens the cases in groups, each a card; the first is the tool's long-standing case.
     await page.getByTestId('example-load').click();
+    await page.getByTestId('example-list').waitFor();
+    if (await page.locator('[data-testid="example-list"] h3').count() < 2) v(`${step}: the cases are not in groups`);
+    if (await page.getByTestId('example-band').count()) v(`${step}: the band showed before a case was picked`);
+    await page.getByTestId('example-pick-meera').click();
     await page.getByTestId('example-band').waitFor();
     await settle();
     if (await focused() !== 'example-band') v(`${step}: focus is on ${await focused()}, not the band`);
-    if (!/^Worked example: Meera Foods \(fictional\)\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
+    if (!/^Worked example: Meera Foods \(fictional\)\s+Load another\s+Clear and start my own$/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: the band reads "${await page.getByTestId('example-band').innerText()}"`);
     if (await page.locator('[data-builder]').getAttribute('data-at') !== 'check') v(`${step}: it does not open on the check`);
     if (await page.getByTestId('example-hint').count() < 15) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
@@ -2120,6 +2135,11 @@ if (touched('/project-report/')) {
     const pages = await pdfPages(pdf.bytes).catch((e) => [`(not read: ${e.message})`]);
     for (const [i, t] of pages.entries()) if (!t.includes('Worked example: fictional')) v(`${step}: PDF page ${i + 1} is not marked a worked example`);
     if ((await state()).device !== before.device) v(`${step}: the check or the download wrote to the device`);
+    await page.getByTestId('example-another').click();
+    await page.locator('#example-others [data-testid^="example-pick-"]').first().click();
+    await settle();
+    if (/^Worked example: (Asha Traders|Meera Foods) \(/.test((await page.getByTestId('example-band').innerText()).trim())) v(`${step}: Load another left the first case on screen`);
+    if (await page.getByTestId('example-list').count()) v(`${step}: the list stayed open after a case was picked`);
     await page.getByTestId('example-clear').click();
     await page.getByTestId('example-load').waitFor();
     await settle();

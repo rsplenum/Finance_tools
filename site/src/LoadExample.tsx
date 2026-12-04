@@ -21,6 +21,10 @@ export const EXAMPLE_LINE = `${EXAMPLE_MARK}. Every figure is from a made-up cas
 
 /** A tool's worked example as the page names it: the case, a line under the link, and the hint under each filled figure. */
 export interface ExampleCase {
+  /** The case's id in its tool's library (UX-8.5): what `load(id)` and the picker's cards carry. */
+  id?: string;
+  /** The heading it sits under in the picker ("A running business", "Flats"): cases in groups (UX-8.5). */
+  group?: string;
   /** "Meera Foods": the band reads "Worked example: Meera Foods (fictional)". */
   name: string;
   /** Under the link: "Meera Foods, a fictional food unit". */
@@ -41,28 +45,35 @@ type Set<S> = (x: S | ((p: S) => S)) => void;
  * example opens on. Focus goes to the band on load and back to the link on clear.
  */
 export function useExample<S, V>(own: S, setOwn: Set<S>, spec: {
-  make: () => S; snap: () => V; restore: (v: V) => void; enter?: () => void;
+  /** The case by its id in the tool's library (UX-8.5); a tool with one case may ignore it. */
+  make: (id: string) => S; snap: () => V; restore: (v: V) => void; enter?: () => void;
   /** The tool's first screen (UX-8.4, Rahul 04-12-2026: cleared, "it should take you back to the first screen … not stay on
    * the last screen with empty boxes"): Clear goes there when the reader's own case is `blank`, and back to where they were
    * only when they have answers of their own to return to. */
   blank?: (own: S) => boolean; home?: () => void;
 }) {
-  const [ex, setEx] = useState<S | undefined>(undefined);
+  const [ex, setEx] = useState<{ id: string; s: S } | undefined>(undefined);
+  const [turn, setTurn] = useState(0);
   const before = useRef<{ v: V }>();
   const focus = useRef<'band' | 'link'>();
   const on = ex !== undefined;
   const set: Set<S> = (x) => {
     if (!on) return setOwn(x);
-    setEx((p) => (typeof x === 'function' ? (x as (p: S) => S)(p as S) : x));
+    setEx((p) => p && { ...p, s: typeof x === 'function' ? (x as (p: S) => S)(p.s) : x });
   };
-  const load = () => { before.current = { v: spec.snap() }; setEx(spec.make()); spec.enter?.(); focus.current = 'band'; };
+  // One example over another ("Load another", UX-8.5) keeps the reader's own view from before the first, so Clear still
+  // goes back to it; only the example's own changes are dropped.
+  const load = (id = '') => {
+    if (!before.current) before.current = { v: spec.snap() };
+    setEx({ id, s: spec.make(id) }); spec.enter?.(); focus.current = 'band'; setTurn((n) => n + 1);
+  };
   const clear = () => {
     const b = before.current;
     before.current = undefined;
     setEx(undefined);
     if (spec.home && spec.blank?.(own)) spec.home();
     else if (b) spec.restore(b.v);
-    focus.current = 'link';
+    focus.current = 'link'; setTurn((n) => n + 1);
   };
   // After the page's own focus on a new screen (its heading, at commit), so the band or the link is where focus lands.
   useEffect(() => {
@@ -73,16 +84,69 @@ export function useExample<S, V>(own: S, setOwn: Set<S>, spec: {
       const el = document.querySelector<HTMLElement>(f === 'band' ? '[data-example-band] [tabindex="-1"]' : '[data-testid="example-load"]');
       el?.focus({ preventScroll: f === 'band' });
     });
-  }, [on]);
-  return { on, s: on ? (ex as S) : own, set, load, clear, before: before.current?.v };
+  }, [turn]);
+  return { on, id: ex?.id, s: on ? ex!.s : own, set, load, clear, before: before.current?.v };
 }
 
-/** Near the start of an empty tool: the one quiet link, and the case it loads in one line under it. */
-export function ExampleLink({ c, onLoad, class: cls = 'mt-8' }: { c: ExampleCase; onLoad: () => void; class?: string }) {
+/** A tool's library as the picker shows it: each case's id, and the group it sits under, in order (UX-8.5). */
+export type ExampleLibrary = (ExampleCase & { id: string })[];
+
+/** A tool's cases (each `{ case, make }`, in its examples.ts) as the picker shows them. */
+export const libraryOf = (xs: { case: ExampleCase }[]): ExampleLibrary => xs.map((x, i) => ({ ...x.case, id: x.case.id ?? String(i) }));
+/** The entry a tool's cases hold by its id, or its first. */
+export const entryOf = <T extends { case: ExampleCase }>(xs: T[], id?: string): T => xs.find((x) => x.case.id === id) ?? xs[0];
+
+/** The case a library holds by its id, or its first. */
+export const caseIn = (lib: ExampleLibrary, id?: string) => lib.find((c) => c.id === id) ?? lib[0];
+
+/**
+ * The cases to pick from (UX-8.5, Rahul 04-12-2026: "a plethora of worked out examples … better organization and more
+ * options"): under each group's name, a card a case, its name and one line, a tap loading it. The case on screen is marked
+ * and not a button. Shared by the link at the start and the band's "Load another".
+ */
+/** A card's line under its name: the case's line without the name it opens with, so the name is said once. */
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const after = (c: ExampleCase) => {
+  const r = c.line.startsWith(`${c.name}, `) ? c.line.slice(c.name.length + 2) : c.line;
+  return cap(r);
+};
+
+export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?: string; onPick: (id: string) => void; id: string }) {
+  const groups: [string, ExampleLibrary][] = [];
+  for (const c of lib) {
+    const g = c.group ?? '', row = groups.find((x) => x[0] === g);
+    if (row) row[1].push(c); else groups.push([g, [c]]);
+  }
+  return <div id={id} data-testid="example-list" class="mt-3 grid gap-5">
+    {groups.map(([g, cs]) => <section key={g} aria-label={g || 'Worked examples'}>
+      {g && <h3 class="caps text-ink-muted">{g}</h3>}
+      <ul class="mt-2 grid gap-2 sm:grid-cols-2" role="list">
+        {cs.map((c) => <li key={c.id}>{c.id === at
+          ? <div aria-current="true" class="h-full rounded-card border border-ink/40 bg-surface px-4 py-3">
+            <span class="block font-medium text-ink">{cap(c.name)} <span class="text-sm font-normal text-ink-muted">· on screen</span></span>
+            <span class="mt-0.5 block text-sm text-pretty text-ink-muted">{after(c)}</span></div>
+          : <button type="button" data-testid={`example-pick-${c.id}`} onClick={() => onPick(c.id)}
+            class="h-full w-full rounded-card border border-line bg-surface px-4 py-3 text-left transition-colors hover:border-ink/40 hover:bg-ink/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <span class="block font-medium text-ink">{cap(c.name)}</span>
+            <span class="mt-0.5 block text-sm text-pretty text-ink-muted">{after(c)}</span></button>}</li>)}
+      </ul>
+    </section>)}
+  </div>;
+}
+
+/**
+ * Near the start of an empty tool: one quiet link. With one case it loads that case at once, named in the line under it;
+ * with a library it opens the cases to pick from, in place, and closes again on a second tap.
+ */
+export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8' }: { c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; class?: string }) {
+  const [open, setOpen] = useState(false);
+  const many = !!lib && lib.length > 1, one = c ?? lib?.[0];
   return <div data-testid="example-link" class={cls}>
     <button type="button" data-testid="example-load" class="inline-flex min-h-11 items-center text-base font-medium text-link underline underline-offset-4 hover:text-ink"
-      onClick={onLoad}>Load a worked example</button>
-    <p class="text-sm text-ink-muted">{c.line}</p>
+      aria-expanded={many ? open : undefined} aria-controls={many ? 'example-cases' : undefined}
+      onClick={() => (many ? setOpen(!open) : onLoad(one?.id))}>Load a worked example</button>
+    <p class="text-sm text-pretty text-ink-muted">{many ? `${lib!.length} fictional cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line}</p>
+    {many && open && <ExampleList id="example-cases" lib={lib!} onPick={(id) => { setOpen(false); onLoad(id); }} />}
   </div>;
 }
 
@@ -100,13 +164,24 @@ export function Band({ testid, label, tone = 'warn', children }: { testid: strin
   </div>;
 }
 
-export function ExampleBand({ onClear }: { onClear: () => void }) {
+export function ExampleBand({ onClear, lib, onLoad }: { onClear: () => void; lib?: ExampleLibrary; onLoad?: (id: string) => void }) {
   const c = useExampleOn();
+  const [open, setOpen] = useState(false);
+  // A new case closes the list it was picked from.
+  useEffect(() => setOpen(false), [c?.id]);
   if (!c) return null;
-  return <Band testid="example-band" label="Worked example">
-    <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Worked example: {c.name} (fictional)</p>
-    <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start my own</button>
-  </Band>;
+  const many = !!lib && lib.length > 1 && !!onLoad;
+  return <div data-testid="example-top">
+    <Band testid="example-band" label="Worked example">
+      <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Worked example: {c.name} (fictional)</p>
+      <span class="flex flex-wrap items-center gap-x-4">
+        {many && <button type="button" data-testid="example-another" class={BAND_BUTTON.replace('-mr-3', '-ml-3')} aria-expanded={open} aria-controls="example-others"
+          onClick={() => setOpen(!open)}>Load another</button>}
+        <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start my own</button>
+      </span>
+    </Band>
+    {many && open && <div class="-mt-2 mb-4 rounded-card border border-line bg-canvas p-4"><ExampleList id="example-others" lib={lib!} at={c.id} onPick={(id) => { setOpen(false); onLoad!(id); }} /></div>}
+  </div>;
 }
 /** A band's one button. */
 export const BAND_BUTTON = 'inline-flex min-h-11 items-center rounded-full px-3 -mr-3 text-base font-medium text-link underline underline-offset-4 hover:bg-ink/6';
