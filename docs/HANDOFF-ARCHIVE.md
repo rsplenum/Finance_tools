@@ -623,3 +623,6 @@ ELIG3 (review EL-7) built on `elig2-loans`, #299. ELIG5 built (01-12-2026): an o
 - ELIG7 (03-12-2026): a running loan's end optional, lump sums for every applicant, a guaranteed pension given as the pension or the pay, its tax rate asked with the rate assumed said (`docs/rows/ELIG2.md`).
 
 04-12-2026, moved from the state line: ELIG7 merged (#372; lump sums, the pension two ways; `docs/rows/ELIG2.md`). MERGE1: git merges the notes (D-TECH-122). 
+
+- 04-12-2026, moved from the handoff’s HOME1 row: merged 02-12-2026 as #365 (reviews 1 to 3) and #366 (review 4).
+- 04-12-2026, moved from the handoff’s UX1 row: the hierarchy written and shown first (UX1a, merged 02-12-2026 on Rahul’s yes, D-UX-408); the still screen in the DSCR, estimate and CMA as one part (UX1b, merged 02-12-2026, #362; the report brought onto it the same day on Rahul’s photo, for his word).
