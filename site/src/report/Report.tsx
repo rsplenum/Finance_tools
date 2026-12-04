@@ -23,8 +23,12 @@ import { Companion, SAMPLE, SAMPLE_WORDS, lockedWords } from './Companion';
 import { paperOpen } from './gate';
 import { wordsNeeds, wordsTrue } from './words';
 import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, How, SelectField, STATE, TextField, Tick, InAppNote, LINK_BUTTON, useStart, StartLine, useKept, keepYears, KEPT_DEVICE_LINE } from '../fields';
-import { EXAMPLE, PLAIN, SHORT, W } from './words';
-import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, markExample, useExample, useExampleOn } from '../LoadExample';
+import { PLAIN, SHORT, W } from './words';
+import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
+import { REPORT_EXAMPLES } from './examples';
+
+/** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
+const LIB = libraryOf(REPORT_EXAMPLES);
 import { SHARED } from '../words';
 import { AmountBars } from '../worked/Example';
 import { RatioYears } from '../worked/RatioYears';
@@ -52,7 +56,7 @@ import { Live, Ratios, Summary, WhatIf, type Assumption } from './CheckPage';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
 import type { CheckState } from '../CheckStep';
-import { reportExample, withoutPencil } from './example';
+import { withoutPencil } from './example';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
@@ -248,7 +252,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   useEffect(() => { if (savedMode() === 'expert') setOwn((x) => withMode(x, 'expert')); }, []);
   // The view the example takes over, set below; kept on load and put back on Clear.
   const view0 = useRef<() => ExampleView>(() => ({} as ExampleView)), back0 = useRef<(v: ExampleView) => void>(() => {}), enter0 = useRef<() => void>(() => {}), home0 = useRef<() => void>(() => {});
-  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: () => reportExample(new Date()), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
+  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: (id) => entryOf(REPORT_EXAMPLES, id).make(new Date()), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
     blank: (x) => JSON.stringify(x) === JSON.stringify({ ...EMPTY, mode: x.mode }), home: () => home0.current() });
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
@@ -326,7 +330,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const toField = (id: string) => (e: Event) => (id === 'fld-collateral' ? toCollateral(e) : document.getElementById(id) ? goTo(id)(e) : toExpert(id)(e));
   const mark = (id: string, hint?: string) => { const c = used.find((u) => u.field === id); return c ? `Changed by the plan; it was ${c.was || 'empty'}.${hint ? ` ${hint}` : ''}` : hint; };
   // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
-  const hinted = (id: string, el: ComponentChildren) => (ex.on && EXAMPLE.hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
+  const hinted = (id: string, el: ComponentChildren) => (ex.on && caseIn(LIB, ex.id).hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
   // Each setter builds on the latest state (x), never on the one this render saw.
   const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string) => {
     const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id);
@@ -519,18 +523,18 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <span class="text-lg font-semibold">Professional</span><span class="mt-0.5 text-base text-ink-muted">{W.doorPro}</span></button>
       </div>
       <div class="mt-6"><ClientBand f={cf} /><ClientLink f={cf} /></div>
-      <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" />
+      <ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" />
       </div>
       <div class="mt-10 lg:mt-0" aria-hidden="true"><ReportPicture /></div>
       </div>
     </section>;
   }
-  return <>{children}<ExampleScope c={EXAMPLE} on={ex.on}>
+  return <>{children}<ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <div class="mb-4"><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toMode} /></div>
-      {ex.on ? <ExampleBand onClear={ex.clear} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-3" /></>}
+      {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" /></>}
       {/* The still screen (UX1b, D-UX-408): how many answers are left, a bar that fills by the steps, and the step in hand
           with how many follow it, in place of the numbered stepper; the answers given sit under the step, each a way back. */}
       <div data-steps class="mt-4"><StepsLeft pre="rep" title={total ? questionsLeft(total) : ALL_ANSWERED} done={at} left={STEPS.length - at}

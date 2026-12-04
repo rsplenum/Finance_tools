@@ -5,7 +5,7 @@
  * each way to repay, the rate moved, what counts and for how long, what we assumed. Every figure is the engine's
  * (`engine/eligibility.ts`), worked twice (`eligibility-check.ts`); the page words them and adds nothing. It opens empty.
  */
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { lakhCrore, rs } from '../../../engine/util';
 import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, atRate, fyLabel, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question, type Step, type Way, type WayFact, type WayId } from '../../../engine/eligibility';
@@ -14,7 +14,7 @@ import { readBack } from '../amount';
 import { AnswerBar, AssumedList, BUTTON, LINK_BUTTON, SourceNote, StartLine, afterDraw, useKept, useStart, type AssumedRow } from '../fields';
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { Downloads } from '../Downloads';
-import { ExampleBand, ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
+import { ExampleBand, ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { questionsLeft } from '../verdict';
@@ -50,14 +50,15 @@ const SAMPLES: Record<string, () => In> = {
   lease: () => ({ loan: 'lrd', today: TODAY, applicants: [], lease: { rent: 500000, taxes: 600000, monthsLeft: 120 }, asset: { value: 600000000, marginPct: 40 }, ratePct: 9.5 }),
   nce: () => ({ loan: 'nce', today: TODAY, applicants: [], noCost: { price: 60000, months: 6, card: true, fee: 199 }, ratePct: 15 }),
 };
-const CASES: Record<string, ExampleCase & { tap: string }> = {
-  tiers: { name: 'two applicants, a home of ₹5 crore', tap: 'Two applicants', line: 'Two applicants of 50 and 60 buying a home of ₹5 crore: the loan in tiers as the elder retires', hints: {} },
-  salaried: { name: 'a salaried buyer', tap: 'A salaried buyer', line: '', hints: {} },
-  pension: { name: 'a government employee near retirement', tap: 'Retiring on a pension', line: '', hints: {} },
-  books: { name: 'a business with a running loan', tap: 'A business with a running loan', line: '', hints: {} },
-  lease: { name: 'a lease rental', tap: 'A lease rental', line: '', hints: {} },
-  nce: { name: 'a no-cost EMI', tap: 'A no-cost EMI', line: '', hints: {} },
-};
+/** The cases to pick from (UX-8.5): home loans first, by who borrows; then the other loans. Figures as SAMPLES types them. */
+const CASES: ExampleLibrary = [
+  { id: 'tiers', group: 'Home loans', name: 'two applicants, a home of ₹5 crore', line: 'Two applicants of 50 and 60 buying a home of ₹5 crore: the loan in tiers as the elder retires', hints: {} },
+  { id: 'salaried', group: 'Home loans', name: 'a salaried buyer', line: 'A salaried buyer of a resale flat of ₹80 lakh', hints: {} },
+  { id: 'pension', group: 'Home loans', name: 'a government employee near retirement', line: 'A government employee near retirement, with a pension to come, buying a home of ₹2 crore', hints: {} },
+  { id: 'books', group: 'Home loans', name: 'a business with a running loan', line: 'A business owner with a loan running, buying a home of ₹5 crore', hints: {} },
+  { id: 'lease', group: 'Other loans', name: 'a lease rental', line: 'A loan against the rent of a let property of ₹60 crore', hints: {} },
+  { id: 'nce', group: 'Other loans', name: 'a no-cost EMI', line: 'A no-cost EMI on a ₹60,000 purchase over 6 months: what it really costs', hints: {} },
+];
 /** A case as loaded: each optional question it leaves blank taken as skipped, so the flow ends where the case does. */
 function caseOf(id: string): S {
   const I = SAMPLES[id]();
@@ -85,10 +86,8 @@ export function EligibilityTool() {
   const [editing, setEditing] = useState<string>();
   const [take, setTake] = useState(false);
   const [rate, setRate] = useState<number>();
-  const [sid, setSid] = useState('tiers');
-  const pick = useRef('tiers');
   const view = () => { setEditing(undefined); setTake(false); setRate(undefined); };
-  const x = useExample(own, setOwn, { make: () => caseOf(pick.current), snap: () => null, restore: view, enter: view });
+  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view });
   const s = x.s, set = x.set;
   const c = useStart('elig', own, setOwn, blank, view);
   // For a client (SUBS2): a proprietor's latest year from the card as the business income; for a firm's partner or a
@@ -390,8 +389,8 @@ export function EligibilityTool() {
 
   const untouched = JSON.stringify(own) === BLANK;
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
-  return <ExampleScope c={CASES[sid]} on={x.on}>
-    {x.on ? <ExampleBand onClear={x.clear} /> : <ClientBand f={cf} />}
+  return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
+    {x.on ? <ExampleBand onClear={x.clear} lib={CASES} onLoad={x.load} /> : <ClientBand f={cf} />}
     <div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-14">
       <header class="lg:col-span-2 lg:max-w-3xl">
         <p data-testid="tool-kind" class="caps text-ink-muted">{W.kind}</p>
@@ -399,12 +398,7 @@ export function EligibilityTool() {
         <p class="mt-4 max-w-prose text-pretty text-ink-muted">{W.lead}</p>
         {!x.on && <StartLine c={c}><ClientLink f={cf} /></StartLine>}
         {!x.on && untouched && <>
-          <ExampleLink c={CASES.tiers} class="mt-6" onLoad={() => { pick.current = 'tiers'; setSid('tiers'); x.load(); }} />
-          {/* The four other cases fold into one closed line (RC-6): open, they put the first question below a 360 px screen. */}
-          <details data-testid="elig-cases" class="mt-1 text-sm text-ink-muted"><summary class="inline-flex min-h-11 cursor-pointer items-center text-link underline-offset-4 hover:underline">Or another case</summary>
-          <p class="flex flex-wrap items-center gap-x-4">
-            {(['salaried', 'pension', 'books', 'lease', 'nce'] as const).map((id) => <button key={id} type="button" data-testid={`elig-case-${id}`} class={LINK_BUTTON}
-              onClick={() => { pick.current = id; setSid(id); x.load(); }}>{CASES[id].tap}</button>)}</p></details>
+          <ExampleLink lib={CASES} class="mt-6" onLoad={x.load} />
         </>}
       </header>
 

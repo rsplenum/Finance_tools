@@ -15,9 +15,12 @@ import { Sheet } from '../worked/Sheet';
 import { goTo, useKept } from '../fields';
 import { Drawn } from './Drawn';
 import { inr } from '../../../engine/util';
-import { E, EXAMPLE } from './worked-words';
-import { ESTIMATE_EXAMPLE } from './home-case';
-import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, useExample, useExampleOn } from '../LoadExample';
+import { E } from './worked-words';
+import { ExampleBand, ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample, useExampleOn } from '../LoadExample';
+import { ESTIMATE_EXAMPLES } from './examples';
+
+/** The cases to load (UX-8.5): the Pune flat first, then flats and houses of each size and level (examples.ts). */
+const LIB = libraryOf(ESTIMATE_EXAMPLES);
 import { CompareTable, LevelColumns, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
 import { CraftBar, CraftList, CraftWord, LevelMini } from './Craft';
 import {
@@ -97,7 +100,7 @@ export function EstimateWorked() {
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // owner's own answers and their kept draft wait untouched, and Clear puts the page back as it was, view and undo alike.
   const ex = useExample<PlanState, { view: View; past: PlanState[]; cleared?: { s: PlanState } }>(own, setOwn, {
-    make: () => ESTIMATE_EXAMPLE,
+    make: (id) => entryOf(ESTIMATE_EXAMPLES, id).make(),
     snap: () => ({ view, past, cleared }),
     restore: (v) => { setView(v.view); setPast(v.past); setCleared(v.cleared); },
     enter: () => { setView({ at: 'report' }); setPast([]); setCleared(undefined); },
@@ -149,7 +152,7 @@ export function EstimateWorked() {
       else if (gap >= 0) setView({ at: 'ask', i: gap });
       else { setPast([]); setView({ at: 'report' }); }
     };
-    const q = questionOf(s, id), hint = ex.on ? EXAMPLE.hints[id] : undefined;
+    const q = questionOf(s, id), hint = ex.on ? caseIn(LIB, ex.id).hints[id] : undefined;
     // The still screen (UX1b): the answers so far under the card, each a tap back to its question; beside them on a
     // desktop, the cost once the engine has it, else what it still waits on.
     const shown = (x: Id) => { const a = questionOf(s, x); return a.choices?.find((c) => c.value === a.value)?.label ?? (a.unit ? `${a.value} ${a.unit}` : a.value); };
@@ -163,7 +166,7 @@ export function EstimateWorked() {
       over: { label: E.over, go: () => { setCleared({ s }); setPast([]); setS(EMPTY_PLAN); setView({ at: 'intro' }); } },
     };
     // In the worked example, each question says where its answer comes from in the owner's papers (EXAMPLE1).
-    return <ExampleScope c={EXAMPLE} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
+    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
       problem={(t) => (id === 'area' ? (typeof plainOf(t) === 'number' && (plainOf(t) as number) > 0 ? undefined : E.areaBad) : t ? undefined : ' ')}
       reads={(t) => { const n = plainOf(t); return id === 'area' && typeof n === 'number' && t.replace(/[\s,]/g, '') !== String(n) ? `${inr(n)} ${unitWord(s)}` : undefined; }}
       onAnswer={onAnswer} /></ExampleScope>;
@@ -193,7 +196,7 @@ export function EstimateWorked() {
             <button type="button" data-testid="start-pro" class={`${way} border border-line bg-surface text-ink hover:bg-ink/6`} onClick={() => begin(true)}>
               <span class="text-lg font-semibold">{E.pro}</span><span class="mt-0.5 text-base text-ink-muted">{E.proLine}</span></button>
           </div>
-          {!ex.on && <ExampleLink c={EXAMPLE} onLoad={ex.load} class="mt-6" />}
+          {!ex.on && <ExampleLink lib={LIB} onLoad={ex.load} class="mt-6" />}
           {cleared && <p role="status" class="mt-6 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{E.overDone}
             <button type="button" data-testid="pl-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setS(cleared.s); setCleared(undefined); setView({ at: gapOf(cleared.s) < 0 ? 'report' : 'pro' }); }}>{E.undo}</button></p>}
         </div>
@@ -212,13 +215,13 @@ export function EstimateWorked() {
     {past.length > 0 && <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{E.undo}</button>}
     {!ex.on && <button type="button" data-testid="pl-clear" class={QUIET} onClick={startOver}>{E.over}</button>}
   </nav>;
-  const band = ex.on && <ExampleBand key="example" onClear={ex.clear} />;
+  const band = ex.on && <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} />;
 
   if (view.at === 'pro') {
-    return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="pro">{band}{bar}{nav}<div class="mt-6"><PlanEstimate state={s} onState={record} /></div></div></ExampleScope>;
+    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="pro">{band}{bar}{nav}<div class="mt-6"><PlanEstimate state={s} onState={record} /></div></div></ExampleScope>;
   }
 
-  return <ExampleScope c={EXAMPLE} on={ex.on}><div data-testid="report">
+  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report">
     {band}{bar}{nav}
     {!v ? <div class="mt-8"><p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{p.needs.length ? E.needs(p.needs) : p.blocked ?? E.wait}</p>
       {p.needs.length > 0 && <button type="button" data-testid="answer-next" class={`${MAIN} mt-4`} onClick={() => begin(false)}>{E.answerNext}</button>}</div> : <Report s={s} v={v} p={p}
