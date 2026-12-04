@@ -1,0 +1,262 @@
+<title>Across the desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/*FONTS*/
+/* Across the desk: the page is the borrower's four questions, each answered once, in the form that reads fastest.
+   A question is set in the quiet ink, its answer in the full ink, on one line of thought. Marigold marks only what
+   the borrower gave and may change here; red only what falls short. Rules and alignment carry the structure. */
+:root {
+  --paper: #fff;
+  --ink: oklch(0.255 0.06 268);
+  --muted: oklch(0.46 0.045 268);
+  --line: oklch(0.9 0.018 268);
+  --wash: oklch(0.972 0.008 268);
+  --yours: #f5a700;
+  --short: oklch(0.505 0.213 27.5);
+  --link: oklch(0.45 0.17 268);
+  --on-ink: #fff;
+  --voice: 'Anek', 'Figtree', system-ui, sans-serif;
+  --text: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: oklch(0.185 0.035 268); --ink: oklch(0.95 0.012 268); --muted: oklch(0.76 0.03 268); --line: oklch(0.36 0.035 268);
+  --wash: oklch(0.235 0.04 268); --yours: #f7b92b; --short: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); --on-ink: oklch(0.185 0.035 268); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: oklch(0.185 0.035 268); --ink: oklch(0.95 0.012 268); --muted: oklch(0.76 0.03 268); --line: oklch(0.36 0.035 268);
+  --wash: oklch(0.235 0.04 268); --yours: #f7b92b; --short: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); --on-ink: oklch(0.185 0.035 268); color-scheme: dark }
+
+*, *::before, *::after { box-sizing: border-box }
+body { background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--text); -webkit-text-size-adjust: 100% }
+::selection { background: var(--yours); color: oklch(0.255 0.06 268) }
+h1, h2, h3, p, ul, ol, dl, dd, figure, table, blockquote { margin: 0; padding: 0 }
+ul, ol { list-style: none }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em }
+button, input, select { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 1px }
+.n { font-family: var(--voice); font-weight: 500; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+[hidden] { display: none !important }
+
+/* The proposal's own strip: which page, and a case to try. Not part of the design. */
+.strip { background: var(--wash); border-bottom: 1px solid var(--line) }
+.strip > div { max-width: 76rem; margin: 0 auto; padding-block: 0.45rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; gap: 0.25rem 1.1rem; flex-wrap: wrap; align-items: center; font-size: 0.8125rem }
+.strip a { color: var(--ink); text-decoration: none; padding: 0.3rem 0; border-bottom: 2px solid transparent }
+.strip a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 600 }
+.strip label { margin-left: auto; color: var(--muted); display: flex; gap: 0.4rem; align-items: center }
+.strip select { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.3rem; max-width: 11.5rem }
+
+.page { max-width: 76rem; margin: 0 auto; padding-block: 1.75rem 4rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.page > * { min-width: 0 }
+.main > * + section, .side, .paper { margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1px solid var(--ink) }
+
+/* A question and its answer: one line of thought, two inks. */
+.qa { font-family: var(--voice); font-weight: 500; letter-spacing: -0.012em; text-wrap: balance }
+.qa .q { color: var(--muted) }
+h2.qa .q, h2.qa .a { display: inline-block }
+.qa .a b { font-weight: 500; font-stretch: 122% }
+.nw { white-space: nowrap }
+h1.qa { font-size: clamp(1.85rem, 3.1vw + 1.1rem, 3.35rem); line-height: 1.1 }
+h1.qa .q { display: block; font-size: 0.62em; line-height: 1.25; margin-bottom: 0.5em; letter-spacing: 0 }
+h1.qa .a b { display: block; font-size: 1.7em; line-height: 0.95; margin-bottom: 0.14em; letter-spacing: -0.02em }
+[data-state="short"] h1.qa .a b { font-size: 1.32em }
+h2.qa { font-size: clamp(1.3rem, 0.9vw + 1.1rem, 1.7rem); line-height: 1.2 }
+[data-state="short"] h1 .a b, [data-state="cannot"] h1 .a b { color: var(--short) }
+.aside { color: var(--muted); font-size: 0.875rem; margin-top: 0.8rem; max-width: 62ch }
+
+/* The verdict stays in sight once the answer has scrolled away. */
+.pin { position: fixed; inset: 0 0 auto; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--ink);
+  padding: calc(env(safe-area-inset-top, 0px) + 0.45rem) max(16px, env(safe-area-inset-right, 0px)) 0.45rem max(16px, env(safe-area-inset-left, 0px));
+  font-size: 0.875rem; transform: translateY(-110%); transition: transform 0.25s var(--ease) }
+.pin.show { transform: none }
+.pin > div { max-width: 76rem; margin: 0 auto }
+.pin b { font-weight: 600 }
+.pin[data-state="short"] b, .pin[data-state="cannot"] b { color: var(--short) }
+
+/* The ready plans: a sentence each and one button. */
+.plans { margin-top: 1.1rem; border-top: 1px solid var(--line) }
+.plans li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid var(--line) }
+.plans b { font-weight: 600 }
+.plans .more { grid-column: 1; color: var(--muted); font-size: 0.875rem }
+.plans .btn { grid-column: 2; grid-row: 1 / span 2 }
+.btn { background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); border-radius: 6px; padding: 0.55rem 0.95rem; font-weight: 600; cursor: pointer; min-height: 2.75rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.12s var(--ease) }
+.btn:active { transform: translateY(1px) }
+.btn.quiet { background: transparent; color: var(--ink) }
+.linkish { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer }
+.using { margin-top: 1.4rem; padding: 0.7rem 0.85rem; background: var(--wash); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; justify-content: space-between }
+
+/* Why: the years as columns. The box is the year's cash, the ink is what the loan takes, the line is the lender's mark. */
+.years { margin-top: 1.4rem; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: clamp(6px, 1.6vw, 18px) }
+.years .plot { position: relative; height: 9.5rem }
+.years .plot i { position: absolute; left: 0; right: 0; bottom: 0; display: block; transition: height 0.45s var(--ease), bottom 0.45s var(--ease) }
+.years .cash { height: calc(var(--cash) * 100%); background: var(--wash); border: 1px solid var(--ink); border-bottom: 0 }
+.years .part .cash { border-style: dashed }
+.years .due { height: calc(var(--due) * 100%); background: var(--ink) }
+.years .gap { bottom: calc(var(--cash) * 100%) !important; height: calc(var(--gap) * 100%);
+  background: repeating-linear-gradient(-45deg, var(--short) 0 2px, transparent 2px 6px); border: 1px solid var(--short); border-bottom: 0 }
+.years .mark { bottom: calc(var(--mark) * 100%) !important; height: 0 !important; border-top: 2px solid var(--ink); left: -3px !important; right: -3px !important }
+.years .bad .mark { border-top-color: var(--short) }
+.years .lab { text-align: center; padding-top: 0.35rem; border-top: 1px solid var(--ink); font-size: 0.8125rem; line-height: 1.25 }
+.years .lab .n { display: block; font-size: 1rem }
+.years .lab .fy { display: block; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap }
+.years.many { column-gap: 4px }
+.years.many .lab { font-size: 0.6875rem }
+.years.many .lab .n { font-size: 0.8125rem }
+.years .lab .c { display: none }
+.years .low .lab .n { box-shadow: inset 0 -0.42em 0 color-mix(in oklch, var(--ink) 14%, transparent) }
+.years .bad .lab .n { color: var(--short) }
+.years .low .lab .fy { color: var(--ink); font-weight: 600 }
+.key { margin-top: 0.9rem; font-size: 0.875rem; display: grid; grid-template-columns: auto 1fr auto; gap: 0.25rem 0.6rem; align-items: center; max-width: 30rem }
+.key .t { grid-column: 1 / -1; font-weight: 600; font-size: 0.9375rem }
+.key .sw { width: 0.9rem; height: 0.9rem; border: 1px solid var(--ink); background: var(--wash) }
+.key .sw.due { background: var(--ink) }
+.key .sw.mark { height: 0; border: 0; border-top: 2px solid var(--ink) }
+.key .sw.gap { background: repeating-linear-gradient(-45deg, var(--short) 0 2px, transparent 2px 6px); border-color: var(--short) }
+.key .v { text-align: right }
+@media (prefers-reduced-motion: no-preference) {
+  .first .years .cash, .first .years .due { animation: rise 0.7s var(--ease) backwards; transform-origin: bottom }
+  .first .years > :nth-child(n+2) .cash, .first .years > :nth-child(n+2) .due { animation-delay: 0.05s }
+  .first .years > :nth-child(n+4) .cash, .first .years > :nth-child(n+4) .due { animation-delay: 0.1s }
+  .first .years > :nth-child(n+6) .cash, .first .years > :nth-child(n+6) .due { animation-delay: 0.15s }
+  @keyframes rise { from { transform: scaleY(0) } }
+}
+
+/* The lender's tests: the reader's question, the mark, yours, and a plain YES or NO. */
+.tests { width: 100%; max-width: 34rem; margin-top: 1.6rem; border-collapse: collapse; font-size: 0.9375rem }
+.tests caption { text-align: left; font-weight: 600; padding-bottom: 0.45rem }
+.tests th, .tests td { padding: 0.5rem 0; border-top: 1px solid var(--line); vertical-align: baseline }
+.tests thead th { font-weight: 400; color: var(--muted); font-size: 0.8125rem; text-align: right; border-top: 1px solid var(--ink); padding-left: 0.75rem }
+.tests thead th:first-child { text-align: left; padding-left: 0 }
+.tests tbody th { font-weight: 400; text-align: left; padding-right: 0.5rem }
+.tests td { text-align: right; padding-left: 0.75rem; white-space: nowrap }
+.tests td.yn { font-weight: 700; letter-spacing: 0.02em; width: 3.2rem }
+.tests tr.no td.yn, .tests tr.no td.mine { color: var(--short) }
+.tests tbody tr:last-child > * { border-bottom: 1px solid var(--ink) }
+
+/* Your figures: each changes where it stands; beside it, how far it can move. */
+.facts { margin-top: 1.1rem; border-top: 1px solid var(--line) }
+.facts > div { display: grid; grid-template-columns: 1fr auto; gap: 0 0.75rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1px solid var(--line) }
+.facts label { font-weight: 500 }
+.facts .val { white-space: nowrap; text-align: right }
+.facts .note { grid-column: 1 / -1; color: var(--muted); font-size: 0.875rem }
+.facts .note:empty { display: none }
+.facts .note.bad { color: var(--short) }
+.facts input, .facts select { background: none; border: 0; border-bottom: 2px solid var(--yours); border-radius: 0; padding: 0.1rem 0.1rem 0.05rem; text-align: right; font-family: var(--voice); font-weight: 500; font-size: 1.0625rem; font-variant-numeric: tabular-nums; caret-color: var(--yours); min-width: 2.4ch; max-width: 13ch; field-sizing: content }
+.facts select { text-align: left; max-width: 14rem; font-family: var(--text); font-size: 1rem }
+.facts input:focus-visible, .facts select:focus-visible { outline: 0; background: color-mix(in oklch, var(--yours) 16%, transparent) }
+.facts input[aria-invalid="true"] { border-bottom-color: var(--short) }
+
+/* The paper: what the lender is handed, shown as the sheet it is. */
+.sheet { margin-top: 1.25rem; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 10px 30px -18px color-mix(in oklch, var(--ink) 55%, transparent), 0 2px 4px -2px color-mix(in oklch, var(--ink) 25%, transparent); padding: 1.1rem 0.8rem 1.25rem }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sheet { background: var(--wash) } }
+:root[data-theme="dark"] .sheet { background: var(--wash) }
+.sheet h3 { font: 500 1.25rem/1.2 var(--voice) }
+.sheet .sub { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; max-width: 70ch }
+.sheet .head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; align-items: end }
+.unit { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; font-size: 0.8125rem }
+.unit button { background: none; border: 0; padding: 0.3rem 0.6rem; cursor: pointer; min-height: 2rem }
+.unit button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink) }
+.st { width: 100%; border-collapse: collapse; margin-top: 0.9rem; font-size: 0.875rem }
+.st th, .st td { padding: 0.36rem 0 0.36rem 0.6rem; text-align: right; white-space: nowrap; border-top: 1px solid var(--line) }
+.st td { font-family: var(--voice); font-weight: 500; font-variant-numeric: tabular-nums lining-nums; font-size: 0.9375rem }
+.st th:first-child { text-align: left; padding-left: 0; font-weight: 400; white-space: normal }
+.st.tall th:first-child { white-space: nowrap }
+.st.tall th, .st.tall td { padding-left: 0.4rem }
+.st.tall.tight td, .st.tall.tight tbody th { font-size: 0.78rem }
+.st.tall.tight th, .st.tall.tight td { padding-left: 0.3rem }
+.st thead th { font-weight: 600; border-top: 2px solid var(--ink); vertical-align: bottom }
+.st thead th small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem }
+.st .sum > * { border-top: 1px solid var(--ink); font-weight: 600 }
+.st .sum td { font-weight: 500 }
+.st .result > * { border-top: 1px solid var(--ink); border-bottom: 2px solid var(--ink) }
+.st .result th:first-child { font-weight: 600 }
+.st td.low { box-shadow: inset 0 -0.42em 0 color-mix(in oklch, var(--ink) 14%, transparent) }
+.st td.bad { color: var(--short) }
+.st .gapline > * { padding-top: 0.9rem }
+.st .all { border-left: 1px solid var(--line) }
+.st.tall tbody th:first-child .c { color: var(--muted) }
+.st.tall .tot > * { border-top: 1px solid var(--ink); border-bottom: 2px solid var(--ink) }
+.wide-only { display: none }
+.foot { color: var(--muted); font-size: 0.8125rem; margin-top: 0.7rem; max-width: 80ch }
+.notes { margin-top: 0.5rem; counter-reset: n; font-size: 0.875rem; display: grid; gap: 0.45rem }
+.notes li { counter-increment: n; display: grid; grid-template-columns: 1.4rem 1fr; }
+.notes li::before { content: counter(n); color: var(--muted); font-variant-numeric: tabular-nums }
+.notes .why { color: var(--muted) }
+.sheet h4 { font: 600 0.9375rem/1.3 var(--text); margin: 1.4rem 0 0 }
+.take { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.6rem }
+
+@media (min-width: 62rem) {
+  .page { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 4.5rem; padding-block: 2.75rem 5rem }
+  .main { grid-column: 1 }
+  .side { grid-column: 2; grid-row: 1; margin-top: 0; padding-top: 0; border-top: 0; position: sticky; top: 3.25rem; align-self: start }
+  .paper { grid-column: 1 / -1 }
+  .years .plot { height: 12rem }
+  .years .lab .c { display: inline }
+  .years.many { column-gap: clamp(6px, 1.2vw, 14px) }
+  .years.many .lab { font-size: 0.75rem }
+  .years.many .lab .n { font-size: 0.9375rem }
+  .sheet { padding: 1.75rem 2rem 2rem }
+  .wide-only { display: revert }
+  .tall-only { display: none }
+}
+@page { size: A4 landscape; margin: 14mm }
+@media print { .wide-only { display: block !important } .tall-only { display: none !important } .st { font-size: 0.78rem } .st td { font-size: 0.8rem } .strip, .pin, .main, .side, .take, .take + .foot, .paper > h2 { display: none !important } .sheet { border: 0; box-shadow: none; padding: 0 } .paper { border: 0; margin: 0; padding: 0 } }
+
+/* The benchmark: the research, the outside pieces, the test and the vision. Reading, so one column of text. */
+.bench { max-width: 76rem; margin: 0 auto; padding-block: 2rem 4rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.bench h1 { font: 500 clamp(1.8rem, 2.6vw + 1.1rem, 2.9rem)/1.12 var(--voice); letter-spacing: -0.012em; text-wrap: balance; max-width: 24ch }
+.bench h2 { font: 500 clamp(1.3rem, 0.9vw + 1.1rem, 1.7rem)/1.2 var(--voice); margin-top: 3rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); text-wrap: balance }
+.bench h3 { font: 600 1.0625rem/1.3 var(--text); margin-top: 1.9rem }
+.bench p, .bench li, .bench blockquote { max-width: 68ch }
+.bench p { margin-top: 0.7rem }
+.bench .lede { font-size: 1.125rem; margin-top: 1rem }
+.bench blockquote { margin-top: 0.7rem; padding-left: 0.9rem; border-left: 1px solid var(--ink); font-size: 0.9375rem }
+.bench blockquote cite { display: block; font-style: normal; color: var(--muted); font-size: 0.8125rem; margin-top: 0.15rem; overflow-wrap: anywhere }
+.bench ul.plain { margin-top: 0.6rem; display: grid; gap: 0.45rem; list-style: disc; padding-left: 1.1rem }
+.bench .took { margin-top: 0.7rem; padding: 0.65rem 0.85rem; background: var(--wash); border-radius: 6px; font-size: 0.9375rem; max-width: 68ch }
+.bench .took b { font-weight: 600 }
+.bench figure { margin-top: 1rem; max-width: 34rem }
+.bench figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #fff }
+.bench figcaption { color: var(--muted); font-size: 0.8125rem; margin-top: 0.35rem; overflow-wrap: anywhere }
+.bench .duo { display: grid; gap: 0 2rem; align-items: start; max-width: 60rem }
+.bench .duo figure img { max-height: 46rem; width: auto; max-width: 100% }
+.bench table { border-collapse: collapse; margin-top: 1rem; font-size: 0.9375rem; width: 100%; max-width: 60rem }
+.bench th, .bench td { text-align: left; vertical-align: top; padding: 0.55rem 0.9rem 0.55rem 0; border-top: 1px solid var(--line) }
+.bench thead th { border-top: 1px solid var(--ink); font-weight: 600 }
+.bench .test { font: 500 clamp(1.15rem, 0.7vw + 1rem, 1.4rem)/1.35 var(--voice); margin-top: 1rem; max-width: 46ch }
+@media (min-width: 48rem) { .bench .duo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }
+@media (max-width: 40rem) { .bench table.stack thead { display: none } .bench table.stack tr { display: block; padding: 0.5rem 0; border-top: 1px solid var(--line) } .bench table.stack td { display: block; border: 0; padding: 0.15rem 0 } .bench table.stack td:first-child { font-weight: 600 } }
+</style>
+
+<div class="strip"><div>
+  <a href="#page" data-tab="page" aria-current="page">The answer page</a>
+  <a href="#benchmark" data-tab="benchmark">The benchmark</a>
+  <label>Try a case <select id="case"></select></label>
+</div></div>
+<div class="pin" id="pin" aria-hidden="true"><div></div></div>
+
+<main class="page first" id="view-page">
+  <div class="main" id="main"></div>
+  <aside class="side" id="side" aria-labelledby="h-change">
+    <h2 class="qa" id="h-change"></h2>
+    <div id="plans"></div>
+    <div class="facts" id="facts">
+      <div><label for="f-profit">This year’s profit, before interest, depreciation and tax</label><span class="val">₹ <input id="f-profit" inputmode="numeric" autocomplete="off"></span><span class="note" id="n-profit"></span></div>
+      <div><label for="f-growth">Sales grow each year by</label><span class="val"><input id="f-growth" inputmode="decimal" autocomplete="off"> %</span><span class="note" id="n-growth"></span></div>
+      <div><label for="f-amount">The loan</label><span class="val">₹ <input id="f-amount" inputmode="numeric" autocomplete="off"></span><span class="note" id="n-amount"></span></div>
+      <div><label for="f-rate">Interest a year</label><span class="val"><input id="f-rate" inputmode="decimal" autocomplete="off"> %</span><span class="note" id="n-rate"></span></div>
+      <div><label for="f-term">Repaid over</label><span class="val"><input id="f-term" inputmode="numeric" autocomplete="off"> <span id="u-term">years</span></span><span class="note" id="n-term"></span></div>
+      <div><label for="f-when">The loan is drawn in</label><span class="val"><input id="f-when" type="month" style="max-width:none"></span><span class="note" id="n-when"></span></div>
+      <div><label for="f-who">The borrower is</label><span class="val"><select id="f-who"></select></span><span class="note" id="n-who"></span></div>
+      <div><label for="f-sales">This year’s sales <span style="font-weight:400;color:var(--muted)">(only if you want the bank’s two harder tests)</span></label><span class="val">₹ <input id="f-sales" inputmode="numeric" autocomplete="off" placeholder="—"></span><span class="note" id="n-sales"></span></div>
+    </div>
+    <p class="aside" id="reset-line" hidden><button class="linkish" id="reset">Back to the figures this case began with</button></p>
+  </aside>
+  <section class="paper" id="paper" aria-labelledby="h-paper"></section>
+</main>
+
+<article class="bench" id="view-benchmark" hidden>/*BENCH*/</article>
+
+<script>/*CALC*/</script>
+<script>/*PAGE*/</script>

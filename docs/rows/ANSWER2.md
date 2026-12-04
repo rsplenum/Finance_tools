@@ -30,3 +30,33 @@ Not a calculator, not the common minimum denominator. No repetition. No AI slop 
 ## Then
 
 The other tools' answers onto the same parts, one row each (estimate, project report, CMA, eligibility, projections, schedule), only after Rahul says the DSCR's is better.
+
+## Delivered (04-12-2026): the proposal, for Rahul's word
+
+https://claude.ai/artifact/6vx6NHJwbBbeKJ3kJbsxzw, source in `docs/design-reference/answer2/` (its readme rebuilds it). Two tabs: **the answer page**, live on the site's engine (seven cases under "Try a case"; every figure is the engine's, rule 12), and **the benchmark** (the sources quoted with their address, three of them pictured beside ours, the test, the vision, what was dropped).
+
+The page is the borrower's four questions, each a heading that is the question and its answer:
+
+1. **Can my business carry this loan?** "Yes." or "Not as asked." and one sentence with the most the business can carry against what was asked.
+2. **Why? / Why not?** One sentence (the cash above or short of the lender's mark in the tightest year), then one picture: a column a year, the cash against what the loan takes, the lender's mark as a line, a red hatch only where it falls short, each year's figure under its column; then the lender's tests as rows of YES and NO.
+3. **What would make it work?** (when short) Three ready fixes, each one line and one "Use this", with the way back right under the answer. **What would change it?** (when it carries) the break points as the heading over the borrower's own figures, each changed where it stands; a marigold underline means "yours to change" and nothing else.
+4. **What do I hand the lender?** The statement itself as a sheet: rupees and full names on a desk and in print (A4 landscape), a short table on a phone, the seven assumptions as numbered notes, the three files.
+
+Measured on a phone (390 px): 3.9 screens for the plain case against today's 5.1; short 4.5, seven years 4.1, a figure missing 1.2. Walked at 390 and 1440 px, light and dark: carries, falls short, cannot carry, seven years with sales typed, crores, thousands, a figure missing; a fix used and undone; a figure typed and cleared; print. Every text passes WCAG AA in both schemes (measured on the render, cases 0, 1, 3, 6).
+
+**Dropped, and why** (nothing was moved behind a tap): the asked-against-carry bar (the headline sentence says both amounts); the tiles of ratios (now three rows of YES or NO); the paragraph that defines the ratio (said once, under the picture); the second chart and the separate bars of room (they repeated the year columns); "set this one aside and compare" (one "Use this" and one way back do the job); the month-by-month schedule on the page (it is in the files); the switch between rupees, lakh and crore; tapping a year to open it. The questions asked of the borrower are untouched.
+
+**Research**: about forty pages opened and read in the three families; the quotes and their addresses are on the benchmark tab. No figure on the page comes from any of them. Not opened: the SEC's Plain English Handbook (`www.sec.gov` refused the request), the FT's repository on `github.com` (blocked here; its published page was read), two of Tufte's notebook pages (not found). Opened and nothing taken: Stripe, Mercury, Linear, pudding.cool, Our World in Data, the FT's Visual Vocabulary.
+
+## For Rahul
+
+- Is it better? Done is his word (D-UX-307).
+- The test and the vision are drafts: the vision's lines sit at the top of `docs/DESIGN.md`, marked as binding nothing until his yes.
+- The test's first half (a borrower says the answer back after one look) needs a real person; no walk here can stand in for it.
+- If the SEC handbook matters to him: `www.sec.gov` needs allowing for this environment, or he can send the PDF.
+- Lesson set aside, as in ANSWER1: figures change where they stand on the page, not in the sheet that rides the keyboard (`smooth-flow` item 7).
+
+## Left, on Rahul's yes
+
+1. **ANSWER2a (L)**: the four question blocks as shared parts in `site/src/worked/` (read `docs/TWINS.md` first), the DSCR's answer onto them in Simple and Professional, the paper's chart to match (`doc/chart.ts`). The heading sentences come from the engine's words (`words.ts`), never a template in the page.
+2. Then the other tools' answers, one row each.
