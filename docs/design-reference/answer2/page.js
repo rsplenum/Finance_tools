@@ -51,7 +51,7 @@
         <div class="lab">${n(x2(y.dscr))}<span class="fy"><span class="c">${esc(y.fy.slice(0, 2))}</span>${esc(y.fy.slice(2))}</span></div></div>`;
     }).join('');
     const t = ys.find((y) => y.fy === low.fy), parts = ys.filter((y) => y.part), bad = t.dscr < b.minimum;
-    const partNote = parts.length ? ` A dashed box is a part year (${parts.map((y) => esc(y.fy)).join(' and ')}: ${esc(parts[0].part.replace(/^part year, /, ''))}${parts.length > 1 ? ' each' : ''}), so its figure runs high.` : '';
+    const partNote = parts.length ? ` A dashed box is a part year (${partsText(parts, true)}).` : '';
     return `<section aria-labelledby="h-why"><h2 class="qa" id="h-why"><span class="q">${s.state === 'carries' ? 'Why?' : 'Why not?'}</span> <span class="a">${a}</span></h2>
       <div class="years${ys.length > 6 ? ' many' : ''}" style="--n:${ys.length}" role="img" aria-label="Each year’s cash against what the loan takes. ${ys.map((y) => `${y.fy}: ${x2(y.dscr)}`).join(', ')}.">${cols}</div>
       <div class="key"><span class="t">${esc(t.fy)}, ${bad ? 'the lowest year' : 'the tightest year'}</span>
@@ -67,6 +67,11 @@
   }
 
   // When it falls short, what would make it work comes straight after the answer: the ready plans, one button each.
+  // The part years, each with the engine's own count; said once for all only when the counts are the same.
+  function partsText(ps, short) {
+    const t = (y) => esc(short ? y.part.replace(/^part year, /, '') : y.part);
+    return ps.every((y) => y.part === ps[0].part) ? `${ps.map((y) => esc(y.fy)).join(' and ')}: ${t(ps[0])}${ps.length > 1 ? ' each' : ''}` : ps.map((y) => `${esc(y.fy)}: ${t(y)}`).join('; ');
+  }
   function fix(s) {
     const rise = s.room && s.room.profitRise;
     if (used) return `<p class="using"><span>Now using “${esc(used.title)}”. You asked for ${rs(used.was.amount)} over ${term(used.was.instalments || used.was.years * 12)}.</span><button class="linkish" id="undo">Go back to that</button></p>`;
@@ -79,7 +84,7 @@
     };
     let q = 'What would make it work?', a = 'A change to the figures you gave.';
     if (opts.length) a = opts.length === 1 ? 'This.' : `Any of these ${['', '', 'two', 'three', 'four'][opts.length] || opts.length}.`;
-    else if (rise) { q = 'What would it take?'; a = `A profit ${n(rs(rise.amount))} higher in ${fy(rise.fy)}${pct(rise.pct)}.`; }
+    else if (rise) { q = 'What would it take?'; a = `More profit. In ${fy(rise.fy)}, the lowest year, ${n(rs(rise.amount))} more${pct(rise.pct)} brings that year alone to the lender’s mark.`; }
     return `<section aria-labelledby="h-fix"><h2 class="qa" id="h-fix"><span class="q">${q}</span> <span class="a">${a}</span></h2>
       ${opts.length ? `<ul class="plans">${opts.map((o, i) => `<li><span><b>${esc(o.title)}:</b> ${esc(line(o))}</span><span class="more">${esc(o.more)}</span><button class="btn${opts.length > 1 ? ' quiet' : ''}" data-plan="${i}">Use this</button></li>`).join('')}</ul>` : ''}</section>`;
   }
@@ -88,7 +93,7 @@
   function change(s) {
     const r = s.room || {}, fall = r.profitFall, rise = r.profitRise;
     let q = 'What would change it?', a = 'Change any figure below; the answer follows.';
-    if (s.state === 'carries' && fall) a = `A profit ${n(rs(fall.amount))} lower in ${fy(fall.fy)}${pct(fall.pct)}${r.rateRise ? `, or interest ${n(x2(r.rateRise.points))} points higher.` : r.rateBeyond ? `. Interest would have to rise ${esc(r.rateBeyond)}.` : '.'}`;
+    if (s.state === 'carries' && fall) { q = 'How much room is there?'; a = `The tightest year, ${fy(fall.fy)}, holds the lender’s mark until profit is ${n(rs(fall.amount))} lower${pct(fall.pct)}${r.rateRise ? `, or interest ${n(x2(r.rateRise.points))} points higher` : ''}.${!r.rateRise && r.rateBeyond ? ` Interest would have to rise ${esc(r.rateBeyond)}.` : ''}${s.average !== undefined || s.averageWithout ? ' The average over the loan has its own mark.' : ''}`; }
     if (s.state === 'short' || s.state === 'cannot') { q = 'What else could I change?'; a = 'Any figure here; the answer follows.'; }
     if (s.state === 'wait') { q = 'What is missing?'; a = 'The figure marked in red.'; }
     $('h-change').innerHTML = `<span class="q">${q}</span> <span class="a">${a}</span>`;
@@ -145,7 +150,7 @@
       <div class="sheet"><div class="head"><div><h3>Statement of debt service cover (DSCR)</h3>
         <p class="sub">${esc(who)}. A term loan of ${rs(s.asked)} at ${facts.ratePct}% a year${s.emi ? `, repaid in ${s.instalments} monthly instalments of ${paise(s.emi)}` : ''}${s.marks ? `, ${esc(s.marks.first)} to ${esc(s.marks.last)}` : ''}.</p></div></div>
         ${wide}${tall}
-        <p class="foot">${parts.length ? `<span class="tall-only">* </span>${parts.map((y) => esc(y.fy)).join(' and ')}: ${esc(parts[0].part)}${parts.length > 1 ? ' each' : ''}. ` : ''}<span class="tall-only">The whole statement, line by line and to the rupee, is in the files below. </span>Nil in every year, so left out: depreciation, other non-cash charges, interest on working capital. The files also carry the loan month by month.</p>
+        <p class="foot">${parts.length ? `<span class="tall-only">* </span>${partsText(parts)}. ` : ''}<span class="tall-only">The whole statement, line by line and to the rupee, is in the files below. </span>Nil in every year, so left out: depreciation, other non-cash charges, interest on working capital. The files also carry the loan month by month.</p>
         <h4>Filled in for you, each the usual way</h4>
         <ol class="notes">${NOTES(b).map(([what, val, whyso]) => `<li><span><b>${what}:</b> ${val} <span class="why">${whyso}</span></span></li>`).join('')}</ol>
         <div class="take"><a class="btn" href="https://arthaganit.com/dscr/">PDF</a><a class="btn quiet" href="https://arthaganit.com/dscr/">Excel</a><a class="btn quiet" href="https://arthaganit.com/dscr/">Word</a></div>

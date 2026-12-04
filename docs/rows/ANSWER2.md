@@ -39,16 +39,34 @@ The page is the borrower's four questions, each a heading that is the question a
 
 1. **Can my business carry this loan?** "Yes." or "Not as asked." and one sentence with the most the business can carry against what was asked.
 2. **Why? / Why not?** One sentence (the cash above or short of the lender's mark in the tightest year), then one picture: a column a year, the cash against what the loan takes, the lender's mark as a line, a red hatch only where it falls short, each year's figure under its column; then the lender's tests as rows of YES and NO.
-3. **What would make it work?** (when short) Three ready fixes, each one line and one "Use this", with the way back right under the answer. **What would change it?** (when it carries) the break points as the heading over the borrower's own figures, each changed where it stands; a marigold underline means "yours to change" and nothing else.
+3. **What would make it work?** (when short) Three ready fixes, each one line and one "Use this", with the way back right under the answer. **How much room is there?** (when it carries) the tightest year's break points as the heading over the borrower's own figures, each changed where it stands; a marigold underline means "yours to change" and nothing else.
 4. **What do I hand the lender?** The statement itself as a sheet: rupees and full names on a desk and in print (A4 landscape), a short table on a phone, the seven assumptions as numbered notes, the three files.
 
-Measured on a phone (390 px): 3.9 screens for the plain case against today's 5.1; short 4.5, seven years 4.1, a figure missing 1.2. Walked at 390 and 1440 px, light and dark: carries, falls short, cannot carry, seven years with sales typed, crores, thousands, a figure missing; a fix used and undone; a figure typed and cleared; print. Every text passes WCAG AA in both schemes (measured on the render, cases 0, 1, 3, 6).
+Measured on a phone (390 px): 4.0 screens for the plain case against today's 5.1; short 4.5, seven years 4.1, a figure missing 1.2. Walked at 390 and 1440 px, light and dark: carries, falls short, cannot carry, seven years with sales typed, crores, thousands, a figure missing; a fix used and undone; a figure typed and cleared; print. Every text passes WCAG AA in both schemes (measured on the render, cases 0, 1, 3, 6).
 
 **Dropped, and why** (nothing was moved behind a tap): the asked-against-carry bar (the headline sentence says both amounts); the tiles of ratios (now three rows of YES or NO); the paragraph that defines the ratio (said once, under the picture); the second chart and the separate bars of room (they repeated the year columns); "set this one aside and compare" (one "Use this" and one way back do the job); the month-by-month schedule on the page (it is in the files); the switch between rupees, lakh and crore; tapping a year to open it. The questions asked of the borrower are untouched.
 
 **Research**: about forty pages opened and read in the three families; the quotes and their addresses are on the benchmark tab. No figure on the page comes from any of them. Not opened: the SEC's Plain English Handbook (`www.sec.gov` refused the request), the FT's repository on `github.com` (blocked here; its published page was read), two of Tufte's notebook pages (not found). Opened and nothing taken: Stripe, Mercury, Linear, pudding.cool, Our World in Data, the FT's Visual Vocabulary.
 
 **getdesign.md, on Rahul's word** ("Research on getdesign.md as well"; he named it before, for the hero film, as a place of great designs): eleven of its files read (Wise, Stripe, Mercury, NerdWallet, Revolut, Coinbase, Mastercard, Wired, Al Jazeera, Apple, Claude). They are outsiders' write-ups of sites' looks, made for AI agents. Taken as principles the good ones share, never a look: one accent with one job, size not weight, flat paper with rules, one filled button in a group, figures in their own face. The page already held four; one changed: the three fixes are quiet buttons now, a single fix stays filled. Its form (each token one meaning, named parts, do's and don'ts with reasons) is how ANSWER2a should write the four blocks into `docs/DESIGN.md`. Quotes and addresses: the benchmark tab.
+
+## The review (one, by a fresh agent, 04-12-2026)
+
+Two MUSTs, both fixed and checked again at 390 and 1440 px:
+
+1. The part-year note and the statement's footnote gave the first part year's count for both ("4 of 12 instalments each" when the last year has 8). Each year now says the engine's own count; "each" only when they are the same.
+2. "What would it take? A profit ₹2,16,125 higher" read as what makes the loan work; the engine's figure brings the lowest year alone to the mark (`breakPoints`, `engine/lender.ts`). The sentence now says that. The same class, fixed with it: "What would change it?" is now "How much room is there?", said of the tightest year, with "The average over the loan has its own mark."; and "so its figure runs high" is gone (not true of every part year).
+
+### Carried (SHOULDs and MINORs, for ANSWER2a)
+
+- **The answer's own break point.** The engine gives the room in the lowest year only; the average test can give way sooner (own-money plan: the year holds to +1.03 points of interest, the answer turns at +0.13). A break point for the whole answer belongs in `engine/`, worked twice.
+- **A cleared or unreadable box keeps the old answer** (the loan, interest, growth, the term): only the profit box clears properly. Rule 14: say what is needed and hold the answer back.
+- **A wait not caused by profit points at nothing** ("The figure marked in red" with no box marked; a 40-year term asks for years the page cannot take).
+- **Pass or fail and two-decimal ratios are settled in `page.js`**; the engine's own `ok` and `ratioText` should come through the glue (a row can read "1.25 | 1.25 | NO"). No input was found where the page's YES or NO went against the engine.
+- **"Filled in for you" is typed in `page.js`,** not read from the engine's `assumedIn`: a company or a proprietor gets a tax line the page does not show; "no other term loans" is never said.
+- **Year labels touch** under the columns from a 10-year term at 390 px, and from 15 years at 1440 px.
+- **PDF, Excel and Word leave the page** for the live one in the same tab, and the case is lost; on a phone the statement is five columns in lakh, not "whole".
+- Minor: "(0%)" and "(2%)" from rounding a share; lakh and crore worked by hand on a phone, so a row may not add ("3.99 | 1.07 | 2.93"); the mark and the gap are worked in `page.js` for position; focus drops to the page after "Use this" and "Go back to that", and nothing announces the new answer; a hyphen for minus in the statement; at 320 px the phone statement spills sideways; the benchmark carries Rahul's first name, fine for him alone.
 
 ## For Rahul
 
