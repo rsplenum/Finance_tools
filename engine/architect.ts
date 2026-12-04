@@ -120,7 +120,7 @@ export interface ArchitectInput {
   /** With repair or renovate only: one part of the home on its own (D-UX-276). */
   part?: Part;
   property?: 'flat' | 'house';
-  /** For a new house: its floors, 1 (the ground floor only) to 4 (G+3); for an extension, the floors being added on top, 1 or 2. */
+  /** For a new house: its floors, 1 (the ground floor only) to 5 (G+4); for an extension, the floors being added on top, 1 or 2. */
   floors?: number;
   /** A city's id from the list, or 'other'. */
   city?: string;

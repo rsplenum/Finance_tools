@@ -10,7 +10,7 @@
  */
 import { pointsOf, waterOf, type ArchitectEstimate, type Room } from '../../../engine/architect';
 import { landingOf, openingsAt, partsOf, stairFrom, wallsOf, type Breach, type Home, type Layout, type Rect, type Side, type Wall } from '../../../engine/layout';
-import { cityFactor, R } from '../../../engine/architect-rules';
+import { cityFactor, R, steelFor } from '../../../engine/architect-rules';
 import { FT_PER_M, SQFT_PER_SQM } from '../../../engine/library';
 import { inr } from '../../../engine/util';
 
@@ -467,7 +467,7 @@ export function drawnOf(e: ArchitectEstimate, ft: boolean, only: string[] | null
   // bathroom or a kitchen alone is cut through the home's, whose ceiling it shares).
   const lived = (rs: Room[]) => rs.filter((r) => r.kind === 'living' || r.kind === 'bedroom' || r.kind === 'study').sort((a, b) => b.l - a.l)[0];
   const biggest = lived(e.rooms.filter((r) => !only || only.includes(r.kind))) ?? lived(e.rooms) ?? e.rooms[0];
-  const added = !!e.house?.added;
+  const added = !!e.house?.added, steel = e.house ? steelFor(e.house.floors, added) : R.house.thumb.steel;
   return {
     plan: planView(e, ft, only),
     section: e.house ? houseSection(e, ft, sewer) : flatSection(e, biggest, ft),
@@ -475,7 +475,7 @@ export function drawnOf(e: ArchitectEstimate, ft: boolean, only: string[] | null
     sections: e.sections.map((s) => ({ name: s.name, on: s.on })),
     city: cityFactor(e.city) === null ? null : { name: e.cityName, factor: e.cityFactor,
       cities: R.cities.list.map((c) => ({ name: c.name, factor: cityFactor(c.id) as number, on: c.id === e.city })) },
-    ...(e.house && !added ? { thumb: THUMB.map(([k, what, unit]) => ({ what, n: R.house.thumb[k], unit })) } : {}),
+    ...(e.house && !added ? { thumb: THUMB.map(([k, what, unit]) => ({ what, n: k === 'steel' ? steel : R.house.thumb[k], unit })) } : {}),
     ...(e.stages ? { stages: e.stages.map((x) => ({ name: x.name, share: x.share })) } : {}),
     words: {
       height: e.house ? `${len(e.house.floorToFloor, ft)} floor to floor` : `Ceiling ${len(e.heightM, ft)}`,

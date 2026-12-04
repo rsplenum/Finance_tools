@@ -18,7 +18,14 @@ The row: Rahul, 04-12-2026: "build EST-G4: a G+4 house in the estimate, with sou
 - A large G+4 home (a 5 BHK of 4,500 sq ft) leaves its upper floors part open terrace with a passage: the rooms-to-floors rule and a room list that tops out at 5 BHK; a home of more rooms is HOUSE's.
 - The lift's maintenance contract and a power backup for it are not priced.
 
+From the one review (#379; its MUST, the Structure tile showing 3.5 kg of steel on a five-floor house, is fixed, the tile now reads the engine's `steelFor`):
+- SHOULD: a five-floor home needs four bedrooms to fill its floors: a 3 BHK of 3,500 sq ft leaves the fourth floor an open terrace, a 2 BHK of 3,000 three such floors (the old rooms-to-floors rule, flagged; G+4 makes it common).
+- SHOULD: a stair dragged to the plan's foot takes the lift 1.7 m past the frame (`engine/layout.ts`, the frame holds only the stair).
+- SHOULD: the premium lift's description ("gearless machine, a finished car and automatic doors") is ours, not the source's, and prints on the bill.
+- MINOR: the five sits twice (the section's `floors` and `lift.from`) with no test tying them; `architect.json`'s date still reads 03-10-2026 though the lift was read on 04-12-2026; "five" and "6 persons" are typed in the lift's reason, not read from data; "the outer walls and stairs take more than half" leaves out the lift; the lift's price is the source's four-floor range, with nothing added for the fifth stop (errs low, said in its note).
+- Not checked by the review: the bye-laws' clause numbers and the IS table (no page fetched); they were read from the documents when the rule was written.
+
 ## For Rahul
 1. **Steel for G+1 to G+3 stays 3.5 kg a sq ft.** HouseYog's rule of thumb steps up with storeys (G+1 3.5–5, three and above 4.5–6); only the five-floor house was moved, as the row asked. Say if the lower houses should step up too: it raises every G+2 and G+3 estimate.
-2. **The lift's price is a cost guide's range**, not a maker's quote (class 4 source). A maker's price list would firm it up.
+2. **The lift's price is a cost guide's range**, not a maker's quote (class 4 source). A maker's price list would firm it up. At Premium the lift is about 29% of the example's total.
 3. **The worked figures are model-worked**: the Pune and Delhi NCR five-floor cases, for your check at home.

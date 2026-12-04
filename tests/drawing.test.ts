@@ -218,6 +218,10 @@ describe('the plan in colour, and a flat in its building', () => {
     expect(cut.marks.some((m) => m.t === 'text' && m.text === 'Lift')).toBe(true);
     expect(cut.label).toContain('stair and lift cabin on the terrace');
     const four = viewOf(CASES['a new house of four floors']).drawn;
+    // The Structure tile's steel is the figure the estimate counts: the tall house's from five floors, the rule of thumb below.
+    expect(v.thumb?.find((x) => x.what === 'steel')?.n).toBe(RULES.house.tall.steel);
+    expect(four.thumb?.find((x) => x.what === 'steel')?.n).toBe(RULES.house.thumb.steel);
+    expect(RULES.house.tall.steel).toBe(5.25);
     for (const x of floorsOf(four)) expect(x.narrow.marks.some((m) => (m.t === 'rect' && m.c === 'room-lift') || (m.t === 'text' && m.text === 'Lift'))).toBe(false);
     expect(four.section.marks.some((m) => m.t === 'rect' && m.c === 'shaft')).toBe(false);
     expect(four.section.label).not.toMatch(/lift/i);
