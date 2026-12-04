@@ -2,8 +2,8 @@
  * The estimate's library of worked examples (UX-8.5, Rahul 04-12-2026: "a plethora of worked out examples for the user to
  * load … 2 BHK, 3 BHK, 4 BHK, luxurious, ground plus 4"). Each a fictional home, every question answered and the paper's
  * two facts filled, so its planning estimate is whole; each case's totals pinned and worked a second way in
- * tests/estimate-examples.test.ts. The owners and addresses are made up. The tallest house is G+3: the engine builds no
- * more floors and prices no lift, which a fifth storey needs (a row of its own, with sourced data, rule 13).
+ * tests/estimate-examples.test.ts. The owners and addresses are made up. The tallest house is G+4: five floors
+ * are counted with one lift and more steel, each from dated, sourced data (EST-G4, rule 13).
  * Never "architect" (rule 21).
  */
 import type { ExampleCase } from '../LoadExample';
@@ -30,10 +30,15 @@ export const HOUSE_4BHK: PlanState = {
   ...EMPTY_PLAN, kind: 'build', floors: 2, city: 'hyderabad', area: '3,000', bhk: '4', level: 3,
   doc: { owner: 'Suresh Reddy', property: 'Plot 18, Example Layout, Hyderabad', lender: '', preparedBy: '' },
 };
-/** The tallest house the engine builds: ground and three floors (G+3), 5 BHK with a pooja room and a study, in Chennai, at Standard. */
+/** A house of ground and three floors (G+3), 5 BHK with a pooja room and a study, in Chennai, at Standard. */
 export const HOUSE_G3: PlanState = {
   ...EMPTY_PLAN, kind: 'build', floors: 4, city: 'chennai', area: '3,600', bhk: '5', level: 2, extras: ['pooja', 'study'],
   doc: { owner: 'Lakshmi Iyer', property: 'Plot 7, Example Nagar, Chennai', lender: '', preparedBy: '' },
+};
+/** The tallest house the engine builds: ground and four floors (G+4), 4 BHK, in Delhi NCR, at Premium; counted with one lift (EST-G4). */
+export const HOUSE_G4: PlanState = {
+  ...EMPTY_PLAN, kind: 'build', floors: 5, city: 'delhi', area: '3,500', bhk: '4', level: 3,
+  doc: { owner: 'Harpreet Singh', property: 'Plot 12, Example Enclave, Delhi', lender: '', preparedBy: '' },
 };
 
 export const ESTIMATE_EXAMPLES: EstimateExample[] = [
@@ -89,7 +94,7 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
       line: 'A fictional 5 BHK house of 3,600 sq ft built new in Chennai, ground and three floors (G+3), with a pooja room and a study, at Standard',
       hints: {
         work: 'A new house on the owner’s plot: the structure, the terrace and outside walls, and every finish inside.',
-        floors: 'G+3: the ground floor and three above, from the drawing the plan approval is sought on. The most this estimate builds.',
+        floors: 'G+3: the ground floor and three above, from the drawing the plan approval is sought on.',
         city: 'Chennai: where the plot is, from its sale deed. The rates are that city’s.',
         area: 'The built-up area of all four floors, in sq ft, from the drawing: typed as 3,600.',
         bhk: '5 BHK: the bedrooms the family wants, with a pooja room and a study. The rooms share out over the four floors.',
@@ -97,5 +102,20 @@ export const ESTIMATE_EXAMPLES: EstimateExample[] = [
       },
     },
     make: () => HOUSE_G3,
+  },
+  {
+    case: {
+      id: 'house-g4', group: HOUSES, name: 'the Delhi NCR house on five floors, with a lift',
+      line: 'A fictional 4 BHK house of 3,500 sq ft built new in Delhi NCR, ground and four floors (G+4), with a lift, at Premium',
+      hints: {
+        work: 'A new house on the owner’s plot: the structure, the terrace and outside walls, the lift, and every finish inside.',
+        floors: 'G+4: the ground floor and four above, from the drawing the plan approval is sought on. The most this estimate builds; five floors are counted with one lift.',
+        city: 'Delhi NCR: where the plot is, from its sale deed. The rates are that city’s.',
+        area: 'The built-up area of all five floors, in sq ft, from the drawing: typed as 3,500.',
+        bhk: '4 BHK: the bedrooms the family wants. The rooms share out over the five floors.',
+        level: 'Premium: better finishes and more lighting, and the lift from the cost guide’s premium range. Each level is priced, so switch and compare.',
+      },
+    },
+    make: () => HOUSE_G4,
   },
 ];

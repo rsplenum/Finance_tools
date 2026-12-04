@@ -2803,6 +2803,36 @@
       "url": "https://www.gharpedia.com/blog/tips-for-evaluating-floor-plan-of-home/",
       "class": "4",
       "checked": "2026-11-27"
+    },
+    "cei-4floor": {
+      "what": "Construction Estimator India, 4-floor building construction cost in India (28 February 2026): a lift of 6 to 8 passengers for four floors, Rs. 10–18 lakh basic and Rs. 25–40 lakh premium; Rs. 11.5 lakh and GST at 18% apart in its worked G+4 building of 5,000 sq ft; steel 3.5–4 kg a sq ft there",
+      "url": "https://constructionestimatorindia.com/4-floor-building-construction-cost-in-india/",
+      "class": "4",
+      "checked": "2026-12-04"
+    },
+    "nibav-lift-price": {
+      "what": "Nibav Lifts, 4-person home lift price in India (8 January 2026): Rs. 1–3 lakh more for each extra floor (G+2, G+3, G+4), prices before taxes",
+      "url": "https://www.nibavlifts.com/blog/4-person-home-lift-price-in-india/",
+      "class": "2",
+      "checked": "2026-12-04"
+    },
+    "is-14665-1": {
+      "what": "IS 14665 (Part 1):2000, Electric traction lifts, guidelines for outline dimensions: Table 1 (6 persons, 408 kg: car 1100 × 1000 mm, lift well 1900 × 1700 mm, entrance 700 mm) and Table 1A (pit 1350 mm and overhead 4200 mm for speeds up to 0.70 m/s)",
+      "url": "https://law.resource.org/pub/in/bis/S05/is.14665.1.2000.pdf",
+      "class": "R",
+      "checked": "2026-12-04"
+    },
+    "mbbl-2016-lifts": {
+      "what": "Model Building Bye-Laws 2016, Town and Country Planning Organisation: the definition of a multi-storeyed or high-rise building (above 4 storeys, or 15 m and more in height), cl. 8.6 (a lift for wheelchair users) and cl. 11.9 (lifts in multi-storeyed buildings of 15 m and above)",
+      "url": "https://tcpo.gov.in/sites/default/files/MODEL-BUILDING-BYE-LAWS-2016.pdf",
+      "class": "R",
+      "checked": "2026-12-04"
+    },
+    "houseyog-steel-storeys": {
+      "what": "HouseYog, steel required for a 2-storey house (updated 5 March 2026): RCC single storey 3–4 kg a sq ft, two storeys (G+1) 3.5–5 kg, three storeys and above 4.5–6 kg; thumb rules for budgeting only",
+      "url": "https://www.houseyog.com/blog/steel-required-for-2-storey-house/",
+      "class": "4",
+      "checked": "2026-12-04"
     }
   }
 }

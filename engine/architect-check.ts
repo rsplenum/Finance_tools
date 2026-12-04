@@ -53,18 +53,20 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
 
   // A new house: the outline breadth first, the outer walls as the outline less the rectangle inside them, the stair wells.
   const thick = Q.openings.walls.external / 1000;
-  let shell: { floors: number; built: number; foot: number; len: number; wide: number; storey: number; well: number; plotLen: number; plotWide: number; onTop: boolean } | null = null;
+  let shell: { floors: number; built: number; foot: number; len: number; wide: number; storey: number; well: number; shaft: number; plotLen: number; plotWide: number; onTop: boolean } | null = null;
   let carpet = typed;
   if (kind === 'build' || kind === 'extend') {
     const floors = input.floors as number, foot = typed / floors;
     const wide = Math.sqrt(foot / Q.house.shape.aspect), len = foot / wide;
     const ring = len * wide - (len - thick * 2) * (wide - thick * 2);
     const well = Q.house.stair.l * Q.house.stair.w, m = Q.house.plot;
-    carpet = typed - floors * ring - floors * well;
+    // A new house of the rule's floors and up: a lift's well on every floor, depth by width, never on an extension's floors.
+    const shaft = kind === 'build' && floors >= Q.house.lift.from ? Q.house.lift.d * Q.house.lift.w : 0;
+    carpet = typed - floors * ring - floors * well - floors * shaft;
     // The plot side by side: the user's two sides sorted, or the outline's breadth and length with the margins added.
     const own = input.plot ? [input.plot.l, input.plot.b].sort((a, b) => a - b) : null;
     const plotWide = own ? own[0] : m.side + wide + m.side, plotLen = own ? own[1] : m.front + len + m.rear;
-    shell = { floors, built: typed, foot, len, wide, storey: Q.house.slab.m + H, well, plotLen, plotWide, onTop: kind === 'extend' };
+    shell = { floors, built: typed, foot, len, wide, storey: Q.house.slab.m + H, well, shaft, plotLen, plotWide, onTop: kind === 'extend' };
   }
 
   // The rooms: each one's size at its word along its range (Medium unless given), one scale factor on those sizes; the
@@ -203,7 +205,8 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
     }
     return false;
   };
-  const shown = (sec: string) => { const only = Q.sections.find((x) => x.id === sec)?.kinds; return (only === undefined || only.includes(kind)) && reaches(sec); };
+  // A section with floors (the lift) is a new house's of so many floors and up.
+  const shown = (sec: string) => { const it = Q.sections.find((x) => x.id === sec), only = it?.kinds, from = it?.floors; return (only === undefined || only.includes(kind)) && (from === undefined || (shell !== null && shell.floors >= from)) && reaches(sec); };
   const sectionOn = (sec: string) => shown(sec) && (input.sections?.[sec] ?? (job ? job.on : Q.kinds[kind].on).includes(sec));
   const sliding = (sec: string) => !!Q.sections.find((x) => x.id === sec)?.slider;
   const levelAt = (sec: string, s: Space | null = null) => {
@@ -238,26 +241,28 @@ export function architectCheck(input: ArchitectInput, banded = false): Architect
   const qty = (rule: string, s: Space | null, lv: number): number => {
     if (!s) {
       if (shell) {
-        const hs = Q.house, st = hs.stair, builtFeet = (shell.built + shell.well) / SQ_FOOT;
+        const hs = Q.house, st = hs.stair, builtFeet = (shell.built + shell.well + shell.shaft) / SQ_FOOT;
         const li = shell.len - thick * 2, bi = shell.wide - thick * 2, insideRun = [li, bi, li, bi].reduce((a, b) => a + b, 0);
         const wellRun = [st.w, st.l, st.w, st.l].reduce((a, b) => a + b, 0);
         const outsideRun = [shell.len, shell.wide, shell.len, shell.wide].reduce((a, b) => a + b, 0);
         const plotRun = [shell.plotLen, shell.plotWide, shell.plotLen, shell.plotWide].reduce((a, b) => a + b, 0) - hs.outside.gate.w;
         const water = hs.water, people = water.persons.by[input.bhk as keyof typeof water.persons.by], perDay = water.persons.lpcd * people;
-        if (rule === 'built-up') return shell.built + shell.well;
+        if (rule === 'built-up') return shell.built + shell.well + shell.shaft;
         if (rule === 'plinth') return shell.foot;
         if (rule.startsWith('struct:')) {
           const k = rule.replace('struct:', '') as keyof Rules['house']['thumb'];
           // An extension's floors on the house's columns: the foundation's part of the structure taken away, the check's way.
           const sh = hs.stages.shares, half = (b: [number, number]) => b[0] + (b[1] - b[0]) / 2;
-          const away = shell.onTop ? (builtFeet * (hs.thumb[k] as number) * half(sh.foundation)) / (half(sh.foundation) + half(sh.frame) + half(sh.walls)) : 0;
-          const n = (hs.thumb[k] as number) * builtFeet - away;
+          // Steel for a new house of the tall rule's floors and up is that rule's, the check's way: looked up here, apart from the engine's.
+          const each = k === 'steel' && !shell.onTop && shell.floors >= hs.tall.from ? hs.tall.steel : (hs.thumb[k] as number);
+          const away = shell.onTop ? (builtFeet * each * half(sh.foundation)) / (half(sh.foundation) + half(sh.frame) + half(sh.walls)) : 0;
+          const n = each * builtFeet - away;
           return k === 'sand' || k === 'aggregate' ? n * FOOT * FOOT * FOOT : n;
         }
         if (rule === 'old-terrace') return bi * li;
         if (rule === 'debris' && shell.onTop) { let lots = 0; while (lots * Q.debris.sqftPerLot < (bi * li) / SQ_FOOT - 1e-9) lots++; return lots; }
         if (rule === 'terrace') return li * bi + insideRun * hs.terraceUpturn.m;
-        if (rule === 'exterior-walls') return outsideRun * shell.storey * shell.floors + outsideRun * hs.parapet.m + insideRun * hs.parapet.m + wellRun * hs.cabin.h;
+        if (rule === 'exterior-walls') return outsideRun * shell.storey * shell.floors + outsideRun * hs.parapet.m + insideRun * hs.parapet.m + (shell.shaft > 0 ? wellRun + hs.lift.d + hs.lift.d : wellRun) * hs.cabin.h;
         if (rule === 'stair-railing') return shell.floors * (Math.hypot(st.going, shell.storey / 2) * 2 + st.gap);
         if (rule === 'stair-finish') {
           // Tread by tread and riser by riser; the landings as the well less the two flights and the gap between them.

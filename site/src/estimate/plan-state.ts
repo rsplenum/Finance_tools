@@ -6,7 +6,7 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, wordName,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
@@ -75,7 +75,7 @@ export const HOME_CHOICES: { value: Home; label: string; hint?: string }[] = [
   { value: 'flat', label: 'Flat' },
   { value: 'house', label: 'House', hint: 'The rooms inside, worked out as for a flat' },
 ];
-export const FLOOR_CHOICES = FLOORS.map((f) => ({ value: String(f.n), label: f.label, hint: f.n === 1 ? 'One storey' : `${f.n} storeys` }));
+export const FLOOR_CHOICES = FLOORS.map((f) => ({ value: String(f.n), label: f.label, hint: f.n === 1 ? 'One storey' : `${f.n} storeys${lifted(f.n) ? ', with a lift' : ''}` }));
 /** An extension's floors (E5b), asked in the same place. */
 export { builds };
 export const ADDED_CHOICES = FLOORS_ADDED.map((f) => ({ value: String(f.n), label: f.label, hint: 'On top of the house' }));

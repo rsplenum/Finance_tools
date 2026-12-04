@@ -27,7 +27,7 @@ const D = {
   each: 'For each sq ft built',
 };
 
-const PALE = new Set(['passage', 'balcony', 'stair']);
+const PALE = new Set(['passage', 'balcony', 'stair', 'lift']);
 /** The rooms with a colour of their own in Colour, the same as their share of the cost in the estimate's chart. */
 const HUED = new Set(['living', 'bedroom', 'kitchen', 'bath', 'pooja', 'study', 'utility', 'store']);
 
@@ -294,7 +294,7 @@ function PlanBoard({ plan, t, full = false }: { plan: RoomsPlan; t: string; full
   const home = laid.home, mine = moves?.key === laid.key ? moves.l : null, l = mine ?? laid.l, bad = check(l, home);
   const names = floorNames(l), f = Math.min(floor, l.floors - 1), hint = `${t}-plan-hint`;
   const rooms = new Map(home.rooms.map((r) => [r.id, r]));
-  const nameOf = (id: string) => (id === 'stair' ? 'Stair' : (rooms.get(id)?.name ?? id).replace(/\s*\(.*\)$/, ''));
+  const nameOf = (id: string) => (id === 'stair' ? 'Stair' : id === 'lift' ? 'Lift' : (rooms.get(id)?.name ?? id).replace(/\s*\(.*\)$/, ''));
   const put = (next: Layout) => setMoves({ key: laid.key, l: next });
   const look = (h: boolean) => { setHue(h); keepLook(h); };
   const trade = (a: string, b: string) => { put(swapped(l, a, b, home)); setSwapFor(null); buzz(8); };
