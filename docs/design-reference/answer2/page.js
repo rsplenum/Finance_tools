@@ -81,7 +81,7 @@
     if (opts.length) a = opts.length === 1 ? 'This.' : `Any of these ${['', '', 'two', 'three', 'four'][opts.length] || opts.length}.`;
     else if (rise) { q = 'What would it take?'; a = `A profit ${n(rs(rise.amount))} higher in ${fy(rise.fy)}${pct(rise.pct)}.`; }
     return `<section aria-labelledby="h-fix"><h2 class="qa" id="h-fix"><span class="q">${q}</span> <span class="a">${a}</span></h2>
-      ${opts.length ? `<ul class="plans">${opts.map((o, i) => `<li><span><b>${esc(o.title)}:</b> ${esc(line(o))}</span><span class="more">${esc(o.more)}</span><button class="btn" data-plan="${i}">Use this</button></li>`).join('')}</ul>` : ''}</section>`;
+      ${opts.length ? `<ul class="plans">${opts.map((o, i) => `<li><span><b>${esc(o.title)}:</b> ${esc(line(o))}</span><span class="more">${esc(o.more)}</span><button class="btn${opts.length > 1 ? ' quiet' : ''}" data-plan="${i}">Use this</button></li>`).join('')}</ul>` : ''}</section>`;
   }
 
   // 3. What would change it? The answer in a sentence, then the borrower's own figures, each changed where it stands.

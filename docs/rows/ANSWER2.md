@@ -48,6 +48,8 @@ Measured on a phone (390 px): 3.9 screens for the plain case against today's 5.1
 
 **Research**: about forty pages opened and read in the three families; the quotes and their addresses are on the benchmark tab. No figure on the page comes from any of them. Not opened: the SEC's Plain English Handbook (`www.sec.gov` refused the request), the FT's repository on `github.com` (blocked here; its published page was read), two of Tufte's notebook pages (not found). Opened and nothing taken: Stripe, Mercury, Linear, pudding.cool, Our World in Data, the FT's Visual Vocabulary.
 
+**getdesign.md, on Rahul's word** ("Research on getdesign.md as well"; he named it before, for the hero film, as a place of great designs): eleven of its files read (Wise, Stripe, Mercury, NerdWallet, Revolut, Coinbase, Mastercard, Wired, Al Jazeera, Apple, Claude). They are outsiders' write-ups of sites' looks, made for AI agents. Taken as principles the good ones share, never a look: one accent with one job, size not weight, flat paper with rules, one filled button in a group, figures in their own face. The page already held four; one changed: the three fixes are quiet buttons now, a single fix stays filled. Its form (each token one meaning, named parts, do's and don'ts with reasons) is how ANSWER2a should write the four blocks into `docs/DESIGN.md`. Quotes and addresses: the benchmark tab.
+
 ## For Rahul
 
 - Is it better? Done is his word (D-UX-307).
