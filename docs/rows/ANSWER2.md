@@ -68,15 +68,22 @@ Two MUSTs, both fixed and checked again at 390 and 1440 px:
 - **PDF, Excel and Word leave the page** for the live one in the same tab, and the case is lost; on a phone the statement is five columns in lakh, not "whole".
 - Minor: "(0%)" and "(2%)" from rounding a share; lakh and crore worked by hand on a phone, so a row may not add ("3.99 | 1.07 | 2.93"); the mark and the gap are worked in `page.js` for position; focus drops to the page after "Use this" and "Go back to that", and nothing announces the new answer; a hyphen for minus in the statement; at 320 px the phone statement spills sideways; the benchmark carries Rahul's first name, fine for him alone.
 
+## Rahul's word (UX-13, 04-12-2026)
+
+"Yes it's better". "Vision is taking shape but far from done". "Merge". (D-UX-415.)
+
+- **Merged**: #381, 04-12-2026: the proposal, its benchmark, the getdesign.md reading and this plan. The site is unchanged.
+- **Carried**: the review's SHOULDs and MINORs above; the vision, which is not done.
+- **For Rahul**: what is furthest from done in the vision (asked once, 04-12-2026); the rest below.
+
 ## For Rahul
 
-- Is it better? Done is his word (D-UX-307).
-- The test and the vision are drafts: the vision's lines sit at the top of `docs/DESIGN.md`, marked as binding nothing until his yes.
+- The vision and its test stay drafts at the top of `docs/DESIGN.md`, binding nothing until his yes. His word: "taking shape but far from done". What he finds furthest from done steers ANSWER2a's first step.
 - The test's first half (a borrower says the answer back after one look) needs a real person; no walk here can stand in for it.
 - If the SEC handbook matters to him: `www.sec.gov` needs allowing for this environment, or he can send the PDF.
 - Lesson set aside, as in ANSWER1: figures change where they stand on the page, not in the sheet that rides the keyboard (`smooth-flow` item 7).
 
-## Left, on Rahul's yes
+## Left
 
-1. **ANSWER2a (L)**: the four question blocks as shared parts in `site/src/worked/` (read `docs/TWINS.md` first), the DSCR's answer onto them in Simple and Professional, the paper's chart to match (`doc/chart.ts`). The heading sentences come from the engine's words (`words.ts`), never a template in the page.
+1. **ANSWER2a (L)**, in this order. First the vision, carried further and shown to Rahul before any build: start from his answer on what is furthest from done; if he has not said, the session reads where the draft is thin (it speaks only of the answer, never of the form that leads to it or the paper that leaves it; its test has no real borrower yet; it names no look) and proposes, on the published page, never in words alone. Then the build: the four question blocks as shared parts in `site/src/worked/` (read `docs/TWINS.md` first), the DSCR's answer onto them in Simple and Professional, the paper's chart to match (`doc/chart.ts`). The heading sentences come from the engine's words (`words.ts`), never a template in the page.
 2. Then the other tools' answers, one row each.

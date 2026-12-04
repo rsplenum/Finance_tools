@@ -25,14 +25,22 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-13 (04-12-2026), Rahul in chat on ANSWER2's proposal (https://claude.ai/artifact/6vx6NHJwbBbeKJ3kJbsxzw). Three points. Row ANSWER2 (`docs/rows/ANSWER2.md`).**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-13.1 | "Yes it's better" | **Done**: the proposal stands as the reference the site's answer is built from (D-UX-415); the site itself is unchanged until ANSWER2a | brief-first |
+| UX-13.2 | "Vision is taking shape but far from done" | **Open**: the vision and its test at the top of `docs/DESIGN.md` stay a draft and bind nothing; ANSWER2a carries the vision further first and shows it to Rahul before it builds. What is furthest from done is his to say (asked once, 04-12-2026) | brief-first |
+| UX-13.3 | "Merge" | **Done**: #381 merged 04-12-2026 | |
+
 **UX-12 (04-12-2026), Rahul in chat on ANSWER1's proposal (the statement page). Four points. Row ANSWER2 (`docs/rows/ANSWER2.md`). **Again**: UX-11.5 ("by studying the first principles of web design and financial reports design"), brief-first ("like what we have is so sacred", 03-11-2026; HOME1c "you just spruced up"). Why it came back: ANSWER1 opened no outside source, set no benchmark, and read "things left out" as "put everything back", a brief Rahul never gave.**
 
 | # | Point | Answered | Skill |
 |---|---|---|---|
 | UX-12.1 | "Have you done any research? on what great design would be for our project." | **Done, ANSWER2 (04-12-2026)**: about forty pages opened and read in three families, each quoted with its address on the benchmark tab (https://claude.ai/artifact/6vx6NHJwbBbeKJ3kJbsxzw); the SEC handbook could not be opened (the host refused) | brief-first |
 | UX-12.2 | "How do you come up with these designs? What is the benchmark?" | **Proposed, ANSWER2, for his word**: five outside pieces (the CFPB's Loan Estimate, GOV.UK's check answers, Wise's calculator, IBCS, "Magic Ink"), what each does that ours did not, three pictured beside ours, and a draft test | show |
-| UX-12.3 | "What are we trying to achieve? What is our vision?" | **Proposed, ANSWER2, for his word**: the draft vision and test at the top of `docs/DESIGN.md`, binding nothing until his yes | brief-first |
-| UX-12.4 | "I didn't say I want you to keep everything that we have today as it is. You imagined that yourself. I want you to reimagine how we can present it." | **Proposed, ANSWER2, for his word**: the page is the borrower's four questions, each answered once; eight of today's blocks dropped and named with the reason, none moved behind a tap (`docs/rows/ANSWER2.md`). The DSCR only; the other tools follow his yes | brief-first, show |
+| UX-12.3 | "What are we trying to achieve? What is our vision?" | **Open, Rahul 04-12-2026: "taking shape but far from done" (UX-13.2)**: the draft vision and test at the top of `docs/DESIGN.md`, binding nothing until his yes | brief-first |
+| UX-12.4 | "I didn't say I want you to keep everything that we have today as it is. You imagined that yourself. I want you to reimagine how we can present it." | **Better, Rahul 04-12-2026 (UX-13.1)**: the page is the borrower's four questions, each answered once; eight of today's blocks dropped and named with the reason, none moved behind a tap (`docs/rows/ANSWER2.md`). The DSCR only; the other tools follow his yes | brief-first, show |
 
 **UX-11 (04-12-2026), Rahul in chat on the "Answer page demos" before and after (every tool's last page, 4 to 11 phone screens cut to 2 to 3). Eight points. Row ANSWER1 (`docs/rows/ANSWER1.md`). **Again**: EST3 point 3 ("too many links and layers"), the estimate's assumptions 27-11-2026 ("you have just hid it under the rug"), O2 ("not using graphics for the sake of using them"), HOME1 ("say each thing once"). Why it came back: the proposal measured the page in screens of scroll, so it got short by putting 21 things behind a tap across the seven tools and dressed the rest in the parts every calculator has (a big figure, a pill, three tiles, chips). Length was never the load; saying a thing three times in three shapes was.**
 

@@ -6,7 +6,7 @@ The look is FinSight's own (D-UX-72, `docs/design-reference/finsight.md`; how it
 
 **The go-to reference** for the look, motion, the intro film and UI/UX: antigravity.google, read for what each effect says and where it belongs, then adapted to our reader (D-UX-388, `docs/design-reference/antigravity.md`). **Other reference sites** (the owner's matrix, `docs/design-inputs/cognitive-matrix.md`): GOV.UK (forms, errors), Our World in Data (chart labels), Linear (speed), Stripe's docs (an explanation beside its subject), ciechanow.ski (a control beside its effect). Borrow patterns, never looks.
 
-## The vision (a draft for Rahul's word, ANSWER2, 04-12-2026)
+## The vision (a draft, ANSWER2; Rahul, 04-12-2026: "taking shape but far from done")
 The answer is the borrower's case, told as a good lender would explain it across the desk: the answer, why, what would change it, and the paper to hand over. Each is said once, in the form that reads fastest. Nothing on the page is there because a calculator has it.
 
 The test it must pass (also a draft): a first-time borrower on a phone can say back the answer and its reason after one look, and finds the one change that fixes a shortfall without reading a table; a lender can take the paper as it is. The outside work it is measured against, quoted with its sources: `docs/design-reference/answer2/bench.html` (the CFPB's Loan Estimate, GOV.UK's check answers, Wise's calculator, IBCS, "Magic Ink"). Until Rahul says yes, this section binds nothing.
