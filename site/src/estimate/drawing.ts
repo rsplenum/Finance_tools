@@ -67,8 +67,8 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 // ---- The plan ----
 
-/** What the estimate's home is for the plan: its rooms and openings, and a new house's floors (engine/layout.ts). */
-export const homeOf = (e: ArchitectEstimate): Home => ({ rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null, flat: e.property === 'flat' });
+/** What the estimate's home is for the plan: its rooms and openings, a new house's floors, and its lift where it is counted with one (engine/layout.ts). */
+export const homeOf = (e: ArchitectEstimate): Home => ({ rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added, ...(e.house.lift > 0 ? { lift: true } : {}) } : null, flat: e.property === 'flat' });
 
 /** Each floor's name, as the plan's floor buttons say it; none for a home of one floor. An extension's floors stand on the house's ground floor. */
 export const floorNames = (l: Layout): string[] => (l.floors < 2 ? [] : Array.from({ length: l.floors }, (_, f) => FLOOR_NAME[Math.min(f + (l.added ? 1 : 0), FLOOR_NAME.length - 1)]));
@@ -188,12 +188,13 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
       return r ? ps.map((q) => ({ id: s.id, r, kind: r.kind, x: q.x + ox, y: q.y + oy, w: q.w, h: q.h, on: on.has(s.id), tag: q === big })) : [];
     }),
     ...(l.stair ? [{ id: 'stair', r: null, kind: 'stair', x: l.stair.x + ox, y: l.stair.y + oy, w: l.stair.w, h: l.stair.h, on: true, tag: true }] : []),
+    ...(l.lift ? [{ id: 'lift', r: null, kind: 'lift', x: l.lift.x + ox, y: l.lift.y + oy, w: l.lift.w, h: l.lift.h, on: true, tag: true }] : []),
   ];
   if (lane && main) {
     // The door's middle, or a new house's sit-out's middle where most open to the road; the lobby or the road below it.
     let u = S ? S.x + S.w / 2 : main.a + main.o.w / 2;
     if (S) {
-      const G = l.spots.filter((x) => x.floor === 0 && x.id !== S.id).flatMap(partsOf).concat(l.stair ? [l.stair] : []).filter((r) => r.y >= S.y + S.h - 1e-3);
+      const G = l.spots.filter((x) => x.floor === 0 && x.id !== S.id).flatMap(partsOf).concat(l.stair ? [l.stair] : [], l.lift ? [l.lift] : []).filter((r) => r.y >= S.y + S.h - 1e-3);
       const iv = G.reduce((v, r) => minus(v, [r.x, r.x + r.w]), [[S.x, S.x + S.w]] as [number, number][]);
       const best = iv.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a), [S.x, S.x] as [number, number]);
       if (best[1] > best[0]) u = (best[0] + best[1]) / 2;
@@ -209,8 +210,8 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
   }
   // A house's upper floor stands over the one below (the stack rule): the floor below's outer edge, dashed under the rooms.
   const under = floor > 0 ? l.spots.filter((s) => s.floor === floor - 1).flatMap(partsOf) : [], below = under.length > 0;
-  if (below) marks.push({ t: 'path', d: outline([...under, ...(l.stair ? [l.stair] : [])], ox, oy), c: 'below' });
-  marks.push(...boxes.map((b): Mark => ({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, c: bad.has(b.id) ? 'room-bad' : b.on ? `room-${b.kind}` : 'old', id: b.id })));
+  if (below) marks.push({ t: 'path', d: outline([...under, ...(l.stair ? [l.stair] : []), ...(l.lift ? [l.lift] : [])], ox, oy), c: 'below' });
+  marks.push(...boxes.map((b): Mark => ({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, c: bad.has(b.id) ? 'room-bad' : b.on ? `room-${b.kind}` : 'old', ...(b.kind === 'lift' ? {} : { id: b.id }) })));
   const cuts: Cut[] = [], doors: string[] = [], front: string[] = [], wrong: string[] = [], wins: Mark[] = [];
   // An open terrace is one floor: no line between its parts.
   for (const a of boxes) for (const b of boxes) if (a !== b && a.id === b.id && a.x <= b.x) { const e = edge(a, b); if (e) cuts.push(e); }
@@ -252,19 +253,27 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
       break;
     }
   }
+  // The lift's door opens onto the stair's landing, on every floor.
+  const lift = boxes.find((b) => b.id === 'lift');
+  if (lift && stair && l.stair) {
+    const e = edge(landingOf({ ...l.stair, x: stair.x, y: stair.y }), lift);
+    if (e) { const mid = (e.lo + e.hi) / 2, half = Math.min(e.hi - e.lo, R.house.lift.door) / 2; cuts.push({ ...e, lo: mid - half, hi: mid + half }); }
+  }
   // The walls, each side cut where an opening stands.
   const walls = boxes.flatMap((b) => wallsOf(b).flatMap((s) => cuts.filter((c) => c.horiz === s.horiz && near(c.at, s.at)).reduce((v, c) => minus(v, [c.lo, c.hi]), [[s.from, s.to]] as [number, number][])
     .map(([p, q]) => `M${pt(at(s, p, 0))}L${pt(at(s, q, 0))}`))).join('');
   for (const b of boxes) {
     if (b.kind === 'stair' && l.stair) { marks.push(...stairOf(b, l.stair.land)); continue; }
+    // The lift's well: a box crossed corner to corner, as plans draw one.
+    if (b.kind === 'lift') { marks.push({ t: 'path', d: `M${pt([b.x, b.y])}L${pt([b.x + b.w, b.y + b.h])}M${pt([b.x + b.w, b.y])}L${pt([b.x, b.y + b.h])}`, c: 'faint' }); continue; }
     if (b.on && b.r && b.tag) marks.push(...dotsOf(b, pointsOf(b.r), px));
   }
   marks.push({ t: 'path', d: doors.join(''), c: 'faint' }, { t: 'path', d: front.join(''), c: 'line' }, { t: 'path', d: walls, c: 'wall' }, ...wins);
   if (wrong.length) marks.push({ t: 'path', d: wrong.join(''), c: 'bad' });
   // One name for each kind of room: where one bedroom's full name does not fit, every bedroom takes the short one.
-  const tagged = boxes.filter((b) => b.tag), full = (b: Box) => (b.r ? b.r.name : 'Stair').replace(/\s*\(.*\)$/, '');
+  const tagged = boxes.filter((b) => b.tag), core = (b: Box) => (b.kind === 'lift' ? 'Lift' : 'Stair'), full = (b: Box) => (b.r ? b.r.name : core(b)).replace(/\s*\(.*\)$/, '');
   const brief = new Set(tagged.filter((b) => (labelOf(b, px, ft, full(b))[0] as { text?: string } | undefined)?.text !== full(b)).map((b) => b.kind));
-  for (const b of tagged) marks.push(...labelOf(b, px, ft, b.r ? b.r.name : 'Stair', brief.has(b.kind)).map((m) => (b.on || m.t !== 'text' ? m : { ...m, c: 'muted' as const, b: false })));
+  for (const b of tagged) marks.push(...labelOf(b, px, ft, b.r ? b.r.name : core(b), brief.has(b.kind)).map((m) => (b.on || m.t !== 'text' ? m : { ...m, c: 'muted' as const, b: false })));
   // A scale under the plan: 10 ft (or 2 m; 5 m on a large plan) in two halves.
   const Lm = ft ? 10 / FT_PER_M : F.w > 16 ? 5 : 2, sy = pad + F.h + (lane + 14) / px, sx = pad, tk = 4 / px, f = 9.5 / px;
   marks.push({ t: 'path', d: `M${n3(sx)} ${n3(sy)}L${n3(sx + Lm)} ${n3(sy)}` + [0, 0.5, 1].map((k) => `M${n3(sx + k * Lm)} ${n3(sy - tk)}L${n3(sx + k * Lm)} ${n3(sy + tk)}`).join(''), c: 'line' },
@@ -272,7 +281,7 @@ export function planDrawing(l: Layout, home: Home, on: Set<string>, ft: boolean,
   const named = boxes.filter((b) => b.r && b.tag).map((b) => `${(b.r as Room).name.replace(/\s*\(.*\)$/, '')} ${sidesText((b.r as Room).l, (b.r as Room).b, ft)}`);
   const where = floorNames(l)[floor];
   return { w: F.w + 2 * pad, h: F.h + 2 * pad + (foot + lane - PAD) / px, px, marks, floor, ox, oy, shafts, below,
-    label: `A plan of the rooms${where ? ` on the ${where.toLowerCase()}` : ''}, each drawn to one scale: ${named.join('; ')}${stair ? '; and the stair' : ''}${lane ? `; the way in marked Entrance, from the ${l.lobby !== null ? 'building’s lobby' : 'road'} at the foot` : ''}${below ? '; the edge of the floor below dashed' : ''}${shafts ? `; ${shafts === 1 ? 'a bathroom vents' : `${shafts} bathrooms vent`} to the building’s shaft` : ''}.` };
+    label: `A plan of the rooms${where ? ` on the ${where.toLowerCase()}` : ''}, each drawn to one scale: ${named.join('; ')}${stair ? (lift ? '; the stair and the lift' : '; and the stair') : ''}${lane ? `; the way in marked Entrance, from the ${l.lobby !== null ? 'building’s lobby' : 'road'} at the foot` : ''}${below ? '; the edge of the floor below dashed' : ''}${shafts ? `; ${shafts === 1 ? 'a bathroom vents' : `${shafts} bathrooms vent`} to the building’s shaft` : ''}.` };
 }
 
 /** The plan's counts, the ones the estimate prices (a part's own rooms only), and what it is laid out from. */
@@ -330,10 +339,10 @@ function flatSection(e: ArchitectEstimate, room: Room, ft: boolean): Drawing {
   return { w: L + W + wall + Rt, h: oy + slab + 10 / px, px, marks, label: `A cut through the ${room.name.toLowerCase()}: the ceiling ${len(H, ft)} high, the Code’s least ${len(min, ft)}; doors ${len(dh, ft)} high; windows from ${len(ws, ft)} up.` };
 }
 
-const FLOOR_NAME = ['Ground floor', 'First floor', 'Second floor', 'Third floor'];
+const FLOOR_NAME = ['Ground floor', 'First floor', 'Second floor', 'Third floor', 'Fourth floor'];
 /**
  * A cut through a new house or the floors added, to scale: each floor, its ceiling and slab, the parapet and the stair cabin
- * on the terrace with the overhead tank; for a new house, the ground, the sump and the septic tank (or the city's sewer) as
+ * on the terrace with the overhead tank; a house counted with a lift, the lift's well from its pit to its overhead; for a new house, the ground, the sump and the septic tank (or the city's sewer) as
  * symbols with their litres; for an extension, the house under the new floors, its floors unknown.
  */
 function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean): Drawing {
@@ -361,6 +370,12 @@ function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean): Drawin
       { t: 'text', x: ox + 6 / px, y: Y(y0 + H) + 1.5 * f, s: f, text: h.added ? `New floor${n > 1 ? ` ${i + 1}` : ''}` : FLOOR_NAME[i] ?? `Floor ${i + 1}`, c: 'text', a: 'start', b: true });
   }
   if (!h.added) marks.push({ t: 'rect', x: ox - wall, y: Y(0), w: W + 2 * wall, h: slab, c: 'slab' });
+  // The lift's well, by the standard's sizes: from its pit under the ground floor to the overhead above the top floor it stops at.
+  if (h.lift > 0) {
+    const lw = hs.lift.w, lx = ox + W - cabinW + (cabinW - lw) / 2, y1 = (n - 1) * F + hs.lift.overhead;
+    marks.push({ t: 'rect', x: lx, y: Y(y1), w: lw, h: y1 + hs.lift.pit, c: 'shaft' },
+      { t: 'text', x: lx + lw / 2, y: Y(H / 2) + 0.36 * f, s: f, text: 'Lift', c: 'text', a: 'middle' });
+  }
   marks.push(person(ox + W * 0.3, Y(base), 1.7));
   // The terrace: the parapet at both ends, the stair cabin over the stair, the overhead tank on it.
   const p = hs.parapet.m, cx = ox + W - cabinW, tank = { w: 1.1, h: 0.9 };
@@ -372,7 +387,7 @@ function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean): Drawin
   // The heights: a floor's floor to floor and the stair cabin on the right, the parapet (and a ceiling) on the left.
   const R0 = ox + W + wall + 10 / px, L0 = ox - wall - 10 / px;
   marks.push(...dim(R0, Y(base), Y(base + F), [len(F, ft), 'floor to floor'], 1, px, true),
-    ...dim(R0, Y(T), Y(T + hs.cabin.h), [len(hs.cabin.h, ft), 'stair cabin'], 1, px),
+    ...dim(R0, Y(T), Y(T + hs.cabin.h), [len(hs.cabin.h, ft), h.lift > 0 ? 'cabin' : 'stair cabin'], 1, px),
     ...dim(L0, Y(T), Y(T + p), [len(p, ft), 'parapet'], -1, px));
   if (!h.added) {
     marks.push(...dim(L0, Y(0), Y(H), [len(H, ft), 'ceiling'], -1, px));
@@ -387,7 +402,7 @@ function houseSection(e: ArchitectEstimate, ft: boolean, sewer: boolean): Drawin
   }
   const words = h.added ? `${n} new floor${n > 1 ? 's' : ''} on your house` : `${n} floor${n > 1 ? 's' : ''}`;
   return { w: L + W + wall + Rt, h: oy + under + 2 * f, px, marks,
-    label: `A cut through the house: ${words}, ${len(F, ft)} floor to floor with ${len(H, ft)} ceilings; a ${len(p, ft)} parapet and a ${len(hs.cabin.h, ft)} stair cabin on the terrace with a ${inr(w.tank)} litre tank${h.added ? '' : `; a ${inr(w.sump)} litre sump${sewer ? ' and the city’s sewer' : ` and a ${inr(w.septic)} litre septic tank`}`}.` };
+    label: `A cut through the house: ${words}, ${len(F, ft)} floor to floor with ${len(H, ft)} ceilings; a ${len(p, ft)} parapet and a ${len(hs.cabin.h, ft)} stair ${h.lift > 0 ? 'and lift ' : ''}cabin on the terrace${h.lift > 0 ? `, the lift’s well from a ${len(hs.lift.pit, ft)} pit to ${len(hs.lift.overhead, ft)} over the top floor,` : ''} with a ${inr(w.tank)} litre tank${h.added ? '' : `; a ${inr(w.sump)} litre sump${sewer ? ' and the city’s sewer' : ` and a ${inr(w.septic)} litre septic tank`}`}.` };
 }
 const water = (bhk: ArchitectEstimate['bhk']) => waterOf(bhk);
 

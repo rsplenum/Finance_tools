@@ -160,6 +160,8 @@ out.push('**A new house** (D-UX-23, E5): the outline from the built-up area and 
   rule('Stairs', `a ${H.stair.w} × ${H.stair.l} m well on each floor, the top one rising to the terrace; two flights ${H.stair.flight} m wide of ${H.stair.treads} treads, ${H.stair.going} m along; a ${H.stair.landing} m landing; ${H.stair.gap} m between the flights.`, H.stair),
   rule('Stair cabin', `on the well's outline, ${H.cabin.h} m high, its area added to the structure's.`, H.cabin),
   rule('Structure', `for each sq ft of built-up area and of the stair cabin: ${H.thumb.cement} bags of cement, ${H.thumb.steel} kg of steel, ${H.thumb.sand} cft of sand, ${H.thumb.aggregate} cft of aggregate, ${H.thumb.bricks} bricks.`, H.thumb),
+  rule('A house of five floors: its steel', `from ${H.tall.from} floors, ${H.tall.steel} kg of steel for each sq ft in place of ${H.thumb.steel}; the other materials as above.`, H.tall),
+  rule('A house of five floors: its lift', `from ${H.lift.from} floors, one passenger lift, its well ${H.lift.w} × ${H.lift.d} m beside the stair's landing on every floor with a ${H.lift.door} m door, a pit ${H.lift.pit} m deep and ${H.lift.overhead} m over the top floor; the cabin on the terrace covers the stair and the lift. Never for floors added on a house.`, H.lift),
   rule('Plot', `the outline with ${H.plot.front} m in front, ${H.plot.rear} m behind and ${H.plot.side} m on each side, until you type your plot's size.`, H.plot),
   rule('Outside works', `a compound wall ${H.outside.wall} m high round the plot less a ${H.outside.gate.w} m gate ${H.outside.gate.h} m high, painted on both faces; the open ground round the house paved.`, H.outside),
   rule('Household', `${byBhk(W.persons.by)} people, ${W.persons.lpcd} litres a day each.`, W.persons),

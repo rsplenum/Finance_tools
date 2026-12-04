@@ -10,12 +10,14 @@ import { EMPTY_PLAN, planPreview, type PlanState } from '../site/src/estimate/pl
 import { inputOf } from '../site/src/estimate/plan-state';
 import { NARROW, WIDE, finishOf, floorNames, outline, placed, planDrawing, type Drawing, type DrawnView } from '../site/src/estimate/drawing';
 import { check, layoutOf, moved, openingsAt } from '../engine/layout';
+import RULES from '../engine/data/architect.json';
 
 const CASES: Record<string, PlanState> = {
   'a 3BHK flat with every extra': { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', area: '850', bhk: '3', level: 3, extras: ['pooja', 'study', 'utility', 'store'] },
   'a 1RK flat': { ...EMPTY_PLAN, kind: 'interiors', home: 'flat', city: 'mumbai', area: '300', bhk: '1RK', level: 1 },
   'a 5BHK house': { ...EMPTY_PLAN, kind: 'renovate', home: 'house', city: 'delhi', area: '3200', bhk: '5', level: 5, extras: ['pooja', 'study', 'utility', 'store'] },
   'a new house of four floors': { ...EMPTY_PLAN, kind: 'build', floors: 4, city: 'bengaluru', area: '4000', bhk: '4', level: 3 },
+  'a new house of five floors, with its lift': { ...EMPTY_PLAN, kind: 'build', floors: 5, city: 'delhi', area: '3500', bhk: '4', level: 3 },
   'a new house on a sewer and its own plot': { ...EMPTY_PLAN, kind: 'build', floors: 1, city: 'bengaluru', area: '900', bhk: '2', level: 3, sewer: true, plot: { l: '60', b: '40' } },
   'a new house larger than its plot': { ...EMPTY_PLAN, kind: 'build', floors: 1, city: 'pune', area: '1500', bhk: '3', level: 3, plot: { l: '15', b: '12' } },
   'two floors added': { ...EMPTY_PLAN, kind: 'extend', floors: 2, city: 'lucknow', area: '1800', bhk: '3', level: 3 },
@@ -71,7 +73,7 @@ describe('the drawings of what the estimate assumes', () => {
       const v = viewOf(s), d: DrawnView = v.drawn, e = engineOf(s);
 
       it('draws every room once, on its floor, at the sides the engine prices, none over another', () => {
-        const fs = floorsOf(d), stair = s.kind === 'build' || s.kind === 'extend' ? 1 : 0;
+        const fs = floorsOf(d), stair = s.kind === 'build' || s.kind === 'extend' ? 1 : 0, lift = e.house && e.house.lift > 0 ? 1 : 0;
         for (const k of ['narrow', 'wide'] as const) {
           // An open terrace is drawn as the roof it is, in parts: one room, its parts' area its priced area (D-UX-396).
           const terrace = (id: string | undefined) => !!id?.startsWith('terrace-');
@@ -80,8 +82,9 @@ describe('the drawings of what the estimate assumes', () => {
             expect(Math.abs(a / (r.l * r.b) - 1), t).toBeLessThan(0.05);
           }
           const all = fs.flatMap((x) => roomsOf(x[k]).filter((r, i, a) => !terrace(r.id) || a.findIndex((q) => q.id === r.id) === i));
-          expect(all.length).toBe(e.rooms.length + stair * fs.length);
-          expect(new Set(all.map((r) => r.id)).size).toBe(e.rooms.length + stair);
+          expect(all.length).toBe(e.rooms.length + (stair + lift) * fs.length);
+          // The lift's well is no room to tap: its box has no id, so it counts once here.
+          expect(new Set(all.map((r) => r.id)).size).toBe(e.rooms.length + stair + lift);
           for (const x of fs) {
             const rs = roomsOf(x[k]);
             for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
@@ -91,7 +94,7 @@ describe('the drawings of what the estimate assumes', () => {
             }
           }
           // Each room's sides, either way round, at the engine's own figures.
-          const sides = all.filter((r) => r.id !== 'stair' && !terrace(r.id)).map((r) => [r.w, r.h].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
+          const sides = all.filter((r) => r.id !== 'stair' && r.id !== undefined && !terrace(r.id)).map((r) => [r.w, r.h].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
           const want = e.rooms.filter((r) => !terrace(r.id)).map((r) => [r.l, r.b].sort((p, q) => p - q).map((x) => +x.toFixed(4)).join('×')).sort();
           expect(sides).toEqual(want);
         }
@@ -195,6 +198,31 @@ describe('the plan in colour, and a flat in its building', () => {
       for (const x of fs.slice(1)) expect(x.narrow.marks.some((m) => m.t === 'text' && m.text === 'Entrance'), `${name}, floor ${x.f}`).toBe(false);
     }
   });
+  it('draws a five-floor house\'s lift on every floor, 1.9 × 1.7 m beside the stair, named and crossed, and its well in the cut from the pit to the overhead; a lower house has none (EST-G4)', () => {
+    const v = viewOf(CASES['a new house of five floors, with its lift']).drawn, fs = floorsOf(v), W = RULES.house.lift;
+    expect(fs.length).toBe(5);
+    expect(floorNames(layoutOf(v.plan.home))).toEqual(['Ground floor', 'First floor', 'Second floor', 'Third floor', 'Fourth floor']);
+    for (const x of fs) for (const k of ['narrow', 'wide'] as const) {
+      const d = x[k], wells = d.marks.filter((m): m is Extract<typeof m, { t: 'rect' }> => m.t === 'rect' && m.c === 'room-lift');
+      expect(wells.length, `floor ${x.f}`).toBe(1);
+      expect(wells[0].id).toBeUndefined();
+      expect([wells[0].w, wells[0].h].map((n) => n.toFixed(2)).sort()).toEqual([W.d, W.w].map((n) => n.toFixed(2)).sort());
+      expect(d.marks.filter((m) => m.t === 'text' && m.text === 'Lift').length, `floor ${x.f}`).toBe(1);
+      expect(d.label).toContain('; the stair and the lift');
+    }
+    expect([W.w, W.d, W.pit, W.overhead]).toEqual([1.9, 1.7, 1.35, 4.2]);
+    const cut = v.section, shaft = cut.marks.filter((m): m is Extract<typeof m, { t: 'rect' }> => m.t === 'rect' && m.c === 'shaft');
+    expect(shaft.length).toBe(1);
+    // By hand: four floors of 3.05 m up to the top floor's level, the 4.2 m overhead above it and the 1.35 m pit below the ground: 17.75 m.
+    expect([shaft[0].w, shaft[0].h].map((n) => +n.toFixed(4))).toEqual([1.9, 17.75]);
+    expect(cut.marks.some((m) => m.t === 'text' && m.text === 'Lift')).toBe(true);
+    expect(cut.label).toContain('stair and lift cabin on the terrace');
+    const four = viewOf(CASES['a new house of four floors']).drawn;
+    for (const x of floorsOf(four)) expect(x.narrow.marks.some((m) => (m.t === 'rect' && m.c === 'room-lift') || (m.t === 'text' && m.text === 'Lift'))).toBe(false);
+    expect(four.section.marks.some((m) => m.t === 'rect' && m.c === 'shaft')).toBe(false);
+    expect(four.section.label).not.toMatch(/lift/i);
+  });
+
   it('dashes the edge of the floor below under each upper floor of a house, and only there', () => {
     for (const name of Object.keys(CASES)) {
       const v = viewOf(CASES[name]).drawn, l = layoutOf(v.plan.home);

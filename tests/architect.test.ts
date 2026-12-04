@@ -897,3 +897,65 @@ describe('D-UX-396: a house is planned floor by floor; its balcony at the door i
     expect(x.flags.some((f) => f.text.includes('the shared rooms on the first new floor'))).toBe(true);
   });
 });
+
+describe('EST-G4: a new house of five floors (G+4), 3,500 sq ft built up, 4 BHK, Pune, Basic, by hand (model-worked)', () => {
+  const input: ArchitectInput = { kind: 'build', floors: 5, city: 'pune', area: 3500, bhk: '4', level: 1 };
+  const house = (x: Partial<ArchitectInput> = {}) => architect({ ...input, ...x }) as ArchitectEstimate;
+  const e = house();
+  it('the outline: 325.16064 sq m, five floors of 65.032128 sq m, 9.0161 × 7.2129 m; each floor loses its outer walls 0.46 × 16.2290 − 0.2116 = 7.2537, the stair 11.25 and the lift\'s well 1.9 × 1.7 = 3.23 sq m, so the carpet is 325.16064 − 5 × 21.7337 = 216.4920 sq m; the cabin covers the stair and the lift, 14.48 sq m', () => {
+    const h = e.house!;
+    expect([h.builtSqm.toFixed(5), h.footprint.toFixed(6), h.l.toFixed(4), h.b.toFixed(4), h.wall.toFixed(4), h.stair, h.lift.toFixed(2), h.cabin.toFixed(2), h.carpetSqm.toFixed(4)])
+      .toEqual(['325.16064', '65.032128', '9.0161', '7.2129', '7.2537', 11.25, '3.23', '14.48', '216.4920']);
+    expect(e.carpetSqm).toBeCloseTo(325.16064 - 5 * (7.2537354 + 11.25 + 3.23), 5);
+  });
+  it('one lift, at the middle of the cost guide\'s range with GST at 18% added, never scaled by the city: Basic and Standard ₹14,00,000 × 1.18 = ₹16,52,000; Premium and above ₹32,50,000 × 1.18 = ₹38,35,000', () => {
+    expect(line(e, 'flat:lift:one')).toMatchObject({ qty: 1, rate: 1652000, amount: 1652000, entry: 'lift-basic', section: 'lift' });
+    expect(e.sections.find((s) => s.id === 'lift')).toMatchObject({ on: true, amount: 1652000, lines: 1 });
+    expect([1, 2, 3, 4, 5].map((level) => line(house({ level: level as Level }), 'flat:lift:one')?.amount)).toEqual([1652000, 1652000, 3835000, 3835000, 3835000]);
+    expect(line(house({ city: 'mumbai' }), 'flat:lift:one')?.amount).toBe(1652000);
+    expect(line(house({ sliders: { lift: 3 } }), 'flat:lift:one')).toMatchObject({ entry: 'lift-premium', amount: 3835000 });
+  });
+  it('the steel at 5.25 kg a sq ft of the built-up area and the cabin: 339.64064 sq m = 3,655.86 sq ft × 5.25 = 19,193.27 kg; the same area on four floors keeps 3.5 kg: 336.41064 sq m = 3,621.09 sq ft × 3.5 = 12,673.83 kg', () => {
+    expect(line(e, 'flat:steel:struct:steel')?.qty).toBe(19193.27);
+    expect(line(house({ floors: 4 }), 'flat:steel:struct:steel')?.qty).toBe(12673.83);
+    expect(e.assumptions.find((a) => a.what === 'Structure')?.brief).toBe('Rules of thumb; 5.25 kg of steel a sq ft');
+  });
+  it('the outside walls: 32.4580 m round × (5 × 3.05 + a 1 m parapet) = 527.4422, the parapet\'s inside 30.6180 × 1 and the cabin\'s outside (14 + 2 × 1.7) × 2.7 = 46.98: 605.0402 sq m = 6,512.60 sq ft; the stair well\'s walls 14 × (5 × 3.05 + 2.7) = 251.3 sq m = 2,704.97 sq ft', () => {
+    expect(line(e, 'flat:exterior-paint:exterior-walls')?.qty).toBe(6512.6);
+    expect(line(e, 'flat:paint:stair-walls')?.qty).toBe(2704.97);
+  });
+  it('the lift is counted only for a new house of five floors: none at four, none for floors added on a house', () => {
+    const four = house({ floors: 4 }), added = architect({ kind: 'extend', floors: 2, city: 'pune', area: 2000, bhk: '2', level: 1 }) as ArchitectEstimate;
+    for (const x of [four, added]) {
+      expect(x.sections.some((s) => s.id === 'lift')).toBe(false);
+      expect(x.lines.some((l) => l.section === 'lift')).toBe(false);
+      expect(x.house?.lift).toBe(0);
+      expect(x.assumptions.some((a) => a.what === 'Lift')).toBe(false);
+      expect(x.flags.some((f) => /high-rise|lift/i.test(f.text))).toBe(false);
+    }
+  });
+  it('says what it is: a high-rise by the model bye-laws, a flag that decides; the lift\'s price a cost guide\'s; switched off, its well is still kept and said', () => {
+    const high = e.flags.find((f) => f.text.startsWith('A house of 5 floors is a high-rise by the Model Building Bye-Laws 2016'));
+    expect(high?.decides).toBe(true);
+    expect(high?.text).toContain('it prices no fire safety works');
+    expect(e.flags.find((f) => f.text.startsWith('The lift is priced from a cost guide\'s range'))?.decides).toBe(false);
+    expect(e.assumptions.find((a) => a.what === 'Lift')?.brief).toBe('One, for 6 persons');
+    const off = house({ sections: { lift: false } });
+    expect(off.lines.some((l) => l.section === 'lift')).toBe(false);
+    expect(off.total).toBeCloseTo(e.total - 1652000, 2);
+    expect(off.house?.lift).toBeCloseTo(3.23, 9);
+    expect(off.flags.find((f) => f.text.startsWith('The lift is switched off: its well is still kept on every floor'))?.decides).toBe(true);
+    expect(JSON.stringify([e.flags, e.assumptions])).not.toMatch(/architect/i);
+  });
+  it('six floors are not built: the floors are asked again', () => {
+    expect(architectNeeds({ ...input, floors: 6 })).toEqual(['How many floors']);
+    expect(architectNeeds(input)).toEqual([]);
+  });
+  it('the second computation draws the tall house its own way and agrees line by line, at every level', () => {
+    for (const level of [1, 3, 5] as Level[]) {
+      const x = house({ level }), c = architectCheck({ ...input, level });
+      expect(Math.abs(c.total - x.total), `level ${level}`).toBeLessThan(0.01);
+      for (const l of x.lines) expect(c.lines.get(l.key)?.qty, l.key).toBeCloseTo(l.qty, 2);
+    }
+  });
+});

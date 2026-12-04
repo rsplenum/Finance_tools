@@ -23,8 +23,12 @@ export const WORD_AT = new Map(R.sizes.words.map((w) => [w.id, w.at]));
 export const BHKS: { id: Bhk; label: string }[] = [
   { id: '1RK', label: '1 RK' }, { id: '1', label: '1 BHK' }, { id: '2', label: '2 BHK' }, { id: '3', label: '3 BHK' }, { id: '4', label: '4 BHK' }, { id: '5', label: '5 BHK' },
 ];
-/** A new house's floors (A3): the ground floor only, or up to three more. */
-export const FLOORS: { n: number; label: string }[] = [{ n: 1, label: 'Ground only' }, { n: 2, label: 'G+1' }, { n: 3, label: 'G+2' }, { n: 4, label: 'G+3' }];
+/** A new house's floors (A3): the ground floor only, or up to four more; five floors are counted with a lift (EST-G4). */
+export const FLOORS: { n: number; label: string }[] = [{ n: 1, label: 'Ground only' }, { n: 2, label: 'G+1' }, { n: 3, label: 'G+2' }, { n: 4, label: 'G+3' }, { n: 5, label: 'G+4' }];
+/** Whether a new house of so many floors is counted with a lift: the rule's floors and up, never an extension's floors on top. */
+export const lifted = (floors: number, added = false): boolean => !added && floors >= R.house.lift.from;
+/** The kg of steel for each sq ft of a house of so many floors: the tall house's rule from its floors up, else the rule of thumb. */
+export const steelFor = (floors: number, added = false): number => (!added && floors >= R.house.tall.from ? R.house.tall.steel : R.house.thumb.steel);
 /** An extension's floors being added on top (E5b): one or two. */
 export const FLOORS_ADDED: { n: number; label: string }[] = R.house.extension.floors.map((n) => ({ n, label: n === 1 ? 'One floor' : 'Two floors' }));
 /** Whether a kind of work builds a house's floors: a new house, or an extension's floors on top. */
@@ -66,17 +70,18 @@ export function bathsOf(bhk: Bhk): (string | null)[] {
 
 /**
  * A new house's outline from its built-up area (sq m) and floors: each floor a rectangle of the rule's proportions, its
- * outer walls one brick thick, and a stair well on each floor, the top one rising to a cabin on the terrace. The carpet
- * area left for the rooms is the built-up area less the outer walls' and the stairs' footprints (A5, A13). The plot is
+ * outer walls one brick thick, and a stair well on each floor, the top one rising to a cabin on the terrace; a house of
+ * five floors has a lift's well on each floor too, under the same cabin (EST-G4). The carpet area left for the rooms is
+ * the built-up area less the outer walls', the stairs' and the lift's footprints (A5, A13). The plot is
  * the user's, or the outline with the rule's margins round it (E5).
  */
 export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: number; b: number }, added = false): House {
   const s = R.house, t = R.openings.walls.external / 1000, m = s.plot;
   const footprint = builtSqm / floors, l = Math.sqrt(footprint * s.shape.aspect), b = footprint / l;
-  const wall = 2 * t * (l + b) - 4 * t * t, stair = s.stair.w * s.stair.l;
+  const wall = 2 * t * (l + b) - 4 * t * t, stair = s.stair.w * s.stair.l, lift = lifted(floors, added) ? s.lift.w * s.lift.d : 0;
   const pl = own ? Math.max(own.l, own.b) : l + m.front + m.rear, pb = own ? Math.min(own.l, own.b) : b + 2 * m.side;
   const plot = { l: pl, b: pb, sqm: pl * pb, own: !!own, fits: l <= pl + 1e-9 && b <= pb + 1e-9 };
-  return { floors, added, builtSqm, footprint, l, b, wall, stair, carpetSqm: builtSqm - floors * (wall + stair), floorToFloor: H + s.slab.m, cabin: stair, plot };
+  return { floors, added, builtSqm, footprint, l, b, wall, stair, lift, carpetSqm: builtSqm - floors * (wall + stair + lift), floorToFloor: H + s.slab.m, cabin: stair + lift, plot };
 }
 
 /** What the estimate needs before it can be worked out, in the order asked. */

@@ -4,9 +4,9 @@ Generated from `engine/data/library/` by `npm run rules-doc`; edit the data file
 
 Dated 04-10-2026. Read through web-search summaries from 02-10-2026 to 04-10-2026, then each level item's page opened and read on 04-10-2026 (E2, D-DATA-09). A source with checked had its page read; each item and note says for itself whether its figure was checked (an item can cite a page that prices a different thing or basis, and stays as reported). A source with unread says why its page could not be opened. The rest, mostly the estimate's rules of thumb, are as reported and not yet checked.
 
-594 items in 103 families, from 475 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
+596 items in 104 families, from 480 sources. The estimate uses the middle of each range. A family's five levels name one item each (Basic, Standard, Premium, Luxury, Bespoke); every other item in the family is an alternative you can choose instead. A level is a band of choices (L1): the item it names and every other item usually at it; the estimate's range at a level runs from the cheapest priced choice at it in every line to the dearest.
 
-Checked against their pages: 504 of 594 items, 369 sources; 42 sources could not be opened. 23 of the 86 families with levels offer more than one choice at a level. 10 families carry notes (T1): what each is, why it costs what it does and what to check, shown behind a line's Why? on the planning estimate.
+Checked against their pages: 506 of 596 items, 374 sources; 42 sources could not be opened. 23 of the 87 families with levels offer more than one choice at a level. 10 families carry notes (T1): what each is, why it costs what it does and what to check, shown behind a line's Why? on the planning estimate.
 
 Not checked: 90 items. 41 are single items: 28 cite a page that prices another thing or basis, and 13 cite a page that could not be opened. 49 are sets priced from their parts, so only their parts are checked: 44 read as checked on the page, since every part is, and 4 cite no page of their own and take their parts' (stf-kota, stf-marble, stf-italian, stf-statuario). So a line says "As reported" for 46 items.
 
@@ -1441,55 +1441,65 @@ For building a house (E5): the compound wall, gate and paving round the plot; th
 |---|---|---|---|---|---|
 | Every level | Brick compound wall, 230 mm, plastered | A 230 mm (9-inch) brick wall about 1.5 m (5 ft) high on a footing with a plinth beam, plastered both sides |  | ₹1,200–1,500 a running ft, supplied and fixed; GST not stated: taken as the price paid | [355] |
 
+### Passenger lift (each)
+
+| Level | Item | Specification | Brands, as examples | Rate | Sources |
+|---|---|---|---|---|---|
+| Basic | Passenger lift, basic | A lift for 6 to 8 passengers serving every floor of a five-floor house, basic (hydraulic or geared), with its car, doors and controls, put in and tested by its maker |  | ₹10,00,000–18,00,000 a each, material; plus GST; read 04-12-2026 | [356][357] |
+| Standard | Passenger lift, basic | A lift for 6 to 8 passengers serving every floor of a five-floor house, basic (hydraulic or geared), with its car, doors and controls, put in and tested by its maker |  | ₹10,00,000–18,00,000 a each, material; plus GST; read 04-12-2026 | [356][357] |
+| Premium | Passenger lift, premium | A lift for 6 to 8 passengers serving every floor of a five-floor house, premium (a gearless machine, a finished car and automatic doors), put in and tested by its maker |  | ₹25,00,000–40,00,000 a each, material; plus GST; read 04-12-2026 | [356][357] |
+| Luxury | Passenger lift, premium | A lift for 6 to 8 passengers serving every floor of a five-floor house, premium (a gearless machine, a finished car and automatic doors), put in and tested by its maker |  | ₹25,00,000–40,00,000 a each, material; plus GST; read 04-12-2026 | [356][357] |
+| Bespoke | Passenger lift, premium | A lift for 6 to 8 passengers serving every floor of a five-floor house, premium (a gearless machine, a finished car and automatic doors), put in and tested by its maker |  | ₹25,00,000–40,00,000 a each, material; plus GST; read 04-12-2026 | [356][357] |
+
 ### Main gate (sq ft)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Basic | MS gate, fabricated | A mild steel gate of two leaves, fabricated, primed and painted, fixed to its posts |  | ₹150–450 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 04-10-2026 | [356] |
-| Standard | MS main gate, designed | A mild steel main gate with a designed panel (laser-cut or framed sheet), painted |  | ₹550–700 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [356] |
-| Premium | SS 304 sliding gate | A stainless steel (SS 304) sliding gate on a track |  | ₹1,200–1,400 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [357] |
-| Luxury | SS 304 sliding gate with a motor | A stainless steel (SS 304) sliding gate with a motor and remote |  | ₹1,750–2,000 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [357] |
-| Bespoke | Automatic sliding gate, designer | An automatic motorised sliding gate, made to a design |  | ₹2,800 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [357] |
+| Basic | MS gate, fabricated | A mild steel gate of two leaves, fabricated, primed and painted, fixed to its posts |  | ₹150–450 a sq ft, supplied and fixed; GST not stated: taken as the price paid; read 04-10-2026 | [358] |
+| Standard | MS main gate, designed | A mild steel main gate with a designed panel (laser-cut or framed sheet), painted |  | ₹550–700 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [358] |
+| Premium | SS 304 sliding gate | A stainless steel (SS 304) sliding gate on a track |  | ₹1,200–1,400 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [359] |
+| Luxury | SS 304 sliding gate with a motor | A stainless steel (SS 304) sliding gate with a motor and remote |  | ₹1,750–2,000 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [359] |
+| Bespoke | Automatic sliding gate, designer | An automatic motorised sliding gate, made to a design |  | ₹2,800 a sq ft, supplied and fixed; GST not stated: taken as the price paid | [359] |
 
 ### Paving round the house (sq ft)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Basic | Concrete paver blocks, 60 mm | Interlocking concrete paver blocks 60 mm thick, laid on sand and compacted |  | ₹40–80 a sq ft, material; plus laying paver blocks on sand, with compaction ₹10–16; GST not stated: taken as the price paid | [358] |
-| Standard | Exposed aggregate concrete | Concrete cast with decorative aggregate and washed to show the stones: seamless and anti-skid |  | ₹60–180 a sq ft, supplied and fixed; plus GST | [359] |
-| Premium | Sandstone pavers | Natural sandstone pavers laid in mortar |  | ₹60–140 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [360] |
-| Luxury | Granite pavers, flamed | Flamed granite pavers laid in mortar |  | ₹120–250 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [360] |
-| Bespoke | Granite pavers, flamed | Flamed granite pavers laid in mortar |  | ₹120–250 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [360] |
+| Basic | Concrete paver blocks, 60 mm | Interlocking concrete paver blocks 60 mm thick, laid on sand and compacted |  | ₹40–80 a sq ft, material; plus laying paver blocks on sand, with compaction ₹10–16; GST not stated: taken as the price paid | [360] |
+| Standard | Exposed aggregate concrete | Concrete cast with decorative aggregate and washed to show the stones: seamless and anti-skid |  | ₹60–180 a sq ft, supplied and fixed; plus GST | [361] |
+| Premium | Sandstone pavers | Natural sandstone pavers laid in mortar |  | ₹60–140 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [362] |
+| Luxury | Granite pavers, flamed | Flamed granite pavers laid in mortar |  | ₹120–250 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [362] |
+| Bespoke | Granite pavers, flamed | Flamed granite pavers laid in mortar |  | ₹120–250 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [362] |
 
 ### Sump (underground tank) (litre)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | RCC sump | An underground RCC water tank: excavation, concrete, plaster and waterproofing, with a manhole cover |  | ₹20–25 a litre, supplied and fixed | [361] |
+| Every level | RCC sump | An underground RCC water tank: excavation, concrete, plaster and waterproofing, with a manhole cover |  | ₹20–25 a litre, supplied and fixed | [363] |
 
 ### Overhead tank (litre)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Overhead tank, three-layer plastic | A three-layer plastic water tank on the stair cabin's roof | Sintex, Supreme, Vectus | ₹7–12 a litre; GST not stated: taken as the price paid | [362] |
+| Every level | Overhead tank, three-layer plastic | A three-layer plastic water tank on the stair cabin's roof | Sintex, Supreme, Vectus | ₹7–12 a litre; GST not stated: taken as the price paid | [364] |
 
 ### Septic tank and soak pit (litre)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | RCC septic tank with a soak pit | An RCC septic tank with its inlet, outlet and vent pipes and covers, and a soak pit |  | ₹75,000–1,10,000 for a 3BHK's tank of 6,500–8,000 litres of 7250 litre, supplied and fixed; GST not stated: taken as the price paid | [363] |
+| Every level | RCC septic tank with a soak pit | An RCC septic tank with its inlet, outlet and vent pipes and covers, and a soak pit |  | ₹75,000–1,10,000 for a 3BHK's tank of 6,500–8,000 litres of 7250 litre, supplied and fixed; GST not stated: taken as the price paid | [365] |
 
 ### Sewer connection (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Sewer connection | The house's drain to the road's manhole, and the city's charges for joining it |  | Chennai ₹24,500–26,500 a each, each city's own charge; other cities to be found; GST not stated: taken as the price paid; read 04-10-2026 | [364][365][366] |
+| Every level | Sewer connection | The house's drain to the road's manhole, and the city's charges for joining it |  | Chennai ₹24,500–26,500 a each, each city's own charge; other cities to be found; GST not stated: taken as the price paid; read 04-10-2026 | [366][367][368] |
 
 ### Rainwater harvesting (each)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
-| Every level | Rainwater recharge pit with a filter | The roof's downpipes led through a mesh filter to a recharge pit |  | Recharge pit, 4–5 ft + Mesh filter + Pipes and fittings + Labour | [362] |
+| Every level | Rainwater recharge pit with a filter | The roof's downpipes led through a mesh filter to a recharge pit |  | Recharge pit, 4–5 ft + Mesh filter + Pipes and fittings + Labour | [364] |
 
 ### Rainwater harvesting, part by part (each)
 
@@ -1497,17 +1507,17 @@ In the library:
 
 | Item | Usual level | Specification | Rate | Sources |
 |---|---|---|---|---|
-| Recharge pit, 4–5 ft | — | A recharge pit 4–5 ft deep with its filter media | ₹8,000–15,000 a each, supplied and fixed; GST not stated: taken as the price paid | [362] |
-| Mesh filter | — | A basic mesh filter for the roof's water | ₹2,000–5,000 a each; GST not stated: taken as the price paid | [362] |
-| Pipes and fittings | — | Downpipes and fittings from the roof to the pit | ₹2,000–10,000 a each; GST not stated: taken as the price paid | [362] |
-| Labour | — | Labour to lay the pipes and build the pit, a small home | ₹8,000–15,000 a each, supplied and fixed; GST not stated: taken as the price paid | [362] |
+| Recharge pit, 4–5 ft | — | A recharge pit 4–5 ft deep with its filter media | ₹8,000–15,000 a each, supplied and fixed; GST not stated: taken as the price paid | [364] |
+| Mesh filter | — | A basic mesh filter for the roof's water | ₹2,000–5,000 a each; GST not stated: taken as the price paid | [364] |
+| Pipes and fittings | — | Downpipes and fittings from the roof to the pit | ₹2,000–10,000 a each; GST not stated: taken as the price paid | [364] |
+| Labour | — | Labour to lay the pipes and build the pit, a small home | ₹8,000–15,000 a each, supplied and fixed; GST not stated: taken as the price paid | [364] |
 
 ### Stair treads, risers and landings (sq ft)
 
 | Level | Item | Specification | Brands, as examples | Rate | Sources |
 |---|---|---|---|---|---|
 | Basic | Kota stone steps | Kota stone on the treads, risers and landings, laid and polished |  | Kota stone |  |
-| Standard | Granite steps | Polished granite treads and risers, and granite on the landings, laid in mortar |  | ₹140–250 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [367] |
+| Standard | Granite steps | Polished granite treads and risers, and granite on the landings, laid in mortar |  | ₹140–250 a sq ft, material; plus laying marble or stone in mortar ₹100–200; GST not stated: taken as the price paid | [369] |
 | Premium | Indian marble steps | Indian white marble on the treads, risers and landings, laid and polished |  | Indian white marble (Ambaji) |  |
 | Luxury | Italian marble steps (Botticino) | Italian Botticino marble on the treads, risers and landings, laid and polished |  | Italian marble (Botticino) |  |
 | Bespoke | Italian marble steps (Statuario) | Italian Statuario marble on the treads, risers and landings, laid and polished |  | Italian marble (Statuario) |  |
@@ -1520,8 +1530,8 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 - **Waterproofing: spend here.** A leak under finished tiles means breaking the tiles and plaster and redoing the floor. Ask for a flood test of 24 to 48 hours on each bathroom floor before the tiles go down. [9]
 - **Walls and paint: save here.** Paint is the easiest finish to change: walls are repainted every few years anyway, so a premium emulsion now can become a luxury one at the next repaint. [45] our rule
 - **Bathrooms: spend on what is tiled over.** A concealed diverter or thermostatic valve sits behind the tiles, so changing it later means breaking them. Taps, showers and basins on the surface can be upgraded later. (our rule)
-- **Doors and windows: spend on the window frames.** Replacing a window frame later means making good the wall, plaster and finishes round it. [368]
-- **Electrical and lights: spend on the wiring.** It runs in pipes under the plaster, and adding a circuit to a plastered house later is costly and messy. Mark where the furniture goes before the walls are cut, and ask for ISI-marked FRLS copper wire (IS 694). [369][370] our rule
+- **Doors and windows: spend on the window frames.** Replacing a window frame later means making good the wall, plaster and finishes round it. [370]
+- **Electrical and lights: spend on the wiring.** It runs in pipes under the plaster, and adding a circuit to a plastered house later is costly and messy. Mark where the furniture goes before the walls are cut, and ask for ISI-marked FRLS copper wire (IS 694). [371][372] our rule
 - **Electrical and lights: save on the light fittings.** They fit on points already wired, so they can be changed or upgraded later without touching the walls. (our rule)
 - **Plumbing: spend here.** The pipes run inside the walls and under the floors, so a leak found later means breaking tiles. Ask for a pressure test of every line, held 30 minutes without a leak or a drop, before the walls are closed and tiled. [83] our rule
 - **Furniture: save here.** Furniture moves in and out without work on the house, so it can be bought in stages or upgraded later as money allows. (our rule)
@@ -1531,18 +1541,18 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 
 | Labour | Rate | Sources |
 |---|---|---|
-| Laying 600 × 600 mm tiles | ₹25–40 a sq ft | [15][371] |
+| Laying 600 × 600 mm tiles | ₹25–40 a sq ft | [15][373] |
 | Laying 800 × 800 mm tiles | ₹30–50 a sq ft | [15] |
 | Laying large-format tiles and slabs (1200 × 600 mm and up) | ₹60–120 a sq ft | [15] |
 | Fixing wall tiles (walls are slower than floors) | ₹35–60 a sq ft | [15] |
 | Tile adhesive and grout | ₹8–18 a sq ft | [15] |
-| Laying marble or stone in mortar | ₹100–200 a sq ft | [372][373] |
-| Machine-polishing marble after laying | ₹30–70 a sq ft | [372][374] |
+| Laying marble or stone in mortar | ₹100–200 a sq ft | [374][375] |
+| Machine-polishing marble after laying | ₹30–70 a sq ft | [374][376] |
 | Installing SPC flooring | ₹35–55 a sq ft | [37] |
 | Fabricating and fixing a stone or quartz counter | ₹200–300 a sq ft | [141] |
 | Fixing a Kota stone kitchen platform | ₹50–80 a sq ft; read 04-10-2026 | [146] |
-| Fixing a sanitary fixture or fitting (plumber) | ₹360–600 a each | [375] |
-| Hanging wallpaper | ₹30 a sq ft | [376] |
+| Fixing a sanitary fixture or fitting (plumber) | ₹360–600 a each | [377] |
+| Hanging wallpaper | ₹30 a sq ft | [378] |
 | Installing wall panels | ₹20–50 a sq ft; read 04-10-2026 | [55] |
 | Fitting a door: frame, shutter and hardware | ₹800–3,000 a each; read 04-10-2026 | [178] |
 | Fitting a main door: frame, shutter and hardware | ₹2,000–8,000 a each; read 04-10-2026 | [172] |
@@ -1550,7 +1560,7 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 | Installing a split AC with up to 3 m of pipe | ₹1,500–3,500 a each | [289] |
 | Installing a 4-camera CCTV set | ₹2,000–4,000 a set | [292] |
 | Installing an invisible grill | ₹50–150 a sq ft | [205] |
-| Laying paver blocks on sand, with compaction | ₹10–16 a sq ft | [377] |
+| Laying paver blocks on sand, with compaction | ₹10–16 a sq ft | [379] |
 | Electrician's labour, wiring a point and fitting its switch | ₹180–350 a each; read 05-10-2026 | [213] |
 
 ## Sources
@@ -1910,25 +1920,27 @@ Dated 04-10-2026. Each note's sources were read on their pages on 04-10-2026 (E2
 353. [Infralens: rate analysis of AAC block masonry, Delhi, a block Rs. 63–100](https://infralens.in/rate-analysis/aac-block-masonry) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 10-10-2026
 354. [HouseYog: house construction labour rate a sq ft in India, by stage](https://www.houseyog.com/blog/house-construction-labour-rate-per-sq-ft/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
 355. [HouseYog: boundary wall construction cost in India (2026), a 4.5-inch brick wall Rs. 800–1,100 and a 9-inch Rs. 1,200–1,500 a running foot, with excavation, footing, plinth beam, brickwork and plaster](https://www.houseyog.com/blog/boundary-wall-construction-cost-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-356. [IndiaMART listings: MS gates fabricated and fixed, Rs. 135–450 a sq ft (Rs. 450 in Bengaluru); main gates Rs. 550–700 a sq ft](https://dir.indiamart.com/bengaluru/ms-gate-fabrication-service.html) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-10-2026
-357. [IndiaMART listings: SS 304 sliding gates Rs. 1,200–1,400 a sq ft; automatic SS sliding gates Rs. 1,750–2,000; an automatic motorised sliding gate Rs. 2,800 a sq ft](https://dir.indiamart.com/impcat/stainless-steel-sliding-gate.html) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-10-2026
-358. [JK Cement: paver blocks, Rs. 40–80 a sq ft; 60 mm for walkways, 80–100 mm for parking](https://www.jkcement.com/blog/home-design/paver-block-design-types-price-guide/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-359. [Studio Matrx: exposed aggregate flooring for driveways and paths, Rs. 60–180 a sq ft](https://www.studiomatrx.org/guides/exposed-aggregate-flooring-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-360. [Studio Matrx: natural stone pavers in India, sandstone Rs. 60–140, granite Rs. 120–250 a sq ft; laid Rs. 120–380 a sq ft](https://www.studiomatrx.org/guides/natural-stone-pavers-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-361. [Home Building Smart: underground water tank construction cost a litre (2026), 1,000 litres Rs. 28–35, 5,000 litres Rs. 20–25 a litre](https://homebuildingsmart.com/underground-water-tank-construction-cost-per-litre/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-362. [HouseYog: rainwater harvesting cost in India (2025), a recharge pit Rs. 8,000–15,000, a mesh filter Rs. 2,000–5,000, pipes Rs. 2,000–10,000, labour Rs. 8,000–15,000](https://www.houseyog.com/blog/rainwater-harvesting-cost-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-363. [HouseYog: septic tank construction cost in India (2026), 1BHK 4,000–5,000 litres Rs. 50,000–70,000; 2BHK 5,000–6,500 litres Rs. 60,000–85,000; 3BHK 6,500–8,000 litres Rs. 75,000–1,10,000; 4BHK 8,000–10,000 litres Rs. 1,00,000–1,40,000, with the soak pit](https://www.houseyog.com/blog/septic-tank-construction-cost-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-364. [NoBroker forum: CMWSSB (Chennai) new connection charges, a house's sewer connection Rs. 24,500 (110 mm pipe) or Rs. 26,500 (140 mm)](https://www.nobroker.in/forum/what-is-the-cmwssb-new-connection-charges/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-365. [HMWSSB, Hyderabad: guidelines for new connections, the sewer connection fee by plot area and the supervision charges](https://www.hyderabadwater.gov.in/en/index.php/services/information-services/guidelines-new-connections) (class R: A standard, a code or a law, for a rule rather than a rate). Read on 10-10-2026
-366. [Kolkata Municipal Corporation: fees and charges 2025-26, house drainage connection, a 225 mm stoneware pipe laid Rs. 2,079 a metre](https://www.kmcgov.in/KMCPortal/downloads/ChiefEngFees_RatesCharges_2025_2026.pdf) (class R: A standard, a code or a law, for a rule rather than a rate). Read on 04-10-2026
-367. [Stone Galleria: granite stair treads from Rs. 140–250 a sq ft ex-factory](https://stonegalleria.in/granite-treads/) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-10-2026
-368. [Window replacement cost in India: a new frame against a retrofit](https://www.studiomatrx.org/guides/window-replacement-cost-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-369. [Trity Pipes: concealed against surface wiring in India](https://www.tritypipes.com/blogs/concealed-wiring-vs-surface-wiring-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-370. [Rajdhani Cables: FR and FRLS wires for a home](https://www.rajdhanicable.com/blog/fr-vs-frls-wire-whats-the-difference-which-is-safer-for-your-home/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-371. [Floor tiling cost in India, 2026](https://www.houseyog.com/blog/floor-tiling-cost-per-sqft-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-372. [Marble flooring cost in India, price guide](https://omkarmarble.com/blog/marble-flooring-cost-guide) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-373. [Livspace: cost of marble flooring](https://www.livspace.com/in/magazine/cost-of-marble-flooring) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-374. [SR Marble Polishing: polishing rates for newly laid marble](https://www.srmarblepolishing.in/new-laid-marble-silicate-polishing-rate) (class 3: A firm's published package, allowance or rate card). Read on 04-10-2026
-375. [Plumbing prices in India, 2026, 50 cities](https://infralens.in/prices/plumbing) (class 4: A cost guide's range: a blog, a calculator or a guide). Not opened: The site refused the visit (403)
-376. [Livspace: wallpaper price list and installation](https://www.livspace.com/in/magazine/wallpaper-price-and-its-installation) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
-377. [Param Visions: rate analysis of interlocking paver flooring (2021), labour with mechanical compaction Rs. 10–16 a sq ft](https://www.paramvisions.com/2021/06/the-cost-of-fixing-interlocking-paver.html) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+356. [Construction Estimator India, 4-floor building construction cost in India (28 February 2026): a lift of 6 to 8 passengers for four floors, Rs. 10–18 lakh basic and Rs. 25–40 lakh premium; Rs. 11.5 lakh and GST at 18% apart in its worked G+4 building of 5,000 sq ft; steel 3.5–4 kg a sq ft there](https://constructionestimatorindia.com/4-floor-building-construction-cost-in-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-12-2026
+357. [Nibav Lifts, 4-person home lift price in India (8 January 2026): Rs. 1–3 lakh more for each extra floor (G+2, G+3, G+4), prices before taxes](https://www.nibavlifts.com/blog/4-person-home-lift-price-in-india/) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-12-2026
+358. [IndiaMART listings: MS gates fabricated and fixed, Rs. 135–450 a sq ft (Rs. 450 in Bengaluru); main gates Rs. 550–700 a sq ft](https://dir.indiamart.com/bengaluru/ms-gate-fabrication-service.html) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-10-2026
+359. [IndiaMART listings: SS 304 sliding gates Rs. 1,200–1,400 a sq ft; automatic SS sliding gates Rs. 1,750–2,000; an automatic motorised sliding gate Rs. 2,800 a sq ft](https://dir.indiamart.com/impcat/stainless-steel-sliding-gate.html) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-10-2026
+360. [JK Cement: paver blocks, Rs. 40–80 a sq ft; 60 mm for walkways, 80–100 mm for parking](https://www.jkcement.com/blog/home-design/paver-block-design-types-price-guide/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+361. [Studio Matrx: exposed aggregate flooring for driveways and paths, Rs. 60–180 a sq ft](https://www.studiomatrx.org/guides/exposed-aggregate-flooring-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+362. [Studio Matrx: natural stone pavers in India, sandstone Rs. 60–140, granite Rs. 120–250 a sq ft; laid Rs. 120–380 a sq ft](https://www.studiomatrx.org/guides/natural-stone-pavers-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+363. [Home Building Smart: underground water tank construction cost a litre (2026), 1,000 litres Rs. 28–35, 5,000 litres Rs. 20–25 a litre](https://homebuildingsmart.com/underground-water-tank-construction-cost-per-litre/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+364. [HouseYog: rainwater harvesting cost in India (2025), a recharge pit Rs. 8,000–15,000, a mesh filter Rs. 2,000–5,000, pipes Rs. 2,000–10,000, labour Rs. 8,000–15,000](https://www.houseyog.com/blog/rainwater-harvesting-cost-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+365. [HouseYog: septic tank construction cost in India (2026), 1BHK 4,000–5,000 litres Rs. 50,000–70,000; 2BHK 5,000–6,500 litres Rs. 60,000–85,000; 3BHK 6,500–8,000 litres Rs. 75,000–1,10,000; 4BHK 8,000–10,000 litres Rs. 1,00,000–1,40,000, with the soak pit](https://www.houseyog.com/blog/septic-tank-construction-cost-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+366. [NoBroker forum: CMWSSB (Chennai) new connection charges, a house's sewer connection Rs. 24,500 (110 mm pipe) or Rs. 26,500 (140 mm)](https://www.nobroker.in/forum/what-is-the-cmwssb-new-connection-charges/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+367. [HMWSSB, Hyderabad: guidelines for new connections, the sewer connection fee by plot area and the supervision charges](https://www.hyderabadwater.gov.in/en/index.php/services/information-services/guidelines-new-connections) (class R: A standard, a code or a law, for a rule rather than a rate). Read on 10-10-2026
+368. [Kolkata Municipal Corporation: fees and charges 2025-26, house drainage connection, a 225 mm stoneware pipe laid Rs. 2,079 a metre](https://www.kmcgov.in/KMCPortal/downloads/ChiefEngFees_RatesCharges_2025_2026.pdf) (class R: A standard, a code or a law, for a rule rather than a rate). Read on 04-10-2026
+369. [Stone Galleria: granite stair treads from Rs. 140–250 a sq ft ex-factory](https://stonegalleria.in/granite-treads/) (class 2: A maker's or seller's price for a named product: a price list, an MRP, a listing). Read on 04-10-2026
+370. [Window replacement cost in India: a new frame against a retrofit](https://www.studiomatrx.org/guides/window-replacement-cost-india) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+371. [Trity Pipes: concealed against surface wiring in India](https://www.tritypipes.com/blogs/concealed-wiring-vs-surface-wiring-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+372. [Rajdhani Cables: FR and FRLS wires for a home](https://www.rajdhanicable.com/blog/fr-vs-frls-wire-whats-the-difference-which-is-safer-for-your-home/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+373. [Floor tiling cost in India, 2026](https://www.houseyog.com/blog/floor-tiling-cost-per-sqft-india/) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+374. [Marble flooring cost in India, price guide](https://omkarmarble.com/blog/marble-flooring-cost-guide) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+375. [Livspace: cost of marble flooring](https://www.livspace.com/in/magazine/cost-of-marble-flooring) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+376. [SR Marble Polishing: polishing rates for newly laid marble](https://www.srmarblepolishing.in/new-laid-marble-silicate-polishing-rate) (class 3: A firm's published package, allowance or rate card). Read on 04-10-2026
+377. [Plumbing prices in India, 2026, 50 cities](https://infralens.in/prices/plumbing) (class 4: A cost guide's range: a blog, a calculator or a guide). Not opened: The site refused the visit (403)
+378. [Livspace: wallpaper price list and installation](https://www.livspace.com/in/magazine/wallpaper-price-and-its-installation) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026
+379. [Param Visions: rate analysis of interlocking paver flooring (2021), labour with mechanical compaction Rs. 10–16 a sq ft](https://www.paramvisions.com/2021/06/the-cost-of-fixing-interlocking-paver.html) (class 4: A cost guide's range: a blog, a calculator or a guide). Read on 04-10-2026

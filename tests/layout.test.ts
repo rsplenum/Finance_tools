@@ -1,7 +1,7 @@
 /**
  * The plan laid out as an Indian home is planned (NEW4, Rahul's points 5 and 6): every room the estimate prices sits once,
  * at the sides it is priced at, inside one outline; the rules in `engine/data/layout.json` hold for every home from a
- * 1RK to a 5BHK, flats and houses of up to four floors; windows sit only on outside walls and doors only on the wall their
+ * 1RK to a 5BHK, flats and houses of up to five floors (a house of five with its lift beside the stair, EST-G4); windows sit only on outside walls and doors only on the wall their
  * room shares with the room they open into, read here from the rectangles themselves, apart from the rule checker; and a
  * room moved by the user says in plain words which rule it breaks, its sides (so its price) kept. A flat opens off its
  * building's lobby and may vent a bathroom to the building's shaft; a house's upper floors stand over the floor below.
@@ -12,6 +12,7 @@ import { EMPTY_PLAN, type PlanState } from '../site/src/estimate/plan-model';
 import { inputOf } from '../site/src/estimate/plan-state';
 import { LAYOUT, check, landingOf, layoutOf, moved, openingsAt, partsOf, stepped, swapped, turned, type Home, type Layout, type Rect, type Spot } from '../engine/layout';
 import SOURCES from '../engine/data/sources.json';
+import RULES from '../engine/data/architect.json';
 
 const base = { ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', level: 3 } as PlanState;
 const CASES: Record<string, PlanState> = {
@@ -29,6 +30,8 @@ const CASES: Record<string, PlanState> = {
   'a new 5BHK house of three floors, every extra': { ...base, kind: 'build', floors: 3, area: '4500', bhk: '5', extras: ['pooja', 'study', 'utility', 'store'] },
   'a new 4BHK house of four floors': { ...base, kind: 'build', floors: 4, area: '4000', bhk: '4' },
   'a new 5BHK house of four floors': { ...base, kind: 'build', floors: 4, area: '4800', bhk: '5' },
+  'a new 4BHK house of five floors': { ...base, kind: 'build', floors: 5, area: '3500', bhk: '4' },
+  'a new 5BHK house of five floors, every extra': { ...base, kind: 'build', floors: 5, area: '4500', bhk: '5', extras: ['pooja', 'study', 'utility', 'store'] },
   'a new 2BHK house of two floors': { ...base, kind: 'build', floors: 2, area: '1500', bhk: '2' },
   'a new 4BHK house of three floors, every extra': { ...base, kind: 'build', floors: 3, area: '3600', bhk: '4', extras: ['pooja', 'study', 'utility', 'store'] },
   'a new house larger than its plot': { ...base, kind: 'build', floors: 1, area: '1500', bhk: '3', plot: { l: '15', b: '12' } },
@@ -51,7 +54,7 @@ const KNOWN: Record<string, number> = {
 
 const homeOf = (s: PlanState): Home => {
   const e = architect(inputOf(s)) as ArchitectEstimate;
-  return { rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added } : null, flat: e.property === 'flat' };
+  return { rooms: e.rooms, openings: e.openings, house: e.house ? { floors: e.house.floors, added: e.house.added, ...(e.house.lift > 0 ? { lift: true } : {}) } : null, flat: e.property === 'flat' };
 };
 /** The cantilever a room upstairs may reach past the walls below, and the sliver past it that is a drawing's rounding. */
 const REACH = LAYOUT.figures.overhang.value, SLIVER = 0.05;
@@ -75,7 +78,7 @@ function onEdge(r: Rect, horiz: boolean, at: number, lo: number, hi: number): nu
   const [p, q] = horiz ? [r.x, r.x + r.w] : [r.y, r.y + r.h];
   return Math.max(0, Math.min(hi, q) - Math.max(lo, p));
 }
-const rectsOn = (l: Layout, f: number): (Rect & { id: string })[] => [...l.spots.filter((s) => s.floor === f).flatMap((s) => partsOf(s).map((r) => ({ ...r, id: s.id }))), ...(l.stair ? [{ ...l.stair, id: 'stair' }] : [])];
+const rectsOn = (l: Layout, f: number): (Rect & { id: string })[] => [...l.spots.filter((s) => s.floor === f).flatMap((s) => partsOf(s).map((r) => ({ ...r, id: s.id }))), ...(l.stair ? [{ ...l.stair, id: 'stair' }] : []), ...(l.lift ? [{ ...l.lift, id: 'lift' }] : [])];
 
 describe('the plan, laid out as an Indian home is planned', () => {
   for (const [name, s] of Object.entries(CASES)) {
@@ -178,7 +181,8 @@ describe('the plan, laid out as an Indian home is planned', () => {
         // A balcony is cantilevered; an open terrace is not, and stands on the floor below.
         for (const p of l.spots.filter((x) => x.floor > 0 && !(kinds.get(x.id) === 'balcony' && !x.id.startsWith('terrace-')))) {
           const below = rectsOn(l, p.floor - 1);
-          expect(pastBelow(p, below), `${p.id} on floor ${p.floor}`).toBeLessThanOrEqual(SLIVER + 0.02);
+          // An open terrace that bends round its passage is measured by its parts, not the box round them.
+          expect(partsOf(p).reduce((t, r) => t + pastBelow(r, below), 0), `${p.id} on floor ${p.floor}`).toBeLessThanOrEqual(SLIVER + 0.02);
         }
       });
 
@@ -196,6 +200,35 @@ describe('the plan, laid out as an Indian home is planned', () => {
   it('lays out the same home the same way each time', () => {
     const s = CASES['a 3BHK flat with every extra'];
     expect(JSON.stringify(layoutOf(homeOf(s)))).toBe(JSON.stringify(layoutOf(homeOf({ ...s }))));
+  });
+});
+
+describe('a house of five floors has its lift beside the stair (EST-G4)', () => {
+  const home = homeOf(CASES['a new 4BHK house of five floors']), l = layoutOf(home), W = RULES.house.lift;
+  const mid = (r: Rect) => [r.x + r.w / 2, r.y + r.h / 2];
+
+  it('one well of the Indian Standard\'s size for 6 persons, 1.9 × 1.7 m, on every floor, touching the stair on its landing\'s side and over no room', () => {
+    const lift = l.lift as Rect, st = l.stair as Rect & { land: string };
+    expect([lift.w, lift.h].map((v) => v.toFixed(2)).sort()).toEqual([W.d, W.w].map((v) => v.toFixed(2)).sort());
+    expect([W.w, W.d, W.door]).toEqual([1.9, 1.7, 0.7]);
+    expect(over(lift, st)).toBe(false);
+    // The two share a wall at least a door wide: the lift's door opens beside the stair's landing.
+    const shared = Math.max(onEdge(st, true, lift.y, lift.x, lift.x + lift.w), onEdge(st, true, lift.y + lift.h, lift.x, lift.x + lift.w), onEdge(st, false, lift.x, lift.y, lift.y + lift.h), onEdge(st, false, lift.x + lift.w, lift.y, lift.y + lift.h));
+    const beside = ['n', 's'].includes(st.land) ? Math.abs(mid(lift)[0] - mid(st)[0]) > T : Math.abs(mid(lift)[1] - mid(st)[1]) > T;
+    expect(shared >= W.door - T || beside).toBe(true);
+    for (let f = 0; f < 5; f++) for (const s of l.spots.filter((x) => x.floor === f)) for (const r of partsOf(s)) expect(over(r, lift), `${s.id} over the lift`).toBe(false);
+    expect(check(l, home).map((b) => b.text)).toEqual([]);
+  });
+
+  it('moves and turns with the stair, never alone; a house of four floors and floors added on a house have none', () => {
+    const lift = l.lift as Rect, st = l.stair as Rect, m = moved(l, 'stair', st.x + 0.5, st.y, false);
+    expect([(m.lift as Rect).x - lift.x, (m.lift as Rect).y - lift.y].map((v) => v.toFixed(3))).toEqual([((m.stair as Rect).x - st.x).toFixed(3), ((m.stair as Rect).y - st.y).toFixed(3)]);
+    expect(JSON.stringify(moved(l, 'lift', 0, 0))).toBe(JSON.stringify(l));
+    const t = turned(l, 'stair');
+    expect([(t.lift as Rect).w, (t.lift as Rect).h].map((v) => v.toFixed(2)).sort()).toEqual([W.d, W.w].map((v) => v.toFixed(2)).sort());
+    expect(over(t.lift as Rect, t.stair as Rect)).toBe(false);
+    expect(layoutOf(homeOf(CASES['a new 4BHK house of four floors'])).lift ?? null).toBe(null);
+    expect(layoutOf(homeOf(CASES['two floors added'])).lift ?? null).toBe(null);
   });
 });
 
