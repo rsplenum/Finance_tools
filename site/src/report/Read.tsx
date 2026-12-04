@@ -10,7 +10,7 @@ import type { Chapter } from '../../../engine/report-compose';
 import { todayIso } from '../../../engine/review';
 import { afterDraw, BUTTON, FILLED, HINT, INPUT, LABEL, LINK_BUTTON, MORE, MoreName, SelectField, STATE, Tick, fine } from '../fields';
 import { Blocks } from './SpecimenCopy';
-import { preview, type ReportPreview, type ReportState, type StoryText } from './model';
+import { activityOf, preview, type ReportPreview, type ReportState, type StoryText } from './model';
 import { isExample, printedAt, readSkip, storyNeeds, tradeCases, treeOf } from './document';
 import { asksOf, blankOf, chapterTitle, coveredBy, fingerprint, gapsOf, getAt, heldOf, isRead, setAt, storyFrom, whyNot, type Ask, type ReadId, type StoryPart } from './read';
 
@@ -88,7 +88,7 @@ function AskRow({ a, st, given, set }: { a: Ask; st: StoryText | undefined; give
 type Shown = 'done' | 'lapsed' | 'open';
 function ChapterRead(p: { ch: Chapter; s: ReportState; given: StoryPart; state: Shown; example: boolean; set: Set; onConfirm: () => void }) {
   const { ch, s, given, state, example } = p;
-  const asks = asksOf(ch.id as ReadId, tradeCases(s), s.activity === 'service'), all = [...asks.here, ...asks.more];
+  const asks = asksOf(ch.id as ReadId, tradeCases(s), activityOf(s) === 'service'), all = [...asks.here, ...asks.more];
   const gaps = [...gapsOf(asks.here, s.story, given), ...storyNeeds((ch.missing ?? []).filter((m) => !coveredBy(m, all)))];
   return <section id={`rep-read-ch${ch.no}`} tabIndex={-1} data-testid={`rep-read-${ch.id}`} aria-labelledby={`rep-read-ch${ch.no}-h`} class="outline-none">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

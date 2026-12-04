@@ -30,7 +30,7 @@ import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, guaranteeOf, limitOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
-import { assumptionsOf, inputOf, tarunAsked } from './model';
+import { activityOf, assumptionsOf, inputOf, tarunAsked } from './model';
 import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
@@ -183,7 +183,7 @@ function proposal(s0: ReportState): [string, string][] {
   const month = parseMonth(l.disbursed), m = plainOf(l.moratoriumMonths);
   if (s.scheme === 'pmegp') {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
-    pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, s.activity))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
+    pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, activityOf(s)))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
@@ -469,7 +469,7 @@ export function reportLevels(s: ReportState, p: ReportPreview, today: string): L
 }
 
 /** The trade's rules the factory works by: a service's, or a maker's. */
-const rulesOf = (s: ReportState) => (s.activity === 'service' ? SERVICE : MANUFACTURING) as TradeRules;
+const rulesOf = (s: ReportState) => (activityOf(s) === 'service' ? SERVICE : MANUFACTURING) as TradeRules;
 /** The worse cases the trade works, each a cause for the owners to write (the cases chapter); a case of things going
  *  better (TIERS, the Professional report) needs no cause. */
 export const tradeCases = (s: ReportState) => rulesOf(s).cases.filter((k) => k.id !== 'base' && !k.better);

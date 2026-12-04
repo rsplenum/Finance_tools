@@ -6,7 +6,7 @@
  * when typed. Nothing is worked out here: each answer is written as typed, tidied, for the engine to read.
  */
 import {
-  HEADS, PMEGP_SHED, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, COLLATERAL_HINT, SCHEME_CHOICES, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES,
+  HEADS, PMEGP_SHED, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, COLLATERAL_HINT, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, simpleCostOf, costLabel, withPurpose,
   amountOf, headsSum, holidayAssumed, plainOf, tidyAmount, wcByOf, withProperty, type ReportState,
 } from './model';
 import { parseMonth } from '../../../engine/parse';
@@ -50,19 +50,27 @@ export function walkOf(s: ReportState): WalkQ[] {
   add({ ...fact('preparedBy', 'Prepared by', 'Who is preparing the report?', SHARED.preparedBy), value: s.doc.preparedBy });
   add({ id: 'borrower', field: 'fld-borrower', step: 'business', name: 'Borrower', question: 'Who is the borrower?', hint: 'It sets the tax.', kind: 'choice',
     choices: BORROWER_CHOICES, value: s.borrower ?? '', set: (x, borrower) => ({ ...x, borrower }) });
-  // The cost: Simple's heads, each its own question.
-  HEADS.filter((h) => SIMPLE_COST.includes(h.id)).forEach((h, k) => add({ id: `cost-${h.id}`, field: `fld-cost-${h.id}`, step: 'cost', name: h.label,
-    question: `${h.label}: what will it cost?`, hint: h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : k === 0 ? W.cost : '', kind: 'amount', unit: '₹', value: s.cost[h.id],
+  // Why the report, and what kind of business (UX-8.3): they decide the questions after them. Growing a running business
+  // asks today's sales beside the new line; the kind sets which costs are asked and PMEGP's kind of unit.
+  add({ id: 'purpose', field: 'fld-purpose', step: 'business', name: 'The report is to', question: 'What is the report for?', hint: 'It decides what we ask next.', kind: 'choice',
+    choices: PURPOSE_CHOICES, value: s.purpose ?? '',
+    set: (x, t) => withPurpose(x, t as NonNullable<ReportState['purpose']>) });
+  add({ id: 'kind', field: 'fld-kind', step: 'business', name: 'Kind of business', question: 'What kind of business is it?', hint: 'A shop is not asked about machines, nor a workshop about counters.', kind: 'choice',
+    choices: KIND_CHOICES, value: s.kind ?? '', set: (x, kind) => ({ ...x, kind: kind as ReportState['kind'] }) });
+  // The cost: Simple's heads for this kind of business, each its own question.
+  HEADS.filter((h) => simpleCostOf(s).includes(h.id)).forEach((h, k) => add({ id: `cost-${h.id}`, field: `fld-cost-${h.id}`, step: 'cost', name: h.label,
+    question: `${costLabel(s, h)}: what will it cost?`, hint: h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : k === 0 ? W.cost : '', kind: 'amount', unit: '₹', value: s.cost[h.id],
     set: (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }) }));
   // The loan: a scheme first, its own questions under it.
   add({ id: 'scheme', field: 'fld-scheme', step: 'loan', name: 'Scheme', question: 'Is the loan under a government scheme?', hint: out.has('scheme:pmegp') ? W.noPmegp : '',
     kind: 'choice', choices: out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES, value: fs.scheme ?? '', set: (x, scheme) => ({ ...x, scheme: scheme as ReportState['scheme'] }) });
+  const kindSaysUnit = s.kind === 'making' || s.kind === 'service';
   if (fs.scheme === 'pmegp') {
     add({ id: 'category', field: 'fld-category', step: 'loan', name: 'Category', question: 'The borrower’s category', hint: 'It sets the margin money PMEGP gives.', kind: 'choice',
       choices: CATEGORY_CHOICES, value: s.category ?? '', set: (x, category) => ({ ...x, category: category as ReportState['category'] }) });
     add({ id: 'area', field: 'fld-area', step: 'loan', name: 'Where', question: 'Where is the unit?', hint: '', kind: 'choice',
       choices: AREA_CHOICES, value: s.area ?? '', set: (x, area) => ({ ...x, area: area as ReportState['area'] }) });
-    add({ id: 'activity', field: 'fld-activity', step: 'loan', name: 'Kind of unit', question: 'What does the unit do?', hint: '', kind: 'choice',
+    if (!kindSaysUnit) add({ id: 'activity', field: 'fld-activity', step: 'loan', name: 'Kind of unit', question: 'What does the unit do?', hint: '', kind: 'choice',
       choices: ACTIVITY_CHOICES, value: s.activity ?? '', set: (x, activity) => ({ ...x, activity: activity as ReportState['activity'] }) });
     add({ id: 'pmegp', field: 'fld-pmegp-confirmed', step: 'loan', name: 'PMEGP’s conditions', question: 'Does each of PMEGP’s conditions hold?', hint: 'PMEGP finances the project only if each holds.', kind: 'card', value: '' });
   }
@@ -84,9 +92,16 @@ export function walkOf(s: ReportState): WalkQ[] {
     choices: WC_CHOICES, value: wcByOf(s) ?? '', set: (x, wcBy) => ({ ...x, wcBy: wcBy as ReportState['wcBy'] }) });
   if (wcByOf(s) === 'typed') add({ id: 'wcLimit', field: 'fld-wcLimit', step: 'loan', name: 'Limit asked', question: 'What limit will you ask for?', hint: '', kind: 'amount', unit: '₹',
     value: s.wcLimit, set: (x, wcLimit) => ({ ...x, wcLimit }) });
-  // Sales and costs: each product on its own card, then when the sales start and what they cost.
+  // Sales and costs: a running business's sales today first, then each product on its own card, then when the sales start
+  // and what they cost.
+  if (s.salesBy === 'expansion') {
+    add({ id: 'sales', field: 'fld-sales', step: 'sales', name: 'Today’s sales', question: 'What does the business sell in a year now?', hint: 'Without the new line: last year’s sales from the books.', kind: 'amount', unit: '₹',
+      value: s.sales, set: (x, sales) => ({ ...x, sales }) });
+    add({ id: 'salesGrowth', field: 'fld-salesGrowth', step: 'sales', name: 'Their growth', question: 'By how much do they grow a year?', hint: 'Today’s sales alone, as the last few years show.', kind: 'number', unit: '%',
+      value: s.salesGrowth, set: (x, salesGrowth) => ({ ...x, salesGrowth }) });
+  }
   if (s.salesBy !== 'typed') s.products.forEach((p, k) => add({ id: `product-${k}`, field: `fld-product-${k}`, step: 'sales', name: p.name.trim() || (s.products.length > 1 ? `Product ${k + 1}` : 'What it sells'),
-    question: s.products.length > 1 ? `Product or service ${k + 1}` : 'What does it sell?', hint: 'How many a month at full running, and the price: they add up to the sales.', kind: 'card', value: '' }));
+    question: s.products.length > 1 ? `${s.salesBy === 'expansion' ? 'The new line: product' : 'Product'} or service ${k + 1}` : s.salesBy === 'expansion' ? 'What will the new line sell?' : 'What does it sell?', hint: 'How many a month at full running, and the price: they add up to the sales.', kind: 'card', value: '' }));
   add({ id: 'sellFrom', field: 'fld-sellFrom', step: 'sales', name: 'First sales', question: 'When will you start selling?', hint: W.holiday, kind: 'month',
     value: s.sellFrom ?? '', set: (x, sellFrom) => ({ ...x, sellFrom }) });
   if (!headsSum(s, 'variable')) add({ id: 'variable', field: 'fld-variablePct', step: 'sales', name: 'Variable costs', question: 'Materials and other variable costs: what share of sales?', hint: '', kind: 'number', unit: '%',

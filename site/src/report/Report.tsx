@@ -56,8 +56,8 @@ import { reportExample, withoutPencil } from './example';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
-  CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, SIMPLE_COST, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, type Mode,
+  CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
@@ -247,8 +247,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const [own, setOwn] = useState<ReportState>({ ...EMPTY, mode: 'simple' });
   useEffect(() => { if (savedMode() === 'expert') setOwn((x) => withMode(x, 'expert')); }, []);
   // The view the example takes over, set below; kept on load and put back on Clear.
-  const view0 = useRef<() => ExampleView>(() => ({} as ExampleView)), back0 = useRef<(v: ExampleView) => void>(() => {}), enter0 = useRef<() => void>(() => {});
-  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: () => reportExample(new Date()), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current() });
+  const view0 = useRef<() => ExampleView>(() => ({} as ExampleView)), back0 = useRef<(v: ExampleView) => void>(() => {}), enter0 = useRef<() => void>(() => {}), home0 = useRef<() => void>(() => {});
+  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: () => reportExample(new Date()), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
+    blank: (x) => JSON.stringify(x) === JSON.stringify({ ...EMPTY, mode: x.mode }), home: () => home0.current() });
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
@@ -356,6 +357,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The worked example opens on the check, its answer and its paper at once; Clear puts the step and the rest back.
   view0.current = () => ({ step, used, fixNote, checked, seen });
   enter0.current = () => { flip('check', false); setUsed([]); setFixNote(undefined); setChecked(undefined); setSeen(false); };
+  // The first screen again (UX-8.4): Simple or Professional asked afresh, no walk in hand, the first step under it.
+  home0.current = () => { enter0.current(); flip('business', false); setStarted(false); setWalking(undefined); };
   back0.current = (v) => { flip(v.step, false); setUsed(v.used); setFixNote(v.fixNote); setChecked(v.checked); setSeen(v.seen); };
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: StepId, keep = true) => {
@@ -538,13 +541,18 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
     <ExampleHint id="fld-borrower" class="mt-1" />
+    {/* UX-8.3: why the report and what kind of business, which decide the questions after them, as in Simple's walk. */}
+    <Choice name="fld-purpose" legend="What is the report for?" options={PURPOSE_CHOICES} value={s.purpose}
+      onChange={(p) => update((x) => withPurpose(x, p))} />
+    <Choice name="fld-kind" legend="What kind of business is it?" options={KIND_CHOICES} value={s.kind} columns
+      onChange={(kind) => update((x) => ({ ...x, kind }))} />
     {/* T13 (LAW1b): a firm’s partners, asked in expert mode only (the report’s More options), so the default path keeps its count. */}
     {!simple && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
         </>)}
         {stepOf('cost', <Group id="cost">
       <p class={`mt-2 ${HINT}`}>{W.cost}</p>
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
-        {HEADS.filter((h) => !simple || SIMPLE_COST.includes(h.id)).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, h.label, s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
+        {HEADS.filter((h) => !simple || simpleCostOf(s).includes(h.id)).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
           h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined)}</Fragment>)}
       </div>
         </Group>)}
@@ -560,8 +568,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           onChange={(category) => update((x) => ({ ...x, category }))} />
         <Choice name="fld-area" legend="Where the unit is" options={AREA_CHOICES} value={s.area} columns
           onChange={(area) => update((x) => ({ ...x, area }))} />
-        <Choice name="fld-activity" legend="What it does" options={ACTIVITY_CHOICES} value={s.activity} columns
-          onChange={(activity) => update((x) => ({ ...x, activity }))} />
+        {s.kind !== 'making' && s.kind !== 'service' && <Choice name="fld-activity" legend="What it does" options={ACTIVITY_CHOICES} value={activityOf(s)} columns
+          onChange={(activity) => update((x) => ({ ...x, activity }))} />}
         <p class="mt-4 font-medium text-ink">PMEGP finances the project only if each of these holds:</p>
         <ul data-testid="rep-pmegp-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmegpConditions(s).map((c) => <li key={c}>{c}</li>)}</ul>
         {tick('fld-pmegp-confirmed', 'Each of these holds for my project', !!s.pmegpConfirmed, (x, pmegpConfirmed) => ({ ...x, pmegpConfirmed }))}

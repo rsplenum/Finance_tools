@@ -2058,7 +2058,8 @@ if (touched('/estimate/')) {
 // costs 37,86,301; in 2026-27 the profit after tax is 11,54,407 and the balance sheet totals 55,81,804 on both sides.
 // Its sales are typed in expert mode (R3, D-UX-49); the default path asks one line per product instead (D-UX-109).
 // The default path's fields, a choice counted once (the mode sits under More options; expert mode asks every figure).
-const REP_DEFAULT = 22;
+// Raised by Rahul (UX-8.3, 04-12-2026): what the report is for and what kind of business, two choices that decide the rest.
+const REP_DEFAULT = 24;
 // Check and confirm (OR8, D-UX-208): the report's tables and downloads wait for it; a change since asks again, so a flow
 // confirms before it reads them (already confirmed, it goes on).
 // The rupees short are said once each, under their cause (D-UX-237, CHECK1).
@@ -2079,7 +2080,8 @@ const confirmReport = async (page, v, why) => {
 };
 // The project report's worked example (EXAMPLE1): Meera Foods, the page's own tested case (tests/report-example.test.ts,
 // tests/load-example.test.ts), opens on the check with its full paper; a figure changed on the cost step is never kept, the
-// paper made is marked on every page, and Clear puts the page and the draft back byte for byte, from empty and from a draft.
+// paper made is marked on every page, and Clear puts the page and the draft back byte for byte from a draft; from empty it goes
+// to the first screen (UX-8.4, Rahul 04-12-2026: "it should take you back to the first screen"), the device untouched.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/', { scheme: 'light', at: NOV });
   const state = () => page.evaluate(() => ({
@@ -2123,9 +2125,12 @@ if (touched('/project-report/')) {
     await settle();
     if (await focused() !== 'example-load') v(`${step}: focus is on ${await focused()} after Clear, not the link`);
     const after = await state();
-    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if (after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
+    const home = from === 'empty';
+    if (home && !(await page.getByTestId('rep-door-simple').count())) v(`${step}: Clear did not go back to the first screen (UX-8.4)`);
+    for (const [k, what] of [['device', 'the device\'s draft'], ['tab', 'the tab'], ['text', 'the page'], ['fields', 'the fields']]) if ((!home || k === 'device') && after[k] !== before[k]) v(`${step}: Clear left ${what} changed`);
   };
   await round('empty');
+  await page.getByTestId('rep-door-pro').click();
   // A draft of the user's own (the business's name typed, then on to the cost), kept on the device and put back on reload.
   await leave(page, '#fld-rep-name', 'My Unit');
   await repTo(page, 'cost');

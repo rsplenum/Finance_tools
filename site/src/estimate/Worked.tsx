@@ -101,6 +101,8 @@ export function EstimateWorked() {
     snap: () => ({ view, past, cleared }),
     restore: (v) => { setView(v.view); setPast(v.past); setCleared(v.cleared); },
     enter: () => { setView({ at: 'report' }); setPast([]); setCleared(undefined); },
+    blank: (x) => JSON.stringify(x) === JSON.stringify(EMPTY_PLAN),
+    home: () => { setView({ at: 'intro' }); setPast([]); setCleared(undefined); },
   });
   const s = ex.s, setS = ex.set;
   useKept('plan', own, setOwn, EMPTY_PLAN);
