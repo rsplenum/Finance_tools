@@ -3625,7 +3625,8 @@
         "lookVars",
         "CARDS\\.map",
         "tool-cards'",
-        "export function iconSvg"
+        "export function iconSvg",
+        "export function headObject"
       ],
       "places": [
         {
@@ -3651,7 +3652,12 @@
         {
           "file": "site/src/home/tile-icons.ts",
           "kind": "shared",
-          "where": "each tool's icon (the menu's fine line, ICON_PATHS) and the headline tile's bolder mark with its solid part (TILE_MARKS, UX-8.1)"
+          "where": "each tool's icon (the menu's fine line, ICON_PATHS)"
+        },
+        {
+          "file": "site/src/home/objects.ts",
+          "kind": "shared",
+          "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
         }
       ]
     }

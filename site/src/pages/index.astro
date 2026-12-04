@@ -2,8 +2,8 @@
 /**
  * The home (HOME1, docs/rows/HOME1.md; Rahul's demo 7a in docs/design-reference/home1/Home Review.dc.html, built "as you
  * recommend", 02-12-2026). It replaces HOME4's wave, fan, typed statement and side-swapping rows.
- * - The headline is the menu (home/Headline.astro): Rahul's sentence, each tool a phrase that links to it and is marked as
- *   its answer is, the marks played and rewound by the scroll. The line under it is gone (UX-7.2): the closing sentence says
+ * - The headline is the menu (home/Headline.astro): Rahul's sentence, each tool a phrase that links to it and ends on a
+ *   small object acting its answer (home/objects.ts, UX-10), read and rewound by the scroll, at the scroll's own pace. The line under it is gone (UX-7.2): the closing sentence says
  *   the same three things, better.
  * - Seven tiles (home/Tiles.astro): each a small film of its sample and one big figure, the engine's answer for that
  *   sample (home/tiles.ts); a tile opens in place with what it asks, what you get, whom it is made for, its sample sheet
@@ -23,14 +23,12 @@ const T = tiles();
 const SIDE = 'px-4 sm:px-8 lg:px-14';
 const WIDE = 'mx-auto max-w-[90rem]';
 // 40 px at 390, 80 px at 1440 (7a), in between by the window's width.
-const H1 = 'text-[clamp(2.5rem,1.571rem+3.81vw,5rem)] leading-[1.04] tracking-[-0.03em]';
-const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.02] tracking-[-0.03em]';
+const H1 = 'text-[clamp(2.5rem,1.571rem+3.81vw,5rem)] leading-[1.08] tracking-[-0.03em]';
+const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.06] tracking-[-0.03em]';
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
   <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-16 lg:pb-18`}>
-    <div data-stage>
-      <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
-    </div>
+    <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
     <Tiles tiles={T} />
   </section>
 

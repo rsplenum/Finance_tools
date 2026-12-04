@@ -29,57 +29,66 @@
   background-image: linear-gradient(var(--hl-mark), var(--hl-mark)); background-repeat: no-repeat;
   background-size: calc(var(--r) * 100%) 0.075em; background-position: 0 100%; }
 .hl-ph[data-on] .w, .hl-ph:focus-visible .w { --hl-mark: currentColor; }
-/* The tool's own tile (UX-6.4, reopened: Rahul wanted the room opening in the line, done better; reboot.studio). As the
-   head nears a phrase's end, room opens after its last word, eased with the scroll (--x, a smoothstep over the head's
-   next word), so the words after it slide on rather than jump. Once the room is two-thirds open, clock.ts marks it
-   data-in and an app-style tile in the tool's colour springs in on its own clock: up from a third of its size with a
-   slight turn, overshooting a little and settling (a damped spring, --spring), its white mark drawing after, stroke by
-   stroke. Back up the page it drops away fast and the room closes with the scroll. Light: a soft gradient lit from the
-   top left, a fine bright edge above and a shade below, a coloured glow and a contact shadow on the line that stays put
-   while the tile turns. The tile is a picture (aria-hidden); the phrase is the link. */
-.hl { --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1); }
+/* The tool's own object (UX-6.4: the room opening in the line, "done better"; UX-10: reboot.studio recorded whole, where
+   each small thing is what its sentence names, doing what it says). As the head nears a phrase's end, room opens after
+   its last word, eased with the scroll (--x, a smoothstep over the head's next word), so the words after it slide on
+   rather than jump. Once the room is two-thirds open, clock.ts marks it data-in and the object (home/objects.ts) lands
+   on its own clock: up from nothing with a slight turn, overshooting a little and settling (a damped spring, --spring),
+   and then its parts act its answer once, each at its own --d: pages fan, a ring sweeps, a leaf turns, bars rise.
+   Back up the page it drops away fast, its parts reset unseen, and the room closes with the scroll. A soft shadow under
+   it and a contact shadow on the line that stays put while it turns. A picture (aria-hidden); the phrase is the link. */
+.hl { --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1); --oh: 1.04em; }
 @supports not (transition-timing-function: linear(0, 1)) { .hl { --spring: cubic-bezier(0.34, 1.5, 0.64, 1); } }
-.hl-room { --x: clamp(0, calc((var(--h) - var(--i) - 0.55) / 0.95), 1); position: relative; display: inline-block;
-  width: calc(var(--x) * var(--x) * (3 - 2 * var(--x)) * 1.02em); height: 0.8em; vertical-align: -0.1em; }
-/* The comma or stop after a tile rides with it, outside the line under the phrase. */
+.hl-room { --x: clamp(0, calc((var(--h) - var(--i) - 0.55) / 0.95), 1); --ow: calc(var(--w) / 48 * var(--oh)); position: relative; display: inline-block;
+  width: calc(var(--x) * var(--x) * (3 - 2 * var(--x)) * (var(--ow) + 0.2em)); height: var(--oh); vertical-align: -0.19em; }
+/* The comma or stop after an object rides with it, outside the line under the phrase. */
 .hl-ph .w.hl-tail { background: none; }
-.hl-room::after { content: ""; position: absolute; left: 0.57em; bottom: -0.075em; width: 0.74em; height: 0.16em; translate: -50% 0;
-  border-radius: 50%; background: radial-gradient(closest-side, oklch(0.2 0.04 268 / 0.34), transparent); scale: 0.3 1; opacity: 0;
+.hl-room::after { content: ""; position: absolute; left: calc(0.15em + var(--ow) / 2); bottom: -0.07em; width: calc(var(--ow) * 0.86); height: 0.15em; translate: -50% 0;
+  border-radius: 50%; background: radial-gradient(closest-side, oklch(0.2 0.04 268 / 0.3), transparent); scale: 0.3 1; opacity: 0;
   transition: scale 0.2s ease-in, opacity 0.2s ease-in; pointer-events: none; }
-.hl-tile { --c: var(--t-ink); position: absolute; left: 0.17em; bottom: 0; width: 0.8em; height: 0.8em;
-  display: grid; place-items: center; border-radius: 0.24em; color: oklch(1 0 0); transform-origin: 50% 85%;
-  background:
-    linear-gradient(to bottom, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0) 46%),
-    radial-gradient(130% 110% at 26% 8%, color-mix(in oklch, var(--c), white 30%) 0%, var(--c) 50%, color-mix(in oklch, var(--c), black 24%) 100%);
-  box-shadow: inset 0 0.018em 0 oklch(1 0 0 / 0.42), inset 0 -0.04em 0.06em oklch(0 0 0 / 0.2),
-    0 0.03em 0.06em oklch(0.2 0.04 268 / 0.22), 0 0.14em 0.3em -0.1em color-mix(in oklch, var(--c) 75%, transparent);
-  overflow: hidden; transform: translateY(0.12em) scale(0) rotate(-22deg); opacity: 0;
-  transition: transform 0.24s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0s linear 0.24s, filter 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-/* One glint crosses the tile as it lands, a soft band of several stops lit from the top left, then the light stands still. */
-.hl-tile::before { content: ""; position: absolute; inset: -20%; pointer-events: none; translate: -110% 0; rotate: 20deg;
-  background: linear-gradient(90deg, oklch(1 0 0 / 0) 30%, oklch(1 0 0 / 0.08) 42%, oklch(1 0 0 / 0.34) 50%, oklch(1 0 0 / 0.08) 58%, oklch(1 0 0 / 0) 70%); }
-.hl-ic { width: 0.52em; height: 0.52em; overflow: visible; }
-.hl-ic { position: relative; }
-.hl-ic path { stroke-dasharray: 1 2; stroke-dashoffset: 1; transition: stroke-dashoffset 0.12s ease-in; }
-/* The mark's solid part lands last, on the spring: a hub swells from its middle, bars grow from their foot. */
-.hl-ic .hl-fill { fill: currentColor; stroke: none; stroke-dasharray: none; transform-box: fill-box; transform-origin: 50% 50%; scale: 0; transition: scale 0.12s ease-in; }
-.hl-ic .hl-fill[data-rise] { transform-origin: 50% 100%; scale: 1 0; }
-.hl-room[data-in] .hl-tile { transform: none; opacity: 1; transition: transform 0.9s var(--spring), opacity 0s, filter 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-.hl-room[data-in] .hl-tile::before { translate: 110% 0; transition: translate 0.9s cubic-bezier(0.45, 0, 0.25, 1) 0.28s; }
+.hl-obj { --shade: drop-shadow(0 0.025em 0.03em oklch(0.2 0.04 268 / 0.26)) drop-shadow(0 0.09em 0.14em oklch(0.2 0.04 268 / 0.2));
+  position: absolute; left: 0.15em; bottom: 0; width: var(--ow); height: var(--oh); overflow: visible; transform-origin: 50% 90%;
+  filter: var(--shade); transform: translateY(0.12em) scale(0) rotate(-16deg); opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0s linear 0.22s; }
+.hl-obj .o-fig { font-family: var(--font-heading); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+/* The parts, before they act: each waits where it starts, and goes back there at once, unseen, when the object leaves. */
+.hl-obj [class^='o-'] { transform-box: fill-box; transition: none; }
+.hl-obj .o-rise { transform-origin: 50% 100%; scale: 1 0; }
+.hl-obj .o-draw-x { transform-origin: 0 50%; scale: 0 1; }
+.hl-obj .o-pop { transform-origin: 50% 50%; scale: 0; }
+.hl-obj .o-draw, .hl-obj .o-sweep { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+.hl-obj .o-fan { transform-origin: 50% 100%; rotate: 0deg; }
+.hl-obj .o-drop { translate: 0 -16px; opacity: 0; }
+.hl-obj .o-slide { translate: -15px 5px; opacity: 0; }
+.hl-obj .o-turn { transform-origin: 50% 0; scale: 1 1; }
+.hl-obj .o-spin { transform-origin: 50% 50%; rotate: -210deg; }
+/* Landed: the object springs in, then each part acts once and stands. */
+.hl-room[data-in] .hl-obj { transform: none; opacity: 1; transition: transform 0.85s var(--spring), opacity 0s; }
 .hl-room[data-in]::after { scale: 1 1; opacity: 1; transition: scale 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease-out; }
-.hl-room[data-in] .hl-ic path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.46s cubic-bezier(0.3, 0.7, 0.2, 1) calc(0.16s + var(--k) * 0.11s); }
-.hl-room[data-in] .hl-ic .hl-fill { scale: 1; transition: scale 0.7s var(--spring) calc(0.24s + var(--k) * 0.11s); }
-.dark .hl-tile { box-shadow: inset 0 0 0 0.012em oklch(1 0 0 / 0.22), inset 0 0.018em 0 oklch(1 0 0 / 0.3), inset 0 -0.04em 0.06em oklch(0 0 0 / 0.25),
-    0 0.03em 0.06em oklch(0 0 0 / 0.4), 0 0.14em 0.34em -0.08em color-mix(in oklch, var(--c) 60%, transparent); }
+.hl-room[data-in] .o-rise, .hl-room[data-in] .o-draw-x, .hl-room[data-in] .o-pop { scale: 1; transition: scale 0.7s var(--spring) var(--d, 0s); }
+.hl-room[data-in] .o-draw { stroke-dashoffset: 0; transition: stroke-dashoffset 0.4s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s); }
+.hl-room[data-in] .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); transition: stroke-dashoffset 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
+.hl-room[data-in] .o-fan { rotate: var(--a, 0deg); transition: rotate 0.8s var(--spring) var(--d, 0s); }
+.hl-room[data-in] .o-drop, .hl-room[data-in] .o-slide { translate: 0 0; opacity: 1; transition: translate 0.75s var(--spring) var(--d, 0s), opacity 0.2s ease-out var(--d, 0s); }
+.hl-room[data-in] .o-turn { scale: 1 0; transition: scale 0.5s cubic-bezier(0.6, 0, 0.3, 1) var(--d, 0s); }
+.hl-room[data-in] .o-spin { rotate: 0deg; transition: rotate 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) var(--d, 0s); }
+.dark .hl-obj { --shade: drop-shadow(0 0.025em 0.03em oklch(0 0 0 / 0.45)) drop-shadow(0 0.09em 0.16em oklch(0 0 0 / 0.4)); }
+.dark .hl-obj .o-disc { stroke: oklch(1 0 0 / 0.3); stroke-width: 0.8; }
+/* The house's roof is ink on a light page; on the night page it takes the wall's own colour, lit, so it still reads. */
+.dark .hl-obj .o-roof { stroke: color-mix(in oklch, var(--t-indigo), white 42%); }
 .dark .hl-room::after { background: radial-gradient(closest-side, oklch(0 0 0 / 0.55), transparent); }
-/* Pointing at another phrase greys this one's tile with its words. */
-.hl[data-hover] .hl-ph:not([data-on]) .hl-tile { filter: saturate(0.25) brightness(1.15); }
-/* Without script or under reduced motion each tile stands open and still, its mark drawn. */
-html:not(.js) .hl-tile { transform: none; opacity: 1; transition: none; }
+/* Pointing at another phrase greys this one's object with its words. */
+.hl[data-hover] .hl-ph:not([data-on]) .hl-obj { filter: saturate(0.2) opacity(0.55) var(--shade); }
+/* Without script or under reduced motion each object stands whole and still, its answer shown. */
+html:not(.js) .hl-obj { transform: none; opacity: 1; transition: none; }
 html:not(.js) .hl-room::after { scale: 1 1; opacity: 1; transition: none; }
-html:not(.js) .hl-ic path { stroke-dashoffset: 0; transition: none; }
-html:not(.js) .hl-ic .hl-fill { scale: 1; }
-html:not(.js) .hl-tile::before { display: none; }
+html:not(.js) .hl-obj :is(.o-rise, .o-draw-x, .o-pop) { scale: 1; }
+html:not(.js) .hl-obj .o-draw { stroke-dashoffset: 0; }
+html:not(.js) .hl-obj .o-sweep { stroke-dashoffset: calc(1 - var(--f, 1)); }
+html:not(.js) .hl-obj .o-fan { rotate: var(--a, 0deg); }
+html:not(.js) .hl-obj :is(.o-drop, .o-slide) { translate: 0 0; opacity: 1; }
+html:not(.js) .hl-obj .o-turn { scale: 1 0; }
+html:not(.js) .hl-obj .o-spin { rotate: 0deg; }
 
 /* ---- The tiles ---- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
@@ -126,7 +135,7 @@ html:not(.js) .hl-tile::before { display: none; }
 @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile, .hl-ph, .hl-tile, .hl-tile::before, .hl-room::after, .hl-ic path { transition: none; }
+  .tile, .hl-ph, .hl-obj, .hl-obj [class^='o-'], .hl-room::after { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
 }
 }
@@ -134,15 +143,8 @@ html:not(.js) .hl-tile::before { display: none; }
 /* On a phone the report's tile runs two wide; its film keeps the height of its neighbours' rather than growing with the width. */
 @media (max-width: 63.99rem) { [data-tile='report'] .tile-film > svg { max-height: 8.5rem; width: auto; margin-inline: auto; } }
 
-/* The hero as a stage (Rahul's review 1, UX-4.1): with motion allowed, the headline and its line stand pinned under the top
-   bar while the reader scrolls, their marks drawn in step (--p, clock.ts), and the tiles rise over them as one sheet. The
-   room above the tiles is the scroll the marks play over, kept short (Rahul's review 4, UX-7.1: a gap only as big as it
-   must be, about an eighth of the screen); the sheet's top edge fades, so the words go under it softly.
-   Without scripts or under reduced motion the page is the plain column, every mark drawn. */
-.js [data-stage] { position: sticky; z-index: 0; top: calc(var(--bar-h, 3.75rem) + var(--stage-gap)); --stage-gap: clamp(2.25rem, 5vw, 3rem); transition: top 0.25s ease-out;
-  /* Room under the headline inside its stage, so where the pin ends (the hero's foot) its last line stays under the tiles. */
-  padding-bottom: 3rem; }
-.js:has([data-header][data-away]:not(:focus-within)) [data-stage] { top: var(--stage-gap); }
-.js [data-home='hero'] [data-tiles] { position: relative; z-index: 1; margin-top: calc(max(5rem, 12svh) - 3rem); background: var(--color-canvas); }
-.js [data-home='hero'] [data-tiles]::before { content: ''; position: absolute; inset: -2.5rem 0 auto; height: 2.5rem; background: linear-gradient(to bottom, transparent, var(--color-canvas)); pointer-events: none; }
-@media (min-width: 64rem) { .js [data-home='hero'] [data-tiles] { margin-top: calc(max(6rem, 14svh) - 3rem); } }
+/* The hero is read as it is scrolled (Rahul, UX-10, after reboot.studio): the headline is no longer pinned with the tiles
+   rising over it (UX-4.1's stage). It goes up the screen at the scroll's own pace, its reading head in step (--p,
+   clock.ts), and the tiles follow it. clock.ts holds its height at the height it has with every room open, so a word
+   carried to a new line by an opening room never moves the tiles; the browser is told not to hold its place by it. */
+[data-scroll='stage'] { overflow-anchor: none; }
