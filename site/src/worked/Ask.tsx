@@ -14,6 +14,8 @@ import { MAIN, QUIET } from './parts';
 import { amountMask, dateMask, fine, focusBox, keypad } from '../fields';
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { StepsLeft, nowLine } from './Still';
+import { ModeSwitch } from './ModeSwitch';
+import type { FlowSwitch } from './Flow';
 import { questionsLeft } from '../verdict';
 import { SITE_NAME } from '../site';
 
@@ -98,6 +100,8 @@ export function Ask(p: {
   top?: boolean;
   /** The still screen around a screen of its own (UX1b). */
   still?: Still;
+  /** Simple | Professional, under the top line of every question (FLOW2, ledger UX-9.1: Simple had no way to Professional). */
+  mode?: FlowSwitch;
   /** A choice that may wait (the report's, whose every answer can be given later and stays listed as needed): a quiet
    * button under the choices passes the question unanswered. A box needs none: an empty box passes when the tool allows. */
   later?: { label: string; go: () => void };
@@ -180,6 +184,9 @@ export function Ask(p: {
   // A card's ids are its question's, so a card in the flow never shares one with another on the page.
   const qId = p.inline ? `${id}-q` : 'ask-q', saidId = p.inline ? `${id}-said` : 'ask-said';
   const back = p.onBack, still = p.inline ? undefined : p.still, wide = !!still;
+  // On a short phone (375 × 667) a row above the question pushes Next under the keyboard, so the switch sits under Next.
+  const short = typeof matchMedia === 'function' && matchMedia('(max-height: 700px) and (max-width: 639px)').matches;
+  const ways = p.mode && !p.single && !p.inline && <div class={short ? 'mt-4' : 'mb-2 sm:mt-1 sm:mb-4'}><ModeSwitch tight ways={p.mode.ways} at={p.mode.at} onPick={p.mode.onPick} label={p.mode.label} /></div>;
   const heading = q.choices || p.body ? q.question : <label for={id}>{q.question}</label>;
   return <section ref={top} data-testid="ask" data-step={q.id} role={p.inline ? 'group' : 'dialog'} aria-modal={p.inline ? undefined : 'true'} aria-labelledby={qId}
     tabIndex={p.inline ? -1 : undefined}
@@ -199,6 +206,7 @@ export function Ask(p: {
         <span class="sr-only">{SITE_NAME}: home</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span></span><span class="logo-g">ganit</span></span></a>
       {still.over && <button type="button" data-testid="ask-over" class="-mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-base text-link underline-offset-4 hover:underline" onClick={still.over.go}>{still.over.label}</button>}
     </div>}
+    {still && !short && ways}
     {still && !p.single && <div class="flex items-center gap-3 sm:hidden">
       <span aria-hidden="true" class="block h-1 flex-1 overflow-hidden rounded-full bg-ink/8"><span class="block h-full rounded-full bg-ink" style={{ width: `${Math.round(((p.at - 1) / Math.max(1, p.of)) * 100)}%` }} /></span>
       <p class="text-sm leading-4 font-medium whitespace-nowrap text-ink tabular-nums">{questionsLeft(p.of - p.at + 1)}</p>
@@ -211,6 +219,7 @@ export function Ask(p: {
       <a href="/" data-testid="ask-home" class="logo -mr-1 ml-auto inline-flex min-h-11 items-center px-1 font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-ink no-underline">
         <span class="sr-only">{SITE_NAME}: home</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span></span><span class="logo-g">ganit</span></span></a>
     </div>
+    {!short && ways}
     {!p.single && <div aria-hidden="true" class="mt-1 flex gap-1">{Array.from({ length: p.of }, (_, i) =>
       <span key={i} class={`h-1 flex-1 rounded-full ${i < p.at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}</>}
     {p.inline && !p.single && p.words.step(p.at, p.of) && <p data-testid="ask-step" class="mb-1 text-sm text-ink-muted">{p.words.step(p.at, p.of)}</p>}
@@ -271,6 +280,7 @@ export function Ask(p: {
       {p.inline && p.extra}
     </div>}
     </>}
+    {short && ways}
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}
     {still && !p.single && still.answers.length > 0 && <div class="mt-12"><AnswersRail pre="ask" class="text-base" groups={[...still.answers].reverse()} onRow={still.onRow}
       cue={still.onRow ? 'Tap an answer to change it.' : undefined} /></div>}

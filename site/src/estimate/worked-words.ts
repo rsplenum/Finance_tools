@@ -3,6 +3,7 @@ export const E = {
   title: 'What will the work cost?',
   lead: 'A new house, a renovation or interiors: every room, item and rate worked out, at the level you choose.',
   simple: 'Simple',
+  modes: 'How to see it',
   simpleLine: (n: number) => `${n} questions, one at a time, then the cost.`,
   pro: 'Professional',
   proLine: 'Every room, item and rate on one page, each yours to change.',

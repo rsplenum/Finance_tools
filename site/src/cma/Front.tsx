@@ -16,6 +16,7 @@ import { CellInput, HINT, afterDraw, fine, useKept } from '../fields';
 import { Ask, type AskParts, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
 import { ModeSwitch } from '../worked/ModeSwitch';
+import { FlowMark, type Flow } from '../worked/Flow';
 import { AmountBars } from '../worked/Example';
 import { FactLine, Fold, MAIN, QUIET, Reading, type FactShown } from '../worked/parts';
 import { CmaCalculator } from './Cma';
@@ -113,6 +114,10 @@ export function CmaPage() {
     if (view.at !== 'ask') heading.current?.focus({ preventScroll: true });
   }, [view]);
 
+  // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
+  const flow: Flow = { tool: 'cma', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : view.at === 'pro' ? 'form' : 'answer', way: view.at === 'pro' ? 'pro' : 'simple',
+    left: Math.max(p.needs.length, view.at === 'pro' ? 0 : walk.filter((x) => !answered(x)).length) };
+  const WAYS = [['report', F.simple], ['pro', F.pro]] as const;
   const begin = (pro: boolean) => {
     setCleared(undefined);
     if (pro) { setView({ at: 'pro' }); return; }
@@ -171,17 +176,18 @@ export function CmaPage() {
           : one ? <p class="mt-1"><span class={big}>{rs(one.limit)}</span><span class="mt-3 block text-base text-ink-muted">{F.takingFirst}</span></p> : undefined}</Taking>,
       over: { label: F.over, go: startOver },
     };
-    return <Ask q={q} at={view.i + 1} of={walk.length} single={view.single} words={F.ask} onBack={back} still={still}
+    return <><FlowMark f={flow} /><Ask q={q} at={view.i + 1} of={walk.length} single={view.single} words={F.ask} onBack={back} still={still}
+      mode={{ ways: WAYS, at: 'report', label: F.modes, onPick: (at) => { if (at === 'pro') setView({ at: 'pro' }); } }}
       problem={(t) => (id === 'sales' ? saySales(t) : id === 'today' ? sayToday(t) : undefined)}
       reads={(t) => { const n = amountOf(t); return n !== undefined && t.replace(/[\s,₹]/g, '') !== String(n) ? rs(n) : undefined; }}
       parts={id === 'sales' ? GST_PARTS : undefined} body={body}
       help={id === 'sales' ? <SalesHelp s={s} fy={fy} /> : undefined}
-      onAnswer={answer} />;
+      onAnswer={answer} /></>;
   }
 
   if (view.at === 'intro') {
     const card = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
-    return <section data-testid="intro" aria-labelledby="cma-title" class="relative isolate pb-16 pt-6 sm:py-10">
+    return <section data-testid="intro" aria-labelledby="cma-title" class="relative isolate pb-16 pt-6 sm:py-10"><FlowMark f={flow} />
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:gap-x-16">
         <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
           <h1 id="cma-title" ref={heading} tabIndex={-1} class="max-w-[18ch] text-hero text-ink text-balance outline-none">{F.question}</h1>
@@ -204,7 +210,7 @@ export function CmaPage() {
 
   const bar = <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
     <h1 id="cma-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{F.question}</h1>
-    <ModeSwitch ways={[['report', F.simple], ['pro', F.pro]]} at={view.at === 'pro' ? 'pro' : 'report'} label={F.modes}
+    <FlowMark f={flow} /><ModeSwitch ways={WAYS} at={view.at === 'pro' ? 'pro' : 'report'} label={F.modes}
       onPick={(at) => (at === 'report' ? begin(false) : setView({ at }))} />
   </div>;
   const nav = <nav aria-label={F.nav} class="mt-1 -ml-3 flex flex-wrap items-center">

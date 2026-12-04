@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { SHARED, beyond, plain } from '../words';
-import { focusBox, goTo, keepYears, keypad, Tick } from '../fields';
+import { Folded, focusBox, goTo, keepYears, keypad, Tick } from '../fields';
 import { Ask, type AskQuestion, type Still } from '../worked/Ask';
 import { Taking } from '../worked/Still';
 import { useWorkedKept, over } from '../worked/kept';
@@ -43,6 +43,7 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
 import { Ways, type WayPart } from '../MakeItWork';
 import { ModeSwitch } from '../worked/ModeSwitch';
+import { FlowMark, may, type Flow } from '../worked/Flow';
 
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 /** Version 2 (21-11-2026): working-capital interest, each running loan's terms and the new loan's start are asked; one
@@ -225,6 +226,22 @@ export function DscrWorked() {
     const i = walkOf(c.s).findIndex((id) => !c.mine.includes(id));
     if (i >= 0) ask(i, 'report', true); else toPro(where);
   };
+  // To Simple from Professional (FLOW2, ledger UX-9.3: the switch led to a page with nothing to do): while the figures
+  // wait, a box left blank is a question not yet answered, so Simple asks it, one a screen; with every figure in, the answer.
+  const toSimple = () => {
+    setMode('simple');
+    scrollTo({ top: 0 });
+    if (!p.needs.length) return;
+    const mine = c.mine.filter((id) => factText(c.s, id).trim() !== ''), next = { ...c, mine }, left = unanswered(next);
+    if (!left.length) return;
+    setC(next);
+    ask(walkOf(next.s).indexOf(left[0]), mine.length ? 'report' : 'intro');
+  };
+  // Where the reader stands, for the rules every tool shares (worked/Flow.tsx).
+  const flow: Flow = { tool: 'dscr', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : mode === 'pro' ? 'form' : 'answer', way: view.at === 'ask' ? 'simple' : mode,
+    // The figures wait on the facts, never on the lender's target: with the facts in and no target they stand, provisional (D-UX-358).
+    left: Math.max(p.statement && !p.blocked ? 0 : Math.max(1, p.needs.length), mode === 'pro' ? 0 : unanswered(c).length) };
+  const WAYS = [['simple', N.mode.simple], ['pro', N.mode.pro]] as const;
   // The step of the form in hand: the year-by-year waits for the last (Rahul, 21-11-2026, point 1).
   const [proAt, setProAt] = useState({ i: 0, n: 1 });
   useEffect(() => {
@@ -232,7 +249,7 @@ export function DscrWorked() {
     setGoal(undefined);
     requestAnimationFrame(() => {
       if (goal) goTo(goal)(new Event('click'));
-      else document.getElementById('more-options')?.scrollIntoView({ block: 'start' });
+      else scrollTo({ top: 0 });
     });
   }, [goal, mode]);
 
@@ -249,9 +266,9 @@ export function DscrWorked() {
     heading.current?.focus({ preventScroll: true });
     if (view.at === 'report' && how === 'kept' && y !== undefined) { scrollTo({ top: y }); return; }
     placeY.current = undefined;
-    const answer = view.at === 'report' && how === 'answer' ? document.querySelector<HTMLElement>('[data-testid="report"] [data-answer], [data-testid="todo"]') : null;
-    if (answer) answer.scrollIntoView({ block: 'start' });
-    else scrollTo({ top: 0 });
+    // The answer lands at the page's top, by its title and the switch, as the estimate's and the CMA's do (FLOW2: the
+    // answer scrolled to the window's top hid both).
+    scrollTo({ top: 0 });
   }, [view]);
 
   // Use this and Undo take themselves away: the focus and the view go to the answer they changed, at commit (RC1, WCAG
@@ -299,7 +316,8 @@ export function DscrWorked() {
         : r.hero ? <Answer hero={r.hero} onTap={toQ} bar={!(p.one && p.one.limits.length > 1)} /> : <Reading text={r.text} state={r.state} pencil={unanswered(c).length > 0} />}</Taking>,
       over: { label: N.report.over, go: startOver },
     };
-    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body} still={ex.on ? undefined : still}
+    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><FlowMark f={flow} />{ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand f={cf} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} body={body} still={ex.on ? undefined : still}
+      mode={{ ways: WAYS, at: 'simple', label: N.mode.label, onPick: (m) => { if (m === 'pro') { toPro(); setView({ at: 'report' }); } } }}
       words={{ ...N.ask, last: mode === 'pro' && !view.single ? N.ask.fields : N.ask.see }} onBack={back}
       problem={(t) => factProblem(id, t) ?? (id === 'interest' ? interestProblem(c, t) : undefined)}
       reads={(t) => (id === 'borrower' ? undefined : readBack(c, id, t))} onAnswer={(t, parts) => answer(view.i, t, parts)}
@@ -313,6 +331,7 @@ export function DscrWorked() {
     // The first screen (O1; Rahul's first review, point 9): the words write themselves (write.ts). No example beside them
     // (EMPTY1, Rahul, 26-11-2026): a figure shows only from the borrower's own answers.
     return <section data-testid="intro" aria-labelledby="dscr-title" class="relative isolate pb-16 pt-6 sm:py-10 lg:min-h-[34rem]">
+      <FlowMark f={flow} />
       <div>
         <div class="flex min-h-[62svh] flex-col justify-center sm:min-h-0">
           <div>
@@ -411,15 +430,17 @@ export function DscrWorked() {
     {used && <p role="status" data-testid="used" class="mb-4 flex flex-wrap items-center gap-x-2 text-base text-ink">{N.options.used(used.title)}
       <button type="button" data-testid="undo" class={QUIET} onClick={undo}>{N.options.undo}</button></p>}
     {facts && <CaseCard c={c} open={open} onTap={tap} />}
-    <div class="mt-5"><button type="button" data-testid="next" data-next={next.kind} class={MAIN} onClick={next.go}>{next.label}</button></div>
+    {/* The way to the report only once the figures stand (FLOW2, ledger UX-9.2: "Get the report" stood over an empty form). */}
+    {(next.kind !== 'paper' || may.report(flow)) && <div class="mt-5"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>}
     {r.state === 'carries' && (own || pro) && <div class="mt-10">{room}</div>}
   </>;
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div data-testid="report" data-mode={mode} data-example={ex.on || undefined} class="pb-6">
+    <FlowMark f={flow} />
     {ex.on ? <ExampleBand key="example" onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <ClientBand key="client" f={cf} />}
     <div key="top" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h1 id="dscr-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{N.title}</h1>
-      <ModeSwitch ways={[['simple', N.mode.simple], ['pro', N.mode.pro]]} at={mode} label={N.mode.label} onPick={(m) => (m === 'pro' ? toPro() : setMode('simple'))} />
+      <ModeSwitch ways={WAYS} at={mode} label={N.mode.label} onPick={(m) => (m === 'pro' ? toPro() : toSimple())} />
     </div>
     <nav key="nav" aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
       {own && !pro && <button type="button" data-testid="change-answers" class={QUIET} onClick={() => ask(0, 'report')}>{N.report.change}</button>}
@@ -435,16 +456,16 @@ export function DscrWorked() {
           <Professionals s={c.s} update={update} onStep={(i, n) => setProAt((x) => (x.i === i && x.n === n ? x : { i, n }))}
             bar={<div data-testid="pro-strip" aria-live="polite" class="flex flex-wrap items-center justify-between gap-x-3 lg:hidden">
               <p class="text-sm font-medium text-ink tabular-nums">{waiting ? N.todo.strip(p.needs.length) : N.pro.strip(p.average ?? '—', p.lowest ?? '—')}</p>
-              <a href="#pro-result" class={`${QUIET} -mr-3`}>{N.pro.see}</a>
+              <a href="#pro-result" class={`${QUIET} -mr-3`}>{waiting ? N.pro.seeLeft : N.pro.see}</a>
             </div>}
             lead={<>
-              <p class="mt-3 text-base text-ink-muted">{N.pro.lead}</p>
+              <p class="mt-3 text-base text-ink-muted">{isEmpty ? N.pro.leadEmpty : N.pro.lead}</p>
               {(!isEmpty || emptied) && <p class="mt-1 flex flex-wrap items-center gap-x-2 text-base text-ink-muted">{N.blank.lead}
                 {!isEmpty && <button type="button" data-testid="dscr-clear" class={`${QUIET} -ml-1`} onClick={emptyForm}>{N.blank.go}</button>}
                 {isEmpty && emptied && <button type="button" data-testid="dscr-clear-undo" class={`${QUIET} -ml-1`} onClick={() => { setC(emptied); setEmptied(undefined); }}>{N.blank.undo}</button>}</p>}
             </>}
-            end={<a href="#pro-result" data-testid="pro-see" class={`${MAIN} lg:hidden`}>{N.pro.see}</a>} />
-          {p.assumed.length > 0 && <details data-testid="why-all" class="mt-8">
+            end={<a href="#pro-result" data-testid="pro-see" class={`${MAIN} lg:hidden`}>{waiting ? N.pro.seeLeft : N.pro.see}</a>} />
+          {p.assumed.length > 0 && may.working(flow) && <details data-testid="why-all" data-flow-working class="mt-8">
             <summary class="inline-flex min-h-11 cursor-pointer items-center text-base font-medium text-link underline underline-offset-4">{N.pro.whyAll} ({p.assumed.length})</summary>
             <Assumed p={p} onChange={toPro} edit={{ s: c.s, update }} />
           </details>}
@@ -477,16 +498,17 @@ export function DscrWorked() {
         {whole && <Reach p={p} head="h2" />}
         {whole && lenderShown('h2')}
         {whole && scenariosShown('h2')}
-        <Filled p={p} onChange={toPro} edit={{ s: c.s, update }} />
+        {may.working(flow) && <div data-flow-working><Filled p={p} onChange={toPro} edit={{ s: c.s, update }} /></div>}
       </div>}
 
     {editor}
-    <div key="folds" class="mt-12">
+    {/* How it adds up and the report wait for the figures (FLOW2, ledger UX-9.4): before them, one line saying what comes. */}
+    {!may.working(flow) ? <Folded key="folds-wait" id="download" title={N.folds.paper}><span data-testid="doc-wait">{SHARED.wait}</span></Folded> : <div key="folds" data-flow-working class="mt-12">
       <Fold id="working" title={N.folds.working}><Working s={c.s} p={p} toPro={toPro} /></Fold>
       <Fold id="paper" title={N.folds.paper} class="border-b">
         <DownloadSection s={c.s} p={p} update={update} asked={unansweredNeeds(c)} bare />
       </Fold>
-    </div>
+    </div>}
   </div></ExampleScope>;
 }
 

@@ -468,7 +468,11 @@ const toReport = async (page) => {
 const fromBlank = async (page) => {
   await toReport(page);
   await page.getByTestId('mode-pro').click();
-  for (const id of ['working', 'paper']) await openFold(page, id);
+  // The working and the paper wait for the figures (FLOW2, ledger UX-9.4): each is opened, once, as it comes.
+  await page.evaluate(() => {
+    const open = () => { for (const id of ['working', 'paper']) { const d = document.getElementById(id); if (d?.tagName === 'DETAILS' && !d.open && !d.dataset.opened) { d.dataset.opened = '1'; d.querySelector(':scope > summary')?.click(); } } };
+    open(); new MutationObserver(open).observe(document.body, { childList: true, subtree: true });
+  });
   if (await page.getByTestId('dscr-clear').count()) await page.getByTestId('dscr-clear').click();
 };
 /** The audited year's lines as the books card asks them (site/src/dscr/worked.ts SIZING_KEYS). */
@@ -718,8 +722,9 @@ if (touched('/dscr/')) {
   if (!(await page.isChecked('#fld-source-plan')) || !(await page.isChecked('#fld-method-common'))) v('the start questions are not answered from the assumptions');
   await page.locator('#fld-loanAmount').waitFor({ timeout: 3000 }).catch(() => v('the loan is not asked at once'));
   await expectValue(page, v, '#fld-targetAverage', '1.50', 'the assumed target');
-  // The target listed among the assumptions, with its two levels.
-  await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary, p').first(), '1.50 1.25', 'the assumptions listed');
+  // An empty form shows no working, no "what we filled in" and no report yet (FLOW2, ledger UX-9.4): one line says what comes.
+  if (await page.locator('[data-flow-working], [data-flow-report]').count()) v('the empty Professional form shows its working or its report before any answer (FLOW2)');
+  await page.getByTestId('doc-wait').waitFor({ timeout: 3000 }).catch(() => v('the empty Professional form does not say when the report comes (FLOW2)'));
 
   // The loan amount field, kept from P0: read back in figures and words while typing; long words wrap.
   const field = page.locator('#fld-loanAmount');
@@ -739,6 +744,8 @@ if (touched('/dscr/')) {
   if (repaid.some((n) => /repaid|How often|Instalment type/.test(n))) v(`how the loan is repaid is asked though the front door answers it: ${JSON.stringify(repaid)}`);
 
   await enterCaseA(page);
+  // The target listed among the assumptions, with its two levels: once the figures stand (FLOW2).
+  await expectFigures(page, v, page.getByTestId('assumed-target').locator('summary, p').first(), '1.50 1.25', 'the assumptions listed');
   await expectFigures(page, v, 'loan-dates', '2026 2029 2026-27 2029-30', 'case A');
   await expectFigures(page, v, 'loan-level', '1,00,000', 'case A');
   await expectValue(page, v, '#fld-depreciation-2027-28', '1,30,000', '1.3 L read back once the field is left');
@@ -828,8 +835,11 @@ if (touched('/dscr/')) {
   // A figure that is not understood is flagged and listed as still needed, never taken as zero.
   await leave(page, '#fld-pbdit-2028-29', 'lots');
   await page.waitForSelector('#fld-pbdit-2028-29[aria-invalid="true"]', { timeout: 3000 }).catch(() => v('"lots" in a figure is not flagged'));
-  await expectFigures(page, v, 'dscr-status', '1', 'a figure not understood');
-  const missing = await page.getByTestId('dscr-needs').locator('li').allTextContents();
+  // While the figures wait, the count and the chips stand in the answer's place; the working comes with the figures (FLOW2).
+  const LEFT = async () => (await page.getByTestId('todo').first().locator('li').allTextContents()).map((x) => x.replace(/\s*→\s*$/, '').trim());
+  await expectFigures(page, v, 'todo-count', '1', 'a figure not understood');
+  if (await page.locator('[data-flow-working]').count()) v('a figure not understood: the working shows before the figures stand (FLOW2)');
+  const missing = await LEFT();
   // Each as a short chip, the full words in its title (PAPER1e, point 6).
   if (missing.join('|') !== 'Profit · 2028-29') v(`a figure not understood: still needed ${JSON.stringify(missing)}`);
   // No figure shows until every figure is understood (UX8, D-UX-106); in its place, how many boxes are left, each one
@@ -893,9 +903,15 @@ if (touched('/dscr/')) {
   await page.getByTestId('use-examples').click();
   // 6 months of interest at 1% of 12,00,000 = 72,000 in 2026-27. The figures start there as assumed, so its profit and
   // depreciation are asked (only the later years were typed).
-  await expectFigures(page, v, 'dscr-status', '2', 'a first year with interest only');
+  await expectFigures(page, v, 'todo-count', '2', 'a first year with interest only');
   if (!(await page.isChecked('#fld-start-2026-27'))) v("the figures do not start in the loan's first year as assumed");
+  // What was filled in comes with the figures (FLOW2): with that year's two figures in, the start assumption is listed with its reason.
+  await leave(page, '#fld-pbdit-2026-27', '7,00,000');
+  await leave(page, '#fld-depreciation-2026-27', '1,00,000');
   await expectText(page, v, 'assumed-start', /^The first year counted ?The year the loan is paid out ?\S.*\. ?(Change: The first year counted)?$/, 'the start assumption listed, with its reason');
+  await leave(page, '#fld-pbdit-2026-27', '');
+  await leave(page, '#fld-depreciation-2026-27', '');
+  await expectFigures(page, v, 'todo-count', '2', 'a first year with interest only, its two figures cleared');
   await expectFigures(page, v, page.getByTestId('start-2026-27'), '2026-27 72,000', 'the first year\'s tile: interest only');
   await page.check('#fld-start-2027-28');
   // A loan with a holiday: what it buys and how it is drawn are stated assumptions (DSCR8c, D-POL-34, Rahul Q3 and Q5): two more.
@@ -906,7 +922,7 @@ if (touched('/dscr/')) {
   if (await page.locator('#fld-pbdit-2026-27').count()) v('2026-27 is still asked after the figures start in 2027-28');
   await layout(page, v, 'figures starting in 2027-28');
   await page.check('#fld-start-2026-27');
-  await expectFigures(page, v, 'dscr-status', '2', 'figures starting in 2026-27');
+  await expectFigures(page, v, 'todo-count', '2', 'figures starting in 2026-27');
   await ctx.close();
 }
 
@@ -1117,7 +1133,7 @@ if (touched('/dscr/')) {
   for (const [k, xs] of Object.entries(own)) for (const [i, fy] of fys.entries()) await leave(page, `#fld-${k}-${fy}`, xs[i]);
   await expectValue(page, v, '#fld-principalTL-2026-27', '0', 'a typed 0 stays');
   // Own figures take none of the assumptions about the figures; the method and the target still hold.
-  await expectFigures(page, v, 'dscr-status', '1', 'own figures before None');
+  await expectFigures(page, v, 'todo-count', '1', 'own figures before None');
   await page.check('#fld-nonCash-none');
   await leave(page, '#fld-targetAverage', '1.5');
   await expectFigures(page, v, 'dscr-status', '2', 'own figures');
@@ -1435,7 +1451,8 @@ for (const [w, h] of [[390, 844], [1440, 900]]) {
   // Point 7: the walk ends in Simple, at the answer.
   if (await page.getByTestId('report').getAttribute('data-mode') !== 'simple') v('point 7: the walk ends outside Simple');
   const top = await page.evaluate(() => document.querySelector('[data-testid="report"] [data-answer]')?.getBoundingClientRect().top ?? -999);
-  if (top < 0 || top > 220) v(`point 7: the answer lands ${Math.round(top)} px from the top of the screen`);
+  // The answer lands under the page's title and the switch (FLOW2, D-UX-414), still within the first third of the screen.
+  if (top < 0 || top > h / 3) v(`point 7: the answer lands ${Math.round(top)} px from the top of the screen`);
   // Points 1 and 3: one year by year, the past years first, each pro forma with its actual; then the years ahead, projected.
   const rows = await page.evaluate(() => [...document.querySelectorAll('[data-testid="years-band"] [data-testid^="yearbar-"]')].map((r) => r.getAttribute('aria-label')));
   const want = ['2023-24, pro forma · actual 1.91', '2024-25, pro forma · actual 2.07', '2025-26, pro forma · actual 2.18'];
