@@ -11,6 +11,7 @@ import { parseMonth } from '../../../engine/parse';
 import { SOLD_BY, soldBy } from '../../../engine/sold-by';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { ModeSwitch } from '../worked/ModeSwitch';
+import { FlowMark, may, type Flow } from '../worked/Flow';
 import { StepsLeft, nowLine } from '../worked/Still';
 import { barHeight } from '../worked/barHeight';
 import { AnswersRail } from '../Fold';
@@ -452,6 +453,17 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {body}
     </section>;
   };
+  // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
+  const flow: Flow = { tool: 'report', at: walking !== undefined && simple && !ex.on ? 'ask' : door ? 'door' : step === 'check' ? 'answer' : 'form', way: simple ? 'simple' : 'pro', left: total };
+  // The switch does something both ways (ledger UX-9.3): to Simple, the questions still open are asked one a screen,
+  // from the first of them; with none open, the answer. To Professional, the form at the step in hand.
+  const toWay = (m: Mode) => {
+    toMode(m);
+    if (m !== 'simple' || ex.on) return;
+    const x = withMode(s, 'simple'), boxes = p.needs.map((n) => boxOf(n)?.[1]).filter((b): b is string => !!b);
+    const k = walkOf(x).findIndex((w) => (w.kind === 'card' ? boxes.some((b) => b === w.field || b.startsWith(`${w.field}-`)) : w.value.trim() === ''));
+    if (k >= 0) setWalking(k); else go('check');
+  };
   if (walking !== undefined && simple && !ex.on) {
     const list = walkOf(s), at = Math.min(walking, list.length - 1), w = list[at];
     // The last answer leads to the answer itself, on the check, the write-up a step back (`docs/DESIGN.md`, the three moments).
@@ -495,20 +507,21 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       </div>
       : w.id === 'wcBy' && wbars ? <div data-testid="rep-worked" class="max-w-md"><p class="sr-only">{worked}</p><div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div></div>
       : undefined;
-    return <Ask q={{ id: w.id, question: w.question, hint: w.hint, value: w.value, unit: w.unit, inputMode: w.kind === 'text' ? 'text' : 'decimal', choices: w.choices,
+    return <><FlowMark f={flow} /><Ask q={{ id: w.id, question: w.question, hint: w.hint, value: w.value, unit: w.unit, inputMode: w.kind === 'text' ? 'text' : 'decimal', choices: w.choices,
         mask: w.kind === 'month' ? 'month' : undefined, placeholder: w.kind === 'month' ? 'mm-yyyy' : undefined }}
       at={at + 1} of={list.length} words={W.ask} onBack={back} still={still} body={body} help={help}
+      mode={{ ways: MODE_WAYS, at: 'simple', onPick: (m) => { if (m === 'expert') { toMode('expert'); setWalking(undefined); setStarted(true); go(w.step); } } }}
       later={w.kind === 'choice' ? { label: W.later, go: next } : undefined}
       problem={(t) => problemOf(w, t)}
       reads={(t) => { const n = w.kind === 'amount' ? amountOf(t) : undefined; const m = w.kind === 'month' ? parseMonth(t) : undefined;
         return m ? monthText(m) : n !== undefined && t.replace(/[\s,₹]/g, '') !== String(n) ? `₹${tidyAmount(String(n))}` : undefined; }}
-      onAnswer={answerIt} />;
+      onAnswer={answerIt} /></>;
   }
   if (door) {
     const card = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
     // The first screen leads with the question (UX1c-report), as the DSCR, the estimate and the CMA open on theirs; the
     // picture of the report beside it on a desktop, under it on a phone.
-    return <section data-testid="rep-door" aria-labelledby="rep-title" class="relative isolate pb-16 pt-6 sm:py-10">
+    return <section data-testid="rep-door" aria-labelledby="rep-title" class="relative isolate pb-16 pt-6 sm:py-10"><FlowMark f={flow} />
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center lg:gap-x-16">
       <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
       <p data-testid="tool-kind" class="caps text-balance text-ink-muted">{W.title}</p>
@@ -533,7 +546,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   <div ref={root} data-builder data-at={step} class="builder" onClickCapture={linked}>
     <div class="builder-ask">
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <div class="mb-4"><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toMode} /></div>
+      <div class="mb-4"><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={s.mode ?? 'expert'} onPick={toWay} /></div>
       {ex.on ? <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} /> : <><ClientBand f={cf} /><StartLine c={c}><ClientLink f={cf} /></StartLine><ExampleLink lib={LIB} onLoad={ex.load} class="mt-3" /></>}
       {/* The still screen (UX1b, D-UX-408): how many answers are left, a bar that fills by the steps, and the step in hand
           with how many follow it, in place of the numbered stepper; the answers given sit under the step, each a way back. */}
@@ -762,8 +775,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* On the check the step itself reads the report: one way on, the confirm (Rahul's review of NEW2, point 9). */}
           {step !== 'check' && <button type="button" data-testid="rep-peek" class={`${BUTTON} lg:hidden`} onClick={see}>See the report</button>}
           {/* The report sample beside the way to the files (Rahul's review of the check, 16-11-2026, point 1). */}
-          {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-sample" class={BUTTON} onClick={openPaper}><span>View<span class="max-sm:hidden"> report</span> sample</span></button>}
-          {step === 'check' && p.view && !p.blocked && <button type="button" data-testid="rep-get" class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
+          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-sample" data-flow-report class={BUTTON} onClick={openPaper}><span>View<span class="max-sm:hidden"> report</span> sample</span></button>}
+          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>{ok ? 'Download' : 'Get the report'}</button>}
           {next && <button type="button" data-testid="rep-next" class={`ml-auto ${step === 'check' && figures && !ok ? BUTTON : NEXT}`} onClick={() => go(next[0])}>Next<span class="max-sm:sr-only">: {next[1]}</span></button>}
         </div>
       </div>

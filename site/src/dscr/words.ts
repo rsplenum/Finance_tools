@@ -558,8 +558,10 @@ export const N = {
     belowLine: (n: number, of: number, t: string) => (n ? `${n} of ${of} years below ${t}` : undefined) },
   pro: {
     lead: 'Every field, filled in from your answers. Change any; the answer moves with it.',
+    /** Before any answer nothing is filled in (FLOW2, ledger UX-9.4). */
+    leadEmpty: 'Every field, a step at a time. The answer shows beside as you fill them.',
     why: 'Why', whyAll: 'What we filled in', change: 'Change',
-    strip: (avg: string, low: string) => `DSCR ${avg} average, ${low} lowest`, see: 'See the answer',
+    strip: (avg: string, low: string) => `DSCR ${avg} average, ${low} lowest`, see: 'See the answer', seeLeft: 'See what is left',
     /** The guided steps (NEW1e): their short names, and the words that move along them. */
     steps: { label: 'Steps', step: (i: number, n: number) => `Step ${i} of ${n}`, next: (name: string) => `Next: ${name}`, back: 'Back', done: 'done' },
     /** The last step (Rahul, 21-11-2026: "I just completed entering all the information, now what are they asking"):

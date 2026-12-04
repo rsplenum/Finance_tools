@@ -28,7 +28,8 @@
     "design-review": "node scripts/design-review.mjs",
     "load": "node scripts/load-measure.mjs",
     "look": "node scripts/look-report.mjs",
-    "walk": "node scripts/walk.mjs"
+    "walk": "node scripts/walk.mjs",
+    "journeys": "node scripts/journeys.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",

@@ -1022,7 +1022,7 @@
         "D-9 7",
         "PR-5 11"
       ],
-      "merge": "One switch now (`worked/ModeSwitch.tsx`) in all four tools, and Simple asks one question a screen in each (`worked/Ask.tsx`); the project report since UX1c-report, its questions in `report/walk.ts`, its builder the view after them.",
+      "merge": "One switch (`worked/ModeSwitch.tsx`) in all four tools, on every screen past the first, both ways, since FLOW2: Simple's question screens draw it through `worked/Ask.tsx` (`mode`), and where it shows is the flow's rule (the row below), never a page's own choice.",
       "signatures": [
         "Professional",
         "'expert'",
@@ -1106,6 +1106,16 @@
           "file": "site/src/report/answers.ts",
           "kind": "shared",
           "where": "project report: the answers so far show the rows of the mode in hand (UX1b)"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "shared",
+          "where": "every Simple question: the switch under the top line"
+        },
+        {
+          "file": "site/src/worked/Flow.tsx",
+          "kind": "shared",
+          "where": "the two ways, as the flow names them"
         }
       ],
       "skip": [
@@ -1120,6 +1130,66 @@
         {
           "file": "site/src/report/examples.ts",
           "why": "the project report's worked examples load in the simple way in; no switch"
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "name": "The flow: where the reader stands and what may show",
+      "what": "Every tool stands at a door, a question, an edit, the form or the answer, Simple or Professional, with a count of the answers its figures wait on; the switch, the way to the report and the working show by one rule in every tool.",
+      "raised": [
+        "UX-2.1",
+        "UX-2.3",
+        "UX-3.1",
+        "UX-9.1",
+        "UX-9.2",
+        "UX-9.3",
+        "UX-9.4",
+        "UX-9.5",
+        "UX-9.6"
+      ],
+      "merge": "One contract since FLOW2 (`worked/Flow.tsx`: `FlowMark`, `may`), held by the journeys (`npm run journeys`). Left: one shared page shell every tool stands on, so the frame itself is one part (`docs/rows/FLOW2.md`).",
+      "signatures": [
+        "\\bFlowMark\\b",
+        "\\bmay\\.(switch|report|working)\\b",
+        "data-flow-(report|working)",
+        "\\bFlowSwitch\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/Flow.tsx",
+          "kind": "part",
+          "where": "the places, the rules (`may`) and the mark the journeys read"
+        },
+        {
+          "file": "site/src/worked/Ask.tsx",
+          "kind": "part",
+          "where": "every Simple question: the switch under the top line (`mode`)"
+        },
+        {
+          "file": "site/src/Downloads.tsx",
+          "kind": "part",
+          "where": "every tool: the files, marked as the way to the report"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: its place, the switch both ways, the report and the working held back until the figures stand"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "project report: its place, the switch on the walk, to Simple from the builder"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "estimate: its place and the switch on every question"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: its place and the switch on every question"
         }
       ]
     },

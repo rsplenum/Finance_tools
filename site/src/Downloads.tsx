@@ -105,7 +105,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
       Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A paper for another borrower is a new payment.</p>}
   </>;
-  if (cards) return <>{top}<div ref={files}><ul class="dl-cards mt-3">
+  if (cards) return <>{top}<div ref={files} data-flow-report><ul class="dl-cards mt-3">
     {([...KINDS.map(([k]) => k), 'print'] as const).map((kind) => {
       const [title, use, tag] = CARDS[kind], main = kind === 'pdf' && !quiet && !shut;
       return <li key={kind}><button type="button" data-testid={id(kind === 'print' ? 'print' : `download-${kind}`)} data-main={main || undefined}
@@ -116,7 +116,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
       </button></li>;
     })}
   </ul></div></>;
-  return <>{top}<div ref={files} class="mt-3 flex flex-wrap gap-2">
+  return <>{top}<div ref={files} data-flow-report class="mt-3 flex flex-wrap gap-2">
     {KINDS.map(([kind, label]) => <button key={kind} type="button" data-testid={id(`download-${kind}`)} class={kind === 'pdf' && !quiet && !shut ? FILLED : BUTTON}
       onClick={take(kind)}><span>{shut && <span aria-hidden="true">🔒 </span>}{label}</span></button>)}
     <button type="button" data-testid={id('print')} class={BUTTON} onClick={take('print')}><span>{shut && <span aria-hidden="true">🔒 </span>}Print</span></button>

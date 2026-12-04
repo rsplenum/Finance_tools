@@ -29,7 +29,7 @@ import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileNa
 import {
   BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
   withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit,
-  type AreaUnit, type PlanFacts, type PlanState, groupKey,
+  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, AREA_BIG,
 } from './plan-state';
 import type { CompareCell, DrawerView, LineView, PlanPreview, PlanView, RoomView, RungView, SectionView, WhyView } from './plan-model';
 import { previewOf, useWork, WORKING, type Work } from './plan-work';
@@ -89,8 +89,10 @@ export function PlanEstimate({ state, onState }: { state?: PlanState; onState?: 
   if (!example) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
   // The six answers fold the first time the estimate works out (A8), and the answer takes the focus: from 1024 px to the
   // rail beside it, on a phone to "Edit answers" and its one line (OR9, LOOP1d); "See the answer" folds them again.
-  const v = p.view, f = useFold(!!v && !p.blocked, 'pl-result-h'), first = useRef(false);
-  useLayoutEffect(() => { if (v && !p.blocked && !first.current) { first.current = true; f.see(); } }, [v, p.blocked]);
+  const v = p.view, f = useFold(!!v && !p.blocked, 'pl-result-h'), first = useRef(false), born = useRef(true);
+  // Opened with the estimate already standing (from Simple's answer, by the switch): folded, and the reader stays at the
+  // page's top, by its title and the switch (FLOW2; the journeys met it 171 px down).
+  useLayoutEffect(() => { if (v && !p.blocked && !first.current) { first.current = true; if (born.current) f.keep(); else f.see(); } born.current = false; }, [v, p.blocked]);
   // A new package resets every section, item, brand and room level, so the tap can be undone from the bar (principle 8;
   // review finding 3); the level already chosen does nothing.
   const [undo, setUndo] = useState<{ before: PlanState; after: PlanState } | null>(null);
@@ -208,7 +210,7 @@ function Questions({ s, update, p, toLevel, see }: { s: PlanState; update: Updat
       <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
       <div class="mt-1 flex flex-wrap items-start gap-3">
         <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={builds(s.kind) ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
-          invalid={badArea} said={badArea ? 'Not understood. Type a number, like 850.' : undefined} onCommit={(area) => update((x) => ({ ...x, area }))} />
+          invalid={badArea} said={badArea ? (tooBig(s.area) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined} onCommit={(area) => update((x) => ({ ...x, area }))} />
         <fieldset class="mt-2 flex gap-2">
           <legend class="sr-only">Unit of the area</legend>
           {(['sqft', 'sqm'] as AreaUnit[]).map((u) => <label key={u} for={`fld-carpetUnit-${u}`} class={CHIP}>

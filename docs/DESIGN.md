@@ -51,6 +51,26 @@ Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish a
 4. *Your report*: the download row, the only one; provisional until its facts are in, and it says so.
 - Said once: the verdict (in block 1, never again before the download); each figure the user gave (the fact cards); Start over (the top line).
 
+## The flow's rules, one for every tool (FLOW2)
+Rahul, 04-12-2026 (UX-9): "why can't we come up with a general design of workflow and then tailor or adapt it to each module". Every tool collects answers, works them out and hands a report, so every tool's page stands at one of five places, in one of two ways, with a count of the answers its figures still wait on. The contract is `site/src/worked/Flow.tsx`: a page says where it stands (`FlowMark`), asks `may` what it may show, and never decides either by itself. The parts were shared before; where and when each one showed was each page's own choice, which is why a fix in one tool never reached the next.
+
+| Place | What it is | DSCR | Project report | Estimate | CMA |
+|---|---|---|---|---|---|
+| door | the first screen: Simple or Professional | intro | `rep-door` | intro | intro |
+| ask | one question a screen (Simple) | `Ask` | the walk | `Ask` | `Ask` |
+| edit | one answer changed from the answer | `Ask`, single | a sheet | `Ask`, single | `Ask`, single |
+| form | every field (Professional) | the stepped form | the builder's steps | the full page | the full page |
+| answer | the figure and the report | Simple's reading | the check step | the reading | the reading |
+
+The rules, each held by the journeys (`npm run journeys`, `scripts/journeys.mjs`: every tool, both ways, 390 and 1440 px, seeded taps and typed answers, plain, extreme and messy):
+- **Switch.** Simple | Professional is on every screen past the door, once, the same part (`ModeSwitch`), in both ways. Arriving on a screen, it is in view, never under the top bar. On a question it sits under the top row; on a short phone (under 700 px tall) under Next, so the box and Next stay above the keyboard.
+- **Turn.** A tap on it always does something and keeps every answer. To Simple with answers still open: the first open question. To Simple with none open: the answer. To Professional: the form, at its top. There and back leaves the count as it was.
+- **Nothing early.** While the count is above zero: no way to the report or its files, nothing "filled in for you", no "how it adds up". In their place, the count and what is left (D-UX-358 still lets a first figure show, marked with what it leaves out). The count is of the facts the figures wait on: the DSCR's figures stand without a lender's target, marked provisional.
+- **Land at the top.** A new screen starts at its top: the title, the switch, then the first thing to do.
+- **Everywhere.** A way home; nothing wider than the screen; one main heading; no NaN or undefined in the words; a refused answer says why; no script error.
+
+A new tool, or a new screen in one, takes its place in the table, draws `FlowMark` and is walked by the journeys before it ships. A rule changes here and in `Flow.tsx` together, and every tool follows.
+
 ## The look as built (AG2, D-UX-72)
 The brief: `docs/design-reference/finsight.md`. These describe today's look so a new part can match it when matching is wanted; they are a record, not a law, and a design may leave them (several were bent before a look Rahul chose could ship). No check holds the look (CHECKS1, D-TECH-113): *Tested* marks what a check once measured, and `npm run look` prints what a page shows; only money, law, privacy, accessibility and the question ceiling fail a build.
 - **F1 Type**: Figtree for text; Anek (Ek Type, OFL) for headings, for `figure` (weight 500, normal width, tabular, at every size; Rahul's sixth review, D-UX-383) and for `caps` (condensed, labels of one to three words). *Tested*.

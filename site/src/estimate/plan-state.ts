@@ -88,8 +88,17 @@ export const LEVEL_CHOICES = LEVELS.map((l) => ({ value: String(l.n), label: l.n
 export const LEVEL_NAMES = LEVELS.map((l) => l.name);
 
 /** A number as typed: 850 or 1,150.5; null when not understood, undefined when empty. */
+/**
+ * The largest measure taken, in the unit typed (FLOW2, found by the journeys: 99,99,99,99,999 sq ft hung the page, the
+ * plan laying out some hundred million windows). Not a rule about homes or a rate: a bound far past any home, so that a
+ * slip of the keys is asked again and the page never hangs.
+ */
+export const MOST = 1_000_000;
+export const AREA_BIG = 'That is far larger than a home. Check the area.';
+export const tooBig = (t: string) => { const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false); return n !== undefined && n > MOST; };
 export function plainOf(t: string): number | null | undefined {
   if (!t.trim()) return undefined;
+  if (tooBig(t)) return null;
   const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false);
   return n === undefined || !(n > 0) ? null : n;
 }

@@ -24,13 +24,14 @@ const LIB = libraryOf(ESTIMATE_EXAMPLES);
 import { CompareTable, LevelColumns, PlanEstimate, PlanDownload, assumedRows } from './PlanEstimate';
 import { CraftBar, CraftList, CraftWord, LevelMini } from './Craft';
 import {
-  BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, PART_CHOICES, WORK_CHOICES, areaLabel, builds, floorsQuestion, plainOf,
+  BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, PART_CHOICES, WORK_CHOICES, areaLabel, builds, floorsQuestion, plainOf, tooBig, AREA_BIG,
   withBhk, withKind, withLevel, withPart, type PlanState,
 } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import type { BudgetView } from './budget-view';
 import type { Bhk, Level, WorkKind } from '../../../engine/architect';
 import { ModeSwitch } from '../worked/ModeSwitch';
+import { FlowMark, type Flow } from '../worked/Flow';
 
 type Id = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level';
 type View = { at: 'intro' } | { at: 'ask'; i: number; single?: boolean } | { at: 'report' } | { at: 'pro' };
@@ -139,6 +140,11 @@ export function EstimateWorked() {
     if (view.at !== 'ask') heading.current?.focus({ preventScroll: true });
   }, [view]);
 
+  // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
+  const flow: Flow = { tool: 'estimate', at: view.at === 'intro' ? 'door' : view.at === 'ask' ? (view.single ? 'edit' : 'ask') : view.at === 'pro' ? 'form' : 'answer', way: view.at === 'pro' ? 'pro' : 'simple',
+    left: Math.max(p.needs.length, view.at === 'pro' ? 0 : walk.filter((x) => questionOf(s, x).value === '').length) };
+  const WAYS = [['report', E.simple], ['pro', E.pro]] as const;
+
   if (view.at === 'ask') {
     const id = walk[Math.min(view.i, walk.length - 1)];
     const back = () => (view.single ? setView({ at: 'report' }) : view.i === 0 ? setView({ at: 'intro' }) : setView({ at: 'ask', i: view.i - 1 }));
@@ -166,8 +172,9 @@ export function EstimateWorked() {
       over: { label: E.over, go: () => { setCleared({ s }); setPast([]); setS(EMPTY_PLAN); setView({ at: 'intro' }); } },
     };
     // In the worked example, each question says where its answer comes from in the owner's papers (EXAMPLE1).
-    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{ex.on && <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} />}<Ask q={hint ? { ...q, hint } : q} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
-      problem={(t) => (id === 'area' ? (typeof plainOf(t) === 'number' && (plainOf(t) as number) > 0 ? undefined : E.areaBad) : t ? undefined : ' ')}
+    return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><FlowMark f={flow} />{ex.on && <ExampleBand onClear={ex.clear} lib={LIB} onLoad={ex.load} />}<Ask q={hint ? { ...q, hint } : q}
+      mode={{ ways: WAYS, at: 'report', label: E.modes, onPick: (at) => { if (at === 'pro') setView({ at: 'pro' }); } }} at={view.i + 1} of={walk.length} single={view.single} words={E.ask} onBack={back} still={ex.on ? undefined : still}
+      problem={(t) => (id === 'area' ? (typeof plainOf(t) === 'number' && (plainOf(t) as number) > 0 ? undefined : tooBig(t) ? AREA_BIG : E.areaBad) : t ? undefined : ' ')}
       reads={(t) => { const n = plainOf(t); return id === 'area' && typeof n === 'number' && t.replace(/[\s,]/g, '') !== String(n) ? `${inr(n)} ${unitWord(s)}` : undefined; }}
       onAnswer={onAnswer} /></ExampleScope>;
   }
@@ -184,7 +191,7 @@ export function EstimateWorked() {
   const way = 'flex min-h-12 w-full flex-col items-start rounded-card px-5 py-4 text-left';
 
   if (view.at === 'intro') {
-    return <section data-testid="intro" aria-labelledby="est-title" class="relative isolate pb-16 pt-6 sm:py-10">
+    return <section data-testid="intro" aria-labelledby="est-title" class="relative isolate pb-16 pt-6 sm:py-10"><FlowMark f={flow} />
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:items-center lg:gap-x-16">
         <div class="flex min-h-[56svh] flex-col justify-center sm:min-h-0">
           <h1 id="est-title" ref={heading} tabIndex={-1} data-settle data-whole class="max-w-[14ch] text-hero text-ink text-balance outline-none">{E.title}</h1>
@@ -208,7 +215,7 @@ export function EstimateWorked() {
 
   const bar = <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
     <h1 id="est-title" ref={heading} tabIndex={-1} class="font-heading text-base font-semibold text-ink outline-none">{E.title}</h1>
-    <ModeSwitch ways={[['report', E.simple], ['pro', E.pro]]} at={view.at === 'pro' ? 'pro' : 'report'} label="How to see it"
+    <FlowMark f={flow} /><ModeSwitch ways={WAYS} at={view.at === 'pro' ? 'pro' : 'report'} label={E.modes}
       onPick={(at) => (at === 'report' && p.needs.length ? begin(false) : setView({ at }))} />
   </div>;
   const nav = <nav aria-label="Your answers" class="mt-1 -ml-3 flex flex-wrap items-center">
