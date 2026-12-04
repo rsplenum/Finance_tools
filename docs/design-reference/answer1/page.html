@@ -1,0 +1,317 @@
+<title>The statement page</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/*FONTS*/
+/* Layout: a statement, not a calculator. One column on a phone; on a desk the answer stands still on the left
+   and the statement runs on the right. Rules and alignment carry the structure; the only box is the report's title block. */
+:root {
+  --paper: #fff;
+  --ink: oklch(0.255 0.06 268);
+  --muted: oklch(0.46 0.045 268);
+  --line: oklch(0.9 0.018 268);
+  --wash: oklch(0.972 0.008 268);
+  --yours: #f5a700;
+  --short: oklch(0.505 0.213 27.5);
+  --link: oklch(0.45 0.17 268);
+  --on-yours: oklch(0.255 0.06 268);
+  --voice: 'Anek', 'Figtree', system-ui, sans-serif;
+  --text: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: oklch(0.185 0.035 268); --ink: oklch(0.95 0.012 268); --muted: oklch(0.76 0.03 268); --line: oklch(0.36 0.035 268);
+  --wash: oklch(0.235 0.04 268); --yours: #f7b92b; --short: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: oklch(0.185 0.035 268); --ink: oklch(0.95 0.012 268); --muted: oklch(0.76 0.03 268); --line: oklch(0.36 0.035 268);
+  --wash: oklch(0.235 0.04 268); --yours: #f7b92b; --short: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); color-scheme: dark }
+
+*, *::before, *::after { box-sizing: border-box }
+body { background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--text); -webkit-text-size-adjust: 100% }
+::selection { background: var(--yours); color: var(--on-yours) }
+h1, h2, h3, p, ul, ol, dl, dd, figure, table { margin: 0; padding: 0 }
+ul, ol { list-style: none }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em }
+button, input { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 1px }
+.n { font-family: var(--voice); font-weight: 500; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* The proposal's own strip: which page you are looking at. Not part of the design. */
+.strip { background: var(--wash); border-bottom: 1px solid var(--line) }
+.strip > div { max-width: 82rem; margin: 0 auto; padding-block: 0.5rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; gap: 0.25rem 1.1rem; flex-wrap: wrap; align-items: baseline; font-size: 0.8125rem }
+.strip span { color: var(--muted); margin-right: auto }
+.strip a { color: var(--ink); text-decoration: none; padding: 0.3rem 0; border-bottom: 2px solid transparent }
+.strip a[aria-current="page"] { border-bottom-color: var(--ink); font-weight: 600 }
+
+.page { max-width: 82rem; margin: 0 auto; padding-block: 1.5rem 4rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.page > * { min-width: 0 }
+
+/* The verdict stays in sight once the answer has scrolled away (phone). */
+.pin { position: fixed; inset: 0 0 auto; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--ink);
+  padding: calc(env(safe-area-inset-top, 0px) + 0.45rem) max(16px, env(safe-area-inset-right, 0px)) 0.45rem max(16px, env(safe-area-inset-left, 0px));
+  font-size: 0.8125rem; display: flex; gap: 0.2rem 0.9rem; flex-wrap: wrap; transform: translateY(-110%); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) }
+.pin.show { transform: none }
+.pin b { font-weight: 600 }
+.pin[data-state="short"] b:first-child, .pin[data-state="cannot"] b:first-child { color: var(--short) }
+
+/* The answer: the finding is the heading; the figure is set wider, not louder. */
+h1 { font: 500 clamp(1.8rem, 5.4vw + 0.55rem, 2.6rem)/1.1 var(--voice); letter-spacing: -0.012em; text-wrap: balance }
+h1 .n { font-stretch: 116% }
+.answer > * + * { margin-top: 1.1rem }
+.answer .tail { color: var(--muted); font-size: 1rem }
+
+/* The cover mark: full length is what there is, ink is what is spoken for, white is room, red hatch is short, the tick is the benchmark. */
+.cover { position: relative; height: 0.8rem; margin-block: 0.35rem }
+.cover.big { height: 1.7rem }
+.cover::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--have, 100%); border: 1.5px solid var(--ink); background: var(--paper) }
+.cover i { position: absolute; display: block }
+.cover .need { inset: 0 auto 0 0; width: var(--need); background: var(--ink); transform-origin: left }
+.cover .gap { inset: 0 auto 0 var(--have); width: var(--gap); border: 1.5px solid var(--short); border-left: 0;
+  background: repeating-linear-gradient(135deg, var(--short) 0 1.5px, transparent 1.5px 5px) }
+.cover .tick { left: var(--tick); top: -0.3rem; bottom: -0.3rem; width: 2px; margin-left: -1px; background: var(--ink) }
+.cover.open::before { border-right-style: dashed }
+.first .cover .need { animation: draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards }
+.first .rows .cover .need, .first .room .cover .need { animation-delay: 0.15s }
+@keyframes draw { from { transform: scaleX(0) } }
+.ends { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8125rem; color: var(--muted) }
+.ends > :last-child { text-align: right }
+.ends .n { color: var(--ink); font-size: 0.9375rem }
+.key { font-size: 0.8125rem; color: var(--muted) }
+
+/* Lines read against their measure: name, figure, mark, what the tick is. */
+.rows > li { padding-block: 0.6rem; border-top: 1px solid var(--line) }
+.rows > li:last-child { border-bottom: 1px solid var(--line) }
+.rows .top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem }
+.rows .top .n { font-size: 1.25rem }
+.rows .sub { font-size: 0.8125rem; color: var(--muted) }
+.bad { color: var(--short) }
+.loan-line, .note { font-size: 0.9375rem }
+.note { color: var(--muted) }
+
+/* The case: one sentence. A marigold underline means a figure you gave, and may change here. Nothing else is marigold. */
+.case { margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--ink); font-size: 1.0625rem; line-height: 1.75 }
+.h { font: 500 1.125rem/1.2 var(--voice); font-variant-numeric: tabular-nums; background: none; border: 0; border-bottom: 2px solid var(--yours); border-radius: 0;
+  padding: 0 0.1em; margin: 0; text-align: center; caret-color: var(--yours); min-width: 1.6ch; appearance: none }
+.h:hover { background: var(--wash) }
+.h:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; background: var(--wash) }
+.h.ghost { color: var(--muted) }
+.case-foot { font-size: 0.8125rem; color: var(--muted); line-height: 1.5; margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem }
+.msg { color: var(--short) }
+.linkish { background: none; border: 0; padding: 0; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer }
+
+section { margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1.5px solid var(--ink) }
+h2 { font: 500 1.45rem/1.18 var(--voice); letter-spacing: -0.006em; text-wrap: balance; max-width: 34ch }
+h2 + * { margin-top: 1rem }
+h3 { font: 600 0.9375rem/1.3 var(--text) }
+.lede { color: var(--muted); font-size: 0.9375rem; max-width: 62ch }
+
+/* What changes it: each line says its room, shows it, and offers the change where it is said. */
+.room > li { padding-block: 0.85rem; border-top: 1px solid var(--line); display: grid; gap: 0.3rem 1.5rem }
+.room > li:first-child { border-top: 0; padding-top: 0 }
+.room .say { max-width: 60ch }
+.room .say .n { font-size: 1.0625rem }
+.act { justify-self: start; margin-top: 0.3rem; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 2px; padding: 0.5rem 0.85rem; font-weight: 600; font-size: 0.9375rem; cursor: pointer; min-height: 2.75rem }
+.act:hover { background: var(--ink); color: var(--paper) }
+.act[disabled] { opacity: 0.45; cursor: default; background: var(--paper); color: var(--ink) }
+.act.quiet { border-color: var(--line); font-weight: 500 }
+.drag { display: grid; gap: 0.1rem; margin-top: 0.3rem }
+.drag input { width: 100%; accent-color: var(--ink); margin: 0; min-height: 1.75rem }
+.drag output { font-size: 0.8125rem; color: var(--muted) }
+
+/* The statement: the chart's columns are the table's columns. */
+.st-wrap { overflow-x: auto; margin-inline: -4px; padding-inline: 4px; scrollbar-width: thin; scrollbar-color: var(--line) transparent }
+.st { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.8125rem }
+.st col.lab { width: 5.4rem }
+.st col.on { background: var(--wash) }
+.st th, .st td { padding: 0.32rem 0.2rem; text-align: right; vertical-align: baseline; font-weight: 400 }
+.st th[scope="row"] { text-align: left; padding-left: 0; color: var(--ink); line-height: 1.25; position: sticky; left: 0; background: var(--paper) }
+.st th[scope="row"] .full { display: none }
+.st td { font-family: var(--voice); font-weight: 500; font-stretch: 82%; font-variant-numeric: tabular-nums lining-nums; font-size: 0.875rem; white-space: nowrap }
+.st .less th, .st .less td { color: var(--muted) }
+.st .sum th, .st .sum td { border-top: 1px solid var(--ink) }
+.st .sum th { font-weight: 600 }
+.st .result th, .st .result td { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); padding-block: 0.45rem }
+.st .result th { font-weight: 600 }
+.st .result td { font-size: 1rem; font-stretch: 90% }
+.st .gapline th, .st .gapline td { padding-top: 0.9rem }
+.st .low { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em }
+.st sup, .foot sup { font-size: 0.68em; line-height: 0; color: var(--muted); margin-left: 0.1em; white-space: nowrap }
+.st sup a, .foot sup a { color: inherit; text-decoration: none; padding: 0.3em 0.05em }
+.st thead th { vertical-align: bottom; padding: 0 0 0.3rem }
+.st thead .all { font: 600 0.75rem/1.2 var(--text); color: var(--muted); padding-bottom: 0.45rem }
+.yr { display: grid; justify-items: center; gap: 0.35rem; width: 100%; background: none; border: 0; padding: 0.3rem 0 0.15rem; cursor: pointer; border-radius: 2px }
+.yr:hover .fy { text-decoration: underline }
+.fy { font: 500 0.75rem/1.2 var(--voice); font-stretch: 84%; font-variant-numeric: tabular-nums; color: var(--ink) }
+.fy .c { display: none }
+.bar { position: relative; height: 4.4rem; width: min(64%, 1.9rem) }
+.bar::before { content: ""; position: absolute; inset: auto 0 0 0; height: var(--have); border: 1.5px solid var(--ink); background: var(--paper) }
+.bar.part::before { border-style: dashed }
+.bar i { position: absolute; display: block }
+.bar .need { inset: auto 0 0 0; height: var(--need); background: var(--ink); transform-origin: bottom }
+.bar .tick { bottom: var(--tick); left: -4px; right: -4px; height: 2px; margin-bottom: -1px; background: var(--ink) }
+.bar .gap { inset: auto 0 var(--have) 0; height: var(--gap); border: 1.5px solid var(--short); border-bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--short) 0 1.5px, transparent 1.5px 5px) }
+.first .bar .need { animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s backwards }
+@keyframes rise { from { transform: scaleY(0) } }
+.st-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.4rem 1rem; font-size: 0.8125rem; color: var(--muted); margin-bottom: 0.4rem }
+.unit { display: inline-flex; gap: 0.9rem }
+.unit button { background: none; border: 0; padding: 0.35rem 0; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer }
+.unit button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600 }
+.st.rupees { min-width: calc(5.4rem + var(--cols) * 4.9rem) }
+.foot { font-size: 0.8125rem; color: var(--muted); margin-top: 0.7rem; max-width: 70ch }
+.foot + .foot { margin-top: 0.35rem }
+
+.months { margin-top: 1rem; padding: 0.9rem 0 0.2rem; border-top: 1px solid var(--ink) }
+.months .mh { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.4rem }
+.mt { width: 100%; border-collapse: collapse; font-size: 0.8125rem }
+.mt th, .mt td { text-align: right; padding: 0.28rem 0.2rem; font-weight: 400; border-top: 1px solid var(--line) }
+.mt thead th { color: var(--muted); border-top: 0; font-size: 0.75rem }
+.mt th:first-child { text-align: left; padding-left: 0 }
+.mt td { font-family: var(--voice); font-weight: 500; font-stretch: 84%; font-variant-numeric: tabular-nums; font-size: 0.875rem }
+
+/* Notes to the statement: what we filled in, numbered to the line each acts on. */
+.notes { counter-reset: note; margin-top: 0.8rem; display: grid; gap: 0 2.5rem }
+.notes li { counter-increment: note; display: grid; grid-template-columns: 1.4rem 1fr; padding-block: 0.6rem; border-top: 1px solid var(--line); font-size: 0.9375rem; scroll-margin-top: 4rem }
+.notes li::before { content: counter(note); font: 500 0.8125rem/1.7 var(--voice); color: var(--muted) }
+.notes b { font-weight: 600 }
+.notes .why { color: var(--muted); font-size: 0.8125rem; display: block }
+.notes li:target { background: var(--wash) }
+
+.compare { width: 100%; border-collapse: collapse; font-size: 0.875rem; margin-top: 0.6rem }
+.compare th, .compare td { text-align: right; padding: 0.35rem 0.3rem; border-top: 1px solid var(--line); font-weight: 400 }
+.compare th:first-child { text-align: left; padding-left: 0; color: var(--muted) }
+.compare thead th { border-top: 0; font-weight: 600; vertical-align: bottom }
+.compare td { font-family: var(--voice); font-weight: 500; font-stretch: 86%; font-variant-numeric: tabular-nums }
+
+/* The report: the page's one box, a document's title block. */
+.block { border: 1.5px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr; max-width: 46rem }
+.block > * { padding: 0.6rem 0.75rem; border-top: 1px solid var(--ink); min-width: 0 }
+.block > .wide { grid-column: 1 / -1 }
+.block > :first-child { border-top: 0 }
+.block > .r { border-left: 1px solid var(--ink) }
+.block label { display: block; font-size: 0.75rem; color: var(--muted) }
+.block input { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 0.3rem 0; border-radius: 0; font-size: 1rem }
+.block input:focus-visible { outline: 0; border-bottom: 2px solid var(--ink) }
+.block .paper { font: 500 1.2rem/1.2 var(--voice) }
+.block .take { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center }
+.block .take .act { margin-top: 0 }
+.said { font-size: 0.8125rem; color: var(--muted); min-height: 1.3em; margin-top: 0.5rem }
+
+/* Estimate rows: a section is a part of the whole. */
+.parts { width: 100%; border-collapse: collapse; font-size: 0.9375rem }
+.parts td, .parts th { padding: 0.5rem 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: baseline }
+.parts td.amt { text-align: right; font-family: var(--voice); font-weight: 500; font-variant-numeric: tabular-nums; padding-left: 0.75rem; white-space: nowrap }
+.parts td.m { width: 34%; padding-left: 0.75rem; vertical-align: middle }
+.parts small { color: var(--muted); font-size: 0.8125rem }
+.parts .off th, .parts .off td { color: var(--muted) }
+.parts .total th, .parts .total td { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); font-weight: 600 }
+.levels > li { display: grid; grid-template-columns: 5.2rem 1fr auto; gap: 0.75rem; align-items: center; padding-block: 0.4rem; border-top: 1px solid var(--line) }
+.levels .cover::before { width: var(--have) }
+.levels li:not(.chosen) .cover .need { background: none }
+.levels .chosen { font-weight: 600 }
+
+/* The thinking */
+.think { max-width: 46rem }
+.think p, .think li { max-width: 68ch }
+.think p + p { margin-top: 0.8rem }
+.think ul.dash { display: grid; gap: 0.5rem; margin-top: 0.8rem }
+.think ul.dash li { padding-left: 1.1rem; position: relative }
+.think ul.dash li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 0.6rem; height: 1.5px; background: var(--ink) }
+.tw { overflow-x: auto; margin-top: 0.9rem }
+.tt { border-collapse: collapse; font-size: 0.9375rem; width: 100%; min-width: 30rem }
+.tt th, .tt td { text-align: left; vertical-align: top; padding: 0.5rem 0.9rem 0.5rem 0; border-top: 1px solid var(--line); font-weight: 400 }
+.tt thead th { font-weight: 600; border-top: 0; border-bottom: 1px solid var(--ink) }
+.tt td.n, .tt th.n { text-align: right; padding-right: 0; padding-left: 0.9rem }
+.parts th small { display: block }
+.think section { margin-top: 2.25rem }
+.think h2 { margin-bottom: 0.7rem }
+.think > p { margin-top: 0.9rem }
+.tt.keep { min-width: 0 }
+.think .tw + p { margin-top: 0.9rem }
+@media (max-width: 47.99rem) {
+  .tt:not(.keep) { min-width: 0; display: block }
+  .tt:not(.keep) thead { display: none }
+  .tt:not(.keep) tbody { display: block }
+  .tt:not(.keep) tr { display: block; padding: 0.7rem 0; border-top: 1px solid var(--line) }
+  .tt:not(.keep) td { display: block; border: 0; padding: 0.1rem 0 }
+  .tt:not(.keep) td:first-child { font-weight: 600 }
+  .tt:not(.keep) td:nth-child(2) { color: var(--muted) }
+  .tt:not(.keep) td:nth-child(2)::before { content: "The limit: " }
+  .tt:not(.keep) td:nth-child(3)::before { content: "Here: "; font-weight: 600 }
+}
+.drawn { font-size: 0.8125rem; color: var(--muted); margin-bottom: 1.25rem; max-width: 70ch }
+
+@media (min-width: 64rem) {
+  .page { padding-block: 2.5rem 6rem }
+  .desk { display: grid; grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr); gap: 0 4.5rem; align-items: start }
+  .spine { align-self: stretch }
+  .spine .case { position: sticky; top: 4rem }
+  .body > section:first-child { margin-top: 0 }
+  h1 { font-size: 2.5rem }
+  h2 { font-size: 1.7rem }
+  .room > li { grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem); align-items: start }
+  .room .say { grid-column: 1 }
+  .room .side { grid-column: 2; grid-row: 1 / span 2 }
+  .room .act, .room .drag { grid-column: 1 }
+  .st col.lab { width: 15.5rem }
+  .st th[scope="row"] .full { display: inline }
+  .st th[scope="row"] .brief { display: none }
+  .st, .st td { font-size: 0.9375rem }
+  .st td { font-stretch: 90% }
+  .st.rupees { min-width: 0 }
+  .bar { height: 6rem; width: min(48%, 2.6rem) }
+  .fy { font-size: 0.875rem; font-stretch: 92% }
+  .notes { display: block; columns: 2; column-gap: 2.5rem }
+  .notes > li { break-inside: avoid }
+  .fy .c { display: inline }
+  .parts th small { display: inline }
+}
+@media (prefers-reduced-motion: reduce) { .first .cover .need, .first .bar .need { animation: none } .pin { transition: none } }
+</style>
+
+<div class="strip"><div>
+  <span>The answer page, proposed</span>
+  <a href="#dscr" data-v="dscr">DSCR, live</a>
+  <a href="#estimate" data-v="estimate">Estimate, same parts</a>
+  <a href="#thinking" data-v="thinking">The thinking</a>
+</div></div>
+
+<div class="pin" id="pin" aria-hidden="true"></div>
+
+<main class="page" id="v-dscr">
+  <div class="desk">
+    <div class="spine">
+      <header class="answer" id="answer"></header>
+      <div class="case" id="case">
+        <p>Worked for a firm making ₹<input class="h" id="f-profit" inputmode="numeric" autocomplete="off" aria-label="Profit a year before interest, depreciation and tax, in rupees"> a year before interest, depreciation and tax,
+        with sales growing <input class="h" id="f-growth" inputmode="decimal" autocomplete="off" aria-label="Sales growth, per cent a year">% a year.
+        It asks for ₹<input class="h" id="f-amount" inputmode="numeric" autocomplete="off" aria-label="Loan amount, in rupees"> at <input class="h" id="f-rate" inputmode="decimal" autocomplete="off" aria-label="Interest rate, per cent a year">%
+        over <input class="h" id="f-term" inputmode="numeric" autocomplete="off" aria-label="Repayment time"> <span id="c-unit">years</span>, drawn Oct 2026 and repaid by EMI, <span id="c-span"></span>.
+        No other loans, no interest on working capital, no depreciation.</p>
+        <p class="case-foot"><span>Underlined in marigold: yours to change, right here.</span><button class="linkish" id="reset" hidden>Back to the figures as typed</button><span class="msg" id="case-msg" role="status"></span></p>
+      </div>
+    </div>
+    <div class="body">
+      <section id="room" aria-labelledby="h-room"></section>
+      <section id="sheet" aria-labelledby="h-sheet"></section>
+      <section id="report" aria-labelledby="h-report">
+        <h2 id="h-report">The same figures, as a paper the lender can read.</h2>
+        <div class="block">
+          <div class="wide"><span class="paper">DSCR statement</span></div>
+          <div><label for="r-biz">Business’s name</label><input id="r-biz" autocomplete="off"></div>
+          <div class="r"><label for="r-lender">Lender</label><input id="r-lender" autocomplete="off"></div>
+          <div><label for="r-by">Prepared by</label><input id="r-by" autocomplete="off"></div>
+          <div class="r"><label>Date</label><span class="n" id="r-date"></span></div>
+          <div class="wide take"><button class="act" data-take="PDF">PDF</button><button class="act quiet" data-take="Excel">Excel</button><button class="act quiet" data-take="Word">Word</button><button class="act quiet" data-take="Print">Print</button></div>
+        </div>
+        <p class="said" id="said" role="status"></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<main class="page" id="v-estimate" hidden></main>
+<main class="page think" id="v-thinking" hidden></main>
+
+<script>/*CALC*/</script>
+<script>/*PAGE*/</script>
