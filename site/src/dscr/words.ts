@@ -636,3 +636,75 @@ export const EXAMPLE = {
     repayment: 'From the bank’s letter: the month it is drawn and how it is repaid. Here, EMIs from this month.',
   },
 };
+
+/**
+ * The answer as the borrower's four questions (ANSWER2a, D-UX-415): each heading is a question and its answer, said
+ * once. Every figure in these sentences is handed in from the model (`answer.ts`); the page sets them down and decides
+ * nothing. "The lowest year" and "benchmark" are Rahul's words; never "tightest", never "target" on screen.
+ */
+export const STORY = {
+  can: {
+    q: 'Can my business carry this loan?',
+    word: { carries: 'Yes.', short: 'Not as asked.', cannot: 'No.', wait: 'Not yet.' },
+    carries: (asked: string) => `It can carry the ${asked} you asked for.`,
+    carriesMore: (most: string, asked: string) => `It can carry up to ${most}; you asked for ${asked}.`,
+    short: (most: string, asked: string) => `It can carry ${most} of the ${asked} you asked for.`,
+    cannot: 'As it stands, it cannot carry this loan.',
+    /** No benchmark is set (Professional mode): the ratios stand, the verdict waits for one. */
+    open: 'There is no benchmark to hold it against yet.',
+  },
+  why: {
+    q: (ok: boolean) => (ok ? 'Why?' : 'Why not?'),
+    stand: 'How do the years stand?',
+    ratios: (average: string, lowest: string, fy?: string) => `On average the business has ₹${average} for every ₹1 the loan takes; ₹${lowest} in the lowest year${fy ? `, ${fy}` : ''}.`,
+    ratiosCaption: 'Cash for every ₹1 the loan takes',
+    // The loan's own two figures, the engine's (`loanLine`): what leaves each month, and what the loan costs in all.
+    loan: { title: 'The loan', emi: 'EMI', instalment: 'Each instalment', interest: 'Interest over the loan' },
+    above: (fy: string, by: string) => `Even in the lowest year, ${fy}, the cash is ${by} above the lender’s benchmark.`,
+    below: (fy: string, by: string) => `In the lowest year, ${fy}, the cash is ${by} short of the lender’s benchmark.`,
+    // No break point to read (a year with nothing due, or the figures still coming): the ratio itself, the engine's text.
+    aboveRatio: (fy: string, yours: string, bench: string) => `Even in the lowest year, ${fy}, each ₹1 the loan takes has ${yours} of cash; lenders look for ${bench}.`,
+    belowRatio: (fy: string, yours: string, bench: string) => `In the lowest year, ${fy}, each ₹1 the loan takes has ${yours} of cash; lenders look for ${bench}.`,
+    average: (yours: string, bench: string) => `Every year passes, but the average over the loan is ${yours}, and lenders look for ${bench}.`,
+    limit: (by: string, most: string) => `The years ahead pass. ${by} set${/^The (years|last)/.test(by) ? '' : 's'} the loan at ${most}.`,
+    under: 'Under each year: its cash for every ₹1 the loan takes. Banks call it the DSCR.',
+    names: { cash: 'Cash for the loan', due: 'What the loan takes', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
+    key: (fy: string) => `The lowest year, ${fy}`,
+    picture: (n: number) => `The ${n} years, each year’s cash against what the loan takes`,
+    tests: {
+      caption: 'The lender’s tests', what: 'Cash for every ₹1 the loan takes', bench: 'Lenders look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
+      minimum: (fy?: string) => (fy ? `The lowest year, ${fy}` : 'The lowest year'),
+      average: 'The average over the loan',
+      without: (fy: string) => `The average without ${fy}, a part year`,
+    },
+  },
+  fix: {
+    q: 'What would make it work?',
+    one: 'This.', some: (n: number) => `Any of these ${['', '', 'two', 'three', 'four', 'five'][n] ?? n}.`,
+    takes: 'What would it take?',
+    profit: (fy: string, by: string, pct?: string) => `More profit. In ${fy}, the lowest year, ${by} more${pct ? ` (${pct})` : ''} brings that year alone to the benchmark.`,
+    none: 'No change to the loan alone makes it work. Change a figure below; the answer follows.',
+    back: 'Go back to that',
+  },
+  room: {
+    q: 'How much room is there?',
+    holds: (fy: string, by: string, pct: string | undefined, points: string | undefined) =>
+      `The lowest year, ${fy}, holds the benchmark until profit is ${by} lower${pct ? ` (${pct})` : ''}${points ? `, or interest ${points} higher` : ''}.`,
+    beyond: (fy: string, points: string) => `The lowest year, ${fy}, holds the benchmark even with interest ${points} higher.`,
+    average: 'The average over the loan has its own benchmark.',
+    else: 'What else could I change?', any: 'Any figure here; the answer follows.',
+    yours: 'Your figures so far',
+  },
+  paper: {
+    q: 'What do I hand the lender?',
+    carries: 'This statement, as it stands.',
+    short: 'This statement. It shows the shortfall as plainly as this page does.',
+    wait: 'This statement, once the figures are in.',
+    open: 'This statement. It gives the ratios; no benchmark is set to hold them against.',
+    notes: 'Filled in for you',
+    sheet: 'The statement, as the lender reads it',
+    // The name of the statement's table where it scrolls sideways on a phone: a keyboard can reach it, a reader hears what it is.
+    table: (past: boolean) => (past ? 'The past years, side by side' : 'The years ahead, side by side'),
+  },
+  pin: 'The answer',
+};

@@ -23,8 +23,11 @@ export const Mark = ({ ok, small }: { ok: boolean; small?: boolean }) => <svg ar
  * shows it; and, where the ways that work do not already offer a longer term, the repayment as one line you can drag
  * (PAPER1e, point 11: "a lot of space is wasted … effective two way communication").
  */
-export function Room({ p, longer, onAmount, onFewest, at }: {
-  p: Preview; longer: boolean; onAmount: (n: number) => void; onFewest: (n: number) => void;
+export function Room({ p, longer, onAmount, onFewest, at, part }: {
+  p: Preview; longer: boolean;
+  /** One half alone (ANSWER2a): `amount`, only the tap that borrows the most, set under a sentence that already says it;
+   * `repay`, only the repayment line. Neither: both, under their heading. */
+  part?: 'amount' | 'repay'; onAmount: (n: number) => void; onFewest: (n: number) => void;
   /** The lowest DSCR and the verdict at a number of instalments, worked by the engine for the line you drag. */
   at: (n: number) => { lowest?: string; meets: boolean } | undefined;
 }) {
@@ -36,12 +39,16 @@ export function Room({ p, longer, onAmount, onFewest, at }: {
   // amount asked, a shorter repayment would not make it work, so it is not offered.
   if (shown && p.one && asked !== undefined && p.one.amount < asked) return null;
   if (!amount && !turns) return null;
+  const whole = !part;
+  const borrow = amount && most !== undefined && most !== asked && (whole || most > 0) && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(most)}>{P.useAmount(rs(most))}</button>;
+  if (part === 'amount') return borrow ? <p data-testid="room-amount" class="mt-2">{borrow}</p> : null;
+  if (part === 'repay' && !turns) return null;
   return <section data-testid="room" aria-labelledby="dscr-room" class="mb-6 max-w-xl">
-    <h2 id="dscr-room" class="font-heading text-xl font-semibold text-ink">{amount ? (less ? P.less : P.room) : P.repay}</h2>
-    {l && amount && (most !== undefined
+    <h3 id="dscr-room" class="font-heading text-lg font-semibold text-ink">{whole && amount ? (less ? P.less : P.room) : P.repay}</h3>
+    {whole && l && amount && (most !== undefined
       ? <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{keepYears(P.most(l.limit))}</p>
       : <p data-testid="dscr-largest" class="mt-2 text-base text-ink">{keepYears(l.text)}</p>)}
-    {amount && most !== undefined && most !== asked && <button type="button" data-testid="use-amount" class={`${QUIET} -ml-3`} onClick={() => onAmount(most)}>{P.useAmount(rs(most))}</button>}
+    {whole && borrow}
     {f && turns && (f.fewest !== undefined && f.tenure !== undefined ? <Repay f={f as Required<typeof f>} at={at} onUse={onFewest} />
       : <p data-testid="dscr-fewest" class="mt-4 text-base text-ink">{keepYears(f.text)}</p>)}
   </section>;

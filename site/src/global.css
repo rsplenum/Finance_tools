@@ -973,3 +973,96 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
 .tool-link:hover .tool-chip { scale: 1.08; }
 @media (prefers-reduced-motion: reduce) { .tools-row .tools-go, .tool-link .tool-chip { transition: none; } }
 
+
+/* ---- The answer as question blocks (ANSWER2a, D-UX-415; site/src/worked/answer/parts.tsx) ----
+ * One block a question: the question in muted ink, its answer in full ink, one rule above. Flat paper and rules, one
+ * red with one job (short of the benchmark), figures in the figure face. Nothing here is a card. */
+.ans { margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1px solid var(--ink); outline: none; }
+.ans[data-ask='first'] { margin-top: 0; padding-top: 0; border-top: 0; }
+.ans-qa { font-family: var(--font-heading); font-weight: 500; letter-spacing: -0.012em; text-wrap: balance; font-size: clamp(1.3rem, 0.9vw + 1.1rem, 1.7rem); line-height: 1.2; color: var(--ink); }
+.ans-q { color: var(--ink-muted); }
+.ans-a b { font-weight: 500; }
+.ans[data-ask='first'] .ans-qa { font-size: clamp(1.85rem, 3.1vw + 1.1rem, 3.35rem); line-height: 1.1; }
+.ans[data-ask='first'] .ans-q { display: block; font-size: 0.62em; line-height: 1.25; margin-bottom: 0.5em; letter-spacing: 0; }
+.ans[data-ask='first'] .ans-a b { display: block; font-size: 1.7em; line-height: 0.95; margin-bottom: 0.14em; letter-spacing: -0.02em; }
+.ans[data-ask='first'][data-state='short'] .ans-a b, .ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 1.32em; }
+.ans[data-ask='first'][data-state='wait'] .ans-a { font-size: 0.62em; line-height: 1.3; }
+.ans[data-ask='first'][data-state='wait'] .ans-a b { font-size: 2.1em; }
+
+.ans-years-box { container-type: inline-size; margin-top: 1.4rem; }
+.ans-years { display: grid; grid-template-columns: repeat(var(--per), minmax(0, 1fr)); column-gap: clamp(4px, 1.6cqw, 18px); row-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
+@container (min-width: 36rem) { .ans-years { grid-template-columns: repeat(var(--wide), minmax(0, 1fr)); } .ans-plot { height: 12rem; } }
+.ans-years > li { position: relative; }
+.ans-years:has(.ans-group) > li { padding-top: 1.35rem; }
+.ans-group { position: absolute; top: 0; left: 0; font-size: 0.75rem; line-height: 1rem; color: var(--ink-muted); white-space: nowrap; }
+.ans-plot { position: relative; height: 9.5rem; }
+.ans-plot i { position: absolute; left: 0; right: 0; bottom: 0; display: block; transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.ans-cash { background: var(--surface); border: 1px solid var(--ink); border-bottom: 0; }
+[data-part] > .ans-plot .ans-cash, [data-past] > .ans-plot .ans-cash { border-style: dashed; }
+.ans-due { background: var(--ink); z-index: 1; }
+.ans-gap { background: repeating-linear-gradient(-45deg, var(--bad) 0 2px, transparent 2px 6px); border: 1px solid var(--bad); border-bottom: 0; }
+.ans-plot .ans-mark { z-index: 2; height: 0; border-top: 2px solid var(--ink); left: -3px; right: -3px; }
+[data-bad] > .ans-plot .ans-mark { border-top-color: var(--bad); }
+.ans-lab { text-align: center; padding-top: 0.35rem; border-top: 1px solid var(--ink); font-size: 0.8125rem; line-height: 1.25; }
+.ans-n { display: block; font-size: 1rem; color: var(--ink); }
+.ans-fy { display: block; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ans-years[data-many] .ans-lab { font-size: 0.6875rem; }
+.ans-years[data-many] .ans-n { font-size: 0.8125rem; }
+@container (min-width: 36rem) { .ans-years[data-many] .ans-lab { font-size: 0.75rem; } .ans-years[data-many] .ans-n { font-size: 0.9375rem; } }
+[data-low] > .ans-lab .ans-n { box-shadow: inset 0 -0.42em 0 color-mix(in oklch, var(--ink) 14%, transparent); }
+[data-bad] > .ans-lab .ans-n { color: var(--bad); font-weight: 600; }
+[data-low] > .ans-lab .ans-fy { color: var(--ink); font-weight: 600; }
+[data-part] > .ans-lab .ans-n, [data-past] > .ans-lab .ans-n { color: var(--ink-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .js .ans-years .ans-cash, .js .ans-years .ans-due { animation: ans-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards; transform-origin: bottom; }
+  @keyframes ans-rise { from { transform: scaleY(0); } }
+}
+@media (prefers-reduced-motion: reduce) { .ans-plot i { transition: none; } }
+
+.ans-key { margin-top: 0.9rem; font-size: 0.875rem; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: center; max-width: 30rem; color: var(--ink); }
+.ans-key-t { grid-column: 1 / -1; font-weight: 600; font-size: 0.9375rem; }
+.ans-sw { display: inline-block; flex: none; width: 0.9rem; height: 0.9rem; border: 1px solid var(--ink); background: var(--surface); }
+.ans-sw-due { background: var(--ink); }
+.ans-sw-mark { height: 0; border: 0; border-top: 2px solid var(--ink); }
+.ans-sw-gap { background: repeating-linear-gradient(-45deg, var(--bad) 0 2px, transparent 2px 6px); border-color: var(--bad); }
+.ans-note { margin-top: 0.75rem; max-width: 34rem; font-size: 0.875rem; color: var(--ink-muted); }
+
+.ans-tests { width: 100%; max-width: 34rem; margin-top: 1.6rem; border-collapse: collapse; font-size: 0.9375rem; color: var(--ink); }
+.ans-tests caption { text-align: left; font-weight: 600; padding-bottom: 0.45rem; }
+.ans-tests th, .ans-tests td { padding: 0.5rem 0; border-top: 1px solid var(--line); vertical-align: baseline; }
+.ans-tests thead th { font-weight: 400; color: var(--ink-muted); font-size: 0.8125rem; text-align: right; border-top: 1px solid var(--ink); padding-left: 0.75rem; }
+.ans-tests thead th:first-child { text-align: left; padding-left: 0; }
+.ans-tests tbody th { font-weight: 400; text-align: left; padding-right: 0.5rem; }
+.ans-tests td { text-align: right; padding-left: 0.75rem; white-space: nowrap; }
+.ans-tests .ans-yn { font-weight: 700; letter-spacing: 0.02em; width: 3.2rem; }
+.ans-tests tbody tr:last-child > * { border-bottom: 1px solid var(--ink); }
+
+.ans-sheet { --sheet: var(--canvas); margin-top: 1.25rem; padding: 1.1rem 1rem 1.25rem; border: 1px solid var(--line); background: var(--sheet);
+  box-shadow: 0 10px 30px -18px color-mix(in oklch, var(--ink) 55%, transparent), 0 2px 4px -2px color-mix(in oklch, var(--ink) 25%, transparent); }
+.dark .ans-sheet { --sheet: var(--surface); box-shadow: none; }
+@media (min-width: 62rem) { .ans-sheet { padding: 1.75rem 2rem 2rem; } }
+/* The statement on the sheet: every year in rupees. A phone scrolls it sideways in its box, the line's name staying put. */
+.ans-sheet table { font-variant-numeric: tabular-nums; }
+.ans-sheet tbody th[scope='row'], .ans-sheet thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--sheet); }
+@media (max-width: 47.99rem) { .ans-sheet tbody th[scope='row'] { min-width: 8.5rem; max-width: 9.5rem; } .ans-sheet td, .ans-sheet thead th { white-space: nowrap; } .ans-sheet thead th span { white-space: normal; } }
+/* What was filled in, as the sheet's numbered notes: one line each; a tap opens the reason, the source and Change. */
+.ans-sheet .terms { max-width: 52rem; gap: 0; }
+@media (max-width: 47.99rem) { .ans-sheet .terms-line { font-size: 0.875rem; } }
+.ans-sheet .terms > section:first-child { counter-reset: note; }
+.ans-sheet .terms-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ans-sheet .terms-what::before { counter-increment: note; content: counter(note) '. '; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.ans-sheet .terms-line { min-height: 2.75rem; padding: 0.5rem 0; }
+
+.ans-pin { position: fixed; left: 0; right: 0; z-index: 20; background: var(--canvas); border-bottom: 1px solid var(--ink); padding: 0.5rem 1rem; font-size: 0.9375rem; line-height: 1.3; color: var(--ink);
+  transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s 0.25s, top 0.25s ease-out; }
+.ans-pin[data-on] { transform: none; visibility: visible; transition: transform 0.25s ease-out, top 0.25s ease-out; }
+.ans-pin p { max-width: 76rem; margin: 0 auto; text-wrap: balance; }
+.ans-pin b { font-weight: 650; }
+@media (min-width: 64rem) { .ans-pin { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ans-pin { transition: none; } }
+@media print { .ans-pin { display: none; } }
+/* A block that leads a column beside another: its rule lines up with the first block's top, with no gap above it. */
+@media (min-width: 64rem) { .ans-side > .ans:first-child { margin-top: 0.6rem; } }
+.ans-wide { margin-top: 3.5rem; }
+@media (min-width: 64rem) { .ans-tail { margin-top: 2.75rem; padding-top: 0.25rem; border-top: 1px solid var(--ink); } }
+.ans { scroll-margin-top: calc(var(--bar-h, 4.25rem) + 3rem); }

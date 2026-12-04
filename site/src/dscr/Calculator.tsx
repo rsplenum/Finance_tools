@@ -37,7 +37,7 @@ import {
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
-import { N, W } from './words';
+import { N, STORY, W } from './words';
 import { Steps, type Step } from '../worked/Steps';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { SHARED } from '../words';
@@ -1176,12 +1176,27 @@ export function StatementTable({ st: whole, parts = {}, past }: { st?: Statement
   </YearByYear>;
 }
 
+/**
+ * The statement as the lender reads it (ANSWER2a): every line against every year and the total, in rupees, the past
+ * years' sheet first. The answer's last block sets it down as the paper itself; a phone scrolls it sideways in its box.
+ */
+export function StatementSheet({ st: whole, parts = {}, past }: { st?: StatementView; parts?: Record<string, string>; past?: PastView }) {
+  const proj = whole ? { ...whole, lines: onScreen(whole).lines } : undefined, pst = past?.statement ? { ...past.statement, lines: onScreen(past.statement).lines } : undefined;
+  if (!proj && !pst) return null;
+  const nil = [...new Set([...(whole ? onScreen(whole).nil : []), ...(past?.statement ? onScreen(past.statement).nil : [])])];
+  return <div data-testid="dscr-grid">
+    {pst && <Grid st={pst} parts={past?.parts ?? {}} pre="past-" pf={past?.proForma} />}
+    {proj && <Grid st={proj} parts={parts} pre="" />}
+    {nil.length > 0 && <p data-testid="dscr-nil" class={`mt-3 ${HINT}`}>{yearsIn(W.nil(nil))}</p>}
+  </div>;
+}
+
 /** One sheet's years side by side; the past years' sheet ends with its pro forma lines. */
 function Grid({ st, parts, pre, pf }: { st: StatementView; parts: Record<string, string>; pre: string; pf?: ProFormaView }) {
   const extra = pf ? [{ label: W.proForma.added, v: (fy: string) => (pf.years[fy] ? pf.yearly : ''), id: 'proforma-added' },
     { label: W.proForma.with, v: (fy: string) => pf.years[fy]?.serviceWith ?? '', id: 'proforma-service' },
     { label: W.proForma.dscr, v: (fy: string) => pf.years[fy]?.proForma ?? '', id: 'proforma-dscr', ratio: true }] : [];
-  return <div class="mt-2 overflow-x-auto">
+  return <div tabIndex={0} role="region" aria-label={STORY.paper.table(!!pre)} class="mt-2 overflow-x-auto">
     <table data-testid={`${pre}dscr-statement`} class="w-full border-collapse text-sm">
       <thead>
         <tr class="border-b border-line">

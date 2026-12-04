@@ -1,0 +1,123 @@
+/**
+ * The answer's story (ANSWER2a, site/src/dscr/answer.ts): the four questions and their answers as data, before any page
+ * sets them down. The figure in "why" is worked a second time here (rule 15): the lowest year's cash less the benchmark
+ * times what the loan takes that year, from the statement's own lines (themselves worked by hand in
+ * tests/dscr-worked.test.ts), against the engine's break point (`breakPoints`, engine/lender.ts).
+ */
+import { describe, expect, it } from 'vitest';
+import { exampleCase, optionsFor, previewOf, readingOf, writeFact, type Case } from '../site/src/dscr/worked';
+import { storyOf, testsOf } from '../site/src/dscr/answer';
+import { STORY } from '../site/src/dscr/words';
+import { door } from '../site/src/dscr/home-case';
+import { rs } from '../engine/util';
+
+const tell = (c: Case) => { const p = previewOf(c.s), r = readingOf(c, p); return { p, r, s: storyOf(p, r, optionsFor(c.s, p), c.s.target.minimum) }; };
+const example = exampleCase('2026-11');
+/** The lowest year's cash against the benchmark, from the statement's lines: cash − benchmark × dues. */
+function gap(c: Case, fy: string): number {
+  const st = previewOf(c.s).statement!, i = st.years.indexOf(fy), n = (id: string) => st.lines.find((l) => l.id === id)!.n![i] ?? 0;
+  return Math.round(n('available') - Number(c.s.target.minimum) * n('service'));
+}
+
+describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
+  const { p, s } = tell(example);
+  it('says yes, the most it carries beside what was asked', () => {
+    expect(s.can).toEqual({ q: 'Can my business carry this loan?', word: 'Yes.', a: 'It can carry up to about ₹13.69 lakh; you asked for ₹12 lakh.' });
+  });
+  it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
+    expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
+    expect(s.why!.a).toBe(`Even in the lowest year, 2027-28, the cash is ${rs(gap(example, '2027-28'))} above the lender’s benchmark.`);
+    expect(s.why!.q).toBe('Why?');
+    expect(s.why!.key).toEqual({ fy: '2027-28', cash: '4,72,273', due: '3,20,320', gap: { text: '₹71,873', short: false } });
+  });
+  it('the loan’s own two figures: the EMI by the textbook formula, the interest as all the EMIs less the loan', () => {
+    // P r / (1 − (1 + r)^−n): ₹12,00,000 at 12% a year, 60 months. Worked here, apart from the engine.
+    const P = 1200000, r = 0.12 / 12, n = 60, emi = (P * r) / (1 - (1 + r) ** -n);
+    expect(emi.toFixed(2)).toBe('26693.34');
+    expect(s.why!.loan).toEqual([
+      { id: 'instalment', label: 'EMI', value: '₹26,693.34 a month' },
+      { id: 'total-interest', label: 'Interest over the loan', value: rs(Math.round(emi * n - P)) }]);
+    expect(s.why!.loan![1].value).toBe('₹4,01,600');
+  });
+  it('the years are the statement’s, each with the engine’s ratio; a part year says its own count', () => {
+    expect(s.why!.years.map((y) => y.label)).toEqual(p.statement!.years);
+    expect(s.why!.years.map((y) => y.ratio)).toEqual(p.marks!.map((m) => m.dscr));
+    expect(s.why!.years.every((y) => !y.below)).toBe(true);
+    expect(s.why!.notes).toContain('2026-27: part year, 5 of 12 instalments.');
+    expect(s.why!.notes).toContain('2031-32: part year, 7 of 12 instalments.');
+  });
+  it('the tests are the engine’s rows: its text, its benchmark, its pass', () => {
+    expect(s.why!.tests).toEqual([
+      { id: 'minimum', label: 'The lowest year, 2027-28', bench: '1.25', yours: '1.47', ok: true },
+      { id: 'average', label: 'The average over the loan', bench: '1.50', yours: '1.83', ok: true },
+      { id: 'average-without', label: 'The average without 2031-32, a part year', bench: '1.50', yours: '1.70', ok: true },
+    ]);
+    for (const t of testsOf(p).filter((x) => !x.id.endsWith('-without'))) expect(t.ok).toBe(p.verdict!.rows!.find((x) => x.id === t.id)!.ok);
+  });
+  it('room is said of the lowest year, and the average has its own benchmark; nothing to fix', () => {
+    expect(s.room).toEqual({ q: 'How much room is there?', a: 'The lowest year, 2027-28, holds the benchmark until profit is ₹1,04,467 lower (16.6%), or interest 11.45 points higher. The average over the loan has its own benchmark.' });
+    expect(s.fix).toBeUndefined();
+    expect(s.paper.a).toBe(STORY.paper.carries);
+  });
+});
+
+describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years', () => {
+  const short: Case = { s: door('60'), mine: [] }, { p, s } = tell(short);
+  it('says not as asked, why not in rupees, and the plans by their count', () => {
+    expect(s.can.word).toBe('Not as asked.');
+    expect(s.can.a).toBe('It can carry about ₹9.11 lakh of the ₹12 lakh you asked for.');
+    expect(gap(short, '2030-31')).toBe(-79164); // 3,21,236 − 1.25 × 3,20,320
+    expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is ₹79,164 short of the lender’s benchmark.');
+    expect(s.why!.q).toBe('Why not?');
+    expect(s.fix).toEqual({ kind: 'plans', q: 'What would make it work?', a: 'Any of these three.' });
+    expect(s.room).toEqual({ q: 'What else could I change?', a: 'Any figure here; the answer follows.' });
+  });
+  it('a year is marked below only where the engine says so; a part year never', () => {
+    expect(s.why!.years.filter((y) => y.below).map((y) => y.label)).toEqual(p.marks!.filter((m) => m.counted && !m.meets).map((m) => m.fy));
+    expect(s.why!.years.filter((y) => y.part).every((y) => !y.below)).toBe(true);
+    expect(s.why!.tests.every((t) => !t.ok)).toBe(true);
+  });
+});
+
+describe('the edges', () => {
+  it('a loss: no, and the profit it would take is said of the lowest year alone', () => {
+    const { s, p } = tell({ s: writeFact(example.s, 'profit', '-1 L'), mine: ['profit'] });
+    expect(s.can).toMatchObject({ word: 'No.', a: 'As it stands, it cannot carry this loan.' });
+    // Why says the shortfall, never the first sentence again: the cash less 1.25 times the dues, worked here from the statement's lines.
+    const loss: Case = { s: writeFact(example.s, 'profit', '-1 L'), mine: ['profit'] };
+    expect(gap(loss, '2026-27')).toBe(-266833);
+    expect(s.why!.a).toBe('In the lowest year, 2026-27, the cash is ₹2,66,833 short of the lender’s benchmark.');
+    if (s.fix?.kind === 'profit') expect(s.fix.a).toContain(`${p.reach!.breaks!.pbdit!.by} more`);
+    else expect(s.fix?.kind === 'plans' || s.fix?.kind === 'none').toBe(true);
+  });
+  it('a figure missing: not yet, what is needed, and nothing that rests on it (rule 14)', () => {
+    const { s, r } = tell({ s: writeFact(example.s, 'rate', ''), mine: [] });
+    expect(r.state).toBe('wait');
+    expect(s.can.word).toBe('Not yet.');
+    expect(s.can.a).toBe(r.text);
+    expect(s.why).toBeUndefined();
+    expect(s.fix).toBeUndefined();
+    expect(s.room).toBeUndefined();
+    expect(s.paper.a).toBe(STORY.paper.wait);
+  });
+});
+
+describe('no benchmark set (Professional mode): the ratios are told, the verdict is not', () => {
+  const open: Case = { ...example, s: { ...example.s, target: { average: '', minimum: '' } } };
+  const { p, s } = tell(open);
+  it('holds the verdict back and tells the years as they stand', () => {
+    expect(p.verdict).toBeUndefined();
+    expect(s).toMatchObject({ state: 'wait', open: true, can: { word: 'Not yet.', a: 'There is no benchmark to hold it against yet.' } });
+    expect(s.why!.q).toBe('How do the years stand?');
+    // Second computation, from the statement's own lines: the average is all the cash over all the dues, the lowest year its own.
+    const st = p.statement!, n = (id: string) => st.lines.find((l) => l.id === id)!.n!;
+    const cash = n('available'), due = n('service'), sum = (a: (number | undefined)[]) => a.reduce<number>((x, y) => x + (y ?? 0), 0);
+    const each = st.years.map((_, i) => (cash[i] ?? 0) / (due[i] ?? 1));
+    expect(s.why!.a).toBe(`On average the business has ₹${(sum(cash) / sum(due)).toFixed(2)} for every ₹1 the loan takes; ₹${Math.min(...each).toFixed(2)} in the lowest year, ${st.years[each.indexOf(Math.min(...each))]}.`);
+    expect(s.why!.level).toBeUndefined();
+    expect(s.why!.tests).toEqual([{ id: 'minimum', label: 'The lowest year, 2027-28', yours: p.lowest }, { id: 'average', label: 'The average over the loan', yours: p.average }]);
+    expect(s.why!.years.map((y) => y.ratio)).toEqual(each.map((x) => x.toFixed(2)));
+    expect(s.why!.years.some((y) => y.below)).toBe(false);
+    expect(s.paper.a).toBe('This statement. It gives the ratios; no benchmark is set to hold them against.');
+  });
+});

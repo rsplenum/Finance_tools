@@ -6,10 +6,36 @@ The look is FinSight's own (D-UX-72, `docs/design-reference/finsight.md`; how it
 
 **The go-to reference** for the look, motion, the intro film and UI/UX: antigravity.google, read for what each effect says and where it belongs, then adapted to our reader (D-UX-388, `docs/design-reference/antigravity.md`). **Other reference sites** (the owner's matrix, `docs/design-inputs/cognitive-matrix.md`): GOV.UK (forms, errors), Our World in Data (chart labels), Linear (speed), Stripe's docs (an explanation beside its subject), ciechanow.ski (a control beside its effect). Borrow patterns, never looks.
 
-## The vision (a draft, ANSWER2; Rahul, 04-12-2026: "taking shape but far from done")
-The answer is the borrower's case, told as a good lender would explain it across the desk: the answer, why, what would change it, and the paper to hand over. Each is said once, in the form that reads fastest. Nothing on the page is there because a calculator has it.
+## The vision, from first principles (a draft; ANSWER2a, on Rahul's word of 04-12-2026: "go back to first principles")
+Rahul: "What we are building is not unique, we are building by the same principles." So the page is derived, not styled. Six lines, each one a reason to keep or drop a thing; until Rahul says yes, they bind nothing.
 
-The test it must pass (also a draft): a first-time borrower on a phone can say back the answer and its reason after one look, and finds the one change that fixes a shortfall without reading a table; a lender can take the paper as it is. The outside work it is measured against, quoted with its sources: `docs/design-reference/answer2/bench.html` (the CFPB's Loan Estimate, GOV.UK's check answers, Wise's calculator, IBCS, "Magic Ink"). Until Rahul says yes, this section binds nothing.
+1. **The reader came with a question.** The page is its answer, in their words, as a good lender would say it across the desk. What answers no question of theirs goes.
+2. **The answer follows from the facts.** So each fact sits beside the answer, is changed where it stands, and the answer follows at once.
+3. **One truth, told once, by the one who knows.** The model writes the story (`site/src/dscr/answer.ts`, words in `words.ts`); the page, both modes and the paper only set it down.
+4. **The form follows the kind of reading.** A conclusion is a sentence; a comparison is a picture; a lookup is a table; a document is a document.
+5. **The paper is the product.** It is shown as it is, never described and never behind a tap.
+6. **Nothing before it is true, nothing assumed in silence.**
+
+The test (a draft): a first-time borrower on a phone can say back the answer and its reason after one look, and finds the one change that fixes a shortfall without reading a table; a lender can take the paper as it is. The first half needs a real person. The outside work it is measured against: `docs/design-reference/answer2/bench.html`.
+
+When the page does not come out as these lines say, the limit is named and removed, whatever it is: the stack, a check, or a rule of ours (`docs/rows/ANSWER2.md`, "Limits met").
+
+### The answer's four blocks (`site/src/worked/answer/parts.tsx`; the DSCR is the first tool on them)
+Each block is a question the borrower asks, with its answer as the heading: the question in grey, the answer in ink, one sentence. Parts by name:
+
+| Part | What it is | Its one meaning |
+|---|---|---|
+| `Asked` | A block: a rule above, the question and its answer as one heading | A new question starts here |
+| `Columns` | A column a year: cash for the loan as an outlined box, what the loan takes as an ink bar, the benchmark as a line | The comparison, year by year |
+| red hatch | Only where the cash is under the benchmark | Short, and by how much |
+| `Key` | The lowest year's three figures in rupees | What the picture's marks stand for |
+| `Facts` | A short list of a label and its figure (the DSCR: the EMI, the interest over the loan) | What a reader could find nowhere else once a block is dropped |
+| `Tests` | A row a test: looked for, yours, passes | The lender's verdicts, from the engine's `ok` |
+| `Paper` | The statement as a sheet with numbered notes | The document to hand over |
+| `Pin` | The answer in a line, in sight while a figure is changed | The answer follows |
+| the case card (`dscr/Case.tsx`) | The borrower's own figures, each one a tap away from its box | Yours to change; the answer follows |
+
+Do: write a heading that reads right alone; keep red for a shortfall and the word "No"; give a figure in rupees where it is looked up and in lakh where it is said. Don't: add a block that asks no question; draw a second picture of the same years; put a figure in the page that the story object does not hold; hide the paper behind a tap (it is the product).
 
 ## Principles
 Each: the friction it removes; its evidence.
