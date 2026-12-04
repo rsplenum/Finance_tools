@@ -40,7 +40,13 @@ type Set<S> = (x: S | ((p: S) => S)) => void;
  * `snap` takes the page's view (its step, mode, undo) on load and `restore` puts it back on clear; `enter` sets the view the
  * example opens on. Focus goes to the band on load and back to the link on clear.
  */
-export function useExample<S, V>(own: S, setOwn: Set<S>, spec: { make: () => S; snap: () => V; restore: (v: V) => void; enter?: () => void }) {
+export function useExample<S, V>(own: S, setOwn: Set<S>, spec: {
+  make: () => S; snap: () => V; restore: (v: V) => void; enter?: () => void;
+  /** The tool's first screen (UX-8.4, Rahul 04-12-2026: cleared, "it should take you back to the first screen … not stay on
+   * the last screen with empty boxes"): Clear goes there when the reader's own case is `blank`, and back to where they were
+   * only when they have answers of their own to return to. */
+  blank?: (own: S) => boolean; home?: () => void;
+}) {
   const [ex, setEx] = useState<S | undefined>(undefined);
   const before = useRef<{ v: V }>();
   const focus = useRef<'band' | 'link'>();
@@ -54,7 +60,8 @@ export function useExample<S, V>(own: S, setOwn: Set<S>, spec: { make: () => S; 
     const b = before.current;
     before.current = undefined;
     setEx(undefined);
-    if (b) spec.restore(b.v);
+    if (spec.home && spec.blank?.(own)) spec.home();
+    else if (b) spec.restore(b.v);
     focus.current = 'link';
   };
   // After the page's own focus on a new screen (its heading, at commit), so the band or the link is where focus lands.

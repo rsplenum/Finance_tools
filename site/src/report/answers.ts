@@ -7,7 +7,7 @@ import { parseMonth } from '../../../engine/parse';
 import { monthText } from '../dscr/model';
 import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
-import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, tidyAmount, type ReportState } from './model';
+import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, tidyAmount, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -31,12 +31,13 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
       row('Business’s name', plain(f.name), 'fld-rep-name'), row('What it does', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
       row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
       row('Borrower', picked(BORROWER_CHOICES, s.borrower), `fld-borrower-${s.borrower}`),
+      row('The report is to', picked(PURPOSE_CHOICES, s.purpose), `fld-purpose-${s.purpose}`), row('Kind of business', picked(KIND_CHOICES, s.kind), `fld-kind-${s.kind}`),
     ]),
     cost: kept(HEADS.map((h) => row(h.label, rupees(s.cost[h.id]), `fld-cost-${h.id}`))),
     loan: kept([
       row('Scheme', s.scheme ? picked(SCHEME_CHOICES, s.scheme) : undefined, `fld-scheme-${s.scheme}`),
       ...(s.scheme === 'pmegp' ? [row('Category', picked(CATEGORY_CHOICES, s.category), `fld-category-${s.category}`), row('Where', picked(AREA_CHOICES, s.area), `fld-area-${s.area}`),
-        row('What it does', picked(ACTIVITY_CHOICES, s.activity), `fld-activity-${s.activity}`)] : []),
+        row('What it does', picked(ACTIVITY_CHOICES, activityOf(s)), `fld-activity-${activityOf(s)}`)] : []),
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
       row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
       row('Interest rate', plain(l.ratePct, '% a year'), 'fld-tl-rate'),

@@ -15,6 +15,7 @@ import { amountMask, dateMask, fine, focusBox, keypad } from '../fields';
 import { AnswersRail, type AnswerGroup } from '../Fold';
 import { StepsLeft, nowLine } from './Still';
 import { questionsLeft } from '../verdict';
+import { SITE_NAME } from '../site';
 
 export interface AskQuestion {
   id: string; question: string; hint: string;
@@ -187,18 +188,28 @@ export function Ask(p: {
       : 'fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-canvas'}>
     <div class={p.inline ? '' : `mx-auto max-w-xl px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-10 sm:pt-12 ${wide ? 'lg:grid lg:max-w-6xl lg:grid-cols-12 lg:gap-x-14 lg:px-8' : ''}`}>
     <div class={wide ? 'min-w-0 lg:col-span-7' : ''}>
-    {still && <div class="flex min-h-11 items-center justify-between gap-3">
+    {/* The way home from any question (UX-8.6, Rahul 04-12-2026: "there is no way to get back to the home screen … they
+        have to press back 11 times"): the site's name, where the top bar has it, with Start over across from it. */}
+    {/* One row, as a phone app's: Back, the site's name home in the middle, Start over (the keyboard check keeps the box
+        and Next above a 375 × 667 phone's keyboard, so the way home takes no row of its own). */}
+    {still && <div class="flex min-h-11 items-center gap-3">
       {back && <button type="button" data-testid="ask-back" class="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6" onClick={back}>
         <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>}
-      {!p.single && <p class="flex-1 text-center text-sm font-medium text-ink tabular-nums sm:hidden">{questionsLeft(p.of - p.at + 1)}</p>}
-      {still.over && <button type="button" data-testid="ask-over" class="-mr-3 ml-auto inline-flex min-h-11 items-center rounded-full px-3 text-base text-link underline-offset-4 hover:underline" onClick={still.over.go}>{still.over.label}</button>}
+      <a href="/" data-testid="ask-home" class={`logo ${back ? 'mx-auto' : '-ml-1 mr-auto'} inline-flex min-h-11 items-center px-1 font-heading text-[21px] leading-none font-medium tracking-[-0.02em] text-ink no-underline`}>
+        <span class="sr-only">{SITE_NAME}: home</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span></span><span class="logo-g">ganit</span></span></a>
+      {still.over && <button type="button" data-testid="ask-over" class="-mr-3 inline-flex min-h-11 items-center rounded-full px-3 text-base text-link underline-offset-4 hover:underline" onClick={still.over.go}>{still.over.label}</button>}
     </div>}
-    {still && !p.single && <span aria-hidden="true" class="block h-1 overflow-hidden rounded-full bg-ink/8 sm:hidden"><span class="block h-full rounded-full bg-ink" style={{ width: `${Math.round(((p.at - 1) / Math.max(1, p.of)) * 100)}%` }} /></span>}
+    {still && !p.single && <div class="flex items-center gap-3 sm:hidden">
+      <span aria-hidden="true" class="block h-1 flex-1 overflow-hidden rounded-full bg-ink/8"><span class="block h-full rounded-full bg-ink" style={{ width: `${Math.round(((p.at - 1) / Math.max(1, p.of)) * 100)}%` }} /></span>
+      <p class="text-sm leading-4 font-medium whitespace-nowrap text-ink tabular-nums">{questionsLeft(p.of - p.at + 1)}</p>
+    </div>}
     {still && !p.single && <div class="mt-1 hidden sm:block"><StepsLeft pre="ask" done={p.at - 1} left={p.of - p.at + 1} now={still.names[p.at - 1] ? nowLine(still.names[p.at - 1], p.of - p.at) : undefined} /></div>}
     {!p.inline && !still && <><div class="flex min-h-11 items-center justify-between gap-3">
       {back && <button type="button" data-testid="ask-back" class="-ml-3 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-base font-medium text-link hover:bg-ink/6" onClick={back}>
         <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M10 3L5 8l5 5" /></svg>{p.words.back}</button>}
       {!p.single && <p data-testid="ask-step" class="text-sm text-ink-muted tabular-nums">{p.words.step(p.at, p.of)}</p>}
+      <a href="/" data-testid="ask-home" class="logo -mr-1 ml-auto inline-flex min-h-11 items-center px-1 font-heading text-[20px] leading-none font-medium tracking-[-0.02em] text-ink no-underline">
+        <span class="sr-only">{SITE_NAME}: home</span><span aria-hidden="true"><span class="logo-a"><span lang="en">Artha</span></span><span class="logo-g">ganit</span></span></a>
     </div>
     {!p.single && <div aria-hidden="true" class="mt-1 flex gap-1">{Array.from({ length: p.of }, (_, i) =>
       <span key={i} class={`h-1 flex-1 rounded-full ${i < p.at ? 'bg-ink' : 'bg-ink/12'}`} />)}</div>}</>}
@@ -263,6 +274,19 @@ export function Ask(p: {
     {p.help && <div data-testid="ask-help" class="mt-10">{p.help}</div>}
     {still && !p.single && still.answers.length > 0 && <div class="mt-12"><AnswersRail pre="ask" class="text-base" groups={[...still.answers].reverse()} onRow={still.onRow}
       cue={still.onRow ? 'Tap an answer to change it.' : undefined} /></div>}
+    {/* Before the first answer, the room under the question says what will fill it (UX-8.2, Rahul 04-12-2026: "should
+        display that your answers will appear here. Blank space is looking really weird"): the parts ahead, each a faint
+        line where its answers will sit. */}
+    {still && !p.single && still.answers.length === 0 && !p.help && <div data-testid="ask-answers-empty" class="mt-12 rounded-card border border-dashed border-edge p-4 sm:p-5">
+      <p class="text-base font-semibold text-ink">Your answers will appear here</p>
+      <p class="mt-0.5 text-sm text-ink-muted">Each one lands here as you go, newest on top. Tap any of them to change it.</p>
+      <ul aria-hidden="true" class="mt-4 grid gap-3">
+        {[...new Set(still.names)].slice(0, 4).map((n, i) => <li key={n} class="flex items-center gap-3">
+          <span class="w-28 shrink-0 truncate text-sm text-ink-muted sm:w-36">{n}</span>
+          <span class="h-2.5 rounded-full bg-ink/8" style={{ width: `${[62, 44, 54, 36][i]}%` }} />
+        </li>)}
+      </ul>
+    </div>}
     </div>
     {still?.aside && <div class="hidden min-w-0 lg:col-span-5 lg:block"><div class="sticky top-12 pb-10">{still.aside}</div></div>}
     </div>

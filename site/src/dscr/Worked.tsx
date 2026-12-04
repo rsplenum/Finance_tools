@@ -127,6 +127,8 @@ export function DscrWorked() {
     snap: () => ({ view, mode, resume, past, used, cleared, open, emptied }),
     restore: (v) => { setView(v.view); setMode(v.mode); setResume(v.resume); setPast(v.past); setUsed(v.used); setCleared(v.cleared); setOpen(v.open); setEmptied(v.emptied); },
     enter: () => { setView({ at: 'report' }); setMode('simple'); setResume(false); setPast([]); setUsed(undefined); setCleared(undefined); setOpen(undefined); setEmptied(undefined); },
+    blank: (x) => !x.mine.length && JSON.stringify(x.s) === JSON.stringify(blankCase(thisMonth()).s),
+    home: () => { setView({ at: 'intro' }); setMode('simple'); setResume(false); setPast([]); setUsed(undefined); setCleared(undefined); setOpen(undefined); setEmptied(undefined); },
   });
   const c = ex.s, setC = ex.set;
   // The mode is kept with the answers, so a professional comes back to every field. Only the borrower's own case is kept,

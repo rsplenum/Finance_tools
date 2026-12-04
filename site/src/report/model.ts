@@ -63,6 +63,10 @@ export interface ReportState {
    * mode today's sales (`sales`, `salesGrowth`) beside a new line by its products (D-UX-251 (a)). */
   salesBy: 'drivers' | 'typed' | 'expansion'; products: ProductRow[]; utilisation: string; priceGrowth: string; monthsToStart: string;
   scheme: Scheme; category?: Category; area?: Area; activity?: Activity;
+  /** Why the report is made and what kind of business it is (UX-8.3, Rahul 04-12-2026: "what is the reason to make a project
+   * report? So that we can ask only the questions that are relevant to them"), asked right after who borrows. The full set of
+   * needs is NEED's (`docs/rows/NEED.md`); these two decide what the walk asks now. */
+  purpose?: Purpose; kind?: Kind;
   /** PMEGP's conditions confirmed; on Mudra, a Tarun loan repaid (only then Tarun Plus, above ₹10 lakh). */
   pmegpConfirmed?: boolean; tarunRepaid?: boolean;
   /** CGTMSE's guarantee ticked, on a loan not under Mudra, and its concessions ticked (CGTMSE.groups, in order); a fee
@@ -190,9 +194,41 @@ export const AREA_CHOICES: { value: Area; label: string }[] = [{ value: 'urban',
  * business, which the report does not yet offer; the shed's stands under the building's box (`PMEGP_SHED`), not here. */
 // The document keeps the guideline's own words, which a lender reads (brief-first: a CA's terms for the document).
 type Condition = { text: string; guideline: string; when?: string };
-export const pmegpConditions = (s: { activity?: string }, words: 'text' | 'guideline' = 'text') =>
-  (PMEGP.conditions as Condition[]).filter((c) => !c.when || c.when === s.activity).map((c) => c[words]);
+export const pmegpConditions = (s: { activity?: string; kind?: Kind }, words: 'text' | 'guideline' = 'text') => {
+  const a = s.activity ?? (s.kind === 'trading' ? 'trading' : activityOf({ kind: s.kind }));
+  return (PMEGP.conditions as Condition[]).filter((c) => !c.when || c.when === a).map((c) => c[words]);
+};
 export const PMEGP_SHED = (PMEGP.conditions as Condition[]).find((c) => c.when === 'shed')?.text ?? '';
+export type { HeadId };
+export type Purpose = 'new' | 'grow' | 'other';
+export type Kind = 'making' | 'service' | 'trading' | 'profession';
+export const PURPOSE_CHOICES: { value: Purpose; label: string; hint: string }[] = [
+  { value: 'new', label: 'Start a new business', hint: 'A unit, a shop or a practice that does not run yet' },
+  { value: 'grow', label: 'Grow a business I already run', hint: 'More of what it sells, or a new product or service beside it' },
+  { value: 'other', label: 'Something else', hint: 'Buy a business, replace machines, move: for now asked as a new project' },
+];
+export const KIND_CHOICES: { value: Kind; label: string; hint: string }[] = [
+  { value: 'making', label: 'Making goods', hint: 'A factory or workshop: boxes, food, garments, parts' },
+  { value: 'service', label: 'A service', hint: 'A clinic, a salon, repairs, transport, a lab' },
+  { value: 'trading', label: 'Buying and selling', hint: 'A shop, a wholesaler, a distributor' },
+  { value: 'profession', label: 'My own skill', hint: 'A freelancer or a profession: a consultant, a designer, a doctor' },
+];
+/** The cost heads Simple asks, by the kind of business: a trader's shop is fit-out, not machines; a freelancer's is a desk
+ * and a computer. Professional asks every head. */
+export const simpleCostOf = (s: { kind?: Kind }): HeadId[] =>
+  s.kind === 'trading' ? ['building', 'furniture'] : s.kind === 'profession' ? ['furniture', 'otherAssets'] : SIMPLE_COST;
+/** The purpose set, and with it how sales are asked: growing a running business asks today's sales beside the new line. */
+export const withPurpose = (x: ReportState, purpose: Purpose): ReportState =>
+  ({ ...x, purpose, salesBy: purpose === 'grow' ? 'expansion' : x.salesBy === 'expansion' ? 'drivers' : x.salesBy });
+/** A cost head in the words of this kind of business, where its own label would not fit. */
+export const costLabel = (s: { kind?: Kind }, h: { id: HeadId; label: string }) => (({
+  service: { machinery: 'Equipment and machines' },
+  trading: { building: 'The shop or godown: civil work', furniture: 'Racks, counters and fit-out' },
+  profession: { furniture: 'The office: fit-out and furniture', otherAssets: 'Computers and equipment' },
+} as Partial<Record<Kind, Partial<Record<HeadId, string>>>>)[s.kind as Kind]?.[h.id]) ?? h.label;
+/** PMEGP's kind of unit, read from the kind of business when it says one, so it is never asked twice. */
+export const activityOf = (s: { kind?: Kind; activity?: Activity }): Activity | undefined =>
+  s.activity ?? (s.kind === 'making' ? 'manufacturing' : s.kind === 'service' ? 'service' : undefined);
 export const ACTIVITY_CHOICES: { value: Activity; label: string }[] = [{ value: 'manufacturing', label: 'Manufacturing' }, { value: 'service', label: 'A service' }];
 /** The assumptions listed on the page: the use of the capacity and the price only while sales come from the drivers. */
 // Each still standing, and the days only those not typed over (review finding 8: the ledger never lists a value changed).
@@ -206,7 +242,7 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
   const days = (['stock', 'debtors', 'creditors'] as const).filter((k) => s.days[k] === EMPTY.days[k]);
   const g = guaranteeOf(s), own = !s.feeRate.trim(), limit = (limitOf(s) ?? 0) > 0;
   const shows: Record<string, boolean> = {
-    simpleCost: HEADS.every((h) => SIMPLE_COST.includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || !s.subsidy.trim()),
+    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || !s.subsidy.trim()),
     simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest && inputOf(s).loan.moratoriumMonths !== 0,
     wcUsed: wcByOf(s) !== 'none',
     simpleFixedGrowth: !s.fixedGrowth.trim(), simpleWcRate: !s.wcRate.trim() && limit,
@@ -416,7 +452,7 @@ function fieldsOf(s: ReportState): ReportInput {
       priceGrowthPct: plainOf(s.priceGrowth),
       utilisationPct: s.utilisation.split(/[,\s]+/).filter(Boolean).map((t) => plainOf(t) ?? NaN),
     }),
-    ...(s.scheme === 'pmegp' ? { scheme: { id: 'pmegp' as const, category: s.category, area: s.area, activity: s.activity, confirmed: !!s.pmegpConfirmed } }
+    ...(s.scheme === 'pmegp' ? { scheme: { id: 'pmegp' as const, category: s.category, area: s.area, activity: activityOf(s), confirmed: !!s.pmegpConfirmed } }
       : s.scheme === 'mudra' ? { scheme: { id: 'mudra' as const, tarunRepaid: !!s.tarunRepaid } } : {}),
     ...(guaranteeOf(s) ? { guarantee: { ...(guaranteeOf(s) === 'cgtmse' ? { cgtmse: true, concessions: (s.concessions ?? []).filter(Boolean).length } : {}),
       ...(s.feeRate.trim() ? { ratePct: plainOf(s.feeRate) ?? NaN } : {}) } } : {}), variablePct: plainOf(s.variablePct), fixedCosts: amountOf(s.fixed), fixedGrowthPct: plainOf(s.fixedGrowth),
