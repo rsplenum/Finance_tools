@@ -130,7 +130,7 @@ describe('the report’s worked-example library', () => {
       const s = e.make(new Date()), p = preview(s);
       expect([e.case.id, m, p.misses, p.short, p.runsOut, p.blocked, allNeeds(s, p), p.checks?.every((c) => c.verdict === 'meets')]).toEqual([e.case.id, m, undefined, undefined, undefined, undefined, [], true]);
     }
-  });
+    }, 30000); // 72 whole previews (3 cases × 24 months): ~2 s alone, past the 5 s default when CI runs every file at once (as capacity)
 
   it('lists nothing as set apart from the simple way in: each kind’s own cost heads are the ones simple asks', () => {
     // A trader's simple heads are the building and furniture, a freelancer's furniture and other assets (simpleCostOf);
