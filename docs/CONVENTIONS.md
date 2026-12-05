@@ -64,7 +64,7 @@ A row with two words is counted by its first.
 | 36 | Working-capital interest in the DSCR | A cost, never added back, never debt service | Common method (D1) | A choice, settled |
 | 37 | Prices and costs over the years | Price held; fixed costs grow 5% a year; variable costs keep their share of sales | None: a stated assumption | A choice, ask (Q6): one figure in today's rupees beside another that inflates squeezes every margin, year after year |
 | 38 | Use of the capacity | 60%, 70%, 80% | None: stated | A choice, said |
-| 39 | A proprietor's drawings | None; the tax is still charged in the profit | None | A choice, ask (Q7): cash and net worth grow by money the owner must live on |
+| 39 | A proprietor's drawings | None; the tax is still charged in the profit | None | Settled, D-POL-52 (Rahul, 05-12-2026): asked of the user; built in row DRAW |
 | 40 | Current ratio | (stock + debtors + cash) ÷ (the limit + creditors): no term-loan instalments due within 12 months | RBI-20: "Current assets divided by current liabilities" (no list). The CMA counts those instalments (row 62). Schedule III not opened. One benchmark, 1.10, for both | **Wrong**: the twins disagree: CONV2 |
 | 41 | Interest cover | (profit before tax + all interest) ÷ all interest: after depreciation | The CMA's is before depreciation (row 66). One benchmark for both. No source defines it | **Wrong**: the twins disagree: CONV2, with Q8 |
 | 42 | Debt to equity | The whole term loan ÷ (net worth less preliminary expenses left); unsecured loans not counted | The CMA: term loans beyond 12 months and promoters' loans ÷ tangible net worth | **Wrong**: the twins disagree: CONV2 |

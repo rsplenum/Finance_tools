@@ -16,7 +16,7 @@ import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
 import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Partners } from './tax';
-import { inr } from './util';
+import { castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
 import { workYear, type Books } from './ratio-set';
 
@@ -189,7 +189,12 @@ export interface Report {
   idc: { way: HolidayInterest; total: number; loan: number; promoters: number; business: number; later: number;
     /** The part of it put to the cost of the assets (all of it, unless there is no asset but land), claimed through
      * their depreciation (SIM1p); the rest is written off with the preliminary expenses. */
-    assets: number; short?: { fy: string; spare: number } };
+    assets: number; short?: { fy: string; spare: number };
+    /** SIM22c: each year of the schedule that bears interest before the first sale, its interest split: `before` the
+     * first sale (to the assets' cost, or written off with the preliminary expenses when there is no asset but land) and
+     * `after` it (in the profit and loss), adding to the schedule's figure for the year. Worked twice: the months of the
+     * engine's schedule and of the closed form; the profit's own interest on the new loan. */
+    years: { fy: string; before: number; after: number; /** The two to the rupee, adding to the year's interest to the rupee (`castToTotal`). */ shown: [number, number] }[] };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
   collateral?: { market: number; rsv: number; dsv: number };
   wcLimit: number; years: ReportYear[]; average?: number; lowest?: { dscr: number; fy: string }; plan: Plan;
@@ -649,8 +654,20 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // Who pays the interest before the first sale; an expansion paying it from its earnings is flagged when its first
   // year's cash after its loans (the DSCR's available less its service) is less than its part.
   const st0 = plan.statement.rows[0], spare = st0 ? st0.available - st0.service : 0;
+  // SIM22c: a year that bears interest before the first sale, split into before and after, from the schedule's months;
+  // worked again from the closed form's months and from the profit's own interest on the new loan, each adding to the
+  // schedule's figure for the year.
+  const closed = monthsCheck(loan as LoanTerms), split: Report['idc']['years'] = [];
+  for (const d of plan.schedule) {
+    const before = debt.months.reduce((t, m) => t + (m.month < start && m.fy === d.fy ? m.interest : 0), 0);
+    if (before <= 0.005) continue;
+    const beforeCheck = closed.reduce((t, m) => t + (m.month < start && fyOf(+m.month.slice(0, 4), +m.month.slice(5, 7)) === d.fy ? m.interest : 0), 0);
+    const inProfit = plan.profit.find((p) => p.fy === d.fy)?.interestNew ?? 0;
+    if (!money(before, beforeCheck) || !money(before + inProfit, d.interest)) return blocked(`the interest before the first sale in ${d.fy}`);
+    split.push({ fy: d.fy, before, after: d.interest - before, shown: castToTotal([before, d.interest - before], d.interest) as [number, number] });
+  }
   const idc: Report['idc'] = { way: loan.holidayInterest === 'added' ? 'added' : 'paid', total: interestBeforeStart, loan: interestAdded,
-    promoters: interestBeforeStart - interestAdded - earnings, business: earnings, later, assets: toAssets,
+    promoters: interestBeforeStart - interestAdded - earnings, business: earnings, later, assets: toAssets, years: split,
     ...(earnings > 0.005 && spare < earnings - 0.005 ? { short: { fy: fys[0], spare } } : {}) };
   // Cash below nil: the promoters' money more, brought in at the start, that keeps every year's cash at nil or above. It
   // lifts each year's cash by the same amount and changes no profit, so it is the lowest cash turned positive.

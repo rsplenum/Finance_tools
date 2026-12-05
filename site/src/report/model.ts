@@ -599,6 +599,8 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       ...(f.interestAdded > 0.005 ? [{ label: 'Interest before the first sale, added to the term loan', values: [rupees(f.interestAdded)], n: [f.interestAdded] }] : []),
       ...(f.earnings > 0.005 ? [{ label: 'Interest before the first sale, paid from the business’s own earnings', values: [rupees(f.earnings)], n: [f.earnings] }] : []),
       { label: 'Total means of finance', values: [rupees(f.total)], n: [f.total], kind: 'total' },
+      // SIM22c: what the promoters' contribution carries besides the assets, said once under the total.
+      ...(r.idc.promoters > 0.005 ? [{ label: 'Within the promoters’ contribution: the interest on the term loan before the first sale', values: [rupees(r.idc.promoters)], n: [r.idc.promoters] }] : []),
       ...(f.kept ? [{ label: 'Besides, the promoters’ money kept in the business as cash at the start', values: [rupees(f.kept)], n: [f.kept] }] : []),
     ],
   };
@@ -732,7 +734,16 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
   };
   const schedule: ViewTable = {
     id: 'schedule', title: 'Repayment of the term loan', first: 'Year', columns: ['Interest', 'Principal', 'Balance at year end'],
-    rows: r.plan.schedule.map((d) => ({ label: d.fy, values: [rupees(d.interest), rupees(d.principal), rupees(d.closing)], n: [d.interest, d.principal, d.closing] })),
+    // SIM22c: a year that bears interest before the first sale says where its interest went, each part the engine's
+    // (`idc.years`), the two adding to the year's figure.
+    rows: r.plan.schedule.flatMap((d) => {
+      const s = r.idc.years.find((y) => y.fy === d.fy), to = r.idc.assets > 0.005 ? 'to the assets’ cost' : 'with the preliminary expenses';
+      return [{ label: d.fy, values: [rupees(d.interest), rupees(d.principal), rupees(d.closing)], n: [d.interest, d.principal, d.closing] },
+        ...(!s ? [] : s.after > 0.005 ? [
+          { label: `Of which before sales, ${to}`, values: [inr(s.shown[0]), '', ''], n: [s.before, undefined, undefined] },
+          { label: 'Of which after, in the profit and loss', values: [inr(s.shown[1]), '', ''], n: [s.after, undefined, undefined] }]
+          : [{ label: `All before sales, ${to}`, values: [rupees(s.before), '', ''], n: [s.before, undefined, undefined] }])];
+    }),
   };
   return {
     years, tables: [cost, finance, ...(collateral ? [collateral] : []), ...(sales ? [sales] : []), pl, bs, cf, dscr, bep, keyRatios, ...(worth ? [worthTable(worth)] : []), wc, schedule],
@@ -777,7 +788,7 @@ export interface ReportPreview {
   ratios?: RatioRow[];
   /** How far from the benchmark (DSCR8d, D-12 points 3 and 9): the lowest year's break points and the DSCR over all
    *  borrowings, from `lenderReadings` (engine/what-if.ts), in the DSCR's own words (`breaksView`, `lenderLine`). */
-  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine };
+  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine; /** The level the lowest year over all borrowings falls below (D-POL-51). */ allBelow?: string };
   /** A limit asked far above the largest full year's gap (D-POL-50): the engine's figures, each worked twice there, and its
    *  sentence for the paper. Said once; the limit stands and no figure changes. */
   aboveGap?: AboveGap;
@@ -822,8 +833,11 @@ export function preview(s0: ReportState): ReportPreview {
 /** The lender's readings in the DSCR's words: none worked out here; a reading the engine cannot give is left out. */
 function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
   const x = lenderReadings(r, 'fresh', lv), b = x.breaks && 'fy' in x.breaks ? x.breaks : undefined;
-  const a = x.allBorrowings && 'rows' in x.allBorrowings ? lenderLine(LENDER.all.label, x.allBorrowings) : undefined;
-  const readings = { ...(b ? { breaks: breaksView(b, levelFor('dscrLowest', 'fresh', lv)) } : {}), ...(a ? { all: a } : {}) };
+  // Rahul, 05-12-2026 (D-POL-51): the DSCR over all borrowings is judged against the level the term-loan DSCR is held
+  // to, and a lowest year below it is said beside it; the verdict stays the term-loan DSCR's (D-POL-01).
+  const level = levelFor('dscrLowest', 'fresh', lv);
+  const a = x.allBorrowings && 'rows' in x.allBorrowings ? lenderLine(LENDER.all.label, x.allBorrowings, { minimum: level }) : undefined;
+  const readings = { ...(b ? { breaks: breaksView(b, level) } : {}), ...(a ? { all: a } : {}), ...(a?.lowMeets === false ? { allBelow: level.toFixed(2) } : {}) };
   return Object.keys(readings).length ? { readings } : {};
 }
 

@@ -238,7 +238,7 @@ function readingBlocks(p: ReportPreview, no?: () => string): Block[] {
   return [
     { kind: 'heading', text: `${no ? `${no()} ` : ''}How far from the benchmark` },
     ...(r.breaks ? [breakFigures(r.breaks)] : []),
-    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.` } as Block] : []),
+    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the level the DSCR above is held to; the verdict rests on the DSCR above, and a lender who weighs every borrowing will look at that year.` : ''}` } as Block] : []),
   ];
 }
 

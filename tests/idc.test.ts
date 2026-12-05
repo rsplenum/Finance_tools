@@ -61,7 +61,7 @@ const report = (x: ReportInput) => projectReport(x) as Report;
 /** The paper's cost and finance tables each add up to the project's cost. */
 function addsUp(r: Report) {
   const v = viewOf(r), sum = (id: 'cost' | 'finance') => {
-    const t = v.tables.find((x) => x.id === id)!, rows = t.rows.filter((x) => x.kind !== 'total' && !x.label.startsWith('Besides'));
+    const t = v.tables.find((x) => x.id === id)!, rows = t.rows.slice(0, t.rows.findIndex((x) => x.kind === 'total'));
     return { parts: rows.reduce((a, x) => a + (x.n?.[0] ?? 0), 0), total: t.rows.find((x) => x.kind === 'total')!.n![0] };
   };
   for (const id of ['cost', 'finance'] as const) {
