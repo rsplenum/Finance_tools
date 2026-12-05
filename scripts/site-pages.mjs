@@ -209,6 +209,14 @@ export function splitPages(pages, n) {
  * writing what it opened. Gives every gap, none when the parts together are the whole check: each part 1 to N reported
  * once and ran to its end, all built the same pages, and every built page was opened by exactly one part, so a page
  * added later can never fall between the parts. */
+/** A part re-run in CI writes `<part>-a<attempt>.json` beside its earlier attempts' files (a re-run keeps the run's
+ * artifacts): of each part only the latest attempt's report counts, so a part that passed on its re-run is not failed by
+ * its first attempt (PR #390). A file without an attempt counts as attempt 0. */
+export function latestAttempts(files) {
+  const at = (name) => Number(/-a(\d+)\.json$/.exec(name)?.[1] ?? 0), last = new Map();
+  for (const f of files) { const k = f.report.shard, held = last.get(k); if (!held || at(f.name) > at(held.name)) last.set(k, f); }
+  return [...last.values()].map((f) => f.report);
+}
 export function shardsCover(reports) {
   if (!reports.length) return ['no part of the site check reported'];
   const gaps = [], n = reports[0].of, built = reports[0].built ?? [], key = JSON.stringify(built);
@@ -304,6 +312,9 @@ function selfTest() {
   check('CI\'s parts from splitPages cover every page once', shardsCover(whole), []);
   check('a part with no page still reports, and covers', shardsCover([...splitPages(all, 6).map((p, i) => rep(i + 1, 7, p)), rep(7, 7, [])]), []);
   check('a page built since the split falls between the parts: named', shardsCover(whole.map((r) => ({ ...r, built: [...all, '/new/'] }))), ['/new/ was opened by 0 parts, want 1']);
+  check('a part re-run: only its latest attempt counts', latestAttempts([
+    { name: '1-a1.json', report: rep(1, 2, ['/a/'], { violations: ['slow'] }) }, { name: '1-a2.json', report: rep(1, 2, ['/a/']) }, { name: '2-a1.json', report: rep(2, 2, ['/b/']) }])
+    .map((r) => [r.shard, r.violations.length]).sort(), [[1, 0], [2, 0]]);
   check('a part missing, twice, cut short, without the motion checks, or of another split: named', [
     shardsCover(whole.slice(1)).length > 0, shardsCover([...whole, whole[0]]).some((g) => g.startsWith('part 1 of 4 reported 2')),
     shardsCover(whole.map((r, i) => (i ? r : { ...r, finished: false }))), shardsCover(whole.map((r, i) => (i ? r : { ...r, motion: false }))), shardsCover([rep(1, 1, all), rep(1, 2, [])]).length > 0, shardsCover([])],
@@ -321,8 +332,8 @@ function selfTest() {
 // CHK3: `--shards-cover <dir>`, in CI's last job: reads every part's report in <dir> and fails on a gap or a violation.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes('--shards-cover')) {
   const dir = process.argv[process.argv.indexOf('--shards-cover') + 1];
-  const reports = (existsSync(dir) ? readdirSync(dir, { recursive: true }) : []).filter((f) => String(f).endsWith('.json'))
-    .map((f) => JSON.parse(readFileSync(join(dir, String(f)), 'utf8'))).sort((a, b) => a.shard - b.shard);
+  const reports = latestAttempts((existsSync(dir) ? readdirSync(dir, { recursive: true }) : []).filter((f) => String(f).endsWith('.json'))
+    .map((f) => ({ name: String(f), report: JSON.parse(readFileSync(join(dir, String(f)), 'utf8')) }))).sort((a, b) => a.shard - b.shard);
   const gaps = shardsCover(reports), found = reports.flatMap((r) => r.violations ?? []);
   console.log(`site check in ${reports.length} parts: ${reports.map((r) => `${r.shard}: ${r.pages.join(' ') || '(no page)'} ${r.secs} s`).join('; ')}`);
   console.log(`the parts cover ${reports[0]?.built?.length ?? 0} built pages: ${gaps.length} gaps; ${found.length} violations`);
