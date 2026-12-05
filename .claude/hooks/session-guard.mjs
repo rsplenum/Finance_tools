@@ -77,7 +77,7 @@ async function main() {
   const ledger = readLedger();
   const now = Date.now();
   let handoff = '';
-  try { handoff = fs.readFileSync(path.join(process.env.CLAUDE_PROJECT_DIR || process.cwd(), 'docs', 'HANDOFF.md'), 'utf8'); } catch {}
+  for (const f of ['HANDOFF.md', 'TODO.md']) try { handoff += fs.readFileSync(path.join(process.env.CLAUDE_PROJECT_DIR || process.cwd(), 'docs', f), 'utf8'); } catch {}
   const reason = kit(input, effortsOf(handoff)) || decide(input, remoteBranches(), ledger, now);
   if (reason) {
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
