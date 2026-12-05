@@ -26,10 +26,6 @@
     "nearRupees": 1,
     "why": "The project's own working capital, as its flows imply it, is an identity: a rupee below the gap's floor, past rounding, is borrowing counted as the project's money (SIM22b (e))."
   },
-  "limit": {
-    "times": 1.5,
-    "why": "A limit more than half as much again as the largest gap of any full year: a made-up paper at 2.4 times (the Moradabad case's ₹50 L against ₹21 L) raises it, one at 1.2 times does not. Rahul's rule to make (SIM22b (b)); until then it is asked."
-  },
   "growth": {
     "apartPts": 2,
     "why": "Fixed costs growing more than two points a year faster than the price: 0% against 5% raises it, 3% against 5% does not. Rahul's choice to make (CONVENTIONS Q6); until then it is asked."
@@ -38,8 +34,14 @@
     { "q": "kinds", "test": "dscrAverage", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The average DSCR counts the first part year." },
     { "q": "kinds", "test": "dscrLowest", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The lowest year is read over the same years as the average." },
     { "q": "kinds", "test": "interestCover", "year": "first", "rule": "shown", "id": "D-POL-47", "why": "Interest cover is judged from the first full year of sales; the part year is shown and sets nothing." },
+    { "q": "kinds", "test": "currentRatio", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "The current ratio is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },
+    { "q": "kinds", "test": "tolTnw", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "TOL/TNW is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },
+    { "q": "kinds", "test": "debtEquity", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "Debt-equity is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },
+    { "q": "kinds", "test": "facr", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "The fixed-asset cover is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },
+    { "q": "kinds", "test": "securityCover", "year": "first", "rule": "shown", "id": "D-POL-49", "why": "The security cover is judged from the first full year of sales, as interest cover is; the part year is shown on its own months and sets no suggestion." },
     { "q": "kinds", "test": "dscrAverage", "year": "last", "rule": "both", "id": "D-POL-25", "why": "The average is met with and without the loan's last part year." },
     { "q": "kinds", "test": "dscrLowest", "year": "last", "rule": "judged", "id": "D-POL-25", "why": "Only the average is tested both ways; the lowest year reads every year." },
+    { "q": "limit", "rule": "said", "id": "D-POL-50", "why": "A limit above the level in engine/data/report.json (workingCapital.aboveGap) is Rahul's to allow: the paper says so once, with the largest full year's gap and the unused part's interest beside it, and the limit asked stands. Quiet only when the paper prints the engine's sentence." },
     { "q": "months", "cost": "preliminary", "id": "D-POL-47", "why": "The preliminary expenses and the guarantee fee before the first sale keep their five-year spread: a fifth from the first year of sales, a part year too (s.35D)." }
   ]
 }

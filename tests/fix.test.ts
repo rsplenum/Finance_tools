@@ -105,7 +105,7 @@ describe('the fix beside the miss (OR2)', () => {
     }
   });
 
-  it('at ₹600 a widget, seven levels miss and one fix now meets them all: 10 years and ₹1,86,50,000; the part year shown', () => {
+  it('at ₹600 a widget, six levels miss and one fix now meets them all: 10 years and ₹1,86,50,000; the part year shown', () => {
     // Under D-UX-350 no fix was offered here: interest cover was judged in the five months of 2026-27, about 0.03, and
     // neither the loan nor the repayment could lift it. Judged from 2027-28 (D-POL-47), the part year is shown, never
     // judged: 1,80,00,000 of sales × 40% = 72,00,000 less 50,00,000 fixed and 17,82,270.03 of depreciation = 4,17,730.03,
@@ -114,10 +114,17 @@ describe('the fix beside the miss (OR2)', () => {
     const pbit = 18000000 * 0.4 - 5000000 - (500000 + 3750000) * (5 / 12) * inAssets(25000000);
     const pf = pbit / ([0, 1, 2, 3, 4].reduce((t, j) => t + left(25000000, 180, j) * i, 0) + 205375);
     expect(pf.toFixed(4)).toBe('0.3573');
-    expect(f.missed).toEqual(['currentRatio', 'tolTnw', 'debtEquity', 'dscrAverage', 'dscrLowest', 'interestCover', 'facr']);
+    expect(f.missed).toEqual(['tolTnw', 'debtEquity', 'dscrAverage', 'dscrLowest', 'interestCover', 'facr']);
     const ic = f.diagnosis.checks.find((c) => c.id === 'interestCover');
     expect([ic?.partFirst?.fy, ic?.partFirst?.months]).toEqual(['2026-27', 5]);
     expect(ic?.partFirst?.value).toBeCloseTo(pf, 9);
+    // D-POL-49: the current ratio missed only in the five months of 2026-27; judged from 2027-28 it meets, and the part
+    // year is still shown beside it. Read again off that year's balance sheet: current assets and cash over the limit and
+    // the creditors (each line worked twice by report-check).
+    const cr = f.diagnosis.checks.find((c) => c.id === 'currentRatio'), r0 = projectReport(x) as Report, y0 = r0.years[0];
+    expect([cr?.meets, cr?.fy, cr?.partFirst?.fy, cr?.partFirst?.months]).toEqual([true, '2027-28', '2026-27', 5]);
+    expect(cr?.partFirst?.value).toBeCloseTo((y0.currentAssets + y0.cash) / (y0.wcLoan + y0.creditors), 9);
+    expect(cr?.partFirst?.value).toBeLessThan(cr?.level as number);
     expect(f.fixes.map((k) => [k.instalments.needed, k.loan.needed, k.loan.more])).toEqual([[120, 18650000, 6300787.5]]);
     expect(6350000 - (6350000 * 9.3) / 1200).toBe(6300787.5);
     // The DSCR of 2035-36 binds the loan, by hand: 1.25032 at ₹1,86,50,000, 1.24967 at ₹10,000 more, under 1.25. Its

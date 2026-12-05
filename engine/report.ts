@@ -265,6 +265,35 @@ export function workedLimit(x: ReportInput): { need: number; turnover: number; l
   return money(limit, again) ? { need, turnover, limit } : undefined;
 }
 
+/** A working-capital limit far above the gap it funds (D-POL-50): flagged, never cut. `gap` is the largest of any full
+ * year's (stock and debtors less creditors), `fy` its year; `times` the limit over it (none when no full year holds a
+ * gap); `unused` the limit less that gap; `interest` what the unused part costs in a full year at the limit's rate, the
+ * least of any full year, as the limit and its rate stay and no full year's gap is larger. `text` says it once, for the
+ * paper and the examiner alike. */
+export interface AboveGap { limit: number; gap: number; fy: string; times?: number; unused: number; interest: number; ratePct: number; level: number; text: string }
+
+/** D-POL-50: the limit asked against the largest full year's gap, above `report.json` `workingCapital.aboveGap.times`.
+ * Each figure worked twice: the gap from the year's stock, debtors and creditors and again from the days typed on that
+ * year's own bases; the interest on the unused part at the rate typed and again as that share of the year's interest on
+ * the whole limit. None when under the level, with no full year, or when the two disagree. */
+export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
+  const full = r.years.filter((y) => y.months === 12), d = x.days, ratePct = x.wcRatePct, level = DATA.workingCapital.aboveGap.times;
+  if (!(r.wcLimit > 0.5) || !full.length || !isNum(ratePct) || !d || !isNum(d.stock) || !isNum(d.debtors) || !isNum(d.creditors)) return undefined;
+  const top = full.reduce((m, y) => (y.gap > m.gap + 0.005 ? y : m));
+  const again = (top.books.stockBase * d.stock + top.books.debtorBase * d.debtors - top.books.creditorBase * d.creditors) / 365;
+  if (!money(top.gap, top.stock + top.debtors - top.creditors) || !money(top.gap, again)) return undefined;
+  const limit = r.wcLimit, held = Math.max(0, top.gap);
+  if (limit <= level * held + 0.005) return undefined;
+  const unused = limit - held, interest = (unused * ratePct) / 100, interestAgain = top.wcInterest * (1 - held / limit);
+  if (!money(interest, interestAgain)) return undefined;
+  const times = held > 0.005 ? limit / held : undefined, dp = times !== undefined && times.toFixed(2) === level.toFixed(2) ? 4 : 2;
+  const rate = `${+ratePct.toFixed(2)}%`;
+  const text = times !== undefined
+    ? `The limit asked, ₹${inr(limit)}, is ${times.toFixed(dp)} times the largest gap of any full year, ₹${inr(top.gap)} in ${top.fy} (stock and debtors less creditors). Drawn in full, as this report takes it, ₹${inr(unused)} of it is more than the business holds: it sits as cash and costs at least ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`
+    : `No full year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹${inr(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
+  return { limit, gap: top.gap, fy: top.fy, ...(times !== undefined ? { times } : {}), unused, interest, ratePct, level, text };
+}
+
 /** What is missing, in the order the page asks it. */
 export function reportNeeds(x: ReportInput): string[] {
   const needs: string[] = [];

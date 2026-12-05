@@ -23,7 +23,14 @@
     "turnoverBankPct": 20,
     "worked": "Worked out, the lower of the two on the first year of sales at its full rate: 75% of its stock and debtors less its creditors (the need), and the bank's 20% of its sales (the turnover method)",
     "source": "The second method of lending (Tandon Committee): the bank finances up to 75% of current assets, less creditors. The turnover method for small enterprises (Nayak Committee, RBI): working capital of 25% of the year's sales, of which the bank finances 20%.",
-    "sure": "review"
+    "sure": "review",
+    "aboveGap": {
+      "times": 1.5,
+      "date": "2026-12-05",
+      "why": "A limit more than half as much again as the largest gap of any full year (stock and debtors less creditors) funds more than the business holds: drawn in full, as this report takes it, the rest sits as cash and pays interest. Said once, with the gap and that interest beside the limit; the limit asked stands and no figure changes.",
+      "source": "Ours: Rahul's rule, 05-12-2026 (D-POL-50), on the examiner's question 10 (SIM22b (b)); the level as the examiner set it from its made-up papers (2.4 times raises it, 1.2 times does not). A flag, never a lender's norm.",
+      "sure": "illustrative"
+    }
   },
   "costHeads": {
     "note": "Costs by head in expert mode (the owner's list, 21-10-2026, D-UX-112): those that vary with sales as a % of sales, the rest in rupees a month, growing together; each named in the profit and loss",

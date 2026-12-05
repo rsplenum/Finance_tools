@@ -1,0 +1,115 @@
+/**
+ * D-POL-50 (SIM22d): a working-capital limit asked above 1.5 times the largest full year's gap is said once on the paper
+ * and on the page, with the gap beside the limit and what the unused part costs in interest; the limit asked stands.
+ *
+ * The case is the Moradabad handicraft maker (invented, D-BIZ-43; tests/prove/site-paper.ts). Worked by hand from its
+ * typed facts, apart from the engine:
+ *   sales in a full year = 100 a month × ₹25,000 × 12 × 85% = ₹2,55,00,000; materials 60% = ₹1,53,00,000; no growth.
+ *   the gap = stock 30 days of materials + debtors 30 days of sales − creditors 30 days of materials
+ *           = (1,53,00,000 × 30 + 2,55,00,000 × 30 − 1,53,00,000 × 30) ÷ 365 = 7,65,00,00,000 ÷ 365 = ₹20,95,890.41,
+ *     the same in every full year, so the first, 2028-29 (sales from January 2028: 2027-28 holds 3 months);
+ *   ₹50,00,000 ÷ 20,95,890.41 = 2.3856 times (20,95,890.41 × 2.38 = 49,88,219 and × 2.39 = 50,09,178 lie either side);
+ *   the unused part = 50,00,000 − 20,95,890.41 = ₹29,04,109.59; its interest at 9% = ₹2,61,369.86 a year.
+ *   The level: 1.5 × 20,95,890.41 = ₹31,43,835.62, so ₹31,43,835 is not flagged and ₹31,43,837 is.
+ */
+import { describe, expect, it } from 'vitest';
+import { limitAboveGap, projectReport, type Report } from '../engine/report';
+import DATA from '../engine/data/report.json';
+import { inputOf, preview, aboveGapView, type ReportState } from '../site/src/report/model';
+import { pageDoc, reportDoc } from '../site/src/report/document';
+import { docText } from '../site/src/doc/doc';
+import { reportExample } from '../site/src/report/example';
+import { moradabadState } from './prove/site-paper';
+
+const HAND = { gap: (255_00_000 * 30) / 365, limit: 50_00_000 };
+const flagOf = (s: ReportState) => { const x = inputOf(s), r = projectReport(x) as Report; return limitAboveGap(r, x); };
+const withLimit = (wcLimit: string, more: Partial<ReportState> = {}) => ({ ...moradabadState(), wcLimit, ...more });
+
+describe('D-POL-50: a limit far above the gap it funds', () => {
+  it('the level lives in the report\'s data with its reason and source', () => {
+    const a = DATA.workingCapital.aboveGap;
+    expect(a.times).toBe(1.5);
+    expect(a.why).toMatch(/largest gap of any full year/);
+    expect(a.source).toMatch(/D-POL-50/);
+  });
+
+  it('the Moradabad case: the engine\'s figures against the hand-worked ones', () => {
+    const a = flagOf(moradabadState());
+    expect(a).toBeDefined();
+    if (!a) return;
+    expect(a.gap).toBeCloseTo(HAND.gap, 2);
+    expect(a.gap).toBeCloseTo(2095890.41, 2);
+    expect(a.fy).toBe('2028-29');
+    expect(a.limit).toBe(HAND.limit);
+    expect(a.times).toBeCloseTo(HAND.limit / HAND.gap, 6);
+    expect(a.unused).toBeCloseTo(2904109.59, 2);
+    expect(a.interest).toBeCloseTo(261369.86, 2);
+    expect(a.text).toBe('The limit asked, ₹50,00,000, is 2.39 times the largest gap of any full year, ₹20,95,890 in 2028-29 (stock and debtors less creditors). Drawn in full, as this report takes it, ₹29,04,110 of it is more than the business holds: it sits as cash and costs at least ₹2,61,370 a year in interest at 9%. The limit asked stands, and no figure here changes.');
+  });
+
+  it('either side of 1.5 times, by a rupee', () => {
+    expect(flagOf(withLimit('31,43,835'))).toBeUndefined();
+    const just = flagOf(withLimit('31,43,837'));
+    expect(just?.times).toBeCloseTo(3143837 / HAND.gap, 6);
+    // 3143837 / 2095890.41 = 1.500001: printed to four places where two would read the level itself.
+    expect(just?.text).toMatch(/is 1\.5000 times/);
+    // 1.2 times, as the examiner's made-up paper had it: quiet.
+    expect(flagOf(withLimit('25,15,068'))).toBeUndefined();
+  });
+
+  it('no gap in any full year: the whole limit, and its whole interest', () => {
+    // Creditors 90 days, stock and debtors 10: (1,53,00,000 × 10 + 2,55,00,000 × 10 − 1,53,00,000 × 90) ÷ 365 < 0.
+    const a = flagOf(withLimit('50 L', { days: { stock: '10', debtors: '10', creditors: '90' } }));
+    expect(a?.times).toBeUndefined();
+    expect(a?.unused).toBe(50_00_000);
+    expect(a?.interest).toBeCloseTo(4_50_000, 2);
+    expect(a?.text).toMatch(/^No full year holds a gap to fund .* costs ₹4,50,000 a year in interest at 9%/);
+  });
+
+  it('a limit the engine works out is never above the gap, so never flagged', () => {
+    expect(flagOf(withLimit('', { wcBy: 'worked' }))).toBeUndefined();
+  });
+
+  it('the limit asked stands: every figure is the same with the flag as the engine worked it', () => {
+    const s = moradabadState(), p = preview(s);
+    expect(p.aboveGap?.limit).toBe(HAND.limit);
+    const r = projectReport(inputOf(s)) as Report;
+    expect(r.wcLimit).toBe(HAND.limit);
+    expect(r.years.filter((y) => y.months === 12).every((y) => y.wcLoan === HAND.limit)).toBe(true);
+  });
+
+  it('the page says it where the limit is asked: the two bars and one line, the engine\'s figures', () => {
+    const p = preview(moradabadState()), v = aboveGapView(p.aboveGap as NonNullable<typeof p.aboveGap>);
+    expect(v.rows.map((r) => [r.label, r.text])).toEqual([['The limit you ask for', '₹50,00,000'], ['Stock and debtors less creditors, 2028-29', '₹20,95,890']]);
+    expect(v.unit).toBe('The limit is 2.39 times the largest gap of any full year.');
+    expect(v.line).toBe('₹29,04,110 of it is more than the business holds. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹2,61,370 a year in interest at 9%. Your limit stands; the paper says this once.');
+  });
+
+  it('the paper says it once, beside the limit asked, and the page\'s paper once too', () => {
+    const s = moradabadState(), p = preview(s), a = p.aboveGap as NonNullable<typeof p.aboveGap>;
+    const once = (t: string) => t.split(a.text).length - 1;
+    const d = reportDoc(s, p, '2026-12-05'), page = pageDoc(s, p, '2026-12-05');
+    expect(d && once(docText(d))).toBe(1);
+    expect(page && once(docText(page))).toBe(1);
+  });
+
+  it('the composed paper says it once, in brief, just under the limit asked', () => {
+    // The worked example with a typed limit of ₹1 crore: the tree's paper (In brief, chapters, annexes), not the page's.
+    const s = { ...reportExample(), wcBy: 'typed' as const, wcLimit: '1 Cr' }, p = preview(s), a = p.aboveGap as NonNullable<typeof p.aboveGap>;
+    const d = reportDoc(s, p, '2026-10-15') as NonNullable<ReturnType<typeof reportDoc>>, t = docText(d);
+    expect(d.parts.some((x) => x.name === 'In brief')).toBe(true);
+    expect(t.split(a.text).length - 1).toBe(1);
+    const brief = docText({ ...d, parts: d.parts.filter((x) => x.name === 'In brief') });
+    const at = brief.indexOf('Working-capital limit applied for: ₹1,00,00,000');
+    expect(at).toBeGreaterThan(-1);
+    expect(brief.indexOf('The working-capital limit against the gap it funds')).toBeGreaterThan(at);
+    expect(brief.indexOf(a.text)).toBeGreaterThan(at);
+    expect(brief).toContain(`Limit asked: 1,00,00,000 (${(a.times as number).toFixed(2)} times the gap)`);
+  });
+
+  it('a limit within the level says nothing on the page or the paper', () => {
+    const s = withLimit('25 L'), p = preview(s), d = reportDoc(s, p, '2026-12-05');
+    expect(p.aboveGap).toBeUndefined();
+    expect(docText(d as NonNullable<typeof d>)).not.toMatch(/gap it funds|more than the business holds/);
+  });
+});

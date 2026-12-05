@@ -194,34 +194,43 @@ describe('Sample Metals as typed: four of eight levels miss and the cash runs ou
     expect(s.plans.map((p) => [p.id, p.works])).toEqual([['borrowLess', true], ['earnMore', true], ['balanced', true]]);
     for (const p of s.plans) expect(icCheck(p.input)?.partFirst?.value).toBeLessThan(1.5);
 
-    // Borrow less: 54,03,000, 1,90,000 kept and a holiday of 10. Interest cover in 2027-28 binds the loan (1,000 more
-    // misses); the current ratio in 2026-27 binds the cash (1,000 less misses); a holiday of 9 brings an instalment of
-    // 75,041.67 into 2026-27, and the current ratio and the DSCR miss.
-    const bl = by(s, 'borrowLess'), b = { loan: 5403000, kept: 190000, holiday: 10 };
-    expect(moves(bl)).toEqual([['loan', 7500000, 5403000], ['cash', 0, 190000], ['moratorium', 6, 10]]);
+    // D-POL-49: the part year's current ratio is shown and sets nothing, so no plan keeps cash at the start for it any
+    // more (under D-POL-47 Borrow less kept 1,90,000 and Balanced 1,74,000 for 2026-27's 1.10). Each plan's 2026-27
+    // current ratio, below 1.10 by hand, is still shown beside the check, which meets from 2027-28.
+    const crCheck = (x: ReportInput) => fresh(x).d.checks.find((c) => c.id === 'currentRatio');
+
+    // Borrow less: 54,03,000 and a holiday of 10. Interest cover in 2027-28 binds the loan (1,000 more misses); a holiday
+    // of 9 brings an instalment of 75,041.67 into 2026-27, and its DSCR misses: 1.08441.
+    const bl = by(s, 'borrowLess'), b = { loan: 5403000, holiday: 10 };
+    expect(moves(bl)).toEqual([['loan', 7500000, 5403000], ['moratorium', 6, 10]]);
     expect([fix5(m(b).ic2), fix5(m({ ...b, loan: 5404000 }).ic2)]).toEqual(['1.50005', '1.49984']);
-    expect([fix5(m(b).cr1), fix5(m({ ...b, kept: 189000 }).cr1)]).toEqual(['1.10003', '1.09968']);
-    expect([fix5(m({ ...b, holiday: 9 }).cr1), fix5(m({ ...b, holiday: 9 }).dscr1)]).toEqual(['1.07359', '1.08441']);
+    expect([fix5(m({ ...b, holiday: 9 }).dscr1), fix5(m(b).cr1)]).toEqual(['1.08441', '1.03309']);
     expect(m(b).loss1).toBe(true);
     expect(icCheck(bl.input)?.worst).toBeCloseTo(m(b).ic2, 9);
     expect(icCheck(bl.input)?.partFirst?.value).toBeCloseTo(m(b).ic1, 9);
+    expect([crCheck(bl.input)?.meets, crCheck(bl.input)?.fy, crCheck(bl.input)?.partFirst?.fy]).toEqual([true, '2027-28', '2026-27']);
+    expect(crCheck(bl.input)?.partFirst?.value).toBeCloseTo(m(b).cr1, 9);
 
-    // Earn more: a holiday of 10 and 56.8% use. The current ratio in 2026-27 binds both: 56.7% or a holiday of 9 misses.
-    const em = by(s, 'earnMore'), e = { holiday: 10, use: [56.8, 71.8] as [number, number] };
-    expect(moves(em)).toEqual([['moratorium', 6, 10], ['use', 50, 56.8]]);
-    expect([fix5(m(e).cr1), fix5(m({ ...e, use: [56.7, 71.7] }).cr1), fix5(m({ ...e, holiday: 9 }).cr1)]).toEqual(['1.10171', '1.09970', '1.06642']);
+    // Earn more: a holiday of 10 and 53.6% use. Interest cover in 2027-28 binds the use (53.5% misses: 1.49936); a holiday
+    // of 9 misses the DSCR of 2026-27: 1.05954.
+    const em = by(s, 'earnMore'), e = { holiday: 10, use: [53.6, 68.6] as [number, number] };
+    expect(moves(em)).toEqual([['moratorium', 6, 10], ['use', 50, 53.6]]);
+    expect([fix5(m(e).ic2), fix5(m({ ...e, use: [53.5, 68.5] }).ic2), fix5(m({ ...e, holiday: 9 }).dscr1)]).toEqual(['1.50903', '1.49936', '1.05954']);
     expect(m(e).loss1).toBe(true);
+    expect(crCheck(em.input)?.partFirst?.value).toBeCloseTo(m(e).cr1, 9);
+    expect(m(e).cr1).toBeLessThan(1.1);
 
-    // Balanced: 71,45,000, 1,74,000 kept, a holiday of 9 and 55.3% use. The DSCR of 2026-27 binds the loan: with no
-    // instalment in its three months' interest and one paid in March, cash available 41,47,500 × 32% − 9,00,000 − 57,500 =
-    // 3,69,700 (a loss, so no tax) carries at 1.25 a loan of 3,69,700 ÷ 1.25 ÷ (3 × 11/1200 + 1/72) = 71,45,879, so
-    // 71,45,000 to the thousand. 55.2% use misses it too; 1,000 less kept or a holiday of 8 misses the current ratio.
-    const ba = by(s, 'balanced'), c = { loan: 7145000, kept: 174000, holiday: 9, use: [55.3, 70.3] as [number, number] };
-    expect(moves(ba)).toEqual([['loan', 7500000, 7145000], ['cash', 0, 174000], ['moratorium', 6, 9], ['use', 50, 55.3]]);
+    // Balanced: 71,45,000, a holiday of 9 and 55.3% use. The DSCR of 2026-27 binds the loan: with no instalment in its
+    // three months' interest and one paid in March, cash available 41,47,500 × 32% − 9,00,000 − 57,500 = 3,69,700 (a
+    // loss, so no tax) carries at 1.25 a loan of 3,69,700 ÷ 1.25 ÷ (3 × 11/1200 + 1/72) = 71,45,879, so 71,45,000 to the
+    // thousand. 55.2% use misses it too; a holiday of 8 brings a second instalment into 2026-27 and misses it: 0.93821.
+    const ba = by(s, 'balanced'), c = { loan: 7145000, holiday: 9, use: [55.3, 70.3] as [number, number] };
+    expect(moves(ba)).toEqual([['loan', 7500000, 7145000], ['moratorium', 6, 9], ['use', 50, 55.3]]);
     expect(Math.floor(369700 / 1.25 / ((3 * 11) / 1200 + 1 / 72))).toBe(7145879);
-    expect([fix5(m(c).dscr1), fix5(m({ ...c, loan: 7146000 }).dscr1), fix5(m({ ...c, use: [55.2, 70.2] }).dscr1)]).toEqual(['1.25015', '1.24998', '1.24204']);
-    expect([fix5(m(c).cr1), fix5(m({ ...c, kept: 173000 }).cr1), fix5(m({ ...c, holiday: 8 }).cr1)]).toEqual(['1.10020', '1.09986', '1.06661']);
+    expect([fix5(m(c).dscr1), fix5(m({ ...c, loan: 7146000 }).dscr1), fix5(m({ ...c, use: [55.2, 70.2] }).dscr1), fix5(m({ ...c, holiday: 8 }).dscr1)]).toEqual(['1.25015', '1.24998', '1.24204', '0.93821']);
     expect(m(c).loss1).toBe(true);
+    expect(crCheck(ba.input)?.partFirst?.value).toBeCloseTo(m(c).cr1, 9);
+    expect(m(c).cr1).toBeLessThan(1.1);
   });
 });
 
