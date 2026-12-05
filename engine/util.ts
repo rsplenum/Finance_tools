@@ -156,3 +156,21 @@ export function leastWhole(lo: number, hi: number, ok: (n: number) => boolean): 
   }
   return hi;
 }
+
+/**
+ * Parts printed to the rupee so they add to their total printed to the rupee (SIM22c; row CAST takes it to every
+ * table): each part rounded down, then a rupee each to the parts with the largest remainders until they reach the
+ * rounded total, as a lender casting the printed column would check. Parts that no such rounding can serve (a
+ * rounded total outside their floors and ceilings) are rounded each alone.
+ */
+export function castToTotal(parts: number[], total = parts.reduce((t, x) => t + x, 0)): number[] {
+  const floors = parts.map((x) => Math.floor(x + 1e-9)), target = Math.round(total);
+  let left = target - floors.reduce((t, x) => t + x, 0);
+  if (left < 0 || left > parts.length) return parts.map((x) => Math.round(x));
+  const out = [...floors];
+  for (const i of parts.map((x, i) => ({ i, r: x - floors[i] })).sort((a, b) => b.r - a.r || a.i - b.i).map((x) => x.i)) {
+    if (left-- <= 0) break;
+    out[i] += 1;
+  }
+  return out;
+}

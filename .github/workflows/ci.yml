@@ -46,11 +46,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run check:site -- --shard=${{ matrix.part }}/${{ strategy.job-total }} --report=site-check-parts/${{ matrix.part }}.json
+      - run: npm run check:site -- --shard=${{ matrix.part }}/${{ strategy.job-total }} --report=site-check-parts/${{ matrix.part }}-a${{ github.run_attempt }}.json
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: site-check-part-${{ matrix.part }}
+          name: site-check-part-${{ matrix.part }}-a${{ github.run_attempt }}
           path: site-check-parts/
           if-no-files-found: ignore
           retention-days: 3
@@ -74,5 +74,6 @@ jobs:
           pattern: site-check-part-*
           path: site-check-parts
           merge-multiple: true
+      # A re-run part writes its own file (-a<attempt>) beside the earlier attempt's: the latest of each part counts.
       - name: the parts together opened every built page once
         run: node scripts/site-pages.mjs --shards-cover site-check-parts
