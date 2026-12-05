@@ -1,0 +1,221 @@
+/**
+ * A paper (SIM22, D-TECH-133, docs/rows/SIM.md section 12): one tool's whole answer for one business, as data the
+ * examiner's questions read (`engine/prove/questions.ts`) and as text a reader reads. Every figure in it is one the
+ * engine returned, for the business as typed or put back at a move the engine itself suggested; the paper works no
+ * figure of its own. The project report first; the DSCR, the CMA, the projections and the eligibility follow as rows.
+ *
+ * It reads the engine through names that stood before SIM1p too (`projectReport`, `diagnose`, `makeViable`, `scaled`),
+ * and every field SIM1p added is optional here, so the same builder makes a kept paper of the engine as it stood then.
+ * Pure — no DOM.
+ */
+import { projectReport, type Report, type ReportInput, type ReportYear } from '../report';
+import { diagnose, type RatioCheck } from '../ratios';
+import { makeViable, scaled, type Outcome, type Viability } from '../viable';
+import { inr, round2 } from '../util';
+
+export type PaperTool = 'report';
+/** Who made a figure: the borrower typing it, a slider on the page, a stated assumption, or the engine. */
+export type Maker = 'typed' | 'slider' | 'assumption' | 'engine';
+/** A fact as the borrower gave it: `forms`, the ways the paper may print it; `kept`, the engine's own reading of it from
+ * its answer (the holiday counted in its schedule), when it has one; `said`, the paper names its maker. */
+export interface PaperFact { id: string; label: string; typed: string; forms: string[]; maker: Maker; kept?: string; said?: boolean }
+export type CostId = 'fixed' | 'variable' | 'depreciation' | 'preliminary' | 'tlInterest' | 'wcInterest';
+export const COSTS: CostId[] = ['fixed', 'variable', 'depreciation', 'preliminary', 'tlInterest', 'wcInterest'];
+export interface PaperYear {
+  fy: string; months: number; sales: number; costs: Record<CostId, number>;
+  /** The tax's depreciation, when the engine works it apart from the books' (SIM1p). */
+  taxDepreciation?: number;
+  /** The new term loan's interest among the year's costs, and its schedule's interest month by month in the year, from
+   * the first month it runs: interest follows the balance, not the calendar, so its months are read on the schedule. */
+  tlNew?: number; tlByMonth?: number[];
+  /** The year's figure for each test read year by year (the DSCR, interest cover, the balance sheet's ratios). */
+  tests: Record<string, number | undefined>;
+}
+/** How a test reads a kind of year: `judged`, counted like any other; `shown`, worked and shown, setting nothing;
+ * `both`, met with and without it. `first`: a first year of fewer than 12 months of sales; `last`: the loan's last
+ * year of fewer than a year's instalments. */
+export type Treatment = 'judged' | 'shown' | 'both';
+export interface PaperTest {
+  id: string; label: string; at: 'least' | 'most'; level: number; value?: number; fy?: string; meets?: boolean;
+  first?: Treatment; last?: Treatment;
+}
+/** A suggestion: `now`, the figure it starts from; `shown`, the figure the paper shows for the same thing; `asks`, the
+ * figure it asks for; `named`, the tests and years the engine says set it (SIM1p); `binds`, the test nearest its level
+ * when the suggestion is put back into the tool, with its year; `years`, that test year by year, now and put back. */
+export interface PaperMove {
+  id: string; label: string; unit?: string; now: number; shown?: number; asks: number;
+  named?: { test: string; fy?: string }[];
+  binds?: { test: string; label: string; fy?: string; level: number; at: 'least' | 'most'; value: number };
+  years?: { fy: string; months: number; now?: number; then?: number }[];
+}
+/** Money falling due before the first sale, from the engine's own schedule month by month: `funded`, carried in the
+ * cost of the project (the interest before the first sale). */
+export interface PaperDue { month: string; fy: string; what: 'instalment' | 'interest'; amount: number; funded: boolean }
+export interface Paper {
+  tool: PaperTool; name: string; start?: string; drawn?: string;
+  /** `download`: the text is the borrower's own paper; `ours`: `paperText` of a business with no form behind it. */
+  from: 'download' | 'ours';
+  facts: PaperFact[]; years: PaperYear[]; tests: PaperTest[]; moves: PaperMove[]; dues: PaperDue[];
+  /** The paper as a reader sees it: the borrower's download with the page's suggestions, or, for a generated business
+   * with no form behind it, `paperText` of this paper and the sentences the site would add. */
+  text: string;
+}
+
+/** Each test's year-by-year field on a report year. */
+const FIELD: Record<string, keyof ReportYear> = { interestCover: 'interestCover', dscrLowest: 'dscr', dscrAverage: 'dscr', currentRatio: 'currentRatio', debtEquity: 'debtEquity', tolTnw: 'tolTnw', facr: 'facr' };
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const answered = (r: unknown): boolean => !!r && typeof r === 'object' && !('needs' in r) && !('blocked' in r);
+
+function yearsOf(rep: Report): PaperYear[] {
+  return rep.years.map((y) => {
+    const t = y as ReportYear & { taxDepreciation?: number; tlInterestNew?: number }, sched = rep.debt.months.filter((m) => m.fy === y.fy).map((m) => m.interest);
+    return {
+      fy: y.fy, months: y.months, sales: y.sales,
+      costs: { fixed: y.fixed, variable: y.variable, depreciation: y.depreciation, preliminary: y.preliminary, tlInterest: y.tlInterest, wcInterest: y.wcInterest },
+      ...(typeof t.taxDepreciation === 'number' ? { taxDepreciation: t.taxDepreciation } : {}),
+      ...(typeof t.tlInterestNew === 'number' && sched.length ? { tlNew: t.tlInterestNew, tlByMonth: sched } : {}),
+      tests: Object.fromEntries(Object.entries(FIELD).filter(([id]) => id !== 'dscrAverage').map(([id, f]) => [id, num(y[f])])),
+    };
+  });
+}
+
+/** The loan's last year, when it holds fewer instalments than a full year's. */
+function lastPartYear(rep: Report): string | undefined {
+  const by = new Map<string, number>();
+  for (const m of rep.debt.months) if (m.instalment) by.set(m.fy, (by.get(m.fy) ?? 0) + 1);
+  const fys = [...by.keys()], last = fys[fys.length - 1], most = Math.max(0, ...by.values());
+  return last && fys.length > 1 && (by.get(last) ?? 0) < most ? last : undefined;
+}
+
+function testsOf(rep: Report, checks: RatioCheck[]): PaperTest[] {
+  const partFirst = rep.years[0] && rep.years[0].months < 12, partLast = !!lastPartYear(rep);
+  return checks.map((c) => {
+    const k = c as RatioCheck & { partFirst?: { fy: string; months: number; value?: number } }, field = FIELD[c.id];
+    const value = c.id === 'dscrAverage' ? Math.min(num(rep.average) ?? Infinity, num(c.without?.average) ?? Infinity) : num(c.worst);
+    const flow = field === 'dscr' || field === 'interestCover', debt = field === 'dscr';
+    return {
+      id: c.id, label: c.label, at: c.at, level: c.level, ...(value !== undefined && Number.isFinite(value) ? { value } : {}), ...(c.fy ? { fy: c.fy } : {}),
+      ...(c.meets !== undefined ? { meets: c.meets } : {}),
+      ...(flow && partFirst ? { first: (k.partFirst ? 'shown' : 'judged') as Treatment } : {}),
+      ...(debt && partLast ? { last: (c.without ? 'both' : 'judged') as Treatment } : {}),
+    };
+  });
+}
+
+function duesOf(rep: Report): PaperDue[] {
+  if (!rep.start) return [];
+  const out: PaperDue[] = [];
+  for (const m of rep.debt.months) {
+    if (m.month >= rep.start) break;
+    if (m.instalment) out.push({ month: m.month, fy: m.fy, what: 'instalment', amount: m.paid, funded: false });
+    else if (m.interest > 0 && !(m.added && m.added > 0)) out.push({ month: m.month, fy: m.fy, what: 'interest', amount: m.interest, funded: (rep.interestBeforeStart ?? 0) > 0 || (rep.idc?.total ?? 0) > 0 });
+  }
+  return out;
+}
+
+/** The test a suggestion's put-back stands nearest its level, among those it says it mends. */
+function bindsAt(back: Report, x: ReportInput, o: Outcome): PaperMove['binds'] {
+  const d = diagnose(back, x);
+  let best: PaperMove['binds'], gap = Infinity;
+  for (const c of d.checks) {
+    if (!o.fixes.includes(c.id)) continue;
+    const v = c.id === 'dscrAverage' ? Math.min(num(back.average) ?? Infinity, num(c.without?.average) ?? Infinity) : num(c.worst);
+    if (v === undefined || !Number.isFinite(v) || c.level === 0) continue;
+    const g = Math.abs(v / c.level - 1);
+    if (g < gap) { gap = g; best = { test: c.id, label: c.label, ...(c.id === 'dscrAverage' ? {} : c.fy ? { fy: c.fy } : {}), level: c.level, at: c.at, value: v }; }
+  }
+  return best;
+}
+
+function moveOf(id: string, label: string, o: Outcome, now: number, asks: number, shown: number | undefined, back: ReportInput, rep: Report, unit?: string): PaperMove {
+  const named = (o as Outcome & { setBy?: { id: string; fy?: string }[] }).setBy;
+  const m: PaperMove = { id, label, ...(unit ? { unit } : {}), now, asks, ...(shown !== undefined ? { shown } : {}), ...(named ? { named: named.map((s) => ({ test: s.id, ...(s.fy ? { fy: s.fy } : {}) })) } : {}) };
+  const r = projectReport(back);
+  if (!answered(r)) return m;
+  const b = bindsAt(r as Report, back, o);
+  if (!b) return m;
+  const field = FIELD[b.test], then = (r as Report).years;
+  return { ...m, binds: b, ...(field && b.test !== 'dscrAverage' ? { years: rep.years.map((y, i) => ({ fy: y.fy, months: y.months, now: num(y[field]), then: num(then[i]?.[field]) })) } : {}) };
+}
+
+/** Each suggestion the engine makes, with what set it, put back into the tool. */
+function movesOf(x: ReportInput, rep: Report, v: Viability): PaperMove[] {
+  const out: PaperMove[] = [], s = v.sales;
+  if (s && s.tenths > 0) {
+    const back = scaled(x, 1 + s.tenths / 1000);
+    if (s.price) out.push(moveOf('price', 'the price a unit', s, s.price.now, s.price.needed, x.products?.[0]?.price, back, rep, '₹'));
+    else out.push(moveOf('sales', `the sales in ${s.fy}`, s, s.now, s.needed, rep.years.find((y) => y.fy === s.fy)?.sales, back, rep, '₹'));
+  }
+  if (v.loan) out.push(moveOf('loan', 'the term loan', v.loan, v.loan.now, v.loan.largest, x.loan.amount, { ...x, loan: { ...x.loan, amount: v.loan.largest } }, rep, '₹'));
+  if (v.moratorium) out.push(moveOf('moratorium', 'the holiday, in months', v.moratorium, v.moratorium.now, v.moratorium.needed, x.loan.moratoriumMonths, { ...x, loan: { ...x.loan, moratoriumMonths: v.moratorium.needed } }, rep));
+  if (v.instalments) out.push(moveOf('instalments', 'the instalments', v.instalments, v.instalments.now, v.instalments.needed, x.loan.instalments, { ...x, loan: { ...x.loan, instalments: v.instalments.needed } }, rep));
+  return out;
+}
+
+/** The engine's own reading of the loan's typed terms, from its schedule month by month. */
+function keptOf(rep: Report): Record<string, string> {
+  const months = rep.debt.months, first = months.findIndex((m) => !!m.instalment);
+  return {
+    ...(months[0] ? { drawn: months[0].month } : {}),
+    ...(first >= 0 ? { holiday: String(first) } : {}),
+    instalments: String(months.filter((m) => !!m.instalment).length),
+    ...(rep.start ? { start: rep.start } : {}),
+  };
+}
+
+export interface PaperOptions { name: string; facts?: PaperFact[]; text?: string; lines?: string[]; deep?: boolean }
+/** The project report's paper for one business, or the reason the tool gave for not answering. */
+export function reportPaper(x: ReportInput, o: PaperOptions): Paper | { refused: string } {
+  const r = projectReport(x);
+  if (!answered(r)) return { refused: JSON.stringify((r as { needs?: unknown; blocked?: unknown }).needs ?? (r as { blocked?: unknown }).blocked).slice(0, 200) };
+  return paperOf(x, r as Report, o);
+}
+export function paperOf(x: ReportInput, rep: Report, o: PaperOptions, v0?: Viability): Paper {
+  const d = diagnose(rep, x), kept = keptOf(rep);
+  const v = v0 ?? (o.deep ? makeViable(x) : undefined);
+  const facts = (o.facts ?? factsOf(x)).map((f) => (kept[f.id] !== undefined ? { ...f, kept: kept[f.id] } : f));
+  const p: Paper = {
+    tool: 'report', name: o.name, from: o.text === undefined ? 'ours' : 'download', ...(rep.start ? { start: rep.start } : {}), ...(rep.debt.months[0] ? { drawn: rep.debt.months[0].month } : {}),
+    facts, years: yearsOf(rep), tests: testsOf(rep, d.checks), moves: v && answered(v) ? movesOf(x, rep, v as Viability) : [], dues: duesOf(rep), text: '',
+  };
+  p.text = o.text ?? [paperText(p), ...(o.lines ?? [])].join('\n');
+  return p;
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** '2028-01' → 'January 2028'. */
+export const monthWords = (ym: string) => { const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1] ? `${MONTHS[m - 1]} ${y}` : ym; };
+export const rupees = (v: number) => inr(v);
+
+/** A generated business's typed facts, from the inputs the engine was given (no form behind them). */
+export function factsOf(x: ReportInput): PaperFact[] {
+  const l = x.loan, out: PaperFact[] = [
+    { id: 'amount', label: 'The term loan', typed: rupees(l.amount ?? 0), forms: [rupees(l.amount ?? 0)], maker: 'typed' },
+    { id: 'rate', label: 'Its rate, % a year', typed: String(l.ratePct), forms: [`${l.ratePct}%`], maker: 'typed' },
+    { id: 'holiday', label: 'The holiday, in months', typed: String(l.moratoriumMonths ?? 0), forms: [`${l.moratoriumMonths ?? 0} months`], maker: 'typed' },
+    { id: 'instalments', label: 'The instalments', typed: String(l.instalments), forms: [`${l.instalments} instalments`], maker: 'typed' },
+  ];
+  if (l.disbursed) out.push({ id: 'drawn', label: 'First drawn', typed: l.disbursed, forms: [monthWords(l.disbursed)], maker: 'typed' });
+  return out;
+}
+
+/** The paper in plain text, for a business with no form behind it: its typed facts, the years, the tests, the
+ * suggestions and the money due before the first sale. Every figure is the paper's own. */
+export function paperText(p: Paper): string {
+  const out: string[] = [`Project report: ${p.name}`, ''];
+  out.push('Typed', ...p.facts.map((f) => `${f.label}: ${f.forms[0] ?? f.typed}`), '');
+  if (p.drawn) out.push(`First drawn in ${monthWords(p.drawn)}`);
+  if (p.start) out.push(`First sale in ${monthWords(p.start)}`);
+  out.push('', ['Year', 'Months of sales', 'Sales', ...COSTS, 'DSCR', 'Interest cover'].join(' | '));
+  for (const y of p.years) out.push([y.fy, y.months, rupees(y.sales), ...COSTS.map((c) => rupees(y.costs[c])), y.tests.dscrLowest?.toFixed(2) ?? '', y.tests.interestCover?.toFixed(2) ?? ''].join(' | '));
+  out.push('', 'Each test against its benchmark');
+  for (const t of p.tests) out.push(`${t.label}${t.fy ? ` (in ${t.fy})` : ''}: ${t.value === undefined ? 'not read' : t.value.toFixed(2)}; benchmark ${t.level.toFixed(2)} or ${t.at === 'least' ? 'more' : 'less'}${t.meets === false ? '; falls short' : ''}`);
+  out.push(...movesText(p));
+  return out.join('\n');
+}
+/** The suggestions as the page offers them, each with what it says set it: the lines a borrower's download lacks. */
+export function movesText(p: Pick<Paper, 'moves' | 'tests'>): string[] {
+  if (!p.moves.length) return [];
+  return ['', 'What the tool suggests', ...p.moves.map((m) => `${m.label}: ${m.unit ?? ''}${rupeesOr(m.asks)} instead of ${m.unit ?? ''}${rupeesOr(m.now)}${m.named?.length ? `, set by ${m.named.map((n) => `${p.tests.find((t) => t.id === n.test)?.label ?? n.test}${n.fy ? ` in ${n.fy}` : ''}`).join(', ')}` : ''}`)];
+}
+const rupeesOr = (v: number) => (Math.abs(v) >= 1000 ? rupees(v) : String(round2(v)));

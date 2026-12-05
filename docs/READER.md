@@ -1,0 +1,49 @@
+# The reader: an outside AI reads one paper (SIM22, part two)
+
+Section 12 of `docs/rows/SIM.md`. The coded questions (`engine/prove/questions.ts`) ask what we have already thought of, of every generated business. The reader finds what we have not: a model from another maker reads one paper the way a credit officer and a chartered accountant would. It is for our own work only. Nothing it says reaches a page or a paper, and none of its figures is ever used (rule 12).
+
+## Making a pack
+
+`npm run paper -- <case> --pack` writes `docs/packs/<case>.txt`. It holds the brief below, then the paper, and nothing else: no code, no notes of ours, no hint of where to look. Paste it whole into the outside AI, with no words of your own.
+
+- `moradabad-before-sim1p`: the Moradabad case (invented, D-BIZ-43) as the engine stood at commit 1c1644a, before SIM1p. This is the first pack.
+- `moradabad`: the same case on today's engine.
+- `seed:<n>`: a business of the proving ground, such as a finding's least case from `docs/PROVE.md`.
+
+Without `--pack`, `npm run paper -- <case>` prints the paper with the examiner's questions under it, for us.
+
+A pack kept in the repo holds invented businesses only (rule 19).
+
+## The brief
+
+<!-- brief -->
+```text
+Below is a project report for a bank loan, as the borrower downloaded it from an online tool, with what the tool suggests written under it. The business is invented.
+
+Read it twice: once as a bank's credit officer deciding on the loan, and once as a chartered accountant who will sign the projections. For each answer the paper gives (a figure, a test, a verdict, a suggestion), ask whether it is what this business needs, or what a formula forced.
+
+Give me at most ten questions, the most important first. For each one:
+1. Quote, word for word, the lines of the paper it rests on.
+2. Say in two or three sentences what doubt they raise, and why it matters to a lender or to the borrower.
+3. Say what would settle it: a fact to ask the borrower, a rule to name, or a check to run.
+
+Do not give me corrected figures to use. If you work out a figure to make your point, show the working so that it can be checked separately. Where the paper does not give a fact, say so rather than guess it.
+```
+<!-- /brief -->
+
+## Taking a reading back: three gates
+
+Write each of the reader's questions as one line in the readings log below, then take each one through the gates in order.
+
+1. **Already settled?** Look for the question's words and its rule in `docs/DECISIONS.md` (`grep -n -i "<word>" docs/DECISIONS.md`, two or three words). If a decision answers it, drop it and note the decision's id. The exception is a question that gives a reason the decision's own row never weighed. Then it goes to Rahul once, beside his ruling and its reason. That is how D-UX-350 became D-POL-47.
+2. **Does it hold?** Work it again yourself, by a short TypeScript script apart from the engine (scratchpad, `npx tsx`) or by hand, from the paper's own figures. Never use the reader's working. If it does not hold, drop it and say why in one line.
+3. **A bug, or a rule?** A bug is something the engine does against a rule it already has: a row in `docs/HANDOFF.md`, or mend it in this row when it is small. A rule is a lending or tax choice nobody has made yet: one plain question to Rahul.
+
+**The ratchet.** Every question that holds becomes a coded question: a check in `engine/prove/questions.ts`, with one made-up paper that raises it and one that does not (`tests/prove/questions.test.ts`), and its least case kept in `tests/prove/kept/`. We pay the reader once for each kind of fault; after that, code holds it. When there is no budget left for the code, it becomes a row.
+
+## Readings
+
+| Date | Pack | Reader | Asked about the price? | What held, after the gates |
+|---|---|---|---|---|
+| 05-12-2026 | `moradabad-before-sim1p` | Blind readers on our own maker's model (not ChatGPT): see SIM22 in `docs/rows/SIM.md` | See SIM22 | See SIM22 |
+| | `moradabad-before-sim1p` | ChatGPT, pasted by Rahul | Waiting | Waiting |

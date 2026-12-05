@@ -8,6 +8,7 @@ import { KINDS, type FindingKind } from './examine';
 import { FACTS, usualWorld, type World } from './world';
 import { round2 } from '../util';
 import type { Finding, Study } from './study';
+import { QUESTIONS } from './questions';
 
 export interface Kept { id: string; found: string; kind: FindingKind; tool: string; check: string; world: World; mended: string }
 export interface Open { kind: FindingKind; tool: string; check: string; row: string; why: string }
@@ -29,6 +30,7 @@ const TITLE: Record<FindingKind, [string, string]> = {
   disagrees: ['What disagreed', 'Two readings of the same business that must agree and did not: a law of `engine/laws.ts`, one tool against another, a figure put back into the tool that gave it, or a pair of businesses that must give the same answer.'],
   silent: ['What was left silent', 'The tool answered where it should have spoken: a business that cannot be, answered as if it could; or a verdict with nothing the user can do about it.'],
   jumps: ['What jumped', 'A rupee\'s change that moved an answer out of all proportion.'],
+  asks: ['Questions', 'The examiner\'s questions (SIM22, `engine/prove/questions.ts`): the doubts an appraiser brings to a paper, each a relation between figures the paper already holds, asked of every business\'s project report. A question is not a verdict: whether an answer is right and strange, or wrong, is a person\'s call, and Rahul\'s when it is a lending rule. A question a decision answers is quiet, with its id (`engine/data/prove/examine.json`). Question 1 reads the suggestions, so only the businesses that got the costly readings can raise it. Questions 4, 7 and 8 read what a page and its download hold (a figure as printed, the sliders, who made each figure); a made-up business has neither, so here 4 reads only the engine\'s own schedule against the facts given, and 7 and 8 are asked of a borrower\'s paper through `npm run paper`.'],
   odd: ['What stood far from the rest', ''],
   refuses: ['What was refused, and why', 'Every refusal by its reason. "Of them sensible" counts the businesses with no fact past an end: those are real businesses the tool turns away, the list of features not yet thought of.'],
 };
@@ -51,6 +53,12 @@ export function proveReport(x: ReportInput): string {
     for (const f of list) { const o = isOpen(f); out.push(`| ${f.tool} | ${f.check.replace(/\|/g, '/')} | ${n(f.count)} | ${caseWords(f.least)} | ${o ? `Open, ${o.row}: ${o.why}` : 'New'} |`); }
     out.push('');
   }
+  out.push(`## ${TITLE.asks[0]}`, '', TITLE.asks[1], '', '| Question | Businesses that raised it | Its least case | What it asked of that case |', '|---|---|---|---|');
+  for (const q of QUESTIONS) {
+    const f = by('asks').find((g) => g.check === `${q.n}. ${q.title}`);
+    out.push(`| ${q.n}. ${q.title} | ${f ? n(f.count) : 'None, in this run'} | ${f ? caseWords(f.least) : ''} | ${f?.what ? f.what.replace(/\|/g, '/') : ''} |`);
+  }
+  out.push('');
   out.push('## Mended and kept', '', 'Each finding mended has its least case kept in `tests/prove/kept/` and run in every pull request, so it cannot come back.', '');
   if (x.kept.length) { out.push('| Tool | What it was | How often, before the mend | Its least case | The mend |', '|---|---|---|---|---|'); for (const k of x.kept) out.push(`| ${k.tool} | ${k.check} | ${k.found} | ${caseWords(k.world)} | ${k.mended} |`); out.push(''); }
   else out.push('None yet.', '');

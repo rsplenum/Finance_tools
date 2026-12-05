@@ -2,7 +2,8 @@
  * The proving ground's checks (SIM21, D-TECH-132, docs/rows/SIM.md section 11): one generated business put through
  * every tool, and what each tool did with it. A check here is a relation that must hold whatever the figures are, or a
  * second route to the same figure; it is never the engine's own answer judging itself, and it never says a figure is
- * right (CLAUDE.md 15 stays). Six kinds of finding: breaks, disagrees, refuses, silent, jumps, odd. Pure — no DOM; the
+ * right (CLAUDE.md 15 stays). Seven kinds of finding: breaks, disagrees, refuses, silent, jumps, odd, and the examiner's
+ * questions (asks, SIM22: `engine/prove/questions.ts`, each a relation a person then judges). Pure — no DOM; the
  * clock, when one is wanted for "too slow", is handed in.
  */
 import { projectReport, type Report, type ReportInput } from '../report';
@@ -17,21 +18,25 @@ import { carry, type Carry } from '../capacity';
 import { diagnose } from '../ratios';
 import { whatIfTable, lenderReadings } from '../what-if';
 import { worthOf } from '../worth';
+import { paperOf } from './paper';
+import { ask } from './questions';
 import { borrowerOf, setOffLosses } from '../tax';
 import { LAKH } from '../util';
 import { addedInterestLaw, balanceLaw, cashLaw, dscrLaw, financeLaw, profitLaw, scheduleLaw, setOffLaw, taxLaw, type Breach } from '../laws';
 import { beyondOf, inputsOf, moneyOf, withFact, FACTS, TARGET, type Inputs, type World } from './world';
 
-export type FindingKind = 'breaks' | 'disagrees' | 'refuses' | 'silent' | 'jumps' | 'odd';
-export const KINDS: FindingKind[] = ['breaks', 'disagrees', 'refuses', 'silent', 'jumps', 'odd'];
+export type FindingKind = 'breaks' | 'disagrees' | 'refuses' | 'silent' | 'jumps' | 'asks' | 'odd';
+export const KINDS: FindingKind[] = ['breaks', 'disagrees', 'refuses', 'silent', 'jumps', 'asks', 'odd'];
 export type Tool = 'report' | 'dscr' | 'cma' | 'projections' | 'eligibility';
 export const TOOLS: Tool[] = ['report', 'dscr', 'cma', 'projections', 'eligibility'];
-export interface Hit { kind: FindingKind; tool: Tool; check: string }
+/** `what`: a question's own words on this business, with its figures (the check is its title alone, so it counts as one). */
+export interface Hit { kind: FindingKind; tool: Tool; check: string; what?: string }
 export interface Mark { id: string; value: number }
 export interface Seen { hits: Hit[]; reach: string[]; marks: Mark[] }
 /** `deep`: the costly readings too (what would mend it, the largest loan, the what-if); `pairs`: the pairs that must
- * agree; `only`: one tool; `now` and `slowMs`: a clock and the time past which an answer is too slow. */
-export interface Depth { deep?: boolean; pairs?: boolean; only?: Tool; now?: () => number; slowMs?: number }
+ * agree; `only`: one tool; `now` and `slowMs`: a clock and the time past which an answer is too slow; `say`: the
+ * sentences the site's paper adds to a report (the first instalment before the first sale), handed in from the site. */
+export interface Depth { deep?: boolean; pairs?: boolean; only?: Tool; now?: () => number; slowMs?: number; say?: (r: Report) => string[] }
 
 /** A reason with its figures taken out, so the same reason counts as one. */
 export const norm = (s: string) => String(s).replace(/₹\s?-?[\d,.]+(\s?(lakh|crore|L|Cr))?/g, '₹#').replace(/\d{4}-\d{2}/g, 'FY').replace(/-?\d[\d,]*(\.\d+)?/g, '#').slice(0, 150);
@@ -61,7 +66,7 @@ const wordsOf = (id: string) => (FACTS.find((f) => f.id === id)?.label ?? id).re
 
 export function examine(w: World, o: Depth = {}): Seen {
   const hits: Hit[] = [], reach: string[] = [], marks: Mark[] = [];
-  const hit = (kind: FindingKind, tool: Tool, check: string) => { if (!hits.some((h) => h.kind === kind && h.tool === tool && h.check === check)) hits.push({ kind, tool, check }); };
+  const hit = (kind: FindingKind, tool: Tool, check: string, what?: string) => { if (!hits.some((h) => h.kind === kind && h.tool === tool && h.check === check)) hits.push({ kind, tool, check, ...(what ? { what } : {}) }); };
   const x = inputsOf(w), m = moneyOf(w), beyond = beyondOf(w);
   const on = (t: Tool) => !o.only || o.only === t;
   /** Runs one reading: a throw is a break, and so is an answer past the time allowed. */
@@ -152,7 +157,9 @@ export function examine(w: World, o: Depth = {}): Seen {
     if (rep.partFirst) reach.push('the report: a part first year');
     if (rep.average !== undefined) marks.push({ id: 'the report\'s average DSCR', value: rep.average });
     if (o.pairs) reportPairs(rep);
-    if (o.deep) reportDeep(rep);
+    const v = o.deep ? reportDeep(rep) : undefined;
+    // The examiner's questions (SIM22): asked of the paper; the suggestions only where the costly readings ran.
+    run(T, 'the examiner\'s questions', () => { for (const q of ask(paperOf(x.report, rep, { name: `seed ${w.seed}`, lines: o.say?.(rep) }, v))) hit('asks', T, `${q.n}. ${q.title}`, q.what); });
   }
 
   function reportPairs(rep: Report) {
@@ -183,7 +190,7 @@ export function examine(w: World, o: Depth = {}): Seen {
     }
   }
 
-  function reportDeep(rep: Report) {
+  function reportDeep(rep: Report): Viability | undefined {
     const T: Tool = 'report', xr: ReportInput = x.report;
     const v = outcome(T, 'what would mend it', run(T, 'what would mend it', () => makeViable(xr))) as Viability | undefined;
     const c = outcome(T, 'the largest loan carried', run(T, 'the largest loan carried', () => carry(xr))) as Carry | undefined;
@@ -220,6 +227,7 @@ export function examine(w: World, o: Depth = {}): Seen {
     scanOnly('the what-if table', () => whatIfTable(xr));
     scanOnly('the lender\'s readings', () => lenderReadings(rep));
     scanOnly('the project\'s worth', () => worthOf(rep, xr));
+    return v;
   }
 
   function dscrChecks() {
