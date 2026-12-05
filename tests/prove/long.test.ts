@@ -32,7 +32,8 @@ describe.skipIf(!N || !DIR)('the proving ground, the long run', () => {
     const open = (JSON.parse(readFileSync(join(HERE, 'open.json'), 'utf8')) as { open: Open[] }).open;
     const all = merge(parts.map((p) => p.study));
     writeFileSync(join(DIR, 'study.json'), JSON.stringify(all));
-    writeFileSync(E.PROVE_OUT as string, proveReport({ study: all, date: E.PROVE_DATE as string, ends: Math.min(ENDS_COUNT, N), hunted: parts.reduce((t, p) => t + p.hunted, 0), kept, open }));
-    expect(all.worlds).toBeGreaterThan(0);
+    writeFileSync(E.PROVE_OUT as string, proveReport({ study: all, date: E.PROVE_DATE as string, ends: Math.min(ENDS_COUNT, N - HUNTED), hunted: parts.reduce((t, p) => t + p.hunted, 0), kept, open }));
+    expect(parts.length, 'every shard wrote its file').toBe(SHARDS);
+    expect(all.worlds, 'every business counted once').toBe(N);
   });
 });

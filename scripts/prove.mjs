@@ -12,7 +12,7 @@ const shards = Math.max(1, Math.min(8, cpus().length)), dir = join(tmpdir(), `pr
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
 const run = (env) => new Promise((done, fail) => {
   const p = spawn('npx', ['vitest', 'run', 'tests/prove/long.test.ts'], { env: { ...process.env, PROVE_N: String(n), PROVE_FROM: String(from), PROVE_SHARDS: String(shards), PROVE_DIR: dir, ...env }, stdio: ['ignore', 'ignore', 'inherit'] });
-  p.on('exit', (code) => (code ? fail(new Error(`a shard stopped (${code})`)) : done()));
+  p.on('exit', (code, signal) => (code === 0 ? done() : fail(new Error(`a shard stopped (${code ?? signal})`))));
 });
 const t = Date.now();
 console.log(`${n.toLocaleString('en-IN')} businesses on ${shards} cores, from seed ${from} ...`);
