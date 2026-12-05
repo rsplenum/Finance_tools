@@ -630,3 +630,6 @@ ELIG3 (review EL-7) built on `elig2-loans`, #299. ELIG5 built (01-12-2026): an o
 - 05-12-2026, moved from the handoff's state line: **REV8 (UX-8), FLOW2 (UX-9), EST-G4** merged (#376 to #379). **ANSWER2a (UX-14, UX-15)**: merged (#382, D-UX-416).
 - 05-12-2026, shortened in the handoff: ACCT2c merged (#374: accounts live since 03-12-2026 on Rahul's yes; his own try and Print in Safari and Firefox in `docs/OWNER.md`).
 - 05-12-2026, from the handoff's SIM line: the ledger PR-6 1 to 27, D-POL-43 to 46, D-UX-410, D-BIZ-43, D-TECH-132; three engines.
+
+## ELIG2's row, moved 05-12-2026 (the handoff's size cap)
+| ELIG2 | **Loan eligibility, every loan** (Rahul, 27-11-2026): plan and state in `docs/rows/ELIG2.md` | L, high, Opus | ELIG3 to ELIG6e built (history: the archive). Open for Rahul: confirm that 10%; rent worked on today's incomes to its end (ELIG6b point 2). ELIG8 built (01-12-2026, `docs/rows/ELIG8.md`). ELIG7 merged (#372; EL-15 in the row file). Open for Rahul: whether a lump sum may leave the EMI below the interest (said, not refused). Open: EL-16 (row file); the paper later. Next: ELIG4. Waiting on Rahul: the pension loan's norms |

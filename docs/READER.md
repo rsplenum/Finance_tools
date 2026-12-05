@@ -4,7 +4,7 @@ Section 12 of `docs/rows/SIM.md`. The coded questions (`engine/prove/questions.t
 
 ## Making a pack
 
-`npm run paper -- <case> --pack` writes `docs/packs/<case>.txt`. It holds the brief below, then the paper, and nothing else: no code, no notes of ours, no hint of where to look. Paste it whole into the outside AI, with no words of your own.
+`npm run paper -- <case> --pack` writes `docs/packs/<case>.txt`. It holds the brief below, then the paper, and nothing else: no code, no notes of ours, no hint of where to look. Paste it whole into the outside AI, with no words of your own. Rahul does the pasting, into ChatGPT (D-TECH-134, no paid API): a session that wants a reading writes the pack, hands it to Rahul and adds a line to `docs/OWNER.md`; his answer comes back to a fresh session by the handoff's row READ.
 
 - `moradabad-before-sim1p`: the Moradabad case (invented, D-BIZ-43) as the engine stood at commit 1c1644a, before SIM1p. This is the first pack.
 - `moradabad`: the same case on today's engine.

@@ -338,7 +338,7 @@ Thresholds ("many times") sit in `engine/data/prove/examine.json`, ours, marked 
 - **It returns questions, at most ten a paper,** each quoting the paper's own lines. It never hands over a figure to use (rule 12): where it works one to make its point, a script apart from the engine works it again before anyone acts (rule 15).
 - **Then three gates.** (a) A grep of `docs/DECISIONS.md`: a question Rahul has already answered is dropped, with its id (lesson 10), unless the reader gives a reason the decision's own row never weighed; then it goes to Rahul once, beside his ruling and its reason (so D-UX-350 became D-POL-47). (b) The second working: a question that does not hold is dropped. (c) What is left is a bug (mend it), or a rule (one plain question to Rahul).
 - **The ratchet.** Every question that holds is written into part one, with its least case kept in `tests/prove/kept/`. The AI is paid once for each class of fault; code holds it after that.
-- **Why another maker's model:** it sees what ours does not, as a second route does in the maths, and by hand it costs nothing. A pack kept in the repo holds generated businesses only, which are fictional (rule 19). A nightly read through a paid API: Rahul's word first.
+- **Why another maker's model:** it sees what ours does not, as a second route does in the maths, and by hand it costs nothing. A pack kept in the repo holds generated businesses only, which are fictional (rule 19). No paid API (Rahul, 05-12-2026, D-TECH-134): Rahul pastes each pack into ChatGPT himself and brings its answer back to a fresh session (the handoff's row READ).
 
 **What it is not.** Nothing a user sees: no words or figures of the reader reach a page or a paper (rule 12). No judge of whether a figure is right (rule 15 stays). No replacement for Rahul making a real case: that found this one.
 
@@ -699,7 +699,7 @@ Yours, none blocking SIM0 or SIM1a's first four steps:
 4. **Law, for the lawyer:** how his bank statements and GST returns reach the twin (he uploads them, or a regulated route with his consent), and what consent SIM12 needs (DPDP).
 6. **Answered 03-12-2026 (D-POL-47):** a part first year is done as the outside reading laid out: interest cover judged from the first full year, its interest checked in cash, pre-sales interest in the assets, the books by the months run and the tax by its own rule. Row SIM1p.
 8. **From the proving ground (SIM21, `docs/PROVE.md`):** (a) a holiday of 40 years and a working-capital limit of twice the sales are answered with no word. My pick: a line on the answer ("a holiday this long is rare: check it"), never a refusal. A yes is enough. (b) PROVE1 to PROVE5 (SIM21’s notes) in that order, PROVE1 first: it sends away the most sensible businesses. Say if another goes first.
-7. **Money, for SIM22, not blocking it:** a nightly read of generated papers by a model from another maker, through its paid API. Until you say, the pack to paste by hand.
+7. **Answered 05-12-2026 (D-TECH-134): no paid API.** Rahul: "For this we have chatgpt, you can give me whatever you want other company AI to read and I will do that, saves us some money and gets the job done just as well." A session writes the pack and hands it to Rahul; the handoff's row READ takes the answer back.
 5. **AI:** whether "Ask your business" (SIM19) may turn his question into an engine query. No figure would ever be the AI's.
 
 ## The lines that do not bend here
