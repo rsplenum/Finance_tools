@@ -127,3 +127,9 @@ Rahul, on the first preview: "What am I looking at? Across the desk? Or somethin
 
 1. **ANSWER2b (M)**: what ANSWER2a did not reach. The paper's chart to match the page's columns (`site/src/doc/chart.ts`; use lender-documents). The answer's own break point in `engine/`, worked twice (the room is the lowest year's only; the average can give way sooner). A true minus sign in the ratio labels, the case card and the statement. In Professional on a phone, a blank gap of about 220 px between the form and the answer, and a gap under "Scenarios". In Professional on a desk the answer rides beside the form in a pane that scrolls inside itself (as before); with the fuller "why", the tests sit under the pane's fold. Print, and "a fix used and taken back", walked again by eye.
 2. Then the other tools' answers onto the same parts, one row each (estimate, project report, CMA, eligibility, projections, schedule), only after Rahul says the DSCR's is better.
+
+## ANSWER2a, the end (05-12-2026, #382, on Rahul's "Merge when green")
+
+- **Merged:** the DSCR's answer as "Across the desk" on the real page, in Simple and Professional, with every figure the engine's; a plain figure or a pick is typed or picked on its row, eight at most (UX-15.1, D-UX-416).
+- **Carried:** ANSWER2b (Left, 1), then the other tools' answers (Left, 2).
+- **For Rahul:** nothing waits on him. The six first principles in `docs/DESIGN.md` are still a draft, for his word whenever he reads them.
