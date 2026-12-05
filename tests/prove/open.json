@@ -23,6 +23,13 @@
       "why": "four to five seconds on a sensible business, past five on a busy machine"
     },
     {
+      "kind": "disagrees",
+      "tool": "report",
+      "check": "the report: law T14 (engine/laws.ts)",
+      "row": "PROVE2",
+      "why": "4 paise on ₹1.5 lakh crore crore in 2064-65: the law’s allowance for a loss set off takes no account of size"
+    },
+    {
       "kind": "silent",
       "tool": "dscr",
       "check": "the DSCR answers with this past any end we could think of, and says nothing of it: the repayment holiday",
