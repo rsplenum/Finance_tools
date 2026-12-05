@@ -144,6 +144,9 @@ export const PLAN_AVAILABLE: Component[] = ['interestAdded'];
 /** DRAW (D-POL-54): a proprietor's drawings, held as a negative figure so the statement adds them up with the rest; on
  * the plan only when a year has any, so a statement without them is unchanged. */
 export const DRAWINGS: Component = 'drawings';
+/** DRAW2 (D-POL-54): a proprietor's drawings for the year from what they take a month. The DSCR counts a year's whole
+ * income, a part year's too (D-POL-05), so the whole year's drawings come off it: twelve months, flat as typed. */
+export const drawingsOfYear = (month: number) => month * 12;
 /** How added interest is released for tax (engine/data/dscr.json `release`, D-POL-29). */
 export const RELEASE = DATA.release;
 export const HOLIDAY_INTEREST_LABEL = 'Interest in the holiday (paid each month, added to the loan, or paid in one sum at its end)';

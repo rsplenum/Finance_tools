@@ -8,7 +8,6 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
-| DRAW2 | The DSCR page asks a proprietor's drawings, under More options (D-POL-54) | S, high, Opus | `docs/rows/SIM.md` DRAW's "Built" and row DRAW2; money-maths-checks, loan-cash-model |
 | FIND1 | **The shortcomings report**: one command runs thousands of ordinary, edge and extreme businesses through every tool (the proving ground, `npm run prove`) and every page (`npm run journeys`), the examiner reads the results (`engine/prove/examine.ts`), and one ranked list comes out under three heads: what we ask (collection), what we work out (processing), what we show (presentation). Each finding has a case to repeat it; each real one becomes a row here | M, high, Opus | `docs/PROVE.md`, D-TECH-133; brief-first, money-maths-checks |
 | DRAW3 | The CMA and the projections take drawings out too: one rule (D-POL-56) | S, high, Opus | `docs/rows/SIM.md` DRAW; money-maths-checks, loan-cash-model |
 | ELIG9 | The pension loan: the ninth loan in eligibility (D-POL-55) | S to M, high, Opus | `docs/rows/ELIG2.md` "The pension loan", D-POL-55; money-maths-checks, loan-cash-model |
@@ -57,7 +56,7 @@ HERO2b (the home moved on, HOME1). PRO2's client list and branding (built in SUB
 Each is a line in `docs/DECISIONS.md`; the rows that waited on them go ahead.
 1. Logs: one year of sign-in and security logs, with the IP address, sealed; the privacy page says so; the terms get an accounts clause (D-BIZ-44). New row **LOGS1**, S.
 2. The pension loan: guaranteed pension only; exit age, tenure and rate asked; room after tax, EMIs and the take-home (40% below ₹15 lakh a year, ₹50,000 a month above, or his own) (D-POL-55). New row **ELIG9**, S to M.
-3. Drawings come out in every tool (D-POL-56): DRAW2, and the CMA and projections in **DRAW3**, S.
+3. Drawings come out in every tool (D-POL-56): DRAW2 done (05-12-2026), and the CMA and projections in **DRAW3**, S.
 4. Interest cover after depreciation; prices and costs both flat, 5% cost rise as a stress (D-POL-57): CONV2 goes ahead.
 5. Moving up a report level costs the difference, within 30 days (D-BIZ-45): with SUBS8.
 6. The simulator: the answer free, the depth paid (D-BIZ-46).

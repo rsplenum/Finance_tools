@@ -293,6 +293,7 @@ function Figures({ s, update, rows, y, p }: { s: State; update: Update; rows: Ro
         : 'The years appear once the first year and the number of years are in.'}</p>
       : <>
         {plan && <BorrowerQuestion s={s} update={update} />}
+        {plan && s.borrower === 'proprietor' && <Drawings s={s} update={update} />}
         {plan && <StartQuestion s={s} y={y} p={p} update={update} />}
         <p class={`mt-3 ${HINT}`}>{yearsIn(plan
           ? `One or two answers a line; the page works out every year from ${years[0]} to ${last}. In rupees, like 18,00,000 or 18 L.`
@@ -363,6 +364,16 @@ function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update
       </div>
     </>}
   </>;
+}
+
+/** DRAW2 (D-POL-54): a proprietor's drawings a month, the report's own question; Professional mode and the assumption's
+ * in-place change use this one box. */
+function Drawings({ s, update, pre = '' }: { s: State; update: Update; pre?: string }) {
+  return <div class="mt-4 max-w-sm" data-testid={`${pre}dscr-drawings`}>
+    <Cell id={`${pre}fld-dscr-drawings`} label={W.drawings.label} value={s.drawings ?? ''} kind="amount"
+      onCommit={(v) => update((x) => ({ ...x, drawings: v.trim() ? v : undefined }))} />
+    <p class={`mt-1 ${HINT}`}>{W.drawings.hint}</p>
+  </div>;
 }
 
 /** The tax is worked out for a firm (T13): its partners' boxes show. */
@@ -881,7 +892,7 @@ const IN_ROWS: Record<string, string[]> = {
   taxedAsBooked: ['taxPct'],
 };
 /** Every assumption is changed where it is listed (DSCR7, point 2, as a class: tests/dscr-in-place.test.ts holds it). */
-export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit', 'losses', 'lossesBefore']);
+export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit', 'losses', 'lossesBefore', 'drawings', 'drawingsFlat']);
 /** Whether an assumption is changed where it is listed. */
 export const changedInPlace = (id: string) => IN_PLACE.has(id);
 
@@ -898,6 +909,7 @@ export function InPlace({ id, s, update }: { id: string; s: State; update: Updat
   if (id === 'start' && p) return <StartQuestion s={s} y={y} p={p} update={update} />;
   if (id === 'promoters') return <LenderPart k="promoters" s={s} update={update} y={y} />;
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;
+  if (id === 'drawings' || id === 'drawingsFlat') return <Drawings s={s} update={update} pre="in-" />;
   if (id === 'losses' || id === 'lossesBefore') return <LossesFields s={s} update={update} first={y.years[0] ?? ''} pre="in-" />;
   if (id === 'taxedAsBooked' && taxedAsFirm(s, rowsOf(s)))
     return <PartnersBoxes id="in-fld-dscr-partners" class="" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />;

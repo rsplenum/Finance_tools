@@ -27,6 +27,12 @@ export const W = {
     legend: 'The company’s tax regime',
     concessional: 'Concessional, section 200', concessionalHint: 'About 25.17% in all, with no deductions; taken when not said.',
   },
+  /** DRAW2 (D-POL-54): a proprietor's drawings, under More options, the report's words (`fld-drawings`). */
+  drawings: {
+    label: 'What you take from the business a month to live on',
+    hint: '0 if none. It comes out of the business’s cash before the loan is paid.',
+    need: 'What you take from the business a month to live on (0 if none): not understood',
+  },
   losses: {
     title: 'Losses from earlier years, still to set off',
     why: (first: string) => `From your last tax return, if it carries a loss into ${first}: it lowers the tax, so none is taken unless entered here.`,
@@ -349,6 +355,7 @@ export const N = {
     of: {
       loanStart: 'loan', start: 'loan', margin: 'profit', asset: 'profit', depreciation: 'profit', nonCash: 'profit',
       otherLoans: 'borrowing', interest: 'borrowing', interestNone: 'borrowing', promoters: 'borrowing', tax: 'tax', proprietorTax: 'tax', companyTax: 'tax', method: 'test', target: 'test', loanPurpose: 'loan', oneDraw: 'loan',
+      drawings: 'profit', drawingsFlat: 'profit',
     } as Record<string, 'loan' | 'profit' | 'borrowing' | 'tax' | 'test'>,
     /** Each line of the term sheet, what it is and as taken, in the page's plain words (engine/data/defaults.json keeps
      * the CA's, for the statement). The target and the tax rate keep the data file's own figures: a name only. */
@@ -369,6 +376,8 @@ export const N = {
       loanPurpose: ['What the loan buys', 'Something already in use'],
       oneDraw: ['How the loan is drawn', 'Whole, in the month first drawn'],
       method: ['How the bank works it out', 'The usual way for a term loan'],
+      drawings: ['What you take out to live on', 'Nothing: all the profit is there for the loan'],
+      drawingsFlat: ['What you take out to live on', 'The same every year, as you typed'],
     } as Record<string, [string, string?]>,
     change1: 'Change', tap: 'Tap a line to see why, or to change it.',
     /** Changed in place, under its line (Rahul, 21-11-2026): done, or put back as it was set. */
