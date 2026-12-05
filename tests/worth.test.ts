@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest';
 import { internalRate, presentValue, presentValueBack, worthOf, type Worth, type WorthFlow } from '../engine/worth';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { CASE_R } from './report.test';
+import { inputOf } from '../site/src/report/model';
+import { moradabadState } from './prove/site-paper';
 
 const flows = (...a: [number, number][]): WorthFlow[] => a.map(([months, amount]) => ({ label: '', months, amount }));
 const rateOf = (f: WorthFlow[]) => { const r = internalRate(f); return 'rate' in r ? r.rate : r.why; };
@@ -77,6 +79,25 @@ describe('fictional case R', () => {
     expect(rx.interestBeforeStart).toBeGreaterThan(0);
     expect(wx.project.flows[1]).toMatchObject({ fy: '2027-28', months: 18 });
     expect(Math.abs(-wx.project.flows[0].amount - (rx.projectCost - rx.interestBeforeStart))).toBeLessThan(0.01);
+  });
+  // SIM22b (e): a limit above the gap is the bank's money held as cash, never the project's inflow. The Moradabad case
+  // (invented, D-BIZ-43) borrows ₹50,00,000 against a gap of ₹20,95,890 with no margin in its cost. Its paper printed the
+  // project's first year as ₹42,10,610 (₹13,06,500 cash available plus ₹29,04,110 borrowed beyond the gap) and the end as
+  // ₹37,93,685 (net fixed assets ₹66,97,795 less those ₹29,04,110): 10.59%. Worked again apart from the engine by the
+  // secant method on the paper's printed flows (16, 28 … 124 months from December 2026), the first year ₹13,06,500 and
+  // the end ₹66,97,795: 9.3558% and ₹4,63,082.74 at 9%; the same method on the old flows gives the printed 10.5877%.
+  it('a limit above the gap: the bank\'s money beyond it is not the project\'s inflow', () => {
+    const x = inputOf(moradabadState()), rx = projectReport(x) as Report, wx = worthOf(rx, x) as Worth;
+    const y1 = rx.years[0], last = rx.years[rx.years.length - 1];
+    expect(y1.stock + y1.debtors - y1.creditors).toBeCloseTo(2095890.41, 1);
+    expect(y1.wcLoan).toBe(5000000);
+    expect(wx.project.flows[1].amount).toBeCloseTo(y1.available, 6);
+    expect(wx.project.flows[wx.project.flows.length - 1].amount).toBeCloseTo(last.netBlock, 6);
+    expect((wx.project.irrPct as number).toFixed(2)).toBe('9.36');
+    expect(Math.abs((wx.project.npv as number) - 463082.74)).toBeLessThan(1);
+    // The promoters' view is the owner's, with every loan in it: the end still nets the whole limit.
+    expect(wx.promoters.flows[wx.promoters.flows.length - 1].amount).toBeCloseTo(last.netBlock + 2095890.41 - 5000000, 0);
+    // Case R borrows less than its gap: nothing changes there (the tests above).
   });
   it('an expansion is not read', () => {
     const x: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6, running: [] };

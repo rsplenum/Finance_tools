@@ -193,10 +193,17 @@ export function taxedAsBooked(added?: number): StatedAssumption {
 /** The add-back over all the years, by year as an engine gives it; undefined while no partners are given. */
 export const partnersTotal = (by?: Partial<Record<string, number>> | number[]) =>
   by === undefined ? undefined : Object.values(by).reduce((t: number, v) => t + (v ?? 0), 0);
-/** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end). */
-export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number): (R | StatedAssumption)[] {
-  const at = rules.findIndex((r) => r.id === taxId), t = taxedAsBooked(added);
-  return at < 0 ? [...rules, t] : [...rules.slice(0, at + 1), t, ...rules.slice(at + 1)];
+/** D-POL-08 (SIM22b (c)): a proprietor's tax at the new regime's slabs on the business's profit as the only income
+ * (engine/data/defaults.json `proprietorTax`), in the words of a tool with no rate to type: the report, the CMA and the
+ * projections say it beside their rule on tax whenever a proprietor runs the business. The DSCR says its own, with a rate. */
+type ProprietorTax = Omit<StatedAssumption, 'decided'> & { decided: string; noRate: { why: string; reason: string } };
+const PROPRIETOR = DEFAULTS.assumptions.find((a) => a.id === 'proprietorTax') as unknown as ProprietorTax;
+export const PROPRIETOR_TAX: StatedAssumption = { id: PROPRIETOR.id, what: PROPRIETOR.what, value: PROPRIETOR.value, shown: PROPRIETOR.shown, brief: PROPRIETOR.brief, why: PROPRIETOR.noRate.why, reason: PROPRIETOR.noRate.reason, decided: PROPRIETOR.decided };
+/** A tool's rules with the profit-the-tax-sees assumption placed right after its rule on tax (or at the end), and before
+ * it, for a proprietor (`who`, a borrower's id), the profit taken as the only income. */
+export function withTaxedAsBooked<R extends { id: string }>(rules: R[], taxId = 'tax', added?: number, who?: string): (R | StatedAssumption)[] {
+  const at = rules.findIndex((r) => r.id === taxId), t = [...(who === 'proprietor' ? [PROPRIETOR_TAX] : []), taxedAsBooked(added)];
+  return at < 0 ? [...rules, ...t] : [...rules.slice(0, at + 1), ...t, ...rules.slice(at + 1)];
 }
 /** The rules on losses (engine/data/tax.json `losses`): how many years a business loss lasts, and each Act's sections. */
 export const LOSSES = TAX.losses;

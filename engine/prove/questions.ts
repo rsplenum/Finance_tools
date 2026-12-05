@@ -10,7 +10,7 @@ import RULES from '../data/prove/examine.json';
 import { round2 } from '../util';
 import { COSTS, monthWords, rupees, type CostId, type Paper, type PaperMove, type PaperYear, type Treatment } from './paper';
 
-export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker';
+export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth';
 export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'binds', n: 1, title: 'What binds: the test and the year that set each suggestion' },
   { id: 'months', n: 2, title: 'A part year carries its own months of each cost' },
@@ -20,6 +20,10 @@ export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'books', n: 6, title: 'Books and tax apart' },
   { id: 'screen', n: 7, title: 'A suggestion reads what is on the paper' },
   { id: 'maker', n: 8, title: 'Every figure names its maker' },
+  // From the readers of SIM22's pack, held through the three gates (SIM22b, docs/READER.md's ratchet).
+  { id: 'worth', n: 9, title: 'The project\'s return counts only the project\'s money' },
+  { id: 'limit', n: 10, title: 'A working-capital limit far above the gap it funds' },
+  { id: 'growth', n: 11, title: 'One base for growth: the price and the costs' },
 ];
 export interface Question { id: QuestionId; n: number; title: string; year?: string; what: string }
 export type Rules = typeof RULES;
@@ -123,6 +127,39 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
   for (const m of p.moves) if (m.shown !== undefined && Math.abs(m.now - m.shown) > r.screen.near * Math.max(1, Math.abs(m.shown))) raise('screen', `${m.label}: the suggestion starts from ${fig(m, m.now)}; the paper shows ${fig(m, m.shown)}.`);
 
   // 8. Every figure names its maker.
-  for (const f of p.facts) if (f.maker !== 'typed' && !f.said) raise('maker', `${f.label}: ${asTyped(f)}, made by ${f.maker === 'slider' ? 'a slider on the page' : f.maker === 'assumption' ? 'a stated assumption' : 'the tool'}; the paper does not say so.`);
+  // An assumption is said when the paper prints its own words (SIM22b (c): a proprietor's only income, never printed).
+  for (const f of p.facts) if (f.maker !== 'typed' && !f.said && !(f.maker === 'assumption' && f.forms.some((s) => p.text.includes(s)))) raise('maker', `${f.label}: ${asTyped(f)}, made by ${f.maker === 'slider' ? 'a slider on the page' : f.maker === 'assumption' ? 'a stated assumption' : 'the tool'}; the paper does not say so.`);
+
+  // 9. The project's return counts only the project's money (SIM22b (e), D-POL-17): the working capital the business
+  // holds of its own, as the project's flows imply it (the margin at the first draw, then each year's cash available less
+  // its flow), never below the gap's own floor, nil, or the gap itself when creditors exceed stock and debtors. Below it,
+  // borrowing beyond the need is counted as the project's inflow.
+  if (p.worth) {
+    let own = p.worth.margin, said = false;
+    for (const f of p.worth.flows) {
+      const y = p.years.find((k) => k.fy === f.fy);
+      if (!y || y.available === undefined || !y.wc) break;
+      own += y.available - f.amount;
+      const beyond = Math.min(0, y.wc.gap) - own;
+      if (beyond > r.worth.nearRupees) { raise('worth', `In ${f.fy} the project's flow is ₹${rupees(f.amount)} against cash available of ₹${rupees(y.available)}: ₹${rupees(beyond)} of the bank's limit beyond the gap (stock and debtors less creditors, ₹${rupees(y.wc.gap)}) is counted as the project's own money.`, f.fy); said = true; break; }
+    }
+    const lastY = p.years[p.years.length - 1], beyondEnd = lastY?.wc ? Math.min(0, lastY.wc.gap) - (p.worth.end - p.worth.netBlock) : 0;
+    if (!said && lastY?.wc && beyondEnd > r.worth.nearRupees) raise('worth', `The project's value at the end, ₹${rupees(p.worth.end)}, is ₹${rupees(beyondEnd)} below its net fixed assets and the gap's own floor: the bank's limit beyond the gap is taken off the project's value.`, lastY.fy);
+  }
+
+  // 10. A working-capital limit far above the gap it funds (SIM22b (b)): the largest limit against the largest gap of any
+  // full year. The limit is drawn in full (`wcUsed`, engine/data/report.json), so the rest sits as cash, paying interest.
+  const wcYears = p.years.filter((y) => y.months === 12 && y.wc);
+  if (wcYears.length && !decided('limit', {})) {
+    const most = wcYears.reduce((a, y) => ((y.wc as { gap: number }).gap > (a.wc as { gap: number }).gap ? y : a)), gap = (most.wc as { gap: number }).gap;
+    const limit = Math.max(...wcYears.map((y) => (y.wc as { limit: number }).limit));
+    if (limit > 0 && limit > r.limit.times * Math.max(0, gap)) raise('limit', gap > 0
+      ? `The working-capital limit, ₹${rupees(limit)}, is ${round2(limit / gap)} times the largest gap of any full year (stock and debtors less creditors, ₹${rupees(gap)} in ${most.fy}); drawn in full, the rest sits as cash, paying interest.`
+      : `A working-capital limit of ₹${rupees(limit)}, with no gap to fund in any full year (creditors at least stock and debtors).`, most.fy);
+  }
+
+  // 11. One base for growth (SIM22b (d), CONVENTIONS Q6): fixed costs growing faster than the price, by more than the
+  // points allowed, put one figure in today's rupees beside another that inflates.
+  if (p.growth && p.growth.fixed - p.growth.price > r.growth.apartPts && !decided('growth', {})) raise('growth', `Fixed costs grow ${round2(p.growth.fixed)}% a year while the price a unit grows ${round2(p.growth.price)}%: the margin narrows every year by that choice alone.`);
   return out;
 }

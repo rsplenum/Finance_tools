@@ -252,6 +252,8 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     // TAX1: a new unit has no loss from before its first year; an expansion's is not asked yet, so none is taken.
     lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false,
     losses: years?.loss !== false,
+    // D-POL-08 (SIM22b (c)): a proprietor's slabs read the business's profit as the only income: said whenever one runs it.
+    proprietorTax: s.borrower === 'proprietor',
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))

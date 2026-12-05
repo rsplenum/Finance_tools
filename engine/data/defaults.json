@@ -39,7 +39,13 @@
       "shown": "The new regime's slab rates, on the business's profit as the only income",
       "why": "Other income would put the profit in higher slabs, and the old regime (with deductions) is not offered: type a rate if either applies",
       "brief": "The new regime's slabs",
-      "reason": "The new regime is the default; other income would raise the rate."
+      "reason": "The new regime is the default; other income would raise the rate.",
+      "page": "dscr; report, cma, projections as noRate",
+      "decided": "D-POL-08 (02-10-2026): listed as an assumption; printed on the report, the CMA and the projections from SIM22b (05-12-2026), where a reader found it missing",
+      "noRate": {
+        "why": "Other income would put the profit in higher slabs and raise the tax, and the old regime, with its deductions, is not offered",
+        "reason": "Other income would raise the rate; the new regime is the default."
+      }
     },
     {
       "id": "companyTax",

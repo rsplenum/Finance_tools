@@ -24,7 +24,7 @@ export const AHEAD = DATA.ahead;
 const ON_A_LOSS = new Set(['losses', 'otherIncome']);
 export const aheadRules = (a?: { losses?: unknown; taxBy?: string; partners?: Partial<Record<string, number>> }) => withTaxedAsBooked(AHEAD.rules.filter((r) => !ON_A_LOSS.has(r.id) || !!a?.losses)
   // Tax by who runs the business when it is given (X3, LAW1), the books' share otherwise.
-  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)), 'tax', partnersTotal(a?.partners));
+  .map(({ shownBy, ...r }: { shownBy?: string } & (typeof AHEAD.rules)[number]) => (shownBy && a?.taxBy && borrowerOf(a.taxBy) ? { ...r, shown: shownBy.replace('{who}', borrowerOf(a.taxBy)!.label.toLowerCase()) } : r)), 'tax', partnersTotal(a?.partners), a?.taxBy);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 export interface FirstLimit {

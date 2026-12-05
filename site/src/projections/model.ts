@@ -238,7 +238,7 @@ export function rulesFor(s: ProjState, r?: Projection): RuleShown[] {
   return withTaxedAsBooked((RULES as unknown as (RuleShown & { cases?: RuleCase[] })[]).flatMap(({ cases, ...r }) => {
     const k = cases?.find((x) => Object.entries(x.when).every(([key, v]) => c[key as keyof Choices] === v));
     return k?.drop ? [] : [{ ...r, brief: k?.brief ?? r.brief, shown: k?.shown ?? r.shown }];
-  }), 'tax', partnersTotal(r?.partners));
+  }), 'tax', partnersTotal(r?.partners), s.borrower);
 }
 /** The term loans' boxes under More options (their rate, the monthly instalment) show only once the books show one owed. */
 export function asksTermLoans(s: ProjState) { return choicesOf(s).termLoans === 'some'; }

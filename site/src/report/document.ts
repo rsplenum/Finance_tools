@@ -19,7 +19,7 @@ import { overdueNote, todayIso } from '../../../engine/review';
 import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
 import type { Block, Cell, Chart, Doc, Table, Test } from '../doc/doc';
-import { levelFor } from '../../../engine/ratios';
+import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf } from '../board-model';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
@@ -403,6 +403,9 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
         { kind: 'heading', text: 'How the figures are worked out' }, { kind: 'list', items: [...method(), ...(has('worth') ? [...WORTH.method, `${WORTH.status}.`] : [])] },
+        // ChatGPT's reading of the Moradabad paper (SIM22b, Q8): "how has the security cover been calculated?" Each ratio's working,
+        // the one the engine reads (engine/data/ratios.json), the security cover only where collateral is counted.
+        ...(noRatios ? [] : [{ kind: 'heading', text: 'How each ratio is worked out' } as Block, { kind: 'list', items: RATIOS.filter((r) => r.id !== 'securityCover' || has('collateral')).map((r) => `${r.label}: ${r.how}.`) } as Block]),
         ...assumedBlocks(s, p),
         { kind: 'heading', text: 'The rules used, and how sure each is' }, { kind: 'list', items: sureRules(s) },
         ...(s.scheme === 'pmegp' ? [{ kind: 'heading', text: 'PMEGP: the rules used' } as Block, { kind: 'list', items: [...PMEGP.rules, PMEGP.ours,

@@ -11,6 +11,9 @@
 import { projectReport, type Report, type ReportInput, type ReportYear } from '../report';
 import { diagnose, type RatioCheck } from '../ratios';
 import { makeViable, scaled, type Outcome, type Viability } from '../viable';
+import { worthOf } from '../worth';
+import { PROPRIETOR_TAX } from '../tax';
+import REPORT from '../data/report.json';
 import { inr, round2 } from '../util';
 
 export type PaperTool = 'report';
@@ -28,6 +31,9 @@ export interface PaperYear {
   /** The new term loan's interest among the year's costs, and its schedule's interest month by month in the year, from
    * the first month it runs: interest follows the balance, not the calendar, so its months are read on the schedule. */
   tlNew?: number; tlByMonth?: number[];
+  /** The cash available for debt service, and the working capital at the year's end: the gap (stock and debtors less
+   * creditors) and the bank's limit drawn against it (SIM22b). */
+  available?: number; wc?: { gap: number; limit: number };
   /** The year's figure for each test read year by year (the DSCR, interest cover, the balance sheet's ratios). */
   tests: Record<string, number | undefined>;
 }
@@ -56,6 +62,11 @@ export interface Paper {
   /** `download`: the text is the borrower's own paper; `ours`: `paperText` of a business with no form behind it. */
   from: 'download' | 'ours';
   facts: PaperFact[]; years: PaperYear[]; tests: PaperTest[]; moves: PaperMove[]; dues: PaperDue[];
+  /** The project's own flows, as the paper prints them (NPV1, D-POL-17): the margin for working capital in its cost, each
+   * year's flow, the value at the end and the net fixed assets in it (SIM22b). */
+  worth?: { margin: number; flows: { fy: string; amount: number }[]; end: number; netBlock: number };
+  /** How the years grow, % a year: the price a unit and the fixed costs, when sales are worked from the capacity. */
+  growth?: { price: number; fixed: number };
   /** The paper as a reader sees it: the borrower's download with the page's suggestions, or, for a generated business
    * with no form behind it, `paperText` of this paper and the sentences the site would add. */
   text: string;
@@ -75,6 +86,7 @@ function yearsOf(rep: Report): PaperYear[] {
       ...(typeof t.taxDepreciation === 'number' ? { taxDepreciation: t.taxDepreciation } : {}),
       ...(typeof t.tlInterestNew === 'number' && sched.length ? { tlNew: t.tlInterestNew, tlByMonth: sched } : {}),
       tests: Object.fromEntries(Object.entries(FIELD).filter(([id]) => id !== 'dscrAverage').map(([id, f]) => [id, num(y[f])])),
+      ...(num(y.available) !== undefined && num(y.wcLoan) !== undefined ? { available: y.available, wc: { gap: y.stock + y.debtors - y.creditors, limit: y.wcLoan } } : {}),
     };
   });
 }
@@ -173,10 +185,13 @@ export function reportPaper(x: ReportInput, o: PaperOptions): Paper | { refused:
 export function paperOf(x: ReportInput, rep: Report, o: PaperOptions, v0?: Viability): Paper {
   const d = diagnose(rep, x), kept = keptOf(rep);
   const v = v0 ?? (o.deep ? makeViable(x) : undefined);
-  const facts = (o.facts ?? factsOf(x)).map((f) => (kept[f.id] !== undefined ? { ...f, kept: kept[f.id] } : f));
+  const facts = [...(o.facts ?? factsOf(x)), ...assumedOf(x)].map((f) => (kept[f.id] !== undefined ? { ...f, kept: kept[f.id] } : f));
+  const w = x.salesBy === 'expansion' ? undefined : worthOf(rep, x), pf = w && 'project' in w ? w.project.flows : undefined, last = rep.years[rep.years.length - 1];
   const p: Paper = {
     tool: 'report', name: o.name, from: o.text === undefined ? 'ours' : 'download', ...(rep.start ? { start: rep.start } : {}), ...(rep.debt.months[0] ? { drawn: rep.debt.months[0].month } : {}),
     facts, years: yearsOf(rep), tests: testsOf(rep, d.checks), moves: v && answered(v) ? movesOf(x, rep, v as Viability) : [], dues: duesOf(rep), text: '',
+    ...(pf && pf.length > 2 && last ? { worth: { margin: rep.marginMoney, flows: pf.slice(1, -1).map((f) => ({ fy: f.fy as string, amount: f.amount })), end: pf[pf.length - 1].amount, netBlock: last.netBlock } } : {}),
+    ...((x.salesBy ?? 'drivers') === 'drivers' && num(x.priceGrowthPct) !== undefined && num(x.fixedGrowthPct) !== undefined ? { growth: { price: x.priceGrowthPct as number, fixed: x.fixedGrowthPct as number } } : {}),
   };
   p.text = o.text ?? [paperText(p), ...(o.lines ?? [])].join('\n');
   return p;
@@ -199,11 +214,23 @@ export function factsOf(x: ReportInput): PaperFact[] {
   return out;
 }
 
+const DRAWINGS = REPORT.assumptions.find((a) => a.id === 'drawings') as { what: string; brief: string; shown: string };
+/** The choices the engine makes for this business with nothing typed, each with the words a paper must print to say so
+ * (question 8): drawings nil, and a proprietor's profit taxed as the only income (D-POL-08, SIM22b (c)). From the engine's
+ * own rules, never from the page's list of what it shows. */
+export function assumedOf(x: ReportInput): PaperFact[] {
+  const out: PaperFact[] = [{ id: 'drawings', label: DRAWINGS.what, typed: DRAWINGS.brief, forms: [DRAWINGS.shown], maker: 'assumption' }];
+  if (x.taxBy === 'proprietor') out.push({ id: 'otherIncome', label: PROPRIETOR_TAX.what, typed: PROPRIETOR_TAX.brief, forms: [PROPRIETOR_TAX.shown], maker: 'assumption' });
+  return out;
+}
+
 /** The paper in plain text, for a business with no form behind it: its typed facts, the years, the tests, the
  * suggestions and the money due before the first sale. Every figure is the paper's own. */
 export function paperText(p: Paper): string {
   const out: string[] = [`Project report: ${p.name}`, ''];
-  out.push('Typed', ...p.facts.map((f) => `${f.label}: ${f.forms[0] ?? f.typed}`), '');
+  const line = (f: PaperFact) => `${f.label}: ${f.forms[0] ?? f.typed}`;
+  out.push('Typed', ...p.facts.filter((f) => f.maker !== 'assumption').map(line), '');
+  if (p.facts.some((f) => f.maker === 'assumption')) out.push('Assumed', ...p.facts.filter((f) => f.maker === 'assumption').map(line), '');
   if (p.drawn) out.push(`First drawn in ${monthWords(p.drawn)}`);
   if (p.start) out.push(`First sale in ${monthWords(p.start)}`);
   out.push('', ['Year', 'Months of sales', 'Sales', ...COSTS, 'DSCR', 'Interest cover'].join(' | '));

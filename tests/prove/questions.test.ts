@@ -14,7 +14,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import RULES from '../../engine/data/prove/examine.json';
 import { ask, costMonths, fullYearsNeed, QUESTIONS, type QuestionId } from '../../engine/prove/questions';
-import type { CostId, Paper, PaperFact, PaperMove, PaperTest, PaperYear } from '../../engine/prove/paper';
+import { assumedOf, type CostId, type Paper, type PaperFact, type PaperMove, type PaperTest, type PaperYear } from '../../engine/prove/paper';
+import { inputOf } from '../../site/src/report/model';
 import { moradabadState, sitePaper, MORADABAD_FACTS } from './site-paper';
 
 const L = 1_00_000;
@@ -42,9 +43,9 @@ const raised = (p: Paper, id: QuestionId) => ask(p).filter((q) => q.id === id);
 const withPart = (costs: Partial<Record<CostId, number>>, months = 4, extra: Partial<PaperYear> = {}) => made({ years: [year('2030-31', months, { ...PART, ...costs }, {}, extra), year('2031-32', 12, FULL), year('2032-33', 12, FULL)] });
 
 describe('the examiner\'s questions, each on a made-up paper that must raise it and one that must not', () => {
-  it('a plain paper raises nothing; there are eight questions, numbered as section 12 numbers them', () => {
+  it('a plain paper raises nothing; eight questions as section 12 numbers them, then three from the readers (SIM22b)', () => {
     expect(ask(made())).toEqual([]);
-    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
   it('1. what binds: a suggestion set in a part year, or asking many times what every full year needs', () => {
@@ -147,6 +148,46 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     const slid: PaperFact = { id: 'use', label: 'Use of the capacity', typed: '85', forms: ['85%'], maker: 'slider' };
     expect(raised(made({ facts: [HOLIDAY, slid] }), 'maker')[0]?.what).toMatch(/a slider on the page/);
     expect(raised(made({ facts: [HOLIDAY, { ...slid, said: true }] }), 'maker')).toEqual([]);
+    // An assumption is said when the paper prints its own words (SIM22b (c)): a proprietor's profit taxed as the only
+    // income, which the report's paper never printed before SIM22b.
+    const only: PaperFact = { id: 'otherIncome', label: 'A proprietor\'s tax', typed: 'The new regime\'s slabs', forms: ['on the business\'s profit as the only income'], maker: 'assumption' };
+    expect(raised(made({ facts: [HOLIDAY, only] }), 'maker')[0]?.what).toMatch(/a stated assumption; the paper does not say so/);
+    expect(raised(made({ facts: [HOLIDAY, only], text: 'A proprietor\'s tax: the new regime\'s slab rates, on the business\'s profit as the only income.' }), 'maker')).toEqual([]);
+  });
+
+  // The Moradabad case's first year as its paper printed it before SIM22b (invented, D-BIZ-43; typed from that paper, the
+  // figures of tests/worth.test.ts): no margin in the cost, cash available ₹13,06,500, the project's flow ₹42,10,610, the
+  // gap ₹20,95,890 against a limit of ₹50,00,000.
+  const ys = (gap: number, limit: number, available = 1306500): PaperYear[] => [year('2027-28', 3, PART, {}, { available, wc: { gap, limit } }), year('2028-29', 12, FULL, {}, { available, wc: { gap, limit } })];
+  it('9. the project\'s return counts only the project\'s money', () => {
+    // By hand: its own working capital 0 + 13,06,500 − 42,10,610 = −29,04,110, below nil while the gap is positive: the
+    // ₹29,04,110 borrowed beyond the gap was the project's inflow. Raised.
+    const before = made({ years: ys(2095890, 5000000), worth: { margin: 0, flows: [{ fy: '2027-28', amount: 4210610 }, { fy: '2028-29', amount: 1306500 }], end: 3793685, netBlock: 6697795 } });
+    expect(raised(before, 'worth')[0]?.what).toMatch(/₹29,04,110 of the bank's limit beyond the gap/);
+    // Mended: the flow is the cash available, the end the net fixed assets: quiet.
+    expect(raised(made({ years: ys(2095890, 5000000), worth: { margin: 0, flows: [{ fy: '2027-28', amount: 1306500 }, { fy: '2028-29', amount: 1306500 }], end: 6697795, netBlock: 6697795 } }), 'worth')).toEqual([]);
+    // Creditors ₹5,00,000 above stock and debtors, no limit: the suppliers' money is the business's to hold. The flow
+    // ₹18,06,500 = 13,06,500 + 5,00,000, its own working capital −5,00,000, the gap itself: quiet.
+    expect(raised(made({ years: ys(-500000, 0), worth: { margin: 0, flows: [{ fy: '2027-28', amount: 1806500 }, { fy: '2028-29', amount: 1306500 }], end: 6197795, netBlock: 6697795 } }), 'worth')).toEqual([]);
+    // The flows right but the end short of the net fixed assets by the same ₹29,04,110: raised at the end.
+    expect(raised(made({ years: ys(2095890, 5000000), worth: { margin: 0, flows: [{ fy: '2027-28', amount: 1306500 }, { fy: '2028-29', amount: 1306500 }], end: 3793685, netBlock: 6697795 } }), 'worth')[0]?.what).toMatch(/₹29,04,110 below its net fixed assets/);
+  });
+
+  it('10. a working-capital limit far above the gap it funds', () => {
+    // ₹50,00,000 ÷ ₹20,95,890 = 2.39 times (20,95,890 × 2.38 = 49,88,218 and × 2.40 = 50,30,136 lie either side): raised.
+    expect(raised(made({ years: ys(2095890, 5000000) }), 'limit')[0]?.what).toMatch(/2\.39 times the largest gap of any full year/);
+    // 1.2 times (₹25,15,068 against the same gap) is quiet; so is a part year alone, never read.
+    expect(raised(made({ years: ys(2095890, 2515068) }), 'limit')).toEqual([]);
+    expect(raised(made({ years: [ys(2095890, 5000000)[0]] }), 'limit')).toEqual([]);
+    // A limit with no gap at all: raised.
+    expect(raised(made({ years: ys(-100000, 1000000) }), 'limit')[0]?.what).toMatch(/no gap to fund/);
+  });
+
+  it('11. one base for growth: the price and the costs', () => {
+    expect(raised(made({ growth: { price: 0, fixed: 5 } }), 'growth')).toHaveLength(1);
+    expect(raised(made({ growth: { price: 2.5, fixed: 5 } }), 'growth')).toHaveLength(1);
+    expect(raised(made({ growth: { price: 3, fixed: 5 } }), 'growth')).toEqual([]);
+    expect(raised(made({ growth: { price: 5, fixed: 5 } }), 'growth')).toEqual([]);
   });
 });
 
@@ -163,6 +204,11 @@ describe('the proof: the Moradabad paper before SIM1p, and today', () => {
     expect(asked.find((q) => q.n === 5)?.what).toMatch(/₹1,91,751 falls due in December 2027/);
   });
 
+  it('the kept paper never printed the proprietor\'s only income: question 8 finds it, given the engine\'s own choices', () => {
+    const facts = [...kept.facts, ...assumedOf(inputOf(moradabadState()))];
+    expect(ask({ ...kept, facts }).filter((q) => q.n === 8).map((q) => q.what)).toEqual([expect.stringMatching(/^A proprietor's tax: .*a stated assumption/)]);
+  });
+
   it('the kept paper holds no hint of the fault: no suggestion says what set it, and no line names the part year\'s rule', () => {
     expect(kept.from).toBe('download');
     expect(kept.moves.every((m) => !m.named)).toBe(true);
@@ -173,6 +219,8 @@ describe('the proof: the Moradabad paper before SIM1p, and today', () => {
     const p = sitePaper(moradabadState(), 'Moradabad', MORADABAD_FACTS);
     if ('refused' in p) throw new Error(p.refused);
     expect(ask(p).map((q) => q.n).filter((n) => [1, 2, 4, 5].includes(n))).toEqual([]);
+    // SIM22b: the IRR's borrowing (9) mended and the only income (8) printed; the two rules with Rahul still asked.
+    expect(ask(p).map((q) => q.n)).toEqual([10, 11]);
     expect(Object.fromEntries(p.facts.filter((f) => f.kept).map((f) => [f.id, f.kept]))).toEqual({ drawn: '2026-12', holiday: '12', instalments: '108', start: '2028-01' });
   });
 });

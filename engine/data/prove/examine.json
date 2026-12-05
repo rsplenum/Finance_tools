@@ -22,6 +22,18 @@
     "near": 0.005,
     "why": "A suggestion starts from a figure more than half a per cent from the one the paper shows for the same thing."
   },
+  "worth": {
+    "nearRupees": 1,
+    "why": "The project's own working capital, as its flows imply it, is an identity: a rupee below the gap's floor, past rounding, is borrowing counted as the project's money (SIM22b (e))."
+  },
+  "limit": {
+    "times": 1.5,
+    "why": "A limit more than half as much again as the largest gap of any full year: a made-up paper at 2.4 times (the Moradabad case's ₹50 L against ₹21 L) raises it, one at 1.2 times does not. Rahul's rule to make (SIM22b (b)); until then it is asked."
+  },
+  "growth": {
+    "apartPts": 2,
+    "why": "Fixed costs growing more than two points a year faster than the price: 0% against 5% raises it, 3% against 5% does not. Rahul's choice to make (CONVENTIONS Q6); until then it is asked."
+  },
   "decided": [
     { "q": "kinds", "test": "dscrAverage", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The average DSCR counts the first part year." },
     { "q": "kinds", "test": "dscrLowest", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The lowest year is read over the same years as the average." },
