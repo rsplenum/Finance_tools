@@ -55,7 +55,7 @@ export function proveReport(x: ReportInput): string {
   if (x.kept.length) { out.push('| Tool | What it was | How often, before the mend | Its least case | The mend |', '|---|---|---|---|---|'); for (const k of x.kept) out.push(`| ${k.tool} | ${k.check} | ${k.found} | ${caseWords(k.world)} | ${k.mended} |`); out.push(''); }
   else out.push('None yet.', '');
   out.push(`## ${TITLE.refuses[0]}`, '', TITLE.refuses[1], '', '| Tool | The reason given | How often | Of them sensible | A sensible case |', '|---|---|---|---|---|');
-  for (const f of by('refuses').sort((a, b) => b.sensible - a.sensible || b.count - a.count)) out.push(`| ${f.tool} | ${f.check.replace(/\|/g, '/')} | ${n(f.count)} | ${n(f.sensible)} | ${f.sensible ? caseWords(f.least) : ''} |`);
+  for (const f of by('refuses').sort((a, b) => b.sensible - a.sensible || b.count - a.count)) out.push(`| ${f.tool} | ${f.check.replace(/\|/g, '/')} | ${n(f.count)} | ${n(f.sensible)} | ${f.fair ? caseWords(f.fair) : ''} |`);
   out.push('', `## ${TITLE.odd[0]}`, '', 'The lowest and the highest each answer went, with the seed of its business (`worldAt(seed)` makes it again). An answer far from the rest is a place to look, not a fault.', '',
     '| The answer | Businesses | Lowest | Highest |', '|---|---|---|---|');
   for (const e of s.extremes) out.push(`| ${e.id} | ${n(e.n)} | ${fig(e.low.value)} (seed ${e.low.seed}) | ${fig(e.high.value)} (seed ${e.high.seed}) |`);

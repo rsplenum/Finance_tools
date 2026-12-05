@@ -1,1 +1,54 @@
-{ "note": "Findings the proving ground still shows, each with the row that will mend it. The short run in every pull request fails on a break, a disagreement or a jump that is not here.", "open": [] }
+{
+  "note": "What the proving ground has found and nobody has mended yet. A break, a disagreement or a jump not listed here fails the short run (tests/prove/prove.sim.test.ts). Each names its row in docs/rows/SIM.md, SIM21.",
+  "open": [
+    {
+      "kind": "breaks",
+      "tool": "dscr",
+      "check": "the largest loan: too slow",
+      "row": "PROVE4",
+      "why": "past five seconds with 40 loans and a 40-year holiday, both past the ends"
+    },
+    {
+      "kind": "breaks",
+      "tool": "dscr",
+      "check": "the largest loan, checked: too slow",
+      "row": "PROVE4",
+      "why": "the same business, its largest loan worked again"
+    },
+    {
+      "kind": "breaks",
+      "tool": "report",
+      "check": "the largest loan carried: too slow",
+      "row": "PROVE4",
+      "why": "four to five seconds on a sensible business, past five on a busy machine"
+    },
+    {
+      "kind": "silent",
+      "tool": "dscr",
+      "check": "the DSCR answers with this past any end we could think of, and says nothing of it: the repayment holiday",
+      "row": "PROVE5",
+      "why": "Rahul’s word: a word on the answer, never a refusal (rule 16)"
+    },
+    {
+      "kind": "silent",
+      "tool": "report",
+      "check": "the report answers with this past any end we could think of, and says nothing of it: the repayment holiday",
+      "row": "PROVE5",
+      "why": "Rahul’s word, as for the DSCR"
+    },
+    {
+      "kind": "silent",
+      "tool": "report",
+      "check": "the report answers with this past any end we could think of, and says nothing of it: the working-capital limit as a share of a full year's sales",
+      "row": "PROVE5",
+      "why": "Rahul’s word: a limit twice the sales"
+    },
+    {
+      "kind": "silent",
+      "tool": "report",
+      "check": "what would mend it: a level is missed and no change is offered",
+      "row": "PROVE5",
+      "why": "a verdict with nothing the user can do about it"
+    }
+  ]
+}

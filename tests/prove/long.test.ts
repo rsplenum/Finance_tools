@@ -11,16 +11,16 @@ import { study, merge, type Study } from '../../engine/prove/study';
 import { proveReport, type Kept, type Open } from '../../engine/prove/report';
 
 const E = process.env, N = Number(E.PROVE_N ?? 0), SHARDS = Number(E.PROVE_SHARDS ?? 1), SHARD = Number(E.PROVE_SHARD ?? 0), DIR = E.PROVE_DIR ?? '', FROM = Number(E.PROVE_FROM ?? 0);
-/** A tenth of the businesses come from the hunt, in climbs of thirty moves. */
+/** A tenth of the businesses come from the hunt, in climbs of thirty moves: as many climbs as fill the tenth. */
 const HERE = join(process.cwd(), 'tests/prove');
-const HUNTED = Math.floor(N / 10), CLIMBS = Math.floor(HUNTED / 30);
+const HUNTED = Math.floor(N / 10), SHARE = Math.floor(HUNTED / SHARDS) + (SHARD < HUNTED % SHARDS ? 1 : 0);
 
 describe.skipIf(!N || !DIR)('the proving ground, the long run', () => {
   it.skipIf(!!E.PROVE_MERGE)(`shard ${SHARD} of ${SHARDS}`, () => {
     let hunted = 0;
     const worlds = function* (): Generator<World> {
       for (let i = SHARD; i < N - HUNTED; i += SHARDS) yield worldAt(i < ENDS_COUNT ? i : i + FROM);
-      for (let c = SHARD; c < CLIMBS; c += SHARDS) for (const w of hunt(FROM + c)) { hunted++; yield w; }
+      for (let c = SHARD; hunted < SHARE; c += SHARDS) for (const w of hunt(FROM + c)) { if (hunted >= SHARE) break; hunted++; yield w; }
     };
     const s = study(worlds(), { deepEvery: 20, now: () => performance.now(), slowMs: 5000 });
     writeFileSync(join(DIR, `shard-${SHARD}.json`), JSON.stringify({ study: s, hunted }));

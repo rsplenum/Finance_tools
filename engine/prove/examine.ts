@@ -267,7 +267,9 @@ export function examine(w: World, o: Depth = {}): Seen {
       // A rupee more of profit each year: the largest loan moves by rupees, not by lakhs.
       const up = maxLoanAmount(d.proj.map((p) => ({ ...p, pbdit: (p.pbdit ?? 0) + 1 })), d.loan, d.def, d.target);
       if ('amount' in up && Math.abs(up.amount - ans.amount) > 2000 + d.proj.length * 2 + ans.amount * 1e-6) hit('jumps', T, 'the largest loan: a rupee more of profit a year moves it by thousands');
-      if ('amount' in up && up.amount < ans.amount - 1) hit('disagrees', T, 'the largest loan: more profit, a smaller loan');
+      // Smaller by a few rupees is the law: a rupee more in a year the test leaves out (a holiday) uses up a rupee of
+      // loss carried, so a counted year pays up to a rupee more tax. Past that, more profit never sizes a smaller loan.
+      if ('amount' in up && up.amount < ans.amount - 1 - d.proj.length ** 2) hit('disagrees', T, 'the largest loan: more profit, a smaller loan');
       if (d.loan.amount > 0) marks.push({ id: 'the DSCR page\'s largest loan, as a share of the loan asked', value: ans.amount / d.loan.amount });
     });
   }
