@@ -25,6 +25,18 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-16 (05-12-2026), Rahul in chat with two desktop recordings: ours (arthaganit.com home, Safari, dark, scrolled, tiles opened and closed, 33 s) and reboot.studio (42 s). One ask, seven points found by reading the two side by side. Row HOME1, "Rahul's review 6" (`docs/rows/HOME1.md`). **Again**: UX-10.1, UX-8.1, UX-6.4 (the same reference, each time "refinement"). Why it came back: each of those refined the headline and its objects and left "the tiles below untouched" (UX-10.1's own open line); the tiles and the opened tile were last drawn for 7a and never walked on a desktop beside the reference, where everything sits on one grid, straight and sharp.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-16.1 | "The desktop version homepage has finishing issues ... Identify what needs polish and refinement in out design and do it." Found: the top row's two small tiles (DSCR, CMA) are stretched to the report tile's height, each a tall white box with a small picture floating in it | Building (this PR) | show |
+| UX-16.2 | Found: the words inside the small tiles' pictures are about 6 px on a desktop, too small to read | Building (this PR) | show |
+| UX-16.3 | Found: each tile's label sits beside its big figure and breaks into three to five ragged short lines | Building (this PR) | show |
+| UX-16.4 | Found: opening a tile takes it out of the grid, leaving a hole and a lone tile on its row; the page ghosts (two logos, tiles through each other) while it opens | Building (this PR) | flow |
+| UX-16.5 | Found: the opened tile's sample sheet is tilted, so its red margin lines break into steps, its words go soft and its pictures sit crooked; the DSCR's is taller than the screen and its film shows as a black box in Safari until played | Building (this PR) | show (film-craft) |
+| UX-16.6 | Found: a marigold ring stays on a tile after it is closed with the mouse | Building (this PR) | flow |
+| UX-16.7 | Found: the closing band starts on a hard line across the night sky, and its sentence has a gap before the comma after the lens | Building (this PR) | show |
+
 **UX-15 (05-12-2026), Rahul in chat on #382's second preview. Four points. Row ANSWER2 (`docs/rows/ANSWER2.md`). **Again**: UX-14.1 ("What am I looking at?"). Why it came back: the versions were named by row ids (ANSWER1, ANSWER2, ANSWER2a), never set side by side in his own count of four, and the first-principles pass changed what is under the page while the page kept the older look, so he saw no difference.**
 
 | # | Point | Answered | Skill |
