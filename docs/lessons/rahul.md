@@ -160,3 +160,7 @@ Rahul called the proposal "Across the desk" better (UX-13). ANSWER2a then took i
 ## The one lesson under all of these
 
 Ten times every check passed and Rahul rejected the result (the home page's look, the trailers, the Hollywood hacker, the film that looked like slides, the mind bender, FILM1's slideshow, HERO2's fan). Passing checks is not the result. The result is what Rahul, and then a real borrower, sees and can do.
+
+## Say which version this is, in Rahul's count, and what he can see of it (05-12-2026)
+
+After four rounds on the answer page Rahul wrote: *"We have lost the plot. Or I am confused... I couldn't find any difference between your third and your fourth version at all... What was the output of that first principles approach?"* (UX-15). The rounds had been named by row ids (ANSWER1, ANSWER2, ANSWER2a), and the fourth changed what is under the page while the page kept the older look, so there was nothing to see and nothing said about that. When a design goes round more than once: open each handover with one line in his own count ("this is your third version, now on the real page"), and say plainly when a round changed nothing he can see, with what it did produce. Applies to any work shown a second time.
