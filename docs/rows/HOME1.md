@@ -138,3 +138,9 @@ The site check now holds: an opened tile stays in place above its panel, and no 
 Now, from 1024 px (the phone is unchanged): the sentence is 48 px in a column of 56rem, leading 1.5, each object 1.5em tall in a room one line high (`home.css`); the page is one centred column of 70rem (`WIDE` in `index.astro`; the bar and the foot follow through `--page-w` in `Base.astro`); the tiles' names, figures and padding and the opened tile's type come down with it. The headline and both tile rows stand in one screen of 1536 by 800. This sets aside 7a's "80 px at 1440".
 
 Not changed, for Rahul's word: the tools' first screens set their short headline at 72 px (`--text-hero` in `global.css`).
+
+## Reviews 6 and 7, the end (05-12-2026, #384, on Rahul's "Merge")
+
+- **Merged:** the desktop home on one calm grid, a tile opening under its row, the sheets straight and alike (UX-16); and from 1024 px the whole page smaller, in one centred column, the headline and both tile rows in one screen (UX-17). The phone is unchanged.
+- **Carried:** nothing new; `Film.astro`, `film.ts`, `films.ts` and `site/public/film/` stay in the repo, unused by the home.
+- **For Rahul:** the tools' first screens still set their short headline at 72 px (`--text-hero`); say the word and they come down like the home.
