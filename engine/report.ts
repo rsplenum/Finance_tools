@@ -15,7 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
-import { borrowerOf, partnersNeeds, TAXED_AS_BOOKED, type Partners } from './tax';
+import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Partners } from './tax';
 import { inr } from './util';
 import RATIOS from './data/ratios.json';
 import { workYear, type Books } from './ratio-set';
@@ -24,7 +24,7 @@ export const HEADS = DATA.heads;
 /** The report's stated assumptions (report.json), with the tax law's set-off of a loss after the tax (TAX1, D-POL-28): the
  * DSCR's own words (defaults.json `losses`), one text for both tools; and the profit the tax sees (T6, T13, LAW1). */
 const LOSSES_ASSUMED = DEFAULTS.assumptions.find((a) => a.id === 'losses')!;
-export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, LOSSES_ASSUMED, TAXED_AS_BOOKED] : [a]));
+export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, PROPRIETOR_TAX, LOSSES_ASSUMED, TAXED_AS_BOOKED] : [a]));
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const METHOD = DATA.method;

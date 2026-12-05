@@ -1,0 +1,37 @@
+{
+ "id": "worth-beyond-gap",
+ "found": "600 of the first 3000 businesses, with the project's working capital as it stood before SIM22b",
+ "kind": "asks",
+ "tool": "report",
+ "check": "9. The project's return counts only the project's money",
+ "world": {
+  "seed": 140,
+  "who": "company",
+  "year": 2026,
+  "style": "emi",
+  "holidayInterest": "paid",
+  "eligLoan": "home",
+  "facts": {
+   "cost": 5000000,
+   "plantPct": 60,
+   "loanPct": 70,
+   "loans": 1,
+   "ratePct": 10.5,
+   "holiday": 6,
+   "instalments": 72,
+   "salesTimes": 2.5,
+   "marginPct": 30,
+   "fixedPct": 12,
+   "growthPct": -30,
+   "monthsToStart": 3,
+   "stockDays": 30,
+   "debtorDays": 30,
+   "creditorDays": 20,
+   "wcPct": 10,
+   "runningPct": 0,
+   "startMonth": 7,
+   "ownerAge": 40
+  }
+ },
+ "mended": "SIM22b (e): the bank's limit counted only up to the gap in the project's own working capital (engine/worth.ts own()); seed 140's sales fall 30% a year, so from 2027-28 its limit of ₹12,50,000 stands above a gap of ₹8,86,986, and the ₹3,63,014 beyond it was the project's inflow"
+}
