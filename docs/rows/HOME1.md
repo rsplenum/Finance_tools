@@ -130,3 +130,11 @@ The site check now holds: each phrase ends on its own object, no two tools the s
 4. **Small things.** No ring left after a mouse close; no band edge under the closing sentence in dark; the comma against the lens.
 
 The site check now holds: an opened tile stays in place above its panel, and no opened panel shows a video. Walked at 390, 1100, 1440 and 1536 px, light and dark, with motion, reduced motion and no script.
+
+## Rahul's review 7 (05-12-2026, on #384), ledger UX-17: built
+
+"It looks odd, like you are sitting in the front row seat of a theatre and the screen looks giant." Review 6 compared the two recordings part by part and never measured them for size. Measured at the same 1536 px: the reference's sentence is about 40 px in a column 860 px wide (56% of the screen), objects twice the words' height; ours was about 88 px across 1420 px (92%), tiles edge to edge.
+
+Now, from 1024 px (the phone is unchanged): the sentence is 48 px in a column of 56rem, leading 1.5, each object 1.5em tall in a room one line high (`home.css`); the page is one centred column of 70rem (`WIDE` in `index.astro`; the bar and the foot follow through `--page-w` in `Base.astro`); the tiles' names, figures and padding and the opened tile's type come down with it. The headline and both tile rows stand in one screen of 1536 by 800. This sets aside 7a's "80 px at 1440".
+
+Not changed, for Rahul's word: the tools' first screens set their short headline at 72 px (`--text-hero` in `global.css`).

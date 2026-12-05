@@ -25,6 +25,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-17 (05-12-2026), Rahul in chat, on UX-16's answer (#384): one point. Row HOME1, "Rahul's review 7". **Again**: UX-16 (the same two recordings). Why it came back: UX-16 compared the two part by part (rows, labels, the opened tile) and never measured them for size. Measured now, both recordings 1536 px wide: the reference's sentence is about 40 px in a column 860 px wide (56% of the screen), its objects twice the words' height; ours was about 88 px across 1420 px (92%), the tiles edge to edge.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-17.1 | "Finish the refinement as I asked for, I gave you the reference and I gave you the current video of desktop version where it looks odd, like you are sitting in the front row seat of a theatre and the screen looks giant" | Done, on a desktop (from 1024 px; the phone is unchanged): the sentence is 48 px, not 80 to 88, in a column of 56rem, its lines open to 1.5 and each object stands taller than its words, as in the reference; the page is one centred column of 70rem (the bar and the foot keep it), so both tile rows and the headline fit one screen; tile names, figures and the opened tile come down with it. Sets aside 7a's "80 px at 1440". Flagged, not changed: the tools' first screens set a short headline at 72 px (`--text-hero`), for Rahul's word | show |
+
 **UX-16 (05-12-2026), Rahul in chat with two desktop recordings: ours (arthaganit.com home, Safari, dark, scrolled, tiles opened and closed, 33 s) and reboot.studio (42 s). One ask, seven points found by reading the two side by side. Row HOME1, "Rahul's review 6" (`docs/rows/HOME1.md`). **Again**: UX-10.1, UX-8.1, UX-6.4 (the same reference, each time "refinement"). Why it came back: each of those refined the headline and its objects and left "the tiles below untouched" (UX-10.1's own open line); the tiles and the opened tile were last drawn for 7a and never walked on a desktop beside the reference, where everything sits on one grid, straight and sharp.**
 
 | # | Point | Answered | Skill |

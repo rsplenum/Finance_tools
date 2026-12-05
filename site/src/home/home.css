@@ -77,6 +77,13 @@
 /* The house's roof is ink on a light page; on the night page it takes the wall's own colour, lit, so it still reads. */
 .dark .hl-obj .o-roof { stroke: color-mix(in oklch, var(--t-indigo), white 42%); }
 .dark .hl-room::after { background: radial-gradient(closest-side, oklch(0 0 0 / 0.55), transparent); }
+/* On a desktop the page is read from a seat (Rahul, UX-17): the bar and the foot keep the home's column, and in the
+   smaller sentence each object stands taller than its words, its room one line high so no line is pushed apart. */
+@media (min-width: 64rem) {
+  :root:has([data-home]) { --page-w: 77rem; }
+  .hl { --oh: 1.5em; }
+  .hl-room { height: 1em; vertical-align: -0.42em; }
+}
 /* Pointing at another phrase greys this one's object with its words. */
 .hl[data-hover] .hl-ph:not([data-on]) .hl-obj { filter: saturate(0.2) opacity(0.55) var(--shade); }
 /* Without script or under reduced motion each object stands whole and still, its answer shown. */
@@ -92,7 +99,7 @@ html:not(.js) .hl-obj .o-spin { rotate: 0deg; }
 
 /* ---- The tiles ---- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
-@media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(19.375rem, auto); gap: 0.75rem; } }
+@media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(16rem, auto); gap: 0.75rem; } }
 /* A tile keeps its place when it opens; its panel takes the whole width under the tile's own row (Tiles.astro, --r2 and
    --r4: the row two across and four across), so the grid keeps no hole and no lone tile (UX-16.4). */
 .tile { order: calc(var(--r2) * 2); }
