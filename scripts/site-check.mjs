@@ -409,6 +409,7 @@ const asked = (page, scope = 'main') => page.locator(scope).first().evaluate((ro
   const els = [...root.querySelectorAll('input:not([type="hidden"]):not([type="range"]), select, textarea')].filter((e) => !e.closest('#more-options, #download, #words, #benchmarks, #read'));
   return new Set(els.map((e) => (e.type === 'radio' ? `radio:${e.name || e.closest('fieldset')?.textContent}` : e))).size;
 });
+const REPORT_ROWS = 8;
 async function ceiling(page, v, max, what, scope) {
   const n = await asked(page, scope);
   if (n <= max) return;
@@ -525,6 +526,9 @@ const answer = async (page, id, value) => {
 /** A fact in the report's sentence tapped, answered on its own screen, and back on the report. */
 const typeFact = async (page, id, value) => {
   await toReport(page);
+  // A plain figure is typed on its own row (UX-15, D-UX-416); Enter takes it.
+  const row = page.locator(`[data-testid="rows"] input[data-fact="${id}"]`);
+  if (await row.count()) { await row.fill(value); await row.press('Enter'); await page.getByTestId('report').waitFor(); return; }
   await page.locator(`[data-fact="${id}"]`).click();
   // A fact changes in place under the reading or the facts line (PAPER1e, point 10); a figure typed, Done closes it.
   const box = page.locator(`[data-testid="in-place"] #fact-${id}`);
@@ -1205,7 +1209,10 @@ if (touched('/dscr/')) {
   if (walk.most > 1) v(`a question shows ${walk.most} fields, not one`);
   const facts = await page.locator('#front-door [data-fact]').count();
   if (facts > 12) v(`the report's sentence has ${facts} facts, over Rahul's 12 (CLAUDE.md rule 17)`);
-  await ceiling(page, v, 0, 'the report', '[data-testid="report"]');
+  // Rahul, 05-12-2026: "raise it" (UX-15, D-UX-416): the borrower's own figures are typed or picked on their rows, eight
+  // at most, the proposal's count: six figures (profit, growth, working-capital interest, depreciation, loan, rate) and
+  // two picks (who borrows, the year of the accounts). Each is an answer already given; the report asks nothing new.
+  await ceiling(page, v, REPORT_ROWS, 'the report', '[data-testid="report"]');
   if (await page.getByTestId('mark').count()) v('every question answered: the Provisional mark still shows');
   if (!(await page.getByTestId('paper-sheet').isVisible())) v('every question answered: the paper is not on the page');
   await expectFigures(page, v, 'dscr-instalment', '88,848.79', 'the textbook EMI');
@@ -1313,10 +1320,8 @@ if (touched('/dscr/')) {
     if (await page.locator('[data-testid="example-hint"]:visible').count() < 5) v(`${step}: the filled figures carry no line on where each comes from`);
     if ((await state()).device !== before.device) v(`${step}: loading wrote to the device`);
     // A figure changed in place moves the answer, and is never kept.
-    await page.locator('[data-fact="amount"]').first().click();
-    await page.locator('[data-testid="in-place"] #fact-amount').fill('20 L');
-    await page.getByTestId('in-place-done').click();
-    await page.getByTestId('in-place').waitFor({ state: 'detached' });
+    await page.locator('#fact-amount').fill('20 L');
+    await page.locator('#fact-amount').press('Enter');
     await expectFigures(page, v, 'reading', `${FIG.exampleLakh}lakh 20lakh …`, `${step}, ₹20 lakh asked`);
     if ((await state()).device !== before.device) v(`${step}: a figure changed in the example was kept on the device`);
     if (!(await page.getByTestId('example-band').isVisible())) v(`${step}: the band went on a change`);
@@ -1634,7 +1639,8 @@ if (touched('/dscr/')) {
   held = await keys();
   if (held.dscr) v('Start over left the kept answers behind');
   await page.getByTestId('clear-undo').click();
-  await expectFigures(page, v, page.locator('[data-fact="amount"]'), '15,00,000', 'Undo after Start over');
+  const back = await page.locator('#fact-amount').inputValue({ timeout: 4000 }).catch(() => '');
+  if (back !== '15,00,000') v(`Undo after Start over: the loan's row reads "${back}", not 15,00,000`);
   await ctx.close();
 }
 
@@ -3431,9 +3437,8 @@ if (touched('/dscr/')) {
   // The facts as a sentence to tap are Simple mode's; Professional mode has the fields themselves.
   await page.getByTestId('mode-simple').click();
   await typeFact(page, 'amount', '1,23,45,678');
-  await page.locator('[data-fact="rate"]').click();
   await page.locator('#fact-rate').fill('twelve');
-  await page.getByTestId('in-place-done').click();
+  await page.locator('#fact-rate').press('Enter');
   await page.waitForTimeout(100);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   await page.waitForTimeout(300);

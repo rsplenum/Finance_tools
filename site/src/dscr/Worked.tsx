@@ -372,6 +372,16 @@ export function DscrWorked() {
   const run = runOf(c.s, yearsOf(c.s));
   // Every figure changes where it is shown (point 10): a tap opens its question; the answer moves as you go.
   // On the audited walk a base figure opens the books, the growth the year ahead (REV7): they are never asked alone there.
+  // A figure typed or picked on its own row (UX-15, D-UX-416): the same checks and the same write as the one sheet's.
+  const setRow = (rid: string, v: string): string | undefined => {
+    const id = rid as FactId, problem = factProblem(id, v) ?? (id === 'interest' ? interestProblem(c, v) : undefined);
+    if (problem) return problem;
+    setFact((x) => {
+      const kept = id !== 'profit' ? x.parts : x.parts && amountOf(profitParts(x.parts).text ?? '') === amountOf(v) ? x.parts : undefined;
+      return { s: writeFact(x.s, id, v), mine: withMine(x.mine, GIVES[id] ?? [id]), ...(kept ? { parts: kept } : {}) };
+    });
+    return undefined;
+  };
   const tap = (id: string) => { const q = askedBy(c.s, id as FactId); setOpen((o) => (o === q ? undefined : q)); };
   const setFact = (write: (x: Case) => Case) => { remember(c); setC(write); setUsed(undefined); setOpen(undefined); };
   const editor = open && <InlineFact key={open} c={c} id={open} now={now} onWrite={setFact} onClose={() => setOpen(undefined)} />;
@@ -434,8 +444,8 @@ export function DscrWorked() {
   </>;
   // In Simple they wait under the figures, closed, saying what they add (UX-14: the page says each thing once).
   const more = others && (pro ? others : <details data-testid="more-tests" class="ans-fold"><summary>{S.room.more}</summary>{others}</details>);
-  // Your figures, a row each (UX-14): each on its rule, tapped to change it in the one sheet (smooth-flow 7; the
-  // report asks no field of its own, rule 17). A plain figure the borrower typed shows in full, as they typed it.
+  // Your figures, a row each (UX-14): each on its rule. A plain figure or a pick the borrower gave is typed or picked
+  // where it stands (UX-15, D-UX-416: Rahul, "raise it"; eight at most, the proposal's count); the rest open the one sheet.
   const b = p.reach?.breaks, loanRow = whole ? w?.loan : undefined;
   const noteOf: Partial<Record<FactId, { note: ComponentChildren; bad?: boolean }>> = {
     ...(loanRow ? { amount: { note: <>{loanRow[0].label} <span data-testid="dscr-instalment">{loanRow[0].value}</span>; <span data-testid="dscr-total-interest">{loanRow[1].value}</span> {S.room.interest}</> } } : {}),
@@ -446,17 +456,18 @@ export function DscrWorked() {
   const rows: FactRow[] = pro ? [] : factsOf(c).slice().sort((x, y) => ROW_ORDER.indexOf(x.id) - ROW_ORDER.indexOf(y.id)).map((fa) => {
     const q = questionOf(c, fa.id), raw = q.value || (q.choices ? '' : factText(c.s, fa.id)), n = q.unit === '₹' ? amountOf(raw) : undefined;
     const own = askedBy(c.s, fa.id) === fa.id && fa.kind === 'ink' && !!raw.trim();
-    const full = own && TYPED.has(fa.id) ? `${q.unit === '₹' ? '₹ ' : ''}${n !== undefined ? inr(n) : raw}${q.unit && q.unit !== '₹' ? ` ${q.unit}` : ''}` : fa.text;
+    const as = own && q.choices ? 'pick' : own && TYPED.has(fa.id) ? 'type' : 'tap';
     // Under it, what the story says of it; in the worked example, where the figure comes from in the borrower's papers (EXAMPLE1).
     const said = noteOf[fa.id];
-    return { id: fa.id, label: S.room.label[fa.id] ?? fa.label, text: full, kind: fa.kind, ...(full !== fa.text ? { fig: true } : {}), ...(said?.bad ? { bad: true } : {}),
+    return { id: fa.id, label: S.room.label[fa.id] ?? fa.label, as, text: fa.text, kind: fa.kind, value: n !== undefined ? inr(n) : raw, unit: q.unit, keys: keypad(q.unit, 'decimal'),
+      ...(q.choices ? { choices: q.choices } : {}), ...(said?.bad ? { bad: true } : {}),
       note: <>{said?.note}<ExampleHint id={fa.id} class="" /></> };
   });
   const roomy = story.room?.q === S.room.q;
   const figures = pro
     ? (roomy && shown ? <Asked id="room" testid="dscr-reach" q={story.room!.q} a={story.room!.a}><div class="mt-4">{roomOf('repay')}</div></Asked> : undefined)
     : <Asked id="room" testid={roomy && whole ? 'dscr-reach' : 'room'} q={whole && story.room ? story.room.q : S.room.yours} a={whole && story.room ? story.room.a : undefined}>
-      <Rows rows={rows} label={S.room.rows} onTap={tap} />
+      <Rows rows={rows} label={S.room.rows} onSet={setRow} onTap={tap} />
     </Asked>;
   // The one next step: the question still open, or the paper (FLOW2, ledger UX-9.2: only once the figures stand).
   const step = (next.kind !== 'paper' || (pro && may.report(flow))) && <div class="mt-8"><button type="button" data-testid="next" data-next={next.kind} data-flow-report={next.kind === 'paper' ? '' : undefined} class={MAIN} onClick={next.go}>{next.label}</button></div>;

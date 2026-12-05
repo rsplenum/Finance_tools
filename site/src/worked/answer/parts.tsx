@@ -141,17 +141,40 @@ export function Plans(p: { plans: Plan[]; use: string; onUse: (id: string, least
 }
 
 /**
- * One of the borrower's own figures, on its row: the figure on its rule, tapped to change it in the tool's one sheet
- * (the report asks no field of its own: rule 17). Under it, what the tool's story says of it.
+ * One of the borrower's own figures, on its row: the figure on its rule, typed or picked where it stands
+ * (Rahul, 05-12-2026: "raise it"; D-UX-416), or tapped to open the tool's one sheet when its question is more than a box. Under it, what the tool's story says of it.
  */
-export interface FactRow { id: string; label: string; text: string; kind?: string; fig?: boolean; note?: ComponentChildren; bad?: boolean }
-interface RowsProps { rows: FactRow[]; label: string; onTap: (id: string) => void }
+export interface FactRow {
+  id: string; label: string; as: 'type' | 'pick' | 'tap'; text: string; kind?: string;
+  value?: string; unit?: string; keys?: 'decimal' | 'numeric' | 'text'; choices?: { value: string; label: string }[];
+  note?: ComponentChildren; bad?: boolean;
+}
+interface RowsProps {
+  rows: FactRow[]; label: string;
+  /** Takes what was typed or picked; hands back what is wrong with it, or nothing once it is written. */
+  onSet: (id: string, text: string) => string | undefined; onTap: (id: string) => void;
+}
 function Row({ r, p }: { r: FactRow; p: RowsProps }) {
-  const id = `row-${r.id}`;
-  return <div data-testid={id}>
-    <span id={`${id}-l`} class="ans-lab-t">{r.label}</span>
-    <span class="ans-val"><button type="button" data-fact={r.id} data-kind={r.kind} data-fig={r.fig ? '' : undefined} aria-labelledby={`${id}-l ${id}-v`} onClick={() => p.onTap(r.id)}><span id={`${id}-v`}>{keepYears(r.text)}</span></button></span>
-    <p data-bad={r.bad ? '' : undefined} class="ans-row-note">{r.note}</p>
+  // What is being typed, until it is taken; then the row shows the tool's own text of it again.
+  const [t, setT] = useState<string>(), [bad, setBad] = useState<string>();
+  const id = `row-${r.id}`, box = `fact-${r.id}`, shown = t ?? r.value ?? '';
+  const take = () => {
+    if (t === undefined || t.trim() === (r.value ?? '').trim()) { setT(undefined); setBad(undefined); return; }
+    const problem = p.onSet(r.id, t);
+    if (problem) setBad(problem); else { setT(undefined); setBad(undefined); }
+  };
+  return <div data-testid={id} data-as={r.as}>
+    {r.as === 'tap' ? <span id={`${id}-l`} class="ans-lab-t">{r.label}</span> : <label for={box}>{r.label}</label>}
+    <span class="ans-val">
+      {r.as === 'type' && <>{r.unit === '₹' && '₹ '}<input id={box} data-fact={r.id} type="text" inputMode={r.keys} autocomplete="off" value={shown}
+        aria-invalid={bad ? 'true' : undefined} aria-describedby={`${id}-n`}
+        onInput={(e) => { setT((e.currentTarget as HTMLInputElement).value); setBad(undefined); }} onBlur={take}
+        onKeyDown={(e) => { if (e.key === 'Enter') take(); else if (e.key === 'Escape') { setT(undefined); setBad(undefined); } }} />{r.unit && r.unit !== '₹' ? ` ${r.unit}` : ''}</>}
+      {r.as === 'pick' && <select id={box} data-fact={r.id} value={r.value} aria-describedby={`${id}-n`} onChange={(e) => p.onSet(r.id, (e.currentTarget as HTMLSelectElement).value)}>
+        {r.choices?.map((ch) => <option key={ch.value} value={ch.value}>{ch.label}</option>)}</select>}
+      {r.as === 'tap' && <button type="button" data-fact={r.id} data-kind={r.kind} aria-labelledby={`${id}-l ${id}-v`} onClick={() => p.onTap(r.id)}><span id={`${id}-v`}>{keepYears(r.text)}</span></button>}
+    </span>
+    <p id={`${id}-n`} role={bad ? 'alert' : undefined} data-bad={bad || r.bad ? '' : undefined} class="ans-row-note">{bad ?? r.note}</p>
   </div>;
 }
 /** The borrower's own figures, a row each, each changed where it stands; the answer above follows. */

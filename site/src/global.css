@@ -978,10 +978,10 @@ body[data-look='new'] { --logo-2: oklch(0.56 0.2 27); }
  * The answer page wears the proposal's own inks and paper (docs/design-reference/answer2/page.html). In light they are
  * the site's already; in dark they are the proposal's, set on the whole page so its bar and foot agree with it.
  * Marigold has one job here: what is yours to change. */
-body:has([data-across]) { --yours: #f5a700; --yours-edge: color-mix(in oklch, var(--yours) 45%, var(--ink)); }
+body:has([data-across]) { --yours: #f5a700; --yours-edge: #c08200; }
 .dark body[data-look='new']:has([data-across]) {
   --canvas: oklch(0.185 0.035 268); --ink: oklch(0.95 0.012 268); --ink-muted: oklch(0.76 0.03 268); --line: oklch(0.36 0.035 268);
-  --surface: oklch(0.235 0.04 268); --field: oklch(0.235 0.04 268); --bad: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); --yours: #f7b92b;
+  --surface: oklch(0.235 0.04 268); --field: oklch(0.235 0.04 268); --bad: oklch(0.81 0.117 19.6); --link: oklch(0.82 0.09 268); --yours: #f7b92b; --yours-edge: #f7b92b;
 }
 body:has([data-across]) [data-sky] { display: none; }
 [data-across] ::selection { background: var(--yours); color: oklch(0.255 0.06 268); }
@@ -1075,10 +1075,22 @@ body:has([data-across]) [data-sky] { display: none; }
 .ans-facts .ans-row-note { grid-column: 1 / -1; color: var(--ink-muted); font-size: 0.875rem; }
 .ans-facts .ans-row-note:empty { display: none; }
 .ans-facts .ans-row-note[data-bad] { color: var(--bad); }
-.ans-facts .ans-val button { background: none; border: 0; border-bottom: 2px solid var(--yours); border-radius: 0; padding: 0.1rem 0.1rem 0.05rem; text-align: right; color: var(--ink);
+.ans-facts .ans-val button { background: none; border: 0; border-bottom: 2px solid var(--yours-edge); border-radius: 0; padding: 0.1rem 0.1rem 0.05rem; text-align: right; color: var(--ink);
   font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-size: 1.0625rem; line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; max-width: 15rem; cursor: pointer; white-space: normal; }
-/* An answer in words reads as words; a figure the borrower typed, as a figure. */
-.ans-facts .ans-val button:not([data-fig]) { font-family: var(--font-display); font-weight: 400; font-size: 1rem; }
+/* An answer in words reads as words: a tap that opens its question, or a pick. */
+.ans-facts .ans-val button, .ans-facts select { font-family: var(--font-display); font-weight: 400; font-size: 1rem; }
+/* A figure typed where it stands (UX-15, D-UX-416), and a pick. The rule is the field's edge, so it stands 3:1 on the
+ * paper (WCAG 1.4.11); the box is 44 px tall for a thumb, its room above the figure, so the rule sits under the figure
+ * as it does on a tapped row. */
+.ans-facts input, .ans-facts select { background: none; border: 0; border-bottom: 2px solid var(--yours-edge); border-radius: 0; box-shadow: none; color: var(--ink);
+  height: 2.75rem; min-height: 0; margin-top: -0.9rem; padding: 0.95rem 0.1rem 0.05rem; line-height: 1.5; }
+.ans-facts input { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-size: 1.0625rem; font-variant-numeric: tabular-nums lining-nums; text-align: right;
+  caret-color: var(--yours-edge); field-sizing: content; min-width: 2.75rem; max-width: 13ch; }
+.ans-facts select { max-width: 15rem; cursor: pointer; text-overflow: ellipsis; appearance: none; padding-right: 1.15rem; }
+.ans-facts .ans-val:has(select) { position: relative; }
+.ans-facts .ans-val:has(select)::after { content: ''; position: absolute; right: 0.25rem; bottom: 0.7rem; width: 0.4rem; height: 0.4rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+.ans-facts input:focus-visible, .ans-facts select:focus-visible { background: color-mix(in oklch, var(--yours) 16%, transparent); }
+.ans-facts input[aria-invalid='true'] { border-bottom-color: var(--bad); }
 .ans-facts .ans-val button { position: relative; }
 .ans-facts .ans-val button::after { content: ''; position: absolute; inset: -0.55rem -0.25rem; }
 .ans-facts .ans-val button[data-kind='open'], .ans-facts .ans-val button[data-kind='assumed'] { color: var(--ink-muted); }

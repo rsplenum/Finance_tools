@@ -2439,7 +2439,12 @@
         {
           "file": "site/src/dscr/Worked.tsx",
           "kind": "shared",
-          "where": "the DSCR in Simple mode: a fact changed in place, through keypad"
+          "where": "the DSCR in Simple mode: a fact changed in place, and a figure typed on its own row (UX-15), through keypad"
+        },
+        {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "shared",
+          "where": "a figure typed on its row of the answer (Rows): the keypad its page hands it, from keypad"
         },
         {
           "file": "site/src/report/CheckPage.tsx",
