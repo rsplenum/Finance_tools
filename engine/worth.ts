@@ -109,7 +109,7 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   // The promoters: their money in at the first draw, each year's net cash out to them, the net worth at the end less the
   // cash already counted and the expenses still to be written off.
   const capital = ys[0].capital;
-  const promoters: WorthFlow[] = [{ label: 'The promoters\' own money', months: 0, amount: -capital }];
+  const promoters: WorthFlow[] = [{ label: 'The promoters\' own money', months: 0, amount: 0 - capital }];
   for (const y of ys) promoters.push({ label: 'Net cash flow of the year', fy: y.fy, months: monthsTo(drawn, y.fy), amount: y.flow.net });
   const left = last.netWorth - last.cash - last.preliminaryLeft;
   // The same end value from the balance sheet's other side: the assets kept less what is owed.

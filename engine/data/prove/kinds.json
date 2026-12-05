@@ -1,0 +1,19 @@
+{
+  "title": "The proving ground's kinds of business: an open list, each a range for some facts",
+  "date": "2026-12-05",
+  "reviewBy": "2027-12-05",
+  "sure": "illustrative",
+  "source": "Our own choice (D-TECH-132, docs/rows/SIM.md section 11). The ranges are ours, drawn wide so each kind is tried at its edges; they are not benchmarks, not any lender's norms and not taken from any real business. Add a kind by adding a line.",
+  "kinds": [
+    { "id": "maker", "label": "A maker: plant, stock and buyers who pay later", "who": ["proprietor", "firm", "company"], "facts": { "plantPct": [50, 85], "marginPct": [15, 45], "stockDays": [20, 90], "debtorDays": [15, 90], "salesTimes": [1, 4] } },
+    { "id": "trader", "label": "A thin-margin trader: little plant, much stock, sales many times the cost", "who": ["proprietor", "firm"], "facts": { "plantPct": [0, 25], "marginPct": [2, 10], "fixedPct": [1, 6], "stockDays": [15, 75], "salesTimes": [6, 40], "wcPct": [5, 25] } },
+    { "id": "service", "label": "A service with no stock", "who": ["proprietor", "firm", "company"], "facts": { "plantPct": [10, 60], "marginPct": [40, 95], "fixedPct": [20, 60], "stockDays": [0, 0], "creditorDays": [0, 15], "wcPct": [0, 8] } },
+    { "id": "seasonal", "label": "A seasonal unit: a late start, stock held long, a first year of a few months", "who": ["proprietor", "firm"], "facts": { "monthsToStart": [6, 11], "stockDays": [90, 300], "marginPct": [10, 35], "salesTimes": [0.4, 2] } },
+    { "id": "jobwork", "label": "A job-worker paid late: no stock of its own, buyers taking months", "who": ["proprietor", "firm"], "facts": { "stockDays": [0, 7], "debtorDays": [90, 240], "creditorDays": [0, 20], "marginPct": [20, 60], "plantPct": [60, 95] } },
+    { "id": "plant", "label": "Plant-heavy: a long holiday, a long loan, sales a fraction of the cost", "who": ["firm", "company"], "facts": { "cost": [50000000, 20000000000], "plantPct": [75, 100], "holiday": [12, 36], "instalments": [84, 180], "salesTimes": [0.2, 0.9], "marginPct": [30, 70] } },
+    { "id": "expansion", "label": "An expansion: loans already running beside the new one", "who": ["proprietor", "firm", "company"], "facts": { "runningPct": [20, 100], "loans": [1, 4], "monthsToStart": [0, 4] } },
+    { "id": "books", "label": "A running business with books, asking for working capital more than a term loan", "who": ["proprietor", "firm", "company"], "facts": { "loanPct": [0, 40], "wcPct": [10, 40], "monthsToStart": [0, 0], "growthPct": [-10, 30] } },
+    { "id": "tiny", "label": "A tiny unit: a few thousand rupees to a few lakh", "who": ["proprietor"], "facts": { "cost": [5000, 400000], "loans": [1, 1], "wcPct": [0, 15] } },
+    { "id": "large", "label": "A large company: hundreds of crores, many loans", "who": ["company"], "facts": { "cost": [1000000000, 50000000000], "loans": [2, 20] } }
+  ]
+}

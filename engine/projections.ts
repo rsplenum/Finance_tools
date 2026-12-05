@@ -11,7 +11,7 @@
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
-import { analyse, aboveLineText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
+import { analyse, aboveLineText, rsText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
 import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type Borrower, type LossInput, type Partners, type SetOffYear } from './tax';
 import { lossesCheck, partnersCheck } from './dscr-check';
@@ -119,7 +119,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const share = (a: number, b: number) => (b > 0 ? a / b : 0);
 const r = Math.round;
 /** A rupee figure in a flag: whole rupees, paise only under a rupee (as the CMA's `rsText`). */
-const rs = (n: number) => `₹${inr(n, Math.abs(n) < 1 && !Number.isInteger(n) ? 2 : 0)}`;
+const rs = rsText;
 const whole = (f: Partial<Record<HeadId, number>> | undefined): f is Figures => !!f && HEADS.every((h) => isNum(f[h.id]));
 const liab = (f: Figures) => f.capital + f.reserves + f.promoterLoans + f.termLoans + f.bankWc + f.creditors + f.otherCl;
 const asset = (f: Figures) => f.netBlock + f.nonCurrent + f.stock + f.debtors + f.cash + f.otherCa;

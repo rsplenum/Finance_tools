@@ -253,7 +253,9 @@ function flowOf(y: CmaYear<string, string>, b: CmaYear<string, string>): FlowYea
 export const aboveLineText = (need: string) => `This business needs ${need} of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method`;
 
 /** A rupee figure in a flag: whole rupees, as the limits beside it (Orchestrator 24: "₹45,76,304.75 more than the limit"); paise only under a rupee, so none reads ₹0. */
-const rsText = (n: number) => `₹${inr(n, Math.abs(n) < 1 && !Number.isInteger(n) ? 2 : 0)}`;
+/** A rupee figure in a flag: whole rupees, paise only under a rupee; below nil a true minus before the sign, never "₹-"
+ * (SIM21: the proving ground's first finding), and never a minus on nil. */
+export const rsText = (n: number) => { const s = inr(Math.abs(n), Math.abs(n) < 1 && !Number.isInteger(n) ? 2 : 0); return `${n < 0 && /[1-9]/.test(s) ? '−' : ''}₹${s}`; };
 
 function flagsOf(years: CmaYear[], turnover: Turnover[], limit: number, proposed: number, need: number): Flag[] {
   const flags: Flag[] = [], audited = years.filter((y) => y.kind === 'audited'), ahead = years.filter((y) => y.kind !== 'audited');

@@ -3441,6 +3441,10 @@ if (touched('/dscr/')) {
   await typeFact(page, 'amount', '1,23,45,678');
   await page.locator('#fact-rate').fill('twelve');
   await page.locator('#fact-rate').press('Enter');
+  // The error is a step once the page marks the field and its next frame has read the mark (`site/src/events.ts`):
+  // wait for both, never a fixed time, which a loaded runner outlasts (#385).
+  await page.locator('[aria-invalid="true"]').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForTimeout(100);
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   await page.waitForTimeout(300);

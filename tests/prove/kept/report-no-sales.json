@@ -1,0 +1,37 @@
+{
+ "id": "report-no-sales",
+ "found": "203 of the first 5718 businesses",
+ "kind": "refuses",
+ "tool": "report",
+ "check": "the report withholds: The two computations disagree on bepSales in FY, so no figures are shown. Please report this.",
+ "world": {
+  "seed": 352,
+  "who": "company",
+  "year": 2026,
+  "style": "emi",
+  "holidayInterest": "paid",
+  "eligLoan": "home",
+  "facts": {
+   "cost": 5000000,
+   "plantPct": 60,
+   "loanPct": 70,
+   "loans": 1,
+   "ratePct": 10.5,
+   "holiday": 6,
+   "instalments": 72,
+   "salesTimes": 0,
+   "marginPct": 30,
+   "fixedPct": 12,
+   "growthPct": 8,
+   "monthsToStart": 3,
+   "stockDays": 30,
+   "debtorDays": 30,
+   "creditorDays": 20,
+   "wcPct": 10,
+   "runningPct": 0,
+   "startMonth": 7,
+   "ownerAge": 40
+  }
+ },
+ "mended": "A year with no sales has no break-even in either route (`engine/report-check.ts`); sales typed at nil are asked for, above 0 (`engine/report.ts`)"
+}

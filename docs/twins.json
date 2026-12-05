@@ -3068,6 +3068,11 @@
           "file": "engine/eligibility.ts",
           "kind": "shared",
           "where": "eligibility: the old-scheme pension counted after its tax (ELIG6)"
+        },
+        {
+          "file": "engine/prove/examine.ts",
+          "kind": "shared",
+          "where": "the proving ground: the set-off worked again for the law"
         }
       ]
     },
@@ -3398,6 +3403,21 @@
           "kind": "shared",
           "where": "amounts typed in words, to the paisa",
           "at": "round2"
+        },
+        {
+          "file": "engine/prove/world.ts",
+          "kind": "shared",
+          "where": "the proving ground: a generated fact to two places"
+        },
+        {
+          "file": "engine/prove/hunt.ts",
+          "kind": "shared",
+          "where": "the proving ground: a fact the hunt moves, to two places"
+        },
+        {
+          "file": "engine/prove/report.ts",
+          "kind": "shared",
+          "where": "the proving ground: a fact in a least case's words"
         }
       ],
       "skip": [
