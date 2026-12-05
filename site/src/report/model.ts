@@ -33,6 +33,7 @@ import { soldBy } from '../../../engine/sold-by';
 import { fitted } from './choices';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { worthOf, type Worth } from '../../../engine/worth';
+import { castReport } from '../../../engine/cast';
 import type { Draft, Dropped, NoteId, SectionId } from '../../../engine/narrative';
 import type { CheckGroup, CheckLine } from '../CheckStep';
 import {
@@ -588,8 +589,9 @@ export function worthTiles(w: Worth | { why: string }): { tiles: WorthTile[]; wh
   return tiles.length ? { tiles, why } : undefined;
 }
 
-export function viewOf(r: Report, x?: ReportInput): ReportView {
-  const w = x ? worthOf(r, x) : undefined, worth = w && !('why' in w) ? w : undefined;
+/** The tables as printed from `r` (the cast report, row CAST); `exact`, the engine's own, for what the engine works again. */
+export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportView {
+  const w = x ? worthOf(exact, x) : undefined, worth = w && !('why' in w) ? w : undefined;
   const ys = r.years, years = ys.map((y) => y.fy), any = (f: (y: ReportYear) => number) => ys.some((y) => Math.abs(f(y)) > 0.005);
   const apart = any((y) => y.depreciation - y.taxDepreciation);
   const t = r.plan.statement.total, pt = r.plan.profitTotal, total = (x?: number) => (t && x !== undefined ? rupees(x) : '');
@@ -749,14 +751,14 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
   const schedule: ViewTable = {
     id: 'schedule', title: 'Repayment of the term loan', first: 'Year', columns: ['Interest', 'Principal', 'Balance at year end'],
     // SIM22c: a year that bears interest before the first sale says where its interest went, each part the engine's
-    // (`idc.years`), the two adding to the year's figure.
+    // (`idc.years`), the two adding to the year's figure as printed, in the Excel copy too (row CAST).
     rows: r.plan.schedule.flatMap((d) => {
       const s = r.idc.years.find((y) => y.fy === d.fy), to = r.idc.assets > 0.005 ? 'to the assets’ cost' : 'with the preliminary expenses';
       return [{ label: d.fy, values: [rupees(d.interest), rupees(d.principal), rupees(d.closing)], n: [d.interest, d.principal, d.closing] },
         ...(!s ? [] : s.after > 0.005 ? [
-          { label: `Of which before sales, ${to}`, values: [inr(s.shown[0]), '', ''], n: [s.before, undefined, undefined] },
-          { label: 'Of which after, in the profit and loss', values: [inr(s.shown[1]), '', ''], n: [s.after, undefined, undefined] }]
-          : [{ label: `All before sales, ${to}`, values: [rupees(s.before), '', ''], n: [s.before, undefined, undefined] }])];
+          { label: `Of which before sales, ${to}`, values: [inr(s.shown[0]), '', ''], n: [s.shown[0], undefined, undefined] },
+          { label: 'Of which after, in the profit and loss', values: [inr(s.shown[1]), '', ''], n: [s.shown[1], undefined, undefined] }]
+          : [{ label: `All before sales, ${to}`, values: [inr(s.shown[0]), '', ''], n: [s.shown[0], undefined, undefined] }])];
     }),
   };
   return {
@@ -827,16 +829,17 @@ export function preview(s0: ReportState): ReportPreview {
   const asks = simple(s) ? simpleNeeds(s) : [];
   if (asks.length) return { needs: asks, flags: [] };
   const open = s.pending ? [PENDING[s.pending].need] : [];
-  const lv = levelsOf(s.benchmarks), c = r.cashShort, d = diagnose(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)), own = benchmarksNote(d.checks);
+  // The tables print the cast report (row CAST): parts that add to their totals; every check reads the engine's own.
+  const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), checks = d.checks.map((k) => rowOf(k)), own = benchmarksNote(d.checks);
   const sc = d.checks.find((k) => k.id === 'securityCover') as RatioCheck, need = sc.meets ? undefined : collateralNeeded(r, x, 'fresh', lv);
   const collateralNote = need === undefined ? undefined : need === 0
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
-    needs: open, view: viewOf(r, x), schedule: lifeOf(r), taxYears: taxYearsOf(r.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
+    needs: open, view: viewOf(shown, x, r), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...beforeSaleOf(r),
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
-    ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(r.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
+    ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...readingsOf(r, lv),
     ...(collateralNote ? { collateralNote } : {}), ...(own ? { benchmarks: own } : {}), ...(hybridLine(r) ? { hybrid: hybridLine(r) } : {}),

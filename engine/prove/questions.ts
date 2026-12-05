@@ -9,9 +9,11 @@
 import RULES from '../data/prove/examine.json';
 import REPORT from '../data/report.json';
 import { round2 } from '../util';
+import { rupee, within } from '../cast';
+import { footings } from './footing';
 import { COSTS, monthWords, rupees, type CostId, type Paper, type PaperMove, type PaperYear, type Treatment } from './paper';
 
-export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth' | 'bridge';
+export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth' | 'bridge' | 'casting';
 export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'binds', n: 1, title: 'What binds: the test and the year that set each suggestion' },
   { id: 'months', n: 2, title: 'A part year carries its own months of each cost' },
@@ -27,6 +29,8 @@ export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'growth', n: 11, title: 'One base for growth: the price and the costs' },
   // From the second reading of the Moradabad pack (READ, 05-12-2026, its 6).
   { id: 'bridge', n: 12, title: 'The profit the tax sees, bridged from the books' },
+  // Row CAST (docs/rows/SIM.md): a lender casts every table before reading it.
+  { id: 'casting', n: 13, title: 'A printed table whose parts miss their total' },
 ];
 export interface Question { id: QuestionId; n: number; title: string; year?: string; what: string }
 export type Rules = typeof RULES;
@@ -36,6 +40,9 @@ const fig = (m: PaperMove, v: number) => `${m.unit ?? ''}${two(v)}`;
 const ratio = (v: number | undefined) => (v === undefined ? 'not read' : v.toFixed(2));
 /** A typed fact as a person reads it: its first printed form, else the form's own value. */
 const asTyped = (f: Paper['facts'][number]) => f.forms[0] ?? f.typed;
+/** The text prints `v` as cast: to the rupee, or up to `within` rupees off it. */
+const printsNear = (text: string, v: number) => Array.from({ length: 2 * within + 1 }, (_, i) => rupee(v) + i - within).some((n) => text.includes(rupees(n)));
+
 const LABEL: Record<CostId, string> = { fixed: 'fixed costs', variable: 'materials and other variable costs', depreciation: 'depreciation', preliminary: 'preliminary expenses written off', tlInterest: 'term-loan interest', wcInterest: 'working-capital interest' };
 
 /** A cost's months in a part year, against the first full year after it: 12 × the part year's ÷ the full year's. The new
@@ -168,8 +175,21 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
 
   // 12. The profit the tax sees, bridged from the books (READ, 05-12-2026: ChatGPT's 6 on the Moradabad pack, raised in
   // the first reading too). Where the tax's depreciation differs from the books', a borrower's paper prints it, or the
-  // profit taxed cannot be worked from what is printed. Asked of a download only: a generated paper's text is ours.
-  const hidden = real ? p.years.find((y) => y.taxDepreciation !== undefined && Math.abs(y.taxDepreciation - y.costs.depreciation) > r.bridge.nearRupees && !p.text.includes(rupees(y.taxDepreciation))) : undefined;
+  // profit taxed cannot be worked from what is printed. Asked of a download only: a generated paper's text is ours. The
+  // paper prints its figures cast (row CAST, `engine/cast.ts`), so the figure may stand a few rupees from the engine's.
+  const hidden = real ? p.years.find((y) => y.taxDepreciation !== undefined && Math.abs(y.taxDepreciation - y.costs.depreciation) > r.bridge.nearRupees && !printsNear(p.text, y.taxDepreciation)) : undefined;
   if (hidden) raise('bridge', `In ${hidden.fy} the tax's depreciation is ₹${rupees(hidden.taxDepreciation as number)} against the books' ₹${rupees(hidden.costs.depreciation)}; the paper never prints the tax's, so the profit it taxes has no working.`, hidden.fy);
+
+  // 13. Printed parts add to their printed total (row CAST): each table cast as a lender casts it, in whole rupees, and the
+  // figures one table carries to another (`engine/prove/footing.ts`). Asked of a download only, once a table, its first miss.
+  if (real) {
+    const misses = footings(p.text), seen = new Set<string>();
+    for (const m of misses) {
+      if (seen.has(m.table)) continue;
+      seen.add(m.table);
+      const n = misses.filter((k) => k.table === m.table).length;
+      raise('casting', `${m.table}: ${m.row}${m.col ? ` in ${m.col}` : ''} prints ${rupees(m.printed)}; its printed parts make ${rupees(m.parts)}${n > 1 ? ` (and ${n - 1} more in this table)` : ''}.`, m.col && /^\d{4}-\d{2}$/.test(m.col) ? m.col : undefined);
+    }
+  }
   return out;
 }

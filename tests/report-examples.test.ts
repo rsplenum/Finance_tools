@@ -50,9 +50,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changedOf, inputOf, preview } from '../site/src/report/model';
 import { allNeeds } from '../site/src/report/document';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
+import { within } from '../engine/cast';
 
 const rs = (n: number) => Math.round(n).toLocaleString('en-IN');
 const cell = (p: ReturnType<typeof preview>, table: string, label: string, at = 0) => p.view!.tables.find((t) => t.id === table)!.rows.find((r) => r.label === label)!.values[at];
+/** A printed figure against the hand-worked one: the paper prints it cast (row CAST, `engine/cast.ts`), its parts adding to
+ * its total, so it stands within `within` rupees of the figure rounded alone; a ratio as printed. */
+const castNear = (printed: string[], hand: (number | string)[]) => printed.map((c, j) => (typeof hand[j] === 'string' ? c === hand[j] : Math.abs(Number(c.replace(/,/g, '')) - (hand[j] as number)) <= within) || `${c} against ${hand[j]}`);
 /** A row's figure as the engine holds it, unrounded, so two routes are compared to the paisa, not at a half rupee's edge. */
 const num = (p: ReturnType<typeof preview>, table: string, label: string, at = 0) => p.view!.tables.find((t) => t.id === table)!.rows.find((r) => r.label === label)!.n![at] as number;
 const example = (id: string) => REPORT_EXAMPLES.find((e) => e.case.id === id)!;
@@ -109,15 +113,15 @@ describe('the report’s worked-example library', () => {
       expect(inputOf(s).loan).toEqual({ amount: c.loan, ratePct: c.ratePct, disbursed: '2026-10', moratoriumMonths: 6, instalments: 60, frequency: 'monthly', style: 'emi' });
       expect([rs(y.sales), rs(y.ebitda), rs(y.depreciation), rs(h.emi * 12), rs(y.interest), rs(h.limit), rs(y.pbt), rs(y.tax), rs(y.cash), y.dscr.toFixed(2)]).toEqual(first);
       // The engine's tables say the same, year by year.
-      // The engine's tables say the same: the first year as shown, and every year to the paisa.
+      // The engine's tables say the same: the first year as shown, and every year within the cast's rupees (row CAST).
       expect([cell(p, 'pl', 'Sales'), cell(p, 'pl', 'Profit before interest, depreciation and tax'), cell(p, 'dscr', 'Debt service (B)'), cell(p, 'pl', 'Less: interest on the term loan'),
-        cell(p, 'wc', 'Limit applied for'), cell(p, 'pl', 'Profit before tax'), cell(p, 'pl', 'Less: tax'), cell(p, 'dscr', 'Cash available (A)'), cell(p, 'dscr', 'DSCR (A ÷ B)')])
-        .toEqual([first[0], first[1], first[3], first[4], first[5], first[6], first[7], first[8], first[9]]);
+        cell(p, 'wc', 'Limit applied for'), cell(p, 'pl', 'Profit before tax'), cell(p, 'pl', 'Less: tax'), cell(p, 'dscr', 'Cash available (A)'), cell(p, 'dscr', 'DSCR (A ÷ B)')].map((c, j, all) => castNear(all, [y.sales, y.ebitda, h.emi * 12, y.interest, h.limit, y.pbt, y.tax, y.cash, first[9]])[j]))
+        .toEqual(Array(9).fill(true));
       expect(p.view!.tables.find((t) => t.id === 'pl')!.rows.find((r) => r.label === 'Sales')!.n).toHaveLength(5);
       h.years.forEach((y, k) => {
         const engine = [num(p, 'pl', 'Sales', k), num(p, 'pl', 'Profit before interest, depreciation and tax', k), num(p, 'dscr', 'Debt service (B)', k), num(p, 'pl', 'Less: interest on the term loan', k),
           num(p, 'pl', 'Profit before tax', k), num(p, 'pl', 'Less: tax', k), num(p, 'dscr', 'Cash available (A)', k), num(p, 'dscr', 'DSCR (A ÷ B)', k)];
-        [y.sales, y.ebitda, h.emi * 12, y.interest, y.pbt, y.tax, y.cash, y.dscr].forEach((v, j) => expect([k, j, engine[j]]).toEqual([k, j, expect.closeTo(v, 2)]));
+        [y.sales, y.ebitda, h.emi * 12, y.interest, y.pbt, y.tax, y.cash, y.dscr].forEach((v, j) => expect([k, j, j === 7 ? engine[j] : Math.abs(engine[j] - v) <= within]).toEqual([k, j, j === 7 ? expect.closeTo(v, 2) : true]));
       });
       expect([`₹${rs(h.cost)}`, h.average.toFixed(2), h.lowest.toFixed(2)]).toEqual(key);
       expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual([`Cost of the project: ${key[0]}`, `Average DSCR: ${key[1]}`, `Lowest DSCR: ${key[2]}`]);

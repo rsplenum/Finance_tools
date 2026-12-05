@@ -11,8 +11,12 @@
  *   2027-28, April to December before it: 9 × 1,06,191.06 = ₹9,55,719.54; the year's interest on the schedule
  *   ₹12,70,423.22, so after it ₹3,14,703.68 (the profit and loss's interest on the term loan that year).
  *   In all before the first sale: 4,24,764.24 + 9,55,719.54 = ₹13,80,483.78, the promoters' to pay (interest paid).
- *   Printed to the rupee: 9,55,719.54 and 3,14,703.68 floor to 9,55,719 and 3,14,703, a rupee short of 12,70,423;
- *   the larger remainder (.68) takes it: 9,55,719 + 3,14,704 = 12,70,423.
+ *   The engine's own split, to the rupee: 9,55,719.54 and 3,14,703.68 floor to 9,55,719 and 3,14,703, a rupee short
+ *   of 12,70,423; the larger remainder (.68) takes it: 9,55,719 + 3,14,704 = 12,70,423.
+ *   As printed (row CAST, engine/cast.ts), each part the running total of the interest rounded, less the last: to the
+ *   first sale 13,80,483.78 rounds to 13,80,484, less 2026-27's 4,24,764 is 9,55,720; to the end of 2027-28
+ *   13,80,483.78 + 3,14,703.68 = 16,95,187.46 rounds to 16,95,187, less 13,80,484 is 3,14,703; 9,55,720 + 3,14,703 =
+ *   12,70,423, and the cost's interest before sales, 4,24,764 + 9,55,720 = 13,80,484, is the means of finance's.
  */
 import { describe, expect, it } from 'vitest';
 import { projectReport, type Report } from '../engine/report';
@@ -59,7 +63,7 @@ describe('the interest of a year with the first sale, split (SIM22c)', () => {
   const s = moradabadState(), p = preview(s), t = docText(reportDoc(s, p, '2026-12-05') as NonNullable<ReturnType<typeof reportDoc>>);
 
   it('prints the split under the year on the schedule, adding to the year’s figure', () => {
-    expect(t).toContain('2027-28 | 12,70,423 | 3,46,111 | 1,38,12,697\nOf which before sales, to the assets’ cost | 9,55,719 |  | \nOf which after, in the profit and loss | 3,14,704 |  | ');
+    expect(t).toContain('2027-28 | 12,70,423 | 3,46,111 | 1,38,12,697\nOf which before sales, to the assets’ cost | 9,55,720 |  | \nOf which after, in the profit and loss | 3,14,703 |  | ');
     expect(t).toContain('2026-27 | 4,24,764 | 0 | 1,41,58,808\nAll before sales, to the assets’ cost | 4,24,764 |  | ');
   });
 
