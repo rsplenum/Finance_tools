@@ -163,7 +163,7 @@ function make(r: Report): Report | undefined {
   const pats = col(cs, (y) => y.pat);
   const flow: Record<string, number[]> = {
     capital: fl('capital'), subsidy: fl('subsidy'), unsecured: fl('unsecured'), wcLoan: fl('wcLoan'), creditors: fl('creditors'),
-    fixedAssets: fl('fixedAssets'), preliminarySpent: fl('preliminarySpent'), stock: fl('stock'), debtors: fl('debtors'),
+    fixedAssets: fl('fixedAssets'), preliminarySpent: fl('preliminarySpent'), stock: fl('stock'), debtors: fl('debtors'), drawings: fl('drawings'),
     pat: same(f('pat'), col(ys, (y) => y.pat)) ? pats : fl('pat'),
     depreciation: same(f('depreciation'), col(ys, (y) => y.depreciation)) ? dep : fl('depreciation'),
     preliminary: same(f('preliminary'), col(ys, (y) => y.preliminary)) ? prelim : fl('preliminary'),
@@ -191,7 +191,7 @@ function make(r: Report): Report | undefined {
   const assetsX = ys[0].flow.fixedAssets, pick = subsetTo(r.cost.map((l) => l.amount), assetsX);
   if (pick) firstOf('fixedAssets', assetsX, sum(pick.map((i) => costP[i])));
 
-  const uses = ['fixedAssets', 'preliminarySpent', 'stock', 'debtors', 'repaid'], srcs = ['capital', 'subsidy', 'unsecured', 'termLoan', 'pat', 'depreciation', 'preliminary', 'wcLoan', 'creditors'];
+  const uses = ['fixedAssets', 'preliminarySpent', 'stock', 'debtors', 'repaid', 'drawings'], srcs = ['capital', 'subsidy', 'unsecured', 'termLoan', 'pat', 'depreciation', 'preliminary', 'wcLoan', 'creditors'];
   let cash = rupee(ys[0].flow.opening);
   cs.forEach((y, k) => {
     for (const key of [...srcs, ...uses]) (y.flow as unknown as Record<string, number>)[key] = flow[key][k];
@@ -203,13 +203,15 @@ function make(r: Report): Report | undefined {
   const bs = (k: keyof ReportYear, flows: number[], exactFlows: number[]) => carry(col(ys, (y) => y[k] as number), exactFlows, flows);
   const minus = (a: number[], b: number[]) => a.map((x, i) => x - b[i]);
   const capital = bs('capital', flow.capital, f('capital')), subsidy = bs('subsidy', flow.subsidy, f('subsidy')), retained = bs('retained', pats, col(ys, (y) => y.pat));
+  // DRAW: the owner's drawings to date, off the cash flow's printed drawings, so the capital account ties.
+  const drawnToDate = bs('drawnToDate', flow.drawings, f('drawings'));
   const unsecured = bs('unsecured', flow.unsecured, f('unsecured')), wcLoan = bs('wcLoan', flow.wcLoan, f('wcLoan')), creditors = bs('creditors', flow.creditors, f('creditors'));
   const termLoan = bs('termLoan', minus(flow.termLoan, flow.repaid), minus(f('termLoan'), f('repaid')));
   const gross = bs('grossBlock', flow.fixedAssets, f('fixedAssets')), acc = bs('accumulated', dep, col(ys, (y) => y.depreciation));
   const prelimLeft = bs('preliminaryLeft', minus(flow.preliminarySpent, prelim), minus(f('preliminarySpent'), col(ys, (y) => y.preliminary)));
   const stock = bs('stock', flow.stock, f('stock')), debtors = bs('debtors', flow.debtors, f('debtors'));
   cs.forEach((y, k) => {
-    y.capital = capital[k]; y.subsidy = subsidy[k]; y.retained = retained[k]; y.netWorth = y.capital + y.subsidy + y.retained;
+    y.capital = capital[k]; y.subsidy = subsidy[k]; y.retained = retained[k]; y.drawnToDate = drawnToDate[k]; y.netWorth = y.capital + y.subsidy + y.retained - y.drawnToDate;
     y.unsecured = unsecured[k]; y.termLoan = termLoan[k]; y.wcLoan = wcLoan[k]; y.creditors = creditors[k];
     y.liabilities = y.netWorth + y.unsecured + y.termLoan + y.wcLoan + y.creditors;
     y.grossBlock = gross[k]; y.accumulated = acc[k]; y.netBlock = y.grossBlock - y.accumulated; y.preliminaryLeft = prelimLeft[k];
@@ -226,7 +228,7 @@ function make(r: Report): Report | undefined {
   const svcI = same(col(ys, (y) => y.serviceInterest), col(ys, (y) => y.tlInterest)) ? col(cs, (y) => y.tlInterest) : leaf((y) => y.serviceInterest);
   cs.forEach((y, k) => {
     y.principal = principal[k]; y.principalRunning = prinRun[k]; y.servicePrincipal = svcP[k]; y.serviceInterest = svcI[k];
-    y.available = y.pat + y.depreciation + y.preliminary + y.tlInterest; y.service = y.servicePrincipal + y.serviceInterest;
+    y.available = y.pat + y.depreciation + y.preliminary + y.tlInterest - y.flow.drawings; y.service = y.servicePrincipal + y.serviceInterest;
   });
   const counted = ys.map((y) => y.counted), over = (xs: number[]) => sum(xs.filter((_, k) => counted[k]));
   const t = c.plan.statement.total;
@@ -234,6 +236,7 @@ function make(r: Report): Report | undefined {
     t.available = over(col(cs, (y) => y.available)); t.service = over(col(cs, (y) => y.service));
     if (t.figures.principalTL !== undefined) t.figures.principalTL = over(svcP);
     if (t.figures.interestTL !== undefined) t.figures.interestTL = over(svcI);
+    if (t.figures.drawings !== undefined) t.figures.drawings = -over(flow.drawings);
   }
   const pt = c.plan.profitTotal;
   if (pt) {
@@ -268,7 +271,7 @@ function subsetTo(xs: number[], target: number): number[] | undefined {
 function holds(r: Report, c: Report): boolean {
   const near = (a: number, b: number) => Math.abs(a - b) <= within;
   const MONEY: (keyof ReportYear)[] = ['sales', 'variable', 'fixed', 'pbdit', 'depreciation', 'taxDepreciation', 'preliminary', 'tlInterest', 'tlInterestNew', 'tlInterestRunning', 'wcInterest', 'guaranteeFee',
-    'pbt', 'interestAdded', 'released', 'partnersAdded', 'taxProfit', 'tax', 'pat', 'capital', 'subsidy', 'retained', 'netWorth', 'unsecured', 'termLoan', 'wcLoan', 'creditors', 'liabilities',
+    'pbt', 'interestAdded', 'released', 'partnersAdded', 'taxProfit', 'tax', 'pat', 'capital', 'subsidy', 'retained', 'drawnToDate', 'netWorth', 'unsecured', 'termLoan', 'wcLoan', 'creditors', 'liabilities',
     'grossBlock', 'accumulated', 'netBlock', 'preliminaryLeft', 'stock', 'debtors', 'cash', 'assets', 'available', 'service', 'principal', 'principalRunning', 'servicePrincipal', 'serviceInterest',
     'contribution', 'fixedAll', 'currentAssets', 'gap'];
   for (let k = 0; k < r.years.length; k++) {

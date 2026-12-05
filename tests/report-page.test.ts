@@ -55,7 +55,7 @@ describe('the project report page', () => {
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
     // SIM1p (D-POL-47): the interest before the first sale in the assets' cost (`beforeSales`, before the tax), and the
     // books' and the tax's depreciation each their own (`booksAndTax`, after it), stated on every report.
-    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'beforeSales', 'tax', 'booksAndTax', 'lossesBefore', 'utilisation', 'price',
+    expect(DATA.assumptions.map((a) => a.id)).toEqual(['simpleCost', 'simpleFunds', 'simpleDrawn', 'simpleRepaid', 'simpleMoratorium', 'simpleFixedGrowth', 'simpleWcRate', 'holidayInterest', 'days', 'wcUsed', 'runningOutside', 'drawings', 'drawingsFlat', 'beforeSales', 'tax', 'booksAndTax', 'lossesBefore', 'utilisation', 'price',
       'guaranteeFee', 'guaranteeFirst', 'cgtmseOther', 'cgtmseRate', 'cgtmseWc', 'cgtmseHybrid', 'cgtmsePmegp']);
     // TAX1: the tax law's set-off of a loss (defaults.json `losses`, the DSCR's words) follows the tax; an expansion adds none carried in.
     // LAW1 (T6, T13): the profit the tax sees (defaults.json `taxedAsBooked`) follows them. 9 before SIM1p's two.
@@ -385,7 +385,7 @@ describe('the plan on the board, in words, used and undone', () => {
 // The fix beside the miss (OR2) on case F as typed on the page (tests/fix.test.ts works its figures by hand): the owner's
 // OR1 figures, only the fixed-asset cover missing.
 const FS: ReportState = {
-  ...EMPTY, borrower: 'proprietor', cost: { ...EMPTY.cost, building: '50 L', machinery: '2.5 Cr' },
+  ...EMPTY, borrower: 'proprietor', drawings: '0', cost: { ...EMPTY.cost, building: '50 L', machinery: '2.5 Cr' },
   loan: { amount: '2.5 Cr', ratePct: '9.3', disbursed: '2026-10', moratoriumMonths: '1', instalments: '180', repayment: 'emi' },
   products: [{ name: 'Widgets', units: '10,000', price: '1,500' }], monthsToStart: '1', utilisation: '60, 70, 80', priceGrowth: '0',
   variablePct: '60', fixed: '1.2 Cr', fixedGrowth: '5', wcLimit: '53 L', wcRate: '9.3',

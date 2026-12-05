@@ -19,7 +19,7 @@ import { fixOf } from '../engine/fix';
 import { AS_TYPED, makePlan, withLevers, type Plan } from '../engine/plan';
 
 export const F: ReportInput = {
-  taxBy: 'proprietor', cost: { building: 5000000, machinery: 25000000 },
+  taxBy: 'proprietor', drawingsMonth: 0, cost: { building: 5000000, machinery: 25000000 },
   loan: { amount: 25000000, ratePct: 9.3, disbursed: '2026-10', moratoriumMonths: 1, instalments: 180, frequency: 'monthly', style: 'emi' },
   salesBy: 'drivers', monthsToStart: 1, products: [{ name: 'Widgets', unitsMonth: 10000, price: 1500 }], priceGrowthPct: 0, utilisationPct: [60, 70, 80],
   variablePct: 60, fixedCosts: 12000000, fixedGrowthPct: 5, days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 5300000, wcRatePct: 9.3,

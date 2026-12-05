@@ -31,6 +31,7 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
       row('Business’s name', plain(f.name), 'fld-rep-name'), row('What it does', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
       row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
       row('Borrower', picked(BORROWER_CHOICES, s.borrower), `fld-borrower-${s.borrower}`),
+      ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
       row('The report is to', picked(PURPOSE_CHOICES, s.purpose), `fld-purpose-${s.purpose}`), row('Kind of business', picked(KIND_CHOICES, s.kind), `fld-kind-${s.kind}`),
     ]),
     cost: kept(HEADS.map((h) => row(h.label, rupees(s.cost[h.id]), `fld-cost-${h.id}`))),

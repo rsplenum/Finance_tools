@@ -22,7 +22,7 @@ const example = reportExample(SPECIMEN_DAY);
 export const SPECIMEN_STATES: Record<SpecimenId, ReportState> = {
   snacks: { ...example, sellFrom: '2027-04', loan: { ...example.loan, disbursed: '2026-11' } },
   laundry: {
-    ...EMPTY, mode: 'simple', borrower: 'proprietor', cost: { ...EMPTY.cost, building: '4 L', machinery: '30 L' },
+    ...EMPTY, mode: 'simple', borrower: 'proprietor', drawings: '0', cost: { ...EMPTY.cost, building: '4 L', machinery: '30 L' },
     products: [
       { name: 'Hotel linen, washed and pressed', units: '9,000', price: '38', unit: 'kg' },
       { name: 'Hospital linen, washed and disinfected', units: '4,000', price: '48', unit: 'kg' },

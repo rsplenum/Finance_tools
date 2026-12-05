@@ -18,7 +18,8 @@
  *   The limit: (22.5 × 35,64,000 − 7.5 × 8,91,000) ÷ 365 = 7,35,07,500 ÷ 365 = 2,01,390.41; its interest at 10.5%: 21,145.99.
  *   Profit before tax: 5,13,000 − 1,87,425 − 1,07,163.60 − 21,145.99 = 1,97,265.41: under ₹12 lakh, so the rebate leaves no
  *   tax (in every year: the most is 9,54,468 in the third). Cash for repayment: 1,97,265.41 + 1,87,425 + 1,07,163.60 =
- *   4,91,854.01; ÷ 2,83,719.48 = 1.73.
+ *   4,91,854.01, less the owner's drawings, 10,000 × 12 = 1,20,000 (DRAW, D-POL-54): 3,71,854.01; ÷ 2,83,719.48 = 1.31.
+ *   Drawings are out of cash, never a cost, so the profit and the tax do not move.
  *   Cost of the project: 14,00,000 + 57,750 + the margin, debtors 35,64,000 × 30 ÷ 365 = 2,92,931.51 (stock and creditors
  *   cancel) less the limit, 91,541.10: 15,49,291.10.
  * Patil Grain Traders (buying and selling, a firm; godown 10 L, racks 4 L; ₹10 L at 10%). Its first year, by hand:
@@ -44,7 +45,7 @@
  *   Cost of the project: 20,00,000 + 78,750 + (5,32,602.74 − 3,52,849.32 = 1,79,753.42) = 22,58,503.42.
  * The later years go the same way in `byHand` below, apart from the engine: each year's use, fixed costs up 5%, the
  * written-down value, the interest month by month and the tax by borrower. Average DSCR, all cash over all debt service:
- * salon 3.13, wholesaler 2.94, studio 2.99; the lowest is each first year.
+ * salon 2.71 (3.13 before drawings, less 6,00,000 ÷ 14,18,597.40 = 0.42), wholesaler 2.94, studio 2.99; the lowest is each first year.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changedOf, inputOf, preview } from '../site/src/report/model';
@@ -61,7 +62,7 @@ const castNear = (printed: string[], hand: (number | string)[]) => printed.map((
 const num = (p: ReturnType<typeof preview>, table: string, label: string, at = 0) => p.view!.tables.find((t) => t.id === table)!.rows.find((r) => r.label === label)!.n![at] as number;
 const example = (id: string) => REPORT_EXAMPLES.find((e) => e.case.id === id)!;
 
-interface Case { heads: [number, number][]; full: number; variablePct: number; fixedMonth: number; loan: number; ratePct: number; tax: (pbt: number) => number }
+interface Case { heads: [number, number][]; full: number; variablePct: number; fixedMonth: number; loan: number; ratePct: number; tax: (pbt: number) => number; drawingsMonth?: number }
 /** The proprietor's tax: nil while the income is at most ₹12 lakh, by the rebate of section 156 (₹60,000, the whole of the
  * slabs' tax to ₹12 lakh: 5% of 4 lakh and 10% of 4 lakh). The salon stays under it in every year, which this holds. */
 const proprietorTax = (i: number) => { expect(i).toBeLessThanOrEqual(1200000); return 0; };
@@ -78,7 +79,8 @@ function byHand(c: Case) {
     let interest = 0;
     for (let m = 0; m < 12; m++) { const i = balance * r; interest += i; balance -= emi - i; }
     const pbt = sales - variable - fixed - depreciation - interest - (limit * c.ratePct) / 100, tax = c.tax(pbt);
-    const cash = pbt - tax + depreciation + interest;
+    // DRAW (D-POL-54): a proprietor's drawings, twelve months of sales a year, out of the cash for the loan.
+    const cash = pbt - tax + depreciation + interest - (c.drawingsMonth ?? 0) * 12;
     return { sales, ebitda: sales - variable - fixed, depreciation, interest, pbt, tax, cash, dscr: cash / (emi * 12) };
   });
   const average = years.reduce((t, y) => t + y.cash, 0) / (emi * 60), lowest = Math.min(...years.map((y) => y.dscr));
@@ -86,8 +88,8 @@ function byHand(c: Case) {
 }
 const firm = (pbt: number) => Math.max(0, pbt) * 0.312, company = (pbt: number) => Math.max(0, pbt) * 0.22 * 1.1 * 1.04;
 const CASES: [string, Case, string[], string[]][] = [
-  ['salon', { heads: [[800000, 15], [600000, 10]], full: (900 * 250 + 300 * 900) * 12, variablePct: 25, fixedMonth: 180000, loan: 1100000, ratePct: 10.5, tax: proprietorTax },
-    ['35,64,000', '5,13,000', '1,87,425', '2,83,719', '1,07,164', '2,01,390', '1,97,265', '0', '4,91,854', '1.73'], ['₹15,49,291', '3.13', '1.73']],
+  ['salon', { heads: [[800000, 15], [600000, 10]], full: (900 * 250 + 300 * 900) * 12, variablePct: 25, fixedMonth: 180000, loan: 1100000, ratePct: 10.5, tax: proprietorTax, drawingsMonth: 10000 },
+    ['35,64,000', '5,13,000', '1,87,425', '2,83,719', '1,07,164', '2,01,390', '1,97,265', '0', '3,71,854', '1.31'], ['₹15,49,291', '2.71', '1.31']],
   ['wholesale', { heads: [[1000000, 10], [400000, 10]], full: (20 * 55000 + 10 * 110000) * 12, variablePct: 87, fixedMonth: 110000, loan: 1000000, ratePct: 10, tax: firm },
     ['1,58,40,000', '7,39,200', '1,45,000', '2,54,965', '92,696', '6,93,271', '4,32,176', '1,34,839', '5,35,034', '2.10'], ['₹20,58,647', '2.94', '2.10']],
   ['studio', { heads: [[500000, 10], [1500000, 15]], full: (6 * 120000 + 12 * 15000) * 12, variablePct: 35, fixedMonth: 280000, loan: 1500000, ratePct: 10.5, tax: company },

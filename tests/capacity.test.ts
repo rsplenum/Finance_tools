@@ -70,7 +70,7 @@ function metalsYears(m: number) {
  * a proprietor under the rebate (tax nil), the loan drawn in April and repaid from that month, so every year of the loan
  * is a whole financial year with `forLoan` of cash. */
 const loanOnly = (forLoan: number, o: { ratePct: number; instalments: number; amount: number; style: 'emi' | 'equal-principal'; moratorium?: number; disbursed?: string }): ReportInput => ({
-  taxBy: 'proprietor', cost: { machinery: 2 * o.amount },
+  taxBy: 'proprietor', drawingsMonth: 0, cost: { machinery: 2 * o.amount },
   loan: { amount: o.amount, ratePct: o.ratePct, disbursed: o.disbursed ?? '2027-04', moratoriumMonths: o.moratorium ?? 0, instalments: o.instalments, frequency: 'monthly', style: o.style },
   salesBy: 'typed', sales: 10 * forLoan, salesGrowthPct: 0, monthsToStart: 0, variablePct: 90, fixedCosts: 0, fixedGrowthPct: 0,
   days: { stock: 0, debtors: 0, creditors: 0 }, wcLimit: 0, wcRatePct: 0,
@@ -251,7 +251,7 @@ describe('invariants over random fictional units', () => {
   const unit = (): ReportInput => {
     const cost = Math.round(2000000 + rnd() * 18000000), sales = Math.round(cost * (0.8 + rnd() * 1.7));
     return {
-      taxBy: pick(['proprietor', 'firm', 'company']), cost: { machinery: Math.round(cost * 0.7), building: Math.round(cost * 0.3) },
+      taxBy: pick(['proprietor', 'firm', 'company']), drawingsMonth: 0, cost: { machinery: Math.round(cost * 0.7), building: Math.round(cost * 0.3) },
       loan: { amount: Math.round(cost * (0.4 + rnd() * 0.5)), ratePct: Math.round((8 + rnd() * 6) * 10) / 10, disbursed: '2026-07', moratoriumMonths: pick([0, 3, 6, 12]), instalments: pick([36, 48, 60, 84, 96]), frequency: 'monthly', style: pick(['emi', 'equal-principal']) },
       salesBy: 'typed', sales, salesGrowthPct: pick([5, 8, 10]), monthsToStart: pick([0, 2, 4, 6]),
       variablePct: Math.round(50 + rnd() * 25), fixedCosts: Math.round(sales * (0.04 + rnd() * 0.1)), fixedGrowthPct: pick([0, 3, 5]),

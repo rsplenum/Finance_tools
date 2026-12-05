@@ -13,7 +13,7 @@ import { rupee, within } from '../cast';
 import { footings } from './footing';
 import { COSTS, monthWords, rupees, type CostId, type Paper, type PaperMove, type PaperYear, type Treatment } from './paper';
 
-export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth' | 'bridge' | 'casting';
+export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth' | 'bridge' | 'casting' | 'drawings';
 export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'binds', n: 1, title: 'What binds: the test and the year that set each suggestion' },
   { id: 'months', n: 2, title: 'A part year carries its own months of each cost' },
@@ -31,6 +31,8 @@ export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'bridge', n: 12, title: 'The profit the tax sees, bridged from the books' },
   // Row CAST (docs/rows/SIM.md): a lender casts every table before reading it.
   { id: 'casting', n: 13, title: 'A printed table whose parts miss their total' },
+  // Row DRAW (D-POL-52): a proprietor lives on what the business makes.
+  { id: 'drawings', n: 14, title: 'A proprietor\'s drawings, neither typed nor said' },
 ];
 export interface Question { id: QuestionId; n: number; title: string; year?: string; what: string }
 export type Rules = typeof RULES;
@@ -191,5 +193,8 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
       raise('casting', `${m.table}: ${m.row}${m.col ? ` in ${m.col}` : ''} prints ${rupees(m.printed)}; its printed parts make ${rupees(m.parts)}${n > 1 ? ` (and ${n - 1} more in this table)` : ''}.`, m.col && /^\d{4}-\d{2}$/.test(m.col) ? m.col : undefined);
     }
   }
+  // 14. A proprietor's drawings (DRAW, D-POL-52): the owner lives on the business, so a paper that neither types what
+  // the owner takes nor names drawings at all leaves every rupee of profit in the cash for the loan and in the net worth.
+  if (p.proprietor && p.proprietor.drawingsMonth === undefined && !/drawings/i.test(p.text)) raise('drawings', 'The borrower is a proprietor whose living comes from the business; the paper neither types what the owner takes a month nor says that none is taken, so the cash for the loan and the net worth keep it all.');
   return out;
 }

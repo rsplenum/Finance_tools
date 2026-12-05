@@ -104,8 +104,10 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   if (!money(outlay, r.fixedAssets + (x.cost.preliminary ?? 0) + r.marginMoney)) return { why: 'The two computations disagree on the project\'s cost' };
   const project: WorthFlow[] = [{ label: 'The cost of the project, without the interest and fee before sales start', months: 0, amount: -outlay }];
   ys.forEach((y, k) => {
+    // The cash available is after a proprietor's drawings (DRAW, D-POL-54): the project's return is the business's own,
+    // before what its owner takes out, so they are added back here.
     const before = k ? own(ys[k - 1]) : r.marginMoney;
-    project.push({ label: 'Cash available, less the working capital added', fy: y.fy, months: monthsTo(drawn, y.fy), amount: y.available - (own(y) - before) });
+    project.push({ label: 'Cash available, less the working capital added', fy: y.fy, months: monthsTo(drawn, y.fy), amount: y.available + y.flow.drawings - (own(y) - before) });
   });
   const end = monthsTo(drawn, last.fy);
   project.push({ label: 'Net fixed assets and own working capital at book value', fy: last.fy, months: end, amount: last.netBlock + own(last) });
@@ -113,7 +115,8 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   // cash already counted and the expenses still to be written off.
   const capital = ys[0].capital;
   const promoters: WorthFlow[] = [{ label: 'The promoters\' own money', months: 0, amount: 0 - capital }];
-  for (const y of ys) promoters.push({ label: 'Net cash flow of the year', fy: y.fy, months: monthsTo(drawn, y.fy), amount: y.flow.net });
+  // A proprietor's drawings are money back to the promoter, beside the cash the year leaves in the business (DRAW).
+  for (const y of ys) promoters.push({ label: y.flow.drawings > 0 ? 'Net cash flow of the year, with the owner\'s drawings' : 'Net cash flow of the year', fy: y.fy, months: monthsTo(drawn, y.fy), amount: y.flow.net + y.flow.drawings });
   const left = last.netWorth - last.cash - last.preliminaryLeft;
   // The same end value from the balance sheet's other side: the assets kept less everything owed, the whole limit too.
   if (!money(left, last.netBlock + last.stock + last.debtors - last.creditors - last.wcLoan - last.termLoan - last.unsecured)) return { why: 'The two computations disagree on the promoters\' value at the end' };

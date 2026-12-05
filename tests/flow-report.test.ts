@@ -73,7 +73,7 @@ describe('the project report: what each early choice rules out', () => {
 
   it('no working-capital limit: a limit and rate typed before are never counted, no limit rows or method printed', () => {
     const s: ReportState = { ...EX(), wcBy: 'none', wcLimit: '5 L', wcRate: '11' };
-    expect([...ruledOut(s)].sort()).toEqual(['collateral', 'wcLimit', 'wcRate']);
+    expect([...ruledOut(s)].sort()).toEqual(['collateral', 'drawings', 'wcLimit', 'wcRate']);
     const x = inputOf(s);
     expect(x.wcLimit).toBe(0);
     expect(fitted(s).wcRate).toBe('');

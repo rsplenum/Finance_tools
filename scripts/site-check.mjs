@@ -2190,6 +2190,10 @@ if (touched('/project-report/')) {
   }
   if ((await page.getByTestId('mode-simple').getAttribute('aria-pressed')) !== 'true') v('the project report opens in Professional');
   await ceiling(page, v, REP_DEFAULT, 'the project report');
+  // DRAW (D-POL-52): Rahul raised the count by one for a proprietor, who is asked what they take a month to live on.
+  await page.check('field=Proprietor');
+  if (!(await page.locator('#fld-drawings').count())) v('DRAW: a proprietor is not asked their drawings');
+  await ceiling(page, v, REP_DEFAULT + 1, 'the project report for a proprietor');
   if (await page.locator('#more-options [name="fld-mode"]').count()) v('UX-2.1: the choice of how much to ask is still under More options');
   if (!(await page.locator('.builder-ask > :first-child [data-mode-switch]').count())) v('UX-2.1: the switch to Professional is not at the top of the step');
   await page.check('field=Partnership firm or LLP');
@@ -2550,7 +2554,7 @@ if (touched('/project-report/')) {
   for (const id of ['field=Proprietor', 'field=EMI every month']) await page.check(id);
   for (const [id, value] of [['field=Building and civil works', '50 L'], ['field=Plant and machinery', '2.5 Cr'], ['field=Term loan you will ask for', '2.5 Cr'], ['field=Interest rate (% a year)', '9.3'],
     ['field=Month the loan is first drawn', '2026-10'], ['#fld-tl-moratorium', '1'], ['field=Number of instalments', '180'], ['#fld-product-0-name', 'Widgets'], ['#fld-product-0-units', '10,000'],
-    ['#fld-product-0-price', '1,500'], ['field=Months from the loan to the first sales (0 if at once)', '1'], ['field=Materials and other variable costs (% of sales)', '60'], ['field=Fixed costs in a full first year', '1.2 Cr'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '53 L'], ['field=Its interest rate (% a year)', '9.3']])
+    ['#fld-product-0-price', '1,500'], ['field=Months from the loan to the first sales (0 if at once)', '1'], ['field=Materials and other variable costs (% of sales)', '60'], ['field=Fixed costs in a full first year', '1.2 Cr'], ['field=Fixed costs: growth a year (%)', '5'], ['field=Working-capital limit you will ask for', '53 L'], ['field=Its interest rate (% a year)', '9.3'], ['#fld-drawings', '0']])
     await leave(page, id, value);
   await expectText(page, v, 'rep-cause-assets', /^The assets wear out faster than the loan is repaid/, 'case F\'s cause');
   await expectFigures(page, v, 'rep-work-text-fix-0', '1,13,10,000 2,50,00,000', 'case F: the smaller loan over 15 years');

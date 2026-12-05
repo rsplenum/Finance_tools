@@ -43,9 +43,9 @@ const raised = (p: Paper, id: QuestionId) => ask(p).filter((q) => q.id === id);
 const withPart = (costs: Partial<Record<CostId, number>>, months = 4, extra: Partial<PaperYear> = {}) => made({ years: [year('2030-31', months, { ...PART, ...costs }, {}, extra), year('2031-32', 12, FULL), year('2032-33', 12, FULL)] });
 
 describe('the examiner\'s questions, each on a made-up paper that must raise it and one that must not', () => {
-  it('a plain paper raises nothing; eight questions as section 12 numbers them, four from the readers (SIM22b, READ), then casting (CAST)', () => {
+  it('a plain paper raises nothing; eight questions as section 12 numbers them, four from the readers (SIM22b, READ), then casting (CAST) and a proprietor\'s drawings (DRAW)', () => {
     expect(ask(made())).toEqual([]);
-    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
   it('1. what binds: a suggestion set in a part year, or asking many times what every full year needs', () => {
@@ -218,6 +218,21 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     // Quiet: the parts add up; or a paper the engine wrote itself.
     expect(raised(pl('36,00,000'), 'casting')).toEqual([]);
     expect(raised({ ...pl('36,00,001'), from: 'ours' }, 'casting')).toEqual([]);
+  });
+
+  it('14. a proprietor\'s drawings, neither typed nor said (DRAW, D-POL-52)', () => {
+    // The tinsmith run by its owner, with no word of what the owner takes: asked.
+    expect(raised(made({ proprietor: {} }), 'drawings').map((q) => q.n)).toEqual([14]);
+    // Quiet: the drawings typed (none is an answer), or the paper names them; a firm or a company is never asked.
+    expect(raised(made({ proprietor: { drawingsMonth: 0 } }), 'drawings')).toEqual([]);
+    expect(raised(made({ proprietor: {}, text: 'The owner’s drawings: None: the profits stay in the business' }), 'drawings')).toEqual([]);
+    expect(raised(made(), 'drawings')).toEqual([]);
+    // Typed, the figure is a typed fact (question 4 asks that it is printed as typed) and kept flat a stated assumption
+    // (question 8 asks that the paper says so).
+    const typed = assumedOf({ ...inputOf(moradabadState()), drawingsMonth: 25000 });
+    expect(typed.filter((f) => f.id.startsWith('drawings')).map((f) => [f.id, f.maker, f.forms[0].slice(0, 32)])).toEqual([['drawings', 'typed', '₹25,000 a month, as typed'], ['drawingsFlat', 'assumption', 'The month’s figure you typed, th']]);
+    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'typed').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: typed ₹25,000 a month, as typed; the paper never prints it/)]);
+    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'maker').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: The month’s figure you typed, the same in every year.*made by a stated assumption; the paper does not say so/)]);
   });
 });
 
