@@ -21,7 +21,7 @@ import MONEY from './data/report/library/money.json';
 import CLOSE from './data/report/library/close.json';
 import PROFESSIONAL from './data/report/library/professional.json';
 import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
-import { projectReport, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
+import { projectReport, workedLimit, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
 import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
 import { monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
@@ -154,7 +154,7 @@ const CONDITIONS = [
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
-  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better',
+  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -234,6 +234,8 @@ class Composer {
       one: x.taxBy === 'proprietor',
       do: trade.rules.kind === 'do',
       wc: r.wcLimit > 0.5,
+      // SIM22e: a limit the borrower typed, not the one the days work out (D-UX-112): chapter 6 says whose size it is.
+      wcTyped: r.wcLimit > 0.5 && !!workedLimit(x) && Math.abs(r.wcLimit - (workedLimit(x) as { limit: number }).limit) >= 1,
       beforeSales: (x.monthsToStart ?? 0) > 0,
       idcAdded: r.finance.interestAdded > 0.005 || r.idc.way === 'added',
       payFromSale: x.loan.moratoriumMonths === x.monthsToStart,
@@ -319,7 +321,7 @@ class Composer {
     const low = r.lowest as { dscr: number; fy: string };
     Object.assign(s, {
       cost: fig(lakh(r.projectCost)), loan: fig(lakh(r.finance.termLoan)), promoter: fig(lakh(r.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
-      wc: r.wcLimit > 0.5 ? fig(lakh(r.wcLimit)) : undefined, rate: fig(pct(x.loan.ratePct as number)), n: fig(String(x.loan.instalments)),
+      wc: r.wcLimit > 0.5 ? fig(lakh(r.wcLimit)) : undefined, wcWorked: workedLimit(x) ? fig(lakh((workedLimit(x) as { limit: number }).limit)) : undefined, rate: fig(pct(x.loan.ratePct as number)), n: fig(String(x.loan.instalments)),
       mor: fig(String(x.monthsToStart ?? 0)), drawn: fig(monthOf(x.loan.disbursed as string)), start: fig(monthOf(r.start)),
       first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
       instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(r.idc.total)),

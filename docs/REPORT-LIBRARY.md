@@ -805,13 +805,13 @@ Rule `ch.cost`.
 |---|---|
 | `text` | The term loan of {loan} is repaid in {n} [monthly?monthly\|quarterly] instalments from {first}, the first of {instalment}, at {rate} a year. |
 
-#### `cost.wc` version 2
+#### `cost.wc` version 3
 
 Rule `ch.cost`; only when `wc`.
 
 | Part | Words |
 |---|---|
-| `text` | Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size follows from the days of stock and credit in Chapter 11. |
+| `text` | when `wcTyped`: Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size is the borrower’s own. Worked out from the days of stock and credit in Chapter 11, the lower of the second method and the turnover method, it would be {wcWorked}.<br>else: Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size follows from the days of stock and credit in Chapter 11. |
 
 #### `lede.sales` version 1
 

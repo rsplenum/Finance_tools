@@ -323,11 +323,13 @@ export { COST_HEADS };
 /** The limit worked out as two bars (O2c): the two figures it is the lower of, the lower in ink as the answer; the engine's
  * figures (engine/report.ts), none worked out here. */
 export function workedBars(s: ReportState): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean }[] } | undefined {
-  if (wcByOf(s) !== 'worked') return undefined;
+  // SIM22e: beside a limit typed, the same two bars say what the days would support (`besideLine` says it in words).
+  const by = wcByOf(s);
+  if (by !== 'worked' && by !== 'typed') return undefined;
   const w = workedLimit(inputOf(s));
   if (!w) return undefined;
   const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL, needLow = w.limit === w.need;
-  return { unit: 'The limit is the lower of the two.', rows: [
+  return { unit: by === 'typed' ? 'Worked out from the days, the limit would be the lower of the two.' : 'The limit is the lower of the two.', rows: [
     { key: 'need', label: `${share}% of stock and debtors, less creditors`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
     { key: 'turnover', label: `${bank}% of a full first year’s sales`, n: w.turnover, text: `₹${inr(w.turnover)}`, main: !needLow }] };
 }
@@ -350,6 +352,18 @@ export function workedLine(s: ReportState): string | undefined {
   const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL;
   return w ? `Worked out: ₹${inr(w.limit)}. It is the lower of ${share}% of stock and debtors less creditors, ₹${inr(w.need)}, and ${bank}% of a full first year's sales, ₹${inr(w.turnover)}.`
     : 'Worked out once the sales, the costs and the days are in.';
+}
+/** SIM22e: beside a limit typed, the one this site would work out from the days, named as the lower of the two
+ *  (CONVENTIONS row 33, D-UX-112), for the page under the limit box and the paper under its working-capital table. The
+ *  paper printed both methods year by year and never said which the site's own limit follows (ChatGPT's reading, 4).
+ *  Words only: every figure is the engine's (`workedLimit`, worked twice there). */
+export function besideLine(s: ReportState): string | undefined {
+  if (wcByOf(s) !== 'typed') return undefined;
+  const x = inputOf(s), w = workedLimit(x), typed = x.wcLimit;
+  if (!w || typed === undefined || !(typed > 0.5)) return undefined;
+  const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL;
+  const same = Math.abs(typed - w.limit) < 1;
+  return `Worked out from the days, the limit would be ₹${inr(w.limit)}, the lower of ${share}% of stock and debtors less creditors, ₹${inr(w.need)}, and ${bank}% of a full first year's sales, ₹${inr(w.turnover)}. ${same ? 'The limit typed is the same.' : `The limit applied for is the one typed, ₹${inr(typed)}.`}`;
 }
 /** A side's costs added up from its heads, in words, while any is typed (expert mode). */
 export function headsSum(s: ReportState, side: 'variable' | 'fixed'): string | undefined {

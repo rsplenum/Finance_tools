@@ -12,6 +12,7 @@ The paid product is the document a lender accepts on the first submission. It sa
 - Turn the page's result into a document of plain blocks (a title, pairs, a strip of key figures, text, lists, a shaded box, tables, a signature), then write that one model as the PDF, the Excel copy and the Word copy, so the three never disagree.
 - Make the file's bytes in the tap itself, with no `await` before the click, so that phones allow the download.
 - No figure is computed in document code. Give every document a test that it holds no figure the page did not show or the user did not type.
+- Read the facts as the calculation took them, never the raw input box again: a second reading parses differently ("50 L" read as nothing) and a line drops. A sentence saying why a figure is what it is holds only on the path where that is true: test it both ways.
 
 ## What a lender document says
 
