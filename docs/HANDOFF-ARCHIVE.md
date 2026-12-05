@@ -626,3 +626,7 @@ ELIG3 (review EL-7) built on `elig2-loans`, #299. ELIG5 built (01-12-2026): an o
 
 - 04-12-2026, moved from the handoff’s HOME1 row: merged 02-12-2026 as #365 (reviews 1 to 3) and #366 (review 4).
 - 04-12-2026, moved from the handoff’s UX1 row: the hierarchy written and shown first (UX1a, merged 02-12-2026 on Rahul’s yes, D-UX-408); the still screen in the DSCR, estimate and CMA as one part (UX1b, merged 02-12-2026, #362; the report brought onto it the same day on Rahul’s photo, for his word).
+
+- 05-12-2026, moved from the handoff's state line: **REV8 (UX-8), FLOW2 (UX-9), EST-G4** merged (#376 to #379). **ANSWER2a (UX-14, UX-15)**: merged (#382, D-UX-416).
+- 05-12-2026, shortened in the handoff: ACCT2c merged (#374: accounts live since 03-12-2026 on Rahul's yes; his own try and Print in Safari and Firefox in `docs/OWNER.md`).
+- 05-12-2026, from the handoff's SIM line: the ledger PR-6 1 to 27, D-POL-43 to 46, D-UX-410, D-BIZ-43, D-TECH-132; three engines.
