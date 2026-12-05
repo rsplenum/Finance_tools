@@ -35,7 +35,7 @@ export const REPORT_CASES = {
   typical: base(),
   // Rahul's invented case of 03-12-2026 (D-BIZ-43; docs/rows/SIM.md, SIM1a "The fixture"): every benchmark but one missed.
   moradabad: with_((s) => {
-    Object.assign(s, { borrower: 'proprietor', scheme: '', security: 'property', collateral: '2 Cr', utilisation: '60, 70, 80', variablePct: '60', fixedMonth: '5 L',
+    Object.assign(s, { borrower: 'proprietor', drawings: '0', scheme: '', security: 'property', collateral: '2 Cr', utilisation: '60, 70, 80', variablePct: '60', fixedMonth: '5 L',
       fixedGrowth: '5', wcBy: 'typed', wcLimit: '50 L', wcRate: '9', sellFrom: '2027-12', years: '9', days: { stock: '30', debtors: '30', creditors: '30' },
       products: [{ name: 'Stainless steel handicrafts', units: '100', price: '25,000', unit: '' }], doc: { name: '', activity: '', address: '', lender: '', preparedBy: '' } });
     Object.assign(s.cost, { building: '50 L', machinery: '2 Cr' });

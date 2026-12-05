@@ -50,6 +50,9 @@ export function walkOf(s: ReportState): WalkQ[] {
   add({ ...fact('preparedBy', 'Prepared by', 'Who is preparing the report?', SHARED.preparedBy), value: s.doc.preparedBy });
   add({ id: 'borrower', field: 'fld-borrower', step: 'business', name: 'Borrower', question: 'Who is the borrower?', hint: 'It sets the tax.', kind: 'choice',
     choices: BORROWER_CHOICES, value: s.borrower ?? '', set: (x, borrower) => ({ ...x, borrower }) });
+  // DRAW (D-POL-52): a proprietor lives on what they take from the business; it comes out of the cash before the loan.
+  if (s.borrower === 'proprietor') add({ id: 'drawings', field: 'fld-drawings', step: 'business', name: 'Drawings', question: 'What do you take from the business a month to live on?',
+    hint: '0 if none. It comes out of the business’s cash before the loan is paid.', kind: 'amount', unit: '₹', value: s.drawings ?? '', set: (x, drawings) => ({ ...x, drawings }) });
   // Why the report, and what kind of business (UX-8.3): they decide the questions after them. Growing a running business
   // asks today's sales beside the new line; the kind sets which costs are asked and PMEGP's kind of unit.
   add({ id: 'purpose', field: 'fld-purpose', step: 'business', name: 'The report is to', question: 'What is the report for?', hint: 'It decides what we ask next.', kind: 'choice',

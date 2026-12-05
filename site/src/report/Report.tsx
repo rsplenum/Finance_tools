@@ -89,7 +89,7 @@ const IN_SIMPLE = new Set(['fld-tl-moratorium']);
 const BOXES: [string, string][] = [
   ['When you will start selling', 'fld-sellFrom'], ['Repayment period after the holiday', 'fld-years'], ['Holiday before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['What backs the loan', 'fld-security'],
   ['The working-capital limit: worked', 'fld-wcBy'], ['The working-capital limit worked', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
-  ['Who the borrower', 'fld-borrower'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
+  ['Who the borrower', 'fld-borrower'], ['What you take from the business', 'fld-drawings'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
   ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'],
   ['The term loan: the number', 'fld-tl-instalments'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
   ['Unsecured', 'fld-unsecured'], ['Sales in', 'fld-sales'], ['Sales: growth', 'fld-salesGrowth'], ['Use of the capacity', 'fld-utilisation'], ['The price: growth', 'fld-priceGrowth'],
@@ -215,7 +215,7 @@ const savedStep = (): StepId | undefined => {
 };
 const saveStep = (id: StepId) => { try { if (id === 'business') localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
 /** The step a box is asked in, by its id, for the count on the progress line; a link finds its step in the page itself. */
-const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
+const stepOfBox = (id: string): StepId => /^(fld-rep-(note|blank|words|story)|rep-read)/.test(id) ? 'words' : /^fld-(rep-|borrower|drawings|partners)/.test(id) ? 'business' : id === 'cost' || id.startsWith('fld-cost-') ? 'cost' : id === 'fld-pending' ? 'check'
   : /^fld-(tl-|years|scheme|category|area|activity|pmegp|tarun|subsidy|unsecured|cashAtStart|running|security|collateral|cgtmse|concession|feeRate|wc|days-)/.test(id) ? 'loan' : 'sales';
 /** What each step still needs: the engine's needs by their boxes, and the first page's facts on the first step. */
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
@@ -559,6 +559,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     <Choice name="fld-borrower" legend="Who is the borrower? It sets the tax." options={BORROWER_CHOICES} value={s.borrower} columns
       onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
     <ExampleHint id="fld-borrower" class="mt-1" />
+    {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). */}
+    {s.borrower === 'proprietor' && <div class="mt-4 @md:max-w-sm">{amount('fld-drawings', 'What you take from the business a month to live on', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
+      '0 if none. It comes out of the business’s cash before the loan is paid.')}</div>}
     {/* UX-8.3: why the report and what kind of business, which decide the questions after them, as in Simple's walk. */}
     <Choice name="fld-purpose" legend="What is the report for?" options={PURPOSE_CHOICES} value={s.purpose}
       onChange={(p) => update((x) => withPurpose(x, p))} />

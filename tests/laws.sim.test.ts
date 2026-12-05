@@ -126,13 +126,16 @@ function reportCase(rnd: () => number): ReportInput {
     ...(() => { const p = partnersOf(rnd, machinery); return p ? { partners: p } : {}; })(),
   };
 }
+/** A proprietor's drawings (DRAW, D-POL-52), asked of every proprietor: none, or up to ₹60,000 a month. Drawn after the
+ * case's other facts, so the seeds' earlier cases keep their figures. */
+const withDrawings = (rnd: () => number, x: ReportInput): ReportInput => (x.taxBy === 'proprietor' ? { ...x, drawingsMonth: tools(rnd).int(0, 6) * 10000 } : x);
 
 describe('the laws over the project report (P1, P2, D5, X1 and the DSCR\'s)', () => {
   for (const seed of SEEDS) it(`seed ${seed}`, () => {
     const rnd = random(seed * 7), bad: string[] = [];
     let ran = 0;
     for (let n = 0; n < 80; n++) {
-      const x = reportCase(rnd), r = projectReport(x);
+      const x = withDrawings(rnd, reportCase(rnd)), r = projectReport(x);
       if (!('years' in r)) continue;
       ran++;
       const rep = r as Report, w = `report ${n}`;

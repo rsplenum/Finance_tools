@@ -14,7 +14,8 @@
     "interestOther": "Interest on other borrowings (working capital)",
     "leaseRentals": "Lease rentals",
     "existingEmis": "Existing EMIs (interest and principal)",
-    "interestAdded": "Interest added to the loan, not paid"
+    "interestAdded": "Interest added to the loan, not paid",
+    "drawings": "Less: the owner’s drawings"
   },
   "base": {
     "available": ["pat", "depreciation", "nonCash"],

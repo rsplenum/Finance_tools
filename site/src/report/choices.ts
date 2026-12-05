@@ -23,7 +23,9 @@ export type ReportItem =
   /** The limit's rate, its stated assumption "fully used", the bank's share and the limit rows: no limit is asked. */
   | 'wcRate'
   /** Collateral's market value and the way to type it: Mudra lends without, or the borrower said no property backs it. */
-  | 'collateral';
+  | 'collateral'
+  /** DRAW (D-POL-52): the owner's drawings, asked of a proprietor only. */
+  | 'drawings';
 
 export interface ReportRule {
   choice: string;
@@ -37,6 +39,10 @@ const months = (t: string) => (t.trim() ? parseAmount(t, false) : undefined);
 const wcBy = (s: ReportState) => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);
 
 export const REPORT_CHOICES: ReportRule[] = [
+  {
+    choice: 'borrower', when: 'A firm or a company borrows', holds: (s) => !!s.borrower && s.borrower !== 'proprietor',
+    rulesOut: [{ id: 'drawings', what: 'The owner’s drawings a month: a proprietor’s question' }],
+  },
   {
     choice: 'salesBy', when: 'An expansion: a running business adds a line', holds: (s) => s.salesBy === 'expansion',
     rulesOut: [{ id: 'scheme:pmegp', what: 'PMEGP, which finances new units only' }],
@@ -87,5 +93,6 @@ export function fitted(s: ReportState): ReportState {
   if (out.has('holidayInterest') && x.loan.holidayInterest) { const { holidayInterest: _, ...loan } = x.loan; x = { ...x, loan }; }
   if (out.has('wcLimit') && x.wcLimit.trim()) x = { ...x, wcLimit: '' };
   if (out.has('wcRate') && x.wcRate.trim()) x = { ...x, wcRate: '' };
+  if (out.has('drawings') && x.drawings?.trim()) x = { ...x, drawings: '' };
   return x;
 }

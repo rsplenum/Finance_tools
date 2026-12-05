@@ -107,12 +107,19 @@ export interface ReportInput {
    * sheet is not asked, so their balance and principal stand outside the balance sheet and the cash flow (report.json
    * `runningOutside`). Absent in an expansion, it is needed: blank is never read as none (CLAUDE.md 14). */
   running?: Partial<RunningTerms>[];
+  /** DRAW (D-POL-52, 53): a proprietor's drawings, what the owner takes from the business a month to live on (0 if
+   * none); asked of a proprietor only, and needed then: blank is never read as none (CLAUDE.md 14). Flat as typed, from the
+   * first month of sales in a new unit and all year in an expansion; out of the cash and the capital account after tax,
+   * never a cost, and taken off the cash available in the DSCR. Ignored for any other borrower. */
+  drawingsMonth?: number;
 }
 
 export interface CostLine { id: HeadId | 'margin' | 'idc' | 'fee'; label: string; amount: number }
 export interface Flow {
   capital: number; subsidy: number; unsecured: number; termLoan: number; pat: number; depreciation: number; preliminary: number; wcLoan: number; creditors: number; sources: number;
-  fixedAssets: number; preliminarySpent: number; stock: number; debtors: number; repaid: number; uses: number; net: number; opening: number; closing: number;
+  fixedAssets: number; preliminarySpent: number; stock: number; debtors: number; repaid: number;
+  /** DRAW: the owner's drawings in the year, a use of cash (0 but for a proprietor who takes some). */
+  drawings: number; uses: number; net: number; opening: number; closing: number;
 }
 export type RatioPart = 'currentRatio' | 'debtEquity' | 'tolTnw' | 'interestCover' | 'netMarginPct' | 'facr' | 'dscr'
   | 'grossMarginPct' | 'ebitdaMarginPct' | 'roce' | 'roe' | 'assetTurnover';
@@ -136,7 +143,8 @@ export interface ReportYear {
    * deducted then; `partnersAdded`, a firm's partners' pay and interest above the year's limits (T13, LAW1b); `taxProfit`,
    * the profit the tax sees before losses: pbt + interestAdded − released + partnersAdded (D-POL-29). */
   guaranteeFee: number; pbt: number; interestAdded: number; released: number; partnersAdded: number; taxProfit: number; tax: number; pat: number;
-  capital: number; subsidy: number; retained: number; netWorth: number; unsecured: number; termLoan: number; wcLoan: number; creditors: number; liabilities: number;
+  /** `drawnToDate`, DRAW: the owner's drawings to the year's end, taken off the capital account (0 but for a proprietor). */
+  capital: number; subsidy: number; retained: number; drawnToDate: number; netWorth: number; unsecured: number; termLoan: number; wcLoan: number; creditors: number; liabilities: number;
   grossBlock: number; accumulated: number; netBlock: number; preliminaryLeft: number; stock: number; debtors: number; cash: number; assets: number;
   flow: Flow;
   /** `principal`, the new loan's, repaid in the cash flow; `principalRunning`, the loans already running's, in the debt
@@ -382,6 +390,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (isNum(x.wcLimit) && x.wcLimit > 0 && !isNum(x.wcRatePct)) needs.push('The working-capital limit: its interest rate');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral\'s market value: a figure of 0 or more');
   if (x.cashAtStart !== undefined && !(isNum(x.cashAtStart) && x.cashAtStart >= 0)) needs.push('Your own money kept in the business: a figure of 0 or more');
+  if (x.taxBy === 'proprietor' && !(isNum(x.drawingsMonth) && x.drawingsMonth >= 0)) needs.push(DRAWINGS_NEED);
   if (x.salesBy === 'expansion') {
     if (!Array.isArray(x.running)) needs.push(RUNNING_NEED);
     else x.running.forEach((r, i) => needs.push(...runningNeeds(r).map((t) => `Loan already running ${i + 1}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`)));
@@ -391,6 +400,8 @@ export function reportNeeds(x: ReportInput): string[] {
 
 /** An expansion's question on its loans already running, unanswered (O3). */
 export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
+/** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
+export const DRAWINGS_NEED = 'What you take from the business a month to live on (0 if none)';
 
 export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const needs = reportNeeds(x);
@@ -519,9 +530,14 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     return { fy, ...(expansion ? { today: today[k], line } : {}), sales, variable, fixed, pbdit: sales - variable - fixed, depreciation, taxDepreciation, preliminary: k < years ? prelimAll / years : 0, wcInterest: part((limit * wcRate) / 100, k), guaranteeFee: feeOf(fy) };
   });
   const apart = rows.some((r) => !money(r.depreciation, r.taxDepreciation));
-  const proj: ProjectionYear[] = rows.map((r) => ({
+  // DRAW (D-POL-52, 53): a proprietor's drawings a year, flat as typed: a new unit's from its first month of sales, an
+  // expansion's for the whole year, as its business runs all year.
+  const drawMonth = x.taxBy === 'proprietor' ? (x.drawingsMonth ?? 0) : 0;
+  const drawn = fys.map((_, k) => (expansion ? drawMonth * 12 : part(drawMonth * 12, k)));
+  const proj: ProjectionYear[] = rows.map((r, k) => ({
     fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, ...(apart ? { taxDepreciation: r.taxDepreciation } : {}), nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
     otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}),
+    ...(drawn[k] > 0 ? { drawings: drawn[k] } : {}),
   }));
   if (early > 0) proj[0].interestFromCost = early;
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
@@ -563,7 +579,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
 
   const collateral = isNum(x.collateral) ? { market: x.collateral, rsv: (x.collateral * RATIOS.collateral.rsvPct) / 100, dsv: (x.collateral * RATIOS.collateral.dsvPct) / 100 } : undefined;
   const out: ReportYear[] = [];
-  let cash = 0, retained = 0, accumulated = 0, written = 0, prev = { stock: 0, debtors: 0, creditors: 0 };
+  let cash = 0, retained = 0, drawnSoFar = 0, accumulated = 0, written = 0, prev = { stock: 0, debtors: 0, creditors: 0 };
   // The term loan's growth in a year by the interest added to it: in the first, all added up to its end.
   const grew = (k: number) => debt.years.reduce((t, d) => t + ((k ? d.fy === fys[k] : d.fy <= first) ? d.added ?? 0 : 0), 0);
   let byProductOk = true, headsOk = true;
@@ -581,19 +597,20 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const headed = heads.variable.length + heads.fixed.length > 0;
     if ((heads.variable.length && !money(heads.variable.reduce((t, h) => t + h.amount, 0), r.variable)) || (heads.fixed.length && !money(heads.fixed.reduce((t, h) => t + h.amount, 0), r.fixed))) headsOk = false;
     const principal = d?.principal ?? 0, tlLeft = d?.closing ?? 0;
-    retained += p.pat; accumulated += r.depreciation; written += r.preliminary;
+    retained += p.pat; drawnSoFar += drawn[k]; accumulated += r.depreciation; written += r.preliminary;
     const flow: Flow = {
       capital: k ? 0 : capital, subsidy: k ? 0 : subsidy, unsecured: k ? 0 : unsecured, termLoan: (k ? 0 : termLoan) + grew(k),
       pat: p.pat, depreciation: r.depreciation, preliminary: r.preliminary, wcLoan: k ? 0 : limit, creditors: lv.creditors - prev.creditors, sources: 0,
-      fixedAssets: k ? 0 : blockCost, preliminarySpent: k ? 0 : prelimAll, stock: lv.stock - prev.stock, debtors: lv.debtors - prev.debtors, repaid: principal, uses: 0,
+      fixedAssets: k ? 0 : blockCost, preliminarySpent: k ? 0 : prelimAll, stock: lv.stock - prev.stock, debtors: lv.debtors - prev.debtors, repaid: principal, drawings: drawn[k], uses: 0,
       net: 0, opening: cash, closing: 0,
     };
     flow.sources = flow.capital + flow.subsidy + flow.unsecured + flow.termLoan + flow.pat + flow.depreciation + flow.preliminary + flow.wcLoan + flow.creditors;
-    flow.uses = flow.fixedAssets + flow.preliminarySpent + flow.stock + flow.debtors + flow.repaid;
+    flow.uses = flow.fixedAssets + flow.preliminarySpent + flow.stock + flow.debtors + flow.repaid + flow.drawings;
     flow.net = flow.sources - flow.uses;
     cash += flow.net;
     flow.closing = cash;
-    const netWorth = capital + subsidy + retained, netBlock = blockCost - accumulated, preliminaryLeft = prelimAll - written;
+    // The capital account: the capital, the subsidy and the profits kept, less what the owner has drawn to date (DRAW).
+    const netWorth = capital + subsidy + retained - drawnSoFar, netBlock = blockCost - accumulated, preliminaryLeft = prelimAll - written;
     const liabilities = netWorth + unsecured + tlLeft + limit + lv.creditors, assets = netBlock + preliminaryLeft + lv.stock + lv.debtors + cash;
     const fixedAll = r.fixed + r.depreciation + r.preliminary + p.interestTL + r.wcInterest + r.guaranteeFee, contribution = r.sales - r.variable;
     const interest = p.interestTL + r.wcInterest + r.guaranteeFee, currentAssets = lv.stock + lv.debtors;
@@ -619,7 +636,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, taxDepreciation: r.taxDepreciation, preliminary: r.preliminary,
       tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
-      capital, subsidy, retained, netWorth, unsecured, termLoan: tlLeft, wcLoan: limit, creditors: lv.creditors, liabilities,
+      capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, wcLoan: limit, creditors: lv.creditors, liabilities,
       grossBlock: blockCost, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
@@ -644,6 +661,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     ...(expansion ? { today: { sales: x.sales as number, growthPct: x.salesGrowthPct as number } } : {}),
     pat: plan.profit.map((p) => p.pat), tlInterest: plan.profit.map((p) => p.interestTL), wcInterest: rows.map((r) => r.wcInterest),
     fee: fys.map((fy) => guarantee?.years.find((y) => y.fy === fy)?.total ?? 0), loan: loan as LoanTerms, fys,
+    ...(drawMonth > 0 ? { drawingsMonth: drawMonth } : {}),
   });
   for (const [k, y] of out.entries()) {
     const c = check[k];

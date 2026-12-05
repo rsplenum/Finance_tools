@@ -36,6 +36,7 @@ import { reportExample } from './example';
 import { specimenInput } from './specimen';
 import { paperFromTree } from './paper';
 import { stampPaper } from './record';
+import { drawingsWords } from '../../../engine/prove/paper';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
 import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Composed, type LevelId, type ReportStory, type Span, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
@@ -227,6 +228,8 @@ function basis(s0: ReportState): [string, string][] {
   pairs.push(['Materials and other variable costs', `${plainOf(s.variablePct)}% of sales`]);
   pairs.push(['Fixed costs in a full first year', `${amount(e.fixed)}${growth === undefined ? '' : `, growing ${growth}% a year`}`]);
   pairs.push(['Stock, debtors and creditors', `${plainOf(s.days.stock)}, ${plainOf(s.days.debtors)} and ${plainOf(s.days.creditors)} days`]);
+  // DRAW (D-POL-52): a proprietor's drawings, as the engine took them, said as typed (the examiner's question 4 reads it).
+  if (s.borrower === 'proprietor') { const d = inputOf(s0).drawingsMonth; pairs.push(['The owner’s drawings', d === undefined ? 'Still needed' : drawingsWords(d)]); }
   return pairs;
 }
 

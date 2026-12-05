@@ -19,7 +19,7 @@ import { movesText, paperOf, type Paper, type PaperFact } from '../../engine/pro
 export function moradabadState(): ReportState {
   const s = structuredClone((SEEDS as { reportExample: { s: ReportState } }).reportExample.s);
   Object.assign(s, {
-    borrower: 'proprietor', scheme: '', security: 'property', collateral: '2 Cr', utilisation: '85', variablePct: '60', fixedMonth: String(4524000 / 12),
+    borrower: 'proprietor', drawings: '0', scheme: '', security: 'property', collateral: '2 Cr', utilisation: '85', variablePct: '60', fixedMonth: String(4524000 / 12),
     fixedGrowth: '5', wcBy: 'typed', wcLimit: '50 L', wcRate: '9', sellFrom: '2028-01', years: '9', days: { stock: '30', debtors: '30', creditors: '30' },
     products: [{ name: 'Stainless steel handicrafts', units: '100', price: '25,000', unit: '' }], doc: { name: '', activity: '', address: '', lender: '', preparedBy: '' },
   });

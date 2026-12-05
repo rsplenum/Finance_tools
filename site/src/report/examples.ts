@@ -28,6 +28,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
         'fld-purpose': 'A salon that does not run yet: start a new business.',
         'fld-kind': 'A salon sells a service.',
         'fld-borrower': 'One person running it in her own name: a proprietor.',
+        'fld-drawings': 'What she takes home each month for the household, from her own budget: type 10,000.',
         'fld-cost-machinery': 'The suppliers’ quotations for the chairs, wash units, dryers and skin-care machines, added up: type 8 L.',
         'fld-cost-building': 'The contractor’s quotation for the fit-out of the rented space, plumbing and wiring: type 6 L.',
         'fld-tl-amount': 'The project’s cost less the owner’s own money, as the bank’s offer puts it: 11 L.',
@@ -49,7 +50,7 @@ export const REPORT_EXAMPLES: ReportExample[] = [
       },
     },
     make: (today) => fresh('service', {
-      borrower: 'proprietor',
+      borrower: 'proprietor', drawings: '10,000',
       cost: { ...EMPTY.cost, machinery: '8 L', building: '6 L' },
       products: [{ name: 'Haircuts and styling', units: '900', price: '250', unit: 'job' }, { name: 'Skin and beauty treatments', units: '300', price: '900', unit: 'job' }],
       variablePct: '25', fixedMonth: '1.8 L',

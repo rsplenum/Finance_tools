@@ -26,6 +26,8 @@ export interface ReportCheckIn {
   pat: number[]; tlInterest: number[]; wcInterest: number[];
   /** The guarantee fee a year, a finance cost (none without a guarantee). */
   fee?: number[]; loan: LoanTerms; fys: string[];
+  /** DRAW: a proprietor's drawings a month; counted here by the months of sales (a new unit) or all twelve (an expansion). */
+  drawingsMonth?: number;
 }
 export interface ReportCheckYear { sales: number; depreciation: number; taxDepreciation: number; netBlock: number; stock: number; debtors: number; creditors: number; netWorth: number; termLoan: number; cash: number; bepSales?: number }
 
@@ -58,7 +60,9 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
     const today = x.today ? x.today.sales * (1 + x.today.growthPct / 100) ** k : 0, run = today + line;
     const sales = today + (line * x.months[k]) / 12, runVariable = run * (x.variablePct / 100);
     const stock = (x.days.stock / 365) * runVariable, debtors = (x.days.debtors / 365) * run, creditors = (x.days.creditors / 365) * runVariable;
-    const netWorth = x.promoter + x.subsidy + profits, termLoan = debt.get(fy) ?? 0, left = prelim * Math.max(0, 1 - (k + 1) / n);
+    // DRAW: the drawings to date, the month's figure times every month drawn so far, taken off the capital account.
+    const drawnToDate = (x.drawingsMonth ?? 0) * x.fys.slice(0, k + 1).reduce((t, _, j) => t + (x.today ? 12 : x.months[j]), 0);
+    const netWorth = x.promoter + x.subsidy + profits - drawnToDate, termLoan = debt.get(fy) ?? 0, left = prelim * Math.max(0, 1 - (k + 1) / n);
     const cash = netWorth + x.unsecured + termLoan + x.limit + creditors - netBlock - left - stock - debtors;
     const fixedAll = x.fixed[k] + depreciation + (k < n ? prelim / n : 0) + x.tlInterest[k] + x.wcInterest[k] + (x.fee?.[k] ?? 0), ratio = 1 - x.variablePct / 100;
     return { sales, depreciation, taxDepreciation, netBlock, stock, debtors, creditors, netWorth, termLoan, cash, ...(ratio > 0 && sales > 0 ? { bepSales: fixedAll / ratio } : {}) };

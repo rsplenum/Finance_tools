@@ -291,7 +291,9 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const available = earned - tax
       - (def.interest === 'all-borrowings' ? 0 : p.interestOther)
       - (def.interest === 'none' ? paidTl : 0)
-      + lease;
+      + lease
+      // DRAW (D-POL-54): a proprietor's drawings, out of cash after tax, never a cost.
+      - (y.drawings === undefined ? 0 : y.drawings);
     const interest = def.interest === 'none' ? 0 : def.interest === 'term-loans' ? paidTl : paidTl + p.interestOther;
     // The new loans' tenure (A10, D-POL-30), a second way: from their closed-form schedules, the years they repay in, or
     // under the years with any debt service, the years they repay in or are paid interest in.

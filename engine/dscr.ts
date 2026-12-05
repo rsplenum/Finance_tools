@@ -56,6 +56,10 @@ export interface ProjectionYear {
   /** A firm's partners' pay and interest for the year, already costs in its profit (T13, LAW1b): what the year's Act does
    * not allow is added back to the profit the tax sees (`partnersAddBack`, engine/tax.ts). Not given: within the limits. */
   partners?: Partners;
+  /** DRAW (D-POL-52, 53): what a proprietor takes from the business in the year to live on, out of cash after tax. Never
+   * a cost, never in the profit or the tax; it comes off the cash available for the loans on its own line, as money
+   * taken home cannot repay a loan. None: nothing taken. */
+  drawings?: number;
 }
 export type LoanInput = { [K in keyof LoanTerms]?: LoanTerms[K] };
 export interface Target { average?: number; minimum?: number }
@@ -120,7 +124,7 @@ export const BENCHMARKS = DATA.benchmarks;
 export const OPTIONS = DATA.options;
 export const COMPONENTS = DATA.components;
 
-export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners'>, string> = {
+export const PROJECTION_LABELS: Record<Exclude<keyof ProjectionYear, 'fy' | 'taxBy' | 'interestFromCost' | 'addedFromCost' | 'taxDepreciation' | 'lossesBefore' | 'partners' | 'drawings'>, string> = {
   pbdit: 'Profit before interest, depreciation and tax',
   assetIncome: 'Extra income from the new asset',
   depreciation: 'Depreciation',
@@ -137,6 +141,9 @@ export const PLAN_SERVICE: Component[] = ['existingEmis'];
 /** Cash available that planning adds to the method's: interest added to a loan, charged in the profit and never paid, so
  * added back under every method, as any charge not paid in cash (D-POL-29; it was inside `nonCash` before DSCR8). */
 export const PLAN_AVAILABLE: Component[] = ['interestAdded'];
+/** DRAW (D-POL-54): a proprietor's drawings, held as a negative figure so the statement adds them up with the rest; on
+ * the plan only when a year has any, so a statement without them is unchanged. */
+export const DRAWINGS: Component = 'drawings';
 /** How added interest is released for tax (engine/data/dscr.json `release`, D-POL-29). */
 export const RELEASE = DATA.release;
 export const HOLIDAY_INTEREST_LABEL = 'Interest in the holiday (paid each month, added to the loan, or paid in one sum at its end)';
@@ -540,6 +547,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   // is on what is left.
   const apart = proj.some((y) => y.taxDepreciation !== undefined);
   const before = lossesBeforeOf(all), losses = setOffLosses(parts.map((x) => ({ fy: x.y.fy, pbt: x.taxProfit, depreciation: x.taxDep + x.beforeUseDep })), before);
+  const drawn = proj.some((y) => (y.drawings ?? 0) > 0);
   const years: YearFigures[] = parts.map(({ y, p, n, u, interestNew, interestRunning, interestTL, principalTL, addedNew, added, released, pbt, taxProfit, partnersAdded, beforeUsePaid, beforeUseDep, taxDep }, i) => {
     const taxable = losses[i].taxable;
     const by = borrowerOf(y.taxBy), tax = by ? taxOn(taxable, by) : taxable > 0 ? taxable * p.taxPct / 100 : 0, pat = pbt - tax;
@@ -548,16 +556,18 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
     return {
       fy: y.fy, pat, depreciation: p.depreciation, nonCash: p.nonCash, interestAdded: added, interestTL: interestTL - added, principalTL, interestOther: p.interestOther, existingEmis: p.existingEmis,
       ...(isNum(y.leaseRentals) ? { leaseRentals: y.leaseRentals } : {}),
+      ...(drawn ? { drawings: -(y.drawings ?? 0) } : {}),
     };
   });
   const part = lastPartYear([own, ...extra], runningTerms, proj), firstPart = firstPartYear([own, ...extra], runs, proj);
   // The years of the new loans' tenure (A10, D-POL-30): by the method's years, those the new loans pay an instalment in,
   // or any of their service; a year only a loan already running pays in, or the holiday's, is not counted.
   const tenure = new Set(split.filter((x) => x.principalNew > 0 || (def.years !== 'repayment' && x.interestNew > 0)).map((x) => x.fy));
-  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part, PLAN_AVAILABLE, firstPart, tenure), pc = planCheck(proj, loan, def, before);
+  const more = drawn ? [...PLAN_AVAILABLE, DRAWINGS] : PLAN_AVAILABLE;
+  const statement = computeStatement(years, def, DATA, PLAN_SERVICE, part, more, firstPart, tenure), pc = planCheck(proj, loan, def, before);
   const profitTotal = statement.total ? profitTotalOf(profit, statement) : undefined;
   const splitTotal = statement.total ? splitTotalOf(split, statement) : undefined;
-  const where = disagreement(statement, pc) || totalsOff(statement, def, DATA, PLAN_SERVICE, PLAN_AVAILABLE)
+  const where = disagreement(statement, pc) || totalsOff(statement, def, DATA, PLAN_SERVICE, more)
     || profit.map((x, i) => (money(x.pbt, pc.rows[i]?.pbt ?? NaN) && money(x.released, pc.rows[i]?.released ?? NaN) && money(x.tax, pc.rows[i]?.tax ?? NaN) ? '' : `the tax in ${x.fy}`)).find(Boolean)
     || losses.map((x, i) => (money(x.taxable, pc.rows[i]?.taxable ?? NaN) && money(x.carried, pc.rows[i]?.carried ?? NaN) && money(x.lapsed, pc.rows[i]?.lapsed ?? NaN) ? '' : `the loss carried forward in ${x.fy}`)).find(Boolean)
     || split.map((x, i) => (money(x.interestRunning, pc.rows[i]?.interestRunning ?? NaN) && money(x.principalRunning, pc.rows[i]?.principalRunning ?? NaN) ? '' : `the loans already running in ${x.fy}`)).find(Boolean)

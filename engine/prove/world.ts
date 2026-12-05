@@ -122,6 +122,8 @@ export function inputsOf(w: World): Inputs {
     salesBy: 'typed', sales: m.sales, salesGrowthPct: f.growthPct, monthsToStart: f.monthsToStart, variablePct: 100 - f.marginPct, fixedCosts: m.fixed, fixedGrowthPct: 5,
     days: { stock: f.stockDays, debtors: f.debtorDays, creditors: f.creditorDays }, wcLimit: m.wcLimit, wcRatePct: 11,
     ...(running.length ? { running } : {}),
+    // DRAW (D-POL-52): every proprietor is asked; the world's owners take none, so the kept cases keep their figures.
+    ...(w.who === 'proprietor' ? { drawingsMonth: 0 } : {}),
   };
   // The DSCR page's typed years: the financial years from the loan's first to its last instalment's.
   const first = f.startMonth >= 4 ? w.year : w.year - 1, months = Math.max(0, f.holiday) + Math.max(0, f.instalments);

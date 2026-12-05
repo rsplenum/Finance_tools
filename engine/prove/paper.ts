@@ -71,6 +71,9 @@ export interface Paper {
   /** The engine's sentence on a limit far above the largest full year's gap, when it says one (D-POL-50): the paper must
    * print it for the examiner's question 10 to be quiet. */
   aboveGap?: string;
+  /** A proprietor's paper (DRAW, D-POL-52), with the drawings a month the engine was given, if any: question 14 asks of
+   * one whose drawings were neither typed nor said. */
+  proprietor?: { drawingsMonth?: number };
   /** How the years grow, % a year: the price a unit and the fixed costs, when sales are worked from the capacity. */
   growth?: { price: number; fixed: number };
   /** The paper as a reader sees it: the borrower's download with the page's suggestions, or, for a generated business
@@ -205,6 +208,7 @@ export function paperOf(x: ReportInput, rep: Report, o: PaperOptions, v0?: Viabi
     facts, years: yearsOf(rep), tests: testsOf(rep, d.checks), moves: v && answered(v) ? movesOf(x, rep, v as Viability) : [], dues: duesOf(rep), text: '',
     ...(pf && pf.length > 2 && last ? { worth: { margin: rep.marginMoney, flows: pf.slice(1, -1).map((f) => ({ fy: f.fy as string, amount: f.amount })), end: pf[pf.length - 1].amount, netBlock: last.netBlock } } : {}),
     ...(above ? { aboveGap: above.text } : {}),
+    ...(x.taxBy === 'proprietor' ? { proprietor: typeof x.drawingsMonth === 'number' ? { drawingsMonth: x.drawingsMonth } : {} } : {}),
     ...((x.salesBy ?? 'drivers') === 'drivers' && num(x.priceGrowthPct) !== undefined && num(x.fixedGrowthPct) !== undefined ? { growth: { price: x.priceGrowthPct as number, fixed: x.fixedGrowthPct as number } } : {}),
   };
   p.text = o.text ?? [paperText(p), ...(o.lines ?? [])].join('\n');
@@ -229,11 +233,21 @@ export function factsOf(x: ReportInput): PaperFact[] {
 }
 
 const DRAWINGS = REPORT.assumptions.find((a) => a.id === 'drawings') as { what: string; brief: string; shown: string };
+const FLAT = REPORT.assumptions.find((a) => a.id === 'drawingsFlat') as { what: string; brief: string; shown: string; expansion: { shown: string } };
+/** A proprietor's drawings as the paper prints them in its basis (DRAW, D-POL-52): what was typed, said as typed. */
+export const drawingsWords = (d: number) => (d > 0 ? `₹${rupees(d)} a month, as typed` : 'None, as typed');
 /** The choices the engine makes for this business with nothing typed, each with the words a paper must print to say so
  * (question 8): drawings nil, and a proprietor's profit taxed as the only income (D-POL-08, SIM22b (c)). From the engine's
  * own rules, never from the page's list of what it shows. */
 export function assumedOf(x: ReportInput): PaperFact[] {
-  const out: PaperFact[] = [{ id: 'drawings', label: DRAWINGS.what, typed: DRAWINGS.brief, forms: [DRAWINGS.shown], maker: 'assumption' }];
+  // A proprietor is asked (DRAW, D-POL-52): the figure typed is a typed fact, and kept flat, a stated assumption; a firm's
+  // or a company's owners take nothing out, by assumption. Not typed, there is no fact: question 14 asks.
+  const d = x.taxBy === 'proprietor' ? x.drawingsMonth : undefined, out: PaperFact[] = [];
+  if (x.taxBy !== 'proprietor') out.push({ id: 'drawings', label: DRAWINGS.what, typed: DRAWINGS.brief, forms: [DRAWINGS.shown], maker: 'assumption' });
+  else if (typeof d === 'number' && Number.isFinite(d)) {
+    out.push({ id: 'drawings', label: 'The owner’s drawings', typed: d > 0 ? rupees(d) : '0', forms: [drawingsWords(d)], maker: 'typed' });
+    if (d > 0) out.push({ id: 'drawingsFlat', label: FLAT.what, typed: FLAT.brief, forms: [x.salesBy === 'expansion' ? FLAT.expansion.shown : FLAT.shown], maker: 'assumption' });
+  }
   if (x.taxBy === 'proprietor') out.push({ id: 'otherIncome', label: PROPRIETOR_TAX.what, typed: PROPRIETOR_TAX.brief, forms: [PROPRIETOR_TAX.shown], maker: 'assumption' });
   return out;
 }

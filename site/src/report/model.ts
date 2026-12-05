@@ -83,6 +83,9 @@ export interface ReportState {
    * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
    * again by their terms, the old figure named beside the question. */
   cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
+  /** DRAW (D-POL-52): a proprietor's drawings a month, what the owner takes to live on ('0' for none); asked of a
+   * proprietor only, unanswered until typed. */
+  drawings?: string;
   /** Make it work's questions, inside their cards (D-UX-251 (b)): the plant's sales a year running full and the larger
    * plant's cost. Not inputs of the report. */
   plantSales?: string; plantCost?: string;
@@ -255,6 +258,8 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     losses: years?.loss !== false,
     // D-POL-08 (SIM22b (c)): a proprietor's slabs read the business's profit as the only income: said whenever one runs it.
     proprietorTax: s.borrower === 'proprietor',
+    // DRAW (D-POL-52): a proprietor is asked their drawings, so none is no longer assumed; any typed are held flat.
+    drawings: s.borrower !== 'proprietor', drawingsFlat: s.borrower === 'proprietor' && (amountOf(s.drawings ?? '') ?? 0) > 0,
   };
   return ASSUMPTIONS.filter((a) => (shows[a.id] ?? true) && ('simple' in a ? simple(s) : true) && (s.salesBy !== 'typed' || (a.id !== 'utilisation' && a.id !== 'price'))
     && (a.id !== 'days' || days.length > 0) && (a.id !== 'utilisation' || s.utilisation === EMPTY.utilisation) && (a.id !== 'price' || s.priceGrowth === EMPTY.priceGrowth))
@@ -473,6 +478,7 @@ function fieldsOf(s: ReportState): ReportInput {
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
     },
     subsidy: s.scheme === 'pmegp' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
+    ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
     ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}), collateral: opt(collateralText(s)),
     salesBy: s.salesBy, monthsToStart: plainOf(s.monthsToStart),
     ...(s.salesBy !== 'drivers' ? { sales: amountOf(s.sales), salesGrowthPct: plainOf(s.salesGrowth) } : {}),
@@ -596,6 +602,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
   const apart = any((y) => y.depreciation - y.taxDepreciation);
   const t = r.plan.statement.total, pt = r.plan.profitTotal, total = (x?: number) => (t && x !== undefined ? rupees(x) : '');
   const runs = r.years.some((y) => y.tlInterestRunning > 0.005 || y.principalRunning > 0.005);
+  // DRAW: a proprietor's drawings, a line in the cash flow, the capital account and the DSCR only when there are some.
+  const drew = any((y) => y.flow.drawings);
   const cost: ViewTable = {
     id: 'cost', title: 'Cost of the project', first: 'Item', columns: ['Rupees'],
     rows: [...r.cost.map((c) => ({ label: c.label, values: [rupees(c.amount)], n: [c.amount] })),
@@ -666,7 +674,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     id: 'bs', title: 'Projected balance sheet, at each year end', first: 'Rupees', columns: years,
     rows: [
       head('Liabilities'), line(ys, 'Capital', (y) => y.capital), ...(any((y) => y.subsidy) ? [line(ys, subsidyLabel, (y) => y.subsidy)] : []),
-      line(ys, 'Profit retained', (y) => y.retained), line(ys, 'Net worth', (y) => y.netWorth, 'total'),
+      line(ys, 'Profit retained', (y) => y.retained), ...(drew ? [line(ys, 'Less: the owner\'s drawings to date', (y) => y.drawnToDate)] : []), line(ys, 'Net worth', (y) => y.netWorth, 'total'),
       ...(any((y) => y.unsecured) ? [line(ys, 'Unsecured loans', (y) => y.unsecured)] : []), line(ys, 'Term loan', (y) => y.termLoan),
       line(ys, 'Working-capital loan', (y) => y.wcLoan), line(ys, 'Creditors', (y) => y.creditors), line(ys, 'Total liabilities', (y) => y.liabilities, 'total'),
       head('Assets'), line(ys, 'Fixed assets at cost', (y) => y.grossBlock), line(ys, 'Less: depreciation to date', (y) => y.accumulated),
@@ -683,6 +691,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       line(ys, 'Working-capital loan', (y) => y.flow.wcLoan), line(ys, 'Increase in creditors', (y) => y.flow.creditors), line(ys, 'Total sources', (y) => y.flow.sources, 'total'),
       head('Uses'), line(ys, 'Fixed assets', (y) => y.flow.fixedAssets), line(ys, 'Preliminary expenses', (y) => y.flow.preliminarySpent),
       line(ys, 'Increase in stock', (y) => y.flow.stock), line(ys, 'Increase in debtors', (y) => y.flow.debtors), line(ys, 'Term loan repaid', (y) => y.flow.repaid),
+      ...(drew ? [line(ys, 'The owner\'s drawings', (y) => y.flow.drawings)] : []),
       line(ys, 'Total uses', (y) => y.flow.uses, 'total'),
       line(ys, 'Net cash flow', (y) => y.flow.net), line(ys, 'Cash at the start of the year', (y) => y.flow.opening), line(ys, 'Cash at the end of the year', (y) => y.flow.closing, 'total'),
     ],
@@ -696,6 +705,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       withTotal(line(ys, 'Profit after tax', (y) => y.pat), pt?.pat), withTotal(line(ys, 'Add: depreciation', (y) => y.depreciation), pt?.depreciation),
       withTotal(line(ys, 'Add: preliminary expenses written off', (y) => y.preliminary), pt?.nonCash), ...(runs ? [withTotal(line(ys, 'Add: interest on the new term loan', (y) => y.tlInterestNew), pt?.interestNew), withTotal(line(ys, 'Add: interest on loans already running', (y) => y.tlInterestRunning), pt?.interestRunning)]
         : [withTotal(line(ys, 'Add: interest on the term loan', (y) => y.tlInterest), pt?.interestTL)]),
+      // DRAW (D-POL-54): a proprietor's drawings come out of the cash before the loan is served.
+      ...(drew ? [withTotal(line(ys, 'Less: the owner\'s drawings', (y) => y.flow.drawings), t?.figures.drawings === undefined ? undefined : -t.figures.drawings)] : []),
       withTotal({ ...line(ys, 'Cash available (A)', (y) => y.available, 'total'), id: 'available' }, t?.available),
       head('Debt service'),
       ...(runs ? [withTotal(line(ys, 'Principal on the new term loan', (y) => y.principal), r.plan.splitTotal?.principalNew), withTotal(line(ys, 'Principal on loans already running', (y) => y.principalRunning), r.plan.splitTotal?.principalRunning)]
