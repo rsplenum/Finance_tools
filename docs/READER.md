@@ -45,5 +45,5 @@ Write each of the reader's questions as one line in the readings log below, then
 
 | Date | Pack | Reader | Asked about the price? | What held, after the gates |
 |---|---|---|---|---|
-| 05-12-2026 | `moradabad-before-sim1p` | Blind readers on our own maker's model (not ChatGPT): see SIM22 in `docs/rows/SIM.md` | See SIM22 | See SIM22 |
+| 05-12-2026 | `moradabad-before-sim1p` | Four blind readers on our own maker's models (two Opus, Sonnet, Fable), the pack alone: not another maker | Yes, all four, first: 2027-28's three months of sales and its interest cover | (a) to (e) in SIM22's "Built" (`docs/rows/SIM.md`); taken on by row SIM22b |
 | | `moradabad-before-sim1p` | ChatGPT, pasted by Rahul | Waiting | Waiting |
