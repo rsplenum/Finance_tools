@@ -30,6 +30,10 @@
     "apartPts": 2,
     "why": "Fixed costs growing more than two points a year faster than the price: 0% against 5% raises it, 3% against 5% does not. Rahul's choice to make (CONVENTIONS Q6); until then it is asked."
   },
+  "bridge": {
+    "nearRupees": 1,
+    "why": "The tax's depreciation more than a rupee from the books', past rounding: the profit the tax sees differs from the profit before tax, and the paper must print the difference (READ, 05-12-2026)."
+  },
   "decided": [
     { "q": "kinds", "test": "dscrAverage", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The average DSCR counts the first part year." },
     { "q": "kinds", "test": "dscrLowest", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The lowest year is read over the same years as the average." },

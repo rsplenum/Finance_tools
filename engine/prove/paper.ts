@@ -51,6 +51,8 @@ export interface PaperTest {
  * when the suggestion is put back into the tool, with its year; `years`, that test year by year, now and put back. */
 export interface PaperMove {
   id: string; label: string; unit?: string; now: number; shown?: number; asks: number;
+  /** What the promoters bring beyond today, as the page says it beside a smaller loan. */
+  more?: number;
   named?: { test: string; fy?: string }[];
   binds?: { test: string; label: string; fy?: string; level: number; at: 'least' | 'most'; value: number };
   years?: { fy: string; months: number; now?: number; then?: number }[];
@@ -166,7 +168,8 @@ function movesOf(x: ReportInput, rep: Report, v: Viability): PaperMove[] {
     if (s.price) out.push(moveOf('price', 'the price a unit', s, s.price.now, s.price.needed, x.products?.[0]?.price, back, rep, '₹'));
     else out.push(moveOf('sales', `the sales in ${s.fy}`, s, s.now, s.needed, rep.years.find((y) => y.fy === s.fy)?.sales, back, rep, '₹'));
   }
-  if (v.loan) out.push(moveOf('loan', 'the term loan', v.loan, v.loan.now, v.loan.largest, x.loan.amount, { ...x, loan: { ...x.loan, amount: v.loan.largest } }, rep, '₹'));
+  // The page says what a smaller loan asks of the promoters (`site/src/report/model.ts`, 'A smaller term loan'): so does the paper.
+  if (v.loan) out.push({ ...moveOf('loan', 'the term loan', v.loan, v.loan.now, v.loan.largest, x.loan.amount, { ...x, loan: { ...x.loan, amount: v.loan.largest } }, rep, '₹'), ...(v.loan.more > 0.5 ? { more: v.loan.more } : {}) });
   if (v.moratorium) out.push(moveOf('moratorium', 'the holiday, in months', v.moratorium, v.moratorium.now, v.moratorium.needed, x.loan.moratoriumMonths, { ...x, loan: { ...x.loan, moratoriumMonths: v.moratorium.needed } }, rep));
   if (v.instalments) out.push(moveOf('instalments', 'the instalments', v.instalments, v.instalments.now, v.instalments.needed, x.loan.instalments, { ...x, loan: { ...x.loan, instalments: v.instalments.needed } }, rep));
   return out;
@@ -255,6 +258,6 @@ export function paperText(p: Paper): string {
 /** The suggestions as the page offers them, each with what it says set it: the lines a borrower's download lacks. */
 export function movesText(p: Pick<Paper, 'moves' | 'tests'>): string[] {
   if (!p.moves.length) return [];
-  return ['', 'What the tool suggests', ...p.moves.map((m) => `${m.label}: ${m.unit ?? ''}${rupeesOr(m.asks)} instead of ${m.unit ?? ''}${rupeesOr(m.now)}${m.named?.length ? `, set by ${m.named.map((n) => `${p.tests.find((t) => t.id === n.test)?.label ?? n.test}${n.fy ? ` in ${n.fy}` : ''}`).join(', ')}` : ''}`)];
+  return ['', 'What the tool suggests', ...p.moves.map((m) => `${m.label}: ${m.unit ?? ''}${rupeesOr(m.asks)} instead of ${m.unit ?? ''}${rupeesOr(m.now)}${m.more ? `, the promoters bringing ₹${rupeesOr(Math.ceil(m.more - 1e-6))} more` : ''}${m.named?.length ? `, set by ${m.named.map((n) => `${p.tests.find((t) => t.id === n.test)?.label ?? n.test}${n.fy ? ` in ${n.fy}` : ''}`).join(', ')}` : ''}`)];
 }
 const rupeesOr = (v: number) => (Math.abs(v) >= 1000 ? rupees(v) : String(round2(v)));

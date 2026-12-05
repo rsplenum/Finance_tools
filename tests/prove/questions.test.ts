@@ -43,9 +43,9 @@ const raised = (p: Paper, id: QuestionId) => ask(p).filter((q) => q.id === id);
 const withPart = (costs: Partial<Record<CostId, number>>, months = 4, extra: Partial<PaperYear> = {}) => made({ years: [year('2030-31', months, { ...PART, ...costs }, {}, extra), year('2031-32', 12, FULL), year('2032-33', 12, FULL)] });
 
 describe('the examiner\'s questions, each on a made-up paper that must raise it and one that must not', () => {
-  it('a plain paper raises nothing; eight questions as section 12 numbers them, then three from the readers (SIM22b)', () => {
+  it('a plain paper raises nothing; eight questions as section 12 numbers them, then four from the readers (SIM22b, READ)', () => {
     expect(ask(made())).toEqual([]);
-    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(QUESTIONS.map((q) => q.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it('1. what binds: a suggestion set in a part year, or asking many times what every full year needs', () => {
@@ -196,6 +196,17 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     expect(raised(made({ growth: { price: 3, fixed: 5 } }), 'growth')).toEqual([]);
     expect(raised(made({ growth: { price: 5, fixed: 5 } }), 'growth')).toEqual([]);
   });
+
+  it('12. the profit the tax sees: the tax\'s depreciation apart from the books\', printed or asked', () => {
+    // The part year: books ₹3,00,000 (four months of ₹9 L); the tax ₹6,00,000 (half a year at its rate), by hand.
+    const apart = (taxDepreciation: number, text?: string) => made({ years: [year('2030-31', 4, PART, {}, { taxDepreciation }), year('2031-32', 12, FULL, {}, { taxDepreciation: 9 * L }), year('2032-33', 12, FULL)], ...(text ? { text } : {}) });
+    // Raised: the tax's ₹6,00,000 is nowhere on the paper.
+    expect(raised(apart(6 * L), 'bridge').map((q) => q.what)).toEqual(['In 2030-31 the tax\'s depreciation is ₹6,00,000 against the books\' ₹3,00,000; the paper never prints the tax\'s, so the profit it taxes has no working.']);
+    // Quiet: printed as the page prints it; or within a rupee of the books' (rounding); or a paper the engine wrote itself.
+    expect(raised(apart(6 * L, 'Add: depreciation in the books | 3,00,000\nLess: depreciation the tax allows | 6,00,000'), 'bridge')).toEqual([]);
+    expect(raised(apart(3 * L + 1), 'bridge')).toEqual([]);
+    expect(raised({ ...apart(6 * L), from: 'ours' }, 'bridge')).toEqual([]);
+  });
 });
 
 describe('the proof: the Moradabad paper before SIM1p, and today', () => {
@@ -230,6 +241,9 @@ describe('the proof: the Moradabad paper before SIM1p, and today', () => {
     // once, by Rahul's rule (D-POL-50), so 10 is quiet; fixed costs growing faster than the price (11) is still asked.
     expect(p.aboveGap).toMatch(/^The limit asked, ₹50,00,000, is 2\.39 times the largest gap of any full year, ₹20,95,890 in 2028-29/);
     expect(ask(p).map((q) => q.n)).toEqual([11]);
+    // READ (05-12-2026): the bridge from the books' profit to the tax's is printed; struck out, question 12 finds it.
+    const bare = p.text.split('\n').filter((l) => !/^(Add: depreciation in the books|Less: depreciation the tax allows)\b/.test(l.trim())).join('\n');
+    expect(ask({ ...p, text: bare }).filter((q) => q.n === 12).map((q) => q.year)).toEqual(['2027-28']);
     expect(Object.fromEntries(p.facts.filter((f) => f.kept).map((f) => [f.id, f.kept]))).toEqual({ drawn: '2026-12', holiday: '12', instalments: '108', start: '2028-01' });
   });
 });
