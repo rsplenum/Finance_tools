@@ -62,7 +62,7 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, aboveGapView, type Mode,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, changedOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, withMode, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, PENDING, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   checkKey, carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   type ViableView, type ViewRow, type ViewTable,
@@ -350,7 +350,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // FLOW1: the page offers only what the case's early choices leave (`choices.ts`); the boxes still edit the saved answers.
   const fs = fitted(s), out = ruledOut(s);
   const g = guaranteeOf(fs);
-  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), changed = changedOf(s), worked = workedLine(s), wbars = workedBars(s);
+  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), changed = changedOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s),
+    barsSaid = wbars && (worked ?? `${wbars.unit} ${wbars.rows.map((b) => `${b.label}: ${b.text}`).join("; ")}.`);
   const sum = (testid: string, text: string) => <p data-testid={testid} class="mt-2 self-end text-ink @md:col-span-1">{text}</p>;
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
   const collateralBox = () => amount('fld-collateral', 'Collateral: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project's assets. ${COLLATERAL_HINT}`);
@@ -505,7 +506,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         <p class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year.</p>
         {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }))}
       </div>
-      : w.id === 'wcBy' && wbars ? <div data-testid="rep-worked" class="max-w-md"><p class="sr-only">{worked}</p><div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div></div>
+      : w.id === 'wcBy' && wbars ? <div data-testid="rep-worked" class="max-w-md"><p class="sr-only">{barsSaid}</p><div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div></div>
       : undefined;
     return <><FlowMark f={flow} /><Ask q={{ id: w.id, question: w.question, hint: w.hint, value: w.value, unit: w.unit, inputMode: w.kind === 'text' ? 'text' : 'decimal', choices: w.choices,
         mask: w.kind === 'month' ? 'month' : undefined, placeholder: w.kind === 'month' ? 'mm-yyyy' : undefined }}
@@ -655,8 +656,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       <Choice name="fld-wcBy" legend="The working-capital limit (cash credit)" options={WC_CHOICES} value={by} columns
         onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
       <ExampleHint id="fld-wcBy" class="mt-1" />
-      {wbars ? <div data-testid="rep-worked" class="mt-3 max-w-md">
-        <p class="sr-only">{worked}</p>
+      {wbars && by === 'worked' ? <div data-testid="rep-worked" class="mt-3 max-w-md">
+        <p class="sr-only">{barsSaid}</p>
         <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} /></div>
       </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
       <div class="mt-4 grid gap-4 @md:grid-cols-2">
@@ -668,6 +669,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </Fragment>)}
         </>}
       </div>
+      {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
+      {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
+        <p class="sr-only">{beside}</p>
+        <div aria-hidden="true"><AmountBars unit={wbars.unit} rows={wbars.rows} />
+          <p class="mt-2 text-ink">Yours, as typed: ₹{tidyAmount(s.wcLimit)}.</p></div>
+      </div>}
       {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
         <AmountBars unit={v.unit} rows={v.rows} />
         <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>

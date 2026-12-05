@@ -58,8 +58,11 @@
       "parts": { "text": "The term loan of {loan} is repaid in {n} [monthly?monthly|quarterly] instalments from {first}, the first of {instalment}, at {rate} a year." }
     },
     {
-      "id": "cost.wc", "v": 2, "rule": "ch.cost", "when": ["wc"],
-      "parts": { "text": "Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size follows from the days of stock and credit in Chapter 11." }
+      "id": "cost.wc", "v": 3, "rule": "ch.cost", "when": ["wc"],
+      "parts": { "text": [
+        { "when": "wcTyped", "text": "Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size is the borrower’s own. Worked out from the days of stock and credit in Chapter 11, the lower of the second method and the turnover method, it would be {wcWorked}." },
+        { "text": "Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size follows from the days of stock and credit in Chapter 11." }
+      ] }
     },
     {
       "id": "lede.sales", "v": 1, "rule": "ch.sales",
