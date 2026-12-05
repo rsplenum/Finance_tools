@@ -577,6 +577,7 @@ export function worthTiles(w: Worth | { why: string }): { tiles: WorthTile[]; wh
 export function viewOf(r: Report, x?: ReportInput): ReportView {
   const w = x ? worthOf(r, x) : undefined, worth = w && !('why' in w) ? w : undefined;
   const ys = r.years, years = ys.map((y) => y.fy), any = (f: (y: ReportYear) => number) => ys.some((y) => Math.abs(f(y)) > 0.005);
+  const apart = any((y) => y.depreciation - y.taxDepreciation);
   const t = r.plan.statement.total, pt = r.plan.profitTotal, total = (x?: number) => (t && x !== undefined ? rupees(x) : '');
   const runs = r.years.some((y) => y.tlInterestRunning > 0.005 || y.principalRunning > 0.005);
   const cost: ViewTable = {
@@ -631,10 +632,13 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
       line(ys, 'Profit before tax', (y) => y.pbt, 'total'),
       // Interest added to the loan is not deducted for tax until the instalments repay it (D-POL-29).
       // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
-      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) ? [
+      // And the tax's own depreciation, written-down value at its rates, half a year for an asset first used under 180
+      // days, where it differs from the books' (SIM1p): the bridge from the books' profit to the tax's (READ, 05-12-2026).
+      ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || apart ? [
         ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
           line(ys, 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
         ...(any((y) => y.partnersAdded) ? [line(ys, `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, (y) => y.partnersAdded)] : []),
+        ...(apart ? [line(ys, 'Add: depreciation in the books', (y) => y.depreciation), line(ys, 'Less: depreciation the tax allows', (y) => y.taxDepreciation)] : []),
         line(ys, 'Profit for tax', (y) => y.taxProfit, 'total')] : []),
       ...lossRows(ys, r.plan.losses),
       line(ys, 'Less: tax', (y) => y.tax), line(ys, 'Profit after tax', (y) => y.pat, 'total'),
@@ -706,7 +710,7 @@ export function viewOf(r: Report, x?: ReportInput): ReportView {
   const c = r.collateral, collateral: ViewTable | undefined = c && {
     id: 'collateral', title: 'Collateral', first: 'Value', columns: ['Rupees'],
     rows: [
-      { label: 'Market value', values: [rupees(c.market)], n: [c.market] },
+      { label: 'Market value of the property offered, beside the project\'s assets', values: [rupees(c.market)], n: [c.market] },
       { label: `Realisable sale value, ${LEVELS.collateral.rsvPct}% of it: counted in the security cover`, values: [rupees(c.rsv)], n: [c.rsv] },
       { label: `Distress sale value, ${LEVELS.collateral.dsvPct}% of it`, values: [rupees(c.dsv)], n: [c.dsv] },
     ],

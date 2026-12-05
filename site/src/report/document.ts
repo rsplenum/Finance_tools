@@ -197,7 +197,7 @@ function proposal(s0: ReportState): [string, string][] {
   if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
-  if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral: market value', amount(s.collateral)]);
+  if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral, beside the project\'s assets: market value', amount(s.collateral)]);
   return pairs;
 }
 

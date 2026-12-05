@@ -1,6 +1,6 @@
 # How a row is run (Rahul, 30-11-2026: "Simplify")
 
-No orchestrator. One session runs one row from start to merge, then ends. One row at a time. Rahul starts each row from the app (or says "start <row> yourself" in a session), at **high** effort (xhigh only for rows that are mostly money maths).
+No orchestrator. One session runs one row from start to merge, then ends. One row at a time. Rahul starts each row from the app (or says "start <row> yourself" in a session), at the effort and on the model its handoff row names (D-TECH-135): high, or Extra (xhigh) on Opus for rows that are mostly money maths or design; Opus, or Fable where the row designs the money model others build on.
 
 Why: on 30-11-2026 two rows cost about $280 and a day, nearly all of it in review loops, 24 orchestrator hand-overs in 30 hours and lanes that stayed open all day. The old rules are in git history (`docs/ORCHESTRATOR.md` before this change).
 
@@ -25,7 +25,7 @@ Why: on 30-11-2026 two rows cost about $280 and a day, nearly all of it in revie
 
 ## The start prompt Rahul pastes
 
-> Run row <ROW> from <plan file> by docs/LANES.md, at high effort. Merge it yourself when it passes, then stop.
+> Run row <ROW> from <plan file> by docs/LANES.md, at the effort and on the model its row names. Merge it yourself when it passes, then stop.
 
 ## A film row, in addition
 

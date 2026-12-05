@@ -1081,7 +1081,8 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       // And a firm's partners paid above the year's limits are added back for the tax (T13, LAW1b).
       // A loan buying an asset first used after its holiday (DSCR8c, A7): that interest goes to the asset, claimed only
       // through its depreciation (s.36(1)(iii) proviso, 1961 Act), so the interest paid is added back and the depreciation taken.
-      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || y.beforeUse !== undefined) ? [
+      // And the tax's own depreciation where the engine works it apart from the books' (SIM1p; READ, 05-12-2026).
+      ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0 || (y.partnersAdded ?? 0) !== 0 || y.beforeUse !== undefined || y.taxDepreciation !== undefined) ? [
         ...(profit.some((y) => y.interestAdded !== 0 || y.released !== 0) ? [
           { label: ow.add, ...pc('interestAdded') },
           { label: ow.less, ...pc('released') }] : []),
@@ -1089,6 +1090,9 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
         ...(profit.some((y) => y.beforeUse !== undefined) ? [
           { label: 'Add: holiday interest paid, part of the new asset’s cost', ...pc('beforeUse') },
           { label: 'Less: tax depreciation on that interest', ...pc('beforeUseDepreciation') }] : []),
+        ...(profit.some((y) => y.taxDepreciation !== undefined) ? [
+          { label: 'Add: depreciation in the books', ...pc('depreciation') },
+          { label: 'Less: depreciation the tax allows', ...pc('taxDepreciation') }] : []),
         { label: 'Profit for tax', ...pc('taxProfit'), kind: 'total', id: 'taxProfit' } as Line,
       ] : []),
       ...lossLines(losses),

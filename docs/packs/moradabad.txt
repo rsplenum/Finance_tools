@@ -1,0 +1,347 @@
+Below is a project report for a bank loan, as the borrower downloaded it from an online tool, with what the tool suggests written under it. The business is invented.
+
+Read it twice: once as a bank's credit officer deciding on the loan, and once as a chartered accountant who will sign the projections. For each answer the paper gives (a figure, a test, a verdict, a suggestion), ask whether it is what this business needs, or what a formula forced.
+
+Give me at most ten questions, the most important first. For each one:
+1. Quote, word for word, the lines of the paper it rests on.
+2. Say in two or three sentences what doubt they raise, and why it matters to a lender or to the borrower.
+3. Say what would settle it: a fact to ask the borrower, a rule to name, or a check to run.
+
+Do not give me corrected figures to use. If you work out a figure to make your point, show the working so that it can be checked separately. Where the paper does not give a fact, say so rather than guess it.
+
+==== The paper ====
+
+Project report
+Provisional
+Prepared on 03-12-2026
+Each cell holds the exact figure of the report, shown in whole rupees; there are no formulas.
+Project report
+Project report
+Term loan of ₹1,41,58,808 and a working-capital limit of ₹50,00,000
+Projections for 2027-28 to 2036-37
+Address: Still needed
+Constitution: Proprietor
+Prepared on: 03-12-2026
+Provisional: 3 still needed
+What is still needed is listed in section 1, The project at a glance. The report is to be submitted once it is complete.
+Contents
+1. The project at a glance
+2. Promoters and the business
+3. Cost of the project and means of finance
+4. The basis of the projections
+5. Projected financial statements
+6. DSCR, break-even, ratios and working capital
+7. Repayment of the term loan
+Annex. How the figures are worked out, and the rules’ sources
+Declaration
+1. The project at a glance
+Provisional: 3 still needed
+The business’s name
+What the business does
+The business’s address
+Cost of the project: ₹2,63,80,484
+Average DSCR: 1.75
+Average DSCR without 2036-37: 1.75 the last part year left out: both must reach the benchmark
+Lowest DSCR: 1.27 in 2035-36
+The project’s return (IRR): 9.36% a year; worth ₹4,63,082 more than its cost at 9%, the term loan’s rate
+The promoters’ return (IRR): 12.86% a year, on their own money
+Each ratio against its benchmark
+Current ratio (in 2028-29; 2027-28, 3 months of sales: 1.10, shown, not judged, as a year counts in full from 12 months): 1.53 Benchmark 1.10 or more Meets
+Total outside liabilities ÷ tangible net worth (in 2028-29; 2027-28, 3 months of sales: 1.63, shown, not judged, as a year counts in full from 12 months): 1.51 Benchmark 5.00 or less Meets
+Term loan ÷ tangible net worth (debt-equity) (in 2028-29; 2027-28, 3 months of sales: 1.12, shown, not judged, as a year counts in full from 12 months): 1.01 Benchmark 4.00 or less Meets
+Average DSCR (over the loan; 1.75 without 2036-37, the last part year): 1.75 Benchmark 1.50 or more Meets
+DSCR in the lowest year (in 2035-36): 1.27 Benchmark 1.25 or more Meets
+Interest cover (in 2028-29; 2027-28, 3 months of sales: 1.16, shown, not judged, as a year counts in full from 12 months): 1.15 Benchmark 1.50 or more Falls short
+Fixed-asset cover (in 2030-31; 2027-28, 3 months of sales: 1.84, shown, not judged, as a year counts in full from 12 months): 1.59 Benchmark 1.20 or more Meets
+Security cover (in 2029-30; 2027-28, 3 months of sales: 2.49, shown, not judged, as a year counts in full from 12 months): 2.44 Benchmark 1.20 or more Meets
+Misses 1 of 8 benchmarks: interest cover.
+Year by year: cash for the loan, what is due, and the DSCR
+Rupees, cash / due
+Cash available | Debt service
+2027-28: 13,06,500 | 6,60,815 | DSCR 1.98
+2028-29: 49,99,800 | 23,01,017 | DSCR 2.17
+2029-30: 47,62,290 | 23,01,017 | DSCR 2.07
+2030-31: 45,12,905 | 23,01,017 | DSCR 1.96
+2031-32: 42,20,603 | 23,01,017 | DSCR 1.83
+2032-33: 38,83,131 | 23,01,017 | DSCR 1.69
+2033-34: 35,75,477 | 23,01,017 | DSCR 1.55
+2034-35: 32,59,311 | 23,01,017 | DSCR 1.42
+2035-36: 29,30,387 | 23,01,017 | DSCR 1.27
+2036-37: 25,92,929 | 15,34,012 | DSCR 1.69
+1.1 The proposal
+Promoters’ contribution (46.33%): ₹1,22,21,676
+Term loan: ₹1,41,58,808 at 9% a year, first drawn in December 2026; 12 months' moratorium; 108 instalments, EMI every month
+Working-capital limit applied for: ₹50,00,000
+Collateral: market value: ₹2,00,00,000
+Your first instalment, ₹1,91,751 in December 2027, falls before your first sale in January 2028: the holiday ends before sales start. 2027-28's cash pays it, and the cash check counts it; a holiday to the month of the first sale moves it after.
+1.2 The projections in brief
+Amounts in rupees; DSCR in times
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Sales | 63,75,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000
+Profit after tax | 68,479 | 2,40,039 | 6,14,446 | 9,12,980 | 11,16,309 | 12,32,376 | 13,45,108 | 14,24,053 | 14,71,976 | 14,90,719
+Cash available (A) | 13,06,500 | 49,99,800 | 47,62,290 | 45,12,905 | 42,20,603 | 38,83,131 | 35,75,477 | 32,59,311 | 29,30,387 | 25,92,929
+Debt service (B) | 6,60,815 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 15,34,012
+DSCR (A ÷ B) | 1.98 | 2.17 | 2.07 | 1.96 | 1.83 | 1.69 | 1.55 | 1.42 | 1.27 | 1.69
+Cash at the end of the year | 35,49,795 | 62,48,578 | 87,09,850 | 1,09,21,737 | 1,28,41,323 | 1,44,23,437 | 1,56,97,897 | 1,66,56,191 | 1,72,85,560 | 1,83,44,477
+2. Promoters and the business
+Name: Still needed
+Constitution: Proprietor
+Activity: Still needed
+Address: Still needed
+3. Cost of the project and means of finance
+Who pays for the project
+Rupees
+Promoters’ contribution: 1,22,21,676 (46.33% of the cost)
+Term loan: 1,41,58,808
+3.1 Cost of the project
+Amounts in rupees
+Particulars | Amount
+Building and civil works | 50,00,000
+Plant and machinery | 2,00,00,000
+Interest on the term loan before sales start | 13,80,484
+Total cost of the project | 2,63,80,484
+3.2 Means of finance
+Amounts in rupees
+Particulars | Amount
+Promoters’ contribution (46.33%) | 1,22,21,676
+Term loan | 1,41,58,808
+Total means of finance | 2,63,80,484
+3.3 Collateral
+Amounts in rupees
+Particulars | Amount
+Market value | 2,00,00,000
+Realisable sale value, 90% of it: counted in the security cover | 1,80,00,000
+Distress sale value, 80% of it | 1,60,00,000
+4. The basis of the projections
+Sales: Stainless steel handicrafts: 100 pieces a month at full running, at ₹25,000 a piece
+The prices: Growing 0% a year
+Use of the capacity: 85% by year from the first sales
+Months from the loan to the first sales: 13: first drawn in December 2026, first sale in January 2028
+Materials and other variable costs: 60% of sales
+Fixed costs in a full first year: ₹45,24,000, growing 5% a year
+Stock, debtors and creditors: 30, 30 and 30 days
+5. Projected financial statements
+5.1 Sales by product
+Units as stated; amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Stainless steel handicrafts
+Pieces sold | 255 | 1,020 | 1,020 | 1,020 | 1,020 | 1,020 | 1,020 | 1,020 | 1,020 | 1,020
+Price a piece | 25,000 | 25,000 | 25,000 | 25,000 | 25,000 | 25,000 | 25,000 | 25,000 | 25,000 | 25,000
+Sales | 63,75,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000
+Total sales | 63,75,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000
+5.2 Projected profit and loss
+Amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Months of sales | 3 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12 | 12
+Use of the capacity | 85% | 85% | 85% | 85% | 85% | 85% | 85% | 85% | 85% | 85%
+Sales | 63,75,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000
+Less: materials and other variable costs | 38,25,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000 | 1,53,00,000
+Less: fixed costs | 11,31,000 | 47,50,200 | 49,87,710 | 52,37,096 | 54,98,950 | 57,73,898 | 60,62,593 | 63,65,722 | 66,84,008 | 70,18,209
+Profit before interest, depreciation and tax | 14,19,000 | 54,49,800 | 52,12,290 | 49,62,905 | 47,01,050 | 44,26,102 | 41,37,407 | 38,34,278 | 35,15,992 | 31,81,791
+Less: depreciation | 9,23,317 | 35,61,365 | 30,52,881 | 26,18,098 | 22,46,217 | 19,28,035 | 16,55,706 | 14,22,538 | 12,22,826 | 10,51,705
+Less: preliminary expenses written off | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Less: interest on the term loan | 3,14,704 | 11,98,396 | 10,94,962 | 9,81,826 | 8,58,077 | 7,22,719 | 5,74,664 | 4,12,720 | 2,35,585 | 50,505
+Less: interest on working capital | 1,12,500 | 4,50,000 | 4,50,000 | 4,50,000 | 4,50,000 | 4,50,000 | 4,50,000 | 4,50,000 | 4,50,000 | 4,50,000
+Profit before tax | 68,479 | 2,40,039 | 6,14,446 | 9,12,980 | 11,46,756 | 13,25,348 | 14,57,038 | 15,49,020 | 16,07,581 | 16,29,582
+Loss brought forward | 0 | 8,54,838 | 4,82,896 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Set off against this year's profit | 0 | 3,71,941 | 4,82,896 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Profit taxed | 0 | 0 | 2,44,326 | 10,09,434 | 12,29,275 | 13,95,970 | 15,17,500 | 16,00,802 | 16,51,946 | 16,67,608
+Loss carried forward | 8,54,838 | 4,82,896 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Less: tax | 0 | 0 | 0 | 0 | 30,446 | 92,971 | 1,11,930 | 1,24,967 | 1,35,605 | 1,38,862
+Profit after tax | 68,479 | 2,40,039 | 6,14,446 | 9,12,980 | 11,16,309 | 12,32,376 | 13,45,108 | 14,24,053 | 14,71,976 | 14,90,719
+5.3 Projected balance sheet, at each year end
+Amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Liabilities
+Capital | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676 | 1,22,21,676
+Profit retained | 68,479 | 3,08,518 | 9,22,964 | 18,35,945 | 29,52,254 | 41,84,630 | 55,29,738 | 69,53,791 | 84,25,767 | 99,16,487
+Net worth | 1,22,90,155 | 1,25,30,194 | 1,31,44,640 | 1,40,57,621 | 1,51,73,930 | 1,64,06,306 | 1,77,51,414 | 1,91,75,467 | 2,06,47,443 | 2,21,38,163
+Term loan | 1,38,12,697 | 1,27,10,075 | 1,15,04,020 | 1,01,84,829 | 87,41,889 | 71,63,590 | 54,37,237 | 35,48,939 | 14,83,507 | 0
+Working-capital loan | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000
+Creditors | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534
+Total liabilities | 3,23,60,386 | 3,14,97,804 | 3,09,06,195 | 3,04,99,984 | 3,01,73,353 | 2,98,27,431 | 2,94,46,185 | 2,89,81,941 | 2,83,88,484 | 2,83,95,697
+Assets
+Fixed assets at cost | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484 | 2,63,80,484
+Less: depreciation to date | 9,23,317 | 44,84,682 | 75,37,564 | 1,01,55,662 | 1,24,01,879 | 1,43,29,915 | 1,59,85,620 | 1,74,08,158 | 1,86,30,984 | 1,96,82,689
+Net fixed assets | 2,54,57,167 | 2,18,95,802 | 1,88,42,920 | 1,62,24,822 | 1,39,78,605 | 1,20,50,569 | 1,03,94,864 | 89,72,326 | 77,49,500 | 66,97,795
+Stock | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534
+Debtors | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890
+Cash and bank | 35,49,795 | 62,48,578 | 87,09,850 | 1,09,21,737 | 1,28,41,323 | 1,44,23,437 | 1,56,97,897 | 1,66,56,191 | 1,72,85,560 | 1,83,44,477
+Total assets | 3,23,60,386 | 3,14,97,804 | 3,09,06,195 | 3,04,99,984 | 3,01,73,353 | 2,98,27,431 | 2,94,46,185 | 2,89,81,941 | 2,83,88,484 | 2,83,95,697
+5.4 Projected cash flow
+Amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Sources
+Capital brought in | 1,22,21,676 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Term loan drawn | 1,41,58,808 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Profit after tax | 68,479 | 2,40,039 | 6,14,446 | 9,12,980 | 11,16,309 | 12,32,376 | 13,45,108 | 14,24,053 | 14,71,976 | 14,90,719
+Depreciation | 9,23,317 | 35,61,365 | 30,52,881 | 26,18,098 | 22,46,217 | 19,28,035 | 16,55,706 | 14,22,538 | 12,22,826 | 10,51,705
+Preliminary expenses written off | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Working-capital loan | 50,00,000 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Increase in creditors | 12,57,534 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Total sources | 3,36,29,814 | 38,01,404 | 36,67,328 | 35,31,078 | 33,62,527 | 31,60,412 | 30,00,814 | 28,46,591 | 26,94,802 | 25,42,424
+Uses
+Fixed assets | 2,63,80,484 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Preliminary expenses | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Increase in stock | 12,57,534 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Increase in debtors | 20,95,890 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Term loan repaid | 3,46,111 | 11,02,621 | 12,06,055 | 13,19,191 | 14,42,941 | 15,78,298 | 17,26,354 | 18,88,297 | 20,65,433 | 14,83,507
+Total uses | 3,00,80,019 | 11,02,621 | 12,06,055 | 13,19,191 | 14,42,941 | 15,78,298 | 17,26,354 | 18,88,297 | 20,65,433 | 14,83,507
+Net cash flow | 35,49,795 | 26,98,783 | 24,61,273 | 22,11,887 | 19,19,586 | 15,82,114 | 12,74,460 | 9,58,294 | 6,29,369 | 10,58,917
+Cash at the start of the year | 0 | 35,49,795 | 62,48,578 | 87,09,850 | 1,09,21,737 | 1,28,41,323 | 1,44,23,437 | 1,56,97,897 | 1,66,56,191 | 1,72,85,560
+Cash at the end of the year | 35,49,795 | 62,48,578 | 87,09,850 | 1,09,21,737 | 1,28,41,323 | 1,44,23,437 | 1,56,97,897 | 1,66,56,191 | 1,72,85,560 | 1,83,44,477
+6. DSCR, break-even, ratios and working capital
+6.1 Debt service coverage ratio (DSCR)
+Amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37 | Total
+Cash available for debt service
+Profit after tax | 68,479 | 2,40,039 | 6,14,446 | 9,12,980 | 11,16,309 | 12,32,376 | 13,45,108 | 14,24,053 | 14,71,976 | 14,90,719 | 99,16,487
+Add: depreciation | 9,23,317 | 35,61,365 | 30,52,881 | 26,18,098 | 22,46,217 | 19,28,035 | 16,55,706 | 14,22,538 | 12,22,826 | 10,51,705 | 1,96,82,689
+Add: preliminary expenses written off | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+Add: interest on the term loan | 3,14,704 | 11,98,396 | 10,94,962 | 9,81,826 | 8,58,077 | 7,22,719 | 5,74,664 | 4,12,720 | 2,35,585 | 50,505 | 64,44,157
+Cash available (A) | 13,06,500 | 49,99,800 | 47,62,290 | 45,12,905 | 42,20,603 | 38,83,131 | 35,75,477 | 32,59,311 | 29,30,387 | 25,92,929 | 3,60,43,332
+Debt service
+Principal | 3,46,111 | 11,02,621 | 12,06,055 | 13,19,191 | 14,42,941 | 15,78,298 | 17,26,354 | 18,88,297 | 20,65,433 | 14,83,507 | 1,41,58,808
+Interest on the term loan, paid | 3,14,704 | 11,98,396 | 10,94,962 | 9,81,826 | 8,58,077 | 7,22,719 | 5,74,664 | 4,12,720 | 2,35,585 | 50,505 | 64,44,157
+Debt service (B) | 6,60,815 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 23,01,017 | 15,34,012 | 2,06,02,965
+DSCR (A ÷ B) | 1.98 | 2.17 | 2.07 | 1.96 | 1.83 | 1.69 | 1.55 | 1.42 | 1.27 | 1.69 | 1.75
+Average without 2036-37, the last part year |  |  |  |  |  |  |  |  |  |  | 1.75
+6.2 How far from the benchmark
+Headroom in 2035-36: ₹54,115 above the cash 1.25 needs
+PBDIT may fall by: ₹67,318 1.9%, in 2035-36
+The rate may rise: 0.51 points before a year falls to 1.25
+Over all borrowings, working capital too: 1.62 on average, 1.23 in the lowest year, 2035-36. The working-capital interest added back to the cash available and counted in the debt service, as a lender reading the cover of every borrowing does; the DSCR above counts the term loans alone.
+6.3 Break-even
+Amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Sales | 63,75,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000 | 2,55,00,000
+Contribution (sales less variable costs) | 25,50,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000 | 1,02,00,000
+Fixed costs, with depreciation, write-off and interest | 24,81,521 | 99,59,961 | 95,85,554 | 92,87,020 | 90,53,244 | 88,74,652 | 87,42,962 | 86,50,980 | 85,92,419 | 85,70,418
+Break-even sales | 62,03,802 | 2,48,99,903 | 2,39,63,885 | 2,32,17,549 | 2,26,33,111 | 2,21,86,631 | 2,18,57,405 | 2,16,27,450 | 2,14,81,048 | 2,14,26,046
+Break-even, as a share of sales | 97.31% | 97.65% | 93.98% | 91.05% | 88.76% | 87.01% | 85.72% | 84.81% | 84.24% | 84.02%
+Cash break-even, as a share of sales | 61.11% | 62.73% | 64.05% | 65.38% | 66.74% | 68.10% | 69.48% | 70.87% | 72.25% | 73.71%
+6.4 Key ratios
+Ratios in times; margin in per cent
+Ratio | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Current ratio | 1.10 | 1.53 | 1.93 | 2.28 | 2.59 | 2.84 | 3.04 | 3.20 | 3.30 | 3.47
+Term loan ÷ tangible net worth | 1.12 | 1.01 | 0.88 | 0.72 | 0.58 | 0.44 | 0.31 | 0.19 | 0.07 | 0.00
+Total outside liabilities ÷ tangible net worth | 1.63 | 1.51 | 1.35 | 1.17 | 0.99 | 0.82 | 0.66 | 0.51 | 0.37 | 0.28
+Interest cover | 1.16 | 1.15 | 1.40 | 1.64 | 1.88 | 2.13 | 2.42 | 2.80 | 3.34 | 4.26
+Net profit margin | 1.07% | 0.94% | 2.41% | 3.58% | 4.38% | 4.83% | 5.27% | 5.58% | 5.77% | 5.85%
+Net fixed assets ÷ term loan | 1.84 | 1.72 | 1.64 | 1.59 | 1.60 | 1.68 | 1.91 | 2.53 | 5.22 | —
+DSCR | 1.98 | 2.17 | 2.07 | 1.96 | 1.83 | 1.69 | 1.55 | 1.42 | 1.27 | 1.69
+Security cover, with the collateral at its realisable value | 2.49 | 2.44 | 2.44 | 2.47 | 2.57 | 2.75 | 3.04 | 3.55 | 4.49 | 5.61
+6.5 Working capital
+Amounts in rupees
+Particulars | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32 | 2032-33 | 2033-34 | 2034-35 | 2035-36 | 2036-37
+Stock | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534
+Debtors | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890
+Current assets | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425 | 33,53,425
+Less: creditors | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534
+Working-capital gap | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890 | 20,95,890
+Bank finance, second method (75% of current assets less creditors) | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534 | 12,57,534
+By turnover: working capital, 25% of sales | 15,93,750 | 63,75,000 | 63,75,000 | 63,75,000 | 63,75,000 | 63,75,000 | 63,75,000 | 63,75,000 | 63,75,000 | 63,75,000
+By turnover: bank finance, 20% of sales | 12,75,000 | 51,00,000 | 51,00,000 | 51,00,000 | 51,00,000 | 51,00,000 | 51,00,000 | 51,00,000 | 51,00,000 | 51,00,000
+Limit applied for | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000 | 50,00,000
+The working-capital limit against the gap it funds
+Rupees
+Limit asked: 50,00,000 (2.39 times the gap)
+Largest gap, 2028-29: 20,95,890
+The limit asked, ₹50,00,000, is 2.39 times the largest gap of any full year, ₹20,95,890 in 2028-29 (stock and debtors less creditors). Drawn in full, as this report takes it, ₹29,04,110 of it is more than the business holds: it sits as cash and costs at least ₹2,61,370 a year in interest at 9%. The limit asked stands, and no figure here changes.
+6.6 The project’s worth, discounted
+Amounts in rupees
+Particulars | The project | The promoters
+Put in at the first draw | -2,50,00,000 | -1,22,21,676
+In 2027-28 | 13,06,500 | 35,49,795
+In 2028-29 | 49,99,800 | 26,98,783
+In 2029-30 | 47,62,290 | 24,61,273
+In 2030-31 | 45,12,905 | 22,11,887
+In 2031-32 | 42,20,603 | 19,19,586
+In 2032-33 | 38,83,131 | 15,82,114
+In 2033-34 | 35,75,477 | 12,74,460
+In 2034-35 | 32,59,311 | 9,58,294
+In 2035-36 | 29,30,387 | 6,29,369
+In 2036-37 | 25,92,929 | 10,58,917
+Left at the end of 2036-37, at book value | 66,97,795 | 37,93,685
+Net present value at 9% a year, the term loan’s rate | 4,63,082 | —
+Internal rate of return, a year | 9.36% | 12.86%
+7. Repayment of the term loan
+The loan year by year: what is repaid and the interest
+Rupees, repaid / interest; beside each year, the balance at its end
+Repaid | Interest
+2026-27 (1,41,58,808): 0 | 4,24,764
+2027-28 (1,38,12,697): 3,46,111 | 12,70,423
+2028-29 (1,27,10,075): 11,02,621 | 11,98,396
+2029-30 (1,15,04,020): 12,06,055 | 10,94,962
+2030-31 (1,01,84,829): 13,19,191 | 9,81,826
+2031-32 (87,41,889): 14,42,941 | 8,58,077
+2032-33 (71,63,590): 15,78,298 | 7,22,719
+2033-34 (54,37,237): 17,26,354 | 5,74,664
+2034-35 (35,48,939): 18,88,297 | 4,12,720
+2035-36 (14,83,507): 20,65,433 | 2,35,585
+2036-37 (0): 14,83,507 | 50,505
+Amounts in rupees
+Year | Interest | Principal | Balance at year end
+2026-27 | 4,24,764 | 0 | 1,41,58,808
+2027-28 | 12,70,423 | 3,46,111 | 1,38,12,697
+2028-29 | 11,98,396 | 11,02,621 | 1,27,10,075
+2029-30 | 10,94,962 | 12,06,055 | 1,15,04,020
+2030-31 | 9,81,826 | 13,19,191 | 1,01,84,829
+2031-32 | 8,58,077 | 14,42,941 | 87,41,889
+2032-33 | 7,22,719 | 15,78,298 | 71,63,590
+2033-34 | 5,74,664 | 17,26,354 | 54,37,237
+2034-35 | 4,12,720 | 18,88,297 | 35,48,939
+2035-36 | 2,35,585 | 20,65,433 | 14,83,507
+2036-37 | 50,505 | 14,83,507 | 0
+Annex. How the figures are worked out, and the rules’ sources
+How the figures are worked out
+Sales are the capacity × its use × the price a unit (or the sales typed, growing by the percentage given), for the months after sales start in the first year; fixed costs likewise, growing by the percentage given; materials and other variable costs are the same share of sales every year.
+Profit before interest, depreciation and tax is sales less variable and fixed costs. Depreciation is on the written-down value; preliminary expenses are written off in five equal parts.
+Interest on the term loan is from its repayment schedule; interest on working capital is the limit × its rate. Tax is worked out by who the borrower is.
+Stock, debtors and creditors are the days given of a full year's figures at that year's rate, even in a first year of a few months. The margin for working capital, part of the cost of the project, is what the first year's stock and debtors need beyond the creditors and the bank's limit.
+The promoters bring in the cost of the project less the term loan, any subsidy and any unsecured loans.
+Cash in hand is what the cash flow leaves; the balance sheet must balance with it.
+DSCR is the common term-loan DSCR: (profit after tax + depreciation + preliminary expenses written off + interest on the term loan) ÷ (principal + interest on the term loan); the average is the totals' ratio.
+Break-even: fixed costs (with depreciation, preliminary expenses written off interest and any guarantee fee) ÷ the contribution (sales less variable costs), as a share of sales; the cash break-even leaves out depreciation and the write-off.
+A guarantee fee, when the loans are guaranteed (CGFMU under Mudra, or CGTMSE when chosen), is a finance cost, worked a month at a time. CGFMU: 1% a year of the term loan sanctioned in the year of its first draw, then of what is outstanding on 1 April, and of the working-capital limit. CGTMSE: the rate for the slab of the whole cover, less 10% for each concession that applies; on the amount guaranteed for the first twelve months, then on what was outstanding on the 31 December before each year, while the loan runs; and on the whole limit. Beside collateral (CGTMSE's hybrid security), only the loans less the collateral's market value are guaranteed, the collateral set against the term loan first: the term loan's later bills are on its outstanding less the collateral, nil once below it. The fee before the first sales is paid from the cost of the project, with the interest then.
+Every figure in this report is worked out twice, by two separate methods, and shown only when the two agree.
+The project's flows: out, its cost at the first draw less the interest and guarantee fee before sales start (they are the loan's cost, not the project's); in, each year's cash available for debt service (profit after tax, depreciation, write-off and the term loan's interest, as in the DSCR) less the working capital the business adds from its own money (stock and debtors less creditors, less the bank's limit counted only up to that gap: a limit above the gap is the bank's money held as cash, never the project's); at the end of the last year, the net fixed assets and the business's own working capital at their book value.
+The promoters' flows: out, their own money at the first draw; in, each year's net cash flow, as if paid out to them; at the end of the last year, the net worth less the cash already counted and the expenses still to be written off.
+Each year's flow is counted at the end of its financial year (31 March), so many months after the first draw. The net present value discounts every flow at the rate; the internal rate of return is the rate at which that value is nil, found by halving the range and again by the false-position method. A rate is withheld when the flows change sign more than once and give two answers, or never come back to the money put in.
+Our own reading, not a lender's norm: a lender may discount at its own cost of capital or a hurdle rate, and may count a longer life or another value at the end. Shown beside the largest loan and in the paper's ratios; it never changes the verdict.
+How each ratio is worked out
+Current ratio: (stock + debtors + cash) ÷ (the working-capital limit + creditors), at each year's end.
+Total outside liabilities ÷ tangible net worth: (unsecured loans + the term loan + the working-capital limit + creditors) ÷ (net worth − preliminary expenses not yet written off).
+Term loan ÷ tangible net worth (debt-equity): the term loan outstanding ÷ (net worth − preliminary expenses not yet written off).
+Average DSCR: total cash available ÷ total debt service, over the loan.
+DSCR in the lowest year: the year's cash available ÷ its debt service.
+Interest cover: (profit before tax + all interest) ÷ all interest.
+Fixed-asset cover: net fixed assets ÷ the term loan outstanding.
+Security cover: (net fixed assets + stock + debtors + the collateral's realisable sale value) ÷ (the term loan + the working-capital limit outstanding).
+Assumed until changed, as set on 02-10-2026
+The rest of the cost of the project: None: no land, furniture, other fixed assets, contingency or preliminary expenses.
+Other funds: No capital subsidy and no unsecured loans.
+How the term loan is repaid: By EMI every month. The usual for a term loan; the comparison of the ways to repay shows what each costs and proposes the cheapest that meets every benchmark.
+Interest in the holiday: Paid each month: before the first sale, by the promoters. The usual; a lender may add it to the loan instead.
+Stock, debtors and creditors: 30 days each: stock and creditors of the year's materials and other variable costs, debtors of the year's sales. A common level for a small business.
+The working-capital limit: Fully used from the first sales, and its interest paid, in every year. On the careful side: more interest, lower profit.
+Drawings and dividends: None: the profits stay in the business.
+Interest before the first sale: Added to the cost of the building, plant and other assets that wear out, shared by their cost, and claimed through their depreciation; land takes none. The guarantee fee and the other preliminary expenses before sales are written off over five years. Interest until an asset is first put to use is part of its cost, in the books and for tax: AS 16 and Ind AS 23 (borrowing costs on a qualifying asset), Income-tax Act 1961 s. 36(1)(iii) proviso and s. 43(1) Explanation 8 (Income-tax Act 2025 s. 32(b)(i)). The share by cost and land's none are this report's choice; preliminary expenses over five years: s. 35D.
+Tax: Paid in the year it falls due. No tax is left owing in the balance sheet.
+A proprietor's tax: The new regime's slab rates, on the business's profit as the only income. Other income would put the profit in higher slabs and raise the tax, and the old regime, with its deductions, is not offered.
+The profit the tax sees: The profit as the books give it: taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date, and a firm’s partners’ interest and pay within the Act’s limits. A due still unpaid at the return’s date is deducted only in the year it is paid (Income-tax Act, 2025, section 37(2); the 1961 Act’s section 43B), and a firm deducts a partner’s interest only up to 12% simple and working partners’ pay only up to 90% of the first ₹6,00,000 of book profit (at least ₹3,00,000) and 60% of the rest (section 35(e); the 1961 Act’s section 40(b)). Either one unmet raises the tax, and lowers the cash left, from what is shown here.
+Depreciation, books and tax: The books charge the first year for the months the plant runs; the tax takes half a year’s under 180 days, a full year’s from 180. Each keeps its own written-down value: the profit, interest cover and the benchmarks read the books’, the tax reads its own. No deferred tax is shown. The books depreciate an asset from the date it is added, pro rata (Companies Act 2013, Schedule II); the tax gives half the rate to an asset used under 180 days in its first year (Income-tax Act 1961 s. 32(1), second proviso). The gap between them would be a deferred tax in a company's books (AS 22, Ind AS 12), which moves no cash and is left out.
+The price a unit: Held where it is in every year. On the careful side: sales grow only with the use of the capacity.
+The rules used, and how sure each is
+The tax for a proprietor: cross-checked: two or more sources agree.
+The working-capital method: needs review: not yet confirmed at its source.
+Declaration
+I declare that the information in this report is true to the best of my knowledge and belief, and that the projections are my honest estimate on the basis set out in section 4.
+For the business
+Authorised signatory
+Date:
+Place:
+
+What the tool suggests
+the price a unit: ₹26,450 instead of ₹25,000, set by Interest cover in 2028-29
+the term loan: ₹99,89,873 instead of ₹1,41,58,808, set by Interest cover in 2028-29

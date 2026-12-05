@@ -11,7 +11,7 @@ import REPORT from '../data/report.json';
 import { round2 } from '../util';
 import { COSTS, monthWords, rupees, type CostId, type Paper, type PaperMove, type PaperYear, type Treatment } from './paper';
 
-export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth';
+export type QuestionId = 'binds' | 'months' | 'kinds' | 'typed' | 'order' | 'books' | 'screen' | 'maker' | 'worth' | 'limit' | 'growth' | 'bridge';
 export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'binds', n: 1, title: 'What binds: the test and the year that set each suggestion' },
   { id: 'months', n: 2, title: 'A part year carries its own months of each cost' },
@@ -25,6 +25,8 @@ export const QUESTIONS: { id: QuestionId; n: number; title: string }[] = [
   { id: 'worth', n: 9, title: 'The project\'s return counts only the project\'s money' },
   { id: 'limit', n: 10, title: 'A working-capital limit far above the gap it funds' },
   { id: 'growth', n: 11, title: 'One base for growth: the price and the costs' },
+  // From the second reading of the Moradabad pack (READ, 05-12-2026, its 6).
+  { id: 'bridge', n: 12, title: 'The profit the tax sees, bridged from the books' },
 ];
 export interface Question { id: QuestionId; n: number; title: string; year?: string; what: string }
 export type Rules = typeof RULES;
@@ -163,5 +165,11 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
   // 11. One base for growth (SIM22b (d), CONVENTIONS Q6): fixed costs growing faster than the price, by more than the
   // points allowed, put one figure in today's rupees beside another that inflates.
   if (p.growth && p.growth.fixed - p.growth.price > r.growth.apartPts && !decided('growth', {})) raise('growth', `Fixed costs grow ${round2(p.growth.fixed)}% a year while the price a unit grows ${round2(p.growth.price)}%: the margin narrows every year by that choice alone.`);
+
+  // 12. The profit the tax sees, bridged from the books (READ, 05-12-2026: ChatGPT's 6 on the Moradabad pack, raised in
+  // the first reading too). Where the tax's depreciation differs from the books', a borrower's paper prints it, or the
+  // profit taxed cannot be worked from what is printed. Asked of a download only: a generated paper's text is ours.
+  const hidden = real ? p.years.find((y) => y.taxDepreciation !== undefined && Math.abs(y.taxDepreciation - y.costs.depreciation) > r.bridge.nearRupees && !p.text.includes(rupees(y.taxDepreciation))) : undefined;
+  if (hidden) raise('bridge', `In ${hidden.fy} the tax's depreciation is ₹${rupees(hidden.taxDepreciation as number)} against the books' ₹${rupees(hidden.costs.depreciation)}; the paper never prints the tax's, so the profit it taxes has no working.`, hidden.fy);
   return out;
 }

@@ -164,7 +164,10 @@ describe("PAPER2's much-worse case: the tax's loss of 2027-28, its full year's d
   it('shows the loss lines under the profit before tax in the profit and loss, beside the sum, never in it', () => {
     const pl = viewOf(much).tables.find((t) => t.id === 'pl')!, labels = pl.rows.map((r) => r.label);
     const at = labels.indexOf('Profit before tax');
-    expect(labels.slice(at, at + 6)).toEqual(['Profit before tax', LOSS_LINES.brought, LOSS_LINES.setOff, LOSS_LINES.taxable, LOSS_LINES.carried, 'Less: tax']);
+    // The bridge to the profit the tax sees first (READ, 05-12-2026): the books' nine months' depreciation back, the tax's full year off.
+    expect(labels.slice(at, at + 9)).toEqual(['Profit before tax', 'Add: depreciation in the books', 'Less: depreciation the tax allows', 'Profit for tax', LOSS_LINES.brought, LOSS_LINES.setOff, LOSS_LINES.taxable, LOSS_LINES.carried, 'Less: tax']);
+    const n = (label: string) => pl.rows.find((r) => r.label === label)!.n as number[];
+    n('Profit for tax').forEach((v, i) => expect(v).toBeCloseTo(n('Profit before tax')[i] + n('Add: depreciation in the books')[i] - n('Less: depreciation the tax allows')[i], 6));
     const memo = pl.rows.filter((r) => r.memo);
     expect(memo.every((r) => !r.kind)).toBe(true);
     const taxed = pl.rows.find((r) => r.label === LOSS_LINES.taxable)!;
