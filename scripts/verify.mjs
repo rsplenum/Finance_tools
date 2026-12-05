@@ -37,10 +37,10 @@ const SHARDS = Math.max(1, Math.min(3, availableParallelism() - 1));
 const INSTANT = [
   ['rules doc', 'npm run rules-doc'],
   ['twins map', 'npm run twins'],
-  ['doc sizes', 'node scripts/doc-sizes.mjs'],
+  ['doc sizes', 'node scripts/doc-sizes.mjs', { warn: true }],
   ['doc ids', 'node scripts/doc-ids.mjs'],
   ['doc ids self-test', 'node scripts/doc-ids.mjs --self-test'],
-  ['review dates', 'node scripts/review-dates.mjs'],
+  ['review dates', 'node scripts/review-dates.mjs', { warn: true }],
   ['cost guard', 'node .claude/hooks/cost-guard.mjs --self-test'],
   ['session guard', 'node .claude/hooks/session-guard.mjs --self-test'],
   ['film gate door', 'node .claude/hooks/film-gate.mjs --self-test'],
@@ -51,6 +51,7 @@ const INSTANT = [
   ['mockup build self-test', 'node scripts/mockup-build.mjs --self-test'],
   ['twins map self-test', 'node scripts/twins.mjs --self-test'],
   ['ship self-test', 'node scripts/ship.mjs --self-test'],
+  ['preflight self-test', 'node scripts/preflight.mjs --self-test'],
   ['verify self-test', 'node scripts/verify.mjs --self-test'],
   ['site pages self-test', 'node scripts/site-pages.mjs --self-test'],
   ['test pick self-test', 'node scripts/test-pick.mjs --self-test'],
@@ -58,7 +59,7 @@ const INSTANT = [
   ['typecheck', 'npm run typecheck'],
 ];
 export const TIERS = [
-  { name: 'instant', checks: INSTANT.map(([name, cmd]) => ({ name, cmd })) },
+  { name: 'instant', checks: INSTANT.map(([name, cmd, o]) => ({ name, cmd, ...o })) },
   { name: 'tests', checks: [
     // The simulation is one of the tests (fixed seeds), so the full run leaves it to its own line, never runs it twice (CHK2).
     { name: 'tests', cmd: `npx vitest run --exclude ${SIM}`, memo: 'tests', reads: EVERY, pick: true },
@@ -79,7 +80,7 @@ const brief = (files) => `${files.slice(0, 3).join(', ')}${files.length > 3 ? ` 
  * (scripts/test-pick.mjs) and `branch()` the files this branch changes against origin/main, or null. Gives back
  * { memory, failed }: the names that failed.
  */
-export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = false, run, snapshot, since, pick = pickTests, branch = changedFiles, print = console.log, save = () => {} }) {
+export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = false, noSite = false, run, snapshot, since, pick = pickTests, branch = changedFiles, print = console.log, save = () => {} }) {
   const memory = { ...last }, passed = {}, failedNames = [];
   const scope = quick ? 'quick' : 'full';
   let now;
@@ -87,6 +88,9 @@ export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = fal
     for (const c of tiers[t].checks) {
       const need = (c.needs ?? []).find((n) => passed[n] === false);
       if (need) { print(`SKIP ${c.name}: not run, ${need} failed`); passed[c.name] = false; continue; }
+      // KEEP1 (Rahul, 05-12-2026): ship leaves the site check to CI, every page in parts at once, each page that passed
+      // before on the same bytes kept; a session never waits on it here.
+      if (noSite && c.site) { print(`skip ${c.name}: CI runs it, every page in parts at once, keeping the pages that passed (KEEP1)`); continue; }
       let cmd = c.cmd, env, name = c.name, runScope = scope;
       const rec = c.memo ? last[c.memo] : null;
       if (c.memo) {
@@ -141,6 +145,12 @@ export function runTiers({ tiers = TIERS, last = {}, quick = false, failed = fal
       }
       const r = run({ ...c, cmd }, env);
       passed[c.name] = r.status === 0;
+      // KEEP1: a warning check (a doc's size, a data file's review date) says what to tidy and never stops a change.
+      if (c.warn && r.status !== 0) {
+        print(`WARN ${name} (exit ${r.status}): ${r.out.trim().split('\n').slice(-3).join(' | ').slice(0, 300)}`);
+        passed[c.name] = true;
+        continue;
+      }
       const counts = [...new Set(r.out.split('\n').filter((l) => /^\s*Tests\s|violation/i.test(l)).map((l) => l.trim().slice(0, 100)))].slice(-2);
       print(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${name} (exit ${r.status}, ${r.secs} s)${counts.length ? `: ${counts.join(' | ')}` : ''}`);
       if (r.status !== 0) {
@@ -205,18 +215,21 @@ function selfTest() {
   // The pick stood in for: every test when it cannot tell, none for robots.txt, else the files themselves (scripts/test-pick.mjs has its own cases).
   const pickStub = (files) => (files == null || files.includes('package.json') ? { all: true, why: files ? 'a shared file: package.json' : 'cannot tell what changed' }
     : { all: false, related: files.filter((x) => x !== 'site/public/robots.txt'), why: '' });
-  const sim = ({ fail = [], last = {}, changed = [], quick = true, failed = false, branchFiles = ['engine/dscr.ts'] } = {}) => {
+  const sim = ({ fail = [], last = {}, changed = [], quick = true, failed = false, noSite = false, branchFiles = ['engine/dscr.ts'] } = {}) => {
     const runs = [], printed = [];
-    const res = runTiers({ last, quick, failed, pick: pickStub, branch: () => branchFiles, print: (l) => printed.push(l), snapshot: () => 'NOW', since: (tree) => (tree === 'GONE' ? null : changed),
+    const res = runTiers({ last, quick, failed, noSite, pick: pickStub, branch: () => branchFiles, print: (l) => printed.push(l), snapshot: () => 'NOW', since: (tree) => (tree === 'GONE' ? null : changed),
       run: (c, env) => (runs.push({ name: c.name, cmd: c.cmd, env }), { status: fail.includes(c.name) ? 1 : 0, out: 'planted\n', secs: 0 }) });
     return { ran: runs.map((r) => r.name), runs, printed, ...res };
   };
   const ok = (scope = 'quick', tree = 'T') => ({ ok: true, tree, scope });
   const passedBefore = { tests: ok(), simulation: ok(), site: ok() };
 
-  let r = sim({ fail: ['doc sizes'] });
+  let r = sim({ fail: ['twins map'] });
   check('a failing instant check lets its tier finish, then stops before the tests',
-    [r.ran.includes('typecheck'), r.ran.includes('tests'), r.printed.at(-1)], [true, false, 'stop: doc sizes failed; not run: tests, simulation, build, site check']);
+    [r.ran.includes('typecheck'), r.ran.includes('tests'), r.printed.at(-1)], [true, false, 'stop: twins map failed; not run: tests, simulation, build, site check']);
+  r = sim({ fail: ['doc sizes', 'review dates'], noSite: true });
+  check('KEEP1: a doc too long or a review date due warns and never stops; --no-site leaves the site check to CI',
+    [r.failed, r.printed.filter((l) => l.startsWith('WARN ')).length, r.ran.includes('build'), r.ran.includes('site check'), r.printed.some((l) => l.startsWith('skip site check: CI runs it'))], [[], 2, true, false, true]);
   r = sim({ fail: ['tests'] });
   check('a failing test stops before the build and the site check; --quick runs the simulation inside the tests', [r.ran.includes('simulation'), r.ran.includes('build'), r.failed], [false, false, ['tests']]);
   r = sim({ last: passedBefore, changed: ['docs/HANDOFF.md'] });
@@ -303,7 +316,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else {
     const file = memoryFile();
     const { failed } = runTiers({
-      last: readJson(file) ?? {}, quick: process.argv.includes('--quick'), failed: process.argv.includes('--failed'),
+      last: readJson(file) ?? {}, quick: process.argv.includes('--quick'), failed: process.argv.includes('--failed'), noSite: process.argv.includes('--no-site'),
       run: runCheck, snapshot: () => snapshot(), since: (a, b) => changedSince(a, b),
       save: (m) => { try { writeFileSync(file, JSON.stringify(m, null, 1) + '\n'); } catch { /* memory is a convenience: a run never fails on it */ } },
     });

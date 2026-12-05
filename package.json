@@ -22,6 +22,7 @@
     "cost": "node .claude/skills/lessons/scripts/session-cost.mjs",
     "verify": "node scripts/verify.mjs",
     "ship": "node scripts/ship.mjs",
+    "preflight": "node scripts/preflight.mjs",
     "worker:dev": "wrangler dev -c worker/wrangler.jsonc",
     "worker:types": "wrangler types -c worker/wrangler.jsonc worker/worker-configuration.d.ts",
     "worker:build": "wrangler deploy --dry-run --outdir worker/dist -c worker/wrangler.jsonc",

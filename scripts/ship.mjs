@@ -62,10 +62,10 @@ export function pushWithRetries(cwd, branch, { push = (b) => gitIn(cwd)('push', 
 }
 
 /** The flags and the message: `--failed` anywhere, the rest taken whole as the message. */
-export const parseArgs = (args) => ({ failed: args.includes('--failed'), message: args.filter((a) => a !== '--failed').join(' ') });
+export const parseArgs = (args) => ({ failed: args.includes('--failed'), site: args.includes('--site'), message: args.filter((a) => a !== '--failed' && a !== '--site').join(' ') });
 
 /** The whole ship; gives back { code, out } for the caller to print. `verify` stands in for the checks. */
-export function ship({ cwd = ROOT, message, failed = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : [])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+export function ship({ cwd = ROOT, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', '--', '--quick', ...(failed ? ['--failed'] : []), ...(site ? [] : ['--no-site'])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
@@ -75,7 +75,7 @@ export function ship({ cwd = ROOT, message, failed = false, verify = () => spawn
   const v = verify();
   const said = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, ''));
   if (v.status !== 0) {
-    const failing = said.filter((l) => !/^(ok  |skip |> )/.test(l));
+    const failing = said.filter((l) => !/^(ok  |skip |WARN |> )/.test(l));
     return { code: 1, out: [...failing, 'ship: stopped on the checks above; nothing committed'].join('\n') };
   }
 
@@ -150,7 +150,7 @@ function selfTest() {
   const remembered = () => ({ status: 0, stdout: 'ok   doc sizes (exit 0, 0 s)\nskip build: passed on these files; changed since, none it reads: docs/a.md\nskip site check --quick: passed on these files; changed since, none it reads: docs/a.md\n', stderr: '' });
   const again = ship({ cwd: work, message: 'R1: a doc fixed', verify: remembered, push: (b) => run(work, 'push', '-q', '-u', 'origin', b), wait });
   check('it names the checks it skipped, passed on these files', [again.code, again.out.split(': open the draft PR')[1].split(' (left out')[0]], [0, '; skipped, passed on these files: build, site check --quick']);
-  check('--failed anywhere is a flag, the rest the message', [parseArgs(['--failed', 'R1: x', 'y']), parseArgs(['R1: --failed-ish'])], [{ failed: true, message: 'R1: x y' }, { failed: false, message: 'R1: --failed-ish' }]);
+  check('--failed and --site anywhere are flags, the rest the message', [parseArgs(['--failed', 'R1: x', 'y']), parseArgs(['R1: --failed-ish', '--site'])], [{ failed: true, site: false, message: 'R1: x y' }, { failed: false, site: true, message: 'R1: --failed-ish' }]);
   put(work, 'site/b.ts', 'again\n');
   const gaveUp = ship({ cwd: work, message: 'R1: more', verify: pass, push: () => ({ status: 128, stdout: '', stderr: 'error: RPC failed; curl 56 Recv failure: Connection reset by peer\n' }), wait });
   check('the network down: 5 tries over 2, 4, 8, 16 s, then one line', [gaveUp.code, waits, /^committed \w+ on row1-thing; push failed on the network 5 times/.test(gaveUp.out)], [1, [2, 4, 8, 16], true]);

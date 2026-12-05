@@ -46,7 +46,16 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run check:site -- --shard=${{ matrix.part }}/${{ strategy.job-total }} --report=site-check-parts/${{ matrix.part }}-a${{ github.run_attempt }}.json
+      # KEEP1 (Rahul, 05-12-2026: "what was passed in that check will stay passed"): the pages that passed on this branch's
+      # last run, else main's; a page whose built bytes and check are the same is skipped, so a fix re-checks only the rest.
+      - uses: actions/cache/restore@v4
+        with:
+          path: site-pass.json
+          key: site-pass-${{ github.head_ref || github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            site-pass-${{ github.head_ref || github.ref_name }}-
+            site-pass-main-
+      - run: npm run check:site -- --shard=${{ matrix.part }}/${{ strategy.job-total }} --keep=site-pass.json --report=site-check-parts/${{ matrix.part }}-a${{ github.run_attempt }}.json
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -65,15 +74,26 @@ jobs:
         run: |
           echo "tests: ${{ needs.tests.result }}; site check parts: ${{ needs.site.result }}"
           test "${{ needs.tests.result }}" = success && test "${{ needs.site.result }}" = success
+      # KEEP1: the steps below run after a red part too, so the pages that passed are kept for the fix's run.
       - uses: actions/checkout@v5
+        if: always()
         with: { sparse-checkout: scripts, sparse-checkout-cone-mode: true }
       - uses: actions/setup-node@v5
+        if: always()
         with: { node-version-file: .node-version }
       - uses: actions/download-artifact@v5
+        if: always()
         with:
           pattern: site-check-part-*
           path: site-check-parts
           merge-multiple: true
       # A re-run part writes its own file (-a<attempt>) beside the earlier attempt's: the latest of each part counts.
       - name: the parts together opened every built page once
-        run: node scripts/site-pages.mjs --shards-cover site-check-parts
+        if: always()
+        run: node scripts/site-pages.mjs --shards-cover site-check-parts --memory site-pass.json
+      # KEEP1: the pages that passed, for the next run of this branch (and of every branch, from main); saved red or green.
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('site-pass.json') != ''
+        with:
+          path: site-pass.json
+          key: site-pass-${{ github.head_ref || github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}

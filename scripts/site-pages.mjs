@@ -34,7 +34,7 @@ const OWN = [
 const NONE = [
   /^docs\/(?!(TRADEMARKS\.md|twins\.json)$)/, /^tests\/(?!fixtures\/)/, /^\.claude\//, /^portable\//, /^\.github\//, /^[^/]+\.md$/,
   /^worker\/(?!src\/event-shape\.ts$)/,
-  /^scripts\/(verify|ship|test-pick|doc-ids|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
+  /^scripts\/(verify|ship|preflight|test-pick|doc-ids|doc-sizes|review-dates|rules-doc|hosts|usage|design-review|words-dump|look-report)\.mjs$/,
 ];
 /** Whether the build or the site check reads a file: verify keeps their pass across a change only to files they never read. */
 export const readBySite = (f) => !NONE.some((r) => r.test(f));
@@ -233,13 +233,49 @@ export function shardsCover(reports) {
     const c = reports.filter((r) => r.shard === i).length;
     if (c !== 1) gaps.push(`part ${i} of ${n} reported ${c} times, want once`);
   }
-  const opened = reports.flatMap((r) => r.pages ?? []);
+  // KEEP1: a page a part kept (it passed before on the same bytes and the same check) counts as that part's, as if opened.
+  const opened = reports.flatMap((r) => [...(r.pages ?? []), ...(r.kept ?? [])]);
   for (const p of built) {
     const c = opened.filter((x) => x === p).length;
     if (c !== 1) gaps.push(`${p} was opened by ${c} parts, want 1`);
   }
   for (const p of new Set(opened)) if (!built.includes(p)) gaps.push(`${p} was opened but is not a built page`);
   return gaps;
+}
+
+/**
+ * KEEP1 (Rahul, 05-12-2026: "what was passed in that check will stay passed"): CI keeps each page that passed, by its
+ * fingerprint, under a key for the check itself: a hash of every tracked file the site check reads besides the build (its
+ * scripts, the fixtures, the configs, the lockfile and so the browser), the same files that make `pagesReached` open
+ * every page. A later run skips a page whose fingerprint and key both match, so a fix re-checks only the pages it moved
+ * and those that failed. Null when git cannot list the files.
+ */
+export function checkKey(cwd = ROOT) {
+  const r = spawnSync('git', ['ls-files', '-s'], { cwd, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.status !== 0) return null;
+  const read = r.stdout.split('\n').filter(Boolean).map((l) => l.split('\t')).filter(([, f]) => readBySite(f) && !BUILT.some((x) => x.test(f)));
+  return createHash('sha256').update(read.map(([meta, f]) => `${meta.split(' ')[1]} ${f}`).join('\n')).digest('hex');
+}
+
+/** The pages of `part` a run may skip: those `memory` holds as passed under the same key, on the same bytes. */
+export function keptPages(part, memory, key, fp) {
+  if (!memory || !key || memory.key !== key || !fp || memory.unnamed !== fp['*']) return [];
+  return part.filter((p) => fp[p] && memory.pages?.[p] === fp[p]);
+}
+
+/** A part's passes: the fingerprint of each page it kept or opened with no violation naming it; none when a violation
+ * names no page (it may be any page's). */
+export function passesOf({ opened, kept, violations, all, fp }) {
+  const named = violations.map((v) => pageOf(v, all));
+  if (named.some((p) => !p)) return Object.fromEntries(kept.map((p) => [p, fp[p]]));
+  return Object.fromEntries([...kept, ...opened.filter((p) => !named.includes(p))].filter((p) => fp[p]).map((p) => [p, fp[p]]));
+}
+
+/** CI's next memory from the parts' latest reports: one key and the passes of all; null when the parts disagree on either. */
+export function memoryOf(reports) {
+  const keys = new Set(reports.map((r) => r.key)), unnamed = new Set(reports.map((r) => r.unnamed));
+  if (!reports.length || keys.size !== 1 || unnamed.size !== 1 || !reports[0].key) return null;
+  return { key: reports[0].key, unnamed: reports[0].unnamed, pages: Object.assign({}, ...reports.map((r) => r.passed ?? {})) };
 }
 
 /** The pages a run opens: the change's (`--quick`, null files for every page), the last failures' (`--failed`), or both. */
@@ -321,6 +357,17 @@ function selfTest() {
   [true, true, ['part 1 stopped before its end'], ['part 1 left out the motion checks (forbidden-checks.mjs) on its pages'], true, ['no part of the site check reported']]);
   check('a page opened twice, or not built: named', [shardsCover([rep(1, 2, all), rep(2, 2, ['/cma/'])]), shardsCover([rep(1, 1, [...all, '/x/'])])],
     [['/cma/ was opened by 2 parts, want 1'], ['/x/ was opened but is not a built page']]);
+  // KEEP1: passes kept across runs, by fingerprint and the check's key.
+  const kfp = { '/': 'h0', '/cma/': 'c1', '/dscr/': 'd1', '*': 'u' }, mem = { key: 'k', unnamed: 'u', pages: { '/': 'h0', '/cma/': 'c0', '/dscr/': 'd1' } };
+  check('kept: only pages passed on the same bytes under the same key', [keptPages(['/', '/cma/', '/dscr/'], mem, 'k', kfp), keptPages(['/'], mem, 'k2', kfp),
+    keptPages(['/'], { ...mem, unnamed: 'v' }, 'k', kfp), keptPages(['/'], null, 'k', kfp)], [['/', '/dscr/'], [], [], []]);
+  check('passes: kept and clean opened pages; none opened when a violation names no page', [
+    passesOf({ opened: ['/cma/', '/dscr/'], kept: ['/'], violations: ['/cma/ (light): x'], all, fp: kfp }),
+    passesOf({ opened: ['/cma/'], kept: ['/'], violations: ['the site map is missing'], all, fp: kfp })], [{ '/': 'h0', '/dscr/': 'd1' }, { '/': 'h0' }]);
+  check('a kept page covers its part; the next memory merges the parts', [shardsCover([rep(1, 2, ['/', '/cma/', '/dscr/']), rep(2, 2, ['/estimate/'], { kept: ['/project-report/', '/404.html'] })]),
+    memoryOf([{ key: 'k', unnamed: 'u', passed: { '/': 'a' } }, { key: 'k', unnamed: 'u', passed: { '/cma/': 'b' } }]), memoryOf([{ key: 'k', unnamed: 'u' }, { key: 'k2', unnamed: 'u' }])],
+  [[], { key: 'k', unnamed: 'u', pages: { '/': 'a', '/cma/': 'b' } }, null]);
+  check('the check key is a hash git can give', /^[0-9a-f]{64}$/.test(checkKey() ?? ''), true);
   rmSync(dir, { recursive: true, force: true });
 
   const bad = cases.filter((c) => !c.ok);
@@ -338,6 +385,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log(`site check in ${reports.length} parts: ${reports.map((r) => `${r.shard}: ${r.pages.join(' ') || '(no page)'} ${r.secs} s`).join('; ')}`);
   console.log(`the parts cover ${reports[0]?.built?.length ?? 0} built pages: ${gaps.length} gaps; ${found.length} violations`);
   for (const g of [...gaps, ...found]) console.log(`  - ${g}`);
+  // KEEP1: `--memory <file>` writes the passes for CI's cache, whatever the outcome, so the next run re-checks only the rest.
+  const out = process.argv.includes('--memory') ? process.argv[process.argv.indexOf('--memory') + 1] : null;
+  const memory = out ? memoryOf(reports) : null;
+  if (out && memory) { writeFileSync(out, JSON.stringify(memory) + '\n'); console.log(`kept for the next run: ${Object.keys(memory.pages).length} pages passed`); }
+  const kept = reports.flatMap((r) => r.kept ?? []);
+  if (kept.length) console.log(`skipped, passed before on the same bytes and check: ${kept.length} pages (${kept.join(' ')})`);
   process.exitCode = gaps.length || found.length ? 1 : 0;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes('--self-test')) process.exitCode = selfTest() ? 1 : 0;
