@@ -119,3 +119,28 @@ Kept: the marigold line under each phrase (it says "this opens a tool"; reboot h
 Not touched, open for Rahul's word: the tiles below; a fixed foot button like reboot's pill.
 
 The site check now holds: each phrase ends on its own object, no two tools the same; the headline goes up with the scroll, never pinned. Walked at 390 and 1440 px, light and dark, reduced motion; a clip of today beside the new, the same scroll, went to Rahul with the PR.
+
+## Rahul's review 6 (05-12-2026, two desktop recordings: ours and reboot.studio), ledger UX-16: built
+
+"The desktop version homepage has finishing issues ... Identify what needs polish and refinement in out design and do it." A repeat of UX-10, UX-8.1 and UX-6.4: those refined the headline and left the tiles. Read side by side, the reference keeps everything on one grid, straight and sharp; ours did not, in seven places (the ledger has each):
+
+1. **One calm grid.** On a desktop the report tile lies sideways, figure left and picture right, so both rows are one height; labels sit under their figures; a picture's words show only where they can be read (a box of 21rem or more), else the shapes alone.
+2. **A tile opens under its row.** The tile stays, marked open; its panel takes the whole width below that row with a notch at the tile (`--r2`, `--r4` in `Tiles.astro` order the grid; `openTiles()` in `clock.ts`). This sets aside 7a's "the tile is replaced by its panel": that left a hole and a lone tile. Nothing scrolls while the panel opens; the page settles after.
+3. **The sheet is straight, and all seven alike.** No tilt; on Rahul's word the DSCR's sheet shows its drawing, not the old video (`Film.astro`, `film.ts`, `films.ts` and `site/public/film/` are left in the repo, unused by the home).
+4. **Small things.** No ring left after a mouse close; no band edge under the closing sentence in dark; the comma against the lens.
+
+The site check now holds: an opened tile stays in place above its panel, and no opened panel shows a video. Walked at 390, 1100, 1440 and 1536 px, light and dark, with motion, reduced motion and no script.
+
+## Rahul's review 7 (05-12-2026, on #384), ledger UX-17: built
+
+"It looks odd, like you are sitting in the front row seat of a theatre and the screen looks giant." Review 6 compared the two recordings part by part and never measured them for size. Measured at the same 1536 px: the reference's sentence is about 40 px in a column 860 px wide (56% of the screen), objects twice the words' height; ours was about 88 px across 1420 px (92%), tiles edge to edge.
+
+Now, from 1024 px (the phone is unchanged): the sentence is 48 px in a column of 56rem, leading 1.5, each object 1.5em tall in a room one line high (`home.css`); the page is one centred column of 70rem (`WIDE` in `index.astro`; the bar and the foot follow through `--page-w` in `Base.astro`); the tiles' names, figures and padding and the opened tile's type come down with it. The headline and both tile rows stand in one screen of 1536 by 800. This sets aside 7a's "80 px at 1440".
+
+Not changed, for Rahul's word: the tools' first screens set their short headline at 72 px (`--text-hero` in `global.css`).
+
+## Reviews 6 and 7, the end (05-12-2026, #384, on Rahul's "Merge")
+
+- **Merged:** the desktop home on one calm grid, a tile opening under its row, the sheets straight and alike (UX-16); and from 1024 px the whole page smaller, in one centred column, the headline and both tile rows in one screen (UX-17). The phone is unchanged.
+- **Carried:** nothing new; `Film.astro`, `film.ts`, `films.ts` and `site/public/film/` stay in the repo, unused by the home.
+- **For Rahul:** the tools' first screens still set their short headline at 72 px (`--text-hero`); say the word and they come down like the home.

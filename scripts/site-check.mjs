@@ -2766,17 +2766,19 @@ if (touched('/')) {
   if ((await page.locator('footer [data-all-tools]').count()) || (await page.locator(Object.values(TOOLS).map((h) => `footer a[href="${h}"]`).join()).count())) v('the footer links the tools; the top bar\'s menu does that (UX-7.3)');
   if ((await page.locator('footer [data-logo]').count()) !== 1) v('the footer shows the name more or less than once (UX-7.3)');
   if (await page.locator('a[href*="?case="]').count()) v('a link on home opens a tool with a case; each opens empty (H-1 point 15)');
-  // A tile opens in place: the panel shows, its tile hides, focus goes in; one link, to its tool; the close button sits
-  // in no link; Escape closes it and focus comes back to the tile. A phrase opens its tile the same way.
+  // A tile opens in place: it stays where it is, marked open, and its panel shows under its row (Rahul's review 6,
+  // UX-16.4: no hole, no lone tile), all seven with their drawing and no video (UX-16.5); focus goes in; one link, to
+  // its tool; the close button sits in no link; Escape closes it and focus comes back to the tile. A phrase opens its tile the same way.
   for (const [how, click, id] of [['tile', 'a[data-tile="cma"]', 'cma'], ['phrase', '[data-hl="hero"] a[data-to="dscr"]', 'dscr']]) {
     await page.locator(click).click();
     const panel = page.locator(`[data-panel="${id}"]`);
     await panel.waitFor({ state: 'visible', timeout: 3000 }).catch(() => v(`a click on home's ${id} ${how} does not open it in place`));
-    const s = await panel.evaluate((p) => ({ links: [...p.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')), nested: !!p.querySelector('a [data-close], [data-close] a'), focus: p.contains(document.activeElement), tile: document.querySelector(`[data-tile="${p.dataset.panel}"]`)?.hidden }));
+    const s = await panel.evaluate((p) => ({ links: [...p.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')), nested: !!p.querySelector('a [data-close], [data-close] a'), focus: p.contains(document.activeElement), video: !!p.querySelector('video'), tile: (() => { const t = document.querySelector(`[data-tile="${p.dataset.panel}"]`); return !!t && !t.hidden && t.getAttribute('aria-expanded') === 'true' && t.getBoundingClientRect().bottom <= p.getBoundingClientRect().top + 1; })() }));
     if (s.links.join() !== TOOLS[id]) v(`home's open ${id} tile links ${s.links.join(', ') || 'nothing'}; want one link, to ${TOOLS[id]}`);
     if (s.nested) v(`home's open ${id} tile nests its close button in a link`);
     if (!s.focus) v(`opening home's ${id} ${how} leaves focus outside the open tile`);
-    if (!s.tile) v(`home's ${id} tile still shows beside its open self`);
+    if (!s.tile) v(`home's ${id} tile does not stay in its place, marked open, above its open panel (UX-16.4)`);
+    if (s.video) v(`home's open ${id} tile shows a video; all seven show their drawing (UX-16.5)`);
     if (/click again/i.test(await panel.innerText())) v(`home's open ${id} tile says "Click again"`);
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => v(`Escape does not close home's open ${id} tile`));

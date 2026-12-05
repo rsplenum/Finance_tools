@@ -7,7 +7,7 @@
  *   the same three things, better.
  * - Seven tiles (home/Tiles.astro): each a small film of its sample and one big figure, the engine's answer for that
  *   sample (home/tiles.ts); a tile opens in place with what it asks, what you get, whom it is made for, its sample sheet
- *   and one link to the tool.
+ *   and one link to the tool; the tile stays in place and its panel opens under its row (UX-16.4).
  * - A band to close: Rahul's closing sentence, its phrases the menu again. Its seven buttons are gone (UX-7.3): the tiles
  *   just above and the Tools menu already list them.
  * One clock moves it all, only while the reader does (home/clock.ts). Without scripts or under reduced motion the page
@@ -21,21 +21,23 @@ import '../home/home.css';
 
 const T = tiles();
 const SIDE = 'px-4 sm:px-8 lg:px-14';
-const WIDE = 'mx-auto max-w-[90rem]';
-// 40 px at 390, 80 px at 1440 (7a), in between by the window's width.
-const H1 = 'text-[clamp(2.5rem,1.571rem+3.81vw,5rem)] leading-[1.08] tracking-[-0.03em]';
-const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.06] tracking-[-0.03em]';
+// On a desktop the page is read from a seat, not the front row (Rahul, UX-17): one column of 70rem, centred.
+const WIDE = 'mx-auto max-w-[90rem] lg:max-w-[77rem]';
+// 40 px at 390, 48 px from 1024 (UX-17 sets aside 7a's 80 px at 1440): on a desktop the lines open to 1.5 and the
+// objects stand taller than the words (home.css).
+const H1 = 'text-[clamp(2.5rem,2.192rem+1.262vw,3rem)] leading-[1.08] tracking-[-0.03em] lg:leading-[1.5] lg:tracking-[-0.025em]';
+const H2 = 'text-[clamp(2.5rem,2.192rem+1.262vw,3rem)] leading-[1.06] tracking-[-0.03em] lg:leading-[1.5] lg:tracking-[-0.025em]';
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, in the format lenders expect.">
-  <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-16 lg:pb-18`}>
-    <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink ${H1}`} />
+  <section data-home="hero" class={`${WIDE} ${SIDE} pt-11 pb-7 lg:pt-24 lg:pb-20`}>
+    <Headline which="hero" stage tiles={T} class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty text-ink lg:max-w-[56rem] ${H1}`} />
     <Tiles tiles={T} />
   </section>
 
-  <section data-home="night" data-night aria-labelledby="night-head" class="text-ink dark:bg-desk dark:text-on-desk">
-    <div class={`${WIDE} px-[18px] pt-11 pb-11 sm:px-8 lg:px-14 lg:pt-24 lg:pb-24`}>
-      <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty ${H2}`} />
+  <section data-home="night" data-night aria-labelledby="night-head" class="text-ink">
+    <div class={`${WIDE} px-[18px] pt-11 pb-11 sm:px-8 lg:px-14 lg:pt-28 lg:pb-28`}>
+      <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty lg:max-w-[56rem] ${H2}`} />
     </div>
   </section>
 </Base>
-<script>import { homeClock, openTiles } from '../home/clock'; import { film } from '../home/film'; openTiles(); homeClock(); film();</script>
+<script>import { homeClock, openTiles } from '../home/clock'; openTiles(); homeClock();</script>

@@ -121,37 +121,70 @@ export function openTiles() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tile = (id: string) => document.querySelector<HTMLElement>(`[data-tile="${id}"]`);
   const panel = (id: string) => document.querySelector<HTMLElement>(`[data-panel="${id}"]`);
-  let open: string | null = null, back: HTMLElement | null = null;
+  const grid = document.querySelector<HTMLElement>('[data-tiles]');
+  let open: string | null = null, back: HTMLElement | null = null, keys = false;
 
-  // The swap runs inside a view transition where there is one; what follows it (focus, the scroll) waits until it has run.
-  const swap = (fn: () => void, after: () => void) => {
-    const vt = (document as Document & { startViewTransition?: (cb: () => void) => { updateCallbackDone: Promise<void> } }).startViewTransition;
-    if (vt && !reduce) vt.call(document, fn).updateCallbackDone.then(after, after); else { fn(); after(); }
+  // Focus moved by this code after a tap or a click draws no ring (Safari drew one on the tile a mouse had just closed,
+  // UX-16.6); after a key it does, and the next key brings it back.
+  addEventListener('keydown', () => { keys = true; document.querySelector('[data-quiet]')?.removeAttribute('data-quiet'); }, true);
+  addEventListener('pointerdown', () => { keys = false; }, true);
+  const focus = (el: HTMLElement) => {
+    if (!keys) { el.setAttribute('data-quiet', ''); el.addEventListener('blur', () => el.removeAttribute('data-quiet'), { once: true }); }
+    el.focus({ preventScroll: true });
   };
-  const show = (id: string | null, from: HTMLElement | null, then?: () => void) => {
+  // The panel's notch points at its tile.
+  const notch = () => {
+    if (!open) return;
+    const t = tile(open)!.getBoundingClientRect(), p = panel(open)!;
+    p.style.setProperty('--notch', `${Math.round(t.left + t.width / 2 - p.getBoundingClientRect().left)}px`);
+  };
+  addEventListener('resize', notch);
+  // Once open, the page moves only as far as it must: the tile and its panel whole on screen where they fit, else the
+  // panel's top under the tile's foot. Never during the swap: a scroll inside a view transition doubles the page.
+  const settle = (t: HTMLElement, p: HTMLElement) => {
+    const tr = t.getBoundingClientRect(), pr = p.getBoundingClientRect(), bar = 96;
+    const fits = pr.bottom - tr.top <= innerHeight - bar - 16;
+    const dy = fits ? (tr.top < bar ? tr.top - bar : Math.max(0, pr.bottom + 16 - innerHeight))
+      : pr.top < bar || pr.top > innerHeight * 0.4 ? pr.top - bar - 56 : 0;
+    if (Math.abs(dy) > 8) scrollBy({ top: dy, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
+  // The swap runs inside a view transition where there is one: focus moves as soon as the page has changed, the scroll
+  // waits until the transition has run.
+  const swap = (fn: () => void, changed: () => void, done: () => void) => {
+    const vt = (document as Document & { startViewTransition?: (cb: () => void) => { updateCallbackDone: Promise<void>; finished: Promise<void> } }).startViewTransition;
+    if (vt && !reduce) { const t = vt.call(document, fn); t.updateCallbackDone.then(changed, changed); t.finished.then(done, done); } else { fn(); changed(); done(); }
+  };
+  const show = (id: string | null, from: HTMLElement | null, then?: () => HTMLElement | null) => {
     if (id === open) return;
     lift(null);
+    let to: HTMLElement | null = null;
     swap(() => {
-      if (open) { tile(open)!.hidden = false; panel(open)!.hidden = true; tile(open)!.setAttribute('aria-expanded', 'false'); }
+      if (open) { panel(open)!.hidden = true; tile(open)!.setAttribute('aria-expanded', 'false'); }
       open = id;
+      grid?.toggleAttribute('data-open', !!id);
       if (!id) return;
       const t = tile(id)!, p = panel(id)!;
-      t.hidden = true; p.hidden = false; t.setAttribute('aria-expanded', 'true');
+      p.hidden = false; t.setAttribute('aria-expanded', 'true');
+      notch();
       document.dispatchEvent(new CustomEvent('tile:open', { detail: p }));
     }, () => {
-      if (!id) { then?.(); return; }
-      const p = panel(id)!;
-      p.focus({ preventScroll: true });
-      const r = p.getBoundingClientRect();
-      if (r.top < 0 || r.top > innerHeight * 0.4) p.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      if (id) focus(panel(id)!); else to = then?.() ?? null;
+    }, () => {
+      if (id) { if (open === id) settle(tile(id)!, panel(id)!); return; }
+      const r = to?.getBoundingClientRect();
+      // The thing just closed stands whole on screen again: under the bar, above the fold.
+      const dy = !r ? 0 : r.top < 108 ? r.top - 108 : r.bottom > innerHeight - 16 ? Math.min(r.bottom - innerHeight + 16, r.top - 108) : 0;
+      if (Math.abs(dy) > 8) scrollBy({ top: dy, behavior: reduce ? 'auto' : 'smooth' });
     });
     if (id) back = from;
   };
   const close = () => {
     const was = open;
     show(null, null, () => {
-      const to = back && back.isConnected && !back.hidden ? back : was ? tile(was) : null;
-      to?.focus({ preventScroll: false });
+      const to = back && back.isConnected ? back : was ? tile(was) : null;
+      if (to) focus(to);
+      return to;
     });
   };
 
@@ -181,7 +214,7 @@ export function openTiles() {
     // With script a tile is a button that opens in place; its one link to the tool is inside the open tile.
     t.setAttribute('role', 'button');
     t.setAttribute('aria-expanded', 'false');
-    const go = (e: Event) => { e.preventDefault(); show(t.dataset.tile!, t); };
+    const go = (e: Event) => { e.preventDefault(); if (open === t.dataset.tile) close(); else show(t.dataset.tile!, t); };
     t.addEventListener('click', (e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey)) go(e); });
     t.addEventListener('keydown', (e) => { if (e.key === ' ') go(e); });
   }
