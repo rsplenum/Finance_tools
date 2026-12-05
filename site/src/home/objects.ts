@@ -98,7 +98,7 @@ export function headObject(t: Tile, key: string): HeadObject {
   if (f.id === 'cma') {
     const main = Math.max(0, f.bars.findIndex((b) => b.main)), bs = bars(f.bars.map((b) => b.n), 8.6, 38, 6.4, 2.4, 22);
     const lx = r2(bs[main].x + 3.2), ly = r2(bs[main].y + Math.min(6, bs[main].h / 2));
-    return { w: 47, svg:
+    return { w: 42, svg:
       `<defs>${grad('page', PAPER, 'oklch(0.955 0.012 85)')}${grad('bar', lit('var(--t-red)', 18), 'var(--t-red)')}</defs>` +
       `<rect x="3" y="4.5" width="36" height="39" rx="5.4" ${fill('page')} stroke="${EDGE}" stroke-width="0.7"/>` +
       `<rect ${at('o-draw-x', 0.18)} x="21" y="9.6" width="13" height="2.6" rx="1.3" fill="${INK}"/>` +

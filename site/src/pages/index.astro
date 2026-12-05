@@ -7,7 +7,7 @@
  *   the same three things, better.
  * - Seven tiles (home/Tiles.astro): each a small film of its sample and one big figure, the engine's answer for that
  *   sample (home/tiles.ts); a tile opens in place with what it asks, what you get, whom it is made for, its sample sheet
- *   and one link to the tool.
+ *   and one link to the tool; the tile stays in place and its panel opens under its row (UX-16.4).
  * - A band to close: Rahul's closing sentence, its phrases the menu again. Its seven buttons are gone (UX-7.3): the tiles
  *   just above and the Tools menu already list them.
  * One clock moves it all, only while the reader does (home/clock.ts). Without scripts or under reduced motion the page
@@ -32,10 +32,10 @@ const H2 = 'text-[clamp(2.5rem,1.386rem+4.571vw,5.5rem)] leading-[1.06] tracking
     <Tiles tiles={T} />
   </section>
 
-  <section data-home="night" data-night aria-labelledby="night-head" class="text-ink dark:bg-desk dark:text-on-desk">
+  <section data-home="night" data-night aria-labelledby="night-head" class="text-ink">
     <div class={`${WIDE} px-[18px] pt-11 pb-11 sm:px-8 lg:px-14 lg:pt-24 lg:pb-24`}>
       <Headline which="night" tiles={T} tag="h2" id="night-head" class={`m-0 max-w-[82.5rem] font-heading font-medium text-pretty ${H2}`} />
     </div>
   </section>
 </Base>
-<script>import { homeClock, openTiles } from '../home/clock'; import { film } from '../home/film'; openTiles(); homeClock(); film();</script>
+<script>import { homeClock, openTiles } from '../home/clock'; openTiles(); homeClock();</script>

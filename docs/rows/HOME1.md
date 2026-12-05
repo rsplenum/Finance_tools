@@ -119,3 +119,14 @@ Kept: the marigold line under each phrase (it says "this opens a tool"; reboot h
 Not touched, open for Rahul's word: the tiles below; a fixed foot button like reboot's pill.
 
 The site check now holds: each phrase ends on its own object, no two tools the same; the headline goes up with the scroll, never pinned. Walked at 390 and 1440 px, light and dark, reduced motion; a clip of today beside the new, the same scroll, went to Rahul with the PR.
+
+## Rahul's review 6 (05-12-2026, two desktop recordings: ours and reboot.studio), ledger UX-16: built
+
+"The desktop version homepage has finishing issues ... Identify what needs polish and refinement in out design and do it." A repeat of UX-10, UX-8.1 and UX-6.4: those refined the headline and left the tiles. Read side by side, the reference keeps everything on one grid, straight and sharp; ours did not, in seven places (the ledger has each):
+
+1. **One calm grid.** On a desktop the report tile lies sideways, figure left and picture right, so both rows are one height; labels sit under their figures; a picture's words show only where they can be read (a box of 21rem or more), else the shapes alone.
+2. **A tile opens under its row.** The tile stays, marked open; its panel takes the whole width below that row with a notch at the tile (`--r2`, `--r4` in `Tiles.astro` order the grid; `openTiles()` in `clock.ts`). This sets aside 7a's "the tile is replaced by its panel": that left a hole and a lone tile. Nothing scrolls while the panel opens; the page settles after.
+3. **The sheet is straight, and all seven alike.** No tilt; on Rahul's word the DSCR's sheet shows its drawing, not the old video (`Film.astro`, `film.ts`, `films.ts` and `site/public/film/` are left in the repo, unused by the home).
+4. **Small things.** No ring left after a mouse close; no band edge under the closing sentence in dark; the comma against the lens.
+
+The site check now holds: an opened tile stays in place above its panel, and no opened panel shows a video. Walked at 390, 1100, 1440 and 1536 px, light and dark, with motion, reduced motion and no script.

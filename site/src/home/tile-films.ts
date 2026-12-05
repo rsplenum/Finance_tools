@@ -103,6 +103,8 @@ function estimate(f: Extract<FilmData, { id: 'estimate' }>): string {
     const ty = 50 + i * 36;
     out.push(rect(20, ty - 13, 14, 14, i === 0 ? C.mari : i % 2 ? C.ink : C.blue, { a: 'pop', d }, ' rx="3"'));
     out.push(text(42, ty, p.name, { fill: C.ink, size: 15, weight: 600 }, { a: 'up', d }));
+    // Where the film is too small for its words (`.fs`, home.css), each part's share stands as a bar in their place.
+    out.push(rect(42, ty - 12, 330 * (p.n / rows[0].n), 12, i === 0 ? C.mari : i % 2 ? C.ink : C.blue, { a: 'gx', d }, ' rx="3" data-fs=""'));
     if (p.text) out.push(text(372, ty, p.text, { fill: C.ink, size: 15, anchor: 'end', num: true }, { a: 'up', d: d + 0.05 }));
   });
   out.push(text(448, base + 20, f.total, { anchor: 'middle', fill: C.ink, weight: 700, num: true, size: 16 }, { a: 'up', d: 2.0 }));

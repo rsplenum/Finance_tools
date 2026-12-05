@@ -93,6 +93,15 @@ html:not(.js) .hl-obj .o-spin { rotate: 0deg; }
 /* ---- The tiles ---- */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.5rem, auto); gap: 0.5rem; }
 @media (min-width: 64rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(19.375rem, auto); gap: 0.75rem; } }
+/* A tile keeps its place when it opens; its panel takes the whole width under the tile's own row (Tiles.astro, --r2 and
+   --r4: the row two across and four across), so the grid keeps no hole and no lone tile (UX-16.4). */
+.tile { order: calc(var(--r2) * 2); }
+.tile-open { order: calc(var(--r2) * 2 + 1); }
+@media (min-width: 64rem) { .tile { order: calc(var(--r4) * 2); } .tile-open { order: calc(var(--r4) * 2 + 1); } }
+.tile-plus { transition: rotate 0.5s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s, color 0.3s; }
+.tile[aria-expanded='true'] .tile-plus { rotate: 45deg; background: var(--fg); color: var(--bg); }
+/* Focus this page moved after a click draws no ring (clock.ts; UX-16.6). */
+[data-quiet]:focus-visible { outline: none; }
 .tile { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); transition: translate 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
 @media (hover: hover) { a.tile:hover { translate: 0 -6px; } }
 .tile[data-lift] { translate: 0 -12px; }
@@ -102,18 +111,33 @@ html:not(.js) .hl-obj .o-spin { rotate: 0deg; }
 .tile-fig small { color: var(--tc); }
 .tile-film { background: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 12px 26px -16px oklch(0.05 0.05 270 / 0.55); }
 /* Words in a film show where it is wide enough to read them: on a phone's small tile the shapes speak. */
+.tile-film { container-type: inline-size; }
 .tile .ft { display: none; }
-@media (min-width: 64rem) { .tile .ft { display: inline; } }
+@container (min-width: 21rem) { .tile .ft { display: inline; } }
 .tile-open .ft, .sheet .ft { display: inline; }
-.tile-open { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); }
+/* What stands in for the words on a small tile (the estimate's shares as bars) shows only there. */
+[data-fs] { display: none; }
+.tile [data-fs] { display: inline; }
+@container (min-width: 21rem) { .tile [data-fs] { display: none; } }
+.tile-open { background: var(--bg); color: var(--fg); box-shadow: var(--ring, none); view-transition-name: tile-open; }
+/* The notch that points at the panel's tile (--notch, clock.ts). */
+.tile-open::before { content: ""; position: absolute; top: -0.45rem; left: calc(var(--notch, 50%) - 0.5rem); width: 1rem; height: 1rem; rotate: 45deg; border-top-left-radius: 3px; background: var(--bg); }
+.tile-open[data-ring]::before { box-shadow: inset 2px 2px 0 var(--t-ring); }
 .tile-go { background: var(--fg); color: var(--bg); }
 .tile-go:hover { opacity: 0.88; }
 .sheet { background-color: #fff; color: oklch(0.255 0.065 270); box-shadow: 0 1px 2px oklch(0.16 0.05 270 / 0.2), 0 30px 60px -24px oklch(0.05 0.05 270 / 0.55);
   background-image: linear-gradient(to right, transparent 28px, oklch(0.56 0.2 27) 28px 29px, transparent 29px 32px, oklch(0.56 0.2 27) 32px 33px, transparent 33px); }
-@media (min-width: 64rem) { .sheet { transform: rotate(-0.8deg); } }
 .sheet .ink { color: oklch(0.255 0.065 270); }
 .sheet .muted { color: oklch(0.46 0.045 268); }
-::view-transition-group(*) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+/* Opening and closing: the rows below slide, the panel is uncovered from its top; what stands under the tiles slides
+   with them, so nothing on the page shows twice (UX-16.4). */
+[data-home='night'] { view-transition-name: home-night; }
+body:has([data-home]) footer { view-transition-name: home-foot; }
+::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+::view-transition-new(tile-open):only-child { animation: panel-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+::view-transition-old(tile-open):only-child { animation: panel-out 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes panel-in { from { clip-path: inset(0 0 100% 0); opacity: 0.3; } to { clip-path: inset(-1rem 0 0 0); opacity: 1; } }
+@keyframes panel-out { from { clip-path: inset(-1rem 0 0 0); } to { clip-path: inset(0 0 100% 0); opacity: 0; } }
 
 /* ---- The films: paused, and scrubbed by the tile's --fp (0 to 1 over 2.6 s); 1 is the last frame. ---- */
 [data-reel] [class*='a-'] {
