@@ -525,7 +525,11 @@ Section 12. After SIM21, on its worlds. Order: `Paper` and `npm run paper` (one 
 - The other seven questions were raised by none.
 - Questions 4, 7 and 8 read what a page and its download hold: a figure as printed, the sliders, and who made each figure. A made-up business has none of these. So in the run, question 4 reads only the engine's own schedule against the facts given, and questions 7 and 8 are asked only of a borrower's paper, through `npm run paper`.
 
-**Proof, part two: the reader.** The outside AI is still waiting: Rahul pastes the pack into ChatGPT. As a first try, four blind readers read the same pack, with nothing else: two Opus, one Sonnet and one Fable. That is our own maker's models, not another maker's, and the project's CLAUDE.md was in their context.
+**Proof, part two: the reader, half held.** ChatGPT read the pack (Rahul, 05-12-2026; kept whole in `docs/readings/chatgpt-moradabad-before-sim1p.md`):
+- **The price.** ChatGPT raised it only in its closing, as a commercial doubt: can the business sell at ₹37,250? It never traced the price to its cause, interest cover in 2027-28, a year of three months of sales. So part one carries the engine, as the row said it would.
+- **Unprompted, it found SIM1p's other half.** Its question 5 says interest before sales belongs in the assets' cost (AS 16), not in five years' write-off: D-POL-47 point 3. Its question 1 asks to reconcile the schedule's interest with the profit's.
+
+Before ChatGPT, four blind readers read the same pack, with nothing else: two Opus, one Sonnet and one Fable. That is our own maker's models, not another maker's, and the project's CLAUDE.md was in their context.
 - **The price.** All four asked about it first, and each tied it to 2027-28's three months of sales and its interest cover.
 - **The gates.** Their other questions went through the three gates (worked again by a judge per reader, from the paper's figures; not yet by a second hand). The ones that held:
   - (a) The current ratio leaves out the term-loan instalments due within 12 months. Three readers found it: already CONV2 (`docs/CONVENTIONS.md` row 40).
@@ -535,12 +539,11 @@ Section 12. After SIM21, on its worlds. Order: `Paper` and `npm run paper` (one 
   - (e) The project's IRR counts working-capital borrowing beyond the need as the project's own inflow. `engine/worth.ts` `own()` is not floored at nil. With it floored, the judges get 9.17% against 10.39% printed. A bug against D-POL-17; two judges confirm, one did not.
 - **What did not hold or was already settled.** The collateral (D-UX-52, 53), materials at 60% of sales (D-UX-204), the project cost's parts (D-UX-14), and interest cover's basis (D-POL-47).
 
-A model from another maker has not yet read the pack.
 
 **Row SIM22b:**
 - Mend (e), and print (c)'s only-income assumption on the paper, each worked again first (gate 2, by our own hand).
 - Code each question that held (the ratchet, `docs/READER.md`).
-- Take ChatGPT's reading through the gates when Rahul brings it.
+- Take ChatGPT's ten questions (`docs/readings/chatgpt-moradabad-before-sim1p.md`) through the gates.
 - Ask Rahul the two rules, once each: may a part year's balance-sheet ratio set a suggestion (question 1's 787), and should a working-capital limit far above the assessed gap be flagged (b)?
 
 ### SIM1a: the Moradabad case flown

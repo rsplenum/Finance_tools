@@ -46,4 +46,4 @@ Write each of the reader's questions as one line in the readings log below, then
 | Date | Pack | Reader | Asked about the price? | What held, after the gates |
 |---|---|---|---|---|
 | 05-12-2026 | `moradabad-before-sim1p` | Four blind readers on our own maker's models (two Opus, Sonnet, Fable), the pack alone: not another maker | Yes, all four, first: 2027-28's three months of sales and its interest cover | (a) to (e) in SIM22's "Built" (`docs/rows/SIM.md`); taken on by row SIM22b |
-| | `moradabad-before-sim1p` | ChatGPT, pasted by Rahul | Waiting | Waiting |
+| 05-12-2026 | `moradabad-before-sim1p` | ChatGPT, pasted by Rahul; its answer kept whole in `docs/readings/chatgpt-moradabad-before-sim1p.md` | Only in its closing, as a commercial doubt ("repair the financial outcome by changing a commercial assumption"); never traced to 2027-28's three months or interest cover | Not yet through the gates (SIM22b). Unprompted, it found SIM1p's other half: its question 5, interest before sales belongs in the assets' cost (AS 16; D-POL-47 point 3) |
