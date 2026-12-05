@@ -2570,9 +2570,10 @@ if (touched('/project-report/')) {
 // Fix it for me (FIX1, D-UX-346, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json; the plans
 // by hand in tests/solve.test.ts, the page's words in tests/report-page.test.ts): a new unit whose first year holds
 // three months of sales misses four of eight checks and cash runs out. Since D-POL-47 those three months' interest cover
-// is shown, not judged, and their interest sits in the assets, so every plan asks less and all three pass: Borrow less
-// (₹54,03,000, ₹1,90,000 kept, a holiday of 10 months), Earn more (a holiday of 10 months, the use from 56.8%) and
-// Balanced (a loan of sample-metals.loan, from the map, ₹1,74,000 kept, a holiday of 9 months and the use from 55.3%).
+// is shown, not judged, and their interest sits in the assets, so every plan asks less and all three pass; since D-POL-49
+// the part year's current ratio sets nothing either, so no plan keeps cash for it: Borrow less (₹54,03,000, a holiday of
+// 10 months), Earn more (a holiday of 10 months, the use from 53.6%) and Balanced (a loan of sample-metals.loan, from the
+// map, a holiday of 9 months and the use from 55.3%).
 // Use this plan writes it, every check then passes, and Undo gives the answers back.
 if (touched('/project-report/')) {
   const { ctx, page, v } = await open('/project-report/');
@@ -2586,8 +2587,8 @@ if (touched('/project-report/')) {
   await expectFigures(page, v, 'rep-misses', '… misses … 4 … 8 …', 'FIX1: the case as typed');
   await expectFigures(page, v, 'rep-short', '… 2026-27 …', 'FIX1: cash runs out as typed');
   await mixes(page);
-  await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 6 … 10 … 50% … 65% … 80% … 56.8% … 71.8% … 85% …', 'FIX1: Earn more');
-  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 1,74,000 … 6 … 9 … 50% … 65% … 80% … 55.3% … 70.3% … 85% …`, 'FIX1: Balanced');
+  await expectFigures(page, v, 'rep-fix-moves-earnMore', '… 6 … 10 … 50% … 65% … 80% … 53.6% … 68.6% … 83.6% …', 'FIX1: Earn more');
+  await expectFigures(page, v, 'rep-fix-moves-balanced', `… 75,00,000 … ${FIG.metalsLoan} … 6 … 9 … 50% … 65% … 80% … 55.3% … 70.3% … 85% …`, 'FIX1: Balanced');
   await expectFigures(page, v, 'rep-fix-passes-balanced', '8', 'FIX1: a plan passes every check');
   await expectText(page, v, 'rep-fix-brings-balanced', /^You bring ₹[\d,]+ more\.$/, 'FIX1: what the promoters bring');
   if (!await page.getByTestId('rep-fix-plan-borrowLess').count()) v('FIX1: Borrow less, which passes since D-POL-47, is not offered');

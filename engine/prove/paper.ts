@@ -8,7 +8,8 @@
  * and every field SIM1p added is optional here, so the same builder makes a kept paper of the engine as it stood then.
  * Pure — no DOM.
  */
-import { projectReport, type Report, type ReportInput, type ReportYear } from '../report';
+import { projectReport, type AboveGap, type Report, type ReportInput, type ReportYear } from '../report';
+import * as ENGINE from '../report';
 import { diagnose, type RatioCheck } from '../ratios';
 import { makeViable, scaled, type Outcome, type Viability } from '../viable';
 import { worthOf } from '../worth';
@@ -65,6 +66,9 @@ export interface Paper {
   /** The project's own flows, as the paper prints them (NPV1, D-POL-17): the margin for working capital in its cost, each
    * year's flow, the value at the end and the net fixed assets in it (SIM22b). */
   worth?: { margin: number; flows: { fy: string; amount: number }[]; end: number; netBlock: number };
+  /** The engine's sentence on a limit far above the largest full year's gap, when it says one (D-POL-50): the paper must
+   * print it for the examiner's question 10 to be quiet. */
+  aboveGap?: string;
   /** How the years grow, % a year: the price a unit and the fixed costs, when sales are worked from the capacity. */
   growth?: { price: number; fixed: number };
   /** The paper as a reader sees it: the borrower's download with the page's suggestions, or, for a generated business
@@ -104,11 +108,15 @@ function testsOf(rep: Report, checks: RatioCheck[]): PaperTest[] {
   return checks.map((c) => {
     const k = c as RatioCheck & { partFirst?: { fy: string; months: number; value?: number } }, field = FIELD[c.id];
     const value = c.id === 'dscrAverage' ? Math.min(num(rep.average) ?? Infinity, num(c.without?.average) ?? Infinity) : num(c.worst);
-    const flow = field === 'dscr' || field === 'interestCover', debt = field === 'dscr';
+    // Every test read year by year names how it reads a part first year: the DSCRs count it (D-POL-30); interest cover and the
+    // balance sheet's ratios show it and are judged from the first full year (D-POL-47, D-POL-49). A test not yet judged
+    // at all (a cover waiting for its collateral, one not counted) names none.
+    const yearly = !!field || c.id === 'securityCover', debt = field === 'dscr';
+    const first: Treatment | undefined = !yearly || !partFirst ? undefined : k.partFirst ? 'shown' : debt || value !== undefined ? 'judged' : undefined;
     return {
       id: c.id, label: c.label, at: c.at, level: c.level, ...(value !== undefined && Number.isFinite(value) ? { value } : {}), ...(c.fy ? { fy: c.fy } : {}),
       ...(c.meets !== undefined ? { meets: c.meets } : {}),
-      ...(flow && partFirst ? { first: (k.partFirst ? 'shown' : 'judged') as Treatment } : {}),
+      ...(first ? { first } : {}),
       ...(debt && partLast ? { last: (c.without ? 'both' : 'judged') as Treatment } : {}),
     };
   });
@@ -186,11 +194,14 @@ export function paperOf(x: ReportInput, rep: Report, o: PaperOptions, v0?: Viabi
   const d = diagnose(rep, x), kept = keptOf(rep);
   const v = v0 ?? (o.deep ? makeViable(x) : undefined);
   const facts = [...(o.facts ?? factsOf(x)), ...assumedOf(x)].map((f) => (kept[f.id] !== undefined ? { ...f, kept: kept[f.id] } : f));
+  // Read by name, so the builder still makes a paper of an engine from before D-POL-50.
+  const above = (ENGINE as { limitAboveGap?: (r: Report, x: ReportInput) => AboveGap | undefined }).limitAboveGap?.(rep, x);
   const w = x.salesBy === 'expansion' ? undefined : worthOf(rep, x), pf = w && 'project' in w ? w.project.flows : undefined, last = rep.years[rep.years.length - 1];
   const p: Paper = {
     tool: 'report', name: o.name, from: o.text === undefined ? 'ours' : 'download', ...(rep.start ? { start: rep.start } : {}), ...(rep.debt.months[0] ? { drawn: rep.debt.months[0].month } : {}),
     facts, years: yearsOf(rep), tests: testsOf(rep, d.checks), moves: v && answered(v) ? movesOf(x, rep, v as Viability) : [], dues: duesOf(rep), text: '',
     ...(pf && pf.length > 2 && last ? { worth: { margin: rep.marginMoney, flows: pf.slice(1, -1).map((f) => ({ fy: f.fy as string, amount: f.amount })), end: pf[pf.length - 1].amount, netBlock: last.netBlock } } : {}),
+    ...(above ? { aboveGap: above.text } : {}),
     ...((x.salesBy ?? 'drivers') === 'drivers' && num(x.priceGrowthPct) !== undefined && num(x.fixedGrowthPct) !== undefined ? { growth: { price: x.priceGrowthPct as number, fixed: x.fixedGrowthPct as number } } : {}),
   };
   p.text = o.text ?? [paperText(p), ...(o.lines ?? [])].join('\n');
@@ -237,6 +248,7 @@ export function paperText(p: Paper): string {
   for (const y of p.years) out.push([y.fy, y.months, rupees(y.sales), ...COSTS.map((c) => rupees(y.costs[c])), y.tests.dscrLowest?.toFixed(2) ?? '', y.tests.interestCover?.toFixed(2) ?? ''].join(' | '));
   out.push('', 'Each test against its benchmark');
   for (const t of p.tests) out.push(`${t.label}${t.fy ? ` (in ${t.fy})` : ''}: ${t.value === undefined ? 'not read' : t.value.toFixed(2)}; benchmark ${t.level.toFixed(2)} or ${t.at === 'least' ? 'more' : 'less'}${t.meets === false ? '; falls short' : ''}`);
+  if (p.aboveGap) out.push('', 'Working capital', p.aboveGap);
   out.push(...movesText(p));
   return out.join('\n');
 }

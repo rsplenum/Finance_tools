@@ -7,6 +7,7 @@
  * made-up papers in `tests/prove/questions.test.ts`. Pure — no DOM.
  */
 import RULES from '../data/prove/examine.json';
+import REPORT from '../data/report.json';
 import { round2 } from '../util';
 import { COSTS, monthWords, rupees, type CostId, type Paper, type PaperMove, type PaperYear, type Treatment } from './paper';
 
@@ -149,11 +150,12 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
 
   // 10. A working-capital limit far above the gap it funds (SIM22b (b)): the largest limit against the largest gap of any
   // full year. The limit is drawn in full (`wcUsed`, engine/data/report.json), so the rest sits as cash, paying interest.
-  const wcYears = p.years.filter((y) => y.months === 12 && y.wc);
-  if (wcYears.length && !decided('limit', {})) {
+  // The level is the report's own (`workingCapital.aboveGap`, D-POL-50): quiet once the paper prints the engine's sentence.
+  const wcYears = p.years.filter((y) => y.months === 12 && y.wc), said = !!p.aboveGap && p.text.includes(p.aboveGap) && !!decided('limit', { rule: 'said' });
+  if (wcYears.length && !said) {
     const most = wcYears.reduce((a, y) => ((y.wc as { gap: number }).gap > (a.wc as { gap: number }).gap ? y : a)), gap = (most.wc as { gap: number }).gap;
     const limit = Math.max(...wcYears.map((y) => (y.wc as { limit: number }).limit));
-    if (limit > 0 && limit > r.limit.times * Math.max(0, gap)) raise('limit', gap > 0
+    if (limit > 0 && limit > REPORT.workingCapital.aboveGap.times * Math.max(0, gap) + 0.005) raise('limit', gap > 0
       ? `The working-capital limit, ₹${rupees(limit)}, is ${round2(limit / gap)} times the largest gap of any full year (stock and debtors less creditors, ₹${rupees(gap)} in ${most.fy}); drawn in full, the rest sits as cash, paying interest.`
       : `A working-capital limit of ₹${rupees(limit)}, with no gap to fund in any full year (creditors at least stock and debtors).`, most.fy);
   }

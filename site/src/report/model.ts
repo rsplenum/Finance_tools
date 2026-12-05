@@ -8,7 +8,7 @@ import { SHARED } from '../words';
 import { partnersIn, type PartnersText } from '../partners-in';
 import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
-import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
+import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { LEVELS, collateralNeeded, diagnose, levelFor, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
@@ -330,6 +330,18 @@ export function workedBars(s: ReportState): { unit: string; rows: { key: string;
   return { unit: 'The limit is the lower of the two.', rows: [
     { key: 'need', label: `${share}% of stock and debtors, less creditors`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
     { key: 'turnover', label: `${bank}% of a full first year’s sales`, n: w.turnover, text: `₹${inr(w.turnover)}`, main: !needLow }] };
+}
+/** D-POL-50 on the page, under the limit asked: the limit and the largest full year's gap on one scale, and one line of
+ *  what the rest costs. Words only; every figure is the engine's (`limitAboveGap`, worked twice there). */
+export function aboveGapView(a: AboveGap): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean; testid?: string }[]; line: string } {
+  const rate = `${+a.ratePct.toFixed(2)}%`;
+  return a.times === undefined
+    ? { unit: 'No full year has stock and debtors above creditors.', rows: [{ key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true }],
+      line: `Drawn in full, as the report takes it, all of it sits as cash and costs ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` }
+    : { unit: `The limit is ${a.times.toFixed(2)} times the largest gap of any full year.`, rows: [
+      { key: 'limit', label: 'The limit you ask for', n: a.limit, text: `₹${inr(a.limit)}`, main: true, testid: 'rep-above-limit' },
+      { key: 'gap', label: `Stock and debtors less creditors, ${a.fy}`, n: a.gap, text: `₹${inr(a.gap)}`, testid: 'rep-above-gap' }],
+      line: `₹${inr(a.unused)} of it is more than the business holds. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹${inr(a.interest)} a year in interest at ${rate}. Your limit stands; the paper says this once.` };
 }
 /** The limit worked out, in words with the two figures it is the lower of (D-UX-112); figures from engine/report.ts. */
 export function workedLine(s: ReportState): string | undefined {
@@ -762,6 +774,9 @@ export interface ReportPreview {
   /** How far from the benchmark (DSCR8d, D-12 points 3 and 9): the lowest year's break points and the DSCR over all
    *  borrowings, from `lenderReadings` (engine/what-if.ts), in the DSCR's own words (`breaksView`, `lenderLine`). */
   readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine };
+  /** A limit asked far above the largest full year's gap (D-POL-50): the engine's figures, each worked twice there, and its
+   *  sentence for the paper. Said once; the limit stands and no figure changes. */
+  aboveGap?: AboveGap;
 }
 
 
@@ -791,6 +806,7 @@ export function preview(s0: ReportState): ReportPreview {
   return {
     needs: open, view: viewOf(r, x), schedule: lifeOf(r), taxYears: taxYearsOf(r.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.idc.short ? [`The business pays ₹${rupees(r.idc.business)} of interest before the new line’s first sale from its own earnings, but has ₹${rupees(Math.max(0, r.idc.short.spare))} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...beforeSaleOf(r),
+    ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(r.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...readingsOf(r, lv),
@@ -861,9 +877,10 @@ export interface RepaymentView { lead: string; rows: WayRow[]; notes: string[] }
 const valueOf = (w: Way): Repayment => (w.frequency === 'quarterly' ? 'quarterly' : w.style === 'equal-principal' ? 'monthly' : w.style);
 const stepText = (w: Way) => `${+(w.step * 100).toFixed(1)}%`;
 const wayLabel = (w: Way) => (w.style === 'stepped' ? `Stepped: rising ${stepText(w)} a year` : (REPAYMENT_CHOICES.find((c) => c.value === valueOf(w)) as { label: string }).label);
-/** A ratio on one way, in the bars' words: its worst year's figure, then whether it meets its target. */
+/** A ratio on one way, in the bars' words: its worst year's figure, then whether it meets its target. The part first
+ * year, shown and never judged (D-POL-47, D-POL-49), is said once, on the checks, never again on each way. */
 function wayLine(k: RatioCheck): WayLine {
-  const r = rowOf(k), read = k.worst !== undefined && !k.why && !k.na ? `${k.label} ${r.worst}` : `${k.label}: ${inSentence(r.worst)}`;
+  const r = rowOf({ ...k, partFirst: undefined }), read = k.worst !== undefined && !k.why && !k.na ? `${k.label} ${r.worst}` : `${k.label}: ${inSentence(r.worst)}`;
   return k.meets === undefined ? { text: `${read}.` } : { text: `${read}: ${k.meets ? 'meets' : 'misses'}, benchmark ${r.level}.`, meets: k.meets };
 }
 /** The ways to repay compared (OR5, D-UX-198; engine/repayment.ts): each on the interest it pays over the loan and the

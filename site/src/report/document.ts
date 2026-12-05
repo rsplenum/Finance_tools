@@ -352,6 +352,18 @@ function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
     rows: rows.map((r) => ({ label: r.label.replace(/ \([\d.]+%\)$/, '').replace(/:.*$/, ''), value: r.n?.[0] ?? 0, text: r.values[0], ...(r === own ? { sets: true } : {}) })) } };
 }
 
+/** D-POL-50, said once on a paper: the limit asked and the largest full year's gap on one scale (drawn in the PDF; the
+ *  Word and Excel copies keep the sentence, which holds every figure), then the engine's sentence. */
+function aboveGapBlocks(p: ReportPreview): Block[] {
+  const a = p.aboveGap;
+  if (!a) return [];
+  return [
+    ...(a.times !== undefined ? [{ kind: 'limits', drawn: true, limits: { title: 'The working-capital limit against the gap it funds', unit: 'Rupees', setsName: `${a.times.toFixed(2)} times the gap`,
+      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Largest gap, ${a.fy}`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
+    { kind: 'text', text: a.text },
+  ];
+}
+
 /** The page's own paper, beside the questions (Paper.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
 export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
@@ -398,7 +410,7 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
       sec(3, PARTS.cost, [...(whoPays(v) ? [whoPays(v) as Block] : []), ...tableOf(get('cost'), '3.1'), ...tableOf(get('finance'), '3.2'), ...(has('collateral') ? tableOf(get('collateral'), '3.3') : [])]),
       sec(4, PARTS.basis, [{ kind: 'pairs', pairs: basis(s) }], true),
       (() => { let k = 0; const no = () => `5.${++k}`; return sec(5, PARTS.statements, [...(has('sales') ? tableOf(get('sales'), no()) : []), ...tableOf(get('pl'), no()), ...tableOf(get('bs'), no()), ...tableOf(get('cf'), no())]); })(),
-      (() => { let k = 0; const no = () => `6.${++k}`; return sec(6, PARTS.ratios, [...tableOf(get('dscr'), no()), ...readingBlocks(p, no), ...tableOf(get('bep'), no()), ...(noRatios ? [] : tableOf(get('ratios'), no())), ...tableOf(get('wc'), no()), ...(has('worth') ? tableOf(get('worth'), no()) : [])], false, noRatios ? 'DSCR, break-even and working capital' : TITLES[5]); })(),
+      (() => { let k = 0; const no = () => `6.${++k}`; return sec(6, PARTS.ratios, [...tableOf(get('dscr'), no()), ...readingBlocks(p, no), ...tableOf(get('bep'), no()), ...(noRatios ? [] : tableOf(get('ratios'), no())), ...tableOf(get('wc'), no()), ...aboveGapBlocks(p), ...(has('worth') ? tableOf(get('worth'), no()) : [])], false, noRatios ? 'DSCR, break-even and working capital' : TITLES[5]); })(),
       sec(7, PARTS.repayment, [...(p.schedule ? [{ kind: 'chart', chart: scheduleChart(p.schedule) } as Block] : []), ...tableOf(get('schedule'), '')], true),
       { name: 'Annex', section: 'Annex. How the figures are worked out, and the rules’ sources', blocks: [
         { kind: 'title', text: 'Annex. How the figures are worked out, and the rules’ sources', small: true },
@@ -545,7 +557,7 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
     title: `Project report${name ? `, ${name}` : ''}`, header: name ? `${name} · Project report` : 'Project report', creator: SITE_NAME, ...(by || name ? { author: by || name } : {}),
     needs, toWrite, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
-    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...(testsOf(p) ? [testsOf(p) as Block] : []), ...readingBlocks(p)],
+    brief: [...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []), { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) }, ...aboveGapBlocks(p), ...(testsOf(p) ? [testsOf(p) as Block] : []), ...readingBlocks(p)],
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);

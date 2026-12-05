@@ -29,9 +29,10 @@ export interface RatioCheck {
    * `lastPartYear`), said beside the average: the check meets only when both do. `meets` this one's own reading,
    * `averageMeets` the average's with that year, so each is read to the places that keep it true. */
   without?: { fy: string; average: number; meets: boolean; averageMeets: boolean };
-  /** Interest cover in a new unit's part first year of sales, worked on its own months, shown and never judged (SIM1p,
-   * D-POL-47): the check reads from the first full year. */
-  partFirst?: { fy: string; months: number; value?: number };
+  /** A new unit's part first year of sales, worked on its own months, shown and never judged: interest cover (SIM1p,
+   * D-POL-47) and every balance-sheet ratio and cover (D-POL-49); the check reads from the first full year. `sunk`: its
+   * tangible net worth at or below nil, so TOL/TNW and debt-equity have no figure in it. */
+  partFirst?: { fy: string; months: number; value?: number; sunk?: boolean };
   /** Undefined while it cannot be read: the security cover before the collateral is typed and short of its level on the
    * project's own assets, or no year to read. */
   meets?: boolean;
@@ -89,8 +90,12 @@ function worstOf(ys: ReportYear[], f: (y: ReportYear) => number | undefined, at:
   return w;
 }
 
-/** The collateral's realisable sale value that brings every year's security cover to `level`, in closed form. */
-const rsvNeeded = (r: Report, level: number) => Math.max(0, ...r.years.filter((y) => y.secured > EPS).map((y) => level * y.secured - y.security));
+/** The years a ratio of the balance sheet or a cover is judged on (D-POL-47, D-POL-49): from a new unit's first full year
+ * of sales; its part first year is shown and sets nothing. The DSCR reads every year (D-POL-30). */
+export const judgedYears = (r: Report) => (r.partFirst ? r.years.filter((y) => y.fy !== r.partFirst?.fy) : r.years);
+
+/** The collateral's realisable sale value that brings every judged year's security cover to `level`, in closed form. */
+const rsvNeeded = (r: Report, level: number) => Math.max(0, ...judgedYears(r).filter((y) => y.secured > EPS).map((y) => level * y.secured - y.security));
 
 /** Worked twice: `a` from the ratio's own parts, `b` by another route; withheld when they differ by more than a paisa. */
 const twice = (a: number, b: number | undefined, of: Shortfall) => (b === undefined || Math.abs(a - b) <= 0.01 ? { short: { amount: a, of } } : {});
@@ -131,6 +136,16 @@ function shortfall(id: RatioId, level: number, r: Report, y: ReportYear | undefi
 export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Levels): Diagnosis {
   const ys = r.years, checks: RatioCheck[] = [];
   const year = (fy?: string) => ys.find((y) => y.fy === fy);
+  // Every ratio below the DSCRs is judged from the first full year of sales (D-POL-47, D-POL-49): a new unit's part first
+  // year is shown on its own months beside it and sets nothing. Cash running short is still judged in every year (`cashShort`).
+  const judged = judgedYears(r), first = year(r.partFirst?.fy);
+  const partOf = (id: RatioId) => {
+    if (!r.partFirst || !first) return {};
+    // The security cover on the project's own assets, no collateral typed, is read as the check reads it (below).
+    const v = id === 'securityCover' && !r.collateral ? (first.secured > 0 ? first.security / first.secured : undefined) : first[id as 'currentRatio' | 'tolTnw' | 'debtEquity' | 'interestCover' | 'facr' | 'securityCover'];
+    const sunk = (id === 'tolTnw' || id === 'debtEquity') && tangible(first) <= 0;
+    return { partFirst: { ...r.partFirst, ...(v !== undefined && Number.isFinite(v) && !sunk ? { value: v } : {}), ...(sunk ? { sunk: true } : {}) } };
+  };
   const push = (k: RatioCheck) => checks.push(k.meets === false ? { ...k, ...shortfall(k.id, k.level, r, year(k.fy)) } : k);
   for (const d of RATIOS) {
     const base = checkHead(d.id as RatioId, c, lv), { at, level } = base;
@@ -149,28 +164,25 @@ export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
     }
     if (d.id === 'tolTnw' || d.id === 'debtEquity') {
       // Tangible net worth at or below nil: the ratio has no meaning, and it fails.
-      const sunk = ys.find((y) => tangible(y) <= 0);
-      if (sunk) { push({ ...base, fy: sunk.fy, meets: false, why: `tangible net worth is at or below nil in ${sunk.fy}` }); continue; }
+      const sunk = judged.find((y) => tangible(y) <= 0);
+      if (sunk) { push({ ...base, ...partOf(d.id), fy: sunk.fy, meets: false, why: `tangible net worth is at or below nil in ${sunk.fy}` }); continue; }
     }
     if (d.id === 'securityCover' && r.mudra) {
       // A Mudra loan takes no collateral, CGFMU's guarantee standing in (SCH1): the cover on the project's own assets is
       // shown, never counted, so it neither meets nor misses.
-      const w = worstOf(ys, (y) => (y.secured > 0 ? y.security / y.secured : undefined), at);
+      const w = worstOf(judged, (y) => (y.secured > 0 ? y.security / y.secured : undefined), at);
       push({ ...base, na: `${w ? `${w.v.toFixed(2)} in ${w.fy} on the project's own assets; ` : ''}not counted on a Mudra loan, which needs no collateral: CGFMU's guarantee stands in` });
       continue;
     }
     if (d.id === 'securityCover' && !r.collateral) {
       // No collateral typed: the project's own assets may meet the level alone (then typing collateral only adds to it);
       // short of it, the cover waits for the collateral's value. collateralNeeded() is its second computation (0 when it meets).
-      const w = worstOf(ys, (y) => (y.secured > 0 ? y.security / y.secured : undefined), at);
-      push(w && w.v >= level - EPS ? { ...base, worst: w.v, fy: w.fy, meets: true, own: true } : base);
+      const w = worstOf(judged, (y) => (y.secured > 0 ? y.security / y.secured : undefined), at);
+      push(w && w.v >= level - EPS ? { ...base, ...partOf(d.id), worst: w.v, fy: w.fy, meets: true, own: true } : base);
       continue;
     }
-    // Interest cover is judged from the first full year of sales: a new unit's part first year is shown on its own months
-    // and sets nothing (SIM1p, D-POL-47). Cash running short is still judged in every year (`cashShort`).
-    const judged = d.id === 'interestCover' && r.partFirst ? ys.filter((y) => y.fy !== r.partFirst?.fy) : ys;
     const w = worstOf(judged, (y) => y[d.id as 'currentRatio' | 'tolTnw' | 'debtEquity' | 'interestCover' | 'facr' | 'securityCover'], at);
-    const pf = judged !== ys && r.partFirst ? { partFirst: { ...r.partFirst, ...(year(r.partFirst.fy)?.interestCover !== undefined ? { value: year(r.partFirst.fy)?.interestCover } : {}) } } : {};
+    const pf = partOf(d.id);
     push(w ? { ...base, ...pf, worst: w.v, fy: w.fy, meets: at === 'least' ? w.v >= level - EPS : w.v <= level + EPS } : { ...base, ...pf });
   }
   return {
@@ -192,7 +204,7 @@ export function collateralNeeded(r: Report, x: ReportInput, c: Case = 'fresh', l
   const cover = (m: number) => {
     const t = projectReport({ ...x, collateral: m });
     if ('needs' in t || 'blocked' in t) return NaN;
-    return Math.min(...t.years.filter((y) => y.securityCover !== undefined).map((y) => y.securityCover as number));
+    return Math.min(...judgedYears(t).filter((y) => y.securityCover !== undefined).map((y) => y.securityCover as number));
   };
   // The report with that collateral must meet, and with a rupee less miss; a rupee's rounding either way is allowed.
   for (const m of [mv, mv + 1]) if (cover(m) >= level - EPS && !(cover(m - 1) >= level - EPS)) return m;

@@ -15,6 +15,10 @@ import { inputOf, preview, viableOf, type ReportState } from '../site/src/report
 import { projectReport, type Report } from '../engine/report';
 import { diagnose } from '../engine/ratios';
 import { makeViable, type Viability } from '../engine/viable';
+import KEPT from './prove/kept/part-year-binds.json';
+import { inputsOf, type World } from '../engine/prove/world';
+import { reportPaper, type Paper } from '../engine/prove/paper';
+import { ask } from '../engine/prove/questions';
 
 const moradabad = (): ReportState => {
   const s = structuredClone((SEEDS as { reportExample: { s: ReportState } }).reportExample.s);
@@ -142,5 +146,37 @@ describe('a part year whose months cannot pay their way fails on cash, never on 
     expect(ic.fy).toBe('2028-29');
     expect(ic.meets).toBe(true);
     expect(diagnose(r, x).misses).not.toContain('interestCover');
+  });
+});
+
+describe('a part year\'s balance sheet is shown and sets no suggestion (SIM22d, D-POL-49)', () => {
+  // The examiner's question 1 least case (tests/prove/kept/part-year-binds.json): the usual business borrowing the whole
+  // cost, sales from the middle of 2026-27. Before D-POL-49, TOL/TNW of that part year set the sales suggestion.
+  const kept = KEPT as unknown as { world: World };
+  const x = inputsOf(kept.world).report, r = projectReport(x) as Report, d = diagnose(r, x);
+  const check = (id: string) => d.checks.find((k) => k.id === id) as (typeof d.checks)[number] & { partFirst?: { fy: string; months: number; value?: number } };
+
+  test('TOL/TNW and debt-equity: judged from 2027-28, the part year still shown with its own figure', () => {
+    expect(r.partFirst).toMatchObject({ fy: '2026-27', months: 6 });
+    for (const id of ['tolTnw', 'debtEquity'] as const) {
+      const k = check(id), [y0, y1] = r.years;
+      // The figure read again off each year's own balance-sheet lines (the parts the ratio is worked from).
+      const of = (y: typeof y0) => y.ratioParts[id].top / y.ratioParts[id].bottom;
+      expect(k.fy).toBe('2027-28');
+      expect(k.worst).toBeCloseTo(of(y1), 9);
+      expect(k.partFirst?.fy).toBe('2026-27');
+      expect(k.partFirst?.value).toBeCloseTo(of(y0), 9);
+      // The part year's own figure is past the benchmark, the full year's within it: it would have set a suggestion.
+      expect(k.partFirst?.value as number).toBeGreaterThan(k.level);
+      expect(k.meets).toBe(true);
+    }
+  });
+
+  test('the paper names the part year shown, and no suggestion is set by it; the examiner\'s question 1 is quiet', () => {
+    const p = reportPaper(x, { name: 'Seed 640, the whole cost borrowed (made up)', deep: true }) as Paper;
+    expect(p.tests.filter((t) => ['currentRatio', 'tolTnw', 'debtEquity', 'facr', 'interestCover'].includes(t.id)).every((t) => t.first === 'shown')).toBe(true);
+    expect(p.tests.filter((t) => t.id.startsWith('dscr')).every((t) => t.first === 'judged')).toBe(true);
+    expect(p.moves.flatMap((m) => m.named ?? []).filter((n) => !n.test.startsWith('dscr')).every((n) => n.fy !== '2026-27')).toBe(true);
+    expect(ask(p).filter((q) => q.id === 'binds' || q.id === 'kinds')).toEqual([]);
   });
 });

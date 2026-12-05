@@ -181,6 +181,13 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     expect(raised(made({ years: [ys(2095890, 5000000)[0]] }), 'limit')).toEqual([]);
     // A limit with no gap at all: raised.
     expect(raised(made({ years: ys(-100000, 1000000) }), 'limit')[0]?.what).toMatch(/no gap to fund/);
+    // D-POL-50: once the paper prints the engine's sentence, the decision answers it; named but not printed, still raised.
+    const said = 'The limit asked, ₹50,00,000, is 2.39 times the largest gap of any full year (made up).';
+    expect(raised(made({ years: ys(2095890, 5000000), aboveGap: said, text: `Working capital\n${said}` }), 'limit')).toEqual([]);
+    expect(raised(made({ years: ys(2095890, 5000000), aboveGap: said }), 'limit')).toHaveLength(1);
+    // The level is the report's own, not the examiner's.
+    expect(RULES).not.toHaveProperty('limit');
+    expect(RULES.decided).toContainEqual(expect.objectContaining({ q: 'limit', rule: 'said', id: 'D-POL-50' }));
   });
 
   it('11. one base for growth: the price and the costs', () => {
@@ -219,8 +226,10 @@ describe('the proof: the Moradabad paper before SIM1p, and today', () => {
     const p = sitePaper(moradabadState(), 'Moradabad', MORADABAD_FACTS);
     if ('refused' in p) throw new Error(p.refused);
     expect(ask(p).map((q) => q.n).filter((n) => [1, 2, 4, 5].includes(n))).toEqual([]);
-    // SIM22b: the IRR's borrowing (9) mended and the only income (8) printed; the two rules with Rahul still asked.
-    expect(ask(p).map((q) => q.n)).toEqual([10, 11]);
+    // SIM22b: the IRR's borrowing (9) mended and the only income (8) printed; SIM22d: the limit far above the gap printed
+    // once, by Rahul's rule (D-POL-50), so 10 is quiet; fixed costs growing faster than the price (11) is still asked.
+    expect(p.aboveGap).toMatch(/^The limit asked, ₹50,00,000, is 2\.39 times the largest gap of any full year, ₹20,95,890 in 2028-29/);
+    expect(ask(p).map((q) => q.n)).toEqual([11]);
     expect(Object.fromEntries(p.facts.filter((f) => f.kept).map((f) => [f.id, f.kept]))).toEqual({ drawn: '2026-12', holiday: '12', instalments: '108', start: '2028-01' });
   });
 });
